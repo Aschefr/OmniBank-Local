@@ -113,12 +113,14 @@ window.AnalyticsCharts = {
         const cut = items.length > this.TOP_ROWS + 2 ? this.TOP_ROWS : items.length;
         const drill = this._drillYear() !== null;
         const tip = drill ? ` title="${window.escapeHtml(this._t('overview_top3_click_tooltip', "Voir les opérations dans l'historique"))}"` : '';
+        // Mêmes couleurs que l'anneau : chaque catégorie garde sa couleur d'une vue à l'autre, le reste en gris comme « Autres »
+        const colored = items.length > this.MAX_SLICES + 1 ? this.MAX_SLICES : items.length;
         const rows = items.map((c, i) => {
             const name = window.escapeHtml(c.name);
             return `
             <li class="an-rank-row${drill ? ' is-link' : ''}" data-cat="${name}"${drill ? ' tabindex="0" role="link"' : ''}${tip}${i >= cut && !this._showAll ? ' hidden' : ''}>
                 <span class="an-rank-name" title="${name}">${name}</span>
-                <span class="an-rank-track" aria-hidden="true"><i style="width:${Math.max(0.5, c.amount / max * 100).toFixed(2)}%"></i></span>
+                <span class="an-rank-track" aria-hidden="true"><i style="width:${Math.max(0.5, c.amount / max * 100).toFixed(2)}%;background:${i < colored ? `var(--an-s${i + 1})` : 'var(--an-other)'}"></i></span>
                 <span class="an-rank-amt privacy-blur">${formatCurrency(c.amount)}</span>
                 <span class="an-rank-pct">${pct(c.amount)}</span>
             </li>`;

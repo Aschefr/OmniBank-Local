@@ -731,7 +731,6 @@
     --an-s5: #e87ba4; --an-s6: #008300; --an-s7: #6250d6; --an-s8: #e34948;
     --an-s9: #0892a5; --an-s10: #a0652d; --an-s11: #3c4fa0; --an-s12: #7f9a00;
     --an-other: #a3a9b3;
-    --an-rank: var(--accent);
     --an-income: var(--color-income);
     --an-expense: var(--color-expense-fixed);
     --an-grid: var(--border-color);
@@ -1053,7 +1052,7 @@ body.theme-dark .an-charts {
     display: block;
     height: 100%;
     border-radius: 4px;
-    background: var(--an-rank);
+    background: var(--an-other);
 }
 
 .an-rank-amt {
