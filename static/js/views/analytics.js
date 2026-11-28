@@ -1026,6 +1026,16 @@ window.AnalyticsView = {
                 isEnabled: savedIncludeBarChart,
                 content: ''
             },
+            balance_chart: {
+                title: `📉 ${window.i18n.t('export_sec_balance_chart') || 'Évolution du solde'}`,
+                isEnabled: ProfileStorage.get('print_sec_enabled_balance_chart') === 'true',
+                content: ''
+            },
+            rhythm: {
+                title: `⏱️ ${window.i18n.t('export_sec_rhythm') || 'Moyennes et rythme'}`,
+                isEnabled: ProfileStorage.get('print_sec_enabled_rhythm') === 'true',
+                content: ''
+            },
             balances: {
                 title: `💳 ${window.i18n.t('export_sec_balances') || 'Situation des comptes & livrets'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_balances') !== 'false',
@@ -1083,8 +1093,8 @@ window.AnalyticsView = {
         };
 
         const defaultOrder = isOrgMode
-            ? ['header', 'compte_resultat_ag', 'kpi', 'pie_chart', 'bar_chart', 'balances', 'type_tables', 'transactions_list', 'quitus_ag', 'signature']
-            : ['kpi', 'pie_chart', 'bar_chart', 'balances', 'type_tables', 'transactions_list'];
+            ? ['header', 'compte_resultat_ag', 'kpi', 'pie_chart', 'bar_chart', 'balance_chart', 'rhythm', 'balances', 'type_tables', 'transactions_list', 'quitus_ag', 'signature']
+            : ['kpi', 'pie_chart', 'bar_chart', 'balance_chart', 'rhythm', 'balances', 'type_tables', 'transactions_list'];
 
         let savedOrder;
         try { savedOrder = JSON.parse(ProfileStorage.get('print_sections_order')); } catch (e) { }
@@ -1287,7 +1297,12 @@ window.AnalyticsView = {
 
         // Cacher données initiales et lancer l'aperçu immédiat
         this._cachedPrintData = this.data;
-        this._fetchExportAuxiliaryData().then(() => {
+        this._cachedPrintTrends = null;
+        const modalEl = document.getElementById('exportPdfModal');
+        Promise.all([
+            this._fetchExportAuxiliaryData(),
+            window.AnalyticsPrintCharts ? window.AnalyticsPrintCharts.fetchTrends(this, modalEl).catch(() => {}) : null,
+        ]).then(() => {
             this.triggerLivePreviewUpdate();
         });
         this.triggerLivePreviewUpdate();
@@ -1407,6 +1422,9 @@ window.AnalyticsView = {
             setCb('quitus_ag', true);
             setCb('signature', false);
 
+            setCb('balance_chart', false);
+            setCb('rhythm', false);
+
             const agOrder = ['header', 'compte_resultat_ag', 'kpi', 'balances', 'pie_chart', 'bar_chart', 'type_tables', 'quitus_ag'];
             this._reorderSectionCards(agOrder);
             showToast(window.i18n.t('export_preset_applied_ag') || 'Modèle Assemblée Générale appliqué 🏛️', 'success');
@@ -1435,6 +1453,9 @@ window.AnalyticsView = {
             const allCols = Array.from(modal.querySelectorAll('.export-col-cb')).map(cb => cb.value);
             ProfileStorage.set('print_settings_cols', JSON.stringify(allCols));
 
+            setCb('balance_chart', false);
+            setCb('rhythm', false);
+
             const ledgerOrder = ['header', 'compte_resultat_ag', 'kpi', 'balances', 'type_tables', 'transactions_list', 'signature'];
             this._reorderSectionCards(ledgerOrder);
             showToast(window.i18n.t('export_preset_applied_ledger') || 'Modèle Grand Livre & Audit appliqué 📑', 'success');
@@ -1451,7 +1472,10 @@ window.AnalyticsView = {
             setCb('transactions_list', false);
             setCb('signature', false);
 
-            const personalOrder = ['kpi', 'balances', 'pie_chart', 'bar_chart', 'type_tables'];
+            setCb('balance_chart', true);
+            setCb('rhythm', true);
+
+            const personalOrder = ['kpi', 'balances', 'pie_chart', 'bar_chart', 'balance_chart', 'rhythm', 'type_tables'];
             this._reorderSectionCards(personalOrder);
             showToast(window.i18n.t('export_preset_applied_personal') || 'Modèle Bilan Annuel Ménage appliqué 🏠', 'success');
         } else if (preset === 'detailed') {
@@ -1466,6 +1490,9 @@ window.AnalyticsView = {
             setCb('type_tables', true);
             setCb('transactions_list', true);
             setCb('signature', false);
+
+            setCb('balance_chart', false);
+            setCb('rhythm', false);
 
             const detailedOrder = ['kpi', 'balances', 'type_tables', 'transactions_list'];
             this._reorderSectionCards(detailedOrder);
@@ -1551,7 +1578,10 @@ window.AnalyticsView = {
         if (exportAccIds && exportAccIds.length > 0) url += `&account_ids=${exportAccIds.join(',')}`;
 
         try {
-            const res = await API.get(url);
+            const [res] = await Promise.all([
+                API.get(url),
+                window.AnalyticsPrintCharts ? window.AnalyticsPrintCharts.fetchTrends(this, modal).catch(() => {}) : null,
+            ]);
             if (res && res.by_type) {
                 this._cachedPrintData = res;
                 this._syncExportTypeFilters(res.by_type);
@@ -1586,6 +1616,7 @@ window.AnalyticsView = {
         options.accountsMap = this._cachedAccountsMap || {};
         options.budgetsMap = this._cachedBudgetsMap || {};
         options.categoryToBudgetMap = this._cachedCategoryToBudgetMap || {};
+        options.printTrends = this._cachedPrintTrends || null;
         options.isForPreview = true;
 
         const html = this._buildReportHTML(options);
@@ -2101,10 +2132,11 @@ window.AnalyticsView = {
             </div>
         </div>`;
 
-        // 3. Graphiques SVG
+        // 3. Graphiques (analytics_print_charts.js) : répartition comme à l'écran (barres ou anneau), mois, solde, moyennes
+        const PC = window.AnalyticsPrintCharts;
         let pieSvg = '';
         let barSvg = '';
-        if (includePieChart) {
+        if (includePieChart && PC) {
             const pieCatList = [];
             ['expense_fixed', 'expense_var'].forEach(tKey => {
                 if (by_type && by_type[tKey] && by_type[tKey].totals_per_cat) {
@@ -2116,17 +2148,21 @@ window.AnalyticsView = {
                 }
             });
             pieCatList.sort((a, b) => b.amount - a.amount);
-            pieSvg = this._generatePieChartSVG(pieCatList);
+            pieSvg = PC.breakdownHTML(pieCatList, window.AnalyticsCharts ? window.AnalyticsCharts._style() : 'bars');
         }
-        if (includeBarChart) {
+        if (includeBarChart && PC) {
             const incomeByMonth = {};
             const expenseByMonth = {};
             (months || []).forEach(m => {
                 incomeByMonth[m] = (by_type?.income?.totals_per_month?.[m]) || 0;
                 expenseByMonth[m] = ((by_type?.expense_fixed?.totals_per_month?.[m]) || 0) + ((by_type?.expense_var?.totals_per_month?.[m]) || 0);
             });
-            barSvg = this._generateBarChartSVG(months || [], incomeByMonth, expenseByMonth);
+            barSvg = PC.monthlyHTML(months || [], incomeByMonth, expenseByMonth, printData && printData.transfer_flow);
         }
+        const trends = options.printTrends;
+        const balanceChartHtml = PC && trends && isSecChecked('balance_chart')
+            ? PC.balanceHTML(trends.history, trends.range, ProfileStorage.get('analytics_balance_compare') === '1') : '';
+        const rhythmHtml = PC && trends && isSecChecked('rhythm') ? PC.rhythmHTML(trends.rhythm) : '';
 
         // 4. Balances table
         let balancesHtml = '';
@@ -2352,6 +2388,10 @@ window.AnalyticsView = {
                 currentPageBlocks.push(`<div style="margin-bottom:20px;">${pieSvg}</div>`);
             } else if (secId === 'bar_chart' && barSvg) {
                 currentPageBlocks.push(`<div style="margin-bottom:20px;">${barSvg}</div>`);
+            } else if (secId === 'balance_chart' && balanceChartHtml) {
+                currentPageBlocks.push(`<div style="margin-bottom:20px;">${balanceChartHtml}</div>`);
+            } else if (secId === 'rhythm' && rhythmHtml) {
+                currentPageBlocks.push(`<div style="margin-bottom:20px;">${rhythmHtml}</div>`);
             } else if (secId === 'balances' && balancesHtml) {
                 currentPageBlocks.push(balancesHtml);
             } else if (secId === 'type_tables' && typeTableItems.length > 0) {
@@ -2811,6 +2851,9 @@ window.AnalyticsView = {
 
         if (secId === 'transactions_list' && isChecked && (!this._cachedAllTx || this._cachedAllTx.length === 0)) {
             this._fetchExportAuxiliaryData().then(() => this.triggerLivePreviewUpdate());
+        } else if ((secId === 'balance_chart' || secId === 'rhythm') && isChecked && !this._cachedPrintTrends && window.AnalyticsPrintCharts) {
+            window.AnalyticsPrintCharts.fetchTrends(this, document.getElementById('exportPdfModal'))
+                .catch(() => {}).then(() => this.triggerLivePreviewUpdate());
         } else {
             this.triggerLivePreviewUpdate();
         }
@@ -2895,6 +2938,8 @@ window.AnalyticsView = {
                     this._refreshExportData(),
                     this._fetchExportAuxiliaryData()
                 ]);
+            } else if (!this._cachedPrintTrends && (options.isSecChecked('balance_chart') || options.isSecChecked('rhythm')) && window.AnalyticsPrintCharts) {
+                await window.AnalyticsPrintCharts.fetchTrends(this, modal);
             }
         } catch (e) {
             console.error("Error fetching print data", e);
@@ -2908,6 +2953,7 @@ window.AnalyticsView = {
         options.budgetsMap = this._cachedBudgetsMap || {};
         options.categoryToBudgetMap = this._cachedCategoryToBudgetMap || {};
         options.accounts = this._cachedAccounts || window.app.accounts || [];
+        options.printTrends = this._cachedPrintTrends || null;
         options.isForPreview = false;
 
         let printContainer = document.getElementById('printContainer');
@@ -3050,129 +3096,6 @@ window.AnalyticsView = {
 
         ProfileStorage.set('analytics_years_totals', JSON.stringify(this.selectedYears));
         this.renderAll();
-    },
-
-    _generatePieChartSVG(catsData) {
-        if (!catsData || catsData.length === 0) return '';
-        const colors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#3b82f6', '#84cc16', '#64748b'];
-        const total = catsData.reduce((sum, c) => sum + (c.amount || 0), 0);
-        if (total <= 0) return '';
-
-        let cumulativeAngle = 0;
-        const slices = [];
-        const legendItems = [];
-
-        catsData.forEach((c, idx) => {
-            const color = colors[idx % colors.length];
-            const pct = (c.amount / total) * 100;
-            const angle = (c.amount / total) * 2 * Math.PI;
-            
-            const startAngle = cumulativeAngle;
-            const endAngle = cumulativeAngle + angle;
-            cumulativeAngle += angle;
-
-            const cx = 100, cy = 100, rOuter = 80, rInner = 45;
-            const x1 = cx + rOuter * Math.cos(startAngle);
-            const y1 = cy + rOuter * Math.sin(startAngle);
-            const x2 = cx + rOuter * Math.cos(endAngle);
-            const y2 = cy + rOuter * Math.sin(endAngle);
-
-            const x3 = cx + rInner * Math.cos(endAngle);
-            const y3 = cy + rInner * Math.sin(endAngle);
-            const x4 = cx + rInner * Math.cos(startAngle);
-            const y4 = cy + rInner * Math.sin(startAngle);
-
-            const largeArcFlag = angle > Math.PI ? 1 : 0;
-
-            const pathData = [
-                `M ${x1} ${y1}`,
-                `A ${rOuter} ${rOuter} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-                `L ${x3} ${y3}`,
-                `A ${rInner} ${rInner} 0 ${largeArcFlag} 0 ${x4} ${y4}`,
-                `Z`
-            ].join(' ');
-
-            slices.push(`<path d="${pathData}" fill="${color}" stroke="#fff" stroke-width="1.5" />`);
-            legendItems.push(`
-                <div style="display:flex; align-items:center; justify-content:space-between; font-size:11px; margin-bottom:4px; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-                        <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${color}; flex-shrink:0;"></span>
-                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; color:#0f172a;">${window.escapeHtml(c.name)}</span>
-                    </div>
-                    <span style="font-weight:600; white-space:nowrap; color:#0f172a;">${formatCurrency(c.amount)} (${pct.toFixed(1)}%)</span>
-                </div>
-            `);
-        });
-
-        return `
-        <div style="display:flex; align-items:center; gap:20px; background:#ffffff; padding:16px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:16px; page-break-inside:avoid;">
-            <svg width="200" height="200" viewBox="0 0 200 200" style="flex-shrink:0;">
-                ${slices.join('')}
-            </svg>
-            <div style="flex:1; min-width:0; max-height:190px; overflow-y:auto;">
-                <div style="font-size:12px; font-weight:700; text-transform:uppercase; margin-bottom:8px; color:#64748b; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
-                    ${window.i18n.t('print_chart_expenses_breakdown') || 'Répartition des Dépenses'}
-                </div>
-                ${legendItems.join('')}
-            </div>
-        </div>`;
-    },
-
-    _generateBarChartSVG(months, incomeByMonth, expenseByMonth) {
-        if (!months || months.length === 0) return '';
-        const maxVal = Math.max(...months.map(m => Math.max(incomeByMonth[m] || 0, expenseByMonth[m] || 0)), 100);
-        const chartHeight = 120;
-        const chartWidth = 550;
-        const marginX = 40;
-        const marginY = 20;
-        
-        const groupWidth = (chartWidth - marginX * 2) / months.length;
-        const barWidth = Math.max(Math.min(groupWidth * 0.35, 14), 6);
-
-        const bars = [];
-        const monthLabels = [];
-
-        months.forEach((m, idx) => {
-            const inc = incomeByMonth[m] || 0;
-            const exp = expenseByMonth[m] || 0;
-
-            const incH = (inc / maxVal) * chartHeight;
-            const expH = (exp / maxVal) * chartHeight;
-
-            const xCenter = marginX + idx * groupWidth + groupWidth / 2;
-            const incX = xCenter - barWidth - 1;
-            const expX = xCenter + 1;
-
-            const incY = marginY + (chartHeight - incH);
-            const expY = marginY + (chartHeight - expH);
-
-            if (inc > 0) bars.push(`<rect x="${incX}" y="${incY}" width="${barWidth}" height="${incH}" fill="#10b981" rx="2" />`);
-            if (exp > 0) bars.push(`<rect x="${expX}" y="${expY}" width="${barWidth}" height="${expH}" fill="#ef4444" rx="2" />`);
-
-            const mParts = m.split('-');
-            const monthNum = parseInt(mParts[1]);
-            const mNames = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
-            const mLabel = mNames[monthNum - 1] || mParts[1];
-
-            monthLabels.push(`<text x="${xCenter}" y="${marginY + chartHeight + 15}" font-size="10" fill="#64748b" text-anchor="middle">${mLabel}</text>`);
-        });
-
-        return `
-        <div style="background:#ffffff; padding:16px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:16px; page-break-inside:avoid;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
-                <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:#64748b;">
-                    ${window.i18n.t('print_chart_monthly_compare') || 'Comparatif Mensuel Recettes vs Dépenses'}
-                </span>
-                <div style="display:flex; gap:12px; font-size:11px; font-weight:600;">
-                    <span style="color:#10b981;">■ ${window.i18n.t('type_income') || 'Recettes'}</span>
-                    <span style="color:#ef4444;">■ ${window.i18n.t('export_kpi_expenses') || 'Dépenses'}</span>
-                </div>
-            </div>
-            <svg width="100%" height="160" viewBox="0 0 580 160" style="overflow:visible;">
-                ${bars.join('')}
-                ${monthLabels.join('')}
-            </svg>
-        </div>`;
     },
 
     _generateSignatureBlockHTML() {
