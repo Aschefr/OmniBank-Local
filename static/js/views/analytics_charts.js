@@ -1,7 +1,10 @@
-// analytics_charts.js — Synthèse en graphiques : répartition des dépenses (anneau) et recettes/dépenses par mois.
+// analytics_charts.js — Synthèse en graphiques : répartition des dépenses (barres classées ou anneau) et recettes/dépenses
+// par mois.
 // Mêmes données que les tableaux (/api/stats/categories_by_month), mêmes filtres.
 window.AnalyticsCharts = {
-    MAX_SLICES: 7,           // au-delà, les plus petites catégories sont regroupées dans « Autres »
+    TOP_ROWS: 12,            // barres : catégories visibles avant « Afficher les n catégories »
+    MAX_SLICES: 12,          // anneau : au-delà, les plus petites catégories sont regroupées dans « Autres »
+    _showAll: false,
     _resizeObs: null,
     _lastWidth: 0,
 
@@ -12,22 +15,30 @@ window.AnalyticsCharts = {
 
     render(container, data) {
         const byType = data.by_type || {};
-        const slices = this._expenseSlices(byType);
+        const breakdown = this._expenseBreakdown(byType);
         const fixedTotal = byType.expense_fixed ? byType.expense_fixed.grand_total || 0 : 0;
         const varTotal = byType.expense_var ? byType.expense_var.grand_total || 0 : 0;
 
         container.innerHTML = `
         <div class="an-charts">
-            <section class="an-chart-card" aria-labelledby="anDonutTitle">
-                <header class="an-chart-head">
-                    <h3 id="anDonutTitle" class="an-chart-title">${this._t('analytics_chart_breakdown', 'Répartition des dépenses')}</h3>
+            <section class="an-chart-card" aria-labelledby="anBreakTitle">
+                <header class="an-chart-head an-chart-head-stack">
+                    <div class="an-chart-head-row">
+                        <h3 id="anBreakTitle" class="an-chart-title">${this._t('analytics_chart_breakdown', 'Répartition des dépenses')}</h3>
+                        <div class="analytics-mode-toggle is-compact" role="group" aria-label="${window.escapeHtml(this._t('analytics_chart_style', 'Affichage de la répartition'))}">
+                            <button type="button" data-style="bars" aria-pressed="${this._style() === 'bars'}">${this._t('analytics_chart_style_bars', 'Barres')}</button>
+                            <button type="button" data-style="ring" aria-pressed="${this._style() === 'ring'}">${this._t('analytics_chart_style_ring', 'Anneau')}</button>
+                        </div>
+                    </div>
                     <div class="an-chart-sub">
+                        <span>${this._t('analytics_chart_total', 'Total')} <b class="an-sub-total privacy-blur">${formatCurrency(breakdown.total)}</b></span>
+                        <span class="an-dot-sep" aria-hidden="true">·</span>
                         <span>${window.app.getTypeLabel('expense_fixed')} <span class="privacy-blur">${formatCurrency(fixedTotal)}</span></span>
                         <span class="an-dot-sep" aria-hidden="true">·</span>
                         <span>${window.app.getTypeLabel('expense_var')} <span class="privacy-blur">${formatCurrency(varTotal)}</span></span>
                     </div>
                 </header>
-                ${slices.total > 0 ? this._donutHTML(slices) : `<p class="an-chart-empty">${this._t('analytics_chart_no_expense', 'Aucune dépense sur cette période.')}</p>`}
+                <div class="an-break-body"></div>
             </section>
             <section class="an-chart-card" aria-labelledby="anBarsTitle">
                 <header class="an-chart-head">
@@ -41,7 +52,14 @@ window.AnalyticsCharts = {
             </section>
         </div>`;
 
-        this._bindDonut(container, slices);
+        this._breakdown = breakdown;
+        this._drawBreakdown(container);
+        container.querySelectorAll('[data-style]').forEach(btn => btn.addEventListener('click', () => {
+            if (btn.dataset.style === this._style()) return;
+            try { window.ProfileStorage.set('analytics_breakdown_style', btn.dataset.style); } catch (e) { /* préférence non retenue */ }
+            container.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            this._drawBreakdown(container);
+        }));
         this._series = this._monthlySeries(data);
         this._drawBars();
         this._watchResize(container);
@@ -49,7 +67,32 @@ window.AnalyticsCharts = {
 
     // ── Répartition des dépenses ──────────────────────────────────────────
 
-    _expenseSlices(byType) {
+    // Barres classées par défaut ; l'anneau est au choix, retenu pour chaque profil
+    _style() {
+        let v = null;
+        try { v = window.ProfileStorage.get('analytics_breakdown_style'); } catch (e) { /* lecture impossible */ }
+        return v === 'ring' ? 'ring' : 'bars';
+    },
+
+    _drawBreakdown(container) {
+        const body = container.querySelector('.an-break-body');
+        if (!body) return;
+        const b = this._breakdown;
+        if (!(b.total > 0)) {
+            body.innerHTML = `<p class="an-chart-empty">${this._t('analytics_chart_no_expense', 'Aucune dépense sur cette période.')}</p>`;
+            return;
+        }
+        if (this._style() === 'ring') {
+            const slices = this._expenseSlices(b);
+            body.innerHTML = this._donutHTML(slices);
+            this._bindDonut(body, slices);
+        } else {
+            body.innerHTML = this._rankHTML(b);
+            this._bindRank(body);
+        }
+    },
+
+    _expenseBreakdown(byType) {
         const sums = {};
         ['expense_fixed', 'expense_var'].forEach(t => {
             const per = byType[t] && byType[t].totals_per_cat;
@@ -58,8 +101,66 @@ window.AnalyticsCharts = {
                 if (v > 0) sums[cat] = (sums[cat] || 0) + v;
             }
         });
-        const all = Object.entries(sums).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
-        const total = all.reduce((s, c) => s + c.amount, 0);
+        const items = Object.entries(sums).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
+        return { items, total: items.reduce((s, c) => s + c.amount, 0) };
+    },
+
+    // Une ligne par catégorie, classées : rien n'est regroupé, quel que soit le nombre de catégories
+    _rankHTML({ items, total }) {
+        const max = items[0].amount;
+        const pct = v => (v / total * 100).toLocaleString(this._lang(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
+        // Pas de bouton pour seulement une ou deux lignes de plus
+        const cut = items.length > this.TOP_ROWS + 2 ? this.TOP_ROWS : items.length;
+        const drill = this._drillYear() !== null;
+        const tip = drill ? ` title="${window.escapeHtml(this._t('overview_top3_click_tooltip', "Voir les opérations dans l'historique"))}"` : '';
+        const rows = items.map((c, i) => {
+            const name = window.escapeHtml(c.name);
+            return `
+            <li class="an-rank-row${drill ? ' is-link' : ''}" data-cat="${name}"${drill ? ' tabindex="0" role="link"' : ''}${tip}${i >= cut && !this._showAll ? ' hidden' : ''}>
+                <span class="an-rank-name" title="${name}">${name}</span>
+                <span class="an-rank-track" aria-hidden="true"><i style="width:${Math.max(0.5, c.amount / max * 100).toFixed(2)}%"></i></span>
+                <span class="an-rank-amt privacy-blur">${formatCurrency(c.amount)}</span>
+                <span class="an-rank-pct">${pct(c.amount)}</span>
+            </li>`;
+        }).join('');
+        const more = cut < items.length ? `
+            <button type="button" class="an-rank-more" aria-expanded="${this._showAll}"
+                data-more="${window.escapeHtml(window.i18n.tp('analytics_chart_show_all', { n: items.length }, `Afficher les ${items.length} catégories`))}"
+                data-less="${window.escapeHtml(this._t('analytics_chart_show_less', 'Afficher moins'))}"></button>` : '';
+        return `<ol class="an-rank" aria-labelledby="anBreakTitle">${rows}</ol>${more}`;
+    },
+
+    // Année de la période affichée, pour ouvrir l'historique filtré ; null pour une période glissante ou personnalisée
+    _drillYear() {
+        const v = window.AnalyticsView;
+        if (!v || (v.customRange && v.customRange.enabled) || !v.selectedYear) return null;
+        return v.selectedYear;
+    },
+
+    _bindRank(container) {
+        const list = container.querySelector('.an-rank');
+        if (!list) return;
+        const year = this._drillYear();
+        if (year !== null) {
+            const open = row => window.AnalyticsView.drillDownYear(row.dataset.cat, year);
+            list.addEventListener('click', e => { const row = e.target.closest('.an-rank-row'); if (row) open(row); });
+            list.addEventListener('keydown', e => {
+                const row = e.target.closest('.an-rank-row');
+                if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(row); }
+            });
+        }
+        const btn = container.querySelector('.an-rank-more');
+        if (!btn) return;
+        const sync = () => {
+            btn.textContent = this._showAll ? btn.dataset.less : btn.dataset.more;
+            btn.setAttribute('aria-expanded', String(this._showAll));
+            list.querySelectorAll('.an-rank-row').forEach((row, i) => { row.hidden = !this._showAll && i >= this.TOP_ROWS; });
+        };
+        btn.addEventListener('click', () => { this._showAll = !this._showAll; sync(); });
+        sync();
+    },
+
+    _expenseSlices({ items: all, total }) {
         // « Autres » seulement s'il regroupe au moins deux catégories
         const keep = all.length > this.MAX_SLICES + 1 ? all.slice(0, this.MAX_SLICES) : all;
         const rest = all.slice(keep.length);
@@ -105,7 +206,7 @@ window.AnalyticsCharts = {
         return `
         <div class="an-donut-layout">
             <div class="an-donut">
-                <svg viewBox="0 0 ${size} ${size}" role="img" aria-labelledby="anDonutTitle">${paths}</svg>
+                <svg viewBox="0 0 ${size} ${size}" role="img" aria-labelledby="anBreakTitle">${paths}</svg>
                 <div class="an-donut-center" aria-live="polite">
                     <span class="an-center-label">${this._t('analytics_chart_total', 'Total')}</span>
                     <span class="an-center-value privacy-blur">${formatCurrency(total)}</span>

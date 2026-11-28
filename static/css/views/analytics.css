@@ -724,11 +724,14 @@
 }
 
 /* ── Synthèse en graphiques ── */
-/* Couleurs des parts : ordre fixe, validé (daltonisme, contraste) sur fond clair et sombre */
+/* Couleurs des parts de l'anneau : ordre fixe, validé (daltonisme, contraste) sur fond clair et sombre ; les parts
+   voisines restent distinctes (écart minimal 9,1 en clair, 8,4 en sombre) */
 .an-charts {
     --an-s1: #2a78d6; --an-s2: #eb6834; --an-s3: #1baf7a; --an-s4: #eda100;
-    --an-s5: #e87ba4; --an-s6: #008300; --an-s7: #6250d6;
+    --an-s5: #e87ba4; --an-s6: #008300; --an-s7: #6250d6; --an-s8: #e34948;
+    --an-s9: #0892a5; --an-s10: #a0652d; --an-s11: #3c4fa0; --an-s12: #7f9a00;
     --an-other: #a3a9b3;
+    --an-rank: var(--accent);
     --an-income: var(--color-income);
     --an-expense: var(--color-expense-fixed);
     --an-grid: var(--border-color);
@@ -740,7 +743,8 @@
 
 body.theme-dark .an-charts {
     --an-s1: #3987e5; --an-s2: #d95926; --an-s3: #199e70; --an-s4: #c98500;
-    --an-s5: #d55181; --an-s6: #0ca30c; --an-s7: #9085e9;
+    --an-s5: #d55181; --an-s6: #0ca30c; --an-s7: #9085e9; --an-s8: #e66767;
+    --an-s9: #1aa3b8; --an-s10: #c0773a; --an-s11: #6f80d8; --an-s12: #7f9c10;
     --an-other: #5f6875;
 }
 
@@ -759,6 +763,31 @@ body.theme-dark .an-charts {
     justify-content: space-between;
     gap: 4px 12px;
     margin-bottom: 12px;
+}
+
+.an-chart-head-stack {
+    display: block;
+}
+
+.an-chart-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.analytics-mode-toggle.is-compact {
+    height: 28px;
+    padding: 2px;
+    border-radius: 8px;
+}
+
+.analytics-mode-toggle.is-compact button {
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 6px;
 }
 
 .an-chart-title {
@@ -962,6 +991,118 @@ body.theme-dark .an-charts {
     grid-column: 2;
 }
 
+/* Répartition : barres classées */
+/* Colonnes communes à toutes les lignes (subgrid) : les barres partent toutes du même point */
+.an-rank {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: minmax(110px, 0.9fr) minmax(60px, 1.3fr) auto auto;
+    gap: 1px 12px;
+}
+
+.an-rank-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-areas: "name track amt pct";
+    align-items: center;
+    padding: 5px 6px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--text-main);
+    transition: background 0.15s ease;
+}
+
+.an-rank-row[hidden] {
+    display: none;
+}
+
+.an-rank-row:hover {
+    background: var(--bg-surface-hover);
+}
+
+.an-rank-row.is-link {
+    cursor: pointer;
+}
+
+.an-rank-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.an-rank-name {
+    grid-area: name;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.an-rank-track {
+    grid-area: track;
+    display: block;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bg-surface-hover);
+    overflow: hidden;
+}
+
+.an-rank-track i {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--an-rank);
+}
+
+.an-rank-amt {
+    grid-area: amt;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.an-rank-pct {
+    grid-area: pct;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.an-rank-more {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 7px 10px;
+    border: 1px dashed var(--border-color);
+    border-radius: 8px;
+    background: transparent;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.an-rank-more:hover {
+    color: var(--text-main);
+    background: var(--bg-surface-hover);
+}
+
+.an-rank-more:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.an-sub-total {
+    font-weight: 700;
+    color: var(--text-main);
+}
+
 /* Barres mensuelles */
 .an-bars-wrap {
     position: relative;
@@ -1071,6 +1212,12 @@ body.theme-dark .an-charts {
         padding: 12px;
     }
 
+    /* Nom, montant et part sur une ligne, la barre dessous sur toute la largeur */
+    .analytics-mode-toggle.is-compact,
+    .analytics-mode-toggle.is-compact button {
+        flex: 0 0 auto;
+    }
+
     .an-donut {
         width: 180px;
         height: 180px;
@@ -1082,5 +1229,20 @@ body.theme-dark .an-charts {
 
     .an-legend {
         flex-basis: 100%;
+    }
+
+    .an-rank {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        column-gap: 10px;
+    }
+
+    .an-rank-row {
+        grid-template-areas: "name amt pct" "track track track";
+        row-gap: 4px;
+        padding: 6px 4px;
+    }
+
+    .an-rank-track {
+        height: 6px;
     }
 }
