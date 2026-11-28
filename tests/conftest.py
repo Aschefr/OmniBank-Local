@@ -151,20 +151,53 @@ def pytest_sessionfinish(session, exitstatus):
         warnings.warn(UserWarning(msg), stacklevel=2)
 
 
+_PROFILE_SETTINGS = ("pay_cycle_day", "currency", "date_format")
+_default_profile_baseline = None
+
+
+def _restore_default_profile_settings():
+    """Un test qui enregistre la configuration (POST /api/config/ base_pay_day…) recopie ces réglages dans le profil
+    « default » de profiles.json : sans retour à l'état du début de session, le jour de paie d'un test devenait celui
+    des suivants, et leurs périodes d'enveloppes changeaient selon l'ordre et la date du jour."""
+    global _default_profile_baseline
+    from app.profile_manager import load_profiles_data, _save_profiles_data
+    data = load_profiles_data()
+    default = next((p for p in data.get("profiles", []) if p.get("id") == "default"), None)
+    if default is None:
+        return
+    if _default_profile_baseline is None:
+        _default_profile_baseline = {k: default.get(k) for k in _PROFILE_SETTINGS}
+    elif any(default.get(k) != v for k, v in _default_profile_baseline.items()):
+        default.update(_default_profile_baseline)
+        _save_profiles_data(data)
+
+
 @pytest.fixture(autouse=True)
 def reset_test_environment():
     """Garantit l'isolation stricte de l'environnement de test (profil par défaut et cache invalidé)."""
     try:
         set_active_profile("default")
+        _restore_default_profile_settings()
     except Exception:
         pass
     stats_cache.invalidate()
     yield
     try:
         set_active_profile("default")
+        _restore_default_profile_settings()
     except Exception:
         pass
     stats_cache.invalidate()
+
+
+@pytest.fixture
+def calendar_pay_cycle(monkeypatch):
+    """Paie le 1er du mois : les périodes d'enveloppes sont alors les mois calendaires, quels que soient le jour de
+    paie de la copie de ./data et la date du jour. Pour les tests qui placent leurs dépenses par mois calendaire."""
+    from app import profile_manager
+    real = profile_manager.get_active_profile
+    monkeypatch.setattr(profile_manager, "get_active_profile",
+                        lambda: {**(real() or {"id": "default"}), "pay_cycle_day": 1})
 
 
 @pytest.fixture(autouse=True)

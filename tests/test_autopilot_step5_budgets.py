@@ -51,6 +51,9 @@ from app.services.budget_service import (
 from app.services.autopilot_service import process_incoming_batch
 from app.services import stats_cache
 
+# Dépenses placées par mois calendaire : périodes calendaires, indépendantes du jour de paie et de la date
+pytestmark = pytest.mark.usefixtures("calendar_pay_cycle")
+
 
 @pytest.fixture
 def test_db():

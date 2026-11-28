@@ -141,10 +141,17 @@ def test_real_ignores_future_dated_and_skipped_operations(db):
 def test_new_period_records_a_new_forecast(db):
     _life(db)
     get_forecast_tracking(db)
+    # La prévision enregistrée devient celle de la période précédente. Décaler `today` ne suffit pas : le cycle de
+    # paie se calcule toujours à la vraie date, la « nouvelle » période restait la même à partir du jour de paie.
+    old = db.query(ForecastSnapshot).one()
+    old.period_start -= timedelta(days=40)
+    old.period_end = old.period_start + timedelta(days=29)
+    db.commit()
 
-    get_forecast_tracking(db, today=date.today() + timedelta(days=45))
+    res = get_forecast_tracking(db)
 
     assert db.query(ForecastSnapshot).count() == 2
+    assert res["created_on"] == date.today().isoformat()
 
 
 def test_each_account_has_its_own_forecast(db):
