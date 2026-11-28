@@ -1,5 +1,5 @@
 // analytics_charts.js — Synthèse en graphiques : répartition des dépenses (barres classées ou anneau) et recettes/dépenses
-// par mois.
+// par mois (avec les transferts reçus et envoyés quand un compte est filtré).
 // Mêmes données que les tableaux (/api/stats/categories_by_month), mêmes filtres.
 window.AnalyticsCharts = {
     TOP_ROWS: 12,            // barres : catégories visibles avant « Afficher les n catégories »
@@ -18,6 +18,11 @@ window.AnalyticsCharts = {
         const breakdown = this._expenseBreakdown(byType);
         const fixedTotal = byType.expense_fixed ? byType.expense_fixed.grand_total || 0 : 0;
         const varTotal = byType.expense_var ? byType.expense_var.grand_total || 0 : 0;
+        this._series = this._monthlySeries(data);
+        // Compte filtré avec des transferts : le graphique par mois montre tout ce qui entre et sort du compte
+        this._withFlow = this._series.some(s => s.tin || s.tout);
+        const tinLabel = this._t('analytics_chart_transfer_in', 'Transferts reçus');
+        const toutLabel = this._t('analytics_chart_transfer_out', 'Transferts envoyés');
 
         container.innerHTML = `
         <div class="an-charts">
@@ -42,10 +47,14 @@ window.AnalyticsCharts = {
             </section>
             <section class="an-chart-card" aria-labelledby="anBarsTitle">
                 <header class="an-chart-head">
-                    <h3 id="anBarsTitle" class="an-chart-title">${this._t('analytics_chart_monthly', 'Recettes et dépenses par mois')}</h3>
+                    <h3 id="anBarsTitle" class="an-chart-title">${this._withFlow
+                        ? this._t('analytics_chart_flow', 'Entrées et sorties par mois')
+                        : this._t('analytics_chart_monthly', 'Recettes et dépenses par mois')}</h3>
                     <div class="an-legend-inline">
                         <span><i class="an-swatch" style="background:var(--an-income)"></i>${window.app.getTypeLabel('income')}</span>
+                        ${this._withFlow ? `<span><i class="an-swatch" style="background:var(--an-transfer-in)"></i>${tinLabel}</span>` : ''}
                         <span><i class="an-swatch" style="background:var(--an-expense)"></i>${this._t('export_kpi_expenses', 'Dépenses')}</span>
+                        ${this._withFlow ? `<span><i class="an-swatch" style="background:var(--an-transfer-out)"></i>${toutLabel}</span>` : ''}
                     </div>
                 </header>
                 <div class="an-bars-wrap" id="anBarsWrap"></div>
@@ -60,7 +69,6 @@ window.AnalyticsCharts = {
             container.querySelectorAll('[data-style]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
             this._drawBreakdown(container);
         }));
-        this._series = this._monthlySeries(data);
         this._drawBars();
         this._watchResize(container);
     },
@@ -283,10 +291,15 @@ window.AnalyticsCharts = {
         const bt = data.by_type || {};
         const per = t => (bt[t] && bt[t].totals_per_month) || {};
         const inc = per('income'), fx = per('expense_fixed'), vr = per('expense_var');
+        // Sens des transferts, envoyé seulement quand des comptes sont filtrés
+        const flow = data.transfer_flow || {};
+        const tIn = flow.in || {}, tOut = flow.out || {};
         return (data.months || []).map(mk => ({
             mk,
             income: inc[mk] || 0,
             expense: (fx[mk] || 0) + (vr[mk] || 0),
+            tin: tIn[mk] || 0,
+            tout: tOut[mk] || 0,
         }));
     },
 
@@ -294,14 +307,14 @@ window.AnalyticsCharts = {
         const wrap = document.getElementById('anBarsWrap');
         if (!wrap) return;
         const series = this._series || [];
-        if (!series.length || series.every(s => !s.income && !s.expense)) {
+        if (!series.length || series.every(s => !s.income && !s.expense && !s.tin && !s.tout)) {
             wrap.innerHTML = `<p class="an-chart-empty">${this._t('analytics_no_data', 'Aucune donnée trouvée sur cette période.')}</p>`;
             return;
         }
         const W = Math.max(280, Math.floor(wrap.clientWidth));
         this._lastWidth = W;
         const H = 220;
-        const max = Math.max(...series.map(s => Math.max(s.income, s.expense)));
+        const max = Math.max(...series.map(s => Math.max(s.income + s.tin, s.expense + s.tout)));
         const ticks = this._niceTicks(max, 4);
         const top = ticks[ticks.length - 1] || 1;
 
@@ -324,12 +337,24 @@ window.AnalyticsCharts = {
 
         const bars = series.map((s, i) => {
             const cx = padL + slot * i + slot / 2;
-            const bar = (v, x, cls) => v > 0 ? `<path class="${cls}" d="${this._colPath(x, y(v), barW, y(0) - y(v))}"></path>` : '';
+            // Colonne empilée : recettes ou dépenses en bas, transferts au-dessus (2 px d'écart), seul le haut est arrondi
+            const bar = (v, t, x, cls, tcls) => {
+                let out = '';
+                if (v > 0) out += t > 0
+                    ? `<path class="${cls}" d="M ${x.toFixed(1)} ${y(0).toFixed(1)} V ${y(v).toFixed(1)} H ${(x + barW).toFixed(1)} V ${y(0).toFixed(1)} Z"></path>`
+                    : `<path class="${cls}" d="${this._colPath(x, y(v), barW, y(0) - y(v))}"></path>`;
+                if (t > 0) {
+                    const base = v > 0 ? y(v) - 2 : y(0);
+                    const h = Math.max(1, base - y(v + t));
+                    out += `<path class="${tcls}" d="${this._colPath(x, base - h, barW, h)}"></path>`;
+                }
+                return out;
+            };
             const lbl = (i % every === 0) ? `<text class="an-axis" x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${window.AnalyticsView.formatShortMonth(s.mk)}</text>` : '';
             return `<g class="an-month" data-m="${i}">
                 <rect class="an-hit" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${plotH}"></rect>
-                ${bar(s.income, cx - barW - 1, 'an-bar-income')}
-                ${bar(s.expense, cx + 1, 'an-bar-expense')}
+                ${bar(s.income, s.tin, cx - barW - 1, 'an-bar-income', 'an-bar-tin')}
+                ${bar(s.expense, s.tout, cx + 1, 'an-bar-expense', 'an-bar-tout')}
                 ${lbl}
             </g>`;
         }).join('');
@@ -349,13 +374,17 @@ window.AnalyticsCharts = {
         const tip = wrap.querySelector('.an-tip');
         const show = (g, evt) => {
             const s = series[parseInt(g.dataset.m, 10)];
-            const net = s.income - s.expense;
+            const net = s.income + s.tin - s.expense - s.tout;
+            const flowRow = (v, varName, key, fb) => this._withFlow
+                ? `<div class="an-tip-row"><i class="an-swatch" style="background:var(${varName})"></i>${this._t(key, fb)}<b class="privacy-blur">${formatCurrency(v)}</b></div>` : '';
             svg.classList.add('has-focus');
             svg.querySelectorAll('.an-month').forEach(m => m.classList.toggle('is-focus', m === g));
             tip.innerHTML = `
                 <div class="an-tip-title">${this._monthLong(s.mk)}</div>
                 <div class="an-tip-row"><i class="an-swatch" style="background:var(--an-income)"></i>${window.app.getTypeLabel('income')}<b class="privacy-blur">${formatCurrency(s.income)}</b></div>
+                ${flowRow(s.tin, '--an-transfer-in', 'analytics_chart_transfer_in', 'Transferts reçus')}
                 <div class="an-tip-row"><i class="an-swatch" style="background:var(--an-expense)"></i>${this._t('export_kpi_expenses', 'Dépenses')}<b class="privacy-blur">${formatCurrency(s.expense)}</b></div>
+                ${flowRow(s.tout, '--an-transfer-out', 'analytics_chart_transfer_out', 'Transferts envoyés')}
                 <div class="an-tip-row an-tip-net">${this._t('analytics_chart_net', 'Solde')}<b class="privacy-blur">${net > 0 ? '+' : ''}${formatCurrency(net)}</b></div>`;
             tip.hidden = false;
             const r = wrap.getBoundingClientRect();

@@ -628,6 +628,9 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
     # Group: {type: {category: {month_key: amount}}}
     TYPE_ORDER = ["expense_var", "expense_fixed", "income", "transfer", "neutral"]
     grouped = {t: {} for t in TYPE_ORDER}
+    # Comptes filtrés : sens des transferts (reçus / envoyés), que by_type donne sans signe.
+    # Un transfert entre deux comptes filtrés ne fait ni entrer ni sortir d'argent.
+    transfer_flow = {"in": {mk: 0.0 for mk in month_keys}, "out": {mk: 0.0 for mk in month_keys}}
 
     for tx in txs:
         mk = tx.date_operation.strftime("%Y-%m")
@@ -663,6 +666,13 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
 
         if amount == 0:
             continue
+
+        if acc_ids_list and tx_type == "transfer":
+            from_in = tx.from_account_id in acc_ids_list
+            to_in = tx.to_account_id in acc_ids_list
+            if from_in != to_in:
+                side = "in" if to_in else "out"
+                transfer_flow[side][mk] = round(transfer_flow[side][mk] + amount, 2)
 
         if tx_type not in grouped:
             grouped[tx_type] = {}
@@ -802,6 +812,8 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
             }
 
     res = {"months": month_keys, "years": [str(y) for y in years], "by_type": result, "inactive_types": inactive_types}
+    if acc_ids_list:
+        res["transfer_flow"] = transfer_flow
     stats_cache.set(profile_id, cache_key, res)
     return res
 

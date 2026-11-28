@@ -733,6 +733,9 @@
     --an-other: #a3a9b3;
     --an-income: var(--color-income);
     --an-expense: var(--color-expense-fixed);
+    /* Transferts d'un compte filtré : même teinte que recettes / dépenses, plus pâle */
+    --an-transfer-in: color-mix(in srgb, var(--an-income) 45%, #ffffff);
+    --an-transfer-out: color-mix(in srgb, var(--an-expense) 45%, #ffffff);
     --an-grid: var(--border-color);
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
@@ -745,6 +748,9 @@ body.theme-dark .an-charts {
     --an-s5: #d55181; --an-s6: #0ca30c; --an-s7: #9085e9; --an-s8: #e66767;
     --an-s9: #1aa3b8; --an-s10: #c0773a; --an-s11: #6f80d8; --an-s12: #7f9c10;
     --an-other: #5f6875;
+    /* Sur fond sombre, mélangée au fond la teinte se perdrait (contraste 2) : éclaircie vers le blanc (6 à 8) */
+    --an-transfer-in: color-mix(in srgb, var(--an-income) 60%, #ffffff);
+    --an-transfer-out: color-mix(in srgb, var(--an-expense) 60%, #ffffff);
 }
 
 .an-chart-card {
@@ -1135,6 +1141,8 @@ body.theme-dark .an-charts {
 
 .an-bar-income { fill: var(--an-income); }
 .an-bar-expense { fill: var(--an-expense); }
+.an-bar-tin { fill: var(--an-transfer-in); }
+.an-bar-tout { fill: var(--an-transfer-out); }
 
 .an-hit {
     fill: transparent;
