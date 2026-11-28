@@ -1,5 +1,6 @@
 // analytics_charts.js — Synthèse en graphiques : répartition des dépenses (barres classées ou anneau) et recettes/dépenses
-// par mois (avec les transferts reçus et envoyés quand un compte est filtré).
+// par mois (avec les transferts reçus et envoyés quand un compte est filtré), puis l'évolution du solde et les moyennes
+// (analytics_trends.js, ex-page Tendances).
 // Mêmes données que les tableaux (/api/stats/categories_by_month), mêmes filtres.
 window.AnalyticsCharts = {
     TOP_ROWS: 12,            // barres : catégories visibles avant « Afficher les n catégories »
@@ -59,6 +60,7 @@ window.AnalyticsCharts = {
                 </header>
                 <div class="an-bars-wrap" id="anBarsWrap"></div>
             </section>
+            ${window.AnalyticsTrends ? window.AnalyticsTrends.cardsHTML() : ''}
         </div>`;
 
         this._breakdown = breakdown;
@@ -70,6 +72,7 @@ window.AnalyticsCharts = {
             this._drawBreakdown(container);
         }));
         this._drawBars();
+        if (window.AnalyticsTrends) window.AnalyticsTrends.mount(container);
         this._watchResize(container);
     },
 
@@ -119,7 +122,7 @@ window.AnalyticsCharts = {
         const pct = v => (v / total * 100).toLocaleString(this._lang(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
         // Pas de bouton pour seulement une ou deux lignes de plus
         const cut = items.length > this.TOP_ROWS + 2 ? this.TOP_ROWS : items.length;
-        const drill = this._drillYear() !== null;
+        const drill = this._drillTarget() !== null;
         const tip = drill ? ` title="${window.escapeHtml(this._t('overview_top3_click_tooltip', "Voir les opérations dans l'historique"))}"` : '';
         // Mêmes couleurs que l'anneau : chaque catégorie garde sa couleur d'une vue à l'autre, le reste en gris comme « Autres »
         const colored = items.length > this.MAX_SLICES + 1 ? this.MAX_SLICES : items.length;
@@ -140,19 +143,26 @@ window.AnalyticsCharts = {
         return `<ol class="an-rank" aria-labelledby="anBreakTitle">${rows}</ol>${more}`;
     },
 
-    // Année de la période affichée, pour ouvrir l'historique filtré ; null pour une période glissante ou personnalisée
-    _drillYear() {
+    // Clic sur une catégorie : l'historique filtré sur l'année affichée, ou sur le mois en cours (« Ce mois-ci ») ;
+    // null pour les autres périodes glissantes et la période personnalisée
+    _drillTarget() {
         const v = window.AnalyticsView;
-        if (!v || (v.customRange && v.customRange.enabled) || !v.selectedYear) return null;
-        return v.selectedYear;
+        if (!v || (v.customRange && v.customRange.enabled)) return null;
+        if (v.selectedYear) return cat => v.drillDownYear(cat, v.selectedYear);
+        if (v.months === 1) {
+            const d = new Date();
+            const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            return cat => v.drillDown(cat, mk);
+        }
+        return null;
     },
 
     _bindRank(container) {
         const list = container.querySelector('.an-rank');
         if (!list) return;
-        const year = this._drillYear();
-        if (year !== null) {
-            const open = row => window.AnalyticsView.drillDownYear(row.dataset.cat, year);
+        const target = this._drillTarget();
+        if (target !== null) {
+            const open = row => target(row.dataset.cat);
             list.addEventListener('click', e => { const row = e.target.closest('.an-rank-row'); if (row) open(row); });
             list.addEventListener('keydown', e => {
                 const row = e.target.closest('.an-rank-row');
@@ -470,6 +480,9 @@ window.AnalyticsCharts = {
                 const wrap = document.getElementById('anBarsWrap');
                 if (!wrap || !wrap.isConnected) { this.stop(); return; }
                 if (Math.abs(Math.floor(wrap.clientWidth) - this._lastWidth) > 4) this._drawBars();
+                const T = window.AnalyticsTrends;
+                const bal = document.getElementById('anBalanceWrap');
+                if (T && bal && T._history && Math.abs(Math.floor(bal.clientWidth) - T._lastWidth) > 4) T.drawBalance();
             });
         });
         this._resizeObs.observe(container);

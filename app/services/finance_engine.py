@@ -817,14 +817,21 @@ def calculate_rhythm_averages(
     db: Session,
     lookback: str = "6m",
     account_id: Optional[int] = None,
-    sensitivity: int = 2
+    sensitivity: int = 2,
+    account_ids: Optional[List[int]] = None,
+    date_start: Optional[date] = None,
+    date_end: Optional[date] = None,
 ) -> Dict[str, Any]:
     """
     Calcule les moyennes et le rythme financier historiques (revenus, charges fixes, dépenses variables et cadence propre).
     Reproduit fidèlement les métriques de cadence pour le Cockpit et la vue d'ensemble avec filtrage statistique des pics (IQR/Winsorisation).
     Permet une lecture instantanée côté serveur (<100ms et <1ms avec cache) sans forcer le client à rapatrier l'historique complet.
+    account_ids / date_start / date_end (Synthèse) : plusieurs comptes et une période explicite, à la place de
+    account_id / lookback. Ce qui circule entre deux comptes suivis ne compte ni en entrée ni en sortie.
     """
     today = date.today()
+    ids = set(account_ids) if account_ids else ({account_id} if account_id else None)
+    end_date = min(date_end, today) if date_end else today
 
     start_date = None
     nb_days = 180  # défaut 6m
@@ -845,6 +852,9 @@ def calculate_rhythm_averages(
         nb_days = 365
     elif lookback == "all":
         start_date = date(1900, 1, 1)
+    if date_start:
+        start_date = date_start
+        nb_days = max(1, (end_date - date_start).days + 1)
 
     query = db.query(
         Transaction.date_operation,
@@ -855,15 +865,15 @@ def calculate_rhythm_averages(
         Transaction.is_skipped
     ).filter(
         (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
-        Transaction.date_operation <= today
+        Transaction.date_operation <= end_date
     )
 
     if start_date:
         query = query.filter(Transaction.date_operation >= start_date)
 
-    if account_id:
+    if ids:
         query = query.filter(
-            (Transaction.from_account_id == account_id) | (Transaction.to_account_id == account_id)
+            Transaction.from_account_id.in_(ids) | Transaction.to_account_id.in_(ids)
         )
 
     rows = query.order_by(Transaction.date_operation.asc()).all()
@@ -880,14 +890,14 @@ def calculate_rhythm_averages(
         if not tx_date:
             continue
 
-        from_match = (from_id == account_id) if account_id else False
-        to_match = (to_id == account_id) if account_id else False
+        from_match = (from_id in ids) if ids else False
+        to_match = (to_id in ids) if ids else False
 
-        if account_id and not from_match and not to_match:
+        if ids and not from_match and not to_match:
             continue
 
         # Exclusion des virements internes entre comptes si vue globale
-        if not account_id and (from_id and to_id):
+        if not ids and (from_id and to_id):
             continue
 
         if not earliest_date or tx_date < earliest_date:
@@ -895,7 +905,7 @@ def calculate_rhythm_averages(
 
         amt = abs(float(tx_amount or 0.0))
 
-        if account_id:
+        if ids:
             if from_match and to_match:
                 continue
             elif to_match:
@@ -918,7 +928,7 @@ def calculate_rhythm_averages(
                 total_var += amt
                 var_amounts.append(amt)
 
-    if lookback == "all":
+    if lookback == "all" and not date_start:
         if earliest_date:
             diff_days = (today - earliest_date).days
             nb_days = max(diff_days + 1, 1)
@@ -929,15 +939,15 @@ def calculate_rhythm_averages(
         # de 34 jours étalé sur 180 donnait une moyenne cinq fois trop basse (et une « surconsommation » de +500 %)
         first_query = db.query(func.min(Transaction.date_operation)).filter(
             (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
-            Transaction.date_operation <= today
+            Transaction.date_operation <= end_date
         )
-        if account_id:
+        if ids:
             first_query = first_query.filter(
-                (Transaction.from_account_id == account_id) | (Transaction.to_account_id == account_id)
+                Transaction.from_account_id.in_(ids) | Transaction.to_account_id.in_(ids)
             )
         first_date = first_query.scalar()
         if first_date:
-            nb_days = max(1, min(nb_days, (today - first_date).days + 1))
+            nb_days = max(1, min(nb_days, (end_date - first_date).days + 1))
 
     sensitivity_map = {
         1: (1.5, 100.0),

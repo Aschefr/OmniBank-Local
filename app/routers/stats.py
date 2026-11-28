@@ -1,6 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from datetime import date
 import calendar
 
@@ -309,6 +310,9 @@ def get_rhythm(
     lookback: str = Query("6m"),
     account_id: Optional[int] = Query(None),
     sensitivity: int = Query(2),
+    account_ids: Optional[str] = Query(None),
+    date_start: Optional[str] = Query(None),
+    date_end: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
     """
@@ -316,16 +320,23 @@ def get_rhythm(
     Calculé directement côté serveur avec mise en cache optimisée.
     """
     profile_id = get_active_profile()["id"]
-    cache_key = f"rhythm_averages_{lookback}_{account_id or 'all'}_{sensitivity}"
+    cache_key = f"rhythm_averages_{lookback}_{account_id or 'all'}_{sensitivity}_{account_ids}_{date_start}_{date_end}"
     cached = stats_cache.get(profile_id, cache_key)
     if cached is not None:
         return cached
 
+    # Synthèse : comptes cochés et période choisie en haut de la page
+    ids = [int(x) for x in account_ids.split(',') if x.strip()] if account_ids else None
+    d_start = _require_date(date_start, "date_start") if date_start else None
+    d_end = _require_date(date_end, "date_end") if date_end else None
     result = calculate_rhythm_averages(
         db=db,
         lookback=lookback,
         account_id=account_id,
-        sensitivity=sensitivity
+        sensitivity=sensitivity,
+        account_ids=ids,
+        date_start=d_start,
+        date_end=d_end,
     )
     stats_cache.set(profile_id, cache_key, result)
     return result
@@ -592,7 +603,12 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
             Transaction.date_operation <= date_to
         )
     else:
-        # Rolling N months from today
+        # Rolling N months from today ; 0 = tout l'historique, depuis la première opération
+        if months <= 0:
+            first = db.query(func.min(Transaction.date_operation)).filter(
+                (Transaction.is_skipped == False) | (Transaction.is_skipped == None)
+            ).scalar()
+            months = 1 if not first or first > today else (today.year - first.year) * 12 + today.month - first.month + 1
         month_keys = []
         for i in range(months - 1, -1, -1):
             m = today.month - i
@@ -819,12 +835,26 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
 
 
 @router.get("/trends/{account_id}")
-def get_trends(account_id: str, db: Session = Depends(get_db)):
-    """Returns the historical daily balances for an account, or 'total'."""
+def get_trends(account_id: str, reconciled: str = "all", db: Session = Depends(get_db)):
+    """Returns the historical daily balances for an account, several accounts ("2,5") or 'total'.
+    reconciled='reconciled' : seulement les opérations rapprochées, comme le solde des comptes dans la barre latérale."""
     from datetime import timedelta
     today = date.today()
-    
-    if account_id == "total":
+
+    if account_id != "total" and "," in account_id:
+        try:
+            wanted = {int(x) for x in account_id.split(",") if x.strip()}
+        except ValueError:
+            return {"error": "Invalid account id"}
+        accounts = db.query(Account).filter(Account.id.in_(wanted)).all()
+        if not accounts:
+            return {"error": "Account not found"}
+        target_account_ids = [a.id for a in accounts]
+        starting_balance = sum(a.initial_balance or 0.0 for a in accounts)
+        tx_query = db.query(Transaction).filter(
+            Transaction.from_account_id.in_(target_account_ids) | Transaction.to_account_id.in_(target_account_ids)
+        ).order_by(Transaction.date_operation.asc())
+    elif account_id == "total":
         accounts = db.query(Account).all()
         target_account_ids = [a.id for a in accounts]
         starting_balance = sum(a.initial_balance for a in accounts)
@@ -843,6 +873,8 @@ def get_trends(account_id: str, db: Session = Depends(get_db)):
             (Transaction.from_account_id == acc_id) | (Transaction.to_account_id == acc_id)
         ).order_by(Transaction.date_operation.asc())
         
+    if reconciled == "reconciled":
+        tx_query = tx_query.filter(Transaction.reconciliation_date != None)
     transactions = tx_query.filter(
         (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
         (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")

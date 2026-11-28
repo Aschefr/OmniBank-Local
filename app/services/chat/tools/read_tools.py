@@ -959,7 +959,7 @@ def get_net_worth_history_tool(db: Session, months: int = 12) -> dict:
     except (ValueError, TypeError):
         return {"error": "Invalid months format. Expected integer."}
     from app.routers.stats import get_trends
-    trends = get_trends("total", db)
+    trends = get_trends("total", db=db)
     if "error" in trends:
         return trends
     

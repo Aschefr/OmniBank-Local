@@ -34,10 +34,12 @@ window.AnalyticsView = {
                     <div id="analyticsPeriodWrapper" class="filter-pill">
                         <span class="filter-pill-label">📅 <span data-i18n="budget_label_period">${window.i18n.t('budget_label_period')}</span></span>
                         <select id="analyticsPeriod" class="filter-pill-select" style="min-width:140px;" onchange="window.AnalyticsView.changeFilter('period', this.value)">
+                            <option value="m1" data-i18n="analytics_this_month">${window.i18n.t('analytics_this_month')}</option>
                             <option value="m3" data-i18n="analytics_rolling_3m">${window.i18n.t('analytics_rolling_3m')}</option>
                             <option value="m6" data-i18n="analytics_rolling_6m">${window.i18n.t('analytics_rolling_6m')}</option>
                             <option value="m12" data-i18n="analytics_rolling_12m">${window.i18n.t('analytics_rolling_12m')}</option>
                             <option value="m24" data-i18n="analytics_rolling_24m">${window.i18n.t('analytics_rolling_24m')}</option>
+                            <option value="m0" data-i18n="analytics_all_history">${window.i18n.t('analytics_all_history')}</option>
                             <option disabled data-i18n="analytics_years_separator">${window.i18n.t('analytics_years_separator')}</option>
                         </select>
                     </div>
@@ -233,8 +235,8 @@ window.AnalyticsView = {
         if (!sel || !this.data) return;
 
         const years = (this.data.years || []).slice().reverse(); // most recent first
-        // Remove old year options (keep first 4 rolling options + separator)
-        while (sel.options.length > 5) sel.remove(5);
+        // Remove old year options (keep the 6 rolling options + separator)
+        while (sel.options.length > 7) sel.remove(7);
 
         years.forEach(yr => {
             const opt = document.createElement('option');
@@ -247,7 +249,7 @@ window.AnalyticsView = {
         // Restore current selection
         if (this.selectedYear) {
             sel.value = `y${this.selectedYear}`;
-        } else if (this.months) {
+        } else if (this.months !== null) {
             sel.value = `m${this.months}`;
         }
 
@@ -372,7 +374,7 @@ window.AnalyticsView = {
     renderAll(preserveScroll = false) {
         const container = document.getElementById('analyticsContainer');
         if (!container) return;
-        if (!this.data || !this.data.by_type || Object.keys(this.data.by_type).length === 0) {
+        if (!this.data || !this.data.by_type || (Object.keys(this.data.by_type).length === 0 && this.displayMode !== 'charts')) {
             container.innerHTML = `<p style="color:var(--text-muted);padding:20px;">${window.i18n.t('analytics_no_data')}</p>`;
             return;
         }

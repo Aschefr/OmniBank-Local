@@ -45,9 +45,8 @@ APP_GUIDE_TEMPLATE = """OMNIBANK INTERFACE GUIDE — use it to tell the user whe
 - {nav_cockpit}: home page — left to live, next paycheck, forecast, net worth.
 - {nav_dashboard}: operations of the current period, opened on the oldest one still to reconcile; reconcile, edit or add an operation.
 - {nav_history}: all operations, with search and filters.
-- {nav_analytics}: tables by category and month, {btn_export_pdf}.
+- {nav_analytics}: tables by category and month, {btn_export_pdf}; {analytics_mode_charts}: expense breakdown, money in and out by month, balance over time compared with previous years, averages and pace.
 - {nav_budgets}: envelopes (monthly, yearly or with no end) and savings piggy banks, with adjustment suggestions.
-- {nav_trends}: averages and pace, top expenses, comparison between years.
 - {nav_recurrences}: recurring charges and income, as a table or {rec_view_timeline}; an ended contract is closed there.
 - {nav_autopilot}: review of imported operations and automatic reconciliation; its decisions can be undone.
 - {nav_simulator}: what-if projects, {sim_mode_recommended} or {sim_mode_advanced} mode.
@@ -62,7 +61,7 @@ APP_GUIDE_TEMPLATE = """OMNIBANK INTERFACE GUIDE — use it to tell the user whe
 _FALLBACK_LABELS = {
     "nav_more": "Plus", "nav_cockpit": "Cockpit", "nav_dashboard": "Journal", "nav_history": "Historique",
     "nav_analytics": "Synthèse", "btn_export_pdf": "Exporter en PDF", "nav_budgets": "Budgets",
-    "nav_trends": "Tendances", "nav_recurrences": "Récurrences", "rec_view_timeline": "Chronogramme",
+    "analytics_mode_charts": "Graphiques", "nav_recurrences": "Récurrences", "rec_view_timeline": "Chronogramme",
     "nav_autopilot": "Auto-Pilote", "nav_simulator": "Simulateur", "sim_mode_recommended": "Conseillé",
     "sim_mode_advanced": "Avancé", "nav_accounts": "Comptes", "btn_import_statement": "Importer un relevé",
     "bank_sync_run_background_btn": "Relever en ligne", "nav_history_actions": "Actions",

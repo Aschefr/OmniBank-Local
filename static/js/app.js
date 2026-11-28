@@ -712,10 +712,6 @@ class App {
                 if (typeof window.AnalyticsView.loadData === 'function') {
                     await window.AnalyticsView.loadData();
                 }
-            } else if (curView === 'trends' && window.TrendsView) {
-                if (typeof window.TrendsView.loadData === 'function') {
-                    await window.TrendsView.loadData();
-                }
             } else if (curView === 'recurrences' && window.RecurrenceView) {
                 if (typeof window.RecurrenceView.loadData === 'function') {
                     await window.RecurrenceView.loadData();
@@ -911,6 +907,11 @@ class App {
         }
         // The former full dashboard ('overview_full') is retired: saved views and old links open the Cockpit.
         if (viewName === 'overview_full') viewName = 'overview';
+        // Tendances a rejoint la Synthèse : vues enregistrées et anciens liens ouvrent la Synthèse en graphiques
+        if (viewName === 'trends') {
+            viewName = 'analytics';
+            ProfileStorage.set('analytics_display_mode', 'charts');
+        }
         const navView = viewName;
         this.currentView = viewName;
 
@@ -999,9 +1000,6 @@ class App {
         } else if (viewName === 'budgets' && window.BudgetsView) {
             main.innerHTML = window.BudgetsView.render();
             window.BudgetsView.init();
-        } else if (viewName === 'trends' && window.TrendsView) {
-            main.innerHTML = window.TrendsView.render();
-            window.TrendsView.init();
         } else if (viewName === 'simulator' && window.SimulatorView) {
             main.innerHTML = window.SimulatorView.render();
             window.SimulatorView.init();
