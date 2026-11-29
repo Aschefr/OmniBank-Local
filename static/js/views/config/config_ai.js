@@ -124,6 +124,7 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
 
         try {
             const data = await API.get('/api/config/ollama/models');
+            if (data.reachable === false) throw new Error(data.error || 'Ollama unreachable');
             if (data.models && data.models.length > 0) {
                 this.models = data.models;
                 const select = document.getElementById('conf_ollama_model');

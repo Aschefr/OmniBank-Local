@@ -633,10 +633,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         // Sondage asynchrone du statut Ollama pour l'indicateur visuel (uniquement si l'IA est activée)
         if (isAiEnabled && cfg.ollama_url) {
             fetch('/api/config/ollama/models', { signal: AbortSignal.timeout ? AbortSignal.timeout(2500) : undefined })
-                .then(r => {
+                .then(r => r.ok ? r.json() : { reachable: false })
+                .then(d => {
                     const badge = document.getElementById('ollama_status_badge');
                     if (!badge) return;
-                    if (r.ok) {
+                    if (d.reachable !== false) {
                         badge.style.background = 'rgba(16, 185, 129, 0.15)';
                         badge.style.color = '#10b981';
                         badge.textContent = '🟢 ' + (window.i18n.t('budget_auto_engine_ai_online') || 'IA connectée');

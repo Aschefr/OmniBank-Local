@@ -153,7 +153,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
             if (this.aiEnabled) {
                 fetch('/api/config/ollama/models', { signal: AbortSignal.timeout ? AbortSignal.timeout(2500) : undefined })
-                    .then(r => { this.ollamaOnline = r.ok; })
+                    .then(r => r.ok ? r.json() : { reachable: false })
+                    .then(d => { this.ollamaOnline = d.reachable !== false; })
                     .catch(() => { this.ollamaOnline = false; });
             } else {
                 this.ollamaOnline = false;

@@ -118,18 +118,20 @@ def set_config(data: Dict[str, str], db: Session = Depends(get_db)):
 
 @router.get("/ollama/models")
 async def get_ollama_models(url: Optional[str] = None, db: Session = Depends(get_db)):
+    """Modèles installés sur le serveur Ollama. Un Ollama éteint ou injoignable est un cas normal (l'IA est
+    facultative) : la réponse le dit (« reachable »: false) au lieu d'une erreur 500 du serveur OmniBank."""
     url = _ollama_url(db, url)
     if not url:
-        raise HTTPException(status_code=400, detail="Ollama URL not configured")
+        return {"models": [], "reachable": False, "error": "Ollama URL not configured"}
     url = url.rstrip("/")
     try:
         async with httpx.AsyncClient() as client:
             response = await client.get(f"{url}/api/tags", timeout=5.0)
-            if response.status_code != 200:
-                raise HTTPException(status_code=500, detail="Error fetching models from Ollama")
-            return response.json()
+        if response.status_code != 200:
+            return {"models": [], "reachable": False, "error": f"Ollama answered HTTP {response.status_code}"}
+        return {**response.json(), "reachable": True}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return {"models": [], "reachable": False, "error": str(e) or type(e).__name__}
 
 
 def _ollama_url(db: Session, override: Optional[str] = None) -> str:

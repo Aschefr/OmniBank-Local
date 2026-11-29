@@ -1360,6 +1360,7 @@ window.SetupWizard = {
         try {
             // L'adresse n'est enregistrée qu'à la fin de l'étape, IA cochée : un test ne remplace plus la bonne
             const data = await API.get(`/api/config/ollama/models?url=${encodeURIComponent(url)}`);
+            if (data.reachable === false) throw new Error(data.error || 'Ollama unreachable');
 
             if (data.models && data.models.length > 0) {
                 if (status) status.innerHTML = `<span class="wizard-status-ok">${window.Icon('check-circle', 15)} ${window.i18n.tp('wizard_ai_found_models', { count: data.models.length })}</span>`;
