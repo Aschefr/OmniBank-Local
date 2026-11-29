@@ -35,8 +35,6 @@ def detect_anomalies_and_subscriptions_tool(db: Session) -> dict:
     thirty_days_ago = today - timedelta(days=30)
     
     accounts_map = {a.id: a.name for a in db.query(Account).all()}
-    active_templates = get_active_recurrence_templates(db)
-    template_descs = {t.description.strip().lower() for t in active_templates if t.description}
     
     txs = db.query(Transaction).filter(
         Transaction.date_operation >= six_months_ago,
@@ -45,55 +43,10 @@ def detect_anomalies_and_subscriptions_tool(db: Session) -> dict:
         (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
     ).order_by(Transaction.date_operation.desc(), Transaction.id.desc()).all()
     
-    # 1. Subscription & Price Increase Detection
-    candidates = defaultdict(list)
-    for t in txs:
-        if t.type in ("expense_var", "expense_fixed") and t.amount > 3.0:
-            candidates[t.description.strip().lower()].append(t)
-            
-    detected_subs = []
-    price_increases = []
-    unregistered_subs = []
-    
-    for desc, items in candidates.items():
-        if len(items) >= 3:
-            amounts = [i.amount for i in items]
-            dates = sorted([i.date_operation for i in items])
-            intervals = [(dates[idx] - dates[idx-1]).days for idx in range(1, len(dates))]
-            avg_interval = statistics.mean(intervals) if intervals else 0
-            
-            if 24 <= avg_interval <= 36: # Monthly pattern
-                acc_name = accounts_map.get(items[0].from_account_id or items[0].to_account_id, "Compte courant")
-                recent_amt = items[0].amount
-                sub_entry = {
-                    "description": items[0].description,
-                    "amount_euros": recent_amt,
-                    "annual_cost_euros": round(recent_amt * 12, 2),
-                    "account_name": acc_name,
-                    "interval_days": round(avg_interval, 1),
-                    "frequency": "Monthly",
-                    "charges_count_6m": len(items)
-                }
-                detected_subs.append(sub_entry)
-                
-                # Check for price increases (compare most recent vs older charges)
-                older_amounts = [it.amount for it in items[1:]]
-                min_old = min(older_amounts)
-                if recent_amt > min_old * 1.05 and (recent_amt - min_old) >= 1.0:
-                    delta = round(recent_amt - min_old, 2)
-                    pct = round((delta / min_old) * 100, 1)
-                    price_increases.append({
-                        "description": items[0].description,
-                        "old_amount_euros": min_old,
-                        "new_amount_euros": recent_amt,
-                        "increase_euros": delta,
-                        "increase_percent": f"+{pct}%",
-                        "account_name": acc_name
-                    })
-                    
-                # Check if unregistered in recurrence templates
-                if desc not in template_descs and not any(desc in td or td in desc for td in template_descs):
-                    unregistered_subs.append(sub_entry)
+    # 1. Abonnements et charges récurrentes : prélèvements réels seulement, hausses sur un prix d'abord stable,
+    # charges qui démarrent ou s'arrêtent (voir recurring_audit)
+    from app.services.chat.tools.recurring_audit import recurring_charges
+    recurring = recurring_charges(db, today)
 
     # 2. Recent Spending Spikes (outliers vs category median OR budget envelope ratio)
     from app.models import Budget, BudgetCategory
@@ -258,9 +211,7 @@ def detect_anomalies_and_subscriptions_tool(db: Session) -> dict:
                 
     return {
         "overdraft_warning": overdraft_info,
-        "detected_subscriptions": detected_subs,
-        "price_increases_detected": price_increases,
-        "unregistered_subscriptions": unregistered_subs,
+        **recurring,
         "recent_spending_spikes": recent_spikes[:5],
         "potential_duplicate_charges": duplicates
     }

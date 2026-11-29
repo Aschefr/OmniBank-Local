@@ -149,7 +149,9 @@ TOOLS = [
           "All-in-one monthly overview: envelopes, spending by category, left-to-live, next paycheck, balances. For any month other than the current one, pass year and month.",
           dict(_YEAR_MONTH)),
     _tool("detect_anomalies_and_subscriptions",
-          "Detect subscriptions, duplicate charges and unusual spending spikes in recent months."),
+          "Recurring charges really debited (subscriptions, bank fees, insurance, loans), price changes, new recurring "
+          "debits, recurring charges that stopped being debited and what replaced them (e.g. a new bank fee plan), "
+          "duplicate charges and unusual spending spikes."),
     _tool("apply_transaction_correction",
           "Change a transaction's category, date, description, amount or type. Identify it by transaction_id, or by description/amount/date.",
           {"transaction_id": _p("integer"),

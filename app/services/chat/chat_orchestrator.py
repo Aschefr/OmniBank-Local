@@ -153,10 +153,12 @@ def cancel_notify_on_complete(session_id: int, profile_id: Optional[str] = None)
     return {"ok": True}
 
 
-def detect_mentioned_month_year(text: str, default_year: int, default_month: int) -> Tuple[int, int]:
+def detect_mentioned_month_year(text: str, default_year: int, default_month: int, require_month: bool = False) -> Tuple[int, int]:
     """
     Détecte les mentions de mois/années dans une question utilisateur ou une réponse.
     Protège strictement contre les collisions avec des montants financiers (ex: '2036 € dépensés', '2000 € alloués').
+    `require_month` (texte de la réponse) : une année seule ne change pas la période. Une réponse qui cite
+    « Impôts - Complément 2025 » montrait sinon ses étiquettes avec les chiffres de l'an passé.
     """
     if not text:
         return default_year, default_month
@@ -215,6 +217,9 @@ def detect_mentioned_month_year(text: str, default_year: int, default_month: int
             detected_month = m_num
             break
 
+    if require_month and detected_month is None:
+        return default_year, default_month
+
     # 4. Détection prudente de l'année (exclusion absolue des montants financiers)
     detected_year = default_year
     # Recherche prioritaire : année précédée d'un marqueur temporel ('en 2026', 'pour 2026', 'année 2026')
@@ -239,6 +244,12 @@ def detect_mentioned_month_year(text: str, default_year: int, default_month: int
             break
 
     return detected_year, detected_month or default_month
+
+
+def _visible_answer(text: str) -> str:
+    """La réponse telle qu'affichée : sans le raisonnement du modèle (<think>, même non refermé) ni les marqueurs."""
+    text = re.sub(r'<think>.*?(</think>|$)', '', text or '', flags=re.DOTALL)
+    return re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
 
 
 WRITE_TOOLS = {
@@ -1492,7 +1503,7 @@ async def _run_generation_task(
                 if (user_y, user_m) != (now_dt.year, now_dt.month):
                     snap_y, snap_m = user_y, user_m
                 else:
-                    snap_y, snap_m = detect_mentioned_month_year(final_text, now_dt.year, now_dt.month)
+                    snap_y, snap_m = detect_mentioned_month_year(_visible_answer(final_text), now_dt.year, now_dt.month, require_month=True)
             snapshots = build_entity_snapshots(final_text, db, snap_y, snap_m)
             snapshots_json = json.dumps(snapshots, ensure_ascii=False) if snapshots else None
             if snapshots:
@@ -1577,7 +1588,7 @@ async def _run_generation_task(
                     if (user_y, user_m) != (now_dt.year, now_dt.month):
                         snap_y, snap_m = user_y, user_m
                     else:
-                        snap_y, snap_m = detect_mentioned_month_year(final_text, now_dt.year, now_dt.month)
+                        snap_y, snap_m = detect_mentioned_month_year(_visible_answer(final_text), now_dt.year, now_dt.month, require_month=True)
                 snapshots = build_entity_snapshots(final_text, db, snap_y, snap_m)
                 snapshots_json = json.dumps(snapshots, ensure_ascii=False) if snapshots else None
                 clean_final_text = re.sub(r'<!--\s*TOOLS_USED:[^>]*-->\n?', '', final_text)
