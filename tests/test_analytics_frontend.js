@@ -85,6 +85,15 @@ const rh = PC.rhythmHTML({ income: 2000, fixed: 900, variable: 400, nbDays: 90 }
 assert.ok(rh.includes('+700,00 €') && rh.includes('2000,00 €'), "Moyennes et solde net");
 console.log("✔ Test évolution du solde et moyennes (PDF) validé");
 
+// Solde « Tous » : sans les prêts ; un prêt coché reste compté ; sans prêt, « total »
+const T = window.AnalyticsTrends;
+const accs = [{ id: 1, is_loan: false }, { id: 4, is_loan: true }, { id: 2, is_loan: false }];
+assert.deepStrictEqual(T.balanceKey(null, accs), { key: '1,2', noLoans: true }, "Tous = comptes et livrets");
+assert.deepStrictEqual(T.balanceKey([4, 1], accs), { key: '1,4', noLoans: false }, "Prêt coché : compté");
+assert.deepStrictEqual(T.balanceKey(null, [{ id: 1, is_loan: false }]), { key: 'total', noLoans: false }, "Sans prêt : total");
+assert.ok(PC.balanceHTML(hist, { start: '2026-01-01', end: '2026-12-31', kind: 'year', year: 2026 }, false, true).includes('sans les prêts'), "PDF : mention sans les prêts");
+console.log("✔ Test solde sans les prêts validé");
+
 // 5. Test du générateur de Bloc de Signature
 const sigHtml = AnalyticsView._generateSignatureBlockHTML();
 assert.ok(typeof sigHtml === 'string', "Le bloc de signature doit être une chaîne HTML");

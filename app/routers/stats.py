@@ -686,9 +686,12 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
         if acc_ids_list and tx_type == "transfer":
             from_in = tx.from_account_id in acc_ids_list
             to_in = tx.to_account_id in acc_ids_list
-            if from_in != to_in:
-                side = "in" if to_in else "out"
-                transfer_flow[side][mk] = round(transfer_flow[side][mk] + amount, 2)
+            if from_in == to_in:
+                continue  # entre deux comptes filtrés : rien n'entre ni ne sort
+            side = "in" if to_in else "out"
+            transfer_flow[side][mk] = round(transfer_flow[side][mk] + amount, 2)
+            # Le tableau montre le sens : reçu en plus, envoyé en moins
+            amount = amount if to_in else -amount
 
         if tx_type not in grouped:
             grouped[tx_type] = {}
@@ -704,7 +707,7 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
         if not cat_data:
             continue
         totals_per_cat = {cat: sum(v.values()) for cat, v in cat_data.items()}
-        sorted_cats = sorted(cat_data.keys(), key=lambda c: -totals_per_cat[c])
+        sorted_cats = sorted(cat_data.keys(), key=lambda c: -abs(totals_per_cat[c]))
         result[tx_type] = {
             "categories": {cat: cat_data[cat] for cat in sorted_cats},
             "totals_per_cat": totals_per_cat,
@@ -714,6 +717,8 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
             },
             "grand_total": round(sum(totals_per_cat.values()), 2)
         }
+        if acc_ids_list and tx_type == "transfer":
+            result[tx_type]["signed"] = True  # montants signés : + reçu, − envoyé
 
     # ----- Annual totals: scan ALL years in DB (with same reconciliation filter) -----
     all_query = db.query(Transaction).filter(
@@ -769,6 +774,13 @@ def get_categories_by_month(months: int = 12, reconciled: str = "all", year: int
 
         if amount == 0:
             continue
+
+        if acc_ids_list and tx_type == "transfer":
+            from_in = tx.from_account_id in acc_ids_list
+            to_in = tx.to_account_id in acc_ids_list
+            if from_in == to_in:
+                continue
+            amount = amount if to_in else -amount
 
         if tx_type not in annual:
             annual[tx_type] = {}

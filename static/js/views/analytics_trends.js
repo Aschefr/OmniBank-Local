@@ -25,21 +25,7 @@ window.AnalyticsTrends = {
                 <span class="an-rhythm-value privacy-blur" id="anRhythm${id}">—</span>
             </div>`;
         return `
-            <section class="an-chart-card an-wide" aria-labelledby="anBalanceTitle">
-                <header class="an-chart-head an-chart-head-stack">
-                    <div class="an-chart-head-row">
-                        <h3 id="anBalanceTitle" class="an-chart-title">${t('analytics_chart_balance', 'Évolution du solde')}</h3>
-                        <label class="an-compare-toggle" id="anCompareWrap">
-                            <span>${t('analytics_chart_compare_years', 'Comparer aux années précédentes')}</span>
-                            <span class="toggle-switch"><input type="checkbox" id="anCompareCheck" ${this._compare() ? 'checked' : ''}><span class="slider"></span></span>
-                        </label>
-                    </div>
-                    <div class="an-legend-inline" id="anBalanceLegend"></div>
-                </header>
-                <div class="an-bars-wrap" id="anBalanceWrap"><p class="an-chart-empty">⏳</p></div>
-                <div id="anBalanceTable"></div>
-            </section>
-            <section class="an-chart-card an-wide" aria-labelledby="anRhythmTitle">
+            <section class="an-chart-card an-card-rhythm" aria-labelledby="anRhythmTitle">
                 <header class="an-chart-head an-chart-head-stack">
                     <div class="an-chart-head-row">
                         <h3 id="anRhythmTitle" class="an-chart-title">${t('analytics_chart_rhythm', 'Moyennes et rythme')}</h3>
@@ -58,6 +44,21 @@ window.AnalyticsTrends = {
                     ${tile('Var', 'overview_rhythm_var', 'Dépenses variables')}
                     ${tile('Net', 'overview_rhythm_net', 'Solde net')}
                 </div>
+            </section>
+            <section class="an-chart-card an-card-balance" aria-labelledby="anBalanceTitle">
+                <header class="an-chart-head an-chart-head-stack">
+                    <div class="an-chart-head-row">
+                        <h3 id="anBalanceTitle" class="an-chart-title">${t('analytics_chart_balance', 'Évolution du solde')}</h3>
+                        <label class="an-compare-toggle" id="anCompareWrap">
+                            <span>${t('analytics_chart_compare_years', 'Comparer aux années précédentes')}</span>
+                            <span class="toggle-switch"><input type="checkbox" id="anCompareCheck" ${this._compare() ? 'checked' : ''}><span class="slider"></span></span>
+                        </label>
+                    </div>
+                    <div class="an-chart-sub" id="anBalanceScope"></div>
+                    <div class="an-legend-inline" id="anBalanceLegend"></div>
+                </header>
+                <div class="an-bars-wrap" id="anBalanceWrap"><p class="an-chart-empty">⏳</p></div>
+                <div id="anBalanceTable"></div>
             </section>`;
     },
 
@@ -75,12 +76,14 @@ window.AnalyticsTrends = {
         const acc = this._accountsKey();
         // « Rapprochés seulement » : le solde de la barre latérale ; sinon toutes les opérations jusqu'à aujourd'hui
         const rec = window.AnalyticsView && window.AnalyticsView.reconciled === 'reconciled' ? 'reconciled' : 'all';
-        const histKey = `${acc}|${rec}`;
+        const bal = this.balanceKey(window.AnalyticsView && window.AnalyticsView.selectedAccountIds, window.app && window.app.accounts);
+        this._noLoans = bal.noLoans;
+        const histKey = `${bal.key}|${rec}`;
         const rhythmUrl = `/api/stats/rhythm?lookback=all&sensitivity=5${acc !== 'total' ? `&account_ids=${acc}` : ''}`
             + (range.start ? `&date_start=${range.start}` : '') + `&date_end=${range.end}`;
         const needHistory = this._historyKey !== histKey || !this._history;
         const [hist, rhythm] = await Promise.all([
-            needHistory ? API.get(`/api/stats/trends/${acc}?reconciled=${rec}`).catch(() => null) : Promise.resolve(null),
+            needHistory ? API.get(`/api/stats/trends/${bal.key}?reconciled=${rec}`).catch(() => null) : Promise.resolve(null),
             API.get(rhythmUrl).catch(() => null),
         ]);
         if (seq !== this._seq) return;  // un rendu plus récent a pris la main
@@ -91,6 +94,16 @@ window.AnalyticsTrends = {
         this._rhythm = rhythm;
         this.drawBalance();
         this._drawRhythm();
+    },
+
+    // Solde : « Tous » = comptes et livrets, sans les prêts (leur solde négatif écraserait les variations de la
+    // trésorerie) ; un prêt coché explicitement reste compté. Aussi utilisé par l'export PDF.
+    balanceKey(ids, accounts) {
+        if (ids && ids.length) return { key: ids.slice().sort((a, b) => a - b).join(','), noLoans: false };
+        const all = accounts || [];
+        const keep = all.filter(a => !a.is_loan).map(a => a.id).sort((a, b) => a - b);
+        if (keep.length === all.length || !keep.length) return { key: 'total', noLoans: false };
+        return { key: keep.join(','), noLoans: true };
     },
 
     _accountsKey() {
@@ -134,7 +147,8 @@ window.AnalyticsTrends = {
         if (!hist.length) return [];
         const today = this._iso(new Date());
         const end = r.end < today ? r.end : today;
-        const start = r.start || hist[0].date;
+        // Historique plus court que la période : la courbe commence au premier jour connu, sans vide à gauche
+        const start = r.start && r.start > hist[0].date ? r.start : hist[0].date;
         const byDate = new Map(hist.map(h => [h.date, h.balance]));
         const first = hist[0].date;
         const take = (s, e) => {
@@ -174,6 +188,8 @@ window.AnalyticsTrends = {
         const legend = document.getElementById('anBalanceLegend');
         const compareWrap = document.getElementById('anCompareWrap');
         if (compareWrap) compareWrap.hidden = !this._canCompare;
+        const scope = document.getElementById('anBalanceScope');
+        if (scope) scope.textContent = this._noLoans ? this._t('analytics_balance_no_loans', 'Comptes et livrets, sans les prêts') : '';
         const table = document.getElementById('anBalanceTable');
         if (!list.length || !list[0].points.some(p => p.balance !== null)) {
             wrap.innerHTML = `<p class="an-chart-empty">${this._t('analytics_no_data', 'Aucune donnée trouvée sur cette période.')}</p>`;
@@ -218,8 +234,12 @@ window.AnalyticsTrends = {
         idx.forEach((i, j) => { const d = pts[i].date; if (j === 0 || d.slice(0, 7) !== pts[idx[j - 1]].date.slice(0, 7)) monthStarts.push({ j, mk: d.slice(0, 7) }); });
         const labelW = window.AnalyticsView._measureText(window.AnalyticsView.formatShortMonth(monthStarts[0].mk), 11) + 10;
         const every = Math.max(1, Math.ceil(labelW / (plotW / Math.max(1, monthStarts.length))));
-        const xLabels = monthStarts.filter((m, k) => k % every === 0 && x(m.j) - labelW / 2 >= padL - 4 && x(m.j) + labelW / 2 <= W)
-            .map(m => `<text class="an-axis" x="${x(m.j).toFixed(1)}" y="${H - 6}" text-anchor="middle">${window.AnalyticsView.formatShortMonth(m.mk)}</text>`).join('');
+        // Le premier mois s'aligne sur le bord gauche plutôt que de disparaître (courbe qui commence en cours de mois)
+        const xLabels = monthStarts.filter((m, k) => k % every === 0 && (k === 0 || x(m.j) - labelW / 2 >= x(0) + labelW) && x(m.j) + labelW / 2 <= W)
+            .map((m, k) => {
+                const edge = k === 0 && x(m.j) - labelW / 2 < padL - 4;
+                return `<text class="an-axis" x="${(edge ? padL : x(m.j)).toFixed(1)}" y="${H - 6}" text-anchor="${edge ? 'start' : 'middle'}">${window.AnalyticsView.formatShortMonth(m.mk)}</text>`;
+            }).join('');
 
         // Dernière série en premier : la période choisie se dessine par-dessus
         const lines = list.slice().reverse().map(s => {

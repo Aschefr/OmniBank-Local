@@ -4249,5 +4249,6 @@
   "smart_label_act_to_exclusion_tip": "Ne jamais proposer de nom pour ce libellé",
   "smart_label_sandbox_gateway": "Intermédiaire de paiement",
   "smart_label_sandbox_gateway_expl": "Ce libellé ne dit pas qui a été payé : aucune règle ne s'applique. À l'import, le paiement prend le nom et la catégorie d'un paiement déjà nommé du même montant, vers le même jour du mois ; sinon il reste à nommer.",
-  "smart_label_gateway_inactive_why": "Plus appliquée : ce libellé ne dit pas qui a été payé."
+  "smart_label_gateway_inactive_why": "Plus appliquée : ce libellé ne dit pas qui a été payé.",
+  "analytics_balance_no_loans": "Comptes et livrets, sans les prêts"
 }

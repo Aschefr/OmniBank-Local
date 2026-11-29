@@ -27,7 +27,7 @@ window.AnalyticsCharts = {
 
         container.innerHTML = `
         <div class="an-charts">
-            <section class="an-chart-card" aria-labelledby="anBreakTitle">
+            <section class="an-chart-card an-card-break" aria-labelledby="anBreakTitle">
                 <header class="an-chart-head an-chart-head-stack">
                     <div class="an-chart-head-row">
                         <h3 id="anBreakTitle" class="an-chart-title">${this._t('analytics_chart_breakdown', 'Répartition des dépenses')}</h3>
@@ -46,7 +46,7 @@ window.AnalyticsCharts = {
                 </header>
                 <div class="an-break-body"></div>
             </section>
-            <section class="an-chart-card" aria-labelledby="anBarsTitle">
+            <section class="an-chart-card an-card-bars" aria-labelledby="anBarsTitle">
                 <header class="an-chart-head">
                     <h3 id="anBarsTitle" class="an-chart-title">${this._withFlow
                         ? this._t('analytics_chart_flow', 'Entrées et sorties par mois')
@@ -323,7 +323,9 @@ window.AnalyticsCharts = {
         }
         const W = Math.max(280, Math.floor(wrap.clientWidth));
         this._lastWidth = W;
-        const H = 220;
+        // Hauteur de la zone : 220 px, plus sur grand écran quand la carte s'étire à côté de la répartition
+        const H = Math.max(220, Math.floor(wrap.clientHeight));
+        this._lastHeight = H;
         const max = Math.max(...series.map(s => Math.max(s.income + s.tin, s.expense + s.tout)));
         const ticks = this._niceTicks(max, 4);
         const top = ticks[ticks.length - 1] || 1;
@@ -479,7 +481,8 @@ window.AnalyticsCharts = {
             raf = requestAnimationFrame(() => {
                 const wrap = document.getElementById('anBarsWrap');
                 if (!wrap || !wrap.isConnected) { this.stop(); return; }
-                if (Math.abs(Math.floor(wrap.clientWidth) - this._lastWidth) > 4) this._drawBars();
+                if (Math.abs(Math.floor(wrap.clientWidth) - this._lastWidth) > 4
+                    || Math.abs(Math.max(220, Math.floor(wrap.clientHeight)) - (this._lastHeight || 0)) > 4) this._drawBars();
                 const T = window.AnalyticsTrends;
                 const bal = document.getElementById('anBalanceWrap');
                 if (T && bal && T._history && Math.abs(Math.floor(bal.clientWidth) - T._lastWidth) > 4) T.drawBalance();

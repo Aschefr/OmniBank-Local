@@ -429,8 +429,8 @@ window.AnalyticsView = {
     },
 
     // Print: size month/year columns from their real content; shrink the font only if A4 portrait cannot hold them
-    _fitPrintColumns(categories, months, displayYears, totals_per_month, annual_by_cat, annual_totals_per_year, fontPx) {
-        const money = v => (v > 0 ? formatCurrency(v) : '—');
+    _fitPrintColumns(categories, months, displayYears, totals_per_month, annual_by_cat, annual_totals_per_year, fontPx, signed = false) {
+        const money = v => this._cellMoney(v, signed, '—');
         const catNames = Object.keys(categories);
         const cols = [
             ...months.map(mk => ({
@@ -456,11 +456,20 @@ window.AnalyticsView = {
         return { fontPx: fs, widths, catW: Math.max(CAT_MIN, Math.floor(AVAIL - sum(widths))) };
     },
 
+    // Montant d'une cellule : tiret si nul ; « + » devant un transfert reçu quand les montants sont signés
+    _cellMoney(v, signed, empty) {
+        if (!v) return empty;
+        return `${signed && v > 0 ? '+' : ''}${formatCurrency(v)}`;
+    },
+
     renderTypeTable(txType, typeData, months, years, showInactive = false, forPrint = false, printFontPx = 8.5) {
         const cfg = { ...(this.TYPE_CONFIG[txType] || { emoji: '•', color: 'var(--text-muted)', sign: '' }) };
         const savedColor = ProfileStorage.get('analytics_color_' + txType);
         if (savedColor) cfg.color = savedColor;
         const { categories, totals_per_cat, totals_per_month, grand_total, annual_by_cat, annual_totals_per_year, inactive_by_cat } = typeData;
+        // Transferts d'un compte filtré : montants signés (+ reçu, − envoyé) au lieu de « ± »
+        const signed = !!typeData.signed;
+        const dash = '<span style="color:var(--text-muted);">—</span>';
 
         const isExpense = ['expense_fixed', 'expense_var'].includes(txType);
         const isIncome = txType === 'income';
@@ -483,7 +492,7 @@ window.AnalyticsView = {
         // Max for heatmap
         let maxVal = 0;
         for (const cat of Object.keys(categories)) {
-            for (const v of Object.values(categories[cat])) if (v > maxVal) maxVal = v;
+            for (const v of Object.values(categories[cat])) if (Math.abs(v) > maxVal) maxVal = Math.abs(v);
         }
 
         const hb = `${cfg.color}22`;
@@ -512,7 +521,7 @@ window.AnalyticsView = {
             return `<th data-year="${yr}" data-col-type="year" style="${yrStyle}">TOT.<span class="year-br"></span>${yr}</th>`;
         }).join('');
 
-        const fit = forPrint ? this._fitPrintColumns(categories, months, displayYears, totals_per_month, annual_by_cat, annual_totals_per_year, printFontPx) : null;
+        const fit = forPrint ? this._fitPrintColumns(categories, months, displayYears, totals_per_month, annual_by_cat, annual_totals_per_year, printFontPx, signed) : null;
         // Screen: unless the user resized it, the category column fits the longest name
         const longestCat = Object.keys(categories).concat(inactiveCatEntries.map(([c]) => c))
             .reduce((m, c) => Math.max(m, this._measureText(c, 13, 500)), 0);
@@ -526,7 +535,7 @@ window.AnalyticsView = {
                 <div class="analytics-card-header-top">
                     <span class="analytics-card-title">${cfg.emoji} ${translatedType}</span>
                     <div class="analytics-card-stats">
-                        <span class="privacy-blur analytics-card-total">${window.i18n.t('analytics_total_period')} : ${cfg.sign}${formatCurrency(grand_total)}</span>
+                        <span class="privacy-blur analytics-card-total">${window.i18n.t('analytics_total_period')} : ${signed ? this._cellMoney(grand_total, true, formatCurrency(0)) : cfg.sign + formatCurrency(grand_total)}</span>
                         ${hasInactive ? `<button data-inactive-btn="${txType}" class="btn btn-secondary print-hide analytics-inactive-btn" onclick="window.AnalyticsView.toggleInactiveRows('${txType}')" title="${window.i18n.t('analytics_inactive_cats_tooltip') || 'Catégories sans activité sur cette période — présentes dans l\'historique'}">👁 ${inactiveCatEntries.length} ${window.i18n.t('analytics_inactive_cats') || 'inactives'}</button>` : ''}
                     </div>
                 </div>
@@ -567,16 +576,16 @@ window.AnalyticsView = {
             const monthCells = months.map(mk => {
                 const v = catData[mk] || 0;
                 let intensity = 0;
-                if (maxVal > 0 && v > 0) {
-                    intensity = Math.pow(v / maxVal, p);
+                if (maxVal > 0 && v !== 0) {
+                    intensity = Math.pow(Math.abs(v) / maxVal, p);
                 }
                 const alpha = Math.round(intensity * 0.55 * 100) / 100;
                 const alphaHex = Math.round(alpha * 255).toString(16).padStart(2, '0');
-                const bg = v > 0 ? `${cfg.color}${alphaHex}` : 'transparent';
+                const bg = v !== 0 ? `${cfg.color}${alphaHex}` : 'transparent';
                 return `<td data-year="${mk.split('-')[0]}" data-col-type="month" data-val="${v}" style="text-align:right;background:${bg};transition:opacity 0.2s;cursor:pointer;"
                     onclick="window.AnalyticsView.drillDown(${window.jsArg(cat)},'${mk}')"
                     title="🔍 ${window.escapeHtml(cat)} — ${this.formatShortMonth(mk)} — Voir les opérations">
-                    <span class="privacy-blur">${v > 0 ? formatCurrency(v) : '<span style="color:var(--text-muted);">—</span>'}</span>
+                    <span class="privacy-blur">${this._cellMoney(v, signed, dash)}</span>
                 </td>`;
             }).join('');
 
@@ -585,7 +594,7 @@ window.AnalyticsView = {
                 return `<td data-year="${yr}" data-col-type="year" style="text-align:right;border-left:${annualSep};background:${hb};font-weight:500;cursor:pointer;"
                     onclick="window.AnalyticsView.drillDownYear(${window.jsArg(cat)},'${yr}')"
                     title="🔍 ${window.escapeHtml(cat)} — ${yr}">
-                    <span class="privacy-blur">${v > 0 ? formatCurrency(v) : '<span style="color:var(--text-muted);">—</span>'}</span>
+                    <span class="privacy-blur">${this._cellMoney(v, signed, dash)}</span>
                 </td>`;
             }).join('');
 
@@ -610,7 +619,7 @@ window.AnalyticsView = {
                 return `<td data-year="${yr}" data-col-type="year" style="text-align:right;border-left:${annualSep};background:${hb};font-weight:500;cursor:pointer;"
                     onclick="window.AnalyticsView.drillDownYear(${window.jsArg(cat)},'${yr}')"
                     title="🔍 ${window.escapeHtml(cat)} — ${yr}">
-                    <span class="privacy-blur">${v > 0 ? formatCurrency(v) : '<span style="color:var(--text-muted);">—</span>'}</span>
+                    <span class="privacy-blur">${this._cellMoney(v, signed, dash)}</span>
                 </td>`;
             }).join('');
             html += `<tr data-inactive="${txType}" data-category="${window.escapeHtml(cat)}" style="display:${showInactive ? '' : 'none'};opacity:0.6;font-style:italic;">
@@ -625,12 +634,12 @@ window.AnalyticsView = {
         // Total row
         const totalMonthCells = months.map(mk => {
             const v = totals_per_month[mk] || 0;
-            return `<td data-year="${mk.split('-')[0]}" data-col-type="month" style="text-align:right;color:var(--text-main);background:${hb};position:${forPrint ? 'static' : 'sticky'};bottom:0;z-index:20;border-top:2px solid ${hbd};${forPrint ? '' : 'backdrop-filter:blur(5px);'}"><span class="privacy-blur">${v > 0 ? formatCurrency(v) : '—'}</span></td>`;
+            return `<td data-year="${mk.split('-')[0]}" data-col-type="month" style="text-align:right;color:var(--text-main);background:${hb};position:${forPrint ? 'static' : 'sticky'};bottom:0;z-index:20;border-top:2px solid ${hbd};${forPrint ? '' : 'backdrop-filter:blur(5px);'}"><span class="privacy-blur">${this._cellMoney(v, signed, '—')}</span></td>`;
         }).join('');
 
         const totalYearCells = displayYears.map(yr => {
             const v = (annual_totals_per_year || {})[yr] || 0;
-            return `<td data-year="${yr}" data-col-type="year" style="text-align:right;border-left:${annualSep};color:var(--text-main);background:${hb};position:${forPrint ? 'static' : 'sticky'};bottom:0;z-index:20;border-top:2px solid ${hbd};${forPrint ? '' : 'backdrop-filter:blur(5px);'}"><span class="privacy-blur">${v > 0 ? formatCurrency(v) : '—'}</span></td>`;
+            return `<td data-year="${yr}" data-col-type="year" style="text-align:right;border-left:${annualSep};color:var(--text-main);background:${hb};position:${forPrint ? 'static' : 'sticky'};bottom:0;z-index:20;border-top:2px solid ${hbd};${forPrint ? '' : 'backdrop-filter:blur(5px);'}"><span class="privacy-blur">${this._cellMoney(v, signed, '—')}</span></td>`;
         }).join('');
 
         html += `<tr style="font-weight:700;">
@@ -721,7 +730,7 @@ window.AnalyticsView = {
         const categories = typeData.categories || {};
         let maxVal = 0;
         for (const cat of Object.keys(categories)) {
-            for (const v of Object.values(categories[cat])) if (v > maxVal) maxVal = v;
+            for (const v of Object.values(categories[cat])) if (Math.abs(v) > maxVal) maxVal = Math.abs(v);
         }
 
         const savedColor = ProfileStorage.get('analytics_color_' + txType);
@@ -729,7 +738,7 @@ window.AnalyticsView = {
         if (savedColor) cfg.color = savedColor;
         const cells = container.querySelectorAll('td[data-col-type="month"]');
         cells.forEach(td => {
-            const v = parseFloat(td.getAttribute('data-val') || '0');
+            const v = Math.abs(parseFloat(td.getAttribute('data-val') || '0'));
             if (v > 0 && maxVal > 0) {
                 const intensity = Math.pow(v / maxVal, p);
                 const alpha = Math.round(intensity * 0.55 * 100) / 100;
@@ -810,12 +819,12 @@ window.AnalyticsView = {
         const categories = typeData.categories || {};
         let maxVal = 0;
         for (const cat of Object.keys(categories)) {
-            for (const v of Object.values(categories[cat])) if (v > maxVal) maxVal = v;
+            for (const v of Object.values(categories[cat])) if (Math.abs(v) > maxVal) maxVal = Math.abs(v);
         }
 
         const cells = container.querySelectorAll('td[data-col-type="month"]');
         cells.forEach(td => {
-            const v = parseFloat(td.getAttribute('data-val') || '0');
+            const v = Math.abs(parseFloat(td.getAttribute('data-val') || '0'));
             if (v > 0 && maxVal > 0) {
                 const intensity = Math.pow(v / maxVal, p);
                 const alpha = Math.round(intensity * 0.55 * 100) / 100;
@@ -2161,7 +2170,7 @@ window.AnalyticsView = {
         }
         const trends = options.printTrends;
         const balanceChartHtml = PC && trends && isSecChecked('balance_chart')
-            ? PC.balanceHTML(trends.history, trends.range, ProfileStorage.get('analytics_balance_compare') === '1') : '';
+            ? PC.balanceHTML(trends.history, trends.range, ProfileStorage.get('analytics_balance_compare') === '1', trends.noLoans) : '';
         const rhythmHtml = PC && trends && isSecChecked('rhythm') ? PC.rhythmHTML(trends.rhythm) : '';
 
         // 4. Balances table

@@ -152,7 +152,7 @@ window.AnalyticsPrintCharts = {
 
     // ── Évolution du solde ────────────────────────────────────────────────
 
-    balanceHTML(history, range, compare) {
+    balanceHTML(history, range, compare, noLoans = false) {
         const T = window.AnalyticsTrends;
         if (!T || !history || !history.length) return '';
         const list = T._seriesList(history, range, compare, [this.COLORS[0], this.OTHER, this.COLORS[3]]);
@@ -221,7 +221,8 @@ window.AnalyticsPrintCharts = {
                 </tr></thead>
                 <tbody>${rows}</tbody>
             </table>`;
-        return this._card(this._t('analytics_chart_balance', 'Évolution du solde'), legend, `
+        const scope = noLoans ? `<div style="font-size:10.5px; color:#64748b; margin:-4px 0 6px;">${this._esc(this._t('analytics_balance_no_loans', 'Comptes et livrets, sans les prêts'))}</div>` : '';
+        return this._card(this._t('analytics_chart_balance', 'Évolution du solde'), legend, `${scope}
             <svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" style="overflow:visible;">${grid}${lines}${labels}</svg>${table}`);
     },
 
@@ -258,13 +259,15 @@ window.AnalyticsPrintCharts = {
         if (!start || !end || start > end) { view._cachedPrintTrends = null; return; }
         const ids = view._exportAccountIds && view._exportAccountIds.length ? view._exportAccountIds.slice().sort((a, b) => a - b).join(',') : 'total';
         const rec = view.reconciled === 'reconciled' ? 'reconciled' : 'all';
+        const bal = window.AnalyticsTrends.balanceKey(view._exportAccountIds, view._cachedAccounts || (window.app && window.app.accounts));
         const [hist, rhythm] = await Promise.all([
-            API.get(`/api/stats/trends/${ids}?reconciled=${rec}`).catch(() => null),
+            API.get(`/api/stats/trends/${bal.key}?reconciled=${rec}`).catch(() => null),
             API.get(`/api/stats/rhythm?lookback=all&sensitivity=5${ids !== 'total' ? `&account_ids=${ids}` : ''}&date_start=${start}&date_end=${end}`).catch(() => null),
         ]);
         view._cachedPrintTrends = {
             history: hist && Array.isArray(hist.history) ? hist.history : [],
             rhythm,
+            noLoans: bal.noLoans,
             range: custom ? { start, end, kind: 'custom' } : { start, end, kind: 'year', year: parseInt(year || view.selectedYear, 10) },
         };
     },

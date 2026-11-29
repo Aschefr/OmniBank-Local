@@ -53,14 +53,21 @@ def test_savings_account_sees_money_in_and_out(db):
     assert flow["in"]["2026-11"] == 400.0
     assert flow["out"]["2026-11"] == 150.0 + 80.0 + 30.0
     assert flow["out"]["2026-10"] == 0.0
-    # Le tableau garde ses montants sans signe
-    assert res["by_type"]["transfer"]["grand_total"] == 500.0 + 400.0 + 150.0 + 80.0 + 30.0
+    # Le tableau montre le sens : reçu en plus, envoyé en moins
+    tr = res["by_type"]["transfer"]
+    assert tr["signed"] is True
+    assert tr["totals_per_month"]["2026-10"] == 500.0
+    assert tr["totals_per_month"]["2026-11"] == 400.0 - 150.0 - 80.0 - 30.0
+    assert tr["grand_total"] == 500.0 + 400.0 - 150.0 - 80.0 - 30.0
+    assert tr["annual_by_cat"]["Virement interne"]["2026"] == tr["grand_total"]
 
 
 def test_transfer_between_two_filtered_accounts_is_neither_in_nor_out(db):
-    _, flow = _flow(db, f"{LIVRET},{LDD}")
+    res, flow = _flow(db, f"{LIVRET},{LDD}")
     assert flow["out"]["2026-11"] == 150.0 + 30.0
     assert flow["in"]["2026-11"] == 400.0
+    # Le virement Livret → LDD n'apparaît pas dans le tableau des deux livrets
+    assert res["by_type"]["transfer"]["totals_per_month"]["2026-11"] == 400.0 - 150.0 - 30.0
 
 
 def test_current_account_sends_what_the_savings_receive(db):
@@ -72,4 +79,6 @@ def test_current_account_sends_what_the_savings_receive(db):
 def test_no_account_filter_has_no_flow(db):
     res, flow = _flow(db, None)
     assert flow is None
-    assert "transfer" in res["by_type"]
+    # Tous les comptes : montants sans signe, comme avant
+    assert "signed" not in res["by_type"]["transfer"]
+    assert res["by_type"]["transfer"]["grand_total"] == 500.0 + 400.0 + 150.0 + 80.0 + 30.0

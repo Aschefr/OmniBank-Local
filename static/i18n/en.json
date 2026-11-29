@@ -4249,5 +4249,6 @@
   "smart_label_act_to_exclusion_tip": "Never suggest a name for this label",
   "smart_label_sandbox_gateway": "Payment intermediary",
   "smart_label_sandbox_gateway_expl": "This label does not say who was paid, so no rule applies. On import, the payment takes the name and category of a payment already named with the same amount, around the same day of the month; otherwise it stays to be named.",
-  "smart_label_gateway_inactive_why": "No longer applied: this label does not say who was paid."
+  "smart_label_gateway_inactive_why": "No longer applied: this label does not say who was paid.",
+  "analytics_balance_no_loans": "Accounts and savings, loans excluded"
 }

@@ -1,6 +1,67 @@
 /* Synthèse en graphiques : évolution du solde et moyennes (ex-page Tendances), sous les deux premières cartes */
-.an-chart-card.an-wide {
-    grid-column: 1 / -1;
+
+/* Graphique par mois : 220 px de base ; le SVG est posé par-dessus la zone pour ne pas l'agrandir lui-même,
+   la zone suit la place disponible et le graphique est redessiné à sa hauteur */
+.an-card-bars .an-bars-wrap {
+    min-height: 220px;
+}
+
+.an-card-bars .an-bars-wrap > svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+/* Disposition : une colonne (téléphone, fenêtre étroite) ; sur grand écran, la répartition à gauche,
+   les entrées/sorties et les moyennes à droite, le solde sur toute la largeur dessous */
+.an-charts {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "break" "bars" "balance" "rhythm";
+}
+
+.an-card-break { grid-area: break; }
+.an-card-bars { grid-area: bars; }
+.an-card-rhythm { grid-area: rhythm; container-type: inline-size; }
+.an-card-balance { grid-area: balance; }
+
+@media (min-width: 1200px) {
+    /* Hauteur en trop de la répartition reportée sur la 2e rangée (1fr) : pas de vide sous les entrées/sorties,
+       et la répartition s'étire jusqu'au bas des moyennes. Mêmes 16 px entre toutes les cartes. */
+    .an-charts {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        grid-template-rows: 1fr auto auto;
+        grid-template-areas:
+            "break bars"
+            "break rhythm"
+            "balance balance";
+    }
+
+    .an-card-break,
+    .an-card-bars {
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Répartition plus haute que la colonne de droite : le graphique par mois prend la hauteur en plus */
+    .an-card-bars .an-bars-wrap {
+        flex: 1 1 auto;
+    }
+
+    .an-card-break .an-break-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* « Afficher les n catégories » calé en bas de la carte étirée */
+    .an-card-break .an-rank-more {
+        margin-top: auto;
+    }
+
+    .an-card-break .an-rank {
+        margin-bottom: 6px;
+    }
 }
 
 .an-compare-toggle {
@@ -89,8 +150,15 @@
 
 .an-rhythm-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+}
+
+/* Quatre tuiles sur une ligne quand la carte est assez large */
+@container (min-width: 720px) {
+    .an-rhythm-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 .an-rhythm-tile {
@@ -121,10 +189,6 @@
 }
 
 @media (max-width: 768px) {
-    .an-rhythm-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .an-compare-toggle {
         flex: 1 1 100%;
         justify-content: space-between;
