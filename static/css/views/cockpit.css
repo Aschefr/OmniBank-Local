@@ -50,10 +50,12 @@
 }
 
 /* ── Cockpit Container ─────────────────────────────────────────────────── */
+/* Un seul écart, entre les blocs (jauges, point, tuiles, suivi, cap) comme entre les cartes d'une ligne */
 .cockpit-container {
+    --cockpit-gap: 24px;
     display: none;
     flex-direction: column;
-    gap: 28px;
+    gap: var(--cockpit-gap);
     animation: cockpitFadeIn 0.4s ease-out;
 }
 
@@ -79,7 +81,7 @@
 .cockpit-gauges-row {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
+    gap: var(--cockpit-gap);
     max-width: 1040px;
     margin: 0 auto;
     width: 100%;
@@ -248,10 +250,14 @@
 }
 
 /* ── Compact Cards Row ─────────────────────────────────────────────────── */
+/* Trois tuiles sous le point, alignées sur les trois jauges : même largeur, même écart */
 .cockpit-cards-row {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--cockpit-gap);
+    max-width: 1040px;
+    margin: 0 auto;
+    width: 100%;
 }
 
 .cockpit-compact-card {
@@ -592,7 +598,6 @@
 
     .cockpit-gauges-row {
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
         max-width: 100%;
     }
 
@@ -683,9 +688,16 @@
         font-size: 10.5px;
     }
 
+    .cockpit-container {
+        --cockpit-gap: 12px;
+    }
+
     .cockpit-cards-row {
-        grid-template-columns: 1fr;
-        gap: 12px;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .cockpit-cards-row > .cockpit-compact-card:first-child {
+        grid-column: 1 / -1;
     }
 
     .cockpit-compact-card {
@@ -715,12 +727,6 @@
     }
 }
 
-/* Tablet (2-col cards) */
-@media (min-width: 769px) and (max-width: 1024px) {
-    .cockpit-cards-row {
-        grid-template-columns: 1fr 1fr;
-    }
-}
 
 /* ── Touch devices & Mobile hover suppression ── */
 @media (hover: none), (max-width: 768px) {
@@ -1044,7 +1050,7 @@
 /* ── Cockpit Forecast & Trajectory Section (Cap sur le mois prochain) ──── */
 .cockpit-forecast-container {
     max-width: 1040px;
-    margin: 24px auto 0;
+    margin: 0 auto;
     width: 100%;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -1337,68 +1343,44 @@
     }
 }
 
-/* Four cards (net worth added): one row on desktop, 2 × 2 on tablet and phone */
-@media (min-width: 1025px) {
-    .cockpit-cards-row.cockpit-cards-row--4 {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-
+/* Téléphone : tuiles compactes (la première sur toute la largeur, puis deux côte à côte) */
 @media (max-width: 768px) {
-    .cockpit-cards-row.cockpit-cards-row--4 {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .cockpit-cards-row--4 .cockpit-compact-card {
-        min-width: 0;
-    }
-
-    .cockpit-cards-row--4 .cockpit-card-value {
-        font-size: 20px;
-    }
-}
-
-@media (max-width: 768px) {
-    .cockpit-cards-row.cockpit-cards-row--4 {
-        gap: 10px;
-    }
-
-    .cockpit-cards-row--4 .cockpit-compact-card {
+    .cockpit-cards-row .cockpit-compact-card {
         padding: 12px !important;
         gap: 4px;
     }
 
-    .cockpit-cards-row--4 .cockpit-card-header {
+    .cockpit-cards-row .cockpit-card-header {
         flex-wrap: wrap;
         gap: 4px;
     }
 
-    .cockpit-cards-row--4 .cockpit-card-title {
+    .cockpit-cards-row .cockpit-card-title {
         font-size: 12px !important;
         gap: 6px;
         line-height: 1.25;
         min-width: 0;
     }
 
-    .cockpit-cards-row--4 .cockpit-card-icon {
+    .cockpit-cards-row .cockpit-card-icon {
         font-size: 14px !important;
     }
 
-    .cockpit-cards-row--4 .cockpit-card-value {
+    .cockpit-cards-row .cockpit-card-value {
         font-size: 19px !important;
     }
 
-    .cockpit-cards-row--4 .cockpit-card-sub {
+    .cockpit-cards-row .cockpit-card-sub {
         font-size: 12px !important;
         line-height: 1.3;
     }
 
-    .cockpit-cards-row--4 .cockpit-card-badge {
+    .cockpit-cards-row .cockpit-card-badge {
         font-size: 11px !important;
         padding: 2px 8px !important;
     }
 
-    .cockpit-cards-row--4 .cockpit-card-arrow {
+    .cockpit-cards-row .cockpit-card-arrow {
         display: none;
     }
 }
@@ -1406,7 +1388,7 @@
 /* Le réel comparé à la prévision enregistrée pour la période */
 .cockpit-tracking-container {
     max-width: 1040px;
-    margin: 24px auto 0;
+    margin: 0 auto;
     width: 100%;
     box-sizing: border-box;
     background: var(--bg-surface);
@@ -1554,7 +1536,6 @@
 
 @media (max-width: 768px) {
     .cockpit-tracking-container {
-        margin-top: 12px;
         padding: 10px 14px;
         border-radius: 12px;
     }

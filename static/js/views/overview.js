@@ -123,8 +123,8 @@ window.OverviewView = {
 
                 <!-- Cockpit Mode (Simplified View with Gauges) -->
                 <div class="cockpit-container" id="ovCockpitContainer">
-                    <section class="ov-point" id="ovPoint" aria-live="polite" hidden></section>
                     <div class="cockpit-gauges-row" id="ovCockpitGauges"></div>
+                    <section class="ov-point" id="ovPoint" aria-live="polite" hidden></section>
                     <div class="cockpit-cards-row" id="ovCockpitCards"></div>
                     <div class="cockpit-tracking-container" id="ovCockpitTracking" style="display:none;"></div>
                     <div class="cockpit-forecast-container" id="ovCockpitForecast"></div>
@@ -1611,30 +1611,10 @@ window.OverviewView = {
                         </span>`;
     },
 
-    _cockpitApSubHtml() {
-        const ap = this._apStatus;
-        if (!ap) return '';
-        const t = (key, fallback) => this._cockpitT(key, fallback);
-        const reviewCount = ap.unseen_review_count || ap.review_queue_count || 0;
-        const actionCount = ap.unseen_decisions_count || 0;
-        if (reviewCount > 0) {
-            return `<span class="cockpit-ap-actions" style="color: #f59e0b; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3);">🔍 ${reviewCount} ${t('cockpit_ap_to_review', 'à vérifier')}</span>`;
-        }
-        if (actionCount > 0) {
-            return `<span class="cockpit-ap-actions">⚡ ${actionCount} ${t('cockpit_ap_actions', 'action' + (actionCount > 1 ? 's récentes' : ' récente'))}</span>`;
-        }
-        if (this._cockpitApVaultLocked()) {
-            return `<span style="color:#f59e0b; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;" onclick="event.stopPropagation(); if (window.BankSyncView && typeof window.BankSyncView.unlockVaultManually === 'function') window.BankSyncView.unlockVaultManually(); else window.OverviewView.showAutopilotPopover();" title="${t('cockpit_ap_vault_locked_tooltip', 'Coffre verrouillé (cliquer pour déverrouiller)')}">⚠️ ${t('overview_autopilot_next_exec_vault_locked', 'Coffre verrouillé')}</span>`;
-        }
-        return `<span style="color:var(--text-muted); font-size: 12px;">${t('cockpit_ap_no_actions', 'Aucune action en attente')}</span>`;
-    },
-
     // Seule la tuile est réécrite : un rendu complet rejouerait l'animation des jauges
     _refreshCockpitAutopilotTile() {
         const badge = document.getElementById('ovCockpitApBadge');
         if (badge) badge.outerHTML = this._cockpitApBadgeHtml(badge.dataset.opensPopover === '1');
-        const sub = document.getElementById('ovCockpitApSub');
-        if (sub) sub.innerHTML = this._cockpitApSubHtml();
     },
 
     _renderCockpit() {
@@ -2616,7 +2596,6 @@ window.OverviewView = {
                 ? `${t('overview_balance', 'Solde')} (${escapeHtml(selAcc.name)})`
                 : t('overview_net_worth', 'Patrimoine net');
             const netWorthValue = selAcc ? selAcc.balance : stats.net_worth;
-            cardsContainer.classList.add('cockpit-cards-row--4');
             cardsContainer.innerHTML = `
                 <div class="cockpit-compact-card clickable" onclick="window.app.loadView('accounts')">
                     <div class="cockpit-card-header">
@@ -2640,16 +2619,6 @@ window.OverviewView = {
                     <div class="cockpit-card-value privacy-blur ${projColorClass}">${formatCurrency(projAmount)}</div>
                     <div class="cockpit-card-sub">${projSubText}</div>
                     ${projNetSubHtml}
-                </div>
-                <div class="cockpit-compact-card clickable" onclick="window.OverviewView.showAutopilotPopover()">
-                    <div class="cockpit-card-header">
-                        <div class="cockpit-card-title">
-                            <span class="cockpit-card-icon">🎯</span>
-                            <span>AutoPilot</span>
-                        </div>
-                        ${this._cockpitApBadgeHtml(false)}
-                    </div>
-                    <div class="cockpit-card-sub" id="ovCockpitApSub" style="margin-top: auto;">${this._cockpitApSubHtml()}</div>
                 </div>
                 <div class="cockpit-compact-card clickable" onclick="window.app.loadView('dashboard')" title="${window.i18n ? (window.i18n.t('nav_dashboard') || 'Dashboard') : 'Dashboard'}">
                     <div class="cockpit-card-header">

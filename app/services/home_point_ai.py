@@ -36,9 +36,7 @@ SYSTEM = {
 Écris 2 ou 3 phrases courtes, en français, au ton impersonnel : ni « tu », ni « vous », ni « je ».
 - Commence par ce qui demande de l'attention s'il y en a (découvert, reste à vivre négatif, échéances pas passées) ; sinon par la capacité de la période (reste à vivre, par jour).
 - Explique ensuite ce qui change par rapport à la période précédente et pourquoi : une échéance peu fréquente qui tombe, un prix qui change, une nouvelle charge fixe (abonnement, prêt…). Relie-les au reste à vivre quand c'est justifié.
-- En fin de période, prépare la suivante : effort d'épargne à prévoir, ou tout va bien.
-- Si le mois coûte d'habitude plus cher en dépenses courantes et que la période commence, invite à ménager un reste à vivre élevé.
-- N'invente aucun chiffre, n'en répète pas trop : le détail est affiché juste en dessous. Pas de conseil financier général, pas de liste, pas de markdown.
+{conditional}- N'invente aucun chiffre, n'en répète pas trop : le détail est affiché juste en dessous. Pas de conseil financier général, pas de liste, pas de markdown.
 - Arrondis les montants au-delà de 100 € à l'euro.
 
 Réponds au format JSON demandé, avec le texte dans « text ».""",
@@ -47,13 +45,37 @@ Réponds au format JSON demandé, avec le texte dans « text ».""",
 Write 2 or 3 short sentences, in English, in an impersonal tone: no "you", no "I".
 - Start with what needs attention if anything (overdraft, negative budget, payments not through yet); otherwise with the period's capacity (money left, per day).
 - Then explain what changes from last period and why: a rare payment falling due, a price change, a new fixed cost (subscription, loan…). Connect them to the money left when justified.
-- Near the end of the period, prepare the next one: some saving effort needed, or all is fine.
-- If the month usually costs more in everyday spending and the period is starting, suggest pacing a high budget.
-- Invent no number and do not repeat too many: the detail is shown right below. No generic financial advice, no list, no markdown.
+{conditional}- Invent no number and do not repeat too many: the detail is shown right below. No generic financial advice, no list, no markdown.
 - Round amounts above 100 to the unit.
 
 Answer in the requested JSON format, with the text in "text".""",
 }
+
+
+# Changée quand les consignes changent : les paragraphes écrits avec les anciennes sont réécrits
+PROMPT_VERSION = 2
+
+
+def prompt(f: dict, lang: str) -> str:
+    """Consignes et faits pour l'IA. Les consignes sur la période suivante et sur la saison n'apparaissent que si les
+    faits en parlent : données à chaque fois, le modèle annonçait un « effort d'épargne » en début de période, sans
+    aucun fait sur la période suivante."""
+    fr = lang != "en"
+    lines = []
+    nxt = f.get("next") or {}
+    if "net" in nxt:
+        lines.append("- La période se termine : dis en une phrase ce que prépare la suivante, d'après la ligne « Période suivante » (effort d'épargne à prévoir, ou tout va bien)." if fr else
+                     "- The period is ending: say in one sentence what the next one holds, from the \"Next period\" line (saving effort needed, or all is fine).")
+    else:
+        lines.append("- Ne parle pas de la période suivante : aucun fait ne la décrit." if fr else
+                     "- Do not talk about the next period: no fact describes it.")
+    season = f.get("season") or {}
+    p = f.get("period") or {}
+    if season.get("pct", 0) >= 10 and p.get("days_elapsed", 0) <= (p.get("days_total") or 0) / 3:
+        lines.append("- Le mois coûte d'habitude plus cher en dépenses courantes et la période commence : invite à ménager le reste à vivre." if fr else
+                     "- The month usually costs more in everyday spending and the period is starting: suggest pacing the money left.")
+    system = SYSTEM.get(lang, SYSTEM["fr"]).replace("{conditional}", "".join(line + "\n" for line in lines))
+    return system + "\n\n" + facts_text(f, lang)
 
 
 def _get(db: Session, key: str) -> Optional[str]:
@@ -86,7 +108,7 @@ def fingerprint(f: dict, lang: str) -> str:
     rav = f["rav"]["amount"]
     step = max(50.0, abs(rav) * 0.15)
     parts = [
-        lang, f["period"]["start"], f["health"], f.get("provisional"), round(rav / step), rav < 0,
+        PROMPT_VERSION, lang, f["period"]["start"], f["health"], f.get("provisional"), round(rav / step), rav < 0,
         sorted((c["recurrence_id"], c["status"], c["new"]) for c in f.get("price_changes") or []),
         sorted(n["recurrence_id"] for n in f.get("new_subscriptions") or []),
         sorted((r["recurrence_id"], r["date"], r["passed"]) for r in f.get("rare") or []),
@@ -141,8 +163,7 @@ def clean(text: str) -> str:
 def write(db: Session, f: dict, lang: str, cfg: dict) -> Optional[str]:
     """Rédige et enregistre le paragraphe. Appel bloquant : depuis une tâche de fond seulement."""
     from app.services.chat.ollama_client import call_ollama_sync
-    prompt = SYSTEM.get(lang, SYSTEM["fr"]) + "\n\n" + facts_text(f, lang)
-    raw = call_ollama_sync(prompt, cfg, {"format": SCHEMA, "think": False, "num_predict": 400, "temperature": 0.3})
+    raw = call_ollama_sync(prompt(f, lang), cfg, {"format": SCHEMA, "think": False, "num_predict": 400, "temperature": 0.3})
     try:
         text = json.loads(raw).get("text", "")
     except ValueError:

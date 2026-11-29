@@ -289,3 +289,17 @@ def test_short_history_has_no_new_fixed_costs_nor_comparison(db):
     assert (fixed["total"], fixed["previous_total"], fixed["delta"]) == (190.0, None, None)
     f = _facts(fixed=fixed)
     assert "charges fixes" not in T.summary(f, "fr").lower()
+
+
+def test_prompt_talks_about_next_period_only_when_facts_do():
+    """Donnée à chaque fois, la consigne « prépare la période suivante » faisait annoncer un effort d'épargne en début
+    de période (4 fois sur 6 avec gemma4:e4b)."""
+    early = AI.prompt(_facts(), "fr")
+    assert "Ne parle pas de la période suivante" in early and "effort d'épargne" not in early
+    ending = AI.prompt(_facts(period={**_facts()["period"], "days_elapsed": 27, "days_left": 4},
+                              next={"start": "2027-01-01", "end": "2027-01-31", "fixed": 1200.0, "rare": [],
+                                    "income": 2500.0, "expenses": 2800.0, "net": -300.0, "seasonal_pct": 0}), "fr")
+    assert "La période se termine" in ending
+    # Saison : seulement un mois plus cher, en début de période
+    assert "ménager" not in AI.prompt(_facts(season={"month": 12, "pct": -18, "source": "history", "years": 3}), "fr")
+    assert "ménager" in AI.prompt(_facts(season={"month": 12, "pct": 25, "source": "history", "years": 3}), "fr")

@@ -46,8 +46,7 @@ def _ai_text(db: Session, point: dict) -> str:
         return ""
     try:
         from app.services.chat.ollama_client import call_ollama_sync
-        prompt = home_point_ai.SYSTEM["fr"] + "\n\n" + home_point_ai.facts_text(point["facts"], "fr")
-        raw = call_ollama_sync(prompt, cfg, {"format": home_point_ai.SCHEMA, "think": False, "num_predict": 400})
+        raw = call_ollama_sync(home_point_ai.prompt(point["facts"], "fr"), cfg, {"format": home_point_ai.SCHEMA, "think": False, "num_predict": 400})
         try:
             return home_point_ai.clean(json.loads(raw).get("text", ""))
         except ValueError:

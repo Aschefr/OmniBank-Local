@@ -331,7 +331,8 @@ def details(f: dict, lang: str = "fr") -> list:
                   "ahead": ("en avance sur la prévision", "ahead of the forecast"),
                   "behind": ("en retard sur la prévision", "behind the forecast")}.get(fc.get("status") or "")
         sub = (f"réel {status[0]}" if fr else f"actual {status[1]}") if status else ""
-        out.append(_line("forecast", "Solde prévu en fin de période" if fr else "Projected end-of-period balance",
+        # Tous les comptes et livrets : à côté d'une tuile filtrée sur un compte, la ligne doit dire sa portée
+        out.append(_line("forecast", "Solde prévu en fin de période, tous comptes" if fr else "Projected end-of-period balance, all accounts",
                          m(fc["end_balance"]), "", sub, {"view": "simulator"}))
     p = f.get("pace")
     if p:
@@ -345,8 +346,10 @@ def details(f: dict, lang: str = "fr") -> list:
         sub = ((f"d'après {s['years']} an{'s' if s['years'] > 1 else ''} d'historique" if fr else
                 f"from {s['years']} year{'s' if s['years'] > 1 else ''} of history") if s["source"] == "history" else
                ("repère général, historique trop court" if fr else "general pattern, history too short"))
-        out.append(_line("season", (f"{_cap(month)} : dépenses courantes {'+' if s['pct'] > 0 else '−'}{abs(s['pct'])} % d'habitude"
-                                    if fr else f"{month}: everyday spending {'+' if s['pct'] > 0 else '−'}{abs(s['pct'])}% usually"),
+        # « −18 % d'habitude » se lisait comme une baisse des dépenses du moment : on dit ce qu'est le mois d'habitude
+        more = s["pct"] > 0
+        out.append(_line("season", (f"En {month}, les dépenses courantes sont d'habitude {abs(s['pct'])} % plus {'élevées' if more else 'basses'} qu'un autre mois"
+                                    if fr else f"In {month}, everyday spending is usually {abs(s['pct'])}% {'higher' if more else 'lower'} than in other months"),
                          "", "", sub))
     for u in f.get("rare_upcoming") or []:
         freq = FREQ["fr" if fr else "en"].get(u["frequency"], "")

@@ -30,8 +30,8 @@
 @import url('./views/settings.css?v=101');
 @import url('./views/accounts.css?v=2');
 @import url('./views/autopilot.css?v=102');
-@import url('./views/cockpit.css?v=90');
-@import url('./views/overview_point.css?v=1');
+@import url('./views/cockpit.css?v=91');
+@import url('./views/overview_point.css?v=2');
 
 /* 4. Themes & Overrides */
 @import url('./themes/titanium.css?v=82');
