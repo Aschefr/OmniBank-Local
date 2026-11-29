@@ -1608,8 +1608,8 @@ def get_autopilot_decisions_feed(
                     or snap.get("amount")
                     or 0.0
                 )
-        if d.decision_type == "recurrence_promotion":
-            raw_amt = -abs(float(raw_amt))  # une récurrence créée est une charge fixe, pas une recette
+        if d.decision_type in ("recurrence_promotion", "recurrence_attach"):
+            raw_amt = -abs(float(raw_amt))  # une récurrence est une charge fixe, pas une recette
 
         if is_manual_link:
             lbl = src_snap.get("description") or bank_tx.get("description") or snap.get("description") or (live_tx.description if live_tx else "Opération liée")
@@ -1953,6 +1953,21 @@ def rollback_autopilot_decision(db: Session, decision_id: int, profile_id: Optio
         # La ligne de la banque libérée part dans « Opérations à vérifier » au lieu d'attendre le relevé suivant
         from app.services.autopilot_followup import bank_line_to_review
         sent_line = bank_line_to_review(db, decision, snap)
+    elif decision.decision_type == "recurrence_attach":
+        # L'opération rangée dans une récurrence en ressort, avec son type d'avant ; la détection ne l'y remet plus
+        tx = db.query(Transaction).filter(Transaction.id == decision.entity_id).first() if decision.entity_id else None
+        if tx and tx.recurrence_id == snap.get("template_id"):
+            from app.services.recurrence_links import DETACH_ROLLBACK_USER
+            prev = snap.get("previous") or {}
+            before_s = snapshot_entity(tx)
+            tx.recurrence_id = prev.get("recurrence_id")
+            if prev.get("type"):
+                tx.type = prev["type"]
+            db.flush()
+            if tx.recurrence_id is None:
+                record_action(db, "transaction", tx.id, "UPDATE", before_s, snapshot_entity(tx), user_name=DETACH_ROLLBACK_USER)
+            else:
+                record_action(db, "transaction", tx.id, "UPDATE", before_s, snapshot_entity(tx), user_name="Rollback Auto-Pilote (Récurrence)")
     elif decision.decision_type in ("recurrence_promotion", "recurrence_hike"):
         if decision.entity_id:
             tpl = db.query(RecurrenceTemplate).filter(RecurrenceTemplate.id == decision.entity_id).first()

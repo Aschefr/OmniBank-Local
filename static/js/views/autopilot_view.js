@@ -2213,7 +2213,7 @@ window.AutopilotView = {
             icon = window.Icon('lock-simple', 13) + ' ';
         } else if (reason === 'budget_recurrence_sync') {
             icon = window.Icon('repeat', 13) + ' ';
-        } else if (reason === 'internal_transfer' || reason === 'internal_transfer_same_statement' || reason === 'first_month_fixed') {
+        } else if (reason === 'internal_transfer' || reason === 'internal_transfer_same_statement' || reason === 'first_month_fixed' || reason === 'attached_to_recurrence') {
             icon = window.Icon('repeat', 13) + ' ';
         } else if (reason === 'budget_enrichment') {
             icon = window.Icon('plus', 13) + ' ';
@@ -2281,6 +2281,13 @@ window.AutopilotView = {
             badgeClass = 'badge-slate';
             typeLabel = window.i18n ? (window.i18n.t('autopilot_action_recurrence_closed') || 'Abonnement clôturé') : 'Abonnement clôturé';
             tooltipText = window.i18n ? (window.i18n.t('autopilot_action_recurrence_closed_desc') || 'Modèle de récurrence clôturé automatiquement après 3 échéances consécutives non prélevées.') : 'Modèle de récurrence clôturé automatiquement après 3 échéances consécutives non prélevées.';
+        } else if (d.decision_type === 'recurrence_attach') {
+            // Opération pointée rangée dans une récurrence existante (même marchand, même montant)
+            const tplName = (d.details && d.details.template_description) || '';
+            badgeClass = 'badge-purple';
+            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_recurrence_attached') || 'Rangée dans une récurrence') : 'Rangée dans une récurrence';
+            const attachedFallback = 'Même marchand et même montant que « {name} » : l’opération a été rangée dans cette récurrence. Annuler l’en sort.';
+            tooltipText = ((window.i18n && window.i18n.t('autopilot_action_recurrence_attached_desc')) || attachedFallback).replace('{name}', tplName);
         } else if (d.decision_type === 'recurrence_promotion' && d.details && d.details.decision_reason === 'first_month_fixed') {
             badgeClass = 'badge-purple';
             typeLabel = window.i18n ? window.i18n.t('autopilot_action_first_month_recurrence') : 'Récurrence (1er mois)';
@@ -2449,7 +2456,7 @@ window.AutopilotView = {
                                         ${this._icons.undo} <span data-i18n="autopilot_feed_btn_rollback">${window.i18n ? window.i18n.t('autopilot_feed_btn_rollback') : 'Annuler'}</span>
                                     </button>
                                 `}
-                                ${d.entity_type === 'transaction' && d.action !== 'AUTO_SKIPPED_UNRECONCILED' && d.decision_type !== 'recurrence_skip' && d.decision_type !== 'recurrence_close' && d.decision_type !== 'transfer_link' ? `
+                                ${d.entity_type === 'transaction' && d.action !== 'AUTO_SKIPPED_UNRECONCILED' && d.decision_type !== 'recurrence_skip' && d.decision_type !== 'recurrence_close' && d.decision_type !== 'transfer_link' && d.decision_type !== 'recurrence_attach' ? `
                                     <button class="btn btn-secondary btn-sm ap-btn-override" data-decision-id="${d.id}" data-label="${escapeHtml(d.label || '')}" data-category="${escapeHtml(d.category || '')}" data-amount="${d.amount}" onclick="window.AutopilotView.onOverrideClick(this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_override_title') : 'Modifier et apprendre'}">
                                         ${this._icons.edit}
                                     </button>

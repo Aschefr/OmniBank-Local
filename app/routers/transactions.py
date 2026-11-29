@@ -7,7 +7,8 @@ from datetime import date, datetime, timedelta
 from app.database import get_db
 from app.models import Transaction, Account, RecurrenceTemplate
 from app.schemas.api_schemas import TransactionCreate, TransactionUpdate, TransactionOut
-from app.services.history_service import record_action, snapshot_entity
+from app.services.history_service import record_action, snapshot_entity, grouped_action
+from app.services.recurrence_links import follow_amount
 import logging
 from app.services import stats_cache
 
@@ -147,6 +148,7 @@ def get_transactions_autopilot_history(limit: int = 5, db: Session = Depends(get
         return []
 
 @router.post("/", response_model=TransactionOut)
+@grouped_action
 def create_transaction(tx: TransactionCreate, db: Session = Depends(get_db)):
     db_tx = Transaction(**tx.model_dump())
     if not db_tx.date_saisie:
@@ -161,7 +163,10 @@ def create_transaction(tx: TransactionCreate, db: Session = Depends(get_db)):
     if db_tx.recurrence_id and db_tx.reconciliation_date:
         template = db.query(RecurrenceTemplate).filter(RecurrenceTemplate.id == db_tx.recurrence_id).first()
         if template:
+            old_amount = template.amount
             template.amount = db_tx.amount
+            # Les prévisions de la série encore à l'ancien prix suivent
+            follow_amount(db, template, old_amount)
     db.flush()
     action_id = record_action(db, "transaction", db_tx.id, "CREATE", None, snapshot_entity(db_tx), user_name=db_tx.created_by)
     db.commit()

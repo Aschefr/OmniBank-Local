@@ -4280,5 +4280,13 @@
   "autopilot_toast_line_to_review": "Decision undone. The line “{desc}” ({amount}) is waiting in transactions to review.",
   "cockpit_forecast_next_period_title": "Next Period Outlook",
   "cockpit_forecast_period_dates": "{start} to {end}",
-  "cockpit_forecast_period_month_tip": "Projected over {month}, the month covering most days of this period"
+  "cockpit_forecast_period_month_tip": "Projected over {month}, the month covering most days of this period",
+  "autopilot_action_recurrence_attached": "Filed under a recurrence",
+  "autopilot_action_recurrence_attached_desc": "Same merchant and same amount as \"{name}\": the transaction was filed under this recurrence. Undo takes it out.",
+  "autopilot_short_recurrence_attached": "Filed",
+  "autopilot_reason_attached_to_recurrence": "Same merchant, same amount",
+  "autopilot_reason_attached_to_recurrence_desc": "The reconciled transaction looks like the payments of an existing recurrence: it was filed there as a fixed cost.",
+  "form_detach_recurrence_btn": "Remove from series",
+  "form_detach_recurrence_title": "This transaction is not a payment of the series: it leaves it and becomes a separate transaction. The other payments do not change.",
+  "form_detach_recurrence_done": "Transaction removed from the series \"{name}\""
 }

@@ -666,6 +666,7 @@
                     <p style="font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.3; flex: 1;" data-i18n="hint_recurrence_edit">Pour supprimer ou gérer cette récurrence, utilisez la page Récurrences.</p>
                     <button type="button" onclick="window.FormView.close(); window.RecurrenceView.openEditModal(window.FormView._pendingRecId);" style="white-space: nowrap; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--primary-color, #6366f1); background: var(--primary-color, #6366f1); color: white; cursor: pointer; font-weight: 600;" data-i18n="btn_edit_recurrence">✏️ Modifier</button>
                     <button type="button" onclick="window.FormView.close(); window.app.loadView('recurrences'); setTimeout(() => { if (window.RecurrenceView && window.RecurrenceView.scrollToAndHighlightTemplate) { window.RecurrenceView.scrollToAndHighlightTemplate(window.FormView._pendingRecId); } }, 350);" style="white-space: nowrap; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; font-weight: 600;" data-i18n="btn_go_recurrences">🔄 Récurrences</button>
+                    <button type="button" id="op_rec_detach_btn" onclick="window.FormView.detachFromRecurrence()" style="display: none; white-space: nowrap; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-muted); cursor: pointer; font-weight: 600;" data-i18n="form_detach_recurrence_btn" data-i18n-title="form_detach_recurrence_title" title="Cette opération n'est pas une échéance de la série : elle en sort et redevient une opération à part. Les autres échéances ne changent pas.">Retirer de la série</button>
                 </div>
                 
                 <!-- Bimonthly Day Inputs -->
@@ -1024,7 +1025,7 @@
     <script src="/static/js/views/chat.js?v=152"></script>
 
 
-    <script src="/static/js/views/form.js?v=13"></script>
+    <script src="/static/js/views/form.js?v=14"></script>
     <script src="/static/js/views/import_wizard.js?v=6"></script>
     <script src="/static/js/floating_header.js?v=2"></script>
     <script src="/static/js/views/analytics_charts.js?v=8"></script>
@@ -1412,9 +1413,9 @@
     <script src="/static/js/views/bank_sync_review.js?v=6"></script>
     <script src="/static/js/views/bank_sync_sync.js?v=11"></script>
     <script src="/static/js/views/bank_sync_connections.js?v=12"></script>
-    <script src="/static/js/views/autopilot_view.js?v=39"></script>
+    <script src="/static/js/views/autopilot_view.js?v=40"></script>
     <script src="/static/js/views/autopilot/autopilot_journal_phone.js?v=7"></script>
-    <script src="/static/js/views/autopilot/autopilot_journal_ledger.js?v=7"></script>
+    <script src="/static/js/views/autopilot/autopilot_journal_ledger.js?v=8"></script>
 
 
 

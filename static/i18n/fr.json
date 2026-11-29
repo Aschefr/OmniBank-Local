@@ -4280,5 +4280,13 @@
   "autopilot_toast_line_to_review": "Décision annulée. La ligne « {desc} » ({amount}) attend dans les opérations à vérifier.",
   "cockpit_forecast_next_period_title": "Cap sur la prochaine période",
   "cockpit_forecast_period_dates": "Du {start} au {end}",
-  "cockpit_forecast_period_month_tip": "Projeté sur {month}, le mois qui couvre le plus de jours de cette période"
+  "cockpit_forecast_period_month_tip": "Projeté sur {month}, le mois qui couvre le plus de jours de cette période",
+  "autopilot_action_recurrence_attached": "Rangée dans une récurrence",
+  "autopilot_action_recurrence_attached_desc": "Même marchand et même montant que « {name} » : l'opération a été rangée dans cette récurrence. Annuler l'en sort.",
+  "autopilot_short_recurrence_attached": "Rangée",
+  "autopilot_reason_attached_to_recurrence": "Même marchand, même montant",
+  "autopilot_reason_attached_to_recurrence_desc": "L'opération pointée ressemble aux échéances d'une récurrence existante : elle y a été rangée en charge fixe.",
+  "form_detach_recurrence_btn": "Retirer de la série",
+  "form_detach_recurrence_title": "Cette opération n'est pas une échéance de la série : elle en sort et redevient une opération à part. Les autres échéances ne changent pas.",
+  "form_detach_recurrence_done": "Opération retirée de la série « {name} »"
 }

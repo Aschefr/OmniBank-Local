@@ -9,7 +9,8 @@ import calendar
 from app.database import get_db
 from app.models import RecurrenceTemplate, Transaction, Category
 from app.schemas.api_schemas import RecurrenceTemplateCreate, RecurrenceTemplateOut, PropagateRequest, WizardGenerateRequest, RecurrenceCloseRequest, RecurrenceFromTransactionRequest
-from app.services.history_service import record_action, snapshot_entity
+from app.services.history_service import record_action, snapshot_entity, grouped_action
+from app.services.recurrence_links import follow_amount
 from app.services import stats_cache
 
 router = APIRouter(prefix="/api/recurrences", tags=["recurrences"])
@@ -551,6 +552,7 @@ def generate_recurrences(template_id: Optional[int] = None, db: Session = Depend
     return {"generated_instances": generated_count}
 
 @router.post("/wizard_generate")
+@grouped_action
 def wizard_generate(req: WizardGenerateRequest, db: Session = Depends(get_db)):
     """Apply wizard updates, add new templates, and generate for the target year."""
     # 1. Update existing templates
@@ -561,7 +563,9 @@ def wizard_generate(req: WizardGenerateRequest, db: Session = Depends(get_db)):
                 tpl.is_closed = True
             else:
                 if update.amount is not None:
+                    old_amount = tpl.amount
                     tpl.amount = update.amount
+                    follow_amount(db, tpl, old_amount)
                 if update.day_of_month is not None:
                     tpl.day_of_month = update.day_of_month
                 if update.category is not None:
@@ -724,3 +728,23 @@ def restore_transaction_forecast_amount(tx_id: int, db: Session = Depends(get_db
 
 
 
+
+
+@router.post("/transactions/{tx_id}/detach")
+def detach_transaction_from_recurrence(tx_id: int, db: Session = Depends(get_db)):
+    """Sort une opération pointée de sa série (un achat rangé par erreur dans une récurrence de même montant). Une
+    prévision non pointée ne se retire pas : on la saute ou on la supprime, sinon le mois resterait sans échéance."""
+    from app.services.recurrence_links import detach
+    tx = db.query(Transaction).filter(Transaction.id == tx_id).first()
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    if not tx.recurrence_id:
+        raise HTTPException(status_code=400, detail="Transaction is not linked to a recurrence")
+    if not tx.reconciliation_date:
+        raise HTTPException(status_code=400, detail="Only a reconciled transaction can leave its series")
+    tpl = db.query(RecurrenceTemplate).filter(RecurrenceTemplate.id == tx.recurrence_id).first()
+    name = tpl.description if tpl else None
+    action_id = detach(db, tx)
+    db.commit()
+    stats_cache.invalidate()
+    return {"success": True, "transaction_id": tx.id, "template_description": name, "type": tx.type, "action_id": action_id}

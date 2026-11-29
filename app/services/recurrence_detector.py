@@ -231,6 +231,37 @@ def detect_candidate_recurring_expenses(
     return candidates
 
 
+def _attach_to_template(db: Session, t: Transaction, tpl: RecurrenceTemplate, account_id: int, batch_id: str) -> None:
+    """Range une opération pointée dans une récurrence existante (même marchand, même montant), avec une trace :
+    l'historique et une décision du journal de l'Auto-Pilote, que l'utilisateur peut annuler."""
+    from app.services.recurrence_links import ATTACH_USER
+    before = snapshot_entity(t)
+    previous = {"recurrence_id": t.recurrence_id, "type": t.type}
+    t.recurrence_id = tpl.id
+    t.type = "expense_fixed"
+    db.flush()
+    record_action(db, "transaction", t.id, "UPDATE", before, snapshot_entity(t), user_name=ATTACH_USER)
+    db.add(AutopilotDecisionLog(
+        batch_id=batch_id,
+        decision_type="recurrence_attach",
+        action="ATTACHED_TO_RECURRENCE",
+        entity_type="transaction",
+        entity_id=t.id,
+        account_id=account_id,
+        raw_snapshot=json.dumps({
+            "decision_reason": "attached_to_recurrence",
+            "template_id": tpl.id,
+            "template_description": tpl.description,
+            "previous": previous,
+            "description": t.description,
+            "amount": -abs(float(t.amount or 0.0)),
+            "category": t.category,
+        }, default=str),
+        confidence_score=100.0,
+        is_undone=False,
+    ))
+
+
 def process_recurrence_promotions(
     db: Session,
     account_id: int,
@@ -389,9 +420,11 @@ def process_recurrence_promotions(
                     continue
             ordinary_txs.append(tx)
 
+        from app.services.recurrence_links import detached_tx_ids
+        detached = detached_tx_ids(db)
         ordinary_groups: Dict[Tuple[str, float], List[Transaction]] = {}
         for tx in ordinary_txs:
-            if not _is_valid_expense_for_recurrence(tx):
+            if not _is_valid_expense_for_recurrence(tx) or tx.id in detached:
                 continue
             # Exclure formellement les fractionnés de la promotion infinie
             if parse_fractional_signature(tx.raw_description or tx.description):
@@ -450,11 +483,12 @@ def process_recurrence_promotions(
                 continue
 
             if existing_tpl:
-                # S'assurer du rattachement des transactions au template existant
+                # Rattacher les opérations à la récurrence existante, chacune tracée dans le journal (annulable) et
+                # l'historique. Une opération que l'utilisateur en a sortie, ou dont le rattachement a été annulé,
+                # n'y retourne pas.
                 for t in o_txs:
                     if t.recurrence_id != existing_tpl.id:
-                        t.recurrence_id = existing_tpl.id
-                        t.type = "expense_fixed"
+                        _attach_to_template(db, t, existing_tpl, account_id, bid)
                 continue
 
             # Vérifier les intervalles consécutifs (au moins 2 intervalles valides => 3 transactions consécutives)

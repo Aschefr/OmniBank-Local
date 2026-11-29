@@ -19,6 +19,7 @@ window.AutopilotView = Object.assign(window.AutopilotView || {}, {
             ['autopilot_action_budget_created', 'autopilot_short_budget_created'],
             ['autopilot_action_deviant_confirmed', 'autopilot_short_deviant'],
             ['autopilot_action_promoted', 'autopilot_short_promoted'],
+            ['autopilot_action_recurrence_attached', 'autopilot_short_recurrence_attached'],
         ];
         for (const [full, short] of pairs) {
             const s = t(short);

@@ -468,6 +468,9 @@ window.FormView = {
             }
         }
         document.getElementById('op_rec_edit_hint').style.display = isRecurrent ? 'flex' : 'none';
+        // Une opération pointée rangée par erreur dans une série peut en sortir (pas une prévision : elle se saute)
+        const detachBtn = document.getElementById('op_rec_detach_btn');
+        if (detachBtn) detachBtn.style.display = (isRecurrent && tx.reconciliation_date) ? '' : 'none';
         this.hideNewCatInput();
         
         // This will update the type listbox and filter categories
@@ -1739,6 +1742,25 @@ window.FormView = {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_save_error_generic'));
         }
         });
+    },
+
+    // Sort l'opération pointée de sa série ; « Annuler » du message la remet dedans
+    async detachFromRecurrence() {
+        const tx = this.currentTxBase;
+        if (!tx || !tx.recurrence_id) return;
+        try {
+            const res = await API.post(`/api/recurrences/transactions/${tx.id}/detach`);
+            const msg = (window.i18n.t('form_detach_recurrence_done') || 'Opération retirée de la série « {name} »').replace('{name}', res.template_description || '');
+            this.close();
+            showUndoToast(msg, res.action_id);
+            Promise.all([
+                window.app.refreshSidebar(),
+                window.app.refreshActiveView ? window.app.refreshActiveView({ highlightTxId: tx.id }) : Promise.resolve()
+            ]).catch(e => console.error('[Form] Erreur refresh arrière-plan:', e));
+            window.dispatchEvent(new CustomEvent('transactions_updated'));
+        } catch (e) {
+            showInlineMessage(window.i18n.t('title_error'), e.message);
+        }
     },
 
     toggleSkipState() {

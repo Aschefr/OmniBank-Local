@@ -458,7 +458,8 @@ def update_recurrence_template_tool(db: Session, template_id: int = None, amount
 
     from app.services.history_service import record_action, snapshot_entity
     old_snapshot = snapshot_entity(tpl)
-    
+    old_amount = tpl.amount
+
     if amount is not None:
         tpl.amount = float(amount)
     if description is not None and _normalize_name(tpl.description) != _normalize_name(description):
@@ -473,9 +474,14 @@ def update_recurrence_template_tool(db: Session, template_id: int = None, amount
         tpl.day_of_month = int(day_of_month)
     if is_active is not None:
         tpl.is_closed = not bool(is_active)
-        
+
     db.flush()
-    action_id = record_action(db, "recurrence_template", tpl.id, "UPDATE", old_snapshot, snapshot_entity(tpl), user_name=user_name)
+    from app.services.history_service import action_group
+    from app.services.recurrence_links import follow_amount
+    with action_group():
+        action_id = record_action(db, "recurrence_template", tpl.id, "UPDATE", old_snapshot, snapshot_entity(tpl), user_name=user_name)
+        # Les prévisions encore à l'ancien montant suivent la récurrence
+        follow_amount(db, tpl, old_amount)
     db.commit()
     return {"success": True, "template_id": tpl.id, "action_id": action_id}
 
