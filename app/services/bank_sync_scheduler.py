@@ -91,6 +91,13 @@ async def _run_profile_cycle(pid: str) -> None:
             except Exception as forecast_err:
                 db.rollback()
                 logger.warning(f"[BankScheduler] Prévision de la période non enregistrée pour le profil '{pid}': {forecast_err}")
+            # Le Cockpit prêt d'avance : ce que le cache n'a plus est recalculé ici, pas à l'ouverture de la page
+            try:
+                from app.services.cockpit_warmup import warm_cockpit
+                await asyncio.get_running_loop().run_in_executor(None, bind_profile(warm_cockpit), db)
+            except Exception as warm_err:
+                db.rollback()
+                logger.debug(f"[BankScheduler] Cockpit non préparé pour le profil '{pid}': {warm_err}")
     finally:
         db.close()
 

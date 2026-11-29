@@ -178,3 +178,51 @@
         font-size: 13.5px;
     }
 }
+
+/* Place réservée pendant le calcul du point : trois lignes de texte et un bouton, qui n'apparaissent qu'après un
+   court instant (un point déjà en cache arrive avant, sans clignotement) */
+.ov-point.is-loading .ov-point-dot {
+    background: var(--border-color);
+}
+
+.ov-point-skeleton {
+    display: grid;
+    gap: 9px;
+    margin: 12px 0 0;
+}
+
+.ov-point-skeleton span,
+.ov-point-skeleton-btn {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--bg-input);
+    opacity: 0;
+    animation: ovPointSkeletonIn 0.2s ease-out 0.15s forwards, ovPointSkeletonPulse 1.4s ease-in-out 0.35s infinite;
+}
+
+.ov-point-skeleton span:nth-child(2) { width: 92%; }
+.ov-point-skeleton span:nth-child(3) { width: 64%; }
+.ov-point-skeleton span.is-meta { width: 38%; height: 10px; margin-top: 4px; }
+
+.ov-point-skeleton-btn {
+    width: 132px;
+    height: 28px;
+    border-radius: 8px;
+}
+
+@keyframes ovPointSkeletonIn {
+    to { opacity: 1; }
+}
+
+@keyframes ovPointSkeletonPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ov-point-skeleton span,
+    .ov-point-skeleton-btn {
+        animation: ovPointSkeletonIn 0s linear 0.15s forwards;
+    }
+}

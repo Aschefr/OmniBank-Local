@@ -31,6 +31,15 @@ def get(profile_id: str, key: str):
     return entry["data"]
 
 
+def age(profile_id: str, key: str):
+    """Âge en secondes d'une entrée encore valide, None si elle n'est pas (ou plus) en cache."""
+    entry = _cache.get(f"{profile_id}:{key}")
+    if entry is None:
+        return None
+    seconds = time.time() - entry["ts"]
+    return seconds if seconds <= MAX_TTL_SECONDS else None
+
+
 def set(profile_id: str, key: str, data):
     """Stocke les données en cache avec un timestamp."""
     full_key = f"{profile_id}:{key}"

@@ -151,9 +151,9 @@ window.OverviewView = {
         }
     },
 
-    async _fetchForecastSummary(simAccParam = '') {
+    async _fetchForecastSummary(simAccParam = '', pending = null) {
         try {
-            const fs = await API.get('/api/simulator/forecast-summary' + simAccParam);
+            const fs = await (pending || API.get('/api/simulator/forecast-summary' + simAccParam));
             if (fs) {
                 this._forecastSummary = fs;
                 this._renderCockpitForecast();
@@ -163,9 +163,9 @@ window.OverviewView = {
         }
     },
 
-    async _fetchForecastTracking(simAccParam = '') {
+    async _fetchForecastTracking(simAccParam = '', pending = null) {
         try {
-            this._forecastTracking = await API.get('/api/simulator/forecast-tracking' + simAccParam);
+            this._forecastTracking = await (pending || API.get('/api/simulator/forecast-tracking' + simAccParam));
         } catch (err) {
             console.warn('[OverviewView] Erreur chargement suivi de la prévision:', err);
             this._forecastTracking = null;
@@ -392,6 +392,14 @@ window.OverviewView = {
             // Non attendu : le widget met à jour sa tuile lui-même dès que le statut arrive
             this._renderAutopilotWidget().catch(e => console.warn('[OverviewView] Erreur widget autopilot:', e));
 
+            // Le point, la prévision et le suivi partent en même temps que le reste, pas après : ce sont les calculs
+            // les plus longs, et le point arrivait en dernier en poussant les tuiles vers le bas
+            if (window.OverviewPoint) window.OverviewPoint.load();
+            const forecastSummaryReq = API.get('/api/simulator/forecast-summary' + simAccParam);
+            const forecastTrackingReq = API.get('/api/simulator/forecast-tracking' + simAccParam);
+            forecastSummaryReq.catch(() => {});
+            forecastTrackingReq.catch(() => {});
+
             const [stats, accounts, transactions, pendingData, rhythmAverages] = await Promise.all([
                 API.get('/api/stats/dashboard'),
                 API.get('/api/stats/accounts'),
@@ -430,12 +438,11 @@ window.OverviewView = {
             // ── PRIORITÉ RÉACTIVITÉ (Zéro blocage) ──────────────────────────────
             // Dessiner immédiatement les composants sous les yeux de l'utilisateur
             this._renderCockpit();
-            if (window.OverviewPoint) window.OverviewPoint.load();
 
             // ── CHARGEMENT EN ARRIÈRE-PLAN (Non-bloquant) ──────────────────────
-            // Les widgets annexes, prévisions et graphiques s'actualisent sans bloquer l'affichage
-            this._fetchForecastSummary(simAccParam).catch(e => console.warn('[OverviewView] Erreur forecast summary:', e));
-            this._fetchForecastTracking(simAccParam);
+            // Prévision et suivi, déjà demandés : dessinés dès leur arrivée (le suivi a besoin des stats ci-dessus)
+            this._fetchForecastSummary(simAccParam, forecastSummaryReq).catch(e => console.warn('[OverviewView] Erreur forecast summary:', e));
+            this._fetchForecastTracking(simAccParam, forecastTrackingReq);
             this._checkBankConnections().catch(e => console.warn('[OverviewView] Erreur check connections:', e));
         } finally {
             this._initInFlight = false;

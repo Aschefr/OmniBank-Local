@@ -50,6 +50,7 @@ window.OverviewPoint = {
         if (!box) return;
         clearTimeout(this._pollTimer);
         this._polls = 0;
+        this._placeholder(box);
         try {
             const data = await API.get(`/api/point?lang=${this._lang()}`);
             this._data = data;
@@ -59,6 +60,22 @@ window.OverviewPoint = {
             console.warn('[OverviewPoint] Point indisponible :', e);
             box.hidden = true;
         }
+    },
+
+    // Pendant le calcul, la place du point est déjà prise : les tuiles en dessous ne sautent plus à son arrivée.
+    // Rien en mode organisation, où le point ne s'affiche pas.
+    _placeholder(box) {
+        const cfg = (window.app && window.app.config) || {};
+        if (cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true || !box.hidden) return;
+        box.hidden = false;
+        box.className = 'ov-point is-loading';
+        box.setAttribute('aria-busy', 'true');
+        box.innerHTML = `
+            <div class="ov-point-head">
+                <h3 class="ov-point-title"><span class="ov-point-dot" aria-hidden="true"></span>${this._esc(this._t('point_title', 'Le point'))}</h3>
+            </div>
+            <div class="ov-point-skeleton" aria-hidden="true"><span></span><span></span><span></span><span class="is-meta"></span></div>
+            <div class="ov-point-actions"><span class="ov-point-skeleton-btn" aria-hidden="true"></span></div>`;
     },
 
     // Le paragraphe de l'IA s'écrit en tâche de fond : on repasse le chercher, quelques fois au plus
@@ -113,6 +130,7 @@ window.OverviewPoint = {
         const box = document.getElementById('ovPoint');
         const d = this._data;
         if (!box) return;
+        box.removeAttribute('aria-busy');
         if (!d || !d.available) { box.hidden = true; return; }
         const { text, byAi } = this._text(d);
         const open = this._open();
