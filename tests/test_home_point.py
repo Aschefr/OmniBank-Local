@@ -264,7 +264,8 @@ def test_periodic_report_in_org_mode_without_ai(db, monkeypatch):
     point = _stub_point(monkeypatch, org=True)
     n = R.generate(db, force=True)
     assert (n.type, n.title, n.content) == ("ai_report", "Bilan : points d'attention", point["summary"])
-    assert n.content.startswith("Trésorerie disponible : 612")
+    assert n.content.startswith("Trésorerie disponible : 612 € jusqu'au 31 déc.")
+    assert "par jour" not in n.content and "par jour" not in n.detailed_content
     assert "- **Charges fixes de la période** : 1 240 €" in n.detailed_content
     assert db.query(Notification).count() == 1
 
