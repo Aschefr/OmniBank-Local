@@ -104,7 +104,7 @@ Le module transactions gère le cycle de vie de chaque flux financier : saisie m
 | `POST` | `/api/transactions/` | Création d'une nouvelle opération financière (dépense, recette ou virement). |
 | `PUT` | `/api/transactions/{transaction_id}` | Modification complète d'une opération existante (recalcul automatique des soldes associés). |
 | `DELETE` | `/api/transactions/{transaction_id}` | Suppression d'une opération et rétablissement du solde du compte. |
-| `POST` | `/api/transactions/{transaction_id}/reconcile` | Pointage / Rapprochement bancaire d'une transaction avec horodatage. |
+| `POST` | `/api/transactions/{tx_id}/toggle_reconciliation` | Pointe ou dépointe une opération (date de rapprochement). |
 | `GET` | `/api/transactions/descriptions` | Autocomplétion intelligente des libellés usuels et commerçants récents. |
 | `GET` | `/api/transactions/autopilot/history` | Historique des opérations modifiées de manière autonome par l'Auto-Pilote. |
 
@@ -134,7 +134,7 @@ Gestion du référentiel des comptes (Courants, Épargne, Titres, Espèces).
 | `POST` | `/api/accounts/` | Création d'un nouveau compte bancaire (type, solde initial, couleur, devise). |
 | `PUT` | `/api/accounts/{acc_id}` | Mise à jour des informations d'un compte (nom, couleur, type). |
 | `DELETE` | `/api/accounts/{acc_id}` | Clôture ou suppression d'un compte. |
-| `PUT` | `/api/accounts/{acc_id}/balance` | Ajustement forcé du solde initial d'ouverture. |
+| `POST` | `/api/accounts/{acc_id}/reconcile-balance-delta` | Aligne le solde pointé d'un compte sur son solde réel. |
 
 ---
 
@@ -162,8 +162,8 @@ Pilotage des enveloppes budgétaires mensuelles, annuelles et par projet.
 | `POST` | `/api/budgets/` | Création d'une enveloppe budgétaire (plafond, période, catégories associées). |
 | `PUT` | `/api/budgets/{budget_id}` | Ajustement du montant ou des limites d'une enveloppe. |
 | `DELETE` | `/api/budgets/{budget_id}` | Clôture ou suppression d'un budget. |
-| `POST` | `/api/budgets/copy-previous` | Duplication automatique des budgets du mois précédent sur le mois en cours. |
-| `GET` | `/api/budgets/history` | Historique de consommation et respect des plafonds sur 12 mois glissants. |
+| `GET` | `/api/budgets/status` | Statut des enveloppes sur la période (dépensé, prévu, reste, rythme). |
+| `GET` | `/api/budgets/{budget_id}/transactions` | Opérations rattachées à une enveloppe. |
 
 ---
 
@@ -177,8 +177,11 @@ Moteur autonome de détection d'opportunités, recalibrage prédictif par lissag
 | `POST` | `/api/autopilot/toggle` | Activation / Désactivation du mode maître Auto-Pilote. |
 | `POST` | `/api/autopilot/preset` | Application d'un préréglage d'autonomie (`balanced`, `full_auto`, `conservative`). |
 | `GET` | `/api/autopilot/decisions` | Registre horodaté des décisions autonomes avec snapshots différentiels. |
-| `POST` | `/api/autopilot/decisions/{id}/revert` | Annulation chirurgicale d'une décision prise par l'Auto-Pilote. |
-| `POST` | `/api/autopilot/evaluate-now` | Déclenchement forcé d'un cycle d'analyse prédictive. |
+| `POST` | `/api/autopilot/decisions/{decision_id}/rollback` | Annule une décision de l'Auto-Pilote. |
+| `POST` | `/api/autopilot/rollback-cycle/{batch_id}` | Annule un lot entier. |
+| `GET` | `/api/autopilot/restore-points` | Points de restauration (avant chaque lot, 14 jours). |
+| `POST` | `/api/autopilot/restore-points/{point_id}/restore` | Restaure les données d'avant un lot, avec rejeu possible. |
+| `GET` | `/api/autopilot/review-queue` | Opérations à vérifier (revue manuelle). |
 
 ---
 
@@ -191,7 +194,9 @@ Modélisation des abonnements et factures périodiques, avec prévisions d'éch�
 | `GET` | `/api/recurrences/` | Liste des modèles de récurrence (loyer, abonnements, salaire, fréquence). |
 | `POST` | `/api/recurrences/` | Création d'un modèle d'échéance récurrente. |
 | `PUT` | `/api/recurrences/{tpl_id}` | Modification d'un modèle (montant, jour de prélèvement, périodicité). |
-| `POST` | `/api/recurrences/generate` | Génération et matérialisation des échéances dues en transactions réelles. |
+| `POST` | `/api/recurrences/generate_to_end_of_year` | Génère les échéances prévues sur l'horizon de projection. |
+| `POST` | `/api/recurrences/transactions/{tx_id}/detach` | Retire une opération pointée de sa série. |
+| `POST` | `/api/transactions/{tx_id}/new-series` | Fait quitter sa série à une opération pour en démarrer une nouvelle. |
 | `POST` | `/api/recurrences/{tpl_id}/close` | Résiliation / Clôture d'un abonnement récurrent. |
 
 ---
@@ -205,9 +210,9 @@ Gestion locale des connexions bancaires automatisées via Woob, coffre-fort d'id
 | `GET` | `/api/bank-sync/backends` | Liste des connecteurs bancaires disponibles (banques supportées). |
 | `GET` | `/api/bank-sync/connections` | Liste des connexions configurées dans le profil actif. |
 | `POST` | `/api/bank-sync/connections` | Ajout et chiffrement local d'une nouvelle connexion bancaire. |
-| `POST` | `/api/bank-sync/sync-now` | Lancement d'une synchronisation locale des comptes et opérations. |
+| `POST` | `/api/bank-sync/trigger-auto-sync` | Lance un relevé (s'il est dû, ou forcé). |
 | `GET` | `/api/bank-sync/pending` | Examen des opérations en attente dans le sas de validation sécurisé. |
-| `POST` | `/api/bank-sync/pending/validate` | Approbation et injection des opérations dans le grand livre. |
+| `POST` | `/api/bank-sync/connections/{conn_id}/commit` | Enregistre les opérations relevées après revue. |
 
 ---
 
@@ -247,8 +252,9 @@ Moteur de calcul analytique pour les tableaux de bord et rapports financiers.
 | :--- | :--- | :--- |
 | `GET` | `/api/stats/dashboard` | Données consolidées du tableau de bord (solde global, dépenses du mois, reste à vivre). |
 | `GET` | `/api/stats/accounts` | Évolution temporelle des soldes pour génération des courbes Chart.js. |
-| `GET` | `/api/stats/categories-breakdown` | Répartition sectorielle des dépenses par catégorie (camemberts / jauges). |
-| `GET` | `/api/stats/monthly-summary` | Bilan comparatif entrées / sorties par mois sur 1 à 5 ans. |
+| `GET` | `/api/stats/categories_by_month` | Montants par catégorie et par mois (Synthèse). |
+| `GET` | `/api/stats/rhythm` | Moyennes et rythme de dépense (jauge du Cockpit, Synthèse). |
+| `GET` | `/api/point` | Le point du Cockpit : faits, phrases, détail et paragraphe de l'IA (mode personnel). |
 
 ---
 
@@ -261,7 +267,9 @@ Projections financières pluriannuelles (1 à 30 ans), multi-scénarios, inflati
 | `GET` | `/api/simulator/presets` | Bibliothèque de scénarios prêts à l'emploi (Achat immobilier, Retraite, Coup dur). |
 | `GET` | `/api/simulator/scenarios` | Liste des scénarios personnalisés enregistrés dans le profil. |
 | `POST` | `/api/simulator/scenarios` | Création d'un scénario de prospective patrimoniale. |
-| `POST` | `/api/simulator/scenarios/{id}/run` | Calcul et projection de la trajectoire de trésorerie sur la période cible. |
+| `POST` | `/api/simulator/run` | Calcule la projection d'un scénario. |
+| `GET` | `/api/simulator/forecast-summary` | Prévisions du Cockpit (fin de cycle, prochaine période). |
+| `GET` | `/api/simulator/forecast-tracking` | Suivi de la période : le réel face à la prévision enregistrée. |
 
 ---
 
@@ -286,7 +294,7 @@ Gestion des profils de données étanches et transferts inter-profils.
 | :--- | :--- | :--- |
 | `GET` | `/api/profiles/` | Liste des profils configurés avec mention du profil actif en cours. |
 | `POST` | `/api/profiles/` | Création d'un profil avec cloisonnement immédiat de sa base SQLite. |
-| `POST` | `/api/profiles/switch` | Basculement immédiat du contexte vers un autre profil sans redémarrage. |
+| `POST` | `/api/profiles/{profile_id}/activate` | Ouvre un profil sur cet appareil. |
 | `POST` | `/api/cross-profile/transfer` | Création d'un virement miroir sécurisé entre deux profils distincts. |
 | `GET` | `/api/cross-profile/pending` | Récupération des opérations inter-profils en attente d'approbation. |
 
@@ -324,9 +332,9 @@ Outils d'optimisation bas niveau pour la base SQLite.
 
 | Méthode | Route | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/maintenance/vacuum` | Exécution de l'opération `VACUUM` SQLite pour défragmenter et réduire la taille disque. |
-| `GET` | `/api/maintenance/integrity-check` | Vérification de conformité `PRAGMA integrity_check`. |
-| `POST` | `/api/maintenance/recalculate-balances` | Recalcul complet et mise en conformité de tous les soldes de comptes. |
+| `GET` | `/api/maintenance/overview` | Vue d'ensemble des corrections de données proposées. |
+| `GET` | `/api/maintenance/fix_type_mismatch/preview` | Aperçu des opérations au type incohérent. |
+| `POST` | `/api/maintenance/fix_type_mismatch/apply` | Corrige les types incohérents. |
 
 ---
 

@@ -18,6 +18,8 @@ TOPIC_METADATA = {
         "title": "Reste à Vivre, Cycles de Paie et Cadence Journalière",
         "keywords": [
             "reste a vivre", "reste à vivre", "reste-a-vivre", "left to live", "left-to-live",
+            "le point", "point du cockpit", "the point", "cockpit point", "approfondir avec l'ia",
+            "échéance en retard", "echeance en retard", "ne passe plus", "changement de formule",
             "cycle de paie", "cycle financier", "pay cycle", "date de paie", "paycheck date",
             "cadence", "cadence journaliere", "cadence journalière", "€/j", "euros par jour",
             "euros/jour", "dépense par jour", "dépenses par jour", "daily spend", "daily pace",

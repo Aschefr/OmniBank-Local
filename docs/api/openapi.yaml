@@ -37,7 +37,7 @@ info:
     - `Content-Type: application/json` pour tous les payloads de mutation POST/PUT.
 
     '
-  version: 1.8.0
+  version: 1.12.0
 paths:
   /uploads/{file_path}:
     get:
@@ -971,6 +971,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/recurrences/transactions/{tx_id}/detach:
+    post:
+      tags:
+      - recurrences
+      summary: Detach Transaction From Recurrence
+      description: 'Sort une opération pointée de sa série (un achat rangé par erreur
+        dans une récurrence de même montant). Une
+
+        prévision non pointée ne se retire pas : on la saute ou on la supprime, sinon
+        le mois resterait sans échéance.'
+      operationId: detach_transaction_from_recurrence_api_recurrences_transactions__tx_id__detach_post
+      parameters:
+      - name: tx_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Tx Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/stats/accounts:
     get:
       tags:
@@ -1028,6 +1058,30 @@ paths:
           type: integer
           default: 2
           title: Sensitivity
+      - name: account_ids
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Account Ids
+      - name: date_start
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Date Start
+      - name: date_end
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Date End
       responses:
         '200':
           description: Successful Response
@@ -1261,7 +1315,11 @@ paths:
       tags:
       - stats
       summary: Get Trends
-      description: Returns the historical daily balances for an account, or 'total'.
+      description: 'Returns the historical daily balances for an account, several
+        accounts ("2,5") or ''total''.
+
+        reconciled=''reconciled'' : seulement les opérations rapprochées, comme le
+        solde des comptes dans la barre latérale.'
       operationId: get_trends_api_stats_trends__account_id__get
       parameters:
       - name: account_id
@@ -1270,6 +1328,13 @@ paths:
         schema:
           type: string
           title: Account Id
+      - name: reconciled
+        in: query
+        required: false
+        schema:
+          type: string
+          default: all
+          title: Reconciled
       responses:
         '200':
           description: Successful Response
@@ -1516,6 +1581,11 @@ paths:
       tags:
       - config
       summary: Get Ollama Models
+      description: 'Modèles installés sur le serveur Ollama. Un Ollama éteint ou injoignable
+        est un cas normal (l''IA est
+
+        facultative) : la réponse le dit (« reachable »: false) au lieu d''une erreur
+        500 du serveur OmniBank.'
       operationId: get_ollama_models_api_config_ollama_models_get
       parameters:
       - name: url
@@ -4632,7 +4702,8 @@ paths:
       tags:
       - notifications
       summary: Trigger Ai Report Generation
-      description: Trigger the asynchronous generation of an AI financial report.
+      description: 'Bilan périodique tout de suite (mode organisation) : les faits
+        du point, rédigés par l''IA si elle est réglée.'
       operationId: trigger_ai_report_generation_api_notifications_generate_ai_report_post
       responses:
         '200':
@@ -7532,6 +7603,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/point:
+    get:
+      tags:
+      - point
+      summary: Get Point
+      operationId: get_point_api_point_get
+      parameters:
+      - name: lang
+        in: query
+        required: false
+        schema:
+          type: string
+          default: fr
+          title: Lang
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /:
     get:
       summary: Serve Spa
@@ -8082,6 +8179,11 @@ components:
           - type: string
           - type: 'null'
           title: Account Name
+        account_color:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Account Color
         label:
           type: string
           title: Label
@@ -8136,6 +8238,13 @@ components:
             type: object
           - type: 'null'
           title: User Override
+        history:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: History
+          default: []
       type: object
       required:
       - id

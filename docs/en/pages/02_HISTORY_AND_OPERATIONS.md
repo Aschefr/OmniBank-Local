@@ -42,3 +42,7 @@ Reconciliation marks transactions against your official bank statement to track 
 - **Quick Edit**: Click any row to open the editing modal.
 - **Batch Edit**: Select multiple rows to update categories or reconciliation status in a single action.
 - **Deletion**: Delete button with confirmation prompt.
+- **An operation of a series**: the form also offers **Edit recurrence**, **Recurrences** and, when the operation is reconciled, **Remove from series** (see the Recurrences page).
+
+### 5. Arriving from another page
+Clicking an amount in the Summary, or the "n transactions to review" line of the Cockpit point, opens History already filtered, with a **Back** button to the page you came from.

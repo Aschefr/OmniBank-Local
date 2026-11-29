@@ -1,75 +1,75 @@
 # 🤖 Documentation Page : Auto-Pilote & Centre de Contrôle
 
-L'**Auto-Pilote** est le moteur d'automatisation financière autonome et souverain d'OmniBank Local. Il permet à l'utilisateur de passer du rôle de gestionnaire de saisie manuelle à celui de décideur avisé : l'application catégorise, rapproche, ajuste les budgets et détecte les récurrences de manière transparente et sécurisée, sans aucun recours au cloud.
+L'**Auto-Pilote** est le moteur d'automatisation d'OmniBank Local. Il catégorise, rapproche, entretient vos récurrences et vos budgets à partir des relevés bancaires et des fichiers importés, de façon transparente, sans aucun recours au cloud. Vous passez de la saisie au contrôle : chaque décision est consignée et peut être annulée.
 
 ---
 
-## 🎯 1. Vision & Principes Fondamentaux
+## 🎯 1. Principes
 
-L'Auto-Pilote repose sur quatre piliers :
-
-1. **Souveraineté Totale (Zero Cloud)** : Tous les algorithmes de décision (règles de normalisation marchands, modèles statistiques EMA et inférence locale Ollama) tournent exclusivement sur votre ordinateur.
-2. **Paradigme Post-Action (Zéro Modale Bloquante)** : Les décisions à haute confiance sont appliquées immédiatement pour maintenir les soldes et le *Reste à Vivre* à jour en continu.
-3. **Réversibilité Totale (1-Click Rollback)** : Chaque action prise par l'Auto-Pilote est consignée dans un journal d'audit (`autopilot_decision_logs`) et peut être annulée instantanément.
-4. **Gradualité du Contrôle** : L'utilisateur choisit entre le **Mode Veille** (suggestions uniquement) et le **Mode Actif** (autonomie contrôlée sous plafonds de sécurité).
+1. **Souveraineté totale (zéro cloud)** : règles de libellés, modèles statistiques et IA locale (Ollama) tournent sur votre machine.
+2. **Décider après coup** : les décisions sûres sont appliquées tout de suite, pour garder les soldes et le reste à vivre à jour ; les cas douteux attendent dans les opérations à vérifier.
+3. **Réversibilité** : chaque action est consignée dans le journal d'audit et s'annule en un clic, seule ou par lot.
+4. **Contrôle progressif** : vous choisissez les automatismes actifs et le seuil de confiance.
 
 ---
 
-## 🧭 2. Les Modes de Fonctionnement
+## 🧭 2. Activer, mettre en veille, relever
 
-| Mode | Comportement | Cas d'Usage Idéal |
-| :--- | :--- | :--- |
-| **⏸️ Mode Veille (Suggestions)** | L'Auto-Pilote analyse les flux, calcule les scores de confiance et prépare les décisions dans la file d'attente sans rien modifier en base. | Phase de découverte, vérification préalable des règles marchands. |
-| **🚀 Mode Actif (Autonome)** | Les transactions à haute certitude (≥ 85%) sont automatiquement catégorisées et rapprochées. Les cas ambigus sont enregistrés avec le drapeau `needs_review`. | Utilisation quotidienne rapide et sans friction. |
-
----
-
-## 🎛️ 3. Le Widget Auto-Pilote (Cockpit)
-
-Sur le **Cockpit**, un panneau escamotable **Auto-Pilote** offre une visibilité synthétique immédiate :
-
-- **Indicateur d'État** : Badge lumineux vert (Actif) ou gris (Veille).
-- **Règles Actives** : Nombre de règles marchands et de correspondances apprises (`bank_label_mappings`).
-- **File en Attente** : Indicateur numérique du nombre d'opérations nécessitant une revue.
-- **Bouton "⚡ Exécuter l'Auto-Pilote"** : Déclenche manuellement un cycle d'analyse complet sur l'ensemble des comptes.
-- **Raccourci "Ouvrir le Centre de Contrôle"** : Bascule directement vers la page complète de gestion de l'Auto-Pilote.
+- Le bouton **Auto-Pilote**, en haut du Cockpit et du Centre de contrôle, indique l'état (actif ou en veille) et le **compte à rebours** avant le prochain relevé automatique. Son menu permet d'activer, de mettre en veille et d'ouvrir le Centre de contrôle.
+- **En veille**, l'Auto-Pilote n'applique rien : les opérations reçues attendent votre revue.
+- Les relevés automatiques demandent le **coffre-fort déverrouillé** (voir « Synchronisation bancaire directe »). Un relevé lancé à la main (**Relever en ligne**, ou depuis l'assistant IA) demande que **cet appareil** soit déverrouillé.
 
 ---
 
-## 🏛️ 4. Vue Dédiée : Centre de Contrôle (`autopilot`)
+## 🏛️ 3. Le Centre de contrôle
 
-Accessible depuis la barre de navigation principale via le bouton **🤖 Auto-Pilote**, le Centre de Contrôle regroupe tous les outils d'arbitrage et d'audit :
+Accessible depuis l'onglet **Auto-Pilote**.
 
-### 📊 A. Cartes KPI Supérieures
-1. **Taux d'Automatisation** : Pourcentage des opérations traitées sans intervention manuelle.
-2. **Décisions Totales** : Nombre de décisions prises depuis l'activation de l'Auto-Pilote.
-3. **File de Révision** : Nombre de transactions marquées `needs_review = True`.
-4. **Optimisations Budgétaires** : Recalibrages et propositions d'économies générées par le moteur statistique.
+### 📊 A. Performance
+- **Précision** (décisions sans rejet) et **Temps épargné** (saisie évitée).
+- Compteurs : **Rapprochements**, **Écritures** insérées automatiquement, **Récurrences** détectées, **Budgets** synchronisés.
+- État du **coffre-fort** et date du **dernier relevé**.
 
-### 📜 B. Flux de Décisions (Decision Feed)
-Le flux chronologique détaille chaque intervention autonome :
-- **Nature de la décision** : Catégorisation automatique, rapprochement d'opération, détection d'une nouvelle récurrence, suggestion de recalibrage d'enveloppe budgétaire, ou auto-clôture.
-- **Confiance & Justification** : Score d'affinité algorithmique (ex: *96% - Règle marchande "CARREFOUR MARKET"*).
-- **Snapshot avant/après** : Valeurs initiales et nouvelles valeurs appliquées.
-- **Bouton "Annuler" (1-Click Rollback)** : Rétablit instantanément l'état antérieur de la transaction ou du budget sans perturber le reste de la base.
+### 📥 B. Opérations à vérifier (revue manuelle)
+Les opérations pour lesquelles l'Auto-Pilote a un doute (confiance sous le seuil, catégorie fourre-tout, marchand qui vend de tout, doublon possible) :
+- **Valider** la proposition, ou **changer** catégorie, libellé ou montant ;
+- **Lier** l'opération à une prévision, ou la laisser en opération à part ;
+- **Créer une règle** : le libellé est retenu pour les relevés suivants.
 
-### 📥 C. File de Revue Post-Action (Review Queue)
-Présente les opérations pour lesquelles l'Auto-Pilote a un doute raisonnable (score de confiance compris entre 60% et 84%, ou montant supérieur aux seuils usuels) :
-- **Validation en 1 clic** : Confirme la proposition de l'Auto-Pilote.
-- **Réaffectation rapide** : Permet de choisir une autre catégorie.
-- **Création de règle automatique** : Mémorise le libellé pour les imports futurs.
+Corriger une opération ajuste aussi les autres opérations en attente au même libellé (catégorie et nom), qui restent à vérifier.
 
-### ⚙️ D. Paramètres & Disjoncteurs de Sécurité
-- **Plafond Montant Maximum par Action Autonome** : Toute opération excédant ce montant (ex: 500 €) est obligatoirement soumise à la File de Revue.
-- **Seuil de Confiance de Rapprochement** : Fixé par défaut à 85% pour éviter tout faux positif bancaire.
-- **Recalibrage Budgétaire EMA** : Lissage exponentiel sur 3 à 6 mois pour éviter qu'un mois exceptionnel (vacances, réparations) ne fausse durablement les plafonds budgétaires.
+### 📜 C. Journal d'audit & flux des décisions
+Les décisions sont regroupées par **lot** (un relevé, un import, un cycle de fond), avec un filtre par type : catégorisations, rapprochements, récurrences, budgets.
+- **Sur ordinateur**, le journal se lit comme un grand livre : une ligne par décision (statut, opération, catégorie, montant, confiance), **Afficher le détail** pour l'avant/après et la raison.
+- **Sur téléphone**, chaque lot tient sur une ligne et chaque décision sur deux ; les actions sont derrière le bouton **⋯**.
+- **Types de décisions** : catégorisation, rapprochement confirmé, débit à venir lié à une prévision, virement interne lié (les deux côtés d'un virement entre vos comptes), récurrence créée (dès le premier mois pour une charge fixe), opération **rangée dans une récurrence** existante, hausse propagée, échéance sautée, récurrence clôturée, enveloppe ajustée ou proposée.
+- **Actions** : **Annuler** une décision ; **Délier** un débit à venir d'une prévision ; **Dépointer** un rapprochement ; **Modifier et apprendre** ; **Annuler le lot** entier.
+
+Ce que fait une annulation :
+- **une écriture** acceptée par l'Auto-Pilote repart dans les opérations à vérifier, pour être corrigée (la supprimer ne servait à rien : le relevé suivant la recréait) ;
+- **une liaison** à une prévision : la prévision attend de nouveau son prélèvement, la prévision refusée n'est plus proposée, et la ligne de la banque part dans les opérations à vérifier. Rien n'est créé si une autre opération ou une autre décision tient déjà cette ligne ;
+- **un rangement dans une récurrence** : l'opération en sort avec son type d'avant, et n'y est plus remise.
+
+Sous une décision annulée, une ligne dit **ce qui a suivi** : « Annulée le … », puis ce qu'est devenue la ligne de la banque (dans les opérations à vérifier, enregistrée sous un nom, supprimée, ou libre jusqu'au prochain relevé), avec **Voir l'opération**. Le détail en donne la chronologie.
+
+### ⏪ D. Points de restauration
+Avant chaque lot qu'il traite (relevé ou import), l'Auto-Pilote garde une copie des données du profil pendant **14 jours**.
+- **Restaurer avant ce lot** (depuis un lot du journal) remet les données telles qu'elles étaient juste avant, en gardant les réglages et l'accès bancaire d'aujourd'hui.
+- La restauration peut **rejouer** ensuite les lignes du lot avec la version actuelle, sans contacter la banque : un lot mal traité par une version précédente est refait proprement.
+- Un point est pris avant chaque restauration : **Points de restauration** permet de revenir en arrière.
+
+### ⚙️ E. Réglages & automatismes
+Le bouton **Réglages & automatismes** (avec le nombre d'automatismes actifs, sur 15) ouvre :
+- les **profils d'autonomie** : **Mode Équilibré** (8 automatismes : flux quotidien et suggestions, sans modification de structure), **Autonomie Totale** (les 15, y compris la création des récurrences et des enveloppes), ou **Personnalisé** ;
+- les **15 automatismes**, un par un : catégorisation, rapprochements, liaison des débits à venir, virements internes, création et entretien des récurrences (voir la page Récurrences), suggestions et ajustements d'enveloppes ;
+- le **seuil de tolérance & confiance** (Strict, Équilibré, Permissif), avec l'impact estimé et **Appliquer aux écritures existantes**.
 
 ---
 
 ## 💡 Astuces & Bonnes Pratiques
 
 > [!TIP]
-> Consultez la File de Revue une fois par semaine : valider ou réaffecter une opération enrichit immédiatement la table des règles (`bank_label_mappings`), rendant votre Auto-Pilote toujours plus précis au fil du temps.
+> Passez dans les opérations à vérifier une fois par semaine : chaque validation ou correction affine les règles de libellés, et l'Auto-Pilote se trompe de moins en moins.
 
 > [!NOTE]
-> En cas de fausse manipulation ou d'import erroné, le bouton global **Annuler (Ctrl+Z)** ou le bouton **Rollback** dans le Flux de Décisions rétablit l'état antérieur en une fraction de seconde.
+> Un relevé mal traité ? « Restaurer avant ce lot » avec le rejeu refait tout le lot proprement. Pour une seule décision, « Annuler » dans le journal suffit ; « Annuler » dans l'en-tête défait votre dernière action entière.

@@ -4,13 +4,13 @@ OmniBank Local offers two complementary views of the current cycle (from one pay
 
 | View | Purpose | Access |
 |---|---|---|
-| **🎛️ Cockpit** | The essentials at a glance: remaining budget, reconciled spending, spending pace, net worth. The app's **home screen**. | Main menu, logo click, mobile tab |
+| **🎛️ Cockpit** | The essentials at a glance: remaining budget, reconciled spending, spending pace, the point of the period, balances and outlook. The app's **home screen**. | Main menu, logo click, mobile tab |
 | **📒 Ledger** | The cycle's list of operations, to enter, reconcile and filter. | Main menu, mobile tab |
 
 The Cockpit is always available: it cannot be disabled in Configuration.
 
 > [!NOTE]
-> The former **Dashboard** has been retired. Its information now lives elsewhere: net worth on the Cockpit, operations to reconcile in the Ledger, averages & pace and the top 6 expenses in **Trends**, budgets and savings in **Budgets**.
+> The former **Dashboard** has been retired. Its information now lives elsewhere: net worth on the Cockpit, operations to reconcile in the Ledger, averages and pace in the **Summary** ("Charts" display), budgets and savings in **Budgets**.
 
 ---
 
@@ -26,16 +26,46 @@ The Cockpit is always available: it cannot be disabled in Configuration.
 
 ## 🎛️ 1. The Cockpit
 
-A simplified view for a quick daily check:
-- **Remaining budget**: ring gauge of the share left and amount left out of the cycle's initial remaining budget.
-- **Reconciled spending**: share of expected expenses already reconciled, and what is still to come.
-- **Spending pace (€/day)**: needle gauge comparing your daily spending to your average, with a verdict (e.g. "On track").
-- **Net worth**: total of your accounts and savings (or the selected account's balance); one click opens Accounts.
-- **End-of-cycle projection**: forecast balance at the next payday.
-- **Auto-Pilot** and **To reconcile**: Auto-Pilot status, operations to review and number of operations awaiting reconciliation (one click opens the Ledger).
-- **Next month outlook**: expected income, fixed charges, estimated variable spending and estimated net margin, with a link to the Simulator.
+A view for a quick daily check. From top to bottom:
 
-The Cockpit header offers an account selector, the Auto-Pilot status and the **New transaction** button.
+### The three gauges
+- **Remaining budget**: share left and amount left out of the cycle's initial remaining budget. The lines under the gauge (late payments deducted, for example) can be clicked.
+- **Reconciled spending**: share of expected expenses already reconciled, and what is still to come.
+- **Spending pace (€/day)**: needle gauge comparing your daily spending to your average, with a verdict (e.g. "On track"). At the start of a cycle, or with no spending yet, it shows "Not enough data yet".
+
+### 🧭 The point (personal mode)
+Under the gauges, two or three sentences sum up the current pay period, always in the same order:
+1. **The capacity of the period**: the money left to live on until payday and what it gives per day, or the danger if there is one (overdraft expected, negative remaining budget). When this month usually costs more in everyday spending (December, for example), a high remaining budget early in the period is tempered.
+2. **What changes from last period**, fixed costs only: a quarterly, half-yearly or yearly payment falling due (the water bill, a yearly subscription), the price of a fixed cost changing (after a first stable price), a new fixed cost.
+3. **One point of attention**: a payment not through yet (late or cancelled: OmniBank cannot tell), a cash dip covered by expected income, everyday spending above usual at the same stage of the period, a large payment within 45 days.
+
+In the last seven days of the period, the point announces the next one: income, planned spending and margin, then "some saving effort needed" or "all is fine".
+
+- **Show details** lists one line per fact. A recurring payment line opens **Recurrences** on that recurrence, unfolded, with a **Back** button to the Cockpit; the "n transactions to review" line opens History.
+- **With the AI assistant** ("Write with AI" setting of "The Cockpit point" card, in Configuration › AI assistant): a short paragraph connects the facts. The AI only receives the computed facts, never a raw transaction; the paragraph is rewritten in the background when the situation changes, or once a day. **Dig deeper with AI** opens a conversation that starts with the point.
+- **Without AI**: the computed sentences are shown; the details are the same.
+- A line under the sentences gives the age of the data (last bank statement or last reconciliation).
+
+The point replaces the periodic reports in personal mode. In Organisation mode it is not shown on the Cockpit: the periodic report stays a notification, built from the same facts.
+
+### The three cards
+- **Balance** of the selected account, or **Net worth** on "All accounts"; one click opens Accounts.
+- **End of cycle, planned operations only**: forecast balance at the next payday, starting from your cash (current accounts and savings, without the outstanding capital of loans).
+- **To reconcile**: number of operations awaiting reconciliation; one click opens the Ledger.
+
+### Period trend
+This card compares your balance with the forecast recorded at the start of the period (the pay cycle in personal mode, the fiscal year in Organisation mode). A sentence tells where you stand, with a tolerance so it does not alert for nothing, and a marker compares your usual pace with the one that ends the period at €0. The curve can be hidden; it is folded by default on phones.
+
+### 🔮 Next Period Outlook
+Expected income, fixed charges, estimated variable spending and **estimated net margin** of the next pay period. Its badge gives the period's dates; the projected month (the one covering most of its days) is named in a tooltip. In Organisation mode, or without a known pay cycle, the card is called **Next Month Outlook** and projects the next calendar month. Each line opens a detail sheet with its chart. On phones, the four lines read like a statement, the net margin at the bottom.
+
+### ⏳ Provisional figures
+While OmniBank knows less than four full months of your operations, some regular charges are not detected yet: the remaining budget gauge says "Provisional estimate: short history", the end of cycle carries a "Provisional" badge and the pace gauge shows "Pace to be confirmed". It all disappears once the history is long enough.
+
+### ⚡ A Cockpit ready in advance
+The background cycle (every minute) prepares what the Cockpit displays whenever it is no longer ready: when you open it, the tiles arrive together. Right after a change, before the next pass, the point may still be computed on opening; its place is already reserved, nothing jumps.
+
+The Cockpit header offers an account selector, the **Auto-Pilot** button and **New transaction**.
 
 ## 📒 2. The Ledger
 
@@ -58,19 +88,18 @@ The **New transaction** button opens the creation modal:
 
 On mobile the form opens in a phone-sized window: amount, description, "From" and "To" accounts side by side ("—" for no account), date and category, then **More options** for recurrence, envelope, reconciliation date, slip and attachments (opened automatically when the operation uses them). The header **⋯** menu holds Auto-Pilot mode, Duplicate, Skip and Delete.
 
-## 🤖 4. Auto-Pilot Widget
+For an operation that belongs to a recurrence, the form offers **Edit recurrence**, **Recurrences** and, when the operation is reconciled, **Remove from series** (see the Recurrences page).
 
-The Cockpit shows the Auto-Pilot status:
-- **Live status**: active or on standby.
-- **Operations to review**: number of decisions awaiting your review.
-- **Quick access to the Auto-Pilot Control Center**.
+## 🤖 4. Auto-Pilot Button
+
+The Cockpit's Auto-Pilot card has been removed: the Auto-Pilot status (active or on standby), the countdown to the next bank statement and the menu to the Control Center are in the **Auto-Pilot** button at the top of the Cockpit.
 
 ## 🧭 5. Navigation and Header Controls
 
 - **On desktop**: horizontal menu at the top of the screen.
 - **On mobile**: tab bar at the bottom of the screen (Cockpit, Ledger, Auto-Pilot, AI Chat when enabled, and **More** for every other view).
-- **Undo / Redo**: ↩️ / ↪️ (or `Ctrl+Z` / `Ctrl+Y`) to undo or redo any accounting action.
-- **Notification center (🔔)**: budget alerts, AI reports and due-date reminders.
+- **Undo / Redo**: ↩️ / ↪️ (or `Ctrl+Z` / `Ctrl+Y`) to undo or redo a whole action, in one press.
+- **Notification center (🔔)**: budget alerts, due-date reminders and, in Organisation mode, periodic reports.
 - **Profile switcher**: switch between your profiles (e.g. *Personal finances*, *Association*).
 - **Privacy mode (👁️)**: hides amounts (`••• €`) in public places.
 - **Themes**: Classic dark and light, Titanium dark and Alabaster light.
@@ -80,4 +109,4 @@ The Cockpit shows the Auto-Pilot status:
 ## 💡 Tips & Best Practices
 
 > [!TIP]
-> Start the day on the Cockpit: the remaining budget and the spending pace tell you at a glance where you stand. Then move to the Ledger to reconcile new operations.
+> Start the day on the Cockpit: the gauges and the point tell you at a glance where you stand. Then move to the Ledger to reconcile new operations.

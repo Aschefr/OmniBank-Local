@@ -29,3 +29,13 @@ Dans OmniBank, le **Reste à Vivre** est l'indicateur central de santé financi�
 
 ## 5. Traitement des Dépenses Exceptionnelles (Outliers)
 Les achats majeurs et non répétitifs (achat d'un véhicule, caution immobilière, gros électroménager) sont identifiés statistiquement par l'algorithme d'isolation des anomalies. Ils sont exclus du calcul de la cadence quotidienne afin de ne pas fausser le reste à vivre prévisionnel futur.
+
+## 6. Le point du Cockpit (mode personnel)
+Sous les jauges du Cockpit, « le point » résume la période de paie en deux ou trois phrases, toujours dans le même ordre :
+1. La capacité de la période : reste à vivre jusqu'à la paie et ce qu'il donne par jour, ou le danger (découvert prévu, reste à vivre négatif). Un mois d'habitude plus cher (décembre) nuance un reste à vivre élevé en début de période.
+2. Ce qui change par rapport à la période précédente, charges fixes seulement : échéance trimestrielle, semestrielle ou annuelle qui tombe, prix d'une charge fixe qui change (après un prix d'abord stable : au moins deux échéances identiques, une pour une annuelle ; écart d'au moins 1 € et 3 %), nouvelle charge fixe.
+3. Un point d'attention : échéance pas encore passée (en retard ou résiliée, OmniBank ne peut pas trancher), creux de trésorerie couvert par une recette prévue, dépenses courantes au-dessus de l'habitude au même stade de la période (médiane des six dernières périodes), grosse échéance dans les 45 jours.
+Dans les sept derniers jours, il annonce la période suivante (effort d'épargne à prévoir, ou tout va bien). « Voir le détail » liste une ligne par fait. Avec l'IA, un court paragraphe relie les faits ; il ne reçoit que les faits calculés. Le point remplace les bilans périodiques en mode personnel ; en mode Organisation, le bilan périodique reste une notification construite sur les mêmes faits.
+
+## 7. Une échéance qui ne passe plus
+Une échéance récurrente jamais prélevée (contrat résilié, frais bancaires remplacés par une nouvelle formule) reste d'abord « en retard », puis, une période complète et trois jours après sa date, n'est plus déduite du reste à vivre. Quand une nouvelle charge démarre dans la même catégorie, il s'agit souvent d'un remplacement : clôturer l'ancienne récurrence et créer la nouvelle, sinon les prévisions gardent l'ancienne.

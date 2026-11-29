@@ -1,75 +1,75 @@
-# 🤖 Documentation Page: Auto-Pilot & Control Center
+# 🤖 Page Documentation: Auto-Pilot & Control Center
 
-The **Auto-Pilot** is OmniBank Local's autonomous and sovereign financial automation engine. It transitions the user from repetitive manual data entry to informed supervisory oversight: the application categorizes, reconciles, dynamically adjusts budgets, and discovers recurring patterns automatically and safely without any cloud dependency.
-
----
-
-## 🎯 1. Vision & Core Principles
-
-The Auto-Pilot is founded on four foundational principles:
-
-1. **Total Sovereignty (Zero Cloud)**: All decision engines (merchant normalization rules, statistical EMA models, and local Ollama inference) run exclusively on your physical machine.
-2. **Post-Action Paradigm (Zero Blocking Modals)**: High-confidence operations are committed immediately to keep balances and *Safe-to-Spend / Free Cash Flow* up-to-date in real time.
-3. **Full Reversibility (1-Click Rollback)**: Every autonomous decision is recorded in an immutable decision log (`autopilot_decision_logs`) and can be reverted in a single click.
-4. **Gradual Control Levels**: Users can alternate between **Monitoring Mode** (suggestions only) and **Active Mode** (controlled autonomy backed by safety circuit breakers).
+The **Auto-Pilot** is OmniBank Local's automation engine. It categorizes, reconciles, and maintains your recurrences and budgets from bank statements and imported files, transparently and without any cloud service. You move from data entry to oversight: every decision is logged and can be undone.
 
 ---
 
-## 🧭 2. Operational Modes
+## 🎯 1. Principles
 
-| Mode | Behavior | Ideal Use Case |
-| :--- | :--- | :--- |
-| **⏸️ Monitoring Mode (Suggestions)** | Auto-Pilot processes statement streams, computes confidence scores, and enqueues suggestions without mutating the database directly. | Onboarding phase, verifying merchant labeling rules before granting full autonomy. |
-| **🚀 Active Mode (Autonomous)** | High-certainty transactions (≥ 85%) are automatically categorized and reconciled. Ambiguous entries are committed with a `needs_review` flag. | Day-to-day effortless, friction-free operation. |
-
----
-
-## 🎛️ 3. The Auto-Pilot Widget (Cockpit)
-
-On the **Cockpit** screen, a sliding drawer **Auto-Pilot** panel provides instant operational status:
-
-- **State Indicator**: Colored badge showing Green (Active) or Muted Gray (Monitoring).
-- **Active Rules**: Total count of merchant patterns and learned mappings (`bank_label_mappings`).
-- **Pending Review**: Badge showing the number of transactions waiting for manual review.
-- **"⚡ Run Auto-Pilot" Button**: Manually triggers an end-to-end analysis cycle across all accounts.
-- **"Open Control Center" Shortcut**: Directly navigates to the dedicated full-screen Auto-Pilot view.
+1. **Full sovereignty (zero cloud)**: label rules, statistical models and the local AI (Ollama) run on your machine.
+2. **Decide afterwards**: confident decisions are applied at once, to keep balances and the remaining budget up to date; doubtful cases wait in the transactions to review.
+3. **Reversibility**: every action is logged in the audit log and can be undone in one click, alone or by batch.
+4. **Gradual control**: you choose the active automations and the confidence threshold.
 
 ---
 
-## 🏛️ 4. Dedicated View: Control Center (`autopilot`)
+## 🧭 2. Enable, standby, fetch
 
-Accessible via the main navigation bar (**🤖 Auto-Pilot**), the Control Center provides complete oversight and auditing tools:
+- The **Auto-Pilot** button, at the top of the Cockpit and the Control Center, shows the status (active or on standby) and the **countdown** to the next automatic statement. Its menu enables it, puts it on standby and opens the Control Center.
+- **On standby**, the Auto-Pilot applies nothing: incoming operations wait for your review.
+- Automatic statements need the **vault unlocked** (see "Direct Bank Sync"). A statement started by hand (**Fetch online**, or from the AI assistant) needs **this device** to be unlocked.
 
-### 📊 A. Top KPI Cards
-1. **Automation Rate**: Percentage of overall operations handled autonomously without manual entry.
-2. **Total Decisions**: Aggregate count of decisions executed since Auto-Pilot activation.
-3. **Review Queue**: Number of items flagged with `needs_review = True`.
-4. **Budget Optimizations**: Recalibrations and savings suggestions surfaced by the statistical engine.
+---
 
-### 📜 B. Decision Feed
-A chronological timeline itemizing each automated action:
-- **Decision Nature**: Auto-categorization, transaction reconciliation, recurrence discovery, envelope budget recalibration, or auto-closure.
-- **Confidence & Rationale**: Algorithmic affinity score and reasoning (e.g., *96% - Merchant rule "CARREFOUR MARKET"*).
-- **Before/After Snapshot**: Previous state versus the newly applied mutation.
-- **"Revert" Button (1-Click Rollback)**: Atomically rolls back the transaction or budget change to its previous state.
+## 🏛️ 3. The Control Center
 
-### 📥 C. Post-Action Review Queue
-Displays operations where the algorithm detected ambiguity (confidence score between 60% and 84%, or transaction amount exceeding standard safety limits):
-- **1-Click Validation**: Approves the Auto-Pilot's recommendation.
-- **Quick Re-categorization**: Selects an alternate category directly in line.
-- **Auto-Rule Creation**: Persists the merchant pattern to streamline all future imports.
+Open it from the **Auto-Pilot** tab.
 
-### ⚙️ D. Safety Limits & Circuit Breakers
-- **Maximum Transaction Amount Cap**: Any single transaction exceeding this threshold (e.g., €500) is quarantined to the Review Queue.
-- **Reconciliation Confidence Threshold**: Defaulted to 85% to prevent false-positive matching.
-- **Budget Recalibration EMA**: Exponential moving average smoothing over 3 to 6 months to prevent seasonal anomalies from permanently altering spending limits.
+### 📊 A. Performance
+- **Accuracy** (decisions without rejection) and **Time saved** (manual entry avoided).
+- Counters: **Reconciliations**, **Transactions** recorded automatically, **Recurrences** detected, **Budgets** synchronized.
+- **Vault** status and date of the **last statement**.
+
+### 📥 B. Transactions to review (manual review)
+Operations the Auto-Pilot is unsure about (confidence below the threshold, catch-all category, a merchant that sells everything, possible duplicate):
+- **Confirm** the proposal, or **change** category, description or amount;
+- **Link** the operation to a planned payment, or keep it as a separate operation;
+- **Create a rule**: the label is remembered for future statements.
+
+Correcting one operation also adjusts the other pending operations with the same label (category and name); they stay to review.
+
+### 📜 C. Audit Log & Decision Feed
+Decisions are grouped by **batch** (a statement, an import, a background cycle), with a filter by type: categorizations, reconciliations, recurrences, budgets.
+- **On desktop**, the log reads like a ledger: one line per decision (status, operation, category, amount, confidence), **Show details** for before/after and the reason.
+- **On phones**, each batch fits on one line and each decision on two; actions are behind the **⋯** button.
+- **Decision types**: categorization, confirmed reconciliation, upcoming debit linked to a planned payment, linked internal transfer (both sides of a transfer between your accounts), recurrence created (from the first month for a fixed cost), operation **filed under an existing recurrence**, propagated price hike, skipped payment, closed recurrence, envelope adjusted or suggested.
+- **Actions**: **Undo** a decision; **Unlink** an upcoming debit from a planned payment; **Unreconcile** a reconciliation; **Edit and learn**; **Rollback batch** as a whole.
+
+What undoing does:
+- **an entry** accepted by the Auto-Pilot goes back to the transactions to review, to be corrected (deleting it was pointless: the next statement recreated it);
+- **a link** to a planned payment: the planned payment waits for its debit again, the refused one is no longer suggested, and the bank line goes to the transactions to review. Nothing is created if another operation or another decision already holds that line;
+- **a filing under a recurrence**: the operation leaves it with its previous type, and is not filed there again.
+
+Under an undone decision, a line tells **what followed**: "Undone on …", then what became of the bank line (in transactions to review, saved under a name, deleted, or free until the next statement), with **Show transaction**. The details give the timeline.
+
+### ⏪ D. Restore points
+Before each batch it processes (statement or import), the Auto-Pilot keeps a copy of the profile's data for **14 days**.
+- **Restore before this batch** (from a batch in the log) puts the data back as it was just before, keeping today's settings and bank access.
+- The restore can then **replay** the batch's lines with the current version, without contacting the bank: a batch badly handled by an earlier version is redone cleanly.
+- A point is taken before each restore: **Restore points** lets you go back.
+
+### ⚙️ E. Settings & automations
+The **Settings & Automations** button (with the number of active automations, out of 15) opens:
+- the **autonomy presets**: **Balanced Mode** (8 automations: daily flows and suggestions, no structural change), **Full Autonomy** (all 15, including creating recurrences and envelopes), or **Custom**;
+- the **15 automations**, one by one: categorization, reconciliations, linking upcoming debits, internal transfers, creating and maintaining recurrences (see the Recurrences page), envelope suggestions and adjustments;
+- the **tolerance & confidence threshold** (Strict, Balanced, Permissive), with the estimated impact and **Apply to existing transactions**.
 
 ---
 
 ## 💡 Tips & Best Practices
 
 > [!TIP]
-> Check the Review Queue once a week: validating or re-assigning a transaction immediately updates the merchant mapping table (`bank_label_mappings`), continually increasing Auto-Pilot precision over time.
+> Go through the transactions to review once a week: each confirmation or correction refines the label rules, and the Auto-Pilot makes fewer and fewer mistakes.
 
 > [!NOTE]
-> In case of accidental operations or faulty imports, the global **Undo button (Ctrl+Z)** or the **Rollback** button in the Decision Feed restores prior states in milliseconds.
+> A statement handled badly? "Restore before this batch" with replay redoes the whole batch cleanly. For a single decision, "Undo" in the log is enough; Undo in the header reverts your last whole action.

@@ -42,6 +42,10 @@ Le rapprochement (ou pointage) dans l'historique permet de marquer les transacti
 - **Édition rapide** : Cliquez sur n'importe quelle ligne pour ouvrir la fenêtre de modification.
 - **Modification par lot** : Sélectionnez plusieurs opérations pour modifier leur catégorie ou leur statut en une seule action.
 - **Suppression** : Bouton de suppression avec confirmation préalable.
+- **Une opération d'une série** : la fiche propose aussi **Modifier la récurrence**, **Récurrences** et, si l'opération est pointée, **Retirer de la série** (voir la page Récurrences).
+
+### 5. Arriver depuis une autre page
+Un clic sur un montant de la Synthèse, ou sur la ligne « n opérations à vérifier » du point du Cockpit, ouvre l'Historique déjà filtré, avec un bouton **Retour** vers la page d'origine.
 
 ---
 

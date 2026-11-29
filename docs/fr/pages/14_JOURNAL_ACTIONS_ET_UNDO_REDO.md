@@ -22,6 +22,8 @@ Dans l'en-tête supérieur de l'application, deux boutons d'action rapide permet
 - ↪️ **Bouton Rétablir (`#headerRedoBtn`)** ou raccourci clavier **`Ctrl + Y`** (ou `Ctrl + Shift + Z`) :
   - Réapplique l'action qui venait d'être annulée.
 - **Notification Toast Interactive** : Un message de confirmation s'affiche au bas de l'écran avec un bouton rapide pour annuler l'action sur-le-champ.
+- **Une action entière, en un seul appui** : une action qui modifie plusieurs éléments à la fois (lier une ligne de la banque à une prévision, la délier, annuler une décision de l'Auto-Pilote, changer le montant d'une récurrence et ses prévisions) se défait et se refait en entier, décision du journal de l'Auto-Pilote comprise.
+- **Ordre garanti** : Rétablir refait d'abord la dernière action annulée, et une nouvelle action vide ce qui peut être rétabli : un ancien changement ne peut pas être remis par-dessus un plus récent.
 
 ---
 
@@ -42,6 +44,8 @@ Pour chaque ligne d'historique, le tableau indique :
 - **Auteur (Mode Organisation)** : Identifiant ou nom de l'utilisateur ayant exécuté l'action (ex: *Trésorier*, *Président*).
 - **Résumé Descriptif** : Intitulé clair de l'action (ex: *« Modification montant de 45.00 € à 50.00 € sur CARREFOUR »*).
 - **Bouton d'Action** : Bouton individuel **"Annuler"** permettant d'annuler une action spécifique ciblée, même ancienne.
+
+Sur téléphone, chaque action tient sur deux lignes, regroupées par jour : l'élément et son montant, puis l'action, le type d'élément, l'heure et son auteur ; « Voir le détail » et « Annuler cette action » sont derrière le bouton **⋯**. Les décisions de l'Auto-Pilote annulées ou corrigées sont nommées par leur ligne de la banque.
 
 ### B. Modale d'Inspection de Snapshot (Diff Avant / Après)
 En cliquant sur une ligne du journal, une fenêtre d'inspection détaille le différentiel précis :

@@ -20,6 +20,19 @@ A profile **with a PIN**:
 
 ---
 
+## 👥 Several people at the same time
+
+Each device keeps its own profile: a household can share one server, each person on their own profile, with transfers followed between profiles.
+- A new device asks which profile to use when there are several.
+- A protected profile always asks for its PIN, and each profile keeps its own unlocked session.
+- Switching profiles no longer locks the other profile's vault: its scheduled statements keep running.
+- Restoring a backup of **all profiles** is refused while another device uses another profile, since it closes every profile.
+
+> [!TIP]
+> Put a PIN on each shared profile, so nobody opens someone else's.
+
+---
+
 ## ⚙️ 2. Set, change or remove the PIN
 
 In **Settings → Master profiles**, on the active profile:

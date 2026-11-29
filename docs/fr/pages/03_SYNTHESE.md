@@ -1,13 +1,20 @@
 # 📈 Documentation Page : Synthèse Financière & Export PDF
 
-La page **Synthèse** offre une vue analytique consolidée et matricielle de l'ensemble de vos finances sur une période donnée (3, 6, 12 ou 24 mois glissants, année spécifique ou période personnalisée). Elle permet d'examiner la répartition détaillée de vos revenus et dépenses par type et par catégorie sous forme de tableau comparatif multi-mensuel, et d'exporter des rapports financiers.
+La page **Synthèse** offre une vue consolidée de vos finances sur une période donnée : ce mois-ci, 3, 6, 12 ou 24 mois glissants, une année, tout l'historique ou une période personnalisée. Elle se lit de deux façons, choisies en haut de la page avec le sélecteur **Tableaux | Graphiques** (le choix est retenu pour chaque profil) :
+- **Tableaux** : la répartition détaillée de vos revenus et dépenses par type et par catégorie, mois par mois ;
+- **Graphiques** : répartition des dépenses, recettes et dépenses par mois, évolution du solde, moyennes et rythme.
+
+Elle exporte aussi des rapports PDF.
+
+> [!NOTE]
+> L'ancienne page **Tendances** a été retirée : sa courbe du solde et ses moyennes sont dans l'affichage **Graphiques** de la Synthèse.
 
 ---
 
 ## 📸 Illustrations
 
 ![Page Synthèse](../../../screenshots/04_synthèse.png)
-*Vue matricielle de la synthèse financière ventilée par catégories et par mois.*
+*Vue en tableaux de la synthèse financière, ventilée par catégories et par mois.*
 
 ![Export PDF - Aperçu](../../../screenshots/04_synthèse_export_pdf.png)
 *Génération du rapport financier PDF de la synthèse.*
@@ -19,25 +26,38 @@ La page **Synthèse** offre une vue analytique consolidée et matricielle de l'e
 
 ## 🛠️ Composants & Fonctionnalités
 
-### 1. Matrice Analytique Catégories × Mois
-La synthèse est structurée sous forme d'une grande grille matricielle interactive organisée par sections :
-- **🛍️ Dépenses Variables** : Alimentation, loisirs, vêtements, etc.
-- **📋 Dépenses Fixes** : Loyer, abonnements, assurances, impôts.
-- **💰 Revenus** : Salaires, allocations, ventes.
-- **🔁 Transferts & Virements Internes** : Mouvements entre vos différents comptes. Les tableaux dédiés aux virements internes affichent l'intégralité des flux annuels y compris en mode "Tous les comptes", permettant un suivi précis des volumes échangés tout en conservant un Résultat Net global (`Revenus - Dépenses`) parfaitement neutre.
+### 1. Filtres & sélection de période
+Les filtres s'appliquent aux tableaux comme aux graphiques :
+- **Sélection des comptes** : un ou plusieurs comptes, ou le cumul de tous les comptes.
+- **Statut de rapprochement** : toutes les sommes, opérations rapprochées uniquement, ou non rapprochées uniquement.
+- **Période** : « Ce mois-ci », 3, 6, 12 ou 24 mois glissants, une année calendaire, « Tout l'historique ».
+- **Période personnalisée** : une plage exacte, de date à date.
 
-Chaque catégorie parent s'affiche avec ses sous-catégories associées. Pour chaque ligne, le tableau présente la somme exacte des opérations par mois, ainsi que le **Total Annuel** et la **Moyenne Mensuelle**.
+### 2. Affichage « Tableaux » : matrice catégories × mois
+- **🛍️ Dépenses variables** : alimentation, loisirs, vêtements, etc.
+- **📋 Dépenses fixes** : loyer, abonnements, assurances, impôts.
+- **💰 Revenus** : salaires, allocations, ventes.
+- **🔁 Transferts & virements internes** : mouvements entre vos comptes. Avec des comptes choisis, le tableau des virements montre leur sens (+ reçu, − envoyé) et un total signé ; un virement entre deux comptes choisis ne compte dans aucun des deux. Sur « Tous les comptes », le résultat net global (`Revenus - Dépenses`) reste neutre.
 
-### 2. Filtres & Sélection de Période
-- **Sélection des Comptes** : Filtrez par un compte spécifique ou affichez le cumul de tous les comptes.
-- **Filtre par Statut de Rapprochement** : Toutes les sommes, Opérations rapprochées uniquement, ou Opérations non rapprochées uniquement.
-- **Horizon Temporel** : 3 mois, 6 mois, 12 mois, 24 mois glissants ou sélection d'une année calendaire spécifique.
-- **Période Personnalisée** : Activez la bascule de période sur-mesure pour définir une plage exacte (date de début et date de fin au jour près).
-- **Gestion des Années (⚙️ Années)** : Sélecteur d'années comparatives.
+Chaque catégorie parent s'affiche avec ses sous-catégories. Pour chaque ligne : la somme par mois, le **Total** et la **Moyenne mensuelle**. Les en-têtes de colonnes restent visibles pendant le défilement.
 
-### 3. Génération & Exportation de Rapport PDF
-Pour les besoins de tenue de compte personnelle, d'analyse ou de présentation pour le bilan d'une association / CSE (Mode Organisation) :
-1. Cliquez sur le bouton **"📥 Exporter en PDF"**.
-2. Une modale permet de configurer le rapport (sélection des colonnes, des types d'opérations et de l'orientation).
-3. OmniBank génère une mise en page imprimable épurée, sans éléments de navigation d'interface.
-4. Utilisez le dialogue d'impression système pour enregistrer le document au format PDF.
+### 3. Affichage « Graphiques »
+- **Répartition des dépenses** : par catégorie, en **barres** classées par montant (par défaut) ou en **anneau**, au choix (« Affichage de la répartition », retenu pour chaque profil). Toutes les catégories sont comprises (« Afficher les n catégories ») ; barres et anneau partagent 12 couleurs vérifiées pour les daltoniens, les plus petites catégories sont grises, comme « Autres ». Survolez ou touchez une barre, une part ou un mois pour lire ses montants.
+- **Recettes et dépenses par mois** : en barres. Avec des comptes choisis, il devient **Entrées et sorties par mois** : les virements reçus et envoyés s'empilent dans une teinte plus pâle.
+- **Évolution du solde** : suit la période, les comptes et le filtre de pointage. **Comparer aux années précédentes** (périodes d'un an au plus) ajoute l'année d'avant et celle d'encore avant, en pointillés, avec un tableau du début, de la fin, de l'écart et de la moyenne. Sur « Tous les comptes », les prêts sont laissés de côté (une mention le dit) ; un prêt coché reste compté. La courbe part du premier jour connu.
+- **Moyennes et rythme** : par mois, semaine, jour et heure, sur la période et les comptes choisis.
+
+Le mode confidentialité floute aussi les montants des graphiques.
+
+### 4. Génération & exportation de rapport PDF
+Pour la tenue de compte personnelle, l'analyse ou la présentation du bilan d'une association / CSE (mode Organisation) :
+1. Cliquez sur **Exporter en PDF**.
+2. Une fenêtre permet de configurer le rapport : sections, colonnes, types d'opérations, orientation, ou un modèle prêt à l'emploi (**Bilan Annuel Ménage**, **Relevé Détaillé**, **Grand Livre & Audit**, **Modèle Assemblée Générale**).
+3. L'aperçu applique les mêmes règles que le PDF : nombre de pages estimé, lignes de coupe, saut de page ajoutable.
+4. Utilisez le dialogue d'impression du système pour enregistrer le document en PDF.
+
+Dans le PDF :
+- la répartition suit votre choix Barres ou Anneau, avec 12 couleurs et un « Autres (n) » qui nomme les catégories regroupées ;
+- le graphique par mois empile les virements quand des comptes sont filtrés ;
+- deux sections, **Évolution du solde** et **Moyennes et rythme**, sont activées dans le modèle Bilan Annuel Ménage et désactivées dans les autres ;
+- les rapports du mode Organisation ont la même répartition (barres par défaut).

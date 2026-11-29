@@ -32,11 +32,10 @@ Accédez directement à la fiche explicative correspondant à l'écran sur leque
 
 | Page / Fonctionnalité | Document de Référence | Description |
 | :--- | :--- | :--- |
-| **Cockpit & Journal** | 📊 [01_TABLEAU_DE_BORD.md](pages/01_TABLEAU_DE_BORD.md) | Écran d'accueil (Cockpit), liste des opérations du cycle (Journal) et navigation. |
+| **Cockpit & Journal** | 📊 [01_TABLEAU_DE_BORD.md](pages/01_TABLEAU_DE_BORD.md) | Écran d'accueil (Cockpit : jauges, le point de la période, prévisions), liste des opérations du cycle (Journal) et navigation. |
 | **Historique & Opérations** | 📜 [02_HISTORIQUE_ET_OPERATIONS.md](pages/02_HISTORIQUE_ET_OPERATIONS.md) | Liste complète des transactions, filtres multicritères et rapprochement bancaire. |
-| **Synthèse financière** | 📈 [03_SYNTHESE.md](pages/03_SYNTHESE.md) | Bilan des entrées/sorties par catégorie et export de rapports PDF. |
+| **Synthèse financière** | 📈 [03_SYNTHESE.md](pages/03_SYNTHESE.md) | Entrées et sorties par catégorie, en tableaux ou en graphiques (répartition, évolution du solde, moyennes et rythme), et export de rapports PDF. |
 | **Budgets & IA** | 🎯 [04_BUDGETS_ET_SUGGESTIONS_IA.md](pages/04_BUDGETS_ET_SUGGESTIONS_IA.md) | Gestion des enveloppes budgétaires, plafonds et générateur de conseils par Ollama. |
-| **Tendances** | 📉 [05_TENDANCES.md](pages/05_TENDANCES.md) | Visualisation graphique de l'évolution des finances dans le temps. |
 | **Assistant Chat IA** | 🤖 [06_CHAT_IA_OLLAMA.md](pages/06_CHAT_IA_OLLAMA.md) | Chat conversationnel 100% offline avec Function Calling pour interagir sur vos finances. |
 | **Récurrences** | 🔁 [07_RECURRENCES_ET_ECHEANCIER.md](pages/07_RECURRENCES_ET_ECHEANCIER.md) | Gestion des abonnements, factures récurrentes et propagation des échéances. |
 | **Catégories** | 🏷️ [08_CATEGORIES.md](pages/08_CATEGORIES.md) | Arborescence personnalisée des catégories/sous-catégories de revenus et dépenses. |

@@ -42,16 +42,26 @@ Lorsqu'un établissement requiert une validation de sécurité à deux facteurs 
 - L'application prend en charge la saisie de **code SMS / OTP** ainsi que la validation par notification sur l'**application mobile** de votre banque.
 
 ### C. Association des Comptes (Mapping)
-Une fois la banque connectée, OmniBank liste les comptes distants détectés (Compte Courant, Livret A, LDDS, Carte à débit différé) :
-- Associez chaque compte distant au compte correspondant créé dans OmniBank Local.
-- Définissez si le compte doit être synchronisé automatiquement ou manuellement.
+Une fois la banque connectée, OmniBank liste les comptes que la banque présente (compte courant, livrets, crédits…) :
+- Ceux qui ne sont pas encore dans OmniBank sont **cochés par défaut**, avec leur type détecté et leur solde actuel : décochez ceux que vous ne voulez pas, et un seul bouton **crée et associe** les autres. Un compte OmniBank du même nom est associé au lieu d'être recréé.
+- Associez sinon chaque compte distant au compte OmniBank correspondant.
+- Au premier relevé d'un compte créé depuis la banque, son solde de départ est fixé pour que le solde pointé égale celui de la banque.
+
+### D. Depuis l'assistant de démarrage
+Choisir « Synchroniser en ligne » dans l'assistant de démarrage guide jusqu'au bout : déverrouiller le coffre, connecter la banque, associer les comptes, puis lancer le premier relevé à la fermeture de l'assistant.
+
+### E. Modules bancaires vérifiés
+Les modules bancaires (woob) sont vérifiés avec leurs clés de signature avant installation, sur Docker comme sur Windows : un module dont la signature ne correspond pas, ou signé par une clé révoquée ou expirée, est refusé et la version déjà installée est gardée. Les modules se mettent à jour d'eux-mêmes.
 
 ---
 
-## ⚡ 4. Synchronisation en Arrière-Plan & Fréquence
+## ⚡ 4. Relevés automatiques & manuels
 
-- **Relevé Automatique Planifié** : Configurez la fréquence de synchronisation souhaitée (toutes les 12h, 24h, 48h, ou uniquement au lancement de l'application).
-- **Synchronisation Manuelle "1-Clic"** : Cliquez sur le bouton de synchronisation dans la barre de navigation ou sur la fiche du compte pour relever immédiatement les dernières écritures.
+- **Relevé automatique planifié** : toutes les 3, 5, 8, 12, 24, 36 ou 48 heures, tant que le coffre-fort est déverrouillé. Le bouton **Auto-Pilote** affiche le compte à rebours.
+- **Relever en ligne** : relève tout de suite (Cockpit, Journal, Historique, fiche d'un compte, ou l'assistant IA). Le relevé remonte jusqu'à la dernière opération traitée de chaque compte, dans la limite de 75 jours : une longue absence ne laisse pas de trou. Un relevé manuel demande que **cet appareil** soit déverrouillé, même si le coffre est ouvert ailleurs.
+- **Sans attendre l'IA** : les opérations arrivent d'abord avec vos règles et votre historique ; l'IA complète ensuite celles au libellé inconnu, sans écraser ce que vous avez modifié entre-temps. Le bouton dit où en est le relevé (banque et compte, puis analyse IA) et retrouve son avancement après un rechargement.
+- **Notifications** : un relevé ne prévient que s'il y a quelque chose à faire (nouvelles opérations, opérations à rapprocher ou à vérifier, banque en échec, double authentification).
+- **Plusieurs profils** : chaque profil garde sa propre session bancaire, même si deux profils ont un compte dans la même banque.
 
 ---
 

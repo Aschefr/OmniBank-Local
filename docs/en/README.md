@@ -32,11 +32,10 @@ Directly access the reference guide corresponding to the screen you are currentl
 
 | Page / Feature | Reference Document | Description |
 | :--- | :--- | :--- |
-| **Cockpit & Ledger** | 📊 [01_DASHBOARD.md](pages/01_DASHBOARD.md) | Home screen (Cockpit), the cycle's operations list (Ledger) and navigation. |
+| **Cockpit & Ledger** | 📊 [01_DASHBOARD.md](pages/01_DASHBOARD.md) | Home screen (Cockpit: gauges, the point of the period, outlook), the cycle's operations list (Ledger) and navigation. |
 | **History & Operations** | 📜 [02_HISTORY_AND_OPERATIONS.md](pages/02_HISTORY_AND_OPERATIONS.md) | Complete transaction log, multi-criteria filters, and bank reconciliation. |
-| **Analytics Synthesis** | 📈 [03_ANALYTICS_SYNTHESIS.md](pages/03_ANALYTICS_SYNTHESIS.md) | Consolidated Category x Month income/expense matrix and PDF report export. |
+| **Summary** | 📈 [03_ANALYTICS_SYNTHESIS.md](pages/03_ANALYTICS_SYNTHESIS.md) | Income and spending by category, as tables or charts (breakdown, balance over time, averages and pace), and PDF report export. |
 | **Budgets & AI** | 🎯 [04_BUDGETS_AND_AI_SUGGESTIONS.md](pages/04_BUDGETS_AND_AI_SUGGESTIONS.md) | Budget envelope management, cap tracking, and Ollama AI advice generator. |
-| **Trends** | 📉 [05_TRENDS.md](pages/05_TRENDS.md) | Graphical visualization of financial evolution over time. |
 | **AI Assistant Chat** | 🤖 [06_OLLAMA_AI_CHAT.md](pages/06_OLLAMA_AI_CHAT.md) | 100% offline conversational chat with Function Calling for autonomous actions. |
 | **Recurrences** | 🔁 [07_RECURRENCES_AND_SCHEDULE.md](pages/07_RECURRENCES_AND_SCHEDULE.md) | Subscription management, recurring bills, auto-projection & Table/Gantt modes. |
 | **Categories** | 🏷️ [08_CATEGORIES.md](pages/08_CATEGORIES.md) | Custom category & subcategory hierarchy with icon and color customization. |

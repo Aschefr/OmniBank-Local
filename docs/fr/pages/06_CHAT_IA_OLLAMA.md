@@ -22,6 +22,10 @@ Vous pouvez poser n'importe quelle question sur votre comptabilité ou demander 
 - *"Combien me reste-t-il sur mon budget alimentation ?"*
 - *"Est-ce que je peux me permettre d'économiser 200 € ce mois-ci ?"*
 
+Le **rôle** de la conversation, choisi en haut, oriente l'assistant : Conseiller financier (questions générales), Simulateur de projets, Auditeur, Planificateur de budget, **Optimiseur (Contrats & Frais)**, Prévisionnel de trésorerie, Analyste (Alertes). L'Optimiseur passe en revue les charges réellement prélevées (abonnements, frais bancaires, assurances, prêts), les changements de prix, les nouveaux prélèvements réguliers, les charges qui ne passent plus et ce qui les remplace (un changement de formule bancaire, par exemple).
+
+Depuis le Cockpit, **Approfondir avec l'IA** ouvre une conversation qui commence par le point de la période, avec une question prête à envoyer ou à reformuler.
+
 ### 2. Modèles recommandés
 L'assistant de démarrage (étape IA) et **Configuration > Assistant IA** proposent trois modèles. « Utiliser » choisit le modèle et règle sa température et son contexte ; avec Ollama, « Télécharger » le récupère sans passer par la ligne de commande.
 

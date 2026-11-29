@@ -26,7 +26,10 @@ L'Auto-Pilote dispose d'un paramètre de tolérance (ex. 85% à 100%) permettant
 
 ## 5. Réversibilité Totale et Journal d'Audit
 - Chaque action effectuée par l'Auto-Pilote est enregistrée dans la table des décisions avec son horodatage, son niveau de certitude et ses paramètres d'origine.
-- L'utilisateur peut annuler n'importe quelle décision unitairement ou par lot (Rollback 1-clic) depuis le Centre de Contrôle Auto-Pilote ou le popover des dernières actions.
+- L'utilisateur peut annuler n'importe quelle décision unitairement ou par lot (« Annuler le lot ») depuis le journal d'audit du Centre de Contrôle Auto-Pilote.
+- Annuler une écriture acceptée la renvoie dans les opérations à vérifier ; annuler une liaison à une prévision libère la prévision et envoie la ligne de la banque dans les opérations à vérifier ; annuler un rangement dans une récurrence en sort l'opération, qui n'y est plus remise. Sous une décision annulée, « ce qui a suivi » dit ce qu'est devenue la ligne de la banque.
+- Points de restauration : avant chaque lot (relevé ou import), une copie des données du profil est gardée 14 jours. « Restaurer avant ce lot » remet les données d'avant, en gardant réglages et accès bancaire, et peut rejouer le lot avec la version actuelle sans contacter la banque.
+- Une opération pointée n'est rangée dans une récurrence existante que si elle vient du même marchand (mot en commun avec les libellés bancaires déjà pointés), jamais sur le seul montant. « Retirer de la série », dans la fiche de l'opération, l'en sort à la main.
 
 ## 6. Protection Anti-Inversion et Chevauchement d'Historique
 Avant d'exécuter des actions automatiques lors d'une synchronisation bancaire, l'Auto-Pilote analyse le chevauchement d'empreinte (*statement overlap*). Si une inversion de compte ou un décalage anormal est suspecté, les actions autonomes sont immédiatement bloquées pour protéger les relevés bancaires.

@@ -20,6 +20,19 @@ Un profil **avec PIN** :
 
 ---
 
+## 👥 Plusieurs personnes en même temps
+
+Chaque appareil garde son propre profil : un foyer peut partager un seul serveur, chacun sur son profil, avec les virements suivis entre profils.
+- Un nouvel appareil demande quel profil utiliser quand il y en a plusieurs.
+- Un profil protégé demande toujours son PIN, et chaque profil garde sa propre session déverrouillée.
+- Changer de profil ne verrouille plus le coffre-fort de l'autre profil : ses relevés planifiés continuent.
+- La restauration d'une sauvegarde de **tous les profils** est refusée pendant qu'un autre appareil utilise un autre profil, puisqu'elle ferme tous les profils.
+
+> [!TIP]
+> Mettez un PIN sur chaque profil partagé, pour que personne n'ouvre celui d'un autre.
+
+---
+
 ## ⚙️ 2. Configurer, modifier ou supprimer le PIN
 
 Dans **Configuration → Profils maîtres**, sur le profil actif :

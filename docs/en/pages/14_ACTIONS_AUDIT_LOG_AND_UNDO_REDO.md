@@ -22,6 +22,8 @@ In the application's top navigation header, two dedicated controls allow instant
 - ↪️ **Redo Button (`#headerRedoBtn`)** or keyboard shortcut **`Ctrl + Y`** (or `Ctrl + Shift + Z`):
   - Re-applies the action that was just rolled back.
 - **Interactive Toast Notification**: A transient confirmation popup appears at the bottom of the screen with a quick action button to undo changes on the spot.
+- **A whole action, in one press**: an action that changes several items at once (linking a bank line to a planned payment, unlinking it, undoing an Auto-Pilot decision, changing a recurrence's amount and its planned payments) is undone and redone as a whole, Auto-Pilot journal decision included.
+- **Guaranteed order**: Redo first redoes the last undone action, and a new action clears what can be redone: an old change can no longer be put back over a newer one.
 
 ---
 
@@ -42,6 +44,8 @@ For each audit log entry, the table specifies:
 - **Author (Organization Mode)**: Name or badge of the user who initiated the change (e.g., *Treasurer*, *President*).
 - **Summary**: Concise description of the modification (e.g., *“Changed amount from €45.00 to €50.00 on CARREFOUR”*).
 - **Targeted Action Button**: Individual **"Undo"** button to selectively revert a specific past action from the log.
+
+On phones, each action fits on two lines, grouped by day: the item and its amount, then the action, item type, time and author; "Show details" and "Undo this action" are behind the **⋯** button. Undone or corrected Auto-Pilot decisions are named after their bank line.
 
 ### B. Snapshot Diff Inspection Modal
 Clicking on any log row opens a detailed before/after diff inspector:

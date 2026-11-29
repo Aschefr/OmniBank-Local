@@ -96,7 +96,7 @@ Manages transactions: manual input, editing, categorization, reconciliation, and
 - `POST /api/transactions/` : Create a new transaction.
 - `PUT /api/transactions/{id}` : Update transaction details with real-time balance recalculation.
 - `DELETE /api/transactions/{id}` : Delete transaction and restore balances.
-- `POST /api/transactions/{id}/reconcile` : Toggle bank reconciliation with timestamp.
+- `POST /api/transactions/{tx_id}/toggle_reconciliation` : Reconciles or unreconciles an operation (reconciliation date).
 - `GET /api/transactions/descriptions` : Autocomplete common merchants.
 - `GET /api/transactions/autopilot/history` : Retrieve recent transactions autonomously modified by Auto-Pilot.
 
@@ -106,7 +106,7 @@ Management of checking, savings, investment, and cash accounts.
 - `POST /api/accounts/` : Create a new account with initial balance.
 - `PUT /api/accounts/{id}` : Update account settings (name, color, type).
 - `DELETE /api/accounts/{id}` : Close or archive an account.
-- `PUT /api/accounts/{id}/balance` : Adjust initial balance.
+- `POST /api/accounts/{acc_id}/reconcile-balance-delta` : Aligns an account's reconciled balance with its real balance.
 
 ### 4.3. Categories & Tree Hierarchy (`categories`)
 Hierarchical category structure for income, fixed expenses, variable expenses, and internal transfers.
@@ -122,7 +122,7 @@ Envelopes management: monthly, annual, and project-based limits.
 - `POST /api/budgets/` : Create a new budget envelope.
 - `PUT /api/budgets/{id}` : Adjust budget cap or rules.
 - `DELETE /api/budgets/{id}` : Archive or remove budget envelope.
-- `POST /api/budgets/copy-previous` : Copy envelope limits from preceding month.
+- `GET /api/budgets/status` : Envelope status for the period (spent, planned, left, pace).
 
 ### 4.5. Auto-Pilot Control Center (`autopilot`)
 Autonomous finance engine: envelope discovery, EMA recalibration, auto-skip, and decision audit logs.
@@ -130,23 +130,28 @@ Autonomous finance engine: envelope discovery, EMA recalibration, auto-skip, and
 - `POST /api/autopilot/toggle` : Enable or disable Auto-Pilot master switch.
 - `POST /api/autopilot/preset` : Apply preset ('balanced', 'full_auto', 'conservative').
 - `GET /api/autopilot/decisions` : Audit log of autonomous decisions.
-- `POST /api/autopilot/decisions/{id}/revert` : Surgical rollback of an action.
+- `POST /api/autopilot/decisions/{decision_id}/rollback` : Undoes an Auto-Pilot decision.
+- `POST /api/autopilot/rollback-cycle/{batch_id}` : Undoes a whole batch.
+- `GET /api/autopilot/restore-points` : Restore points (before each batch, 14 days).
+- `POST /api/autopilot/restore-points/{point_id}/restore` : Restores the data from before a batch, with optional replay.
 
 ### 4.6. Recurrences & Scheduled Ops (`recurrences`)
 Periodic operations (subscriptions, rent, salaries).
 - `GET /api/recurrences/` : List recurrence templates.
 - `POST /api/recurrences/` : Create recurrence rule.
 - `PUT /api/recurrences/{id}` : Modify recurrence amount or period.
-- `POST /api/recurrences/generate` : Materialize due events into real transactions.
+- `POST /api/recurrences/generate_to_end_of_year` : Generates planned payments over the projection horizon.
+- `POST /api/recurrences/transactions/{tx_id}/detach` : Removes a reconciled operation from its series.
+- `POST /api/transactions/{tx_id}/new-series` : Moves an operation out of its series into a new one.
 
 ### 4.7. Direct Bank Sync (`bank-sync`)
 Local Woob connector with AES-256 Fernet credentials vault and integrity staging area.
 - `GET /api/bank-sync/backends` : Supported bank connectors.
 - `GET /api/bank-sync/connections` : Configured bank connections.
 - `POST /api/bank-sync/connections` : Add and locally encrypt bank connection.
-- `POST /api/bank-sync/sync-now` : Trigger offline bank sync.
+- `POST /api/bank-sync/trigger-auto-sync` : Starts a statement (when due, or forced).
 - `GET /api/bank-sync/pending` : Inspect pending imported transactions in staging buffer.
-- `POST /api/bank-sync/pending/validate` : Approve and commit pending transactions.
+- `POST /api/bank-sync/connections/{conn_id}/commit` : Records the fetched operations after review.
 
 ### 4.8. Smart Labels Normalization (`smart-labels`)
 Merchant learning and automatic normalization rules.
@@ -167,15 +172,18 @@ Offline AI chatbot powered by Ollama with RAG context and safe function calling.
 Analytical aggregates, cash flow trends, and living allowance ("reste à vivre").
 - `GET /api/stats/dashboard` : Consolidated dashboard metrics.
 - `GET /api/stats/accounts` : Temporal account balance curves for Chart.js.
-- `GET /api/stats/categories-breakdown` : Category breakdown charts.
-- `GET /api/stats/monthly-summary` : Inflow vs. outflow comparison.
+- `GET /api/stats/categories_by_month` : Amounts by category and month (Summary).
+- `GET /api/stats/rhythm` : Spending averages and pace (Cockpit gauge, Summary).
+- `GET /api/point` : The Cockpit point: facts, sentences, details and AI paragraph (personal mode).
 
 ### 4.11. Wealth & Cash Flow Simulator (`simulator`)
 Multi-scenario 1-to-30-year projections including inflation and financial events.
 - `GET /api/simulator/presets` : Ready-to-use scenario templates.
 - `GET /api/simulator/scenarios` : List saved scenarios.
 - `POST /api/simulator/scenarios` : Create projection scenario.
-- `POST /api/simulator/scenarios/{id}/run` : Execute simulation and generate cash trajectory.
+- `POST /api/simulator/run` : Computes a scenario's projection.
+- `GET /api/simulator/forecast-summary` : Cockpit outlook (end of cycle, next period).
+- `GET /api/simulator/forecast-tracking` : Period trend: actual versus the recorded forecast.
 
 ### 4.12. Audit Trail & Undo/Redo Engine (`history`)
 Full trace of changes with diff snapshots and instant rollback (`Ctrl+Z`).
@@ -188,7 +196,7 @@ Full trace of changes with diff snapshots and instant rollback (`Ctrl+Z`).
 Workspace separation and mirror inter-profile transfers.
 - `GET /api/profiles/` : List all profiles.
 - `POST /api/profiles/` : Create isolated profile.
-- `POST /api/profiles/switch` : Switch active profile instantly.
+- `POST /api/profiles/{profile_id}/activate` : Opens a profile on this device.
 - `POST /api/cross-profile/transfer` : Execute cross-profile transfer.
 
 ### 4.14. CSV Pipeline Import & Export (`csv`)
@@ -205,9 +213,9 @@ Live hot backups, restore endpoints, and auto-backup scheduler.
 
 ### 4.16. Database Maintenance & Vacuum (`maintenance`)
 SQLite maintenance operations.
-- `POST /api/maintenance/vacuum` : Execute SQLite `VACUUM`.
-- `GET /api/maintenance/integrity-check` : Run `PRAGMA integrity_check`.
-- `POST /api/maintenance/recalculate-balances` : Recalculate all account balances.
+- `GET /api/maintenance/overview` : Overview of the suggested data fixes.
+- `GET /api/maintenance/fix_type_mismatch/preview` : Preview of operations with an inconsistent type.
+- `POST /api/maintenance/fix_type_mismatch/apply` : Fixes the inconsistent types.
 
 ### 4.17. Notification Center & Alerts (`notifications`)
 Financial alerts and status reports.

@@ -42,12 +42,12 @@ APP_GUIDE_CONFIG_KEY = "ai_app_guide"
 # (static/i18n/<langue>.json), pour citer exactement ce que l'utilisateur voit à l'écran.
 APP_GUIDE_TEMPLATE = """OMNIBANK INTERFACE GUIDE — use it to tell the user where to go, quoting the labels exactly as written here (they are the ones displayed in the user's interface). If you are not sure where something is, say so instead of guessing.
 - Navigation: tabs at the top (on phones, a tab bar at the bottom); tabs that do not fit are under {nav_more}.
-- {nav_cockpit}: home page — left to live, next paycheck, forecast, net worth.
+- {nav_cockpit}: home page — left to live, {point_title} (a short summary of the pay period; {point_deepen} opens a conversation from it), next paycheck, forecast, net worth.
 - {nav_dashboard}: operations of the current period, opened on the oldest one still to reconcile; reconcile, edit or add an operation.
 - {nav_history}: all operations, with search and filters.
 - {nav_analytics}: tables by category and month, {btn_export_pdf}; {analytics_mode_charts}: expense breakdown, money in and out by month, balance over time compared with previous years, averages and pace.
 - {nav_budgets}: envelopes (monthly, yearly or with no end) and savings piggy banks, with adjustment suggestions.
-- {nav_recurrences}: recurring charges and income, as a table or {rec_view_timeline}; an ended contract is closed there.
+- {nav_recurrences}: recurring charges and income, as a table or {rec_view_timeline}; an ended contract is closed there. A reconciled operation filed under the wrong recurrence leaves it with {form_detach_recurrence_btn} in its edit form.
 - {nav_autopilot}: review of imported operations and automatic reconciliation; its decisions can be undone.
 - {nav_simulator}: what-if projects, {sim_mode_recommended} or {sim_mode_advanced} mode.
 - {nav_accounts}: bank accounts and bank connections, {btn_import_statement} (CSV / XLSX).
@@ -72,6 +72,8 @@ _FALLBACK_LABELS = {
     "chat_role_auditor": "Auditeur (Incohérences)", "chat_role_budget_planner": "Planificateur de budget",
     "chat_role_optimizer": "Optimiseur (Contrats & Frais)", "chat_role_forecaster": "Prévisionnel de trésorerie",
     "chat_role_alerts": "Analyste (Alertes)",
+    "point_title": "Le point", "point_deepen": "Approfondir avec l'IA",
+    "form_detach_recurrence_btn": "Retirer de la série",
 }
 
 _I18N_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "static", "i18n"))
@@ -105,7 +107,7 @@ def default_app_guide(lang: str = "fr") -> str:
 ROLE_MISSIONS: Dict[str, str] = {
     "advisor": """ROLE: Personal financial advisor.
 Explain the user's situation (left to live, envelopes, upcoming debits, savings, next paycheck) and answer questions about it directly with the real numbers. When a month is tight, name the actual causes (overspent envelopes, exceptional expenses) and the reassuring elements (next paycheck, savings).
-You also write the periodic financial health reports the user receives as notifications (they start with 🟢, 🟡 or 🔴). If the user asks about one, say you wrote it and re-check the current figures before explaining.
+In personal mode, the Cockpit shows "the point": a few computed sentences about the pay period (money left per day, what changes from last period, what needs attention), optionally rewritten as a short AI paragraph; a conversation opened with "Dig deeper with AI" starts with it. In Organisation mode, periodic reports are sent as notifications instead. If the user asks about either, re-check the current figures before explaining.
 Detailed project or loan simulations, full data audits, savings rules and deleting categories, envelopes or recurrences belong to the specialised conversation roles: for those, name the role to choose (see the interface guide) instead of improvising.""",
     "simulator": """ROLE: Project simulation.
 Help the user simulate projects (vehicle, renovation, real estate, loan, sabbatical) and compute their effect on balances, savings and borrowing capacity.

@@ -1,43 +1,63 @@
-# 📈 Page Documentation: Analytics Synthesis & PDF Export
+# 📈 Page Documentation: Summary & PDF Export
 
-The **Analytics Synthesis** page provides a consolidated matrix view of your finances over a chosen timeframe (3, 6, 12, or 24 rolling months, specific calendar year, or custom date range). It breaks down income and expenses by type and category in a multi-month comparative matrix and exports formal PDF reports.
+The **Summary** page gives a consolidated view of your finances over a chosen period: this month, 3, 6, 12 or 24 rolling months, a calendar year, all history or a custom range. It reads in two ways, chosen at the top of the page with the **Tables | Charts** switch (the choice is kept per profile):
+- **Tables**: the detailed breakdown of your income and spending by type and category, month by month;
+- **Charts**: spending breakdown, income and spending by month, balance over time, averages and pace.
+
+It also exports PDF reports.
+
+> [!NOTE]
+> The former **Trends** page has been removed: its balance curve and averages are in the Summary's **Charts** display.
 
 ---
 
 ## 📸 Illustrations
 
 ![Analytics Synthesis](../../../screenshots/04_synthèse.png)
-*Category x Month matrix view of financial synthesis.*
+*Tables display of the Summary, by category and month.*
 
 ![PDF Export Preview](../../../screenshots/04_synthèse_export_pdf.png)
-*Generating the PDF financial report.*
+*Generating the Summary's PDF report.*
 
-![PDF Export Print Dialog](../../../screenshots/04_synthèse_export_pdf_print.png)
-*System print / PDF save interface for the synthesis report.*
+![PDF Export Print](../../../screenshots/04_synthèse_export_pdf_print.png)
+*System print / save-as-PDF dialog for the report.*
 
 ---
 
 ## 🛠️ Components & Features
 
-### 1. Category × Month Analytical Matrix
-Synthesis data is structured as an interactive matrix grid organized into clear sections:
-- **🛍️ Variable Expenses**: Groceries, leisure, clothing, etc.
-- **📋 Fixed Expenses**: Rent, subscriptions, insurance, taxes.
-- **💰 Income**: Salary, benefits, sales.
-- **🔁 Transfers & Internal Movements**: Money moved between your own accounts. Dedicated internal transfer tables display full annual transfer volumes even when viewing "All Accounts", allowing precise movement tracking while keeping global Net Income (`Income - Expenses`) calculations completely neutral.
+### 1. Filters & Period
+The filters apply to tables and charts alike:
+- **Accounts**: one or several accounts, or all accounts together.
+- **Reconciliation status**: all amounts, reconciled operations only, or unreconciled only.
+- **Period**: "This month", 3, 6, 12 or 24 rolling months, a calendar year, "All history".
+- **Custom period**: an exact range, from date to date.
 
-Each parent category displays with expandable subcategories. Every row provides monthly breakdown sums, **Annual Totals**, and **Monthly Averages**.
+### 2. "Tables" Display: Category × Month Matrix
+- **🛍️ Variable expenses**: groceries, leisure, clothing, etc.
+- **📋 Fixed expenses**: rent, subscriptions, insurance, taxes.
+- **💰 Income**: salaries, allowances, sales.
+- **🔁 Transfers & internal moves**: money moved between your accounts. With accounts selected, the transfer table shows their direction (+ received, − sent) and a signed total; a transfer between two selected accounts counts in neither. On "All accounts", the overall net result (`Income - Expenses`) stays neutral.
 
-### 2. Filters & Custom Range Selection
-- **Account Selector**: Filter by a specific bank account or aggregate all accounts.
-- **Reconciliation Filter**: All amounts, Reconciled operations only, or Unreconciled operations only.
-- **Timeframe Selector**: 3, 6, 12, or 24 rolling months, or specific calendar year selection.
-- **Custom Date Range**: Toggle custom period inputs to set start and end dates down to the exact day.
-- **Years Selector (⚙️ Years)**: Comparative multi-year popover.
+Each parent category shows its subcategories. For each line: the amount per month, the **Total** and the **Monthly average**. Column headers stay visible while scrolling.
 
-### 3. PDF Report Generation & Export
-For personal record-keeping, accounting needs, or association/CSE reporting (Organization Mode):
-1. Click **"📥 Export to PDF"**.
-2. Configure report parameters in the modal (column selection, operation types, orientation).
-3. OmniBank builds a clean print layout stripped of web navigation buttons.
-4. Use the system print dialog to save as a PDF document.
+### 3. "Charts" Display
+- **Spending breakdown**: by category, as **bars** ranked by amount (default) or a **ring**, as you choose ("Breakdown display", kept per profile). Every category is included ("Show all n categories"); bars and ring share 12 colours checked for colour blindness, and the smallest categories are grey, like "Other". Hover or tap a bar, a slice or a month to read its amounts.
+- **Income and spending by month**: as bars. With accounts selected, it becomes **Money in and out by month**: transfers in and out are stacked in a paler shade.
+- **Balance over time**: follows the period, accounts and reconciled filter. **Compare with previous years** (periods up to a year) adds the year before and the one before that, dashed, with a table of start, end, change and average. On "All accounts", loans are left aside (a note says so); a ticked loan counts. The curve starts at the first known day.
+- **Averages and pace**: per month, week, day and hour, over the chosen period and accounts.
+
+Privacy mode also blurs the amounts in the charts.
+
+### 4. PDF Report Generation & Export
+For personal bookkeeping, analysis, or presenting an association / works council report (Organisation mode):
+1. Click **Export as PDF**.
+2. A window configures the report: sections, columns, operation types, orientation, or a ready-made model (**Household Annual Summary**, **Detailed Statement**, **General Ledger & Audit**, **General Assembly (AGM) Model**).
+3. The preview follows the same rules as the PDF: estimated page count, page break lines, page breaks can be added.
+4. Use the system print dialog to save the document as PDF.
+
+In the PDF:
+- the breakdown follows your Bars or Ring choice, with 12 colours and an "Other (n)" that names the grouped categories;
+- the monthly chart stacks transfers when accounts are filtered;
+- two sections, **Balance over time** and **Averages and pace**, are on in the Household Annual Summary model and off in the others;
+- Organisation-mode reports get the same breakdown (bars by default).

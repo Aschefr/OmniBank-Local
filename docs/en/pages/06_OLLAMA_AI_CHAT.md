@@ -22,6 +22,10 @@ Ask financial questions or request tailored insights:
 - *"How much is left in my groceries budget?"*
 - *"Can I afford to save $200 this month?"*
 
+The conversation **role**, chosen at the top, steers the assistant: Financial advisor (general questions), Project simulator, Auditor, Budget planner, **Optimizer (Bills & Fees)**, Cash flow forecaster, Analyst (Alerts). The Optimizer reviews the charges really debited (subscriptions, bank fees, insurance, loans), price changes, new regular debits, charges that stopped and what replaced them (a bank fee plan change, for example).
+
+From the Cockpit, **Dig deeper with AI** opens a conversation that starts with the point of the period, with a question ready to send or rephrase.
+
 ### 2. Recommended Models
 The setup wizard (AI step) and **Configuration > AI Assistant** suggest three models. "Use" picks the model and sets its temperature and context; with Ollama, "Download" fetches it without the command line.
 

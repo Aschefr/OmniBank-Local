@@ -21,9 +21,11 @@ The **Configuration** page gathers global application settings, Ollama AI integr
 - **"Selected Model" Dropdown**: Selects active LLM model. **`gemma4:e4b`** is strongly recommended and tested during development.
 - **"Temperature (Creativity)" Slider** (0.0 to 1.0): Adjusts model randomness (0.1 to 0.3 recommended for financial accuracy).
 - **Context Size Input & Quick Buttons (2K, 4K, 8K, 16K, 32K)**: Sets memory context window size (e.g., default 4096 tokens).
-- **"Enable AI Financial Health Reports" Toggle**: Activates proactive background financial analysis.
-  - **"Reports Frequency" Dropdown**: Daily, Weekly (recommended), or Monthly.
-  - **"⚡ Generate Report Now" Button**: Triggers an immediate summary health report notification.
+- **Recommended models**: three models (Minimum, Recommended, Top quality) with graphics memory, response time and download size. **Use** picks the model and sets its temperature and context; **Download** fetches it with a progress bar (see the "AI Chat" page).
+- **Advanced settings**: including "Let the model think before answering in the advisor" (on by default).
+- **"The Cockpit point" card** (personal mode): the point is always shown, computed without AI; the **Write with AI** switch adds a short paragraph written by the model. With AI off, the card explains that the point is computed and does not offer the switch.
+- **"Periodic reports" card** (Organisation mode): a report sent as a notification at the chosen frequency (daily, weekly or monthly), built from the same facts as the point; written by the AI if a model is set, computed otherwise. **⚡ Generate report now** sends it at once.
+- When Ollama is off or unreachable, the card says so ("Cannot reach the Ollama server at this address"); the rest of the application works without AI.
 
 ---
 

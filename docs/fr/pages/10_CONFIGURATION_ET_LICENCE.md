@@ -21,9 +21,11 @@ La page **Configuration** regroupe tous les réglages généraux d'OmniBank Loca
 - **Liste déroulante "Modèle Sélectionné"** : Sélectionne le modèle LLM actif. **`gemma4:e4b`** est le modèle fortement recommandé et testé durant le développement.
 - **Curseur "Température (Créativité)"** (de 0.0 à 1.0) : Ajuste le degré de liberté du modèle (0.1 à 0.3 recommandé pour la rigueur financière).
 - **Taille du Contexte & Boutons Rapides (2K, 4K, 8K, 16K, 32K)** : Définit la mémoire de contexte (ex: 4096 tokens par défaut) pour l'analyse des opérations.
-- **Interrupteur "Activer les bilans de santé financière"** : Active l'analyse automatique proactive de vos finances.
-  - **Sélecteur "Fréquence des rapports"** : Quotidien, Hebdomadaire (recommandé) ou Mensuel.
-  - **Bouton "⚡ Générer un bilan maintenant"** : Génère immédiatement une notification d'analyse financière synthétique.
+- **Modèles recommandés** : trois modèles (Minimum, Recommandé, Top qualité) avec la mémoire graphique, le temps de réponse et la taille du téléchargement. **Utiliser** choisit le modèle et règle sa température et son contexte ; **Télécharger** le récupère avec une barre de progression (voir la page « Assistant Chat IA »).
+- **Réglages avancés** : dont « Laisser le modèle réfléchir avant de répondre au conseiller » (activé par défaut).
+- **Carte « Le point du Cockpit »** (mode personnel) : le point s'affiche toujours, calculé sans IA ; l'interrupteur **Rédiger avec l'IA** ajoute un court paragraphe écrit par le modèle. IA désactivée, la carte explique que le point est calculé et n'offre pas l'interrupteur.
+- **Carte « Bilans périodiques »** (mode Organisation) : bilan envoyé en notification, à la fréquence choisie (quotidien, hebdomadaire ou mensuel), construit sur les mêmes faits que le point ; écrit par l'IA si un modèle est réglé, calculé sinon. **⚡ Générer un bilan maintenant** l'envoie tout de suite.
+- Si Ollama est éteint ou injoignable, la carte l'indique (« Impossible de joindre le serveur Ollama à cette adresse ») ; le reste de l'application fonctionne sans IA.
 
 ---
 

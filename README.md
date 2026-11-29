@@ -40,7 +40,7 @@ Dès le premier lancement, un **Assistant d'Initialisation** vous guide pour con
 ![Setup Wizard](screenshots/01_wizard_acceuil.png)
 
 ### 📈 Analytique & Gestion Quotidienne
-*   **Cockpit & Journal** : Le Cockpit résume votre cycle en un coup d'œil (reste à vivre, rythme de dépense, patrimoine net), le Journal liste les opérations à saisir et rapprocher ; moyennes et top des dépenses sont dans Tendances.
+*   **Cockpit & Journal** : Le Cockpit résume votre cycle en un coup d'œil (reste à vivre, rythme de dépense, patrimoine net, prévision de la prochaine période) et **le point** dit en deux ou trois phrases ce qui change cette période et ce qui demande attention, avec ou sans IA. Le Journal liste les opérations à saisir et rapprocher.
 *   **Historique Virtualisé** : Gérez des milliers de transactions avec une fluidité parfaite grâce au rendu ultra-rapide.
 *   **Rapprochement Intelligent** : Un système visuel pour pointer vos opérations. Comparez d'un coup d'œil vos relevés bancaires (avant) et votre comptabilité propre (après).
 
@@ -55,17 +55,22 @@ Suivez vos dépenses par catégories ou par projets avec un système d'enveloppe
 | :---: | :---: | :---: |
 | ![Vue Budget](screenshots/05_budgets.png) | ![Détail d'un budget](screenshots/05_budgets_detail.png) | ![Suggestions IA pour budgets](screenshots/05_budgets_suggestion_ia.png) |
 
+### 🧭 Auto-Pilote & Synchronisation Bancaire
+*   **Relevés automatiques** depuis votre banque (Woob, en local), coffre-fort chiffré, connexion guidée dès l'assistant de démarrage.
+*   **Auto-Pilote** : catégorise, rapproche, crée et entretient vos récurrences ; chaque décision figure dans un journal et s'annule en un clic, et des **points de restauration** refont un relevé mal traité.
+*   **Récurrences** : échéancier en tableau ou chronogramme, prévisions qui suivent les changements de prix, « Retirer de la série » pour une opération rangée par erreur.
+
 ### 🤖 Intelligence Artificielle Locale
 Interagissez avec votre assistant financier personnel via Ollama. Grâce au RAG (Retrieval-Augmented Generation), l'IA accède à vos données pour répondre précisément. Elle peut même vous soumettre des **propositions d'actions interactives** directement dans le chat.
 
 ![Chat IA](screenshots/07_chat_ia.png)
 
-### 📊 Synthèse & Tendances
-Visualisez l'évolution de votre patrimoine et générez des **rapports PDF haute fidélité**, parfaits pour un suivi comptable rigoureux ou un partage sécurisé.
+### 📊 Synthèse & Export PDF
+Analysez vos finances en **tableaux** (catégories × mois) ou en **graphiques** (répartition des dépenses, entrées et sorties par mois, évolution du solde comparée aux années précédentes, moyennes et rythme), et générez des **rapports PDF haute fidélité**, parfaits pour un suivi comptable rigoureux ou un partage sécurisé.
 
-| Synthèse | Tendances | Export PDF |
-| :---: | :---: | :---: |
-| ![Synthèse mensuelle](screenshots/04_synthèse.png) | ![Tendances long terme](screenshots/06_tendances.png) | ![Export PDF](screenshots/04_synthèse_export_pdf.png) |
+| Synthèse | Export PDF |
+| :---: | :---: |
+| ![Synthèse mensuelle](screenshots/04_synthèse.png) | ![Export PDF](screenshots/04_synthèse_export_pdf.png) |
 
 ### 🛠️ Administration & Personnalisation
 Prenez le contrôle total de votre structure financière grâce à des outils de gestion flexibles.
@@ -113,20 +118,15 @@ Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'�
 *   **Desktop** : Tauri (Wrapper Rust).
 *   **IA** : Ollama (Support Texte & Vision).
 
-## 🆕 Nouveautés (v1.3.0)
+## 🆕 Nouveautés récentes (v1.4 à v1.12)
 
-* **🎛️ Cockpit en Page d'Accueil & Navigation Repensée** : le Cockpit devient la page d'accueil, l'ancien Dashboard devient « Journal » et le Tableau de bord complet est retiré (les anciens liens ouvrent le Cockpit). Carte patrimoine net, jauge de cadence qui compte les dépenses dès qu'elles ont lieu, et menu « Plus » au lieu du défilement horizontal des onglets.
-* **📱 Refonte Mobile** : barre d'onglets en bas, cartes d'opération compactes, formulaire plein écran (montant d'abord) et tableaux lisibles sur téléphone (Récurrences, Synthèse, Tendances).
-* **🤖 Assistant IA Repensé** : réponses plus courtes et fiables, actions proposées avant d'être préparées, personnalité et guide de l'interface modifiables, aperçu du prompt final, questions de démarrage et mémoire des longues conversations (résumé automatique sans bloquer l'application).
-* **🔐 Code PIN Appliqué par le Serveur & Sauvegardes Chiffrées** : un profil protégé exige un déverrouillage (essais limités, code de récupération) et ses données sont chiffrées dans les sauvegardes globales.
-* **⚙️ Configuration Réorganisée** : six sections claires, actions sensibles regroupées dans une « Zone de danger » repliée, page deux fois plus courte sur téléphone.
-
-## 📦 Historique Récent (v1.2.11)
-
-* **⚡ Navigation Instantanée & Caching SWR Multi-Vues** : Rendu instantané et non-bloquant des vues (Dashboard, Historique, Synthèse, Budgets, Tendances, Récurrences, Simulateur) via le pattern Stale-While-Revalidate (SWR) et parallélisation des requêtes, abaissant les transitions sous 380ms.
-* **⏱️ Filtrage Côté Serveur & Fenêtrage Scoped (Timeline & Récurrences)** : Réduction de plus de 90% des charges utiles de transactions grâce au fenêtrage ciblé (`timeline_window` et `has_recurrence`), avec bascule transparente vers l'historique complet à la demande.
-* **🎯 Cadence Financière Serveur & Parité de Rendu Stricte (Navigation vs F5)** : Nouveau endpoint optimisé `/api/stats/rhythm` avec calcul des moyennes IQR sans latence client et résolution préalable des comptes actifs pour une parité 100% stricte entre sessions et démarrage à froid (Zero F5).
-* **🤖 Fenêtre d'Opération Unifiée & Rapprochement Prévisionnel Auto-Pilote** : Modale unifiée permettant de lier n'importe quelle opération bancaire à une prévision comptable avec sélection chronologique, défilement automatique, traçabilité des décisions et déliaison bidirectionnelle réversible.
+* **🧭 Le point du Cockpit** : deux ou trois phrases sur la période de paie (reste à vivre par jour, échéance annuelle qui tombe, prix qui change, échéance en retard, prochaine période), avec ou sans IA, et « Approfondir avec l'IA ». Il remplace les bilans périodiques en mode personnel.
+* **📊 Synthèse en graphiques** : barres classées ou anneau, entrées et sorties d'un compte, évolution du solde comparée aux années précédentes, moyennes et rythme ; la page Tendances y est intégrée, l'export PDF suit.
+* **⏪ Auto-Pilote réversible** : points de restauration avec rejeu d'un lot, journal en grand livre sur ordinateur, « ce qui a suivi » une annulation, rangements dans une récurrence visibles et annulables.
+* **🔁 Récurrences fiables** : dès le premier mois pour les charges fixes, rattachement seulement au même marchand, prévisions qui suivent le nouveau montant, « Créer une nouvelle série » et « Retirer de la série ».
+* **👥 Plusieurs personnes, un serveur** : chaque appareil garde son profil, avec son PIN et sa session déverrouillée.
+* **🏦 Banque & IA plus simples** : connexion bancaire et création de tous les comptes depuis l'assistant de démarrage, modules bancaires vérifiés, modèles d'IA recommandés avec téléchargement intégré.
+* **⚡ Cockpit prêt d'avance** : préparé en tâche de fond, il s'affiche d'un bloc.
 
 > 📖 Pour l'historique complet et détaillé de toutes les versions antérieures, consultez le **[CHANGELOG.md](CHANGELOG.md)**.
 
@@ -164,7 +164,7 @@ From the very first launch, an **Initialization Assistant** guides you through c
 ![Setup Wizard](screenshots/01_wizard_acceuil.png)
 
 ### 📈 Analytics & Daily Management
-*   **Cockpit, Dashboard & Ledger**: the Cockpit sums up your cycle at a glance (remaining budget, spending pace), the Dashboard details balances and averages, the Ledger lists the operations to enter and reconcile.
+*   **Cockpit & Ledger**: the Cockpit sums up your cycle at a glance (remaining budget, spending pace, net worth, next period outlook) and **the point** says in two or three sentences what changes this period and what needs attention, with or without AI. The Ledger lists the operations to enter and reconcile.
 *   **Virtualized History**: Manage thousands of transactions with perfect fluidity thanks to ultra-fast rendering.
 *   **Smart Reconciliation**: A visual system to check your operations. Compare bank statements (before) and your clean accounting (after) at a glance.
 
@@ -179,17 +179,22 @@ Suivez vos dépenses par catégories ou par projets avec un système d'enveloppe
 | :---: | :---: | :---: |
 | ![Vue Budget](screenshots/05_budgets.png) | ![Détail d'un budget](screenshots/05_budgets_detail.png) | ![Suggestions IA pour budgets](screenshots/05_budgets_suggestion_ia.png) |
 
+### 🧭 Auto-Pilot & Bank Sync
+*   **Automatic statements** from your bank (Woob, running locally), encrypted vault, guided connection right from the setup wizard.
+*   **Auto-Pilot**: categorizes, reconciles, creates and maintains your recurrences; every decision is in a log and can be undone in one click, and **restore points** redo a badly handled statement.
+*   **Recurrences**: schedule as a table or timeline, planned payments that follow price changes, "Remove from series" for an operation filed by mistake.
+
 ### 🤖 Local AI Assistant
 Interact with your personal financial assistant via Ollama. Thanks to RAG (Retrieval-Augmented Generation), the AI accesses your data to answer accurately. It can even propose **interactive action cards** directly in the chat.
 
 ![Chat IA](screenshots/07_chat_ia.png)
 
-### 📊 Analytics & Trends
-Visualize your financial trajectory and export **high-fidelity PDF reports**, perfect for strict accounting follow-up or secure sharing.
+### 📊 Summary & PDF Export
+Analyze your finances as **tables** (categories × months) or **charts** (spending breakdown, money in and out by month, balance over time compared with previous years, averages and pace), and generate **high-fidelity PDF reports**, perfect for rigorous bookkeeping or secure sharing.
 
-| Monthly Analytics | Long-Term Trends | PDF Export |
-| :---: | :---: | :---: |
-| ![Monthly Summary](screenshots/04_synthèse.png) | ![Long-term trends](screenshots/06_tendances.png) | ![PDF Export](screenshots/04_synthèse_export_pdf.png) |
+| Summary | PDF Export |
+| :---: | :---: |
+| ![Monthly Summary](screenshots/04_synthèse.png) | ![PDF Export](screenshots/04_synthèse_export_pdf.png) |
 
 ### 🛠️ Administration & Customization
 Take full control over your financial structure with flexible management tools.
@@ -237,20 +242,15 @@ Access the interface at `http://localhost:8434`. The `docker-compose.yml` only l
 *   **Desktop**: Tauri (Rust Wrapper).
 *   **AI**: Ollama (Text & Vision Support).
 
-## 🆕 What's New (v1.3.0)
+## 🆕 Recent Highlights (v1.4 to v1.12)
 
-* **🎛️ Cockpit as Home Page & Reworked Navigation**: The Cockpit is now the landing page, the former Dashboard is renamed "Journal" and the full "Tableau de bord" is retired (old links open the Cockpit). Net worth card, a pace gauge that counts spending as soon as it happens, and a "More" menu instead of sideways-scrolling tabs.
-* **📱 Mobile Redesign**: Bottom tab bar, compact operation cards, a full-screen operation form (amount first) and tables that read well on phones (Recurrences, Analytics, Trends).
-* **🤖 Reworked AI Assistant**: Shorter, more reliable answers, actions offered before being prepared, editable personality and interface guide, a final prompt preview, starter questions and memory for long conversations (automatic summary without freezing the app).
-* **🔐 Server-Enforced Profile PIN & Encrypted Backups**: A protected profile must be unlocked (rate-limited, with a recovery code), and its data is encrypted in global backups.
-* **⚙️ Reorganised Configuration**: Six clear sections, sensitive actions grouped in a folded "Danger zone", and a page half as long on phones.
-
-## 📦 Recent History (v1.2.11)
-
-* **⚡ Instant View Navigation & Multi-View SWR Caching**: Non-blocking instant view rendering across Dashboard, Operations History, Analytics, Budgets, Trends, Recurrences, and Simulator using Stale-While-Revalidate (SWR) caching and parallel fetching, dropping screen transitions below 380ms.
-* **⏱️ Server-Side Targeted Windowing (Timeline & Recurrences)**: Drops transaction payload by over 90% with server-side windowing (`timeline_window` and `has_recurrence`), while providing seamless, on-demand fallback to full history for older cycles.
-* **🎯 Server-Side Financial Rhythm & Strict Render Parity (Navigation vs F5)**: Dedicated cached `/api/stats/rhythm` endpoint computing robust IQR averages in under 1ms with pre-resolved active account state, guaranteeing 100% strict equality between navigation and cold reloads (Zero F5).
-* **🤖 Unified Operation Modal & Auto-Pilot Forecast Linking**: Unified editing dialog to directly link bank transactions to accounting forecasts with chronological candidate matching, auto-scrolling, human override tracking, and reversible bi-directional unlinking.
+* **🧭 The Cockpit point**: two or three sentences about the pay period (money left per day, a yearly payment falling due, a price change, a late payment, the next period), with or without AI, and "Dig deeper with AI". It replaces the periodic reports in personal mode.
+* **📊 Summary charts**: ranked bars or ring, money in and out of an account, balance over time compared with previous years, averages and pace; the Trends page is merged in, and the PDF export follows.
+* **⏪ Reversible Auto-Pilot**: restore points with batch replay, ledger-style journal on desktop, "what followed" an undo, filings under a recurrence shown and undoable.
+* **🔁 Reliable recurrences**: from the first month for fixed costs, filed only with the same merchant, planned payments that follow the new amount, "Start a new series" and "Remove from series".
+* **👥 Several people, one server**: each device keeps its profile, with its PIN and unlocked session.
+* **🏦 Simpler bank & AI setup**: bank connection and creation of all accounts from the setup wizard, verified bank modules, recommended AI models with built-in download.
+* **⚡ A Cockpit ready in advance**: prepared in the background, it shows up all at once.
 
 > 📖 For the full, detailed history of all previous releases, see the **[CHANGELOG.md](CHANGELOG.md)**.
 

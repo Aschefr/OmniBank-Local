@@ -42,16 +42,26 @@ When an institution mandates two-factor verification:
 - The workflow supports both **SMS OTP codes** and in-app approvals on your bank's **mobile smartphone app**.
 
 ### C. Account Mapping
-Once authenticated, OmniBank displays all remote accounts detected (Checking, Savings, Money Market, Deferred Debit):
-- Map each remote bank account to its corresponding local OmniBank account.
-- Specify whether the account should synchronize automatically or on demand.
+Once the bank is connected, OmniBank lists the accounts the bank presents (current account, savings, loans…):
+- Those not yet in OmniBank are **ticked by default**, with their detected type and current balance: untick the ones you do not want, and a single button **creates and links** the others. An OmniBank account with the same name is linked instead of being created again.
+- Otherwise, link each remote account to the matching OmniBank account.
+- On the first statement of an account created from the bank, its opening balance is set so that the reconciled balance equals the bank's.
+
+### D. From the setup wizard
+Choosing "Connect Online Bank" in the setup wizard guides you all the way: unlock the vault, connect the bank, link the accounts, then start the first statement when the wizard closes.
+
+### E. Verified bank modules
+Bank modules (woob) are checked against their signing keys before installation, on Docker and Windows alike: a module whose signature does not match, or that is signed by a revoked or expired key, is refused and the installed version is kept. Modules update themselves.
 
 ---
 
-## ⚡ 4. Background Sync & Scheduling
+## ⚡ 4. Automatic & manual statements
 
-- **Scheduled Auto-Sync**: Configure your preferred sync cadence (every 12h, 24h, 48h, or upon opening the application).
-- **1-Click Manual Sync**: Trigger on-demand synchronization at any time directly from the accounts view or the navigation toolbar.
+- **Scheduled statement**: every 3, 5, 8, 12, 24, 36 or 48 hours, while the vault is unlocked. The **Auto-Pilot** button shows the countdown.
+- **Fetch online**: fetches right away (Cockpit, Ledger, History, an account card, or the AI assistant). The statement goes back to the last processed operation of each account, up to 75 days: a long absence leaves no gap. A manual statement needs **this device** to be unlocked, even when the vault is open elsewhere.
+- **Without waiting for the AI**: operations arrive first with your rules and history; the AI then completes those with an unknown label, without overwriting what you changed in the meantime. The button tells where the statement is (bank and account, then AI analysis) and recovers its progress after a reload.
+- **Notifications**: a statement only notifies when there is something to do (new operations, operations to reconcile or review, a failing bank, two-factor authentication).
+- **Several profiles**: each profile keeps its own bank session, even when two profiles have an account at the same bank.
 
 ---
 

@@ -3,7 +3,7 @@
   "info": {
     "title": "OmniBank Local - REST API",
     "description": "\n# 🏦 OmniBank Local - Spécification OpenAPI & Documentation Swagger\n\nAPI REST locale pour **OmniBank Local**, application financière personnelle et d'association conçue selon le principe de **Souveraineté Totale des Données (Zero Cloud)**.\n\n## 🔒 Principes d'Architecture & Confidentialité\n- **Zero-Cloud & 100% Hors-Ligne** : Toutes les données financières sont stockées localement dans une base SQLite chiffrable et isolée par profil. Aucun appel réseau externe n'est émis.\n- **IA Locale Découplée (Ollama)** : L'assistant IA s'exécute sur une instance locale Ollama (`http://localhost:11434`) via RAG local et Function Calling sécurisé, sans télémétrie.\n- **Réactivité Événementielle (Zero F5)** : L'application communique en temps réel avec le frontend via des flux SSE et des événements personnalisés du DOM.\n- **Isolation Multi-Profils** : Support de profils étanches (Personnel, Professionnel, Association) basculés via `POST /api/profiles/{id}/activate` ; un profil protégé par PIN exige une session déverrouillée.\n\n## 📌 En-têtes Utiles\n- `X-OmniBank-Session` : jeton de session renvoyé par `/activate`, requis si le profil actif est protégé par PIN.\n- `Content-Type: application/json` pour tous les payloads de mutation POST/PUT.\n",
-    "version": "1.8.0"
+    "version": "1.12.0"
   },
   "paths": {
     "/uploads/{file_path}": {
@@ -1476,6 +1476,47 @@
         }
       }
     },
+    "/api/recurrences/transactions/{tx_id}/detach": {
+      "post": {
+        "tags": [
+          "recurrences"
+        ],
+        "summary": "Detach Transaction From Recurrence",
+        "description": "Sort une opération pointée de sa série (un achat rangé par erreur dans une récurrence de même montant). Une\nprévision non pointée ne se retire pas : on la saute ou on la supprime, sinon le mois resterait sans échéance.",
+        "operationId": "detach_transaction_from_recurrence_api_recurrences_transactions__tx_id__detach_post",
+        "parameters": [
+          {
+            "name": "tx_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tx Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stats/accounts": {
       "get": {
         "tags": [
@@ -1557,6 +1598,54 @@
               "type": "integer",
               "default": 2,
               "title": "Sensitivity"
+            }
+          },
+          {
+            "name": "account_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Ids"
+            }
+          },
+          {
+            "name": "date_start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Start"
+            }
+          },
+          {
+            "name": "date_end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date End"
             }
           }
         ],
@@ -1913,7 +2002,7 @@
           "stats"
         ],
         "summary": "Get Trends",
-        "description": "Returns the historical daily balances for an account, or 'total'.",
+        "description": "Returns the historical daily balances for an account, several accounts (\"2,5\") or 'total'.\nreconciled='reconciled' : seulement les opérations rapprochées, comme le solde des comptes dans la barre latérale.",
         "operationId": "get_trends_api_stats_trends__account_id__get",
         "parameters": [
           {
@@ -1923,6 +2012,16 @@
             "schema": {
               "type": "string",
               "title": "Account Id"
+            }
+          },
+          {
+            "name": "reconciled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all",
+              "title": "Reconciled"
             }
           }
         ],
@@ -2309,6 +2408,7 @@
           "config"
         ],
         "summary": "Get Ollama Models",
+        "description": "Modèles installés sur le serveur Ollama. Un Ollama éteint ou injoignable est un cas normal (l'IA est\nfacultative) : la réponse le dit (« reachable »: false) au lieu d'une erreur 500 du serveur OmniBank.",
         "operationId": "get_ollama_models_api_config_ollama_models_get",
         "parameters": [
           {
@@ -7093,7 +7193,7 @@
           "notifications"
         ],
         "summary": "Trigger Ai Report Generation",
-        "description": "Trigger the asynchronous generation of an AI financial report.",
+        "description": "Bilan périodique tout de suite (mode organisation) : les faits du point, rédigés par l'IA si elle est réglée.",
         "operationId": "trigger_ai_report_generation_api_notifications_generate_ai_report_post",
         "responses": {
           "200": {
@@ -11601,6 +11701,47 @@
         }
       }
     },
+    "/api/point": {
+      "get": {
+        "tags": [
+          "point"
+        ],
+        "summary": "Get Point",
+        "operationId": "get_point_api_point_get",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "fr",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "summary": "Serve Spa",
@@ -12535,6 +12676,17 @@
             ],
             "title": "Account Name"
           },
+          "account_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Color"
+          },
           "label": {
             "type": "string",
             "title": "Label"
@@ -12639,6 +12791,15 @@
               }
             ],
             "title": "User Override"
+          },
+          "history": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "History",
+            "default": []
           }
         },
         "type": "object",
