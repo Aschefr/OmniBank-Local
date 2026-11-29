@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHlnbGlLSyt6eUdFNmlGaEt6ZEFCUUYvVkdLeU1VMWFNL1hjN3BxcE05R3dzVVIxS0JIbk93a1lQSERrV2RwWVErZ1VlOWJDa1luWnE0TDlVSS9DQ0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1ODEwOTkyCWZpbGU6T21uaUJhbmtfMS4xMC4wX3g2NF9mci1GUi5tc2kKRjJ0bDh1SXBuRU5xQ3RaVXJQWktzM09ZR05GckxoekFXT1h1VXBlSVVwL2s5VVQvRnduK0hLQ1VhUXgrQkVWbE4yYmE1ZDJ2ZTNWSzk3RVhkcWVwQ2c9PQo=",
-                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.10.0/OmniBank_1.10.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSDluelMxK1BKeThwamFGNDFibzQ3SjlLRlcxNy8zVzE0WUJUNjdDRG9BK1FPUUgxMWw3alpSc0pKWTFuWGhoS2svYWpBTXVkWVpRUTZ4bERpUWdGYUFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTUxNjU5CWZpbGU6T21uaUJhbmtfMS4xMS4wX3g2NF9mci1GUi5tc2kKVXhteUFpeFEyNUtmRDhZNUpCVmwzS2VkMVpEYlp2aEZ4Tm5MdTJhVlhBUUdaRGlnU3I5alpyNDBCOWtaeDRrUHZlSU9NRCtZVzFkWHJZRDlES0xEQmc9PQo=",
+                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.11.0/OmniBank_1.11.0_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-11-27T20:23:12Z",
-    "version":  "1.10.0",
-    "notes":  "Graphiques dans la Synthese, virements et paiements PayPal mieux reconnus"
+    "pub_date":  "2026-11-29T11:27:39Z",
+    "version":  "1.11.0",
+    "notes":  "Mise a jour v1.11.0"
 }
