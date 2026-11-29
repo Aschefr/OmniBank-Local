@@ -166,27 +166,56 @@ def budget_period(db: Session, offset: int = 0, today: Optional[date] = None) ->
     if not is_org_mode(db):
         try:
             from app.services.finance_engine import predict_next_paycheck
-            info = predict_next_paycheck(db) or {}
-            starts = sorted({date.fromisoformat(h["date"][:10]) for h in info.get("history") or []
-                             if h.get("date") and date.fromisoformat(h["date"][:10]) <= today})
-            next_pay = info.get("date")
+            starts, next_pay = _pay_starts(predict_next_paycheck(db) or {}, today)
             idx = len(starts) - 1 + offset
             if starts and 0 <= idx < len(starts):
-                start = starts[idx]
-                following = starts[idx + 1] if idx + 1 < len(starts) else next_pay
-                # Garde-fou : une prédiction aberrante ne doit pas produire un cycle de deux mois
-                if not following or following <= start or following > start + relativedelta(months=1, days=10):
-                    following = start + relativedelta(months=1)
-                end = following - timedelta(days=1)
-                if idx == len(starts) - 1:
-                    # Paie attendue aujourd'hui ou en retard : la période en cours dure jusqu'à son arrivée,
-                    # sinon les opérations du jour n'appartiendraient à aucune période
-                    end = max(end, today)
-                return _period_dict("cycle", start, end, offset, today)
+                return _cycle_period(starts, next_pay, idx, offset, today)
         except Exception as e:
             logger.debug(f"[Budgets] Cycle de paie indisponible, mois calendaire utilisé : {e}")
     first = date(today.year, today.month, 1) + relativedelta(months=offset)
     return _period_dict("month", first, first + relativedelta(months=1) - timedelta(days=1), offset, today)
+
+
+def _pay_starts(info: dict, today: date) -> tuple:
+    """Jours de paie connus jusqu'à aujourd'hui (triés) et prochaine paie prévue."""
+    starts = sorted({date.fromisoformat(h["date"][:10]) for h in info.get("history") or []
+                     if h.get("date") and date.fromisoformat(h["date"][:10]) <= today})
+    return starts, info.get("date")
+
+
+def _cycle_period(starts: list, next_pay, idx: int, offset: int, today: date) -> dict:
+    """Le cycle qui commence au jour de paie starts[idx] et s'arrête la veille de la paie suivante."""
+    from dateutil.relativedelta import relativedelta
+    start = starts[idx]
+    following = starts[idx + 1] if idx + 1 < len(starts) else next_pay
+    # Garde-fou : une prédiction aberrante ne doit pas produire un cycle de deux mois
+    if not following or following <= start or following > start + relativedelta(months=1, days=10):
+        following = start + relativedelta(months=1)
+    end = following - timedelta(days=1)
+    if idx == len(starts) - 1:
+        # Paie attendue aujourd'hui ou en retard : la période en cours dure jusqu'à son arrivée,
+        # sinon les opérations du jour n'appartiendraient à aucune période
+        end = max(end, today)
+    return _period_dict("cycle", start, end, offset, today)
+
+
+def pay_periods(db: Session, today: Optional[date] = None, info: Optional[dict] = None) -> list:
+    """Toutes les périodes de paie, de la période en cours à la plus ancienne (mode personnel), avec les mêmes
+    bornes que budget_period : du jour de paie à la veille de la suivante. Le Journal s'en sert pour sa période et
+    ses périodes passées, comme le Cockpit et les Budgets. Liste vide en mode organisation ou sans paie connue."""
+    today = today or date.today()
+    if is_org_mode(db):
+        return []
+    try:
+        if info is None:
+            from app.services.finance_engine import predict_next_paycheck
+            info = predict_next_paycheck(db) or {}
+        starts, next_pay = _pay_starts(info, today)
+        n = len(starts)
+        return [_cycle_period(starts, next_pay, n - 1 - k, -k, today) for k in range(n)]
+    except Exception as e:
+        logger.debug(f"[Budgets] Périodes de paie indisponibles : {e}")
+        return []
 
 
 def _period_dict(kind: str, start: date, end: date, offset: int, today: date) -> dict:

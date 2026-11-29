@@ -317,7 +317,7 @@ window.TimelineView = {
         if (onMobile && header && container.parentElement !== header) header.appendChild(container);
         if (!onMobile && tableBox && tableBox.nextElementSibling !== container) tableBox.after(container);
 
-        if (this.currentPeriodIndex > 0 && (!window.app.payHistory || this.currentPeriodIndex - 1 >= window.app.payHistory.length)) {
+        if (this.currentPeriodIndex > 0 && this.currentPeriodIndex > this._maxPeriodIndex()) {
             this.currentPeriodIndex = 0;
             ProfileStorage.set('timeline_period_index', 0);
         }
@@ -327,14 +327,21 @@ window.TimelineView = {
         let payDateStr = '';
         let payAmount = 0;
         let periodStartStr = '';
+        let periodEndStr = '';
+        const bounds = this._periodBounds(this.currentPeriodIndex);
 
-        if (isHistory) {
+        if (isHistory && bounds) {
+            periodStartStr = formatDate(bounds.start);
+            periodEndStr = formatDate(bounds.end);
+            payDateStr = formatDate(bounds.start);
+            payAmount = bounds.pay ? bounds.pay.amount : 0;
+        } else if (isHistory) {
             const hIndex = this.currentPeriodIndex - 1;
             const historyItem = window.app.payHistory[hIndex];
-            
+
             payDateStr = formatDate(historyItem.date);
             payAmount = historyItem.amount;
-            
+                        
             if (historyItem.validated_pay_date) {
                 const d = new Date(historyItem.validated_pay_date);
                 d.setDate(d.getDate() + 1);
@@ -348,8 +355,11 @@ window.TimelineView = {
             isManualSkip = window.app.isPayValidated || (stats && stats.is_pay_validated);
             payDateStr = formatDate(window.app.nextPayDate);
             payAmount = window.app.nextPayAmount;
-            
-            if (window.app.validatedPayDate) {
+
+            if (bounds) {
+                periodStartStr = formatDate(bounds.start);
+                periodEndStr = formatDate(bounds.end);
+            } else if (window.app.validatedPayDate) {
                 const d = new Date(window.app.validatedPayDate);
                 d.setDate(d.getDate() + 1);
                 periodStartStr = formatDate(d.toISOString().split('T')[0]);
@@ -368,7 +378,7 @@ window.TimelineView = {
         if (isHistory) {
             statusTitle = window.i18n.t('paycheck_widget_status_history') || 'Historical Period';
             statusClass = 'background: rgba(107, 114, 128, 0.12); border: 1px solid rgba(107, 114, 128, 0.3); color: #9ca3af;';
-            statusDesc = window.i18n.tp('paycheck_widget_history_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartStr });
+            statusDesc = window.i18n.tp('paycheck_widget_history_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartStr, period_end: periodEndStr || payDateStr });
             
             const disabledTitle = window.i18n.t('tooltip_historical_disabled') || 'Action not available for past periods';
             actionBtnHtml = `
@@ -379,12 +389,12 @@ window.TimelineView = {
         } else if (isManualSkip) {
             statusTitle = window.i18n.t('paycheck_widget_status_skipped');
             statusClass = 'background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #10b981;';
-            statusDesc = window.i18n.tp('paycheck_widget_skipped_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartStr });
+            statusDesc = window.i18n.tp('paycheck_widget_skipped_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartStr, period_end: periodEndStr || payDateStr });
             actionBtnHtml = `<button class="btn btn-secondary" style="padding: 5px 12px; font-weight: 600; font-size: 12px; border-color: rgba(245, 158, 11, 0.4); color: #f59e0b; background: transparent; border-radius: 8px; white-space: nowrap;" onclick="window.app.skipPayPeriod()"><span style="margin-right:4px;">⏪</span>${window.i18n.t('paycheck_widget_btn_cancel')}</button>`;
         } else {
             statusTitle = window.i18n.t('paycheck_widget_status_active');
             statusClass = 'background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.3); color: var(--accent);';
-            statusDesc = window.i18n.tp('paycheck_widget_active_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartStr });
+            statusDesc = window.i18n.tp('paycheck_widget_active_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartStr, period_end: periodEndStr || payDateStr });
             actionBtnHtml = `
                 <div style="display: flex; gap: 8px; align-items: center;">
                     <button class="btn btn-primary" style="padding: 5px 14px; font-weight: 700; font-size: 12px; border-radius: 8px; background: linear-gradient(135deg, #6c5ce7, #a29bfe); border: none; box-shadow: 0 4px 10px rgba(108, 92, 231, 0.2); white-space: nowrap;" onclick="window.app.skipPayPeriod()"><span style="margin-right:4px;">⏩</span>${window.i18n.t('paycheck_widget_btn_force')}</button>
@@ -392,7 +402,7 @@ window.TimelineView = {
             `;
         }
 
-        const hasPrev = window.app.payHistory && this.currentPeriodIndex < window.app.payHistory.length;
+        const hasPrev = this.currentPeriodIndex < this._maxPeriodIndex();
         const hasNext = this.currentPeriodIndex > 0;
         
         const prevDisabled = !hasPrev ? 'opacity: 0.3; cursor: not-allowed;' : 'cursor: pointer;';
@@ -453,11 +463,28 @@ window.TimelineView = {
         ProfileStorage.set('timeline_period_index', this.currentPeriodIndex);
     },
 
+    // La période du Journal est celle du serveur, comme le Cockpit et les Budgets : du jour de paie à la veille de
+    // la suivante (index 0 = en cours). Après une clôture manuelle, la période en cours part du lendemain de la
+    // clôture : null, et l'ancien calcul s'applique.
+    _periodBounds(index) {
+        const app = window.app || {};
+        const sp = (app.payPeriods || [])[index];
+        if (!sp || (index === 0 && app.isPayValidated && app.validatedPayDate)) return null;
+        const pay = index > 0 ? (app.payHistory || []).find(h => String(h.date || '').slice(0, 10) === sp.start) || null : null;
+        return { start: sp.start, end: sp.end, pay };
+    },
+
+    _maxPeriodIndex() {
+        const app = window.app || {};
+        if (app.payPeriods && app.payPeriods.length) return app.payPeriods.length - 1;
+        return app.payHistory ? app.payHistory.length : 0;
+    },
+
     navigatePeriod(direction) {
         if (direction === 'current') {
             this.currentPeriodIndex = 0;
         } else if (direction === 'prev') {
-            if (window.app.payHistory && this.currentPeriodIndex < window.app.payHistory.length) {
+            if (this.currentPeriodIndex < this._maxPeriodIndex()) {
                 this.currentPeriodIndex++;
             }
         } else if (direction === 'next') {
@@ -778,9 +805,13 @@ window.TimelineView = {
             const periodValue = periodFilter ? periodFilter.value : 'current';
             
             let baseStartDateStr = '';
-            
+
             const isHistory = this.currentPeriodIndex > 0;
-            if (isHistory) {
+            const bounds = this._periodBounds(this.currentPeriodIndex);
+            if (bounds) {
+                baseStartDateStr = bounds.start;
+                if (isHistory) endDateStr = bounds.end;
+            } else if (isHistory) {
                 const hIndex = this.currentPeriodIndex - 1;
                 const historyItem = window.app.payHistory[hIndex];
                 endDateStr = historyItem.date;
@@ -872,13 +903,14 @@ window.TimelineView = {
                     }
                 }
                 
+                const listBounds = this._periodBounds(this.currentPeriodIndex);
                 if (isHistory) {
                     const hIndex = this.currentPeriodIndex - 1;
-                    const historyItem = window.app.payHistory[hIndex];
+                    const historyItem = listBounds ? (listBounds.pay || { date: listBounds.start, amount: 0 }) : window.app.payHistory[hIndex];
                     payDateStr = formatDate(historyItem.date);
                     payAmount = historyItem.amount;
                     const periodStartFormatted = formatDate(startDateStr);
-                    descSpan.innerHTML = window.i18n.tp('paycheck_widget_history_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartFormatted });
+                    descSpan.innerHTML = window.i18n.tp('paycheck_widget_history_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartFormatted, period_end: listBounds ? formatDate(listBounds.end) : payDateStr });
                 } else if (window.app.nextPayDate) {
                     payDateStr = formatDate(window.app.nextPayDate);
                     payAmount = window.app.nextPayAmount;
@@ -887,9 +919,9 @@ window.TimelineView = {
                     
                     let descText = '';
                     if (isManualSkip) {
-                        descText = window.i18n.tp('paycheck_widget_skipped_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartFormatted });
+                        descText = window.i18n.tp('paycheck_widget_skipped_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartFormatted, period_end: listBounds ? formatDate(listBounds.end) : payDateStr });
                     } else {
-                        descText = window.i18n.tp('paycheck_widget_active_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartFormatted });
+                        descText = window.i18n.tp('paycheck_widget_active_desc', { date: payDateStr, amount: formatCurrency(payAmount), period_start: periodStartFormatted, period_end: listBounds ? formatDate(listBounds.end) : payDateStr });
                     }
                     
                     if (oldestUnreconciledStr) {
@@ -921,7 +953,9 @@ window.TimelineView = {
                 unreconciled = []; // Hide all unreconciled if viewing history
             } else {
                 const nextPayDate = new Date(window.app.nextPayDate);
+                const current = this._periodBounds(0);
                 unreconciled = unreconciled.filter(tx => {
+                    if (current) return String(tx.date_operation || '').slice(0, 10) <= current.end;
                     const txDate = new Date(tx.date_operation);
                     return txDate <= nextPayDate;
                 });

@@ -201,6 +201,8 @@ window.AppModules.sidebar = {
                 window.app.nextPayDate = stats.next_pay_date;
                 window.app.nextPayAmount = stats.next_pay_amount;
                 window.app.payHistory = stats.pay_history || [];
+                // Périodes de paie du serveur (mêmes bornes que le Cockpit) : bornes du Journal
+                window.app.payPeriods = stats.pay_periods || [];
                 
                 // Pre-fill modal
                 document.getElementById('overridePayDate').value = stats.next_pay_date;

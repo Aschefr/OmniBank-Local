@@ -66,6 +66,11 @@ def _echeance_items(rows):
     return [{"id": t.id, "template_id": t.recurrence_id, "date": str(t.date_operation)} for t in rows]
 
 
+def _pay_periods(db: Session, today, pay_info: dict) -> list:
+    from app.services.budget_service import pay_periods
+    return pay_periods(db, today, info=pay_info)
+
+
 @router.get("/dashboard")
 def get_dashboard_stats(db: Session = Depends(get_db)):
     # PERF: Vérifier le cache avant de calculer
@@ -271,6 +276,8 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "is_pay_validated": is_pay_validated,
         "validated_pay_date": validated_pay_date,
         "pay_history": pay_history,
+        # Périodes de paie du serveur (en cours, puis les précédentes) : le Journal a les mêmes bornes que le Cockpit
+        "pay_periods": _pay_periods(db, today, pay_info),
         "logical_period": pay_info.get("logical_period"),
         "overdraft_warning": warning,
         "unreconciled_expenses": round(unreconciled_expenses, 2),
