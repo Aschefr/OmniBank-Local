@@ -1,6 +1,10 @@
 # 🕓 Documentation Page : Journal d'Audit des Actions & Undo / Redo
 
 Le **Journal d'Audit des Actions** (`static/js/views/history_manager.js`) et le moteur global d'**Annulation / Rétablissement (Undo / Redo)** assurent la traçabilité intégrale et la réversibilité absolue de toutes les opérations effectuées dans OmniBank Local.
+
+
+![Historique des actions](../../../screenshots/12_actions_historique.png)
+*La page Actions : chaque modification, son auteur et son bouton « Annuler ».*
 
 ---
 

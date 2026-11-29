@@ -16,6 +16,15 @@ Le Cockpit est toujours disponible : il ne se désactive pas dans la Configurati
 
 ## 📸 Illustrations
 
+![Le Cockpit](../../../screenshots/01_cockpit.png)
+*Le Cockpit : les trois jauges et le point de la période.*
+
+![Le point, détail ouvert](../../../screenshots/01_cockpit_point.png)
+*Le détail du point : une ligne par fait.*
+
+![Évolution de la période et Cap sur la prochaine période](../../../screenshots/01_cockpit_previsions.png)
+*Les tuiles, l'évolution de la période et le cap sur la prochaine période.*
+
 ![Journal des opérations](../../../screenshots/02_dashboard.png)
 *Le Journal : opérations du cycle, soldes et rapprochement.*
 

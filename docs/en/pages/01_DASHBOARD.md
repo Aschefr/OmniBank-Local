@@ -16,6 +16,15 @@ The Cockpit is always available: it cannot be disabled in Configuration.
 
 ## 📸 Illustrations
 
+![The Cockpit](../../../screenshots/01_cockpit.png)
+*The Cockpit: the three gauges and the point of the period.*
+
+![The point, details open](../../../screenshots/01_cockpit_point.png)
+*The point's details: one line per fact.*
+
+![Period trend and Next Period Outlook](../../../screenshots/01_cockpit_previsions.png)
+*The cards, the period trend and the next period outlook.*
+
 ![Operations Ledger](../../../screenshots/02_dashboard.png)
 *The Ledger: the cycle's operations, balances and reconciliation.*
 

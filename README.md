@@ -12,7 +12,7 @@
 
 **OmniBank Local** est une solution de gestion de finances personnelles et associatives ultra-privée, conçue pour ceux qui exigent un contrôle total sur vos données. Alliant la puissance d'un tableur à l'intelligence d'une IA locale, elle transforme votre gestion financière en une expérience fluide et sécurisée.
 
-![Dashboard Overview](screenshots/02_dashboard.png)
+![Cockpit](screenshots/01_cockpit.png)
 
 > [!CAUTION]
 > **Avertissement** : La sécurité du code n'a pas fait l'objet d'un audit indépendant. Utilisez cette application à vos propres risques et uniquement dans un environnement local sécurisé.
@@ -60,6 +60,10 @@ Suivez vos dépenses par catégories ou par projets avec un système d'enveloppe
 *   **Auto-Pilote** : catégorise, rapproche, crée et entretient vos récurrences ; chaque décision figure dans un journal et s'annule en un clic, et des **points de restauration** refont un relevé mal traité.
 *   **Récurrences** : échéancier en tableau ou chronogramme, prévisions qui suivent les changements de prix, « Retirer de la série » pour une opération rangée par erreur.
 
+| Journal de l'Auto-Pilote | Chronogramme des récurrences |
+| :---: | :---: |
+| ![Journal de l'Auto-Pilote](screenshots/13_autopilote_journal.png) | ![Chronogramme des récurrences](screenshots/08_recurrences_chronogramme.png) |
+
 ### 🤖 Intelligence Artificielle Locale
 Interagissez avec votre assistant financier personnel via Ollama. Grâce au RAG (Retrieval-Augmented Generation), l'IA accède à vos données pour répondre précisément. Elle peut même vous soumettre des **propositions d'actions interactives** directement dans le chat.
 
@@ -68,9 +72,9 @@ Interagissez avec votre assistant financier personnel via Ollama. Grâce au RAG 
 ### 📊 Synthèse & Export PDF
 Analysez vos finances en **tableaux** (catégories × mois) ou en **graphiques** (répartition des dépenses, entrées et sorties par mois, évolution du solde comparée aux années précédentes, moyennes et rythme), et générez des **rapports PDF haute fidélité**, parfaits pour un suivi comptable rigoureux ou un partage sécurisé.
 
-| Synthèse | Export PDF |
-| :---: | :---: |
-| ![Synthèse mensuelle](screenshots/04_synthèse.png) | ![Export PDF](screenshots/04_synthèse_export_pdf.png) |
+| Tableaux | Graphiques | Export PDF |
+| :---: | :---: | :---: |
+| ![Synthèse en tableaux](screenshots/04_synthèse.png) | ![Synthèse en graphiques](screenshots/04_synthèse_graphiques.png) | ![Export PDF](screenshots/04_synthèse_export_pdf.png) |
 
 ### 🛠️ Administration & Personnalisation
 Prenez le contrôle total de votre structure financière grâce à des outils de gestion flexibles.
@@ -140,7 +144,7 @@ Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'�
 
 **OmniBank Local** is an ultra-private personal and organizational finance management solution, designed for those who demand total control over their data. Combining spreadsheet-like power with local AI intelligence, it transforms financial management into a smooth and secure experience.
 
-![Dashboard Overview](screenshots/02_dashboard.png)
+![Cockpit](screenshots/01_cockpit.png)
 
 > [!CAUTION]
 > **Disclaimer**: The code's security has not undergone any independent audit. Use this application at your own risk and only in a secure local environment.
@@ -184,6 +188,10 @@ Suivez vos dépenses par catégories ou par projets avec un système d'enveloppe
 *   **Auto-Pilot**: categorizes, reconciles, creates and maintains your recurrences; every decision is in a log and can be undone in one click, and **restore points** redo a badly handled statement.
 *   **Recurrences**: schedule as a table or timeline, planned payments that follow price changes, "Remove from series" for an operation filed by mistake.
 
+| Auto-Pilot journal | Recurrences timeline |
+| :---: | :---: |
+| ![Auto-Pilot journal](screenshots/13_autopilote_journal.png) | ![Recurrences timeline](screenshots/08_recurrences_chronogramme.png) |
+
 ### 🤖 Local AI Assistant
 Interact with your personal financial assistant via Ollama. Thanks to RAG (Retrieval-Augmented Generation), the AI accesses your data to answer accurately. It can even propose **interactive action cards** directly in the chat.
 
@@ -192,9 +200,9 @@ Interact with your personal financial assistant via Ollama. Thanks to RAG (Retri
 ### 📊 Summary & PDF Export
 Analyze your finances as **tables** (categories × months) or **charts** (spending breakdown, money in and out by month, balance over time compared with previous years, averages and pace), and generate **high-fidelity PDF reports**, perfect for rigorous bookkeeping or secure sharing.
 
-| Summary | PDF Export |
-| :---: | :---: |
-| ![Monthly Summary](screenshots/04_synthèse.png) | ![PDF Export](screenshots/04_synthèse_export_pdf.png) |
+| Tables | Charts | PDF Export |
+| :---: | :---: | :---: |
+| ![Summary tables](screenshots/04_synthèse.png) | ![Summary charts](screenshots/04_synthèse_graphiques.png) | ![PDF Export](screenshots/04_synthèse_export_pdf.png) |
 
 ### 🛠️ Administration & Customization
 Take full control over your financial structure with flexible management tools.

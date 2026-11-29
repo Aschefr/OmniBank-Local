@@ -4,6 +4,16 @@ The **Auto-Pilot** is OmniBank Local's automation engine. It categorizes, reconc
 
 ---
 
+## 📸 Illustrations
+
+![Auto-Pilot Control Center](../../../screenshots/13_autopilote.png)
+*The Control Center: performance, transactions to review.*
+
+![Audit log](../../../screenshots/13_autopilote_journal.png)
+*The audit log, by batch: reconciliations, entries created, transactions to review.*
+
+---
+
 ## 🎯 1. Principles
 
 1. **Full sovereignty (zero cloud)**: label rules, statistical models and the local AI (Ollama) run on your machine.

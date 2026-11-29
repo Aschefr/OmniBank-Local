@@ -16,6 +16,12 @@ It also exports PDF reports.
 ![Analytics Synthesis](../../../screenshots/04_synthèse.png)
 *Tables display of the Summary, by category and month.*
 
+![Summary charts](../../../screenshots/04_synthèse_graphiques.png)
+*"Charts" display: spending breakdown as bars, income and spending by month, averages and pace.*
+
+![Balance over time](../../../screenshots/04_synthèse_graphiques_solde.png)
+*Balance over time, comparable with previous years.*
+
 ![PDF Export Preview](../../../screenshots/04_synthèse_export_pdf.png)
 *Generating the Summary's PDF report.*
 

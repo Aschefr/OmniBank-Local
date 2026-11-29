@@ -9,6 +9,9 @@ The **Recurrences** page automates the handling and tracking of your periodic op
 ![Recurrences Management](../../../screenshots/08_recurrences.png)
 *Overview of recurrences with KPI cards, filters and display switch.*
 
+![Recurrences timeline](../../../screenshots/08_recurrences_chronogramme.png)
+*Timeline display: one line per recurrence, one cell per payment.*
+
 ![Editing a Recurrence](../../../screenshots/08_recurrences_modification.png)
 *Edit window for a recurrence template.*
 

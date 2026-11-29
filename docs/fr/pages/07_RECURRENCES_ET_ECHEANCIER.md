@@ -9,6 +9,9 @@ La page **Récurrences** automatise la gestion et le suivi de vos opérations p�
 ![Gestion des Récurrences](../../../screenshots/08_recurrences.png)
 *Vue d'ensemble des récurrences avec cartes de KPI, filtres et sélecteur d'affichage.*
 
+![Chronogramme des Récurrences](../../../screenshots/08_recurrences_chronogramme.png)
+*Affichage Chronogramme : une ligne par récurrence, une case par échéance.*
+
 ![Modification d'une Récurrence](../../../screenshots/08_recurrences_modification.png)
 *Fenêtre d'édition des paramètres d'un modèle récurrent.*
 

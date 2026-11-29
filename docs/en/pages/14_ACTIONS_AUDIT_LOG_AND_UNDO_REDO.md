@@ -1,6 +1,10 @@
 # 🕓 Documentation Page: Actions Audit Log & Undo / Redo
 
 The **Actions Audit Log** (`static/js/views/history_manager.js`) and the global **Undo / Redo** engine provide end-to-end auditability and instant reversibility for every change performed across OmniBank Local.
+
+
+![Actions log](../../../screenshots/12_actions_historique.png)
+*The Actions page: every change, its author and its Undo button.*
 
 ---
 

@@ -4,6 +4,16 @@ L'**Auto-Pilote** est le moteur d'automatisation d'OmniBank Local. Il catégoris
 
 ---
 
+## 📸 Illustrations
+
+![Centre de contrôle de l'Auto-Pilote](../../../screenshots/13_autopilote.png)
+*Le Centre de contrôle : performance, opérations à vérifier.*
+
+![Journal d'audit](../../../screenshots/13_autopilote_journal.png)
+*Le journal d'audit, par lot : rapprochements, écritures créées, opérations à vérifier.*
+
+---
+
 ## 🎯 1. Principes
 
 1. **Souveraineté totale (zéro cloud)** : règles de libellés, modèles statistiques et IA locale (Ollama) tournent sur votre machine.

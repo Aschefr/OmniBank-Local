@@ -16,6 +16,12 @@ Elle exporte aussi des rapports PDF.
 ![Page Synthèse](../../../screenshots/04_synthèse.png)
 *Vue en tableaux de la synthèse financière, ventilée par catégories et par mois.*
 
+![Synthèse en graphiques](../../../screenshots/04_synthèse_graphiques.png)
+*Affichage « Graphiques » : répartition des dépenses en barres, recettes et dépenses par mois, moyennes et rythme.*
+
+![Évolution du solde](../../../screenshots/04_synthèse_graphiques_solde.png)
+*Évolution du solde, comparable aux années précédentes.*
+
 ![Export PDF - Aperçu](../../../screenshots/04_synthèse_export_pdf.png)
 *Génération du rapport financier PDF de la synthèse.*
 

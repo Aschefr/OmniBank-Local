@@ -2,6 +2,9 @@
 
 The **Financial Simulator** (`static/js/views/simulator.js`) is OmniBank Local's mid-to-long-term wealth forecasting and scenario modeling engine. It models the long-term impact of life decisions (real estate purchases, career transitions, new loans, sabbaticals, investment opportunities) across a 1 to 30-year horizon.
 
+![Simulator](../../../screenshots/14_simulateur.png)
+*The Simulator in Recommended mode: projected final balance, minimum cash, trajectory.*
+
 ---
 
 ## 🎯 1. Vision & Local-First Philosophy
