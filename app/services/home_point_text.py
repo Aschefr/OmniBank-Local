@@ -107,33 +107,36 @@ def _capacity(f: dict, lang: str, cur: str) -> str:
     return text + "."
 
 
-def _change_items(f: dict, lang: str, cur: str) -> list:
-    """Ce qui change la période, du plus lourd au plus léger : (poids, morceau de phrase)."""
+def _change_items(f: dict, lang: str, cur: str, with_sign: bool = False) -> list:
+    """Ce qui change la période, du plus lourd au plus léger : morceaux de phrase, ou (morceau, effet signé sur les
+    charges fixes) avec `with_sign`."""
     fr = _fr(lang)
     items = []
     for r in f.get("rare") or []:
         freq = FREQ["fr" if fr else "en"].get(r["frequency"], "")
-        items.append((r["amount"], f"l'échéance {freq} {_q(r['label'], lang)} tombe cette période ({money(r['amount'], lang, cur)})"
+        items.append((r["amount"], r["amount"], f"l'échéance {freq} {_q(r['label'], lang)} tombe cette période ({money(r['amount'], lang, cur)})"
                       if fr else f"the {freq} {_q(r['label'], lang)} falls due this period ({money(r['amount'], lang, cur)})"))
     for c in f.get("price_changes") or []:
         old, new = money(c["old"], lang, cur), money(c["new"], lang, cur)
         if c.get("per_year") is not None:
             # Un nouveau prix qui dure pèse ce qu'il coûte sur un an
-            items.append((abs(c["per_year"]), f"{_q(c['label'], lang)} passe de {old} à {new}" if fr else
+            items.append((abs(c["per_year"]), c["delta"], f"{_q(c['label'], lang)} passe de {old} à {new}" if fr else
                           f"{_q(c['label'], lang)} goes from {old} to {new}"))
         else:
             # Un montant isolé (la prévision suivante garde l'ancien prix) pèse seulement son écart
-            items.append((abs(c["delta"]), f"{_q(c['label'], lang)} {'est prévue' if c['status'] == 'announced' else 'a été prélevée'} {new} au lieu de {old}"
+            items.append((abs(c["delta"]), c["delta"], f"{_q(c['label'], lang)} {'est prévue' if c['status'] == 'announced' else 'a été prélevée'} {new} au lieu de {old}"
                           if fr else f"{_q(c['label'], lang)} {'is planned at' if c['status'] == 'announced' else 'was charged'} {new} instead of {old}"))
     for n in f.get("new_subscriptions") or []:
-        items.append((n["per_year"], f"nouvelle charge fixe {_q(n['label'], lang)} ({money(n['amount'], lang, cur)})"
+        items.append((n["per_year"], n["amount"], f"nouvelle charge fixe {_q(n['label'], lang)} ({money(n['amount'], lang, cur)})"
                       if fr else f"new fixed cost {_q(n['label'], lang)} ({money(n['amount'], lang, cur)})"))
-    return [t for _, t in sorted(items, key=lambda x: -x[0])]
+    ranked = sorted(items, key=lambda x: -x[0])
+    return [(t, sign) for _, sign, t in ranked] if with_sign else [t for _, _, t in ranked]
 
 
 def _changes(f: dict, lang: str, cur: str) -> Optional[str]:
     fr = _fr(lang)
-    items = _change_items(f, lang, cur)
+    signed = _change_items(f, lang, cur, with_sign=True)
+    items = [t for t, _ in signed]
     fixed = f.get("fixed") or {}
     delta = fixed.get("delta") or 0.0
     big_delta = fixed.get("delta") is not None and abs(delta) >= FIXED_DELTA_MIN and abs(delta) >= 0.03 * max(1.0, fixed.get("previous_total") or 0.0)
@@ -149,8 +152,17 @@ def _changes(f: dict, lang: str, cur: str) -> Optional[str]:
                      _plural(rest, "{n} other change", "{n} other changes"))
     text = _cap(_join(shown, lang))
     if big_delta:
-        text += (f" : charges fixes en {'hausse' if delta > 0 else 'baisse'} de {money(abs(delta), lang, cur, cents=False)}"
-                 if fr else f": fixed costs {money(abs(delta), lang, cur, cents=False)} {'higher' if delta > 0 else 'lower'}")
+        # « : » quand le total suit les changements cités ; sinon une phrase à part, pour ne pas lire « un prix monte :
+        # charges fixes en baisse » comme une cause
+        effect = sum(e for _, e in signed[:2])
+        if (effect > 0) == (delta > 0) and effect != 0:
+            text += (f" : charges fixes en {'hausse' if delta > 0 else 'baisse'} de {money(abs(delta), lang, cur, cents=False)}"
+                     if fr else f": fixed costs {money(abs(delta), lang, cur, cents=False)} {'higher' if delta > 0 else 'lower'}")
+        else:
+            text += (f". Au total, charges fixes en {'hausse' if delta > 0 else 'baisse'} de {money(abs(delta), lang, cur, cents=False)} "
+                     "par rapport à la période précédente" if fr else
+                     f". Overall, fixed costs are {money(abs(delta), lang, cur, cents=False)} {'higher' if delta > 0 else 'lower'} "
+                     "than last period")
     return text + "."
 
 

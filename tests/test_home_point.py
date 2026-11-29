@@ -304,3 +304,15 @@ def test_prompt_talks_about_next_period_only_when_facts_do():
     # Saison : seulement un mois plus cher, en début de période
     assert "ménager" not in AI.prompt(_facts(season={"month": 12, "pct": -18, "source": "history", "years": 3}), "fr")
     assert "ménager" in AI.prompt(_facts(season={"month": 12, "pct": 25, "source": "history", "years": 3}), "fr")
+
+
+def test_summary_total_against_the_change_is_a_separate_sentence():
+    """Un prix qui monte quand le total des charges fixes baisse : pas de « : » qui en ferait une cause."""
+    f = _facts(fixed={"total": 1000.0, "passed": 700.0, "upcoming": 300.0, "upcoming_count": 5, "previous_total": 1150.0,
+                      "delta": -150.0},
+               price_changes=[{"label": "Box Test", "old": 30.0, "new": 42.0, "delta": 12.0, "date": "2026-12-05",
+                               "status": "observed", "frequency": "monthly", "lasting": False, "next_amount": 30.0,
+                               "per_year": None, "recurrence_id": 2, "tx_id": 9}])
+    text = T.summary(f, "fr").replace(" ", " ")
+    assert "« Box Test » a été prélevée 42,00 € au lieu de 30,00 €. Au total, charges fixes en baisse de 150 € par rapport à la période précédente." in text
+    assert "Overall, fixed costs are €150 lower than last period." in T.summary(f, "en").replace(" ", " ")
