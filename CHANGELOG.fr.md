@@ -2,6 +2,16 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [1.12.0] - 2026-11-29
+
+### Ajouts & améliorations
+- **« Retirer de la série » 🔗** : une opération pointée rangée par erreur dans une récurrence (un achat du même montant qu'un abonnement, par exemple) peut désormais en sortir, depuis sa fiche. Elle reste enregistrée, en dépense variable si c'était une charge fixe ; les autres échéances de la série ne changent pas, et « Annuler » la remet dedans.
+- **Le rangement automatique visible dans le journal de l'Auto-Pilote 🧾** : quand l'Auto-Pilote range une opération pointée dans une récurrence existante (même marchand, même montant), le journal l'affiche désormais en « Rangée dans une récurrence », avec le nom de la récurrence. « Annuler » l'en sort, et elle n'y est plus remise. Avant, cela se faisait sans laisser de trace.
+- **Un Cockpit prêt d'avance ⚡** : le cycle de fond prépare désormais ce qu'affiche le Cockpit (soldes, prévision, suivi de la période, le point) dès que ce n'est plus prêt, et le renouvelle un peu avant son expiration. Ouvrir le Cockpit ne refait plus tous les calculs : les tuiles arrivent ensemble au lieu de l'une après l'autre. Pendant le calcul du point, sa place est déjà prise : les cartes en dessous ne sautent plus.
+
+### Corrections & ergonomie
+- **Les prévisions suivent le nouveau montant d'une récurrence 🔁** : quand le montant d'une récurrence changeait par une échéance saisie à la main, l'assistant de nouvelle année ou l'assistant IA, ses prévisions à venir gardaient l'ancien montant, parfois pendant des mois. Elles prennent maintenant le nouveau ; une prévision mise à la main à un autre montant, sautée ou déjà liée à un débit annoncé par la banque garde le sien.
+
 ## [1.11.1] - 2026-11-29
 
 ### Corrections & ergonomie

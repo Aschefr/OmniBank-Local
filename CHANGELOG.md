@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.12.0] - 2026-11-29
+
+### Added & Improved
+- **"Remove from series" 🔗**: A reconciled transaction filed under a recurrence by mistake (a purchase of the same amount as a subscription, for example) can now leave it, from its edit form. It stays recorded, as a variable expense if it was a fixed cost; the other payments of the series do not change, and Undo puts it back.
+- **Automatic filing shown in the Auto-Pilot journal 🧾**: When the Auto-Pilot files a reconciled transaction under an existing recurrence (same merchant, same amount), the journal now shows it as "Filed under a recurrence", with the recurrence's name. Undo takes the transaction out, and it is not filed there again. Before, this happened without any trace.
+- **A Cockpit ready in advance ⚡**: The background cycle now prepares what the Cockpit displays (balances, outlook, period tracking, the point) whenever it is no longer ready, and renews it shortly before it expires. Opening the Cockpit no longer recomputes everything, so the tiles appear together instead of one after the other. While the point is still being computed, its place is already taken, so the cards below no longer jump.
+
+### Fixed & Ergonomics
+- **Planned payments follow a recurrence's new amount 🔁**: When a recurrence's amount changed by recording a payment by hand, through the new year wizard or through the assistant, its upcoming planned payments kept the old amount, sometimes for months. They now take the new amount; a planned payment set by hand to another amount, skipped, or already linked to a payment announced by the bank keeps its own.
+
 ## [1.11.1] - 2026-11-29
 
 ### Fixed & Ergonomics
