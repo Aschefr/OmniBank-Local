@@ -62,6 +62,7 @@ window.AutopilotView = Object.assign(window.AutopilotView || {}, {
                         <span class="ap-mrow-cat">${escapeHtml(d.category || '—')}</span>
                         ${d.account_name ? `<span class="ap-mrow-acc" style="background: ${escapeHtml(accColor)};" title="${escapeHtml(d.account_name)}"></span>` : ''}
                     </div>
+                    ${this._followupLine(d)}
                 </div>
                 <button type="button" class="ap-mbtn-more" aria-label="${escapeHtml(more)}" aria-haspopup="menu" onclick="event.stopPropagation(); window.AutopilotView.openDecisionSheet(${d.id}, this)">${window.PhoneSheet.icons.dots}</button>
             </div>`;

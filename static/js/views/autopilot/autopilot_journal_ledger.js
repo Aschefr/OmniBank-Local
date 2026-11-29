@@ -92,6 +92,7 @@ window.AutopilotView = Object.assign(window.AutopilotView || {}, {
                 ${this._ledgerAmount(d, v.amtColor)}
                 <span class="apl-actions" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">${v.actionsHtml}</span>
                 <div class="ap-decision-src" hidden>${v.srcHtml}</div>
+                ${this._followupLine(d)}
             </div>
             ${this._ledgerDetail(d, v)}`;
     },
@@ -123,9 +124,75 @@ window.AutopilotView = Object.assign(window.AutopilotView || {}, {
         if (forecast) row(tr('autopilot_detail_forecast', 'Prévision liée'), escapeHtml(forecast));
         this._gatewayRows(d, row, tr);
         if (d.account_name) row(tr('autopilot_detail_account', 'Compte'), escapeHtml(d.account_name));
+        const events = d.is_undone ? this._followupEvents(d) : [];
+        if (events.length) {
+            row(tr('autopilot_detail_followup', 'Ce qui a suivi'), `<ol class="ap-followup-list">${events.map(e =>
+                `<li>${e.at ? `<span class="ap-followup-at">${escapeHtml(this._followupDate(e.at, true))}</span>` : ''}<span>${escapeHtml(e.text)}</span></li>`).join('')}</ol>`);
+        }
         // Score : visible dans la ligne quand la liste est large, ici sinon (voir autopilot.css)
         if (v.score !== null) rows.push(`<div class="apl-score-detail"><dt>${escapeHtml(tr('autopilot_col_score', 'Score'))}</dt><dd>${v.score} %</dd></div>`);
         return `<div class="apl-detail" id="apl_det_${d.id}" hidden><dl>${rows.join('')}</dl></div>`;
+    },
+
+    // Décision annulée : quand, ce que l'annulation a remis en place, ce qu'est devenue la ligne de la banque
+    _followupDate(iso, withTime) {
+        if (!iso) return '';
+        const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+        const lang = window.i18n?.currentLang || undefined;
+        const day = d.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+        return withTime ? `${day} ${d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}` : day;
+    },
+
+    _followupEvents(d) {
+        const tr = (k, f) => this._phoneT(k, f);
+        const out = [];
+        let lineFate = false;
+        for (const e of (d.history || [])) {
+            if (e.kind === 'undone') {
+                let text = tr('autopilot_followup_undone', 'Annulée');
+                if (e.forecast) {
+                    text += ' · ' + tr('autopilot_followup_forecast_back', '« {desc} » du {date} attend de nouveau son prélèvement')
+                        .replace('{desc}', e.forecast.description || '').replace('{date}', this._followupDate(e.forecast.date, false));
+                }
+                out.push({ at: e.at, text });
+            } else if (e.kind === 'line_in_review') {
+                lineFate = true;
+                out.push({ at: e.at, text: tr('autopilot_followup_in_review', 'Ligne de la banque dans les opérations à vérifier'), txId: e.tx_id });
+            } else if (e.kind === 'line_saved') {
+                lineFate = true;
+                const key = e.via === 'statement' ? 'autopilot_followup_saved_statement' : 'autopilot_followup_saved';
+                out.push({ at: e.at, txId: e.tx_id, text: tr(key, 'Ligne enregistrée : « {desc} » ({cat})')
+                    .replace('{desc}', e.description || '').replace('{cat}', e.category || '—') });
+            } else if (e.kind === 'line_removed') {
+                lineFate = true;
+                out.push({ at: e.at, text: tr('autopilot_followup_removed', 'Ligne de la banque supprimée ensuite') });
+            }
+        }
+        // Liaison défaite sans suite connue : la ligne attend le relevé suivant
+        if (out.length && !lineFate && d.decision_type === 'reconciliation' && d.details && d.details.bank_tx) {
+            out.push({ at: null, text: tr('autopilot_followup_free', 'Ligne de la banque libre : elle reviendra au prochain relevé') });
+        }
+        return out;
+    },
+
+    // Sous la décision, visible sans déplier : la date d'annulation et le sort de la ligne de la banque
+    _followupLine(d) {
+        if (!d.is_undone) return '';
+        const events = this._followupEvents(d);
+        if (!events.length) return '';
+        const tr = (k, f) => this._phoneT(k, f);
+        const last = events.length > 1 ? events[events.length - 1] : null;
+        const when = tr('autopilot_followup_undone_at', 'Annulée le {date}').replace('{date}', this._followupDate(events[0].at, true));
+        const tail = last ? ` · ${escapeHtml(last.text)}` : '';
+        const open = last && last.txId
+            ? ` <button type="button" class="ap-followup-open" onclick="event.stopPropagation(); window.AutopilotView.openFollowupTx(${Number(last.txId)})">${escapeHtml(tr('autopilot_followup_open', "Voir l'opération"))}</button>`
+            : '';
+        return `<div class="ap-followup">${escapeHtml(when)}${tail}${open}</div>`;
+    },
+
+    openFollowupTx(txId) {
+        if (window.AllOperationsView) window.AllOperationsView._pendingHighlightTxId = txId;
+        if (window.app) window.app.loadView('all_operations');
     },
 
     // Paiement PayPal & co : d'après quel paiement déjà nommé, et ce qui reste à confirmer

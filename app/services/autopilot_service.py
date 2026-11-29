@@ -1528,6 +1528,7 @@ def get_autopilot_decisions_feed(
     deduplicate_entities: bool = False
 ) -> Dict[str, Any]:
     """Retourne le flux des décisions prises par l'Auto-Pilote avec pagination et filtres."""
+    from app.services.autopilot_followup import decision_history
     query = db.query(AutopilotDecisionLog)
     if decision_type:
         query = query.filter(AutopilotDecisionLog.decision_type == decision_type)
@@ -1791,7 +1792,8 @@ def get_autopilot_decisions_feed(
             "undone_at": d.undone_at,
             "created_at": d.created_at,
             "details": snap,
-            "user_override": user_override
+            "user_override": user_override,
+            "history": decision_history(db, d, snap) if d.is_undone else [],
         })
 
     return {
@@ -1910,6 +1912,7 @@ def rollback_autopilot_decision(db: Session, decision_id: int, profile_id: Optio
     if snap.get("manual_linked_forecast") or decision.action == "LINKED_MANUAL":
         return unlink_forecast_decision(db, decision_id, profile_id=pid)
     decision_before = snapshot_entity(decision)
+    sent_line = None
 
     # 1. Traitement par type de décision
     if decision.decision_type == "new_entry":
@@ -1946,6 +1949,10 @@ def rollback_autopilot_decision(db: Session, decision_id: int, profile_id: Optio
             tx = db.query(Transaction).filter(Transaction.id == decision.entity_id).first()
             if tx:
                 _unreconcile_from_decision(db, tx, snap, "Rollback Auto-Pilote (Dépointage)")
+                db.flush()
+        # La ligne de la banque libérée part dans « Opérations à vérifier » au lieu d'attendre le relevé suivant
+        from app.services.autopilot_followup import bank_line_to_review
+        sent_line = bank_line_to_review(db, decision, snap)
     elif decision.decision_type in ("recurrence_promotion", "recurrence_hike"):
         if decision.entity_id:
             tpl = db.query(RecurrenceTemplate).filter(RecurrenceTemplate.id == decision.entity_id).first()
@@ -2064,6 +2071,9 @@ def rollback_autopilot_decision(db: Session, decision_id: int, profile_id: Optio
                   user_name="Rollback Auto-Pilote")
     db.commit()
     stats_cache.invalidate(pid)
+    if sent_line:
+        return {"success": True, "decision_id": decision_id, "line_to_review": sent_line,
+                "message": "Décision annulée : la ligne de la banque attend dans les opérations à vérifier."}
     return {"success": True, "decision_id": decision_id, "message": "Décision annulée avec succès."}
 
 
@@ -2611,8 +2621,10 @@ def get_smart_labels_automations_history(db: Session, limit: int = 5) -> List[Di
 process_incoming_transactions_batch = process_incoming_batch
 
 
-def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3) -> List[Dict[str, Any]]:
-    """Cherche les transactions prévisionnelles non pointées candidates au rapprochement."""
+def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3,
+                                    exclude_ids: Optional[set] = None) -> List[Dict[str, Any]]:
+    """Cherche les transactions prévisionnelles non pointées candidates au rapprochement (sauf `exclude_ids` : les
+    prévisions dont l'utilisateur a défait la liaison avec cette ligne)."""
     from datetime import timedelta
     from sqlalchemy import or_
     acc_id = tx.from_account_id or tx.to_account_id
@@ -2626,6 +2638,7 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
 
     query = db.query(Transaction).filter(
         Transaction.id != tx.id,
+        ~Transaction.id.in_(list(exclude_ids or [])),
         Transaction.needs_review == False,
         Transaction.reconciliation_date == None,
         or_(Transaction.is_skipped == False, Transaction.is_skipped == None),
@@ -2819,6 +2832,9 @@ def get_review_queue(db: Session, profile_id: Optional[str] = None) -> List[Dict
         except Exception as e:
             logger.debug(f"[AutoPilot] Opérations en cours d'analyse IA non lues : {e}")
 
+    from app.services.autopilot_followup import undone_forecast_ids_by_line
+    refused = undone_forecast_ids_by_line(db, [t.csv_id for t in txs])
+
     results = []
     for t in txs:
         acc_id = t.from_account_id or t.to_account_id
@@ -2827,7 +2843,7 @@ def get_review_queue(db: Session, profile_id: Optional[str] = None) -> List[Dict
         # Ne chercher des prévisions candidates QUE si la transaction n'est pas déjà liée à une prévision existante
         candidates = []
         if t.id not in recon_entity_ids:
-            candidates = find_candidate_forecasts_for_tx(db, t, limit=3)
+            candidates = find_candidate_forecasts_for_tx(db, t, limit=3, exclude_ids=refused.get(t.csv_id))
         results.append({
             "id": t.id,
             "date_operation": t.date_operation,

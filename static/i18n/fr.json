@@ -4269,5 +4269,16 @@
   "settings_point_title": "Le point du Cockpit",
   "settings_point_ai": "Rédiger avec l'IA",
   "settings_point_ai_desc": "En haut du Cockpit, quelques phrases résument la période : reste à vivre, ce qui change par rapport à la précédente, ce qui demande de l'attention. Sans IA, ces phrases sont calculées. Avec l'IA, un court paragraphe relie les faits ; il est réécrit seulement quand la situation change.",
-  "settings_point_no_ai_desc": "En haut du Cockpit, quelques phrases calculées résument la période : reste à vivre, ce qui change par rapport à la précédente, ce qui demande de l'attention. Avec l'assistant IA activé, un court paragraphe peut aussi relier ces faits."
+  "settings_point_no_ai_desc": "En haut du Cockpit, quelques phrases calculées résument la période : reste à vivre, ce qui change par rapport à la précédente, ce qui demande de l'attention. Avec l'assistant IA activé, un court paragraphe peut aussi relier ces faits.",
+  "autopilot_followup_undone": "Annulée",
+  "autopilot_followup_undone_at": "Annulée le {date}",
+  "autopilot_followup_forecast_back": "« {desc} » du {date} attend de nouveau son prélèvement",
+  "autopilot_followup_in_review": "Ligne de la banque dans les opérations à vérifier",
+  "autopilot_followup_saved": "Ligne enregistrée : « {desc} » ({cat})",
+  "autopilot_followup_saved_statement": "Ligne enregistrée depuis le relevé : « {desc} » ({cat})",
+  "autopilot_followup_removed": "Ligne de la banque supprimée ensuite",
+  "autopilot_followup_free": "Ligne de la banque libre : elle reviendra au prochain relevé",
+  "autopilot_followup_open": "Voir l'opération",
+  "autopilot_detail_followup": "Ce qui a suivi",
+  "autopilot_toast_line_to_review": "Décision annulée. La ligne « {desc} » ({amount}) attend dans les opérations à vérifier."
 }

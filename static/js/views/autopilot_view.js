@@ -2563,11 +2563,16 @@ window.AutopilotView = {
         if (await showInlineConfirm(title, msg)) {
             try {
                 const res = await API.post(`/api/autopilot/decisions/${decisionId}/rollback`, {});
-                // Une opération acceptée revient dans « Opérations à vérifier » pour y être corrigée
-                const doneMsg = res.sent_to_review
-                    ? window.i18n.t('autopilot_toast_sent_to_review')
-                    : (res.message || (window.i18n ? window.i18n.t('autopilot_toast_decision_undone') : 'Décision annulée'));
-                showToast(doneMsg, 'success');
+                // Une opération acceptée revient dans « Opérations à vérifier » pour y être corrigée ; une liaison
+                // défaite y envoie la ligne de la banque qu'elle libère
+                const line = res.line_to_review;
+                const doneMsg = line
+                    ? this._phoneT('autopilot_toast_line_to_review', 'Décision annulée. La ligne « {desc} » ({amount}) attend dans les opérations à vérifier.')
+                        .replace('{desc}', line.description || '').replace('{amount}', formatCurrency(line.income ? line.amount : -line.amount))
+                    : res.sent_to_review
+                        ? window.i18n.t('autopilot_toast_sent_to_review')
+                        : (res.message || (window.i18n ? window.i18n.t('autopilot_toast_decision_undone') : 'Décision annulée'));
+                showToast(doneMsg, 'success', line ? 6000 : undefined);
                 await this.refresh();
                 window.dispatchEvent(new CustomEvent('autopilot_updated'));
                 window.dispatchEvent(new CustomEvent('transactions_updated'));

@@ -483,6 +483,8 @@ class AutopilotDecisionItem(BaseModel):
     created_at: Optional[datetime] = None
     details: Optional[Dict[str, Any]] = None
     user_override: Optional[Dict[str, Any]] = None
+    # Décision annulée : l'annulation, puis ce qu'est devenue la ligne de la banque (autopilot_followup)
+    history: List[Dict[str, Any]] = []
 
     _utc_dates = field_validator("undone_at", "created_at")(_as_utc)
 

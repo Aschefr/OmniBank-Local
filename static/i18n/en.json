@@ -4269,5 +4269,16 @@
   "settings_point_title": "The Cockpit point",
   "settings_point_ai": "Write with AI",
   "settings_point_ai_desc": "At the top of the Cockpit, a few sentences sum up the period: money left, what changes from last period, what needs attention. Without AI, these sentences are computed. With AI, a short paragraph connects the facts; it is rewritten only when the situation changes.",
-  "settings_point_no_ai_desc": "At the top of the Cockpit, a few computed sentences sum up the period: money left, what changes from last period, what needs attention. With the AI assistant on, a short paragraph can also connect these facts."
+  "settings_point_no_ai_desc": "At the top of the Cockpit, a few computed sentences sum up the period: money left, what changes from last period, what needs attention. With the AI assistant on, a short paragraph can also connect these facts.",
+  "autopilot_followup_undone": "Undone",
+  "autopilot_followup_undone_at": "Undone on {date}",
+  "autopilot_followup_forecast_back": "“{desc}” of {date} is waiting for its payment again",
+  "autopilot_followup_in_review": "Bank line in transactions to review",
+  "autopilot_followup_saved": "Line saved: “{desc}” ({cat})",
+  "autopilot_followup_saved_statement": "Line saved from the statement: “{desc}” ({cat})",
+  "autopilot_followup_removed": "Bank line deleted afterwards",
+  "autopilot_followup_free": "Bank line free: it will come back with the next statement",
+  "autopilot_followup_open": "Show transaction",
+  "autopilot_detail_followup": "What followed",
+  "autopilot_toast_line_to_review": "Decision undone. The line “{desc}” ({amount}) is waiting in transactions to review."
 }
