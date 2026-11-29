@@ -1210,7 +1210,7 @@ window.SetupWizard = {
                         <div id="wizAIReportsRow" style="display:none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color);">
                             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px;">
                                 <input type="checkbox" id="wizAIReportsToggle" checked style="accent-color:var(--accent);">
-                                <span>${window.i18n.t('wizard_ai_reports_enable') || 'Activer les bilans de santé financière périodiques par l\'IA'}</span>
+                                <span>${window.i18n.t('wizard_ai_reports_enable') || "Rédiger le point du Cockpit avec l'IA"}</span>
                             </label>
                         </div>
                     </div>
@@ -1439,7 +1439,7 @@ window.SetupWizard = {
             configToSave.enable_ai = 'true';
             configToSave.ollama_url = url;
             configToSave.ollama_model = model;
-            configToSave.ai_reports_enabled = reports ? 'true' : 'false';
+            configToSave.home_point_ai = reports ? 'true' : 'false';
             // Un modèle recommandé part avec la température et le contexte mesurés pour lui
             const preset = window.AiModelPicker?.presetFor('wizAIModelPicker', model);
             if (preset) {

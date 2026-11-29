@@ -6,6 +6,9 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     expandedTemplateIds: new Set(),
     
     render() {
+        // Venue d'une autre page (le point du Cockpit) : un bouton Retour, comme l'Historique ouvert depuis la Synthèse
+        const backTo = (this._pendingFocus && this._pendingFocus.backToView) || null;
+        this.backToView = backTo;
         const durationFilter = this.activeDurationFilter || 'all';
         const periodFilter = this.activePeriodFilter || 'all';
         const viewMode = this.currentViewMode || ProfileStorage.get('recurrences_viewMode') || 'table';
@@ -331,6 +334,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             <div class="view-header-bar" style="position:relative;top:0;margin-top:0;padding-top:0;display:flex;justify-content:space-between;align-items:center;">
                 <div class="view-header-title-group">
                     <h2 class="view-header-title">🔄 <span data-i18n="nav_recurrences">${window.i18n.t('nav_recurrences')}</span></h2>
+                    ${backTo ? `<button type="button" class="btn btn-secondary toolbar-btn" style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; height:34px; border-radius:8px; padding:0 12px; font-weight:600;" onclick="window.RecurrenceView.goBack()" title="${window.i18n.t('btn_back') || 'Retour'}"><span>⬅️</span> <span data-i18n="btn_back">${window.i18n.t('btn_back') || 'Retour'}</span></button>` : ''}
                 </div>
                 <div>
                     <button class="btn btn-secondary" onclick="window.RecurrenceView.openAutomationsModal()" title="${window.i18n.t('rec_automations_title') || 'Paramètres des automatismes du cycle de vie'}" style="padding: 7px 14px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
@@ -387,6 +391,12 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         `;
     },
 
+    goBack() {
+        const v = this.backToView || 'overview';
+        this.backToView = null;
+        window.app.loadView(v);
+    },
+
     async init() {
         this.selectedYear = new Date().getFullYear();
         this.modifiedRows.clear();
@@ -403,9 +413,9 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             this.selectedYear = focus.year;
             const yearDisplay = document.getElementById('recYearDisplay');
             if (yearDisplay) yearDisplay.textContent = this.selectedYear;
-            focus.templateIds.forEach(id => this.expandedTemplateIds.add(id));
-            this._pendingHighlightTemplateId = focus.templateIds[0];
-            this._pendingFlashTxIds = focus.txIds;
+            (focus.templateIds || []).forEach(id => this.expandedTemplateIds.add(id));
+            this._pendingHighlightTemplateId = (focus.templateIds || [])[0];
+            this._pendingFlashTxIds = focus.txIds || [];
         }
 
         // SWR : Rendu instantané si des récurrences sont déjà en mémoire de session (0 ms)

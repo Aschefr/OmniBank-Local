@@ -7,7 +7,7 @@ import app.models
 from app.database import Base
 from app.main import app
 from app.models import Notification, GlobalConfig
-from app.routers.notifications import generate_ai_report_task
+from app.services import home_point_report
 
 # File-based SQLite database for testing notifications logic
 SQLALCHEMY_DATABASE_URL = "sqlite:///data/omnibank_test.db"
@@ -110,22 +110,19 @@ def test_delete_all_notifications():
     app.dependency_overrides.pop(get_db, None)
 
 
-def test_generate_ai_report_task_frequency():
-    """Test that frequency calculation with timezone.utc works without NameError."""
+def test_periodic_report_respects_frequency():
+    """Un bilan créé à l'instant : le suivant n'est pas encore dû (la date avec fuseau se compare sans erreur)."""
     db = TestingSessionLocal()
-    # Create an existing report in DB
-    existing_report = Notification(
-        type="ai_report",
-        title="Existing Report",
-        content="Report content",
-        created_at=datetime.now(timezone.utc)
-    )
-    db.add(existing_report)
+    db.add(Notification(type="ai_report", title="Bilan existant", content="Contenu", created_at=datetime.now(timezone.utc)))
+    for key, value in (("ai_reports_enabled", "true"), ("ai_reports_frequency", "weekly")):
+        row = db.query(GlobalConfig).filter(GlobalConfig.key == key).first()
+        if row:
+            row.value = value
+        else:
+            db.add(GlobalConfig(key=key, value=value))
     db.commit()
+    assert home_point_report._due(db, datetime.now(timezone.utc)) is False
     db.close()
-
-    # Calling generate_ai_report_task with force=False should check the frequency and skip safely
-    generate_ai_report_task(TestingSessionLocal, force=False)
 
 
 def test_bank_sync_and_file_import_notifications_formatting():

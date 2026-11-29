@@ -376,7 +376,23 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                     <div id="aiPromptPreview" class="config-prompt-preview"></div>
                 </div>
 
-                <!-- Proactive reports -->
+                <!-- Le point du Cockpit (mode personnel) -->
+                <div class="config-card" id="configPointCard">
+                    <div class="config-card-header">
+                        <h3><span class="config-h-icon"><svg class="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span> <span data-i18n="settings_point_title">${window.i18n.t('settings_point_title')}</span></h3>
+                        <label id="configPointAiToggle">
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="conf_home_point_ai" onchange="window.ConfigView.save()">
+                                <span class="slider"></span>
+                            </span>
+                            <span data-i18n="settings_point_ai">${window.i18n.t('settings_point_ai')}</span>
+                        </label>
+                    </div>
+                    <p id="configPointDescAi" data-i18n="settings_point_ai_desc">${window.i18n.t('settings_point_ai_desc')}</p>
+                    <p id="configPointDescNoAi" data-i18n="settings_point_no_ai_desc" style="display:none;">${window.i18n.t('settings_point_no_ai_desc')}</p>
+                </div>
+
+                <!-- Bilans périodiques (mode organisation) -->
                 <div class="config-card" id="configAiReportsCard">
                     <div class="config-card-header">
                         <h3><span class="config-h-icon"><svg class="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span> <span data-i18n="settings_ai_reports_title">Bilans périodiques</span></h3>
@@ -766,6 +782,11 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
             }
             this.loadExchangeRates();
 
+            // Le point du Cockpit (mode personnel) ou les bilans périodiques (mode organisation)
+            const pointAi = document.getElementById('conf_home_point_ai');
+            if (pointAi) pointAi.checked = (this.configData.home_point_ai || 'true') !== 'false';
+            this._syncPointCards(this.configData.enable_org_mode === 'true');
+
             // AI reports configuration loading
             const aiReportsToggle = document.getElementById('conf_ai_reports_enabled');
             if (aiReportsToggle) {
@@ -781,6 +802,20 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         } catch (e) {
             console.error("Failed to load config", e);
         }
+    },
+
+    // Mode personnel : le point du Cockpit. Mode organisation : le bilan périodique en notification.
+    _syncPointCards(isOrg) {
+        const point = document.getElementById('configPointCard');
+        const reports = document.getElementById('configAiReportsCard');
+        if (point) point.style.display = isOrg ? 'none' : '';
+        if (reports) reports.style.display = isOrg ? '' : 'none';
+        // Sans l'assistant IA, « Rédiger avec l'IA » n'a pas de sens : la carte dit seulement ce que fait le point
+        const aiOn = !!document.getElementById('conf_enable_ai')?.checked;
+        const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+        show('configPointAiToggle', aiOn);
+        show('configPointDescAi', aiOn);
+        show('configPointDescNoAi', !aiOn);
     },
 
     toggleAutoBackup(enabled) {
@@ -807,11 +842,14 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                 auto_backup_enabled: document.getElementById('conf_auto_backup_enabled').checked ? 'true' : 'false',
                 auto_backup_frequency: document.getElementById('conf_auto_backup_frequency').value,
                 auto_backup_max_count: document.getElementById('conf_auto_backup_max_count').value,
+                home_point_ai: document.getElementById('conf_home_point_ai').checked ? 'true' : 'false',
                 ai_reports_enabled: document.getElementById('conf_ai_reports_enabled').checked ? 'true' : 'false',
                 ai_reports_frequency: document.getElementById('conf_ai_reports_frequency').value,
                 recurrence_generation_months: document.getElementById('conf_recurrence_months').value || "12"
             };
             
+            this._syncPointCards(data.enable_org_mode === 'true');
+
             // Sync to window.app.config immediately
             if (window.app) {
                 window.app.config = { ...window.app.config, ...data };

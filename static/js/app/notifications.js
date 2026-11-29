@@ -756,7 +756,9 @@ window.AppModules.notifications = {
 
         // Context Action Button (e.g. Deepen AI report, Examine pending, Unlock vault, View accounts, Open Chat)
         let contextActionBtn = '';
-        if (isReport) {
+        // Sans IA réglée (bilan du mode organisation calculé sans elle), rien à approfondir
+        const aiReady = window.app?.config?.enable_ai === 'true' && !!window.app?.config?.ollama_model;
+        if (isReport && aiReady) {
             const lblDeepen = window.i18n ? window.i18n.t('notif_btn_deepen') || "Approfondir avec l'IA" : "Approfondir avec l'IA";
             contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🤖 ${lblDeepen}</button>`;
         } else if (n.link_data) {
@@ -856,7 +858,7 @@ window.AppModules.notifications = {
 
         // 2. Perform the action
         if (n.type === 'ai_report') {
-            await this.deepenAIReportById(id);
+            if (window.app?.config?.enable_ai === 'true' && window.app?.config?.ollama_model) await this.deepenAIReportById(id);
             return;
         }
 

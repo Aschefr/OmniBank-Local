@@ -123,6 +123,7 @@ window.OverviewView = {
 
                 <!-- Cockpit Mode (Simplified View with Gauges) -->
                 <div class="cockpit-container" id="ovCockpitContainer">
+                    <section class="ov-point" id="ovPoint" aria-live="polite" hidden></section>
                     <div class="cockpit-gauges-row" id="ovCockpitGauges"></div>
                     <div class="cockpit-cards-row" id="ovCockpitCards"></div>
                     <div class="cockpit-tracking-container" id="ovCockpitTracking" style="display:none;"></div>
@@ -429,6 +430,7 @@ window.OverviewView = {
             // ── PRIORITÉ RÉACTIVITÉ (Zéro blocage) ──────────────────────────────
             // Dessiner immédiatement les composants sous les yeux de l'utilisateur
             this._renderCockpit();
+            if (window.OverviewPoint) window.OverviewPoint.load();
 
             // ── CHARGEMENT EN ARRIÈRE-PLAN (Non-bloquant) ──────────────────────
             // Les widgets annexes, prévisions et graphiques s'actualisent sans bloquer l'affichage
@@ -1192,6 +1194,7 @@ window.OverviewView = {
             year: parseInt(dates[0].substring(0, 4), 10),
             templateIds: [...new Set(items.map(i => i.template_id))],
             txIds: items.map(i => i.id),
+            backToView: 'overview',
         };
         window.app.loadView('recurrences');
     },
@@ -4081,6 +4084,7 @@ window.OverviewView = {
 
     destroy() {
         this.closeInfoSheet();
+        if (window.OverviewPoint) window.OverviewPoint.destroy();
         if (this._trackingChart) {
             this._trackingChart.destroy();
             this._trackingChart = null;

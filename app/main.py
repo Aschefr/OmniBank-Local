@@ -98,42 +98,36 @@ async def lifespan(app: FastAPI):
             finally:
                 db.close()
         
-    # Check/Generate periodic AI financial report on startup in background (avec temporisation de 30s)
+    # Bilan périodique (mode organisation) au démarrage, en tâche de fond, après 30 s pour libérer le démarrage
     try:
-        from app.routers.notifications import generate_ai_report_task, _active_report_thread
-        import app.routers.notifications as notif_module
         import threading
+        from app.services import home_point_report
 
-        def _delayed_startup_ai_report():
-            # Temporisation de 30s au démarrage pour libérer le boot et ne pas solliciter l'IA prématurément
-            if notif_module._shutdown_event.wait(30.0):
+        def _delayed_startup_report():
+            if home_point_report.shutdown_event.wait(30.0):
                 return
             for report_pid in startup_pids:
-                if notif_module._shutdown_event.is_set():
+                if home_point_report.shutdown_event.is_set():
                     return
                 with profile_scope(report_pid):
-                    generate_ai_report_task(SessionLocal, False)
+                    home_point_report.generate_task(SessionLocal, False)
 
-        t = threading.Thread(target=_delayed_startup_ai_report, daemon=True)
-        notif_module._active_report_thread = t
-        t.start()
+        report_thread = threading.Thread(target=_delayed_startup_report, daemon=True)
+        report_thread.start()
     except Exception as e:
-        logger.error(f"Failed to launch startup AI report task check: {e}")
+        report_thread = None
+        logger.error(f"Bilan périodique non lancé au démarrage : {e}")
 
     yield
 
     # ── Shutdown ──
-    """Signal background AI report thread to stop and wait for it to finish gracefully."""
-    import app.routers.notifications as notif_module
-    notif_module._shutdown_event.set()
-    t = notif_module._active_report_thread
-    if t and t.is_alive():
-        logger.info("[Shutdown] Waiting for AI report thread to finish (max 10s)...")
-        t.join(timeout=10)
-        if t.is_alive():
-            logger.warning("[Shutdown] AI report thread did not finish in time — proceeding with shutdown.")
-        else:
-            logger.info("[Shutdown] AI report thread finished cleanly.")
+    # Le bilan en cours s'arrête proprement (10 s au plus)
+    from app.services import home_point_report as _report
+    _report.shutdown_event.set()
+    if report_thread and report_thread.is_alive():
+        report_thread.join(timeout=10)
+        if report_thread.is_alive():
+            logger.warning("[Shutdown] Le bilan périodique ne s'est pas arrêté à temps.")
 
 
 OPENAPI_TAGS = [
@@ -575,7 +569,8 @@ from app.routers import (
     restore_points,
     diagnostics,
     smart_labels,
-    autopilot
+    autopilot,
+    home_point
 )
 
 app.include_router(transactions.router)
@@ -607,6 +602,7 @@ app.include_router(diagnostics.router)
 app.include_router(smart_labels.router)
 app.include_router(autopilot.router)
 app.include_router(restore_points.router)
+app.include_router(home_point.router)
 
 from starlette.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException

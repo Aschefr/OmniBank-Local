@@ -10,7 +10,7 @@ from sqlalchemy import func
 
 from app.models import (
     Account, Transaction, Budget, BudgetAllocation,
-    RecurrenceTemplate, Notification, GlobalConfig
+    RecurrenceTemplate, GlobalConfig
 )
 from app.services.finance_engine import (
     calculate_balances, get_net_worth, calculate_rest_to_live,
@@ -190,14 +190,13 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
                     else:
                         tight_envelopes.append(f'"{bname}" [ID #{bid}]: {exp_val:.0f} / {bamt:.0f} {base_curr} ({pct:.0f}%)')
 
-        # 7. Last Proactive AI Health Report
-        last_ai_notif = db.query(Notification).filter(
-            Notification.type == "ai_report"
-        ).order_by(Notification.created_at.desc()).first()
-        last_report_summary = "None yet."
-        if last_ai_notif:
-            notif_date = last_ai_notif.created_at.strftime("%Y-%m-%d") if last_ai_notif.created_at else "recent"
-            last_report_summary = f"[{notif_date}] {last_ai_notif.title} - {(last_ai_notif.content or '')[:160]}"
+        # 7. Le point de la période, tel que le Cockpit l'affiche (faits calculés, sans IA)
+        try:
+            from app.routers.home_point import build as build_point
+            point_summary = build_point(db, "fr")["summary"]
+        except Exception as e:
+            logger.warning(f"[Briefing] Point de la période indisponible : {e}")
+            point_summary = "Unavailable."
 
         # --- Build Universal Base Briefing ---
         lines = [
@@ -327,7 +326,7 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
 
         # Les faits mémorisés sont ajoutés par le prompt, filtrés par utilisateur et par conversation
 
-        lines.append(f"• Latest AI Financial Health Evaluation: {last_report_summary}")
+        lines.append(f"• Period summary shown on the Cockpit (« Le point »): {point_summary}")
 
         # --- Role-Specific Complements ---
         if role == 'simulator':

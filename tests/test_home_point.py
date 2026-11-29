@@ -1,0 +1,291 @@
+"""
+Le point du Cockpit : prix qui changent, nouveaux abonnements, échéances peu fréquentes, rythme des dépenses,
+saisonnalité, et les phrases sans IA. Données inventées.
+"""
+from datetime import date, timedelta
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.database import Base
+from app.models import Account, RecurrenceTemplate, Transaction
+from app.services import home_point as H, home_point_ai as AI, home_point_text as T
+
+TODAY = date(2026, 12, 3)
+START, END = date(2026, 12, 1), date(2026, 12, 31)
+PREV = (date(2026, 11, 1), date(2026, 11, 30))
+
+
+@pytest.fixture
+def db():
+    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
+    session.add(Account(id=1, name="Compte Test", initial_balance=1000.0))
+    session.commit()
+    yield session
+    session.close()
+
+
+def _tpl(db, tid, label, amount, freq="Monthly", typ="expense_fixed"):
+    db.add(RecurrenceTemplate(id=tid, description=label, amount=amount, type=typ, frequency=freq))
+
+
+def _op(db, tid, when, amount, real=True, typ="expense_fixed", label=None):
+    db.add(Transaction(date_operation=when, description=label or f"Op {tid}", amount=amount, type=typ,
+                       from_account_id=1, recurrence_id=tid, reconciliation_date=when if real else None))
+
+
+def _monthly(db, tid, label, amounts_real, amounts_planned, day=10):
+    """Échéances mensuelles le `day` : les payées jusqu'en novembre, puis les prévues à partir de décembre."""
+    _tpl(db, tid, label, amounts_real[-1])
+    months = len(amounts_real)
+    for i, a in enumerate(amounts_real):
+        m = 11 - (months - 1 - i)
+        _op(db, tid, date(2026, m, day), a)
+    for i, a in enumerate(amounts_planned):
+        y, m = (2026, 12) if i == 0 else (2027, i)
+        _op(db, tid, date(y, m, day), a, real=False)
+    db.commit()
+
+
+def test_price_rise_observed_and_kept_by_forecast(db):
+    _monthly(db, 1, "Streaming Test", [13.49, 13.49, 13.49, 15.99], [15.99, 15.99])
+    changes, new = H._price_changes(db, H._templates(db), PREV[0], END)
+    assert new == []
+    c = changes[0]
+    assert (c["old"], c["new"], c["delta"], c["status"], c["lasting"]) == (13.49, 15.99, 2.5, "observed", True)
+    assert c["per_year"] == 30.0
+
+
+def test_price_kept_old_by_forecast_is_not_annualised(db):
+    """La prévision garde l'ancien prix : on dit le prix payé, sans effet sur un an."""
+    _monthly(db, 1, "Assurance Test", [46.20, 46.20, 46.20, 49.10], [46.20])
+    c = H._price_changes(db, H._templates(db), PREV[0], END)[0][0]
+    assert (c["lasting"], c["per_year"], c["next_amount"]) == (False, None, 46.20)
+
+
+def test_variable_bill_is_not_a_price_change(db):
+    _monthly(db, 1, "Électricité Test", [61.2, 74.8, 58.1, 69.4], [65.0])
+    assert H._price_changes(db, H._templates(db), PREV[0], END) == ([], [])
+
+
+def test_small_change_ignored(db):
+    """Moins de 1 € ou moins de 3 % : pas un changement de prix."""
+    _monthly(db, 1, "Box Test", [39.99, 39.99, 39.99, 40.49], [40.49])
+    assert H._price_changes(db, H._templates(db), PREV[0], END)[0] == []
+
+
+def test_announced_price_in_current_period(db):
+    _monthly(db, 1, "Mutuelle Test", [52.0, 52.0, 52.0], [55.5, 55.5])
+    c = H._price_changes(db, H._templates(db), PREV[0], END)[0][0]
+    assert (c["status"], c["new"], c["lasting"], c["per_year"]) == ("announced", 55.5, True, 42.0)
+
+
+def test_new_subscription(db):
+    _monthly(db, 1, "Musique Test", [10.99], [10.99])
+    _monthly(db, 2, "Ancien Test", [8.0, 8.0, 8.0], [8.0])
+    changes, new = H._price_changes(db, H._templates(db), PREV[0], END)
+    assert changes == []
+    assert [(n["label"], n["amount"], n["per_year"]) for n in new] == [("Musique Test", 10.99, 131.88)]
+
+
+def test_yearly_change_needs_one_previous_payment(db):
+    _tpl(db, 1, "Antivirus Test", 54.0, "Yearly")
+    _op(db, 1, date(2025, 11, 20), 45.0)
+    _op(db, 1, date(2026, 11, 20), 54.0)
+    _op(db, 1, date(2027, 11, 20), 54.0, real=False)
+    db.commit()
+    c = H._price_changes(db, H._templates(db), PREV[0], END)[0][0]
+    assert (c["old"], c["new"], c["per_year"]) == (45.0, 54.0, 9.0)
+
+
+def test_rare_payments_in_period_and_upcoming(db):
+    _tpl(db, 1, "Eau Test", 85.0, "Semi-Annually")
+    _tpl(db, 2, "Assurance Annuelle Test", 412.0, "Yearly")
+    _tpl(db, 3, "Petit Annuel Test", 1.2, "Yearly")
+    _tpl(db, 4, "Loyer Test", 700.0, "Monthly")
+    _op(db, 1, date(2026, 12, 15), 85.0, real=False)
+    _op(db, 2, date(2027, 1, 10), 412.0, real=False)
+    _op(db, 3, date(2026, 12, 20), 1.2, real=False)
+    _op(db, 4, date(2026, 12, 5), 700.0, real=False)
+    db.commit()
+    tpls = H._templates(db)
+    assert [(r["label"], r["frequency"]) for r in H._rare(db, tpls, START, END)] == [("Eau Test", "semi-annually")]
+    assert [r["label"] for r in H._rare(db, tpls, END + timedelta(days=1), TODAY + timedelta(days=45))] == [
+        "Assurance Annuelle Test"]
+
+
+def test_pace_against_same_days_of_previous_periods(db):
+    for k in range(1, 5):
+        s = date(2026, 12 - k, 1)
+        db.add(Transaction(date_operation=s + timedelta(days=1), description="Courses", amount=100.0, type="expense_var",
+                           from_account_id=1, reconciliation_date=s))
+    db.add(Transaction(date_operation=date(2026, 12, 2), description="Courses", amount=180.0, type="expense_var",
+                       from_account_id=1, reconciliation_date=date(2026, 12, 2)))
+    db.commit()
+    p = H._pace(db, START, TODAY)
+    assert (p["spent"], p["usual"], p["status"]) == (180.0, 100.0, "above")
+
+
+def test_season_from_history(db):
+    for y in (2024, 2025):
+        for m in range(1, 13):
+            amount = 1300.0 if m == 12 else 1000.0
+            db.add(Transaction(date_operation=date(y, m, 15), description="Courses", amount=amount, type="expense_var",
+                               from_account_id=1, reconciliation_date=date(y, m, 15)))
+    db.commit()
+    s = H._season(db, START, END, TODAY)
+    assert (s["month"], s["source"], s["years"]) == (12, "history", 2)
+    assert s["pct"] == 27
+
+
+def test_season_generic_only_without_history(db):
+    assert H._season(db, START, END, TODAY) == {"month": 12, "pct": 30, "source": "generic", "years": 0}
+    assert H._season(db, date(2026, 3, 1), date(2026, 3, 31), date(2026, 3, 3)) is None
+
+
+def _facts(**over):
+    f = {
+        "today": TODAY.isoformat(), "currency": "EUR", "org_mode": False, "provisional": False, "health": "ok",
+        "period": {"kind": "cycle", "start": START.isoformat(), "end": END.isoformat(), "days_total": 31,
+                   "days_elapsed": 3, "days_left": 28},
+        "rav": {"amount": 612.0, "with_income": 612.0, "pay_date": "2027-01-01", "days": 29, "per_day": 21.1},
+        "fixed": {"total": 1240.0, "passed": 860.0, "upcoming": 380.0, "upcoming_count": 7, "previous_total": 1150.0,
+                  "delta": 90.0},
+        "rare": [], "rare_upcoming": [], "price_changes": [], "new_subscriptions": [], "late": [], "overdraft": None,
+        "forecast": None, "pace": None, "season": None, "next": None, "to_review": 0, "freshness": None,
+    }
+    f.update(over)
+    return f
+
+
+def test_summary_capacity_then_changes():
+    f = _facts(rare=[{"label": "Eau Test", "amount": 85.0, "date": "2026-12-15", "frequency": "semi-annually",
+                      "passed": False, "recurrence_id": 1}])
+    text = T.summary(f, "fr")
+    assert text.startswith("Reste à vivre : 612 € jusqu'à la paie du 1 janv., soit 21,10 € par jour.")
+    assert "L'échéance semestrielle « Eau Test » tombe cette période (85,00 €)" in text
+    assert "charges fixes en hausse de 90 €." in text
+    assert text.count(".") >= 2 and len(text.split(". ")) <= 3
+
+
+def test_summary_overdraft_first():
+    f = _facts(overdraft={"date": "2026-12-20", "projected_balance": -85.0, "covered_by_income": False})
+    assert T.summary(f, "fr").startswith("Risque de découvert le 20 déc.")
+
+
+def test_summary_season_warns_early_in_period():
+    f = _facts(fixed={"total": 1000.0, "passed": 0, "upcoming": 1000.0, "upcoming_count": 3, "previous_total": 1000.0,
+                      "delta": 0.0},
+               season={"month": 12, "pct": 25, "source": "history", "years": 3})
+    assert T.summary(f, "fr").startswith(
+        "Reste à vivre : 612 € jusqu'à la paie du 1 janv., soit 21,10 € par jour ; décembre coûte d'habitude "
+        "25 % de plus en dépenses courantes : un reste à vivre à ménager.")
+    late = _facts(season={"month": 12, "pct": 25, "source": "history", "years": 3},
+                  period={**_facts()["period"], "days_elapsed": 20, "days_left": 11})
+    assert "décembre coûte" not in T.summary(late, "fr")
+
+
+def test_summary_end_of_period_talks_about_next_one():
+    f = _facts(period={**_facts()["period"], "days_elapsed": 27, "days_left": 4},
+               next={"start": "2027-01-01", "end": "2027-01-31", "fixed": 1200.0, "rare": [], "income": 2500.0,
+                     "expenses": 2800.0, "net": -300.0, "seasonal_pct": 0})
+    sentences = T.summary(f, "fr")
+    assert "Période suivante : les dépenses prévues dépassent les revenus de 300 € ; un effort d'épargne est à prévoir." in sentences
+    assert sentences.index("Période suivante") < sentences.lower().index("charges fixes")
+
+
+def test_summary_english_and_quiet_period():
+    f = _facts(fixed={"total": 1000.0, "passed": 0, "upcoming": 1000.0, "upcoming_count": 3, "previous_total": 1000.0,
+                      "delta": 0.0})
+    assert T.summary(f, "en") == ("Money left to live on: €612 until payday on Jan 1, €21.10 a day. "
+                                  "Nothing changes from last period.")
+
+
+def test_details_price_change_lines():
+    f = _facts(price_changes=[
+        {"label": "Streaming Test", "old": 13.49, "new": 15.99, "delta": 2.5, "date": "2026-11-10", "status": "observed",
+         "frequency": "monthly", "lasting": True, "next_amount": 15.99, "per_year": 30.0, "recurrence_id": 1},
+        {"label": "Assurance Test", "old": 46.20, "new": 49.10, "delta": 2.9, "date": "2026-11-18", "status": "observed",
+         "frequency": "monthly", "lasting": False, "next_amount": 46.20, "per_year": None, "recurrence_id": 2}])
+    lines = {d["text"]: d for d in T.details(f, "fr") if d["kind"] == "price"}
+    assert lines["« Streaming Test »"]["sub"].endswith("+30,00 € par an")
+    assert "l'échéance suivante reste prévue à 46,20 €" in lines["« Assurance Test »"]["sub"]
+    assert lines["« Assurance Test »"]["value"] == "+2,90 €"
+    # Le nouveau prix qui dure passe devant le montant isolé, même plus petit
+    assert T.summary(f, "fr").index("Streaming Test") < T.summary(f, "fr").index("Assurance Test")
+
+
+def test_money_formats():
+    assert T.money(1236.4, "fr") == "1 236 €"
+    assert T.money(-9.5, "fr", signed=True) == "−9,50 €"
+    assert T.money(1236.4, "en") == "€1,236"
+    assert T.money(12.0, "en", "CHF") == "12.00 CHF"
+
+
+def test_fingerprint_ignores_small_spending_but_not_new_facts():
+    base = _facts()
+    assert AI.fingerprint(base, "fr") == AI.fingerprint(_facts(rav={**base["rav"], "amount": 590.0}), "fr")
+    assert AI.fingerprint(base, "fr") != AI.fingerprint(_facts(rav={**base["rav"], "amount": 250.0}), "fr")
+    late = _facts(late=[{"id": 9, "label": "X", "amount": 5.0, "date": "2026-11-30", "skip_pending": False,
+                         "recurrence_id": 1}])
+    assert AI.fingerprint(base, "fr") != AI.fingerprint(late, "fr")
+    assert AI.fingerprint(base, "fr") != AI.fingerprint(base, "en")
+
+
+def test_ai_off_without_model(db):
+    assert AI.stored(db, _facts(), "fr")["state"] == "off"
+
+
+def test_clean_keeps_one_paragraph():
+    assert AI.clean("Ligne **un**\n\nligne deux") == "Ligne un ligne deux"
+
+
+def _stub_point(monkeypatch, org):
+    import threading
+    from app.routers import home_point as R
+    from app.services import budget_service, home_point_report
+    # Un test précédent a pu arrêter l'application (TestClient) : le signal d'arrêt du bilan resterait levé
+    monkeypatch.setattr(home_point_report, "shutdown_event", threading.Event())
+    f = _facts(org_mode=org)
+    point = {"facts": f, "health": "watch", "period": f["period"], "summary": T.summary(f, "fr"),
+             "details": T.details(f, "fr"), "freshness": "", "lang": "fr"}
+    monkeypatch.setattr(R, "build", lambda db, lang: point)
+    monkeypatch.setattr(budget_service, "is_org_mode", lambda db: org)
+    return point
+
+
+def test_periodic_report_in_org_mode_without_ai(db, monkeypatch):
+    from app.models import Notification
+    from app.services import home_point_report as R
+    point = _stub_point(monkeypatch, org=True)
+    n = R.generate(db, force=True)
+    assert (n.type, n.title, n.content) == ("ai_report", "Bilan : points d'attention", point["summary"])
+    assert n.content.startswith("Trésorerie disponible : 612")
+    assert "- **Charges fixes de la période** : 1 240 €" in n.detailed_content
+    assert db.query(Notification).count() == 1
+
+
+def test_no_periodic_report_in_personal_mode(db, monkeypatch):
+    from app.models import Notification
+    from app.services import home_point_report as R
+    _stub_point(monkeypatch, org=False)
+    assert R.generate(db, force=True) is None
+    assert db.query(Notification).count() == 0
+
+
+def test_short_history_has_no_new_fixed_costs_nor_comparison(db):
+    """Premier relevé : toutes les récurrences commencent dans la période précédente, aucune n'est « nouvelle », et la
+    période précédente, connue en partie, ne sert pas de comparaison."""
+    _tpl(db, 1, "Prêt Test", 190.0)
+    _op(db, 1, date(2026, 11, 5), 190.0)
+    _op(db, 1, date(2026, 12, 5), 190.0, real=False)
+    db.commit()
+    assert H._price_changes(db, H._templates(db), PREV[0], END) == ([], [])
+    fixed = H._fixed(db, START, END, PREV)
+    assert (fixed["total"], fixed["previous_total"], fixed["delta"]) == (190.0, None, None)
+    f = _facts(fixed=fixed)
+    assert "charges fixes" not in T.summary(f, "fr").lower()

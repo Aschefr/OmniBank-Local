@@ -31,6 +31,7 @@
 @import url('./views/accounts.css?v=2');
 @import url('./views/autopilot.css?v=100');
 @import url('./views/cockpit.css?v=90');
+@import url('./views/overview_point.css?v=1');
 
 /* 4. Themes & Overrides */
 @import url('./themes/titanium.css?v=82');
