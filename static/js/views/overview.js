@@ -2779,6 +2779,14 @@ window.OverviewView = {
 
         const nm = data.next_month || (data.trajectory_3m?.months?.[1]) || (data.cycle_forecast) || {};
         const monthLabel = nm.month_label || t('cockpit_forecast_next_month_title', 'Mois prochain');
+        // Mode personnel : la prochaine période de paie (ses dates en badge) ; mode organisation : le mois prochain
+        const byPeriod = !isOrgMode && !!nm.period_start;
+        const shortDay = iso => new Date(`${iso}T12:00:00`).toLocaleDateString(window.i18n?.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' });
+        const forecastTitleKey = byPeriod ? 'cockpit_forecast_next_period_title' : 'cockpit_forecast_next_month_title';
+        const forecastTitle = byPeriod ? t('cockpit_forecast_next_period_title', 'Cap sur la prochaine période') : t('cockpit_forecast_next_month_title', 'Cap sur le mois prochain');
+        const forecastBadge = byPeriod
+            ? t('cockpit_forecast_period_dates', 'Du {start} au {end}').replace('{start}', shortDay(nm.period_start)).replace('{end}', shortDay(nm.period_end))
+            : monthLabel;
         const incomeVal = Number(nm.projected_income ?? nm.income ?? 0);
         const fixedVal = Number(nm.fixed_charges ?? nm.fixed_expense ?? 0);
         const varVal = Number(nm.variable_expenses ?? nm.variable_expense ?? nm.variable_allocated ?? 0);
@@ -2969,8 +2977,8 @@ window.OverviewView = {
         container.innerHTML = `
             <div class="cockpit-forecast-header">
                 <div class="cockpit-forecast-title-group">
-                    <h3 class="cockpit-forecast-main-title">🔮 <span data-i18n="cockpit_forecast_next_month_title">${t('cockpit_forecast_next_month_title', 'Cap sur le mois prochain')}</span></h3>
-                    <span class="cockpit-forecast-month-badge">${escapeHtml(monthLabel)}</span>
+                    <h3 class="cockpit-forecast-main-title">🔮 <span data-i18n="${forecastTitleKey}">${escapeHtml(forecastTitle)}</span></h3>
+                    <span class="cockpit-forecast-month-badge${byPeriod ? ' is-period' : ''}" title="${escapeHtml(byPeriod ? t('cockpit_forecast_period_month_tip', 'Projeté sur {month}, le mois qui couvre le plus de jours de cette période').replace('{month}', monthLabel) : '')}">${escapeHtml(forecastBadge)}</span>
                     ${seasonBadgeHtml}
                 </div>
                 <button class="cockpit-forecast-sim-btn${simBtnExtraClass}" onclick="${simBtnAction}" title="${escapeHtml(simBtnText)}">
@@ -3293,10 +3301,14 @@ window.OverviewView = {
             const curM = today.getMonth(); // 0-11
             const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-            // 6 barres : 4 mois passés + mois en cours + mois prochain (prévisionnel)
+            // 6 barres : 4 mois passés + mois en cours + le mois projeté (le mois prochain, ou en mode personnel celui
+            // qui couvre le plus de jours de la prochaine période de paie)
+            const fcNext = (this._forecastSummary && this._forecastSummary.next_month) || {};
+            const projKey = /^\d{4}-\d{2}$/.test(fcNext.month || '') ? fcNext.month : null;
+            const projOffset = projKey ? (parseInt(projKey.slice(0, 4), 10) - curY) * 12 + parseInt(projKey.slice(5, 7), 10) - 1 - curM : 1;
             const monthList = [];
             for (let offset = -4; offset <= 1; offset++) {
-                const targetD = new Date(curY, curM + offset, 1);
+                const targetD = new Date(curY, curM + (offset === 1 ? Math.max(1, projOffset) : offset), 1);
                 const yyyy = targetD.getFullYear();
                 const mm = String(targetD.getMonth() + 1).padStart(2, '0');
                 const mKey = `${yyyy}-${mm}`;

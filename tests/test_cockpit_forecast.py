@@ -204,9 +204,12 @@ def test_cockpit_forecast_anchoring_and_outgoing_transfers():
     )
     db.add(rec_aide)
 
-    from app.services.simulator_engine import _add_months
-    # Ajouter un virement sortant déjà matérialisé vers le Livret A pour le mois prochain (M+1)
-    next_month_date = _add_months(date(today.year, today.month, 10), 1)
+    db.commit()
+    # Le mois projeté par la carte : le mois prochain, ou en mode personnel celui qui couvre le plus de jours de la
+    # prochaine période de paie (paie fixée à aujourd'hui : la période en cours couvre déjà une bonne part du mois
+    # prochain). Le virement d'épargne est placé dans ce mois-là.
+    projected = get_cockpit_forecast_summary(db=db, account_id=1)["next_month"]["month"]
+    next_month_date = date(int(projected[:4]), int(projected[5:7]), 10)
     tx_transfer = Transaction(
         from_account_id=1,
         to_account_id=2,

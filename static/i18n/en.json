@@ -1626,7 +1626,7 @@
   "cockpit_forecast_next_month_fixed_tooltip": "Committed recurring charges (rent, subscriptions, loan payments, bills).",
   "cockpit_forecast_next_month_income": "Expected Income",
   "cockpit_forecast_next_month_income_hint": "Expected salary & incoming",
-  "cockpit_forecast_next_month_income_tooltip": "Total predictable salary and income for next month based on recurrences and history.",
+  "cockpit_forecast_next_month_income_tooltip": "Total predictable salary and income for the next period based on recurrences and history.",
   "cockpit_forecast_next_month_remaining": "Estimated Net Margin",
   "cockpit_forecast_next_month_remaining_hint": "Projected net margin",
   "cockpit_forecast_next_month_remaining_tooltip": "Projected net savings capacity or remaining cashflow (Income - Fixed - Variable).",
@@ -4277,5 +4277,8 @@
   "autopilot_followup_free": "Bank line free: it will come back with the next statement",
   "autopilot_followup_open": "Show transaction",
   "autopilot_detail_followup": "What followed",
-  "autopilot_toast_line_to_review": "Decision undone. The line “{desc}” ({amount}) is waiting in transactions to review."
+  "autopilot_toast_line_to_review": "Decision undone. The line “{desc}” ({amount}) is waiting in transactions to review.",
+  "cockpit_forecast_next_period_title": "Next Period Outlook",
+  "cockpit_forecast_period_dates": "{start} to {end}",
+  "cockpit_forecast_period_month_tip": "Projected over {month}, the month covering most days of this period"
 }

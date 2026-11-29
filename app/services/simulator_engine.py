@@ -1605,6 +1605,37 @@ def run_simulation(
     }
 
 
+def _next_pay_period(db: Session, today: date, monthly_data: list) -> Optional[Dict[str, Any]]:
+    """La prochaine période de paie et l'indice du mois projeté qui en couvre le plus de jours. Paie le 25 : la
+    période en cours (25 nov. - 24 déc.) est surtout décembre, la suivante surtout janvier ; le mois calendaire
+    suivant (décembre) parlait donc de la période en cours. Rien en mode organisation ou sans cycle de paie connu :
+    le mois calendaire suivant reste la bonne réponse."""
+    from dateutil.relativedelta import relativedelta
+    from app.services.budget_service import budget_period, is_org_mode
+    try:
+        if is_org_mode(db):
+            return None
+        cur = budget_period(db, 0, today)
+        if cur.get("kind") != "cycle":
+            return None
+        start = date.fromisoformat(cur["end"]) + timedelta(days=1)
+        end = start + relativedelta(months=1) - timedelta(days=1)
+        days = {}
+        d = start
+        while d <= end:
+            days[(d.year, d.month)] = days.get((d.year, d.month), 0) + 1
+            d += timedelta(days=1)
+        y, m = max(days, key=days.get)
+        key = f"{y}-{m:02d}"
+        index = next((i for i, md in enumerate(monthly_data) if md.get("month") == key), None)
+        if index is None:
+            return None
+        return {"index": index, "start": start.isoformat(), "end": end.isoformat()}
+    except Exception as e:
+        logger.debug(f"[Cockpit] Prochaine période de paie indisponible, mois suivant gardé : {e}")
+        return None
+
+
 def get_cockpit_forecast_summary(
     db: Session,
     account_id: Optional[int] = None
@@ -1811,7 +1842,9 @@ def get_cockpit_forecast_summary(
     }
 
     # 4. Horizon Mois Prochain (M+1) : Indicateurs clés épurés (Fixes, Variables avec saisonnalité, Reste à vivre)
-    m1_data = monthly_data[1] if len(monthly_data) > 1 else (monthly_data[0] if len(monthly_data) > 0 else {})
+    next_period = _next_pay_period(db, today, monthly_data)
+    m1_data = (monthly_data[next_period["index"]] if next_period else
+               monthly_data[1] if len(monthly_data) > 1 else (monthly_data[0] if len(monthly_data) > 0 else {}))
     next_month_summary = {
         "month": m1_data.get("month"),
         "month_label": m1_data.get("month_label"),
@@ -1827,7 +1860,10 @@ def get_cockpit_forecast_summary(
         "pessimistic_end_balance": m1_data.get("pessimistic_end_balance"),
         "seasonal_tag": m1_data.get("seasonal_tag"),
         "seasonal_pct": m1_data.get("seasonal_pct", 0),
-        "has_seasonality": bool(m1_data.get("seasonal_pct", 0) != 0)
+        "has_seasonality": bool(m1_data.get("seasonal_pct", 0) != 0),
+        # Mode personnel : la prochaine période de paie, projetée par le mois qui en couvre le plus de jours
+        "period_start": next_period["start"] if next_period else None,
+        "period_end": next_period["end"] if next_period else None,
     }
 
     return {

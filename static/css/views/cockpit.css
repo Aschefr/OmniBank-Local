@@ -1385,6 +1385,11 @@
     }
 }
 
+/* Dates de la prochaine période (« Du 29 déc. au 28 janv. ») : pas de majuscule à chaque mot */
+.cockpit-forecast-month-badge.is-period {
+    text-transform: none;
+}
+
 /* Le réel comparé à la prévision enregistrée pour la période */
 .cockpit-tracking-container {
     max-width: 1040px;
