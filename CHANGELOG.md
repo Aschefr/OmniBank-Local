@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.11.0] - 2026-11-29
+
+### Added & Improved
+- **The point, at the top of the Cockpit 🧭**: A few sentences sum up the current pay period under the gauges: the money left to live on and per day, what changes from last period (a quarterly, half-yearly or yearly payment falling due, the price of a fixed cost going up or down, a new fixed cost), then what needs attention (a payment not through yet, a cash dip, everyday spending above usual, a large payment due within 45 days). In the last days of a period, it tells what the next one holds: some saving effort needed, or all is fine. A month that usually costs more, like December, tempers a high budget early in the period. "Show details" lists one line per fact; a line about a recurring payment opens Recurrences on that recurrence, unfolded, with a Back button to the Cockpit. With the AI assistant set up, a short paragraph connects the facts, rewritten only when the situation changes, and "Dig deeper with AI" opens a conversation that starts from the point. Without AI, the computed sentences are shown. It replaces the periodic AI reports in personal mode; in Organisation mode, the periodic report is still sent as a notification, built from the same facts, with or without AI.
+- **A tidier Cockpit 🎛️**: The three gauges come first, then the point, then three cards aligned with the gauges (balance or net worth, end of cycle, to reconcile), then the period tracking and next month's outlook. The Auto-Pilot card is gone; its state stays in the Auto-Pilot button at the top. Every block has the same width and the same spacing, on computer, tablet and phone.
+- **Spending breakdown as ranked bars 📊**: In the Summary charts, spending by category now shows as bars sorted by amount, every category included ("Show the n categories"), with a "Bars | Ring" switch kept per profile. Bars and ring share the same 12 colours; smaller categories are grey like "Other".
+- **Trends join the Summary charts 📈**: "Balance over time" (with "Compare with previous years" for periods up to a year) and "Averages and pace" (month, week, day, hour) now sit in the Summary charts and follow its period, accounts and reconciled filter. Two periods were added: "This month" and "All history". The separate Trends page is gone. On "All accounts", the balance leaves loans aside (a note says so); a loan you tick still counts.
+- **Money in and out for a filtered account 🔁**: With accounts selected in the Summary, the monthly chart becomes "Money in and out per month", with transfers stacked in a paler shade, and the transfer table shows their direction (+ received, − sent) with a signed total. A transfer between two selected accounts counts in neither.
+- **New charts in the PDF export 🖨️**: The breakdown follows your Bars or Ring choice, with 12 colours and an "Other (n)" that names the grouped categories. The monthly chart stacks transfers when accounts are filtered. Two new sections, "Balance over time" and "Averages and pace", are on in the Personal preset and off in the others.
+
+### Fixed & Ergonomics
+- **Undoing an Auto-Pilot link no longer loses the bank line 🔗**: Undoing a link between a bank line and a forecast freed the line without showing it anywhere: it only came back with the next statement. It now arrives in "Transactions to review" right away, without offering the refused forecast again, and the message says which line is waiting. Under an undone decision, the journal shows when it was undone and what became of the line (in review, saved under a name from the review or the statement, deleted, or free until the next statement), with "Show transaction"; the detail lists "What followed".
+- **Even spacing in the Summary charts 📐**: The cards are 16 px apart at every screen width; on wide screens the breakdown and the monthly chart end at the same height, the chart growing to fill the space instead of leaving a gap.
+
 ## [1.10.0] - 2026-11-27
 
 ### Added & Improved
