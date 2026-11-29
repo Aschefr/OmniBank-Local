@@ -2,6 +2,11 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [1.11.1] - 2026-11-29
+
+### Corrections & ergonomie
+- **« Cap sur la prochaine période » sur le Cockpit 🔮** : en mode personnel, la carte montrait le mois calendaire suivant. Avec une paie le 25, la période en cours (25 nov. - 24 déc.) est surtout décembre : la carte décrivait donc la période en cours. Elle projette désormais le mois qui couvre le plus de jours de la prochaine période de paie (janvier dans cet exemple), affiche les dates de la période dans son badge et le mois projeté en info-bulle ; la barre « Projeté » de ses fiches de détail montre le même mois. Le mode Organisation, et un profil sans cycle de paie connu, gardent « Cap sur le mois prochain ».
+
 ## [1.11.0] - 2026-11-29
 
 ### Ajouts & améliorations

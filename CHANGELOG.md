@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.11.1] - 2026-11-29
+
+### Fixed & Ergonomics
+- **"Next Period Outlook" on the Cockpit 🔮**: In personal mode, the card showed the next calendar month. With pay on the 25th, the current period (25 Nov - 24 Dec) is mostly December, so the card was describing the current period. It now projects the month covering most days of the next pay period (January in this example), shows the period's dates in its badge and the projected month in a tooltip; the "Projected" bar of its detail sheets shows the same month. Organisation mode, and a profile without a known pay cycle, keep "Next Month Outlook".
+
 ## [1.11.0] - 2026-11-29
 
 ### Added & Improved
