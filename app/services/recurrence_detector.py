@@ -927,10 +927,15 @@ def process_auto_skipping(
             if not tpl or tpl.is_closed:
                 continue
 
-            all_past_occurrences = db.query(Transaction).filter(
+            # Seules comptent les échéances dont le délai de saut est écoulé : celle du mois en cours n'est pas encore
+            # sautable un mois et trois jours durant, et figurait toujours parmi les trois dernières d'une série
+            # mensuelle. La clôture ne se déclenchait donc jamais.
+            all_past_occurrences = [t for t in db.query(Transaction).filter(
                 Transaction.recurrence_id == tpl.id,
                 Transaction.date_operation <= today
             ).order_by(Transaction.date_operation.desc()).all()
+                if t.reconciliation_date is not None or t.is_skipped
+                or auto_skip_limit_date(t.date_operation, tpl.frequency) <= today]
 
             if len(all_past_occurrences) >= 3:
                 last_3 = all_past_occurrences[:3]
