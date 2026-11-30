@@ -61,7 +61,9 @@ Depuis la fiche d'une opération (Journal, Historique) :
 - **Modifier une opération d'une série** : OmniBank demande s'il faut changer **Seulement celle-ci**, **Toutes les futures (et le modèle)**, ou **Créer une nouvelle série** (l'opération quitte sa série pour en démarrer une nouvelle, avec la même fréquence et la même durée).
 - **Retirer de la série** : une opération **pointée** rangée par erreur dans une récurrence (un achat du même montant qu'un abonnement, par exemple) en sort. Elle reste enregistrée, en dépense variable si c'était une charge fixe ; les autres échéances ne changent pas, et « Annuler » la remet dedans. La détection automatique ne l'y remet plus. Une prévision ne se retire pas : on la saute ou on la supprime.
 
-### 6. Automatismes (bouton ⚙️ Automatismes)
+### 6. Automatismes (bouton ⚙️ Auto-Pilote)
+Ces automatismes ne tournent que si l'**Auto-Pilote est actif** ; en veille, la fenêtre le rappelle et mène au Centre de contrôle.
+
 Avec l'Auto-Pilote, les récurrences s'entretiennent seules :
 - **Création automatique des récurrences** : une charge régulière vue plusieurs fois devient une récurrence ; une échéance de prêt, une assurance, une box internet ou un contrat d'énergie le devient dès sa première apparition. Les abonnements, les impôts et les versements d'épargne attendent d'être vus plusieurs fois.
 - **Rangement d'une opération dans une récurrence existante** : seulement si elle vient du même marchand (un mot en commun avec les libellés bancaires déjà pointés sur la récurrence), jamais sur le seul montant. Chaque rangement apparaît dans le journal de l'Auto-Pilote (« Rangée dans une récurrence ») et s'annule de là.

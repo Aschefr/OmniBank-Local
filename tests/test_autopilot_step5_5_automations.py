@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 
 from app.database import Base, get_db
 from app.main import app
+from tests.autopilot_helpers import autopilot_on, set_config
 from app.models import (
     Account,
     Transaction,
@@ -150,9 +151,17 @@ def test_t5_5_2_reconciliation_modularity(test_db):
     test_db.refresh(db_tx)
     assert db_tx.reconciliation_date is None, "La transaction ne doit pas être rapprochée quand le toggle est inactif"
 
-    # Cas B : auto_reconcile_transactions = "true", auto_pilot_enabled = "false"
+    # Cas B : case cochée mais Auto-Pilote en veille : l'interrupteur général l'emporte, rien n'est rapproché
     cfg = test_db.query(GlobalConfig).filter(GlobalConfig.key == "auto_reconcile_transactions").first()
     cfg.value = "true"
+    test_db.commit()
+    res_veille = process_incoming_batch(test_db, "conn_1", raw_batch, profile_id="p1")
+    assert res_veille["auto_reconciled"] == 0
+    test_db.refresh(db_tx)
+    assert db_tx.reconciliation_date is None, "En veille, aucune case ne tourne"
+
+    # Cas C : Auto-Pilote actif et case cochée
+    set_config(test_db, "auto_pilot_enabled", "true")
     test_db.commit()
 
     res_b = process_incoming_batch(test_db, "conn_1", raw_batch, profile_id="p1")
@@ -227,6 +236,7 @@ def test_t5_5_3_auto_commit_and_chameleon_guard(test_db):
     assert test_db.query(Transaction).filter(Transaction.description.like("%BOULANGERIE%")).first() is None
 
     # 2. auto_commit = "true", chameleon_fallback = "false"
+    set_config(test_db, "auto_pilot_enabled", "true")  # interrupteur général : la case seule ne suffit pas
     test_db.query(GlobalConfig).filter(GlobalConfig.key == "auto_commit_incoming_transactions").first().value = "true"
     test_db.commit()
 
@@ -281,6 +291,7 @@ def test_t5_5_3_auto_commit_and_chameleon_guard(test_db):
 
 def test_t5_5_4_category_auto_creation_modularity(test_db):
     """T5.5.4 : Création autonome des catégories inconnues vs repli sur catégorie générique."""
+    set_config(test_db, "auto_pilot_enabled", "true")  # interrupteur général : la case seule ne suffit pas
     test_db.query(GlobalConfig).filter(GlobalConfig.key == "auto_commit_incoming_transactions").first().value = "true"
     test_db.commit()
 
@@ -339,6 +350,7 @@ def test_t5_5_4_category_auto_creation_modularity(test_db):
 def test_t5_5_5_merchant_rule_learning_only_on_manual_action(test_db):
     """T5.5.5 : L'ingestion automatique ne crée JAMAIS de règle dans BankLabelMapping (pas de pollution),
     mais une correction manuelle d'une décision Auto-Pilote (correct_autopilot_decision) mémorise une règle sanctuarisée."""
+    set_config(test_db, "auto_pilot_enabled", "true")  # interrupteur général : la case seule ne suffit pas
     test_db.query(GlobalConfig).filter(GlobalConfig.key == "auto_commit_incoming_transactions").first().value = "true"
     test_db.commit()
 

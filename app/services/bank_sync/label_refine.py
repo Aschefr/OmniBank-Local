@@ -225,12 +225,12 @@ def _pending_txs(conn_ids: set, profile_id: str):
 
 
 def _refine_committed(db: Session, batch_ids: set, answers: Dict[str, Dict[str, Any]]) -> int:
-    from app.services.autopilot_service import _get_cfg_bool, get_auto_reconcile_threshold, is_autopilot_enabled
+    from app.services.autopilot_service import get_auto_reconcile_threshold
+    from app.services.automation_switch import automation_active
     from app.services.smart_label_service import ensure_category_exists
 
-    autopilot_on = is_autopilot_enabled(db)
-    can_create_categories = autopilot_on or _get_cfg_bool(db, "auto_create_missing_categories", False)
-    chameleon_allowed = autopilot_on or _get_cfg_bool(db, "auto_assign_chameleon_fallback", False)
+    can_create_categories = automation_active(db, "auto_create_missing_categories")
+    chameleon_allowed = automation_active(db, "auto_assign_chameleon_fallback")
     threshold = get_auto_reconcile_threshold(db)
     refined = 0
     for decision, snap in list(_review_decisions(db, batch_ids)):

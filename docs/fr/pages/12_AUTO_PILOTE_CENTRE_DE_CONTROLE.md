@@ -26,7 +26,7 @@ L'**Auto-Pilote** est le moteur d'automatisation d'OmniBank Local. Il catégoris
 ## 🧭 2. Activer, mettre en veille, relever
 
 - Le bouton **Auto-Pilote**, en haut du Cockpit et du Centre de contrôle, indique l'état (actif ou en veille) et le **compte à rebours** avant le prochain relevé automatique. Son menu permet d'activer, de mettre en veille et d'ouvrir le Centre de contrôle.
-- **En veille**, l'Auto-Pilote n'applique rien : les opérations reçues attendent votre revue.
+- **L'Auto-Pilote est l'interrupteur général des automatismes** : actif, seuls les automatismes cochés tournent ; **en veille**, aucun ne tourne, même coché (ici, dans le Journal ou dans les Récurrences) : les opérations reçues attendent votre revue, aucune récurrence n'est créée, sautée ni clôturée, aucune enveloppe n'est créée ni ajustée. Les cases restent mémorisées pour la prochaine activation. Le relevé automatique continue d'aller chercher les opérations, et les suggestions d'enveloppes restent proposées.
 - Les relevés automatiques demandent le **coffre-fort déverrouillé** (voir « Synchronisation bancaire directe »). Un relevé lancé à la main (**Relever en ligne**, ou depuis l'assistant IA) demande que **cet appareil** soit déverrouillé.
 
 ---
@@ -69,9 +69,10 @@ Avant chaque lot qu'il traite (relevé ou import), l'Auto-Pilote garde une copie
 - Un point est pris avant chaque restauration : **Points de restauration** permet de revenir en arrière.
 
 ### ⚙️ E. Réglages & automatismes
-Le bouton **Réglages & automatismes** (avec le nombre d'automatismes actifs, sur 15) ouvre :
-- les **profils d'autonomie** : **Mode Équilibré** (8 automatismes : flux quotidien et suggestions, sans modification de structure), **Autonomie Totale** (les 15, y compris la création des récurrences et des enveloppes), ou **Personnalisé** ;
-- les **15 automatismes**, un par un : catégorisation, rapprochements, liaison des débits à venir, virements internes, création et entretien des récurrences (voir la page Récurrences), suggestions et ajustements d'enveloppes ;
+Le bouton **Réglages & automatismes** (avec le nombre d'automatismes actifs, sur 12) ouvre :
+- les **profils d'autonomie** : **Mode Équilibré** (5 automatismes : les opérations et les catégories, sans modification de structure), **Autonomie Totale** (les 12, y compris la création des récurrences et des enveloppes), ou **Personnalisé** ;
+- les **12 automatismes** sous l'interrupteur, un par un et sous le même nom que dans les fenêtres **Auto-Pilote** des pages : opérations et relevés, catégories, récurrences (voir la page Récurrences), enveloppes ;
+- **Toujours actif, même en veille** : le relevé des comptes en arrière-plan et les suggestions d'enveloppes, qui ne décident rien seuls ;
 - le **seuil de tolérance & confiance** (Strict, Équilibré, Permissif), avec l'impact estimé et **Appliquer aux écritures existantes**.
 
 ---

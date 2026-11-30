@@ -283,6 +283,12 @@ def process_recurrence_promotions(
     fractional_processed = 0
     closed_templates = 0
 
+    # Auto-Pilote en veille : aucune récurrence créée, rattachée ni modifiée
+    from app.services.automation_switch import autopilot_on
+    if not autopilot_on(db):
+        return {"promoted_templates": 0, "fractional_processed": 0, "closed_templates": 0,
+                "propagated_hikes": 0, "hikes_propagated": 0}
+
     # 1. Traitement des paiements fractionnés (Alma / Klarna / Oney...)
     recent_txs = db.query(Transaction).filter(
         Transaction.from_account_id == account_id,
@@ -585,10 +591,10 @@ def process_recurrence_promotions(
 
     # 3. Détection et Auto-Propagation des hausses tarifaires pérennes (N=3)
     cfg_link = db.query(GlobalConfig).filter(GlobalConfig.key == "auto_link_deviant_recurrences").first()
-    link_enabled = (cfg_link.value.strip().lower() in ("true", "1", "yes")) if (cfg_link and cfg_link.value) else True
+    link_enabled = (cfg_link.value.strip().lower() in ("true", "1", "yes")) if (cfg_link and cfg_link.value) else False
 
     cfg_hikes = db.query(GlobalConfig).filter(GlobalConfig.key == "auto_propagate_recurrence_hikes").first()
-    propagate_hikes_enabled = (cfg_hikes.value.strip().lower() in ("true", "1", "yes")) if (cfg_hikes and cfg_hikes.value) else True
+    propagate_hikes_enabled = (cfg_hikes.value.strip().lower() in ("true", "1", "yes")) if (cfg_hikes and cfg_hikes.value) else False
 
     propagated_hikes_count = 0
     if link_enabled and propagate_hikes_enabled:
@@ -718,14 +724,11 @@ def auto_skip_limit_date(d: date, frequency: Optional[str]) -> date:
     return d + timedelta(days=34)
 
 
-def _config_flag(db: Session, key: str) -> bool:
-    cfg = db.query(GlobalConfig).filter(GlobalConfig.key == key).first()
-    return (cfg.value.strip().lower() in ("true", "1", "yes")) if (cfg and cfg.value) else True
-
-
 def auto_skip_enabled(db: Session) -> bool:
     """L'auto-saut dépend de l'auto-liaison (hiérarchie des règles)."""
-    return _config_flag(db, "auto_link_deviant_recurrences") and _config_flag(db, "auto_skip_unreconciled_recurrences")
+    from app.services.automation_switch import automation_active
+    return (automation_active(db, "auto_link_deviant_recurrences")
+            and automation_active(db, "auto_skip_unreconciled_recurrences"))
 
 
 def _pending_accounts(db: Session, profile_id: Optional[str], account_id: int) -> List[Dict[str, Any]]:
@@ -913,7 +916,7 @@ def process_auto_skipping(
     # 4. Brique 4 : Auto-Clôture après 3 sauts consécutifs
     closed_templates_count = 0
     cfg_close = db.query(GlobalConfig).filter(GlobalConfig.key == "auto_close_unreconciled_recurrences").first()
-    close_enabled = (cfg_close.value.strip().lower() in ("true", "1", "yes")) if (cfg_close and cfg_close.value) else True
+    close_enabled = (cfg_close.value.strip().lower() in ("true", "1", "yes")) if (cfg_close and cfg_close.value) else False
 
     if close_enabled:
         active_account_tpls = db.query(RecurrenceTemplate).filter(

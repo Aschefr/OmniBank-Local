@@ -67,7 +67,8 @@ def _as_date(value) -> Optional[date]:
 def propose_first_month_recurrences(db: Session, account_id: int, batch_id: Optional[str] = None,
                                     profile_id: Optional[str] = None) -> int:
     """Crée une récurrence mensuelle pour chaque charge fixe récente encore sans modèle. Renvoie le nombre créé."""
-    if _cfg(db, "auto_promote_recurrences").lower() not in ("true", "1", "yes"):
+    from app.services.automation_switch import automation_active
+    if not automation_active(db, "auto_promote_recurrences"):
         return 0
     from app.services.recurrence_detector import label_words, parse_fractional_signature
 

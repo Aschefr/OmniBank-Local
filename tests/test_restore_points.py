@@ -14,6 +14,7 @@ from app.models import Account, Base, BankConnection, GlobalConfig, Transaction
 from app.services import restore_points as rp
 from app.services import stats_cache
 from app.services.autopilot_service import process_incoming_batch
+from tests.autopilot_helpers import autopilot_on
 
 PID = "p_test"
 
@@ -34,6 +35,7 @@ def env(tmp_path, monkeypatch):
         GlobalConfig(key="pay_day", value="28"),
     ])
     db.commit()
+    autopilot_on(db)
     yield db, db_path, engine, factory
     db.close()
     engine.dispose()

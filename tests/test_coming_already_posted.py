@@ -15,6 +15,7 @@ from app.services.autopilot_service import process_incoming_batch
 from app.services.bank_sync import sync_service
 from app.services.bank_sync.pending_store import clear_all_pending_sync
 from app.services.credential_vault import CredentialVault
+from tests.autopilot_helpers import autopilot_on
 
 REMOTE_ID = "0001"
 TODAY = date.today()
@@ -35,6 +36,7 @@ def db():
         GlobalConfig(key="auto_pilot_enabled", value="true"),
     ])
     session.commit()
+    autopilot_on(session)
     clear_all_pending_sync(session)
     yield session
     clear_all_pending_sync(session)

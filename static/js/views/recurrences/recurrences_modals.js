@@ -678,6 +678,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                     
                     <!-- Scrollable Body -->
                     <div class="automations-body" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px); display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;">
+                        ${window.automationsSwitchBar(isAutopilotActive, 'recurrenceAutomationsModal', 'RecurrenceView.openAutomationsModal')}
                         
                         <!-- Option : Promotion automatique N>=3 avec date d'effet verrouillée -->
                         <div style="padding: 12px; border-radius: 8px; border: ${isPromoteAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)'}; background: ${isPromoteAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)'}; box-shadow: ${isPromoteAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none'}; transition: all 0.2s ease;">
@@ -685,7 +686,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                                 <input type="checkbox" id="cfg_auto_promote_recurrences" ${isPromote ? 'checked' : ''} onchange="window.RecurrenceView.updateAutomationsDependencies()" style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isPromoteAp ? '#10b981' : 'var(--primary-color, #6366f1)'}; cursor: pointer;">
                                 <div style="flex: 1; min-width: 0;">
                                     <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>🔄</span> <span>${window.i18n.t('rec_auto_promote_title', 'Promotion automatique des abonnements réguliers (N≥3)')}</span></span>
+                                        <span style="display: flex; align-items: center; gap: 6px;"><span>🔄</span> <span>${window.i18n.t('autopilot_subtoggle_auto_promote_recurrences')}</span></span>
                                         ${isPromoteAp ? apBadgeHtml : ''}
                                     </div>
                                     <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
@@ -708,7 +709,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                                 <input type="checkbox" id="cfg_auto_link_deviant_recurrences" ${isDeviant ? 'checked' : ''} onchange="window.RecurrenceView.updateAutomationsDependencies()" style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isDeviantAp ? '#10b981' : 'var(--primary-color, #6366f1)'}; cursor: pointer;">
                                 <div style="flex: 1; min-width: 0;">
                                     <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>⚡</span> <span>${window.i18n.t('rec_auto_link_deviant_title', 'Auto-liaison des déviations et hors-forfait')}</span></span>
+                                        <span style="display: flex; align-items: center; gap: 6px;"><span>⚡</span> <span>${window.i18n.t('autopilot_subtoggle_auto_link_deviant_recurrences')}</span></span>
                                         <div style="display: flex; align-items: center; gap: 6px;">
                                             ${isDeviantAp ? apBadgeHtml : ''}
                                             <span style="font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: rgba(99, 102, 241, 0.15); color: #6366f1; white-space: nowrap;">${window.i18n.t('rec_auto_master_badge', 'Option principale')}</span>
@@ -730,7 +731,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                                     <input type="checkbox" id="cfg_auto_propagate_recurrence_hikes" ${isHike ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isHikeAp ? '#10b981' : 'var(--primary-color, #6366f1)'}; cursor: pointer;">
                                     <div style="flex: 1; min-width: 0;">
                                         <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                            <span style="display: flex; align-items: center; gap: 6px;"><span>📈</span> <span>${window.i18n.t('rec_auto_propagate_hikes_title', 'Actualisation auto sur hausse pérenne (N=3)')}</span></span>
+                                            <span style="display: flex; align-items: center; gap: 6px;"><span>📈</span> <span>${window.i18n.t('autopilot_subtoggle_auto_propagate_recurrence_hikes')}</span></span>
                                             ${isHikeAp ? apBadgeHtml : ''}
                                         </div>
                                         <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
@@ -746,7 +747,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                                     <input type="checkbox" id="cfg_auto_skip_unreconciled_recurrences" ${isSkip ? 'checked' : ''} onchange="window.RecurrenceView.updateAutomationsDependencies()" style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isSkipAp ? '#10b981' : 'var(--primary-color, #6366f1)'}; cursor: pointer;">
                                     <div style="flex: 1; min-width: 0;">
                                         <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                            <span style="display: flex; align-items: center; gap: 6px;"><span>⏭️</span> <span>${window.i18n.t('rec_auto_skip_title', 'Auto-saut des échéances non prélevées')}</span></span>
+                                            <span style="display: flex; align-items: center; gap: 6px;"><span>⏭️</span> <span>${window.i18n.t('autopilot_subtoggle_auto_skip_unreconciled_recurrences')}</span></span>
                                             ${isSkipAp ? apBadgeHtml : ''}
                                         </div>
                                         <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
@@ -761,7 +762,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                                         <input type="checkbox" id="cfg_auto_close_unreconciled_recurrences" ${isClose ? 'checked' : ''} style="margin-top: 3px; width: 17px; height: 17px; flex-shrink: 0; accent-color: ${isCloseAp ? '#10b981' : 'var(--primary-color, #6366f1)'}; cursor: pointer;">
                                         <div style="flex: 1; min-width: 0;">
                                             <div style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                                <span style="display: flex; align-items: center; gap: 6px;"><span>🛑</span> <span>${window.i18n.t('rec_auto_close_title', 'Auto-clôture après 3 échéances consécutives sautées')}</span></span>
+                                                <span style="display: flex; align-items: center; gap: 6px;"><span>🛑</span> <span>${window.i18n.t('autopilot_subtoggle_auto_close_unreconciled_recurrences')}</span></span>
                                                 ${isCloseAp ? apBadgeHtml : ''}
                                             </div>
                                             <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.35;">

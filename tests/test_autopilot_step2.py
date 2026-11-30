@@ -33,6 +33,7 @@ from app.services.autopilot_service import (
 )
 from app.services.history_service import undo_action
 from app.services.bank_sync_scheduler import _PENDING_SYNC_DATA
+from tests.autopilot_helpers import autopilot_on
 
 
 @pytest.fixture
@@ -56,6 +57,7 @@ def test_db():
     db.add(GlobalConfig(key="bank_sync_on_vault_unlock", value="true"))
     db.add(GlobalConfig(key="last_auto_sync_attempt", value=""))
     db.commit()
+    autopilot_on(db)
 
     # Réinitialisation du sas mémoire
     _PENDING_SYNC_DATA.clear()

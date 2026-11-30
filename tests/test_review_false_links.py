@@ -18,6 +18,7 @@ from app.database import Base
 from app.models import Account, AutopilotDecisionLog, GlobalConfig, RecurrenceTemplate, Transaction
 from app.services.autopilot_service import find_candidate_forecasts_for_tx, process_incoming_batch
 from app.services.reconciliation_engine import check_reconciliation
+from tests.autopilot_helpers import autopilot_on
 
 DAY = date(2026, 12, 1)
 AMAZON = "AMAZON PAYMENTS EUROPE S C A"
@@ -33,6 +34,7 @@ def db():
                GlobalConfig(key="auto_pilot_confidence_threshold", value="80"),
                Account(id=1, name="Courant Test", currency="EUR", is_closed=False, type="Compte courant")])
     s.commit()
+    autopilot_on(s)
     yield s
     s.close()
     Base.metadata.drop_all(bind=engine)

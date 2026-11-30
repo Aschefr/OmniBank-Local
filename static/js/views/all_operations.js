@@ -1088,6 +1088,7 @@ window.AllOperationsView = {
                     
                     <!-- Scrollable Body -->
                     <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px); display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;">
+                        ${window.automationsSwitchBar(isAutopilotActive, 'operationsAutomationsModal', 'AllOperationsView.openAutomationsModal')}
                         
                         <!-- Option 1 : Rapprochement bancaire automatique -->
                         <div style="padding: 12px 14px; border-radius: 10px; border: ${isReconcileAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)'}; background: ${isReconcileAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)'}; box-shadow: ${isReconcileAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none'}; transition: all 0.2s ease;">
@@ -1095,7 +1096,7 @@ window.AllOperationsView = {
                                 <input type="checkbox" id="cfg_auto_reconcile_transactions" ${isReconcile ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isReconcileAp ? '#10b981' : 'var(--accent, #6366f1)'}; cursor: pointer;">
                                 <div style="flex: 1; min-width: 0;">
                                     <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>🔄</span> <span>${window.i18n?.t('op_auto_reconcile_label') || 'Rapprochement bancaire automatique'}</span></span>
+                                        <span style="display: flex; align-items: center; gap: 6px;"><span>🔄</span> <span>${window.i18n?.t('autopilot_subtoggle_auto_reconcile_transactions')}</span></span>
                                         ${isReconcileAp ? apBadgeHtml : ''}
                                     </div>
                                     <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
@@ -1111,7 +1112,7 @@ window.AllOperationsView = {
                                 <input type="checkbox" id="cfg_auto_commit_incoming_transactions" ${isCommit ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isCommitAp ? '#10b981' : 'var(--accent, #6366f1)'}; cursor: pointer;">
                                 <div style="flex: 1; min-width: 0;">
                                     <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>⚡</span> <span>${window.i18n?.t('op_auto_commit_label') || 'Validation automatique des opérations'}</span></span>
+                                        <span style="display: flex; align-items: center; gap: 6px;"><span>⚡</span> <span>${window.i18n?.t('autopilot_subtoggle_auto_commit_incoming_transactions')}</span></span>
                                         ${isCommitAp ? apBadgeHtml : ''}
                                     </div>
                                     <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
@@ -1127,7 +1128,7 @@ window.AllOperationsView = {
                                 <input type="checkbox" id="cfg_auto_close_empty_import_sas" ${isCloseSas ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isCloseSasAp ? '#10b981' : 'var(--accent, #6366f1)'}; cursor: pointer;">
                                 <div style="flex: 1; min-width: 0;">
                                     <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>📦</span> <span>${window.i18n?.t('op_auto_close_sas_label') || 'Fermeture automatique du sas d\'import'}</span></span>
+                                        <span style="display: flex; align-items: center; gap: 6px;"><span>📦</span> <span>${window.i18n?.t('autopilot_subtoggle_auto_close_empty_import_sas')}</span></span>
                                         ${isCloseSasAp ? apBadgeHtml : ''}
                                     </div>
                                     <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">

@@ -151,6 +151,7 @@ def test_legacy_envelope_without_category_no_longer_counts_every_expense(db):
 ])
 def test_recurrence_sync_converts_to_the_envelope_period(db, period, frequency, delta, expected):
     db.add(GlobalConfig(key="auto_apply_budget_suggestions", value="true"))
+    db.add(GlobalConfig(key="auto_pilot_enabled", value="true"))  # interrupteur général
     db.commit()
     b = _create(db, "Assurances", ["Assurance"], period=period)
     if period == "yearly":
@@ -162,6 +163,7 @@ def test_recurrence_sync_converts_to_the_envelope_period(db, period, frequency, 
 
 def test_recurrence_sync_leaves_dated_envelopes_alone(db):
     db.add(GlobalConfig(key="auto_apply_budget_suggestions", value="true"))
+    db.add(GlobalConfig(key="auto_pilot_enabled", value="true"))  # interrupteur général
     db.commit()
     b = _create(db, "Événement", ["Billetterie"], period="custom", start_date="2026-01-01", end_date="2026-12-31")
     assert sync_budget_from_recurrence_change(db, "Billetterie", "hike", 50.0) is None

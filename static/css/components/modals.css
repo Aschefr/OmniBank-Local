@@ -2566,3 +2566,73 @@ body.theme-titanium-light .data-table th {
 }
 
 
+
+/* ─── Fenêtres Auto-Pilote : état de l'interrupteur général ─── */
+.automations-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-main);
+}
+.automations-switch.is-standby {
+    border-left: 3px solid var(--warning);
+    background: rgba(255, 171, 0, 0.1);
+}
+.automations-switch.is-active {
+    border-left: 3px solid var(--success, #10b981);
+    background: rgba(16, 185, 129, 0.07);
+}
+.automations-switch-icon { flex-shrink: 0; font-size: 14px; }
+.automations-switch-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success, #10b981);
+}
+.automations-switch-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 200px; min-width: 0; }
+.automations-switch-text span { color: var(--text-muted); }
+.automations-switch .btn { flex-shrink: 0; white-space: nowrap; }
+
+/* En veille, les cases qui dépendent de l'interrupteur s'affichent en pause (les suggestions d'enveloppes, qui
+   tournent toujours, restent normales) */
+.automations-switch.is-standby ~ * #cfg_auto_reconcile_transactions,
+.automations-switch.is-standby ~ * #cfg_auto_commit_incoming_transactions,
+.automations-switch.is-standby ~ * #cfg_auto_close_empty_import_sas,
+.automations-switch.is-standby ~ * #cfg_auto_create_missing_categories,
+.automations-switch.is-standby ~ * #cfg_auto_assign_chameleon_fallback,
+.automations-switch.is-standby ~ * #cfg_auto_promote_recurrences,
+.automations-switch.is-standby ~ * #cfg_auto_link_deviant_recurrences,
+.automations-switch.is-standby ~ * #cfg_auto_propagate_recurrence_hikes,
+.automations-switch.is-standby ~ * #cfg_auto_skip_unreconciled_recurrences,
+.automations-switch.is-standby ~ * #cfg_auto_close_unreconciled_recurrences,
+.automations-switch.is-standby ~ * #cfg_auto_create_budget_envelopes,
+.automations-switch.is-standby ~ * #cfg_auto_apply_budget_suggestions {
+    accent-color: var(--text-muted) !important;
+}
+.automations-switch.is-standby ~ * label:has(#cfg_auto_reconcile_transactions),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_commit_incoming_transactions),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_close_empty_import_sas),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_create_missing_categories),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_assign_chameleon_fallback),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_promote_recurrences),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_link_deviant_recurrences),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_propagate_recurrence_hikes),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_skip_unreconciled_recurrences),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_close_unreconciled_recurrences),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_create_budget_envelopes),
+.automations-switch.is-standby ~ * label:has(#cfg_auto_apply_budget_suggestions) {
+    opacity: 0.6;
+}
+
+/* Centre de contrôle : réglages toujours actifs, même en veille */
+.ap-always-note {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-muted);
+}

@@ -27,7 +27,7 @@ def db():
     Base.metadata.create_all(bind=engine)
     s = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
     stats_cache.invalidate()
-    s.add_all([GlobalConfig(key="auto_link_deviant_recurrences", value="true"),
+    s.add_all([GlobalConfig(key="auto_pilot_enabled", value="true"), GlobalConfig(key="auto_link_deviant_recurrences", value="true"),
                GlobalConfig(key="auto_skip_unreconciled_recurrences", value="true"),
                GlobalConfig(key="auto_close_unreconciled_recurrences", value="true")])
     s.commit()

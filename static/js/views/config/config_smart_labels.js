@@ -1149,6 +1149,7 @@ window.ConfigSmartLabels = {
                     
                     <!-- Scrollable Body -->
                     <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px); display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;">
+                        ${window.automationsSwitchBar(isAutopilotActive, 'smartLabelsAutomationsModal', 'ConfigSmartLabels.openAutomationsModal')}
                         
                         <!-- Option 1 : Création automatique des catégories manquantes -->
                         <div style="padding: 12px 14px; border-radius: 10px; border: ${isCreateCatsAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)'}; background: ${isCreateCatsAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)'}; box-shadow: ${isCreateCatsAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none'}; transition: all 0.2s ease;">
@@ -1156,7 +1157,7 @@ window.ConfigSmartLabels = {
                                 <input type="checkbox" id="cfg_auto_create_missing_categories" ${isCreateCats ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isCreateCatsAp ? '#10b981' : 'var(--accent, #6366f1)'}; cursor: pointer;">
                                 <div style="flex: 1; min-width: 0;">
                                     <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>📁</span> <span>${window.i18n?.t('smart_label_auto_create_cats_label') || 'Création automatique des catégories manquantes'}</span></span>
+                                        <span style="display: flex; align-items: center; gap: 6px;"><span>📁</span> <span>${window.i18n?.t('autopilot_subtoggle_auto_create_missing_categories')}</span></span>
                                         ${isCreateCatsAp ? apBadgeHtml : ''}
                                     </div>
                                     <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
@@ -1179,7 +1180,7 @@ window.ConfigSmartLabels = {
                                 <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" ${isChameleon ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isChameleonAp ? '#10b981' : 'var(--accent, #6366f1)'}; cursor: pointer;">
                                 <div style="flex: 1; min-width: 0;">
                                     <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>🦎</span> <span>${window.i18n?.t('smart_label_auto_chameleon_label') || 'Affectation automatique des marchands polyvalents'}</span></span>
+                                        <span style="display: flex; align-items: center; gap: 6px;"><span>🦎</span> <span>${window.i18n?.t('autopilot_subtoggle_auto_assign_chameleon_fallback')}</span></span>
                                         ${isChameleonAp ? apBadgeHtml : ''}
                                     </div>
                                     <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">

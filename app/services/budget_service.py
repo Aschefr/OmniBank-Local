@@ -1734,11 +1734,9 @@ def _detect_envelope_enrichments(db: Session, cat_stats: dict, chosen_engine: st
 
 
 def _auto_create_enabled(db: Session) -> bool:
-    cfg = db.query(GlobalConfig).filter(GlobalConfig.key == "auto_create_budget_envelopes").first()
-    if cfg and cfg.value is not None:
-        return cfg.value.strip().lower() in ("true", "1", "yes", "on")
-    from app.services.autopilot_service import is_autopilot_enabled
-    return is_autopilot_enabled(db)
+    """Auto-Pilote actif et case cochée."""
+    from app.services.automation_switch import automation_active
+    return automation_active(db, "auto_create_budget_envelopes")
 
 
 AUTO_KNOWN_CATEGORIES_KEY = "budget_auto_known_categories"
@@ -3351,12 +3349,8 @@ def sync_budget_from_recurrence_change(
     import uuid as _uuid
 
     pid = _resolve_profile_id(profile_id)
-    cfg_auto_apply = db.query(GlobalConfig).filter(GlobalConfig.key == "auto_apply_budget_suggestions").first()
-    if cfg_auto_apply and cfg_auto_apply.value is not None:
-        auto_apply = cfg_auto_apply.value.strip().lower() in ("true", "1", "yes", "on")
-    else:
-        from app.services.autopilot_service import is_autopilot_enabled
-        auto_apply = is_autopilot_enabled(db)
+    from app.services.automation_switch import automation_active
+    auto_apply = automation_active(db, "auto_apply_budget_suggestions")
 
     if not auto_apply:
         return None

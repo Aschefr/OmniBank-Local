@@ -7,6 +7,8 @@ L'Auto-Pilote d'OmniBank est un moteur d'automatisation bancaire autonome foncti
 - La catégorisation intelligente des opérations par apprentissage local.
 - L'audit continu et la prévention des anomalies financières.
 
+L'Auto-Pilote est l'interrupteur général des automatismes : actif, seuls les automatismes cochés tournent (Centre de contrôle, ou fenêtres « Automatismes » du Journal et des Récurrences) ; en veille, aucun ne tourne, même coché, et les opérations reçues attendent la revue de l'utilisateur. Le relevé automatique continue d'aller chercher les opérations.
+
 ## 2. Cycle de Vie des Débits et Badges d'État
 Lorsqu'un prélèvement récurrent (ex. abonnement fibre, électricité, loyer) survient, il traverse deux phases distinctes :
 1. **Opération à Venir Liée (`LINKED_COMING`)** :

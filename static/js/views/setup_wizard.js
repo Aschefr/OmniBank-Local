@@ -50,17 +50,22 @@ window.SetupWizard = {
         'auto_apply_budget_suggestions'
     ],
 
+    // Automatismes sous l'interrupteur général (le groupe « toujours actif » n'entre pas dans le compte)
+    _switchedActiveCount() {
+        return this._subtogglesDef.filter(g => !g.always).flatMap(g => g.items)
+            .filter(it => Boolean(this._autopilotSubtoggles[it.key])).length;
+    },
+
     _subtogglesDef: [
         {
             categoryKey: 'autopilot_cat_operations',
             category: 'Opérations & Ingestion',
             icon: 'tray',
             items: [
-                { key: 'auto_reconcile_transactions', labelKey: 'autopilot_subtoggle_auto_reconcile_transactions', label: 'Auto-Rapprochement haute certitude', descKey: 'autopilot_subtoggle_auto_reconcile_transactions_desc', desc: 'Pointe et réconcilie automatiquement les écritures bancaires avec vos prévisions lorsque le score de confiance atteint le seuil.' },
-                { key: 'auto_commit_incoming_transactions', labelKey: 'autopilot_subtoggle_auto_commit_incoming_transactions', label: 'Enregistrement direct des écritures', descKey: 'autopilot_subtoggle_auto_commit_incoming_transactions_desc', desc: 'Intègre immédiatement les opérations confirmées en base pour garantir l\'alignement strict du solde bancaire.' },
-                { key: 'auto_assign_chameleon_fallback', labelKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback', label: 'Catégorisation repli / caméléon', descKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback_desc', desc: 'Assigne une catégorie de repli temporaire sécurisée pour les marchands inconnus afin de ne bloquer aucun flux.' },
-                { key: 'auto_close_empty_import_sas', labelKey: 'autopilot_subtoggle_auto_close_empty_import_sas', label: 'Fermeture automatique du Sas d\'attente', descKey: 'autopilot_subtoggle_auto_close_empty_import_sas_desc', desc: 'Clôture automatiquement le sas d\'import dès que l\'ensemble des écritures du lot ont été traitées.' },
-                { key: 'bank_auto_sync_enabled', labelKey: 'autopilot_subtoggle_bank_auto_sync_enabled', label: 'Synchronisation bancaire en arrière-plan', descKey: 'autopilot_subtoggle_bank_auto_sync_enabled_desc', desc: 'Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé.' }
+                { key: 'auto_reconcile_transactions', labelKey: 'autopilot_subtoggle_auto_reconcile_transactions', label: 'Rapprocher les opérations de la banque avec les prévisions', descKey: 'autopilot_subtoggle_auto_reconcile_transactions_desc', desc: 'Pointe et réconcilie automatiquement les écritures bancaires avec vos prévisions lorsque le score de confiance atteint le seuil.' },
+                { key: 'auto_commit_incoming_transactions', labelKey: 'autopilot_subtoggle_auto_commit_incoming_transactions', label: 'Enregistrer les nouvelles opérations sans passer par le sas', descKey: 'autopilot_subtoggle_auto_commit_incoming_transactions_desc', desc: 'Intègre immédiatement les opérations confirmées en base pour garantir l\'alignement strict du solde bancaire.' },
+                { key: 'auto_assign_chameleon_fallback', labelKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback', label: 'Classer les achats des enseignes qui vendent de tout', descKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback_desc', desc: 'Assigne une catégorie de repli temporaire sécurisée pour les marchands inconnus afin de ne bloquer aucun flux.' },
+                { key: 'auto_close_empty_import_sas', labelKey: 'autopilot_subtoggle_auto_close_empty_import_sas', label: 'Fermer le sas quand tout est traité', descKey: 'autopilot_subtoggle_auto_close_empty_import_sas_desc', desc: 'Clôture automatiquement le sas d\'import dès que l\'ensemble des écritures du lot ont été traitées.' }
             ]
         },
         {
@@ -68,7 +73,7 @@ window.SetupWizard = {
             category: 'Marchands & Catégories',
             icon: 'tag',
             items: [
-                { key: 'auto_create_missing_categories', labelKey: 'autopilot_subtoggle_auto_create_missing_categories', label: 'Création autonome des catégories', descKey: 'autopilot_subtoggle_auto_create_missing_categories_desc', desc: 'Crée automatiquement les catégories détectées lors de l\'enrichissement des flux bancaires.' }
+                { key: 'auto_create_missing_categories', labelKey: 'autopilot_subtoggle_auto_create_missing_categories', label: 'Créer les catégories qui manquent', descKey: 'autopilot_subtoggle_auto_create_missing_categories_desc', desc: 'Crée automatiquement les catégories détectées lors de l\'enrichissement des flux bancaires.' }
             ]
         },
         {
@@ -76,11 +81,11 @@ window.SetupWizard = {
             category: 'Récurrences & Abonnements',
             icon: 'repeat',
             items: [
-                { key: 'auto_promote_recurrences', labelKey: 'autopilot_subtoggle_auto_promote_recurrences', label: 'Création automatique des récurrences', descKey: 'autopilot_subtoggle_auto_promote_recurrences_desc', desc: 'Crée les récurrences des charges fixes (prêt, assurance, box, énergie) dès leur premier prélèvement, et celles des abonnements après 3 échéances consécutives.' },
-                { key: 'auto_link_deviant_recurrences', labelKey: 'autopilot_subtoggle_auto_link_deviant_recurrences', label: 'Rapprochement déviant tolérant', descKey: 'autopilot_subtoggle_auto_link_deviant_recurrences_desc', desc: 'Rapproche les prélèvements récurrents dont le montant fluctue dans une fourchette tolérée de ±15%.' },
-                { key: 'auto_propagate_recurrence_hikes', labelKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes', label: 'Propagation automatique des hausses', descKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes_desc', desc: 'Ajuste le montant prévisionnel d\'un abonnement lorsqu\'une hausse tarifaire est constatée sur 3 échéances consécutives.' },
-                { key: 'auto_skip_unreconciled_recurrences', labelKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences', label: 'Saut d\'échéance automatique', descKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences_desc', desc: 'Marque comme passée toute échéance récurrente non constatée à la fin du mois sans altérer le template.' },
-                { key: 'auto_close_unreconciled_recurrences', labelKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences', label: 'Clôture après échéances manquées', descKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences_desc', desc: 'Désactive automatiquement un abonnement récurrent après N échéances consécutives jamais prélevées.' }
+                { key: 'auto_promote_recurrences', labelKey: 'autopilot_subtoggle_auto_promote_recurrences', label: 'Créer les récurrences des prélèvements réguliers', descKey: 'autopilot_subtoggle_auto_promote_recurrences_desc', desc: 'Crée les récurrences des charges fixes (prêt, assurance, box, énergie) dès leur premier prélèvement, et celles des abonnements après 3 échéances consécutives.' },
+                { key: 'auto_link_deviant_recurrences', labelKey: 'autopilot_subtoggle_auto_link_deviant_recurrences', label: 'Rattacher à sa récurrence un prélèvement au montant différent', descKey: 'autopilot_subtoggle_auto_link_deviant_recurrences_desc', desc: 'Rapproche les prélèvements récurrents dont le montant fluctue dans une fourchette tolérée de ±15%.' },
+                { key: 'auto_propagate_recurrence_hikes', labelKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes', label: 'Suivre une hausse de prix durable', descKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes_desc', desc: 'Ajuste le montant prévisionnel d\'un abonnement lorsqu\'une hausse tarifaire est constatée sur 3 échéances consécutives.' },
+                { key: 'auto_skip_unreconciled_recurrences', labelKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences', label: 'Sauter une échéance jamais prélevée', descKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences_desc', desc: 'Marque comme passée toute échéance récurrente non constatée à la fin du mois sans altérer le template.' },
+                { key: 'auto_close_unreconciled_recurrences', labelKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences', label: 'Clôturer une récurrence après trois échéances sautées', descKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences_desc', desc: 'Désactive automatiquement un abonnement récurrent après N échéances consécutives jamais prélevées.' }
             ]
         },
         {
@@ -88,10 +93,21 @@ window.SetupWizard = {
             category: 'Budgets & Enveloppes',
             icon: 'chart-bar',
             items: [
-                { key: 'enable_budget_creation_suggestions', labelKey: 'autopilot_subtoggle_enable_budget_creation_suggestions', label: 'Suggestions de nouvelles enveloppes', descKey: 'autopilot_subtoggle_enable_budget_creation_suggestions_desc', desc: 'Analyse vos dépenses réelles pour proposer la création d\'enveloppes sur vos postes récurrents.' },
-                { key: 'enable_budget_recalibration_suggestions', labelKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions', label: 'Suggestions de plafonds à revoir', descKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions_desc', desc: 'Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider.' },
-                { key: 'auto_create_budget_envelopes', labelKey: 'autopilot_subtoggle_auto_create_budget_envelopes', label: 'Création 100% autonome des enveloppes', descKey: 'autopilot_subtoggle_auto_create_budget_envelopes_desc', desc: 'Valide et crée immédiatement les enveloppes suggérées sans attendre votre approbation manuelle.' },
-                { key: 'auto_apply_budget_suggestions', labelKey: 'autopilot_subtoggle_auto_apply_budget_suggestions', label: 'Plafonds qui suivent les récurrences', descKey: 'autopilot_subtoggle_auto_apply_budget_suggestions_desc', desc: 'Applique automatiquement les nouveaux plafonds budgétaires calculés au 1er de chaque mois.' }
+                
+                
+                { key: 'auto_create_budget_envelopes', labelKey: 'autopilot_subtoggle_auto_create_budget_envelopes', label: 'Créer les enveloppes des nouvelles catégories', descKey: 'autopilot_subtoggle_auto_create_budget_envelopes_desc', desc: 'Valide et crée immédiatement les enveloppes suggérées sans attendre votre approbation manuelle.' },
+                { key: 'auto_apply_budget_suggestions', labelKey: 'autopilot_subtoggle_auto_apply_budget_suggestions', label: 'Ajuster les plafonds qui suivent les récurrences', descKey: 'autopilot_subtoggle_auto_apply_budget_suggestions_desc', desc: 'Applique automatiquement les nouveaux plafonds budgétaires calculés au 1er de chaque mois.' }
+            ]
+        },
+        {
+            categoryKey: 'autopilot_cat_always',
+            category: 'Toujours actif, même en veille',
+            icon: 'power',
+            always: true,
+            items: [
+                { key: 'bank_auto_sync_enabled', labelKey: 'autopilot_subtoggle_bank_auto_sync_enabled', label: 'Relever les comptes en arrière-plan', descKey: 'autopilot_subtoggle_bank_auto_sync_enabled_desc', desc: 'Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé.' },
+                { key: 'enable_budget_creation_suggestions', labelKey: 'autopilot_subtoggle_enable_budget_creation_suggestions', label: 'Proposer de nouvelles enveloppes', descKey: 'autopilot_subtoggle_enable_budget_creation_suggestions_desc', desc: 'Analyse vos dépenses réelles pour proposer la création d\'enveloppes sur vos postes récurrents.' },
+                { key: 'enable_budget_recalibration_suggestions', labelKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions', label: 'Proposer des plafonds à revoir', descKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions_desc', desc: 'Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider.' }
             ]
         }
     ],
@@ -1083,7 +1099,7 @@ window.SetupWizard = {
 
     // ── Étape 5 : Assistant IA & Auto-Pilote ─────────────────────
     _stepAI(body) {
-        const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
+        const activeCount = this._switchedActiveCount();
 
         body.innerHTML = `
             <div class="wizard-step-content wizard-center">
@@ -1111,24 +1127,24 @@ window.SetupWizard = {
                         <!-- Sélecteur de profil d'autonomie -->
                         <div class="wizard-presets-grid">
                             <div id="wizPresetBalanced" class="wizard-preset-card ${this._autopilotPreset === 'balanced' ? 'active' : ''}" onclick="window.SetupWizard._selectAutopilotPreset('balanced')">
-                                <span class="wizard-preset-badge">${window.Icon('shield-check', 12)} 7/15 • Recommandé</span>
+                                <span class="wizard-preset-badge">${window.Icon('shield-check', 12)} 5/12 • Recommandé</span>
                                 <div class="wizard-preset-name" data-i18n="autopilot_wizard_preset_balanced">${window.i18n.t('autopilot_wizard_preset_balanced') || 'Mode Équilibré'}</div>
                                 <div class="wizard-preset-desc" data-i18n="autopilot_wizard_preset_balanced_desc">
                                     ${window.i18n.t('autopilot_wizard_preset_balanced_desc') || 'Rapprochements haute certitude, apprentissage marchands, synchro en arrière-plan et suggestions budgétaires avec validation.'}
                                 </div>
                             </div>
                             <div id="wizPresetFull" class="wizard-preset-card full-preset ${this._autopilotPreset === 'full' ? 'active' : ''}" onclick="window.SetupWizard._selectAutopilotPreset('full')">
-                                <span class="wizard-preset-badge">${window.Icon('lightning', 12)} 15/15 • Max</span>
+                                <span class="wizard-preset-badge">${window.Icon('lightning', 12)} 12/12 • Max</span>
                                 <div class="wizard-preset-name" data-i18n="autopilot_wizard_preset_full">${window.i18n.t('autopilot_wizard_preset_full') || 'Autonomie Totale'}</div>
                                 <div class="wizard-preset-desc" data-i18n="autopilot_wizard_preset_full_desc">
                                     ${window.i18n.t('autopilot_wizard_preset_full_desc') || '100% autonome : auto-création d\'enveloppes, auto-application des budgets, auto-clôture des récurrences.'}
                                 </div>
                             </div>
                             <div id="wizPresetCustom" class="wizard-preset-card custom-preset ${this._autopilotPreset === 'custom' ? 'active' : ''}" onclick="window.SetupWizard._selectAutopilotPreset('custom')">
-                                <span class="wizard-preset-badge" id="wizPresetCustomBadge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35);">${window.Icon('wrench', 12)} <span id="wizPresetCustomActiveCount">${activeCount}</span>/15 • Sur-mesure</span>
+                                <span class="wizard-preset-badge" id="wizPresetCustomBadge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35);">${window.Icon('wrench', 12)} <span id="wizPresetCustomActiveCount">${activeCount}</span>/12 • Sur-mesure</span>
                                 <div class="wizard-preset-name" data-i18n="autopilot_wizard_preset_custom">${window.i18n.t('autopilot_wizard_preset_custom') || 'Personnalisé'}</div>
                                 <div class="wizard-preset-desc" data-i18n="autopilot_wizard_preset_custom_desc">
-                                    ${window.i18n.t('autopilot_wizard_preset_custom_desc') || 'Configurez à la carte chacune des 15 briques modulaires ci-dessous.'}
+                                    ${window.i18n.t('autopilot_wizard_preset_custom_desc') || 'Configurez à la carte chacune des 12 briques modulaires ci-dessous.'}
                                 </div>
                             </div>
                         </div>
@@ -1145,11 +1161,11 @@ window.SetupWizard = {
                             </div>
                         </div>
 
-                        <!-- Accordéon déroulant pour les 15 automatismes -->
+                        <!-- Accordéon déroulant : 12 automatismes, puis ceux toujours actifs -->
                         <div>
                             <button type="button" class="wizard-accordion-btn" onclick="window.SetupWizard._toggleAutopilotAccordion()">
                                 <span style="display:flex; align-items:center; gap:6px;">
-                                    ${window.Icon('gear-six', 15)} <span data-i18n="autopilot_wizard_customize_btn">${window.i18n.t('autopilot_wizard_customize_btn') || 'Personnaliser les 15 automatismes'}</span>
+                                    ${window.Icon('gear-six', 15)} <span data-i18n="autopilot_wizard_customize_btn">${window.i18n.t('autopilot_wizard_customize_btn') || 'Personnaliser les 12 automatismes'}</span>
                                     <span id="wizSubtoggleCountBadge" class="wizard-preset-badge" style="font-size:10px;">${activeCount}/14</span>
                                 </span>
                                 <span id="wizAccordionIcon">${this._autopilotAccordionOpen ? '▲' : '▼'}</span>
@@ -1321,7 +1337,7 @@ window.SetupWizard = {
             if (chk) chk.checked = Boolean(this._autopilotSubtoggles[k]);
         });
 
-        const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
+        const activeCount = this._switchedActiveCount();
         if (customActiveCount) {
             customActiveCount.textContent = activeCount;
         }
@@ -1525,7 +1541,7 @@ window.SetupWizard = {
 
         const homeName = window.i18n.t('nav_cockpit') || 'Cockpit';
 
-        const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
+        const activeCount = this._switchedActiveCount();
         const presetNames = {
             'balanced': window.i18n.t('autopilot_wizard_preset_balanced') || 'Mode Équilibré',
             'full': window.i18n.t('autopilot_wizard_preset_full') || 'Autonomie Totale',

@@ -38,6 +38,7 @@ from app.services.finance_engine import calculate_rest_to_live, get_anticipated_
 from app.services.autopilot_service import process_incoming_batch
 from app.services import stats_cache
 from tests.test_autopilot_benchmark import _load_benchmark_csv, BENCHMARK_DIR
+from tests.autopilot_helpers import autopilot_on, set_config
 
 
 @pytest.fixture
@@ -65,6 +66,7 @@ def test_db():
         Category(name="Salaire", type="income"),
     ])
     db.commit()
+    autopilot_on(db)
 
     try:
         yield db
@@ -292,7 +294,7 @@ def test_full_auto_promotion_n3(test_db):
     """
     acc = Account(name="Courant", type="Compte courant", initial_balance=1000.0)
     test_db.add(acc)
-    test_db.add(GlobalConfig(key="auto_promote_recurrences", value="true"))
+    set_config(test_db, "auto_promote_recurrences", "true")
     test_db.commit()
 
     # 3 débits Freebox consécutifs (34,99 €)
@@ -346,7 +348,7 @@ def test_autopilot_benchmark_end_to_end_4_months(test_db):
     test_db.add(acc)
     test_db.commit()
     test_db.add(GlobalConfig(key="main_account_id", value=str(acc.id)))
-    test_db.add(GlobalConfig(key="auto_promote_recurrences", value="true"))
+    set_config(test_db, "auto_promote_recurrences", "true")
     test_db.commit()
 
     def _import_benchmark_month(filename: str):

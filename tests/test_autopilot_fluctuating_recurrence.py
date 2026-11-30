@@ -24,6 +24,7 @@ from app.services.autopilot_service import (
     link_review_transaction,
     find_candidate_forecasts_for_tx,
 )
+from tests.autopilot_helpers import autopilot_on
 
 
 @pytest.fixture
@@ -50,6 +51,7 @@ def db_session():
     cat_courses = Category(id=2, name="Courses", type="expense_var")
     db.add_all([acc, cat_telecom, cat_courses])
     db.commit()
+    autopilot_on(db)
 
     yield db
     db.close()

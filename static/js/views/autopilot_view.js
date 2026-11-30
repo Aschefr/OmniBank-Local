@@ -52,37 +52,30 @@ window.AutopilotView = {
                 {
                     key: 'auto_reconcile_transactions',
                     labelKey: 'autopilot_subtoggle_auto_reconcile_transactions',
-                    label: 'Auto-Rapprochement haute certitude',
+                    label: 'Rapprocher les opérations de la banque avec les prévisions',
                     descKey: 'autopilot_subtoggle_auto_reconcile_transactions_desc',
                     desc: 'Pointe et réconcilie automatiquement les écritures bancaires avec vos prévisions lorsque le score de confiance atteint le seuil.'
                 },
                 {
                     key: 'auto_commit_incoming_transactions',
                     labelKey: 'autopilot_subtoggle_auto_commit_incoming_transactions',
-                    label: 'Enregistrement direct des écritures',
+                    label: 'Enregistrer les nouvelles opérations sans passer par le sas',
                     descKey: 'autopilot_subtoggle_auto_commit_incoming_transactions_desc',
                     desc: 'Intègre immédiatement les opérations confirmées en base pour garantir l\'alignement strict du solde bancaire.'
                 },
                 {
                     key: 'auto_assign_chameleon_fallback',
                     labelKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback',
-                    label: 'Catégorisation repli / caméléon',
+                    label: 'Classer les achats des enseignes qui vendent de tout',
                     descKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback_desc',
                     desc: 'Assigne une catégorie de repli temporaire sécurisée pour les marchands inconnus afin de ne bloquer aucun flux.'
                 },
                 {
                     key: 'auto_close_empty_import_sas',
                     labelKey: 'autopilot_subtoggle_auto_close_empty_import_sas',
-                    label: 'Fermeture automatique du Sas d\'attente',
+                    label: 'Fermer le sas quand tout est traité',
                     descKey: 'autopilot_subtoggle_auto_close_empty_import_sas_desc',
                     desc: 'Clôture automatiquement le sas d\'import dès que l\'ensemble des écritures du lot ont été traitées.'
-                },
-                {
-                    key: 'bank_auto_sync_enabled',
-                    labelKey: 'autopilot_subtoggle_bank_auto_sync_enabled',
-                    label: 'Synchronisation bancaire en arrière-plan',
-                    descKey: 'autopilot_subtoggle_bank_auto_sync_enabled_desc',
-                    desc: 'Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé.'
                 }
             ]
         },
@@ -94,7 +87,7 @@ window.AutopilotView = {
                 {
                     key: 'auto_create_missing_categories',
                     labelKey: 'autopilot_subtoggle_auto_create_missing_categories',
-                    label: 'Création autonome des catégories',
+                    label: 'Créer les catégories qui manquent',
                     descKey: 'autopilot_subtoggle_auto_create_missing_categories_desc',
                     desc: 'Crée automatiquement les catégories détectées lors de l\'enrichissement des flux bancaires.'
                 }
@@ -108,35 +101,35 @@ window.AutopilotView = {
                 {
                     key: 'auto_promote_recurrences',
                     labelKey: 'autopilot_subtoggle_auto_promote_recurrences',
-                    label: 'Création automatique des récurrences',
+                    label: 'Créer les récurrences des prélèvements réguliers',
                     descKey: 'autopilot_subtoggle_auto_promote_recurrences_desc',
                     desc: 'Crée les récurrences des charges fixes (prêt, assurance, box, énergie) dès leur premier prélèvement, et celles des abonnements après 3 échéances consécutives.'
                 },
                 {
                     key: 'auto_link_deviant_recurrences',
                     labelKey: 'autopilot_subtoggle_auto_link_deviant_recurrences',
-                    label: 'Rapprochement déviant tolérant',
+                    label: 'Rattacher à sa récurrence un prélèvement au montant différent',
                     descKey: 'autopilot_subtoggle_auto_link_deviant_recurrences_desc',
                     desc: 'Rapproche les prélèvements récurrents dont le montant fluctue dans une fourchette tolérée de ±15%.'
                 },
                 {
                     key: 'auto_propagate_recurrence_hikes',
                     labelKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes',
-                    label: 'Propagation automatique des hausses',
+                    label: 'Suivre une hausse de prix durable',
                     descKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes_desc',
                     desc: 'Ajuste le montant prévisionnel d\'un abonnement lorsqu\'une hausse tarifaire est constatée sur 3 échéances consécutives.'
                 },
                 {
                     key: 'auto_skip_unreconciled_recurrences',
                     labelKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences',
-                    label: 'Saut d\'échéance automatique',
+                    label: 'Sauter une échéance jamais prélevée',
                     descKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences_desc',
                     desc: 'Marque comme passée toute échéance récurrente non constatée à la fin du mois sans altérer le template.'
                 },
                 {
                     key: 'auto_close_unreconciled_recurrences',
                     labelKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences',
-                    label: 'Clôture après échéances manquées',
+                    label: 'Clôturer une récurrence après trois échéances sautées',
                     descKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences_desc',
                     desc: 'Désactive automatiquement un abonnement récurrent après N échéances consécutives jamais prélevées.'
                 }
@@ -147,33 +140,50 @@ window.AutopilotView = {
             category: 'Budgets & Enveloppes',
             iconKey: 'chart',
             items: [
-                {
-                    key: 'enable_budget_creation_suggestions',
-                    labelKey: 'autopilot_subtoggle_enable_budget_creation_suggestions',
-                    label: 'Suggestions de nouvelles enveloppes',
-                    descKey: 'autopilot_subtoggle_enable_budget_creation_suggestions_desc',
-                    desc: 'Analyse vos dépenses réelles pour proposer la création d\'enveloppes sur vos postes récurrents.'
-                },
-                {
-                    key: 'enable_budget_recalibration_suggestions',
-                    labelKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions',
-                    label: 'Suggestions de recalibrage mensuel',
-                    descKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions_desc',
-                    desc: 'Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider.'
-                },
+                
+                
                 {
                     key: 'auto_create_budget_envelopes',
                     labelKey: 'autopilot_subtoggle_auto_create_budget_envelopes',
-                    label: 'Création 100% autonome des enveloppes',
+                    label: 'Créer les enveloppes des nouvelles catégories',
                     descKey: 'autopilot_subtoggle_auto_create_budget_envelopes_desc',
                     desc: 'Valide et crée immédiatement les enveloppes suggérées sans attendre votre approbation manuelle.'
                 },
                 {
                     key: 'auto_apply_budget_suggestions',
                     labelKey: 'autopilot_subtoggle_auto_apply_budget_suggestions',
-                    label: 'Application 100% autonome des recalibrages',
+                    label: 'Ajuster les plafonds qui suivent les récurrences',
                     descKey: 'autopilot_subtoggle_auto_apply_budget_suggestions_desc',
                     desc: 'Applique automatiquement les nouveaux plafonds budgétaires calculés au 1er de chaque mois.'
+                }
+            ]
+        },
+        {
+            categoryKey: 'autopilot_cat_always',
+            category: 'Toujours actif, même en veille',
+            iconKey: 'power',
+            always: true,
+            items: [
+                {
+                    key: 'bank_auto_sync_enabled',
+                    labelKey: 'autopilot_subtoggle_bank_auto_sync_enabled',
+                    label: 'Relever les comptes en arrière-plan',
+                    descKey: 'autopilot_subtoggle_bank_auto_sync_enabled_desc',
+                    desc: 'Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé.'
+                },
+                {
+                    key: 'enable_budget_creation_suggestions',
+                    labelKey: 'autopilot_subtoggle_enable_budget_creation_suggestions',
+                    label: 'Proposer de nouvelles enveloppes',
+                    descKey: 'autopilot_subtoggle_enable_budget_creation_suggestions_desc',
+                    desc: 'Analyse vos dépenses réelles pour proposer la création d\'enveloppes sur vos postes récurrents.'
+                },
+                {
+                    key: 'enable_budget_recalibration_suggestions',
+                    labelKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions',
+                    label: 'Proposer des plafonds à revoir',
+                    descKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions_desc',
+                    desc: 'Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider.'
                 }
             ]
         }
@@ -202,7 +212,7 @@ window.AutopilotView = {
                             <div class="ap-hud-pills-row" id="apHudPillsRow">
                                 <span class="ap-hud-pill" data-i18n="autopilot_hud_pill_sync"><span>✓</span> ${window.i18n ? window.i18n.t('autopilot_hud_pill_sync') : 'Relevés Périodiques'}</span>
                                 <span class="ap-hud-pill" data-i18n="autopilot_hud_pill_reconcile"><span>✓</span> ${window.i18n ? window.i18n.t('autopilot_hud_pill_reconcile') : 'Pointage Auto Haute Confiance'}</span>
-                                <span class="ap-hud-pill" data-i18n="autopilot_hud_pill_briques"><span>✓</span> ${window.i18n ? window.i18n.t('autopilot_hud_pill_briques') : '15 Automatismes Actifs'}</span>
+                                <span class="ap-hud-pill" data-i18n="autopilot_hud_pill_briques"><span>✓</span> ${window.i18n ? window.i18n.t('autopilot_hud_pill_briques') : '12 Automatismes Actifs'}</span>
                             </div>
                         </div>
                         <button type="button" class="ap-hud-close-btn" onclick="window.AutopilotView.dismissEngagementHud(event)" title="${window.i18n ? window.i18n.t('autopilot_hud_close_title') : 'Fermer'}">✕</button>
@@ -239,7 +249,7 @@ window.AutopilotView = {
                             <button type="button" class="btn ap-header-btn" onclick="window.BankSyncView ? window.BankSyncView.openLastStatementModal() : null" title="${window.i18n ? window.i18n.t('autopilot_view_last_statement_tooltip') || 'Consulter le dernier relevé bancaire et l\'audit des actions de l\'Auto-Pilote' : 'Consulter le dernier relevé bancaire et l\'audit des actions de l\'Auto-Pilote'}">
                                 <span class="ap-btn-icon">${window.Icon('receipt', 16)}</span> <span class="ap-btn-label" data-i18n="autopilot_view_last_statement_btn">${window.i18n ? window.i18n.t('autopilot_view_last_statement_btn') || 'Dernier relevé' : 'Dernier relevé'}</span>
                             </button>
-                            <button type="button" class="btn ap-header-btn" onclick="window.AutopilotView.openSettingsDrawer()" title="${window.i18n ? window.i18n.t('autopilot_settings_btn_title') : 'Configurer les 15 automatismes et le seuil'}">
+                            <button type="button" class="btn ap-header-btn" onclick="window.AutopilotView.openSettingsDrawer()" title="${window.i18n ? window.i18n.t('autopilot_settings_btn_title') : 'Configurer les 12 automatismes et le seuil'}">
                                 <span class="ap-btn-icon">${this._icons.settings}</span>
                                 <span class="ap-btn-label ap-btn-label-full" data-i18n="autopilot_settings_and_bricks">${window.i18n ? window.i18n.t('autopilot_settings_and_bricks') : 'Réglages & Automatismes'}</span>
                                 <span class="ap-btn-label ap-btn-label-short" data-i18n="autopilot_settings_short" style="display: none;">${window.i18n ? (window.i18n.t('autopilot_settings_short') || 'Réglages') : 'Réglages'}</span>
@@ -474,7 +484,7 @@ window.AutopilotView = {
                             <span class="ap-role-pillar-icon">${window.Icon('target', 20)}</span>
                             <div class="ap-role-pillar-content">
                                 <div class="ap-role-pillar-title" data-i18n="autopilot_role_pillar_orchestrator_title">${window.i18n ? window.i18n.t('autopilot_role_pillar_orchestrator_title') : 'Chef d\'orchestre global'}</div>
-                                <p class="ap-role-pillar-desc" data-i18n="autopilot_role_pillar_orchestrator_desc">${window.i18n ? window.i18n.t('autopilot_role_pillar_orchestrator_desc') : 'Il ne remplace pas vos règles, il active et synchronise les 15 automatismes modulaires sous un seuil de confiance unifié.'}</p>
+                                <p class="ap-role-pillar-desc" data-i18n="autopilot_role_pillar_orchestrator_desc">${window.i18n ? window.i18n.t('autopilot_role_pillar_orchestrator_desc') : 'Il ne remplace pas vos règles, il active et synchronise les 12 automatismes modulaires sous un seuil de confiance unifié.'}</p>
                             </div>
                         </div>
 
@@ -505,7 +515,7 @@ window.AutopilotView = {
 
                     <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
                         <button type="button" class="ap-role-action-btn" onclick="window.AutopilotView.openSettingsDrawer()" style="width: auto; padding: 8px 18px;">
-                            ${this._icons.settings} <span data-i18n="autopilot_role_manage_bricks_btn">${window.i18n ? window.i18n.t('autopilot_role_manage_bricks_btn') : 'Gérer les 15 automatismes unitaires'}</span>
+                            ${this._icons.settings} <span data-i18n="autopilot_role_manage_bricks_btn">${window.i18n ? window.i18n.t('autopilot_role_manage_bricks_btn') : 'Gérer les 12 automatismes unitaires'}</span>
                         </button>
                     </div>
                 </div>
@@ -522,7 +532,7 @@ window.AutopilotView = {
                                 <span style="display: inline-flex; align-items: center; color: var(--accent);">${this._icons.settings}</span> <span data-i18n="autopilot_drawer_title">${window.i18n ? window.i18n.t('autopilot_drawer_title') : 'Réglages d\'Autonomie & Automatismes'}</span>
                             </h3>
                             <p style="margin: 0; font-size: 12px; color: var(--text-muted);" data-i18n="autopilot_drawer_subtitle">
-                                ${window.i18n ? window.i18n.t('autopilot_drawer_subtitle') : 'Seuil de tolérance et contrôle individuel des 15 automatismes'}
+                                ${window.i18n ? window.i18n.t('autopilot_drawer_subtitle') : 'Seuil de tolérance et contrôle individuel des 12 automatismes'}
                             </p>
                         </div>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="window.AutopilotView.closeSettingsDrawer()" style="padding: 4px 9px; font-size: 15px; border-radius: 8px; line-height: 1;">✕</button>
@@ -588,7 +598,7 @@ window.AutopilotView = {
                                 <button type="button" id="btnPresetFull" class="btn ap-preset-btn" onclick="window.AutopilotView.applyPreset('full')">
                                     <div class="ap-preset-btn-top">
                                         <div class="ap-preset-btn-title">
-                                            ${window.Icon('lightning', 16)} <span data-i18n="autopilot_preset_full">${window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (15)'}</span>
+                                            ${window.Icon('lightning', 16)} <span data-i18n="autopilot_preset_full">${window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (12)'}</span>
                                         </div>
                                         <span id="presetCheckFull" class="ap-preset-active-badge ap-preset-active-full">✓ Actif</span>
                                     </div>
@@ -599,22 +609,22 @@ window.AutopilotView = {
                                 <button type="button" id="btnPresetCustom" class="btn ap-preset-btn" onclick="window.AutopilotView.focusCustomSubtoggles()">
                                     <div class="ap-preset-btn-top">
                                         <div class="ap-preset-btn-title">
-                                            ${window.Icon('wrench', 16)} <span><span data-i18n="autopilot_preset_custom_card">${window.i18n ? (window.i18n.t('autopilot_preset_custom_card') || 'Personnalisé') : 'Personnalisé'}</span> (<span id="presetCustomCountVal">--</span>/15)</span>
+                                            ${window.Icon('wrench', 16)} <span><span data-i18n="autopilot_preset_custom_card">${window.i18n ? (window.i18n.t('autopilot_preset_custom_card') || 'Personnalisé') : 'Personnalisé'}</span> (<span id="presetCustomCountVal">--</span>/12)</span>
                                         </div>
                                         <span id="presetCheckCustom" class="ap-preset-active-badge ap-preset-active-custom">✓ Actif</span>
                                     </div>
                                     <div class="ap-preset-btn-desc" data-i18n="autopilot_preset_custom_desc">
-                                        ${window.i18n ? (window.i18n.t('autopilot_preset_custom_desc') || 'Sélection sur-mesure de vos 15 briques modulaires ci-dessous') : 'Sélection sur-mesure de vos 15 briques modulaires ci-dessous'}
+                                        ${window.i18n ? (window.i18n.t('autopilot_preset_custom_desc') || 'Sélection sur-mesure de vos 12 briques modulaires ci-dessous') : 'Sélection sur-mesure de vos 12 briques modulaires ci-dessous'}
                                     </div>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Block 2 : 15 Automatismes Modulaires Container -->
+                        <!-- Block 2 : 12 automatismes sous l'interrupteur, puis ceux toujours actifs -->
                         <div>
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                                 <h4 style="font-size: 13.5px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                                    <span style="color: var(--accent); display: inline-flex;">${this._icons.package}</span> <span data-i18n="autopilot_drawer_briques_title">${window.i18n ? window.i18n.t('autopilot_drawer_briques_title') : 'Les 15 Automatismes d\'Auto-Pilote'}</span>
+                                    <span style="color: var(--accent); display: inline-flex;">${this._icons.package}</span> <span data-i18n="autopilot_drawer_briques_title">${window.i18n ? window.i18n.t('autopilot_drawer_briques_title') : 'Les 12 Automatismes d\'Auto-Pilote'}</span>
                                 </h4>
                                 <span style="font-size: 12px; color: var(--text-muted);" data-i18n="autopilot_drawer_briques_subtitle">${window.i18n ? window.i18n.t('autopilot_drawer_briques_subtitle') : 'Contrôle fin à la carte'}</span>
                             </div>
@@ -1160,19 +1170,11 @@ window.AutopilotView = {
             if (!isEnabled) {
                 heroStateText.textContent = window.i18n ? (window.i18n.t('autopilot_state_standby') || 'En veille') : 'En veille';
             } else {
-                let activeCount = 0;
-                if (status.managed_subtoggles && typeof status.managed_subtoggles === 'object') {
-                    activeCount = Object.values(status.managed_subtoggles).filter(Boolean).length;
-                } else if (Array.isArray(status.subtoggles)) {
-                    activeCount = status.subtoggles.filter(s => s && s.enabled).length;
-                } else if (status.subtoggles && typeof status.subtoggles === 'object') {
-                    activeCount = Object.values(status.subtoggles).filter(Boolean).length;
-                }
-                const totalBriques = (this._subtogglesDef && this._subtogglesDef.length > 0)
-                    ? this._subtogglesDef.reduce((acc, cat) => acc + (cat.items?.length || 0), 0)
-                    : 15;
+                const counts = this._switchCounts(status.managed_subtoggles);
+                let activeCount = counts.active;
+                const totalBriques = counts.total;
                 if (activeCount === 0) {
-                    activeCount = status.preset === 'full' ? totalBriques : (status.preset === 'balanced' ? 7 : 0);
+                    activeCount = status.preset === 'full' ? totalBriques : (status.preset === 'balanced' ? 5 : 0);
                 }
 
                 let fullStateText = '';
@@ -1390,6 +1392,13 @@ window.AutopilotView = {
         }
     },
 
+    // Automatismes sous l'interrupteur général (hors relevé automatique et suggestions, toujours actifs)
+    _switchCounts(subtoggles) {
+        const items = (this._subtogglesDef || []).filter(g => !g.always).flatMap(g => g.items);
+        const st = subtoggles || {};
+        return { active: items.filter(it => !!st[it.key]).length, total: items.length };
+    },
+
     renderSubtogglesInDrawer() {
         const container = document.getElementById('apSubtogglesDrawerList');
         if (!container) return;
@@ -1412,9 +1421,10 @@ window.AutopilotView = {
                         </span>
                     </div>
                     <div style="padding: 10px 16px; display: flex; flex-direction: column; gap: 10px;">
+                        ${group.always ? `<div class="ap-always-note">${escapeHtml(window.i18n ? (window.i18n.t('autopilot_cat_always_desc') || '') : '')}</div>` : ''}
                         ${group.items.map(item => {
                             const isChecked = !!subtoggles[item.key];
-                            const isAutopilotDriven = isChecked && this._status?.is_enabled;
+                            const isAutopilotDriven = isChecked && this._status?.is_enabled && !group.always;
                             const itemLabel = window.i18n ? (window.i18n.t(item.labelKey) || item.label) : item.label;
                             const itemDesc = window.i18n ? (window.i18n.t(item.descKey) || item.desc) : item.desc;
                             return `
@@ -1478,7 +1488,7 @@ window.AutopilotView = {
             this.updateSummaryPills();
             this.updatePresetButtonsUI();
             const label = presetName === 'full' 
-                ? (window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (15)')
+                ? (window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (12)')
                 : (window.i18n ? window.i18n.t('autopilot_preset_balanced') : 'Mode Équilibré (8)');
             showToast(
                 window.i18n ? window.i18n.t('autopilot_toast_preset_applied').replace('{preset}', label) : `Profil d'autonomie '${label}' activé`,
@@ -1515,8 +1525,7 @@ window.AutopilotView = {
         if (!this._status) return;
 
         const preset = this._status.preset || 'balanced';
-        const subtoggles = this._status.managed_subtoggles || {};
-        const activeCount = Object.values(subtoggles).filter(Boolean).length;
+        const activeCount = this._switchCounts(this._status.managed_subtoggles).active;
 
         if (customCountVal) {
             customCountVal.textContent = activeCount;
@@ -1571,12 +1580,12 @@ window.AutopilotView = {
                 badge.style.color = 'var(--accent)';
                 badge.style.border = '1px solid var(--accent)';
             } else if (preset === 'full') {
-                badge.textContent = window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (15)';
+                badge.textContent = window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (12)';
                 badge.style.background = 'rgba(16, 185, 129, 0.15)';
                 badge.style.color = '#10b981';
                 badge.style.border = '1px solid #10b981';
             } else {
-                badge.textContent = window.i18n ? (window.i18n.tp ? window.i18n.tp('autopilot_preset_custom', { active: activeCount }) : window.i18n.t('autopilot_preset_custom').replace('{active}', activeCount)) : `Personnalisé (${activeCount}/15)`;
+                badge.textContent = window.i18n ? (window.i18n.tp ? window.i18n.tp('autopilot_preset_custom', { active: activeCount }) : window.i18n.t('autopilot_preset_custom').replace('{active}', activeCount)) : `Personnalisé (${activeCount}/12)`;
                 badge.style.background = 'rgba(245, 158, 11, 0.15)';
                 badge.style.color = '#f59e0b';
                 badge.style.border = '1px solid #f59e0b';
@@ -1964,8 +1973,7 @@ window.AutopilotView = {
 
         // Adapt HUD contents dynamically based on active preset & status
         const preset = this._status?.preset || 'balanced';
-        const subtoggles = this._status?.managed_subtoggles || {};
-        const activeCount = Object.values(subtoggles).filter(Boolean).length;
+        const activeCount = this._switchCounts(this._status?.managed_subtoggles).active;
         const isAutoSync = !!this._status?.bank_auto_sync_enabled;
         const threshold = this._status?.threshold || 85;
 
@@ -1975,7 +1983,7 @@ window.AutopilotView = {
 
         if (tagBadge) {
             if (preset === 'full') {
-                tagBadge.textContent = window.i18n ? (window.i18n.t('autopilot_preset_full') || 'Autonomie Totale (15)') : 'Autonomie Totale (15)';
+                tagBadge.textContent = window.i18n ? (window.i18n.t('autopilot_preset_full') || 'Autonomie Totale (12)') : 'Autonomie Totale (12)';
                 tagBadge.style.background = 'rgba(16, 185, 129, 0.2)';
                 tagBadge.style.color = '#10b981';
                 tagBadge.style.borderColor = '#10b981';
@@ -1985,7 +1993,7 @@ window.AutopilotView = {
                 tagBadge.style.color = 'var(--accent)';
                 tagBadge.style.borderColor = 'var(--accent)';
             } else {
-                tagBadge.textContent = window.i18n ? (window.i18n.t('autopilot_preset_custom')?.replace('{active}', activeCount) || `Personnalisé (${activeCount}/15)`) : `Personnalisé (${activeCount}/15)`;
+                tagBadge.textContent = window.i18n ? (window.i18n.t('autopilot_preset_custom')?.replace('{active}', activeCount) || `Personnalisé (${activeCount}/12)`) : `Personnalisé (${activeCount}/12)`;
                 tagBadge.style.background = 'rgba(245, 158, 11, 0.2)';
                 tagBadge.style.color = '#f59e0b';
                 tagBadge.style.borderColor = '#f59e0b';
@@ -3297,10 +3305,7 @@ window.AutopilotView = {
         // Header Automatismes Badge
         const briquesBadge = document.getElementById('apActiveBriquesBadge');
         if (briquesBadge && this._status) {
-            const subtoggles = this._status.managed_subtoggles || {};
-            const vals = Object.values(subtoggles);
-            const active = vals.filter(Boolean).length;
-            const total = this._subtogglesDef ? this._subtogglesDef.reduce((acc, cat) => acc + (cat.items?.length || 0), 0) : 15;
+            const { active, total } = this._switchCounts(this._status.managed_subtoggles);
             briquesBadge.textContent = `${active}/${total}`;
             briquesBadge.title = window.i18n ? window.i18n.t('autopilot_header_briques_badge_tooltip').replace('{active}', active).replace('{total}', total) : `${active} sur ${total} automatismes actifs`;
         }

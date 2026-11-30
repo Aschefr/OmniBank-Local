@@ -245,6 +245,24 @@ def set_autopilot_enabled(db: Session, enabled: bool, preset: Optional[str] = No
     logger.info(f"[AutoPilot] Mode Auto-Pilote configuré à : {val_str}")
 
 
+def refresh_preset(db: Session) -> str:
+    """Recalcule le mode affiché (Équilibré, Autonomie totale ou Personnalisé) d'après les cases, d'où qu'elles aient
+    été changées (Centre de contrôle ou fenêtres du Journal, des Récurrences, des Enveloppes, des Catégories)."""
+    active_keys = {k for k in AUTOPILOT_MANAGED_KEYS if k != "auto_reconcile_threshold" and _get_cfg_bool(db, k, False)}
+    if active_keys == set(AUTOPILOT_FULL_KEYS):
+        detected = "full"
+    elif active_keys == set(AUTOPILOT_BALANCED_KEYS):
+        detected = "balanced"
+    else:
+        detected = "custom"
+    cfg_p = db.query(GlobalConfig).filter(GlobalConfig.key == "autopilot_preset").first()
+    if not cfg_p:
+        db.add(GlobalConfig(key="autopilot_preset", value=detected))
+    else:
+        cfg_p.value = detected
+    return detected
+
+
 def set_autopilot_subtoggle(db: Session, key: str, enabled: bool) -> bool:
     """Active ou désactive une brique élémentaire d'autonomie dans GlobalConfig."""
     if key not in AUTOPILOT_MANAGED_KEYS and key != "bank_auto_sync_enabled":
@@ -261,27 +279,8 @@ def set_autopilot_subtoggle(db: Session, key: str, enabled: bool) -> bool:
         db.flush()
         _ensure_promotion_start_date(db)
 
-    # Détecter et enregistrer le preset correspondant
-    subtoggles = {}
-    for k in AUTOPILOT_MANAGED_KEYS:
-        if k == "auto_reconcile_threshold":
-            continue
-        sc = db.query(GlobalConfig).filter(GlobalConfig.key == k).first()
-        subtoggles[k] = bool(sc and sc.value and sc.value.strip().lower() in ("true", "1", "yes", "on"))
-    
-    active_keys = set(k for k, v in subtoggles.items() if v)
-    if active_keys == set(AUTOPILOT_FULL_KEYS):
-        detected_preset = "full"
-    elif active_keys == set(AUTOPILOT_BALANCED_KEYS):
-        detected_preset = "balanced"
-    else:
-        detected_preset = "custom"
-
-    cfg_p = db.query(GlobalConfig).filter(GlobalConfig.key == "autopilot_preset").first()
-    if not cfg_p:
-        db.add(GlobalConfig(key="autopilot_preset", value=detected_preset))
-    else:
-        cfg_p.value = detected_preset
+    db.flush()
+    detected_preset = refresh_preset(db)
 
     # Si un snapshot des préférences existe, le maintenir à jour
     snap_cfg = db.query(GlobalConfig).filter(GlobalConfig.key == "autopilot_subtoggles_pre_activation_snapshot").first()
@@ -317,15 +316,16 @@ def process_incoming_batch(
     """
     pid = _resolve_profile_id(profile_id)
 
-    ap_enabled = is_autopilot_enabled(db)
-    cfg_auto_reconcile = ap_enabled or _get_cfg_bool(db, "auto_reconcile_transactions", False)
-    cfg_auto_commit = ap_enabled or _get_cfg_bool(db, "auto_commit_incoming_transactions", False)
-    cfg_auto_close_sas = ap_enabled or _get_cfg_bool(db, "auto_close_empty_import_sas", False)
-    cfg_auto_create_cats = ap_enabled or _get_cfg_bool(db, "auto_create_missing_categories", False)
-    cfg_chameleon_fallback = ap_enabled or _get_cfg_bool(db, "auto_assign_chameleon_fallback", False)
+    # L'Auto-Pilote est l'interrupteur général : en veille, aucun automatisme ; actif, seulement ceux cochés
+    from app.services.automation_switch import automation_active
+    cfg_auto_reconcile = automation_active(db, "auto_reconcile_transactions")
+    cfg_auto_commit = automation_active(db, "auto_commit_incoming_transactions")
+    cfg_auto_close_sas = automation_active(db, "auto_close_empty_import_sas")
+    cfg_auto_create_cats = automation_active(db, "auto_create_missing_categories")
+    cfg_chameleon_fallback = automation_active(db, "auto_assign_chameleon_fallback")
 
-    # 1. Si aucun automatisme n'est actif : délégation directe au Sas d'attente (comportement historique)
-    if not (ap_enabled or cfg_auto_reconcile or cfg_auto_commit):
+    # 1. Ni rapprochement ni enregistrement automatique : tout attend dans le sas
+    if not (cfg_auto_reconcile or cfg_auto_commit):
         save_pending_sync_data(db, conn_id, preview_data, profile_id=pid)
         import copy
         delegated_snap = copy.deepcopy(preview_data)

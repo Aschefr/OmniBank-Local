@@ -58,6 +58,56 @@ const ProfileSessionStorage = {
 };
 window.ProfileSessionStorage = ProfileSessionStorage;
 
+/**
+ * Fenêtres Auto-Pilote (Journal, Récurrences, Enveloppes, Catégories) : leurs cases ne tournent que si l'Auto-Pilote
+ * est actif. La barre en tête dit son état ; en veille, elle permet de l'activer sur place (la fenêtre est rouverte
+ * par `reopen`, le nom de sa fonction d'ouverture) et les cases s'affichent en pause.
+ */
+window.automationsSwitchBar = function(isAutopilotActive, modalId, reopen) {
+    const t = (k, f) => (window.i18n && window.i18n.t(k)) || f;
+    const center = `<button type="button" class="btn btn-sm btn-ghost automations-switch-link"
+                onclick="document.getElementById('${modalId}')?.remove(); window.app.loadView('autopilot');">
+                ${t('automations_switch_center', 'Centre de contrôle')}</button>`;
+    if (isAutopilotActive) {
+        return `
+        <div class="automations-switch is-active" role="status">
+            <span class="automations-switch-dot" aria-hidden="true"></span>
+            <div class="automations-switch-text">
+                <strong>${t('automations_switch_active_title', 'Auto-Pilote actif')}</strong>
+                <span>${t('automations_switch_active_desc', 'Les cases cochées tournent à chaque relevé.')}</span>
+            </div>
+            ${center}
+        </div>`;
+    }
+    return `
+        <div class="automations-switch is-standby" role="status">
+            <span class="automations-switch-icon" aria-hidden="true">⏸</span>
+            <div class="automations-switch-text">
+                <strong>${t('automations_standby_title', 'L’Auto-Pilote est en veille')}</strong>
+                <span>${t('automations_standby_desc', 'Ces automatismes sont en pause : les lignes de la banque attendent votre revue.')}</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary automations-switch-activate"
+                onclick="window.automationsActivate('${modalId}', '${reopen}')">
+                ${t('automations_switch_activate', 'Activer l’Auto-Pilote')}</button>
+            ${center}
+        </div>`;
+};
+
+/** Active l'Auto-Pilote sans toucher aux cases, puis rouvre la fenêtre pour qu'elle montre le nouvel état. */
+window.automationsActivate = async function(modalId, reopen) {
+    try {
+        await API.post('/api/autopilot/toggle', { enabled: true });
+    } catch (e) {
+        if (typeof showToast === 'function') showToast(window.i18n?.t('autopilot_toast_subtoggle_error') || 'Erreur', 'error');
+        return;
+    }
+    document.getElementById(modalId)?.remove();
+    const fn = reopen.split('.').reduce((o, k) => (o ? o[k] : undefined), window);
+    const owner = reopen.split('.').slice(0, -1).reduce((o, k) => (o ? o[k] : undefined), window);
+    if (typeof fn === 'function') await fn.call(owner);
+    if (typeof showToast === 'function') showToast(window.i18n?.t('automations_switch_activated') || 'Auto-Pilote activé', 'success');
+};
+
 window.escapeHtml = function(str) {
     if (str === null || str === undefined) return '';
     return String(str)

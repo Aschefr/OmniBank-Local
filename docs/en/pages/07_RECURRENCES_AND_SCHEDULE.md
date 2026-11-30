@@ -61,7 +61,9 @@ From an operation's edit form (Ledger, History):
 - **Editing an operation of a series**: OmniBank asks whether to change **Only this one**, **All future (and the template)**, or **Start a new series** (the operation leaves its series and starts a new one, with the same frequency and duration).
 - **Remove from series**: a **reconciled** operation filed under a recurrence by mistake (a purchase of the same amount as a subscription, for example) leaves it. It stays recorded, as a variable expense if it was a fixed cost; the other payments do not change, and Undo puts it back. Automatic detection does not file it there again. A planned payment cannot be removed: skip it or delete it.
 
-### 6. Automations (⚙️ Automations button)
+### 6. Automations (⚙️ Auto-Pilot button)
+These automations only run while the **Auto-Pilot is active**; on standby, the window says so and leads to the Control Center.
+
 With the Auto-Pilot, recurrences maintain themselves:
 - **Automatic recurrence creation**: a regular charge seen several times becomes a recurrence; a loan instalment, an insurance, an internet box or an energy contract becomes one from its first appearance. Subscriptions, taxes and savings payments wait until they are seen several times.
 - **Filing an operation under an existing recurrence**: only when it comes from the same merchant (a word shared with the bank labels already reconciled on the recurrence), never on the amount alone. Each filing appears in the Auto-Pilot journal ("Filed under a recurrence") and can be undone from there.

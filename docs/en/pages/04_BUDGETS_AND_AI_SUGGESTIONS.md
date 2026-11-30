@@ -45,7 +45,7 @@ Clicking an envelope opens its detail: the gauge, then its transactions, with a 
 - **Lock (`🔒`):** Auto-Pilot no longer suggests any limit change for this envelope, and it no longer follows recurring charges.
 
 ### 5. The Tools Menu
-- **Automations:** budget Auto-Pilot settings.
+- **Auto-Pilot:** what the Auto-Pilot does on its own with envelopes.
 - **Envelope suggestions:** the suggestions side panel.
 - **Customize display:** pinned envelopes, displayed totals and short names in the sidebar.
 - **Delete several envelopes…:** one choice per group, nothing checked at first, the total on the button and a warning for piggy bank deposits. "Undo" restores everything at once: envelopes, categories, deposits and pending suggestions.
@@ -71,7 +71,7 @@ Changes appear without reloading the page. Envelopes and suggestions added by th
 
 ## 🤖 The Budget Auto-Pilot
 
-Its settings are in **Tools > Automations**.
+Its settings are in **Tools > Auto-Pilot**.
 
 ### When Does the Analysis Run?
 - **Continuously:** about once a minute, the background analysis looks for new regular categories and checks envelope alerts.
