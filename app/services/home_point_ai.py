@@ -9,6 +9,7 @@ tâche de fond : le Cockpit affiche les phrases sans IA en attendant.
 import hashlib
 import json
 import logging
+import re
 import threading
 from datetime import datetime, timedelta
 from typing import Optional
@@ -24,6 +25,7 @@ MIN_GAP = timedelta(minutes=2)        # deux rédactions de suite au plus tôt �
 REFRESH_AFTER = timedelta(hours=24)   # « dans 3 jours » vieillit : réécrit une fois par jour au plus
 MAX_TEXT = 600
 KEYS = ("home_point_ai_text", "home_point_ai_at", "home_point_ai_key", "home_point_ai_lang")
+FIGURES_KEY = "home_point_ai_figures"   # reste à vivre et « par jour » au moment de la rédaction
 SCHEMA = {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}
 
 _running = set()
@@ -130,8 +132,49 @@ def stored(db: Session, f: dict, lang: str) -> dict:
     else:
         old = at and datetime.utcnow() - datetime.fromisoformat(at) > REFRESH_AFTER
         state = "ok" if key == fingerprint(f, lang) and not old else "stale"
+    if text and text_lang == lang:
+        try:
+            text = live_figures(text, json.loads(_get(db, FIGURES_KEY) or "{}"), f, lang)
+        except ValueError:
+            pass
     return {"enabled": True, "state": state, "text": text if text_lang == lang else "", "at": at,
             "writing": _profile() in _running}
+
+
+def _figures(f: dict) -> dict:
+    return {"rav": f["rav"]["amount"], "per_day": f["rav"]["per_day"]}
+
+
+def _amount_pattern(value: float, sym: str, code: str) -> str:
+    """Un montant tel que l'IA a pu l'écrire : à l'euro ou au centime, séparateur de milliers ou non, symbole avant ou
+    après (« 1 236 € », « 1236,40 euros », « €1,236 »). Sans le signe : un changement de signe réécrit le paragraphe."""
+    def grouped(n: int) -> str:
+        digits = f"{n:,}".split(",")
+        return r"[\s  ,.]?".join(digits)
+
+    v = round(abs(value), 2)
+    cents = round(v * 100) % 100
+    nums = [grouped(int(v)) + rf"[.,]{cents:02d}(?!\d)"]
+    if v >= 100 or cents == 0:  # à l'euro, comme le demandent les consignes au-delà de 100
+        nums.append(grouped(round(v)) + r"(?![.,]?\d)")
+    num = r"(?<![\d.,])(?:" + "|".join(nums) + ")"
+    after = r"[\s  ]?(?:" + "|".join(re.escape(s) for s in {sym, code}) + (r"|euros?" if code == "EUR" else "") + ")"
+    return rf"(?:{re.escape(sym)}[\s  ]?{num}|{num}{after})"
+
+
+def live_figures(text: str, written: dict, f: dict, lang: str) -> str:
+    """Le paragraphe garde ses mots jusqu'à la prochaine réécriture, mais pas ses chiffres : le reste à vivre et le
+    « par jour » cités sont remplacés par ceux du moment, comme dans la tuile juste au-dessus. Un montant que l'IA a
+    écrit autrement reste tel quel."""
+    cur = f.get("currency") or "EUR"
+    sym = T.SYMBOLS.get(cur.upper(), cur.upper())
+    now = _figures(f)
+    for name in ("rav", "per_day"):
+        old, new = written.get(name), now[name]
+        if old is None or new is None or T.money(abs(old), lang, cur) == T.money(abs(new), lang, cur):
+            continue
+        text = re.sub(_amount_pattern(old, sym, cur.upper()), lambda m: T.money(abs(new), lang, cur), text)
+    return text
 
 
 def _profile() -> Optional[str]:
@@ -173,6 +216,7 @@ def write(db: Session, f: dict, lang: str, cfg: dict) -> Optional[str]:
         return None
     for key, value in zip(KEYS, (text, datetime.utcnow().isoformat(timespec="seconds"), fingerprint(f, lang), lang)):
         _set(db, key, value)
+    _set(db, FIGURES_KEY, json.dumps(_figures(f)))
     db.commit()
     logger.info("[Point] Paragraphe réécrit par l'IA")
     return text

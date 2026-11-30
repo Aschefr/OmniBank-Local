@@ -240,6 +240,23 @@ def test_ai_off_without_model(db):
     assert AI.stored(db, _facts(), "fr")["state"] == "off"
 
 
+def test_live_figures_follow_the_tile():
+    # Paragraphe écrit avec 1 248,34 € (43,05 € par jour) ; depuis, une dépense de 12,80 €
+    written = {"rav": 1248.34, "per_day": 43.05}
+    now = _facts(rav={**_facts()["rav"], "amount": 1235.54, "per_day": 42.61})
+    text = ("Le reste à vivre s'élève à 1 248 € pour la période, soit 43,05 € par jour. "
+            "L'abonnement annuel coûte 1248,34 euros de moins que prévu, et 248 € restent prévus.")
+    out = AI.live_figures(text, written, now, "fr")
+    rav, day = T.money(1235.54, "fr"), T.money(42.61, "fr")  # espaces insécables, comme partout dans le point
+    assert out == (f"Le reste à vivre s'élève à {rav} pour la période, soit {day} par jour. "
+                   f"L'abonnement annuel coûte {rav} de moins que prévu, et 248 € restent prévus.")
+    assert AI.live_figures("Money left: €1,248, €43.05 a day.", written, now, "en") == "Money left: €1,236, €42.61 a day."
+    # Rien d'enregistré (paragraphe écrit avant) ou chiffres inchangés à l'affichage : le texte reste tel quel
+    assert AI.live_figures(text, {}, now, "fr") == text
+    same = _facts(rav={**_facts()["rav"], "amount": 1248.1, "per_day": 43.05})
+    assert AI.live_figures(text, written, same, "fr") == text
+
+
 def test_clean_keeps_one_paragraph():
     assert AI.clean("Ligne **un**\n\nligne deux") == "Ligne un ligne deux"
 
