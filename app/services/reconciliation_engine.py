@@ -188,6 +188,39 @@ def tied_to_other_bank_line(candidate_tx: Transaction, bank_label: Optional[str]
     return compute_text_score(candidate_tx.raw_description, bank_label, db=db) == 0
 
 
+def label_paid_elsewhere(db: Session, candidate_tx: Transaction, bank_label: Optional[str],
+                         cache: Optional[Dict[str, list]] = None) -> bool:
+    """Le libellé de la banque a déjà été pointé, toujours pour d'autres dépenses : jamais sous la récurrence de la
+    prévision ni dans sa catégorie, et rien en commun avec son nom. Un montant égal ne suffit alors pas à les lier :
+    un achat AMAZON de 12,49 € n'est pas la cotisation de la banque à 12,50 € (récurrence sans libellé connu).
+    Seulement pour l'échéance d'une récurrence : une opération saisie à la main (« Cadeau » de 27 €, payé chez Amazon)
+    attend justement son débit, quel que soit le libellé."""
+    if not bank_label or not candidate_tx.recurrence_id or candidate_tx.type in ("income", "transfer"):
+        return False
+    from app.services.smart_label.normalization import normalize_raw_label
+    key = normalize_raw_label(bank_label)
+    if not key:
+        return False
+    if compute_text_score(candidate_tx.description, bank_label, candidate_cat=candidate_tx.category, db=db) > 0:
+        return False
+    if candidate_tx.raw_description and compute_text_score(candidate_tx.raw_description, bank_label, db=db) > 0:
+        return False
+    cache = cache if cache is not None else {}
+    if key not in cache:
+        word = max(key.split(), key=len)
+        rows = db.query(Transaction.raw_description, Transaction.category, Transaction.recurrence_id).filter(
+            Transaction.reconciliation_date.isnot(None),
+            Transaction.raw_description.isnot(None),
+            Transaction.raw_description.ilike(f"%{word}%"),
+        ).all()
+        cache[key] = [(cat, rec) for raw, cat, rec in rows if normalize_raw_label(raw) == key]
+    seen = cache[key]
+    if not seen:
+        return False
+    return not any(cat == candidate_tx.category or (candidate_tx.recurrence_id and rec == candidate_tx.recurrence_id)
+                   for cat, rec in seen)
+
+
 def evaluate_candidate(
     candidate_tx: Transaction,
     target_dt,
@@ -572,7 +605,9 @@ def check_reconciliation(
         if matched_ids:
             available_op_query = op_query.filter(Transaction.id.notin_(matched_ids))
 
-        op_match, op_score, op_collision = best_scored_tx(available_op_query.all(), target_dt, bank_label, db=db, is_coming=is_coming)
+        label_cache: Dict[str, list] = {}
+        op_candidates = [c for c in available_op_query.all() if not label_paid_elsewhere(db, c, bank_label, label_cache)]
+        op_match, op_score, op_collision = best_scored_tx(op_candidates, target_dt, bank_label, db=db, is_coming=is_coming)
         if op_match and op_score >= 60:
             return {
                 "id": op_match.id,

@@ -914,6 +914,12 @@ def process_incoming_batch(
                 suspected_dup = None
                 if not is_rec and matched_id is None and bool(acc_id) and amt > 0:
                     from sqlalchemy import or_, and_
+                    from app.services.reconciliation_engine import bank_line_variants, label_paid_elsewhere
+                    # Une autre ligne de la banque (deux achats Amazon le même jour) n'est pas une prévision : seule
+                    # une opération sans ligne bancaire, ou portant celle-ci, peut faire doublon
+                    own_lines = list(bank_line_variants(tx.get("csv_id")))
+                    not_other_bank_line = or_(Transaction.csv_id.is_(None), ~Transaction.csv_id.like("woob_%"),
+                                              Transaction.csv_id.in_(own_lines))
                     # 1. Candidat identifié lors de l'étape de rapprochement suggéré (ex: _find_deviant_recurrence non auto-committable)
                     sugg_id = tx.get("suggested_forecast_id")
                     if sugg_id:
@@ -949,7 +955,9 @@ def process_incoming_batch(
                             )
                         if seen_suspected_dup_ids:
                             dup_q = dup_q.filter(Transaction.id.notin_(seen_suspected_dup_ids))
-                        suspected_dup = dup_q.first()
+                        dup_lbl = tx.get("raw_description") or tx.get("description") or ""
+                        suspected_dup = next((c for c in dup_q.filter(not_other_bank_line).all()
+                                              if not label_paid_elsewhere(db, c, dup_lbl)), None)
 
                     # 3. Recherche par affinité marchande récurrente fluctuante (-7j / +7j)
                     if not suspected_dup:
@@ -977,7 +985,7 @@ def process_incoming_batch(
                         if seen_suspected_dup_ids:
                             fluct_q = fluct_q.filter(Transaction.id.notin_(seen_suspected_dup_ids))
 
-                        cand_fluct = fluct_q.all()
+                        cand_fluct = fluct_q.filter(not_other_bank_line).all()
                         raw_bank_lbl = tx.get("raw_description") or tx.get("description") or ""
                         for cand in cand_fluct:
                             # Même marchand mais montant sans rapport (un achat de 81,70 € face à un abonnement de 9,95 €) :
@@ -2678,7 +2686,12 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
     # Un nom de ville (« Morvance ») revient chez tous les commerçants du village et dans « Maison Morvance » :
     # il ne rapproche rien
     from app.services.smart_label.places import is_place_token, place_words
-    from app.services.reconciliation_engine import bank_line_variants, known_bank_label_score, tied_to_other_bank_line
+    from app.services.reconciliation_engine import (bank_line_variants, known_bank_label_score, label_paid_elsewhere,
+                                                    tied_to_other_bank_line)
+    from app.services.smart_label.gateway import gateway_of_label
+    from app.services.smart_label.normalization import is_multi_category_merchant
+    tx_gateway = gateway_of_label(tx.raw_description or tx.description)
+    paid_cache: Dict[str, list] = {}
     places = place_words(db)
     known_labels_cache: Dict[int, List[str]] = {}
     own_csv_ids = bank_line_variants(tx.csv_id)
@@ -2751,7 +2764,16 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
         if not has_exact_amount and tied_to_other_bank_line(c, tx.raw_description or tx.description, own_csv_ids, db=db):
             # Prévision déjà rattachée à une autre ligne de la banque, au libellé sans rapport
             continue
-        if has_exact_amount and (has_text_affinity or not _bank_label_mismatch(c)):
+        if not has_exact_amount and tx_gateway and rel_diff > 0.35:
+            # Libellé de passerelle (PayPal) : il a payé tout et n'importe quoi, seul un montant proche désigne la
+            # prévision (un paiement de 118,40 € n'est pas l'abonnement à 2,99 € payé par PayPal)
+            continue
+        # Seul le nom d'une enseigne qui vend de tout est partagé (« Amazon » dans « Livres Amazon ») : il ne désigne
+        # pas la prévision, quel que soit le montant
+        generic_only = (has_token_overlap and not has_substr_match and not has_semantic_match
+                        and all(is_multi_category_merchant(tok.upper()) for tok in cand_tokens & tx_tokens))
+        if has_exact_amount and (has_text_affinity or not _bank_label_mismatch(c)) and (
+                has_text_affinity or not label_paid_elsewhere(db, c, tx.raw_description or tx.description, paid_cache)):
             # Même montant à quelques centimes près sur le même compte dans la fenêtre temporelle
             is_valid_candidate = True
         elif has_known_bank_label:
@@ -2759,7 +2781,7 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
         elif has_text_affinity and (rel_diff <= 0.35 or amt_diff <= 15.00):
             # Même marchand/motif identifié avec montant variable ou ajusté
             is_valid_candidate = True
-        elif has_text_affinity and (c.recurrence_id is not None or has_semantic_match):
+        elif has_text_affinity and not generic_only and (c.recurrence_id is not None or has_semantic_match):
             # Récurrence active ou marchand avec alias sémantique avéré (ex: Orange <-> Sosh avec hors-forfait, facture variable)
             is_valid_candidate = True
 
