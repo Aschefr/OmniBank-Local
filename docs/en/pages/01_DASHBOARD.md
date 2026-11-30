@@ -78,7 +78,7 @@ The Cockpit header offers an account selector, the **Auto-Pilot** button and **N
 
 ## 📒 2. The Ledger
 
-The current cycle's list of operations, the everyday working tool:
+The current cycle's list of operations, the everyday working tool. The cycle is the same pay period as on the Cockpit and Budgets: from payday to the day before the next one; a late salary extends it, and after **Close current month** it starts the day after the close.
 - **Columns**: date, description, category, amount, reconciliation and actions; more columns (accounts, envelope, recurrence, attachments…) can be enabled with the **Columns** button.
 - **Filters**: search, period, type, category and "Unreconciled before pay".
 - **Actions**: **Import statement**, **Fetch online** (when a bank is connected), **Automations** and **New transaction**. On mobile, the first three are in the **⋯** menu, the filters sit behind the **Filters** button (showing how many are active) and **New transaction** is the round **＋** button at the bottom right. History works the same way.

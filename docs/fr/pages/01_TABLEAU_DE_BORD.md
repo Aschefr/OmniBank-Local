@@ -78,7 +78,7 @@ Dans l'en-tête du Cockpit : choix du compte affiché, bouton **Auto-Pilote** et
 
 ## 📒 2. Le Journal
 
-La liste des opérations du cycle en cours, l'outil de travail quotidien :
+La liste des opérations du cycle en cours, l'outil de travail quotidien. Le cycle est la même période de paie que sur le Cockpit et les Budgets : du jour de paie à la veille de la suivante ; une paie en retard le prolonge, et après **Clôturer le mois en cours** il part du lendemain de la clôture.
 - **Colonnes** : date, libellé, catégorie, montant, rapprochement et actions ; d'autres colonnes (comptes, enveloppe, récurrence, pièces jointes…) s'activent via le bouton **Colonnes**.
 - **Filtres** : recherche, période, type, catégorie et « Non-rapproché avant paie ».
 - **Actions** : **Importer un relevé**, **Relever en ligne** (si une banque est connectée), **Automatismes** et **Nouvelle opération**. Sur mobile, les trois premières sont dans le menu **⋯**, les filtres derrière le bouton **Filtres** (avec le nombre de filtres actifs) et **Nouvelle opération** est le bouton rond **＋** en bas à droite. L'Historique suit le même principe.

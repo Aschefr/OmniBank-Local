@@ -2,6 +2,19 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [1.13.0] - 2026-11-30
+
+### Ajouts & améliorations
+- **Le Journal sur la même période de paie que le Cockpit 🗓️** : la période du Journal va désormais du jour de paie à la veille de la suivante, comme le Cockpit et les Budgets. Le salaire qui ouvre la période est en tête de la période en cours, les opérations à venir s'arrêtent à sa fin, et la barre de période donne sa date de fin à côté de la date de la prochaine paie. Une paie en retard prolonge la période en cours, comme sur le Cockpit ; une période clôturée à la main part toujours du lendemain de la clôture.
+- **L'assistant IA repère les nouveaux prélèvements et les changements de formule 🤖** : la recherche d'abonnements et d'anomalies part désormais des seuls prélèvements réels, et non plus de toutes les dépenses regroupées par nom ni des prévisions non payées. Elle signale un nouveau prélèvement régulier dès sa deuxième fois, une charge qui ne passe plus, ce qui semble la remplacer (un changement de formule de frais bancaires, par exemple), et les prélèvements réguliers qui n'ont pas encore de récurrence. Les étiquettes sous une réponse ne passent plus à l'année d'un libellé cité (« Impôts 2025 »).
+- **Une documentation à jour 📖** : toutes les pages décrivent les versions 1.4 à 1.13 (le point du Cockpit, la Synthèse en graphiques, les récurrences, le journal de l'Auto-Pilote et ses points de restauration…), avec de nouvelles captures d'écran prises sur un profil de démonstration inventé.
+
+### Corrections & ergonomie
+- **L'Auto-Pilote ne lie plus un débit sur le seul montant 🔗** : un achat annoncé par la banque (un achat Amazon de 12,49 €, par exemple) pouvait prendre l'échéance d'une récurrence sans rapport, comme la cotisation de la banque à 12,50 €, quand le libellé n'avait rien en commun avec elle. Un libellé qui n'a jamais été pointé que pour d'autres dépenses ne suffit plus ; une opération saisie à la main attend toujours son débit. Deux achats du même jour chez le même marchand ne sont plus marqués « doublon possible ». Dans les opérations à vérifier, un paiement PayPal ou un achat chez une enseigne qui vend de tout ne se voit plus proposer une prévision au montant sans rapport.
+- **Le paragraphe du point suit la tuile du reste à vivre 🧭** : rédigé par l'IA, il n'est réécrit que si la situation change nettement ; entre-temps, il citait le reste à vivre et le montant par jour de sa rédaction, différents de la tuile après quelques dépenses. Ces deux chiffres sont maintenant ceux du moment, sans nouvel appel à l'IA.
+- **Le point ne présente plus un total comme la cause d'un changement contraire 📝** : quand la hausse d'une charge citée allait à l'inverse du total des charges fixes, la phrase les reliait par « : ». Le total vient désormais dans une phrase à part.
+- **Ollama éteint : un message clair dans la Configuration 🔌** : la liste des modèles renvoyait une erreur 500 quand Ollama ne répondait pas ; elle indique désormais qu'il est injoignable.
+
 ## [1.12.0] - 2026-11-29
 
 ### Ajouts & améliorations

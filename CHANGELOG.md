@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.13.0] - 2026-11-30
+
+### Added & Improved
+- **The Journal on the same pay period as the Cockpit 🗓️**: The Journal's period now runs from payday to the day before the next one, like the Cockpit and Budgets. The salary that opens the period sits at the top of the current period, upcoming operations stop at its end, and the period bar gives its end date next to the next pay date. A late salary extends the current period, as on the Cockpit; a period closed by hand still starts the day after the close.
+- **The AI assistant spots new debits and plan changes 🤖**: The search for subscriptions and anomalies now starts from actual debits only, no longer from every expense grouped by name or from unpaid planned payments. It flags a new regular debit from its second occurrence, a charge that no longer goes through, what seems to replace it (a change of bank fee plan, for example), and regular debits that have no recurrence yet. The chips under an answer no longer jump to the year of a quoted label ("Taxes 2025").
+- **Up-to-date documentation 📖**: Every page now covers versions 1.4 to 1.13 (the Cockpit point, the Summary charts, recurrences, the Auto-Pilot journal and its restore points…), with new screenshots taken on an invented demonstration profile.
+
+### Fixed & Ergonomics
+- **The Auto-Pilot no longer links a debit on amount alone 🔗**: A purchase announced by the bank (a €12.49 Amazon purchase, for example) could take the payment of an unrelated recurrence, such as the bank's €12.50 account fee, when the label had nothing in common with it. A label only ever reconciled for other expenses is no longer enough; a transaction entered by hand still waits for its debit. Two purchases from the same merchant on the same day are no longer marked "possible duplicate". In the transactions to review, a PayPal payment or a purchase from a store that sells everything is no longer offered a planned payment of an unrelated amount.
+- **The point's paragraph follows the money-left tile 🧭**: Written by the AI, it is rewritten only when the situation clearly changes; in between, it quoted the money left and the per-day figure from when it was written, which differed from the tile after a few expenses. These two figures are now the current ones, with no new AI call.
+- **The point no longer presents a total as the cause of an opposite change 📝**: When the rise of a quoted charge went against the fixed-costs total, the sentence linked them with ":". The total now comes in a separate sentence.
+- **Ollama off: a clear message in Settings 🔌**: The model list returned a 500 error when Ollama did not answer; it now says it is unreachable.
+
 ## [1.12.0] - 2026-11-29
 
 ### Added & Improved
