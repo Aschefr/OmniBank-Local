@@ -15,6 +15,7 @@ declare global {
         jsArg(value: string): string;
         appBaseCurrency: string;
         formatDate(value: string): string;
+        __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         BudgetsView: object;
         _isPageUnloading?: boolean;
@@ -73,6 +74,9 @@ declare global {
     const marked: {parse(markdown: string): string};
     const ProfileStorage: NonNullable<Window['ProfileStorage']>;
     const API: {
+        isCapacitor(): boolean;
+        fullUrl(path: string): string;
+        withSession(url: string): Promise<string>;
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
         get<T>(url: string, options?: RequestInit): Promise<T>;

@@ -1,74 +1,5 @@
 // static/js/views/config/config_backups.js — Gestion des sauvegardes, exports CSV, restauration & maintenance
 window.ConfigView = Object.assign(window.ConfigView || {}, {
-    async exportCSV() {
-        const columns = [
-            { id: "Date de saisie", label: window.i18n.t('csv_col_entry_date') || "Date de saisie" },
-            { id: "Date opération", label: window.i18n.t('csv_col_op_date') || "Date opération" },
-            { id: "Description", label: window.i18n.t('th_description') || "Description" },
-            { id: "Montant", label: window.i18n.t('th_amount') || "Montant" },
-            { id: "Type", label: window.i18n.t('th_type') || "Type" },
-            { id: "Catégorie", label: window.i18n.t('th_category') || "Catégorie" },
-            { id: "Date de rapprochement", label: window.i18n.t('csv_col_reconciliation_date') || "Date de rapprochement" },
-            { id: "Répétition mensuelle", label: window.i18n.t('csv_col_monthly_repeat') || "Répétition mensuelle" },
-            { id: "Répétition annuelle", label: window.i18n.t('csv_col_yearly_repeat') || "Répétition annuelle" },
-            { id: "Répétition bi-mensuelle", label: window.i18n.t('csv_col_bimonthly_repeat') || "Répétition bi-mensuelle" },
-            { id: "Jour de récurrence 1", label: window.i18n.t('csv_col_recurrence_day_1') || "Jour de récurrence 1" },
-            { id: "Jour de récurrence 2", label: window.i18n.t('csv_col_recurrence_day_2') || "Jour de récurrence 2" },
-            { id: "Documents joints", label: window.i18n.t('csv_col_attachments') || "Documents joints" },
-            { id: "Bordereau de chèque", label: window.i18n.t('csv_col_check_slip') || "Bordereau de chèque" },
-            { id: "Depuis", label: window.i18n.t('csv_col_from') || "Depuis" },
-            { id: "Vers", label: window.i18n.t('csv_col_to') || "Vers" },
-            { id: "ID", label: "ID" }
-        ];
-        
-        const container = document.getElementById('exportColumnsContainer');
-        if (container) {
-            container.innerHTML = columns.map(col => `
-                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                    <input type="checkbox" class="export-col-cb" value="${col.id}" checked>
-                    ${col.label}
-                </label>
-            `).join('');
-            document.getElementById('exportConfigModal').style.display = 'flex';
-        } else {
-            this._downloadCSV('/api/csv/export');
-        }
-    },
-    
-    confirmExportCSV() {
-        const checkboxes = document.querySelectorAll('.export-col-cb:checked');
-        const selectedCols = Array.from(checkboxes).map(cb => cb.value).join(',');
-        
-        if (!selectedCols) {
-            showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_select_columns'));
-            return;
-        }
-        
-        document.getElementById('exportConfigModal').style.display = 'none';
-        this._downloadCSV('/api/csv/export?cols=' + encodeURIComponent(selectedCols));
-    },
-
-    async _downloadCSV(endpoint) {
-        // In Tauri WebView, blob downloads don't work — open in system browser
-        if (window.__TAURI_INTERNALS__) {
-            showToast(window.i18n.t('msg_backup_browser') || 'Le téléchargement s\'ouvre dans votre navigateur...', 'info', 4000);
-            try {
-                await window.__TAURI_INTERNALS__.invoke('plugin:shell|open', { path: await API.withSession(`${window.location.origin}${endpoint}`) });
-            } catch (e) {
-                console.error(e);
-            }
-            return;
-        }
-
-        // Fallback for regular browser (dev mode)
-        const a = document.createElement('a');
-        a.href = await API.withSession(API.fullUrl(endpoint));
-        a.download = '';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-    },
-
     async importRawCSV(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -259,39 +190,6 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
             showInlineMessage(window.i18n.t('title_error'), window.i18n.tp('msg_restore_failed', {error: e.message}));
         } finally {
             event.target.value = '';
-        }
-    },
-
-    async downloadBackup() {
-        try {
-            // Tauri and Capacitor WebViews can't save blob downloads — open in system browser
-            if (window.__TAURI_INTERNALS__ || API.isCapacitor()) {
-                showToast(window.i18n.t('msg_backup_browser') || 'Le téléchargement s\'ouvre dans votre navigateur...', 'info', 4000);
-                await API.openFile(`/api/backup/download`);
-                return;
-            }
-
-            // Fallback for regular browser (dev mode)
-            showToast(window.i18n.t('label_loading') || 'Préparation...', 'info', 5000);
-            const resp = await fetch('/api/backup/download');
-            if (!resp.ok) {
-                const err = await resp.json().catch(() => ({}));
-                throw new Error(err.detail || `HTTP ${resp.status}`);
-            }
-            const blob = await resp.blob();
-            const filename = resp.headers.get('content-disposition')?.match(/filename="?([^"]+)"?/)?.[1]
-                || `omnibank_backup_${new Date().toISOString().slice(0,10)}.zip`;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        } catch (e) {
-            console.error(e);
-            showInlineMessage(window.i18n.t('title_error'), window.i18n.tp('msg_error_generic', {error: e.message || e}));
         }
     },
 
@@ -947,81 +845,6 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         }
     },
 
-    async downloadAutoBackup(filename) {
-        try {
-            // Tauri and Capacitor WebViews can't save blob downloads — open in system browser
-            if (window.__TAURI_INTERNALS__ || API.isCapacitor()) {
-                showToast(window.i18n.t('msg_backup_browser') || 'Download opening in your browser...', 'info', 4000);
-                await API.openFile(`/api/backup/auto/download/${encodeURIComponent(filename)}`);
-                return;
-            }
-
-            // Regular browser download
-            const resp = await fetch(`/api/backup/auto/download/${encodeURIComponent(filename)}`);
-            if (!resp.ok) {
-                const err = await resp.json().catch(() => ({}));
-                throw new Error(err.detail || `HTTP ${resp.status}`);
-            }
-            const blob = await resp.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        } catch (e) {
-            console.error('[AutoBackup] Download failed', e);
-            showInlineMessage(window.i18n.t('title_error'), window.i18n.tp('msg_error_generic', {error: e.message || e}));
-        }
-    },
-
-
-    async downloadAllProfilesBackup() {
-        try {
-            // Tauri and Capacitor WebViews can't save blob downloads — open in system browser
-            if (window.__TAURI_INTERNALS__ || API.isCapacitor()) {
-                showToast(window.i18n.t('msg_backup_browser') || 'Le téléchargement s\'ouvre dans votre navigateur...', 'info', 4000);
-                await API.openFile(`/api/backup/download-all`);
-                return;
-            }
-
-            // Fallback for regular browser (dev mode)
-            showToast(window.i18n.t('label_loading') || 'Préparation...', 'info', 5000);
-            const resp = await fetch('/api/backup/download-all');
-            if (!resp.ok) {
-                const err = await resp.json().catch(() => ({}));
-                throw new Error(err.detail || `HTTP ${resp.status}`);
-            }
-            const blob = await resp.blob();
-            const filename = resp.headers.get('content-disposition')?.match(/filename="?([^"]+)"?/)?.[1]
-                || `omnibank_GLOBAL_backup_${new Date().toISOString().slice(0,10)}.zip`;
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-
-            const skipped = resp.headers.get('X-OmniBank-Skipped-Profiles');
-            if (skipped) {
-                showInlineMessage('Sauvegarde incomplète',
-                    `Profils protégés non inclus : ${decodeURIComponent(skipped)}. ` +
-                    'Déverrouillez-les une fois avec leur PIN pour qu\'ils soient inclus (chiffrés) dans les prochaines sauvegardes.');
-            }
-        } catch (e) {
-            console.error(e);
-            showInlineMessage(window.i18n.t('title_error'), window.i18n.tp('msg_error_generic', {error: e.message || e}));
-        }
-    },
-
-    /**
-     * Demande le PIN / code de récupération des profils protégés d'une restauration globale.
-     * Résout avec {profile_id: {secret, new_pin}} (champ vide = profil ignoré) ou null si annulé.
-     */
     _askRestoreSecrets(profiles, errorText = '') {
         return new Promise(resolve => {
             const esc = window.escapeHtml || (s => s);

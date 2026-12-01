@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->37.48% of production frontend lines are TypeScript (19,418 TS/TSX and 32,386 JavaScript). The target is at least 80% by LOC. At the current total of 51,804 nonblank lines, 22,026 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->37.74% of production frontend lines are TypeScript (19,535 TS/TSX and 32,224 JavaScript). The target is at least 80% by LOC. At the current total of 51,759 nonblank lines, 21,873 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+CSV export now uses a React column picker. Single-profile, automatic and global backups share archive download and error handling. The browser tests compare all 17 localized columns, selection reset and filenames for all three backup types using disposable archive fixtures. Four side-by-side export cases and all 99 Storybook cases passed. The strict production build passed. Storybook covered 1,515 of 8,302 executable TypeScript lines (18.24%). Native download dispatch was type-checked only.
 
 The Journal and Settings maintenance tools now use strict TypeScript. Five tool cards share a keyboard-accessible React component, and the Journal uses the same fallback pay-period date as the React pay-period control. All 16 comparisons against the original build passed for the Journal, transaction scrolling, Settings and maintenance previews in French and English at 390 and 1,440 pixels. The maintenance comparisons open all five previews on matching fixtures. TypeScript grew by 1,403 nonblank lines and JavaScript fell by 1,445, reducing the combined source by 42 lines. The strict production build and all 98 Storybook cases passed. Storybook exercised 1,510 of 8,244 executable TypeScript lines (18.31%).
 

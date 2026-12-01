@@ -1,3 +1,4 @@
+import {backupDownloads} from './settings/backupDownloads';
 import {createTimeline} from './transactions/timeline';
 import {dataCleanup} from './settings/dataCleanup';
 import {bankVault} from './banking/vault';
@@ -343,7 +344,7 @@ Object.assign(window, {AiModelStudy: modelStudy});
 
 Object.assign(window, {AiModelPicker: modelPicker});
 
-Object.assign(window.ConfigView, aiSettings, exchangeRates);
+Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
 
 Object.assign(window.BudgetsView ??= {}, budgetCore);
 

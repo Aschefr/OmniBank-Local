@@ -1018,7 +1018,41 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports']) {
+                        if (view === 'exports') {
+                            const snapshots = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.ConfigView.exportCSV());
+                                const inputs = page.locator('#exportColumnsContainer input');
+                                await expect(inputs).toHaveCount(17);
+                                await inputs.first().uncheck();
+                                const snapshot = await inputs.evaluateAll(nodes => nodes.map(node =>
+                                    [node.value, node.parentElement.textContent.trim(), node.checked]));
+                                await page.evaluate(() => window.ConfigView.exportCSV());
+                                await expect(inputs.first()).toBeChecked();
+                                return snapshot;
+                            }));
+                            assert.deepEqual(snapshots[1], snapshots[0]);
+                            const id = view + '-' + lang + '-' + width;
+                            await capturePair(pages, pairs, id, '#exportConfigModal .modal');
+                            await Promise.all(pages.map(page => page.locator('#exportConfigModal .btn-secondary').click()));
+                            for (const page of pages) {
+                                await page.route('**/api/backup/**', route => route.fulfill({
+                                    body: 'fixture archive', headers: {'content-disposition': 'attachment; filename="test.zip"'},
+                                }));
+                                try {
+                                    for (const [method, expected] of [['downloadBackup', 'test.zip'],
+                                        ['downloadAutoBackup', 'copie 1.zip'], ['downloadAllProfilesBackup', 'test.zip']]) {
+                                        const [file] = await Promise.all([page.waitForEvent('download'),
+                                            page.evaluate(([method, name]) => window.ConfigView[method](name), [method, expected])]);
+                                        assert.equal(file.suggestedFilename(), expected);
+                                    }
+                                } finally {
+                                    await page.unroute('**/api/backup/**');
+                                }
+                            }
+                            console.log('PASS', id);
+                            continue;
+                        }
                         if (view === 'maintenance') {
                             const values = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/maintenance/overview', r => r.fulfill({json:{tools:{}, total_anomalies:0}}));
