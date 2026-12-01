@@ -1393,6 +1393,37 @@ async function main() {
                             assert.deepEqual(bars[1],bars[0]);
                             assert.equal(bars[1].length,2);
                             await capturePair(pages,pairs,id + '-envelope-bar',selector);
+                            const impact = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const view = window.BudgetsView;
+                                    const suggestions = view.autopilotSuggestions;
+                                    const box = document.createElement('div');
+                                    box.id = 'budgetImpactComparison';
+                                    try {
+                                        view.autopilotSuggestions = [{type:'creation',suggested_amount:24.75},
+                                            {type:'recalibration',suggested_amount:65.5,current_amount:90}];
+                                        box.innerHTML = view.renderAutopilotSuggestionsBanner();
+                                    } finally {view.autopilotSuggestions = suggestions;}
+                                    document.getElementById('mainContent').prepend(box);
+                                });
+                                const pill = page.locator('#budgetImpactComparison .budget-strip-impact-pill');
+                                await expect(pill).toHaveClass(/net-plus/);
+                                await expect(pill).toContainText(/0[,.]25/);
+                                return pill.innerText();
+                            }));
+                            assert.equal(impact[1],impact[0]);
+                            await capturePair(pages,pairs,id + '-recommendation-impact','#budgetImpactComparison');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#budgetImpactComparison').evaluate(el => el.remove());
+                                await page.evaluate(() => window.BudgetsView.openBudgetAutomationsModal());
+                                const enable = page.locator('#cfg_enable_budget_creation_suggestions');
+                                await enable.uncheck();
+                                await expect(page.locator('#cfg_auto_create_budget_envelopes')).toBeDisabled();
+                                await enable.check();
+                                await expect(page.locator('#cfg_auto_create_budget_envelopes')).toBeEnabled();
+                                await page.keyboard.press('Escape');
+                                await expect(page.locator('#budgetAutomationsModal')).toHaveCount(0);
+                            }));
                         }
                         if (view === 'analytics') {
                             const totals = await Promise.all(pages.map(async page => {

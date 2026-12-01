@@ -23,7 +23,7 @@ declare global {
         TimelineView?: {pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
-        BudgetsView: {backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
+        BudgetsView: {aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
         FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;

@@ -1,17 +1,68 @@
-// static/js/views/budgets/budgets_autopilot.js
-// Recommandations & Automatismes des Enveloppes Budgétaires
+import {controllerMethods} from '../controllerMethods';
+import {errorMessage} from '../banking/vault';
 
-window.BudgetsView = Object.assign(window.BudgetsView || {}, {
-    autopilotSuggestions: [],
+interface Suggestion {
+    type:string; suggested_amount?:number; current_amount?:number; name:string; categories?:string[];
+    decision_id:number; dismissed_at?:string; justification?:string;
+}
+interface HistoryItem extends Suggestion { amount?:number; created_at?:string; engine?:string; is_autonomous?:boolean }
+interface Notice {created:boolean;old_amount?:number;amount:number;budget_id:number;name:string;categories:string[]}
+interface Status {held_back?:string[];last_run_at?:string;is_enabled?:boolean;is_cold_start?:boolean;active_envelopes_count?:number}
+interface Config extends Record<string,unknown> { budget_suggestion_engine?:string; ollama_url?:string }
+interface Budget {id:number;name:string;is_closed?:boolean}
+interface Host {
+    budgets:Budget[]; statusData?:{budgets:Budget[]}; sg?:{source:string};
+    autoNoticeItems:Notice[]; autopilotStatus:Status; autopilotConfig:Config;
+    _aiAnalyzingPct:number; _aiAnalyzingStep:string; _isAiAnalyzing:boolean; _analyzingEngine:string;
+    _confirmingClearHistory:boolean; _clearHistoryTimeout?:number; _dismissedItemsCount:number; _currentHistoryTab:string;
+    showDetail(id:number,name:string,year:number,month:number):void;
+    renderStatus():void; closeSuggestions():void; openAutopilotSuggestions():Promise<void>;
+    loadBudgets():Promise<void>; loadAllStatuses():Promise<void>;
+}
+
+function aiEnabled(config:Config = {}) {
+    const flags = [config.enable_ai,window.app?.config?.enable_ai,window.BudgetsView?.aiEnabled];
+    return flags.some(value => value === true || value === 'true');
+}
+
+function dismissBudgetDialogs(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+        document.getElementById('budgetAutomationsModal')?.remove();
+        document.getElementById('budgetDismissedSuggestionsModal')?.remove();
+    }
+}
+
+function bindModalDismissal(modal:HTMLElement) {
+    modal.onclick = event => { if (event.target === modal) modal.remove(); };
+    document.addEventListener('keydown', dismissBudgetDialogs);
+}
+
+export function suggestionImpact(suggestions:Pick<Suggestion,'type'|'current_amount'|'suggested_amount'>[]) {
+    const creations = suggestions.filter(s => s.type === 'creation');
+    const recalibs = suggestions.filter(s => s.type !== 'creation');
+    const creationsTotal = creations.reduce((acc, s) => acc + (s.suggested_amount || 0), 0);
+    const recalibOldTotal = recalibs.reduce((acc, s) => acc + (s.current_amount || 0), 0);
+    const recalibNewTotal = recalibs.reduce((acc, s) => acc + (s.suggested_amount || 0), 0);
+    const recalibDelta = recalibNewTotal - recalibOldTotal;
+    const netTotalImpact = creationsTotal + recalibDelta;
+
+    const creationsCount = creations.length;
+    const recalibsCount = recalibs.length;
+
+    return {creationsTotal, recalibOldTotal, recalibNewTotal, recalibDelta, netTotalImpact, creationsCount, recalibsCount};
+}
+
+export const budgetAutopilot = controllerMethods<Host>()({
+    autopilotSuggestions: [] as Suggestion[],
     _reviewFilter: 'all',
 
     async loadAutopilotSuggestions() {
         try {
             const [data, cfg, autoStatus, autoNotice] = await Promise.all([
-                API.get('/api/budgets/autopilot/suggestions'),
-                API.get('/api/config/').catch(() => ({})),
-                API.get('/api/budgets/autopilot/status').catch(() => ({})),
-                API.get('/api/budgets/autopilot/auto-notice').catch(() => ({}))
+                API.get<Suggestion[]>('/api/budgets/autopilot/suggestions'),
+                API.get<Config>('/api/config/').catch((): Config => ({})),
+                API.get<Status>('/api/budgets/autopilot/status').catch((): Status => ({})),
+                API.get<{items?:Notice[]}>('/api/budgets/autopilot/auto-notice').catch((): {items?:Notice[]} => ({}))
             ]);
             this.autoNoticeItems = autoNotice?.items || [];
             this.autopilotSuggestions = Array.isArray(data) ? data : [];
@@ -25,13 +76,13 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     },
 
-    _formatRelativeTime(isoDateStr) {
+    _formatRelativeTime(isoDateStr:string) {
         if (!isoDateStr) return null;
         try {
             const d = new Date(isoDateStr);
             if (isNaN(d.getTime())) return null;
             const now = new Date();
-            const diffSec = Math.floor((now - d) / 1000);
+            const diffSec = Math.floor((now.getTime() - d.getTime()) / 1000);
             if (diffSec < 45) return window.i18n.t('budget_auto_time_just_now') || "à l'instant";
             if (diffSec < 3600) {
                 const mins = Math.max(1, Math.floor(diffSec / 60));
@@ -50,14 +101,14 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     },
 
-    async dismissAllAutopilotSuggestions(selectedIds = null) {
+    async dismissAllAutopilotSuggestions(selectedIds:number[] | null = null) {
         try {
             const payload = selectedIds ? { decision_ids: selectedIds } : null;
-            const res = await API.post('/api/budgets/autopilot/suggestions/dismiss-all', payload);
+            const res = await API.post<{count:number}>('/api/budgets/autopilot/suggestions/dismiss-all', payload);
             const count = res.count || (selectedIds ? selectedIds.length : this.autopilotSuggestions.length);
 
             const template = window.i18n.t('budget_suggestions_all_dismissed_toast') || "{count} recommandation(s) écartée(s) ce mois-ci";
-            showToast(template.replace('{count}', count), 'info');
+            showToast(template.replace('{count}', String(count)), 'info');
 
             if (this.sg && this.sg.source === 'autopilot') this.closeSuggestions();
 
@@ -65,11 +116,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this.renderStatus();
         } catch (err) {
             console.error('[Budgets Recommendations] Erreur rejet groupé:', err);
-            showToast(err.message || 'Erreur lors du rejet groupé', 'error');
+            showToast(errorMessage(err) || 'Erreur lors du rejet groupé', 'error');
         }
     },
 
-    async dismissAllAutopilotSuggestionsWithConfirm(selectedIds = null) {
+    async dismissAllAutopilotSuggestionsWithConfirm(selectedIds:number[] | null = null) {
         const confirmMsg = window.i18n.t('budget_auto_confirm_dismiss_all') ||
             "Écarter toutes les recommandations pour ce mois-ci ?\n\nCes propositions ne seront plus suggérées ce mois-ci, mais restent réactivables à tout moment dans l'Historique / Suggestions écartées.";
         if (!confirm(confirmMsg)) {
@@ -156,8 +207,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                             <span class="budget-monitoring-title-text" style="font-size: 12px; color: var(--text-muted);">${activeMonitoringTitle} ${activeMonitoringDesc}${lastRunText}</span>
                         </div>
                         <div class="budget-strip-right">
-                            <button type="button" class="btn btn-secondary budget-strip-btn-toggle" 
-                                    onclick="window.BudgetsView.toggleMonitoringStrip()" 
+                            <button type="button" class="btn btn-secondary budget-strip-btn-toggle"
+                                    onclick="window.BudgetsView.toggleMonitoringStrip()"
                                     title="${window.i18n.t('budget_auto_strip_expand_tt') || 'Déplier le bandeau de surveillance'}">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             </button>
@@ -178,19 +229,19 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                         </div>
                     </div>
                     <div class="budget-strip-right">
-                        <button type="button" class="btn btn-secondary budget-strip-btn-history" 
-                                onclick="window.BudgetsView.openDismissedSuggestionsModal()" 
+                        <button type="button" class="btn btn-secondary budget-strip-btn-history"
+                                onclick="window.BudgetsView.openDismissedSuggestionsModal()"
                                 title="${historyLabel}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M3.05 11a9 9 0 0 1 .5-2m1.8-3.4A9 9 0 0 1 11 3.05"/></svg>
                             <span class="btn-text">${historyLabel}</span>
                         </button>
-                        <button type="button" class="btn btn-secondary budget-strip-btn-refresh" 
-                                onclick="window.BudgetsView.triggerAutopilotAnalysis()" 
+                        <button type="button" class="btn btn-secondary budget-strip-btn-refresh"
+                                onclick="window.BudgetsView.triggerAutopilotAnalysis()"
                                 title="${refreshLabel}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                         </button>
-                        <button type="button" class="btn btn-secondary budget-strip-btn-toggle" 
-                                onclick="window.BudgetsView.toggleMonitoringStrip()" 
+                        <button type="button" class="btn btn-secondary budget-strip-btn-toggle"
+                                onclick="window.BudgetsView.toggleMonitoringStrip()"
                                 title="${window.i18n.t('budget_auto_strip_collapse_tt') || 'Réduire le bandeau'}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                         </button>
@@ -200,17 +251,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
 
         const count = this.autopilotSuggestions.length;
-        const creations = this.autopilotSuggestions.filter(s => s.type === 'creation');
-        const recalibs = this.autopilotSuggestions.filter(s => s.type !== 'creation');
-        const creationsTotal = creations.reduce((acc, s) => acc + (s.suggested_amount || 0), 0);
-        const recalibOldTotal = recalibs.reduce((acc, s) => acc + (s.current_amount || 0), 0);
-        const recalibNewTotal = recalibs.reduce((acc, s) => acc + (s.suggested_amount || 0), 0);
-        const recalibDelta = recalibNewTotal - recalibOldTotal;
-        const netTotalImpact = creationsTotal + recalibDelta;
-
-        const creationsCount = creations.length;
-        const recalibsCount = recalibs.length;
-
+        const {creationsTotal, recalibOldTotal, recalibNewTotal, recalibDelta, netTotalImpact, creationsCount, recalibsCount} = suggestionImpact(this.autopilotSuggestions);
         let breakdownParts = [];
         if (recalibsCount > 0) {
             breakdownParts.push(`${recalibsCount} ajustement${recalibsCount > 1 ? 's' : ''}`);
@@ -237,7 +278,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                             <strong>${count} suggestion${count > 1 ? 's' : ''} budgétaire${count > 1 ? 's' : ''}</strong>
                             <span class="budget-strip-sub">${breakdownStr}${lastRunText}</span>
                         </span>
-                        
+
                         <div class="autopilot-tooltip-wrapper budget-strip-tooltip-wrapper">
                             <span class="budget-strip-impact-pill ${netTotalImpact >= 0 ? 'net-plus' : 'net-minus'}" tabindex="0" role="button" aria-label="Détail impact net">
                                 <span>Impact net : <span class="privacy-blur">${netTotalImpact >= 0 ? '+' : ''}${formatCurrency(netTotalImpact)}/mois</span></span>
@@ -282,26 +323,26 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                         <span class="btn-text">${historyLabel}</span>
                     </button>
                     <button type="button" class="btn btn-secondary budget-strip-btn-dismiss"
-                            onclick="window.BudgetsView.dismissAllAutopilotSuggestionsWithConfirm()" 
+                            onclick="window.BudgetsView.dismissAllAutopilotSuggestionsWithConfirm()"
                             title="${dismissAllLabel}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         <span class="btn-text">${dismissAllLabel}</span>
                     </button>
                     ${creationsCount > 0 ? `
-                        <button type="button" class="btn btn-primary budget-strip-btn-review" 
-                                onclick="window.BudgetsView.openAutopilotSuggestions()" 
+                        <button type="button" class="btn btn-primary budget-strip-btn-review"
+                                onclick="window.BudgetsView.openAutopilotSuggestions()"
                                 title="${window.i18n.t('budget_suggestions_btn_wizard') || 'Examiner dans l\'assistant'}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
                             <span class="btn-text">${reviewLabel} (${count})</span>
                         </button>
-                        <button type="button" class="btn btn-secondary budget-strip-btn-quick" 
-                                onclick="window.BudgetsView.openAutopilotSuggestions()" 
+                        <button type="button" class="btn btn-secondary budget-strip-btn-quick"
+                                onclick="window.BudgetsView.openAutopilotSuggestions()"
                                 title="${window.i18n.t('budget_suggestions_btn_table') || 'Vue tabulaire'}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
                         </button>
                     ` : `
-                        <button type="button" class="btn btn-primary budget-strip-btn-review" 
-                                onclick="window.BudgetsView.openAutopilotSuggestions()" 
+                        <button type="button" class="btn btn-primary budget-strip-btn-review"
+                                onclick="window.BudgetsView.openAutopilotSuggestions()"
                                 title="${reviewLabel}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                             <span class="btn-text">${reviewLabel} (${count})</span>
@@ -326,7 +367,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // Pastille « Plafond proposé » d'une enveloppe : le panneau de suggestions s'ouvre sur sa proposition
-    async openReviewModalForBudget(budgetId) {
+    async openReviewModalForBudget(budgetId:number) {
         await this.openAutopilotSuggestions();
         const row = document.querySelector(`#sgPanel .sg-item[data-sg-target="${budgetId}"]`);
         if (row) {
@@ -342,12 +383,12 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         const existing = document.getElementById('budgetAutomationsModal');
         if (existing) existing.remove();
 
-        let cfg = {};
-        let autoStatus = {};
+        let cfg:Config = {};
+        let autoStatus:Status = {};
         try {
             [cfg, autoStatus] = await Promise.all([
-                API.get('/api/config/'),
-                API.get('/api/budgets/autopilot/status').catch(() => ({}))
+                API.get<Config>('/api/config/'),
+                API.get<Status>('/api/budgets/autopilot/status').catch((): Status => ({}))
             ]);
             this.autopilotStatus = autoStatus || {};
         } catch (err) {
@@ -355,7 +396,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
 
         const isAutopilotActive = (autoStatus?.is_enabled ?? (cfg.auto_pilot_enabled === 'true' || cfg.auto_pilot_enabled === true)) ?? false;
-        const isAiEnabled = (cfg.enable_ai === 'true' || cfg.enable_ai === true) || (window.BudgetsView?.aiEnabled === true);
+        const isAiEnabled = aiEnabled(cfg);
         const isEnableCreation = (cfg.enable_budget_creation_suggestions ?? 'true') === 'true';
         const isAutoCreate = (cfg.auto_create_budget_envelopes ?? 'false') === 'true';
         const isEnableRecalib = (cfg.enable_budget_recalibration_suggestions ?? 'true') === 'true';
@@ -384,24 +425,14 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         modal.className = 'modal-overlay';
         modal.style.cssText = 'position: fixed; inset: 0; z-index: 10000; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px); box-sizing: border-box;';
 
-        modal.onclick = (e) => {
-            if (e.target === modal) modal.remove();
-        };
-
-        const escHandler = (e) => {
-            if (e.key === 'Escape') {
-                modal.remove();
-                document.removeEventListener('keydown', escHandler);
-            }
-        };
-        document.addEventListener('keydown', escHandler);
+        bindModalDismissal(modal);
 
         const title = window.i18n.t('budget_automations_title') || 'Automatismes des enveloppes budgétaires';
         const desc = window.i18n.t('budget_automations_desc') || 'Configurez les suggestions autonomes de création et de recalibrage de vos enveloppes.';
 
         modal.innerHTML = `
             <div class="modal budget-automations-modal" style="width: 96%; max-width: 640px; min-width: 0; max-height: min(90vh, 90dvh); display: flex; flex-direction: column; background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow-md); padding: 0; overflow: hidden; animation: modalFadeIn 0.3s ease;">
-                
+
                 <!-- Pinned Header -->
                 <div class="automations-modal-header budget-automations-modal-header">
                     <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
@@ -421,10 +452,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
                 <!-- Form wrapping scrollable body + pinned footer -->
                 <form id="budgetAutomationsForm" onsubmit="event.preventDefault(); window.BudgetsView.saveBudgetAutomationsConfig();" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0;">
-                    
+
                     <!-- Scrollable Body -->
                     <div class="budget-automations-body" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px); display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;">
-                        
+
                         <!-- Bloc Statut Temporel & Cadence -->
                         <div class="budget-automations-status-card" style="padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: rgba(var(--accent-rgb, 59, 130, 246), 0.05); display: flex; flex-direction: column; gap: 10px;">
                             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
@@ -443,7 +474,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                             </div>
 
                             <div style="font-size: 12px; color: ${isColdStart ? 'var(--accent)' : 'var(--text-muted)'}; background: var(--bg-surface); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); line-height: 1.4;">
-                                ${isColdStart 
+                                ${isColdStart
                                     ? window.i18n.tp('budget_auto_mode_cold_start', { count: activeEnvelopes })
                                     : window.i18n.tp('budget_auto_mode_monitoring', { count: activeEnvelopes })
                                 }
@@ -475,7 +506,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
                             <!-- Branche dépendante : Moteur de suggestion + Auto-création -->
                             <div id="branch_auto_create" style="margin-left: clamp(8px, 2vw, 16px); border-left: 2px solid ${isEnableCreationAp ? '#10b981' : 'var(--accent)'}; padding-left: clamp(8px, 2vw, 14px); display: flex; flex-direction: column; gap: 10px; transition: opacity 0.2s ease, border-color 0.2s ease;">
-                                
+
                                 <!-- Sélecteur de moteur : Déterministe vs IA -->
                                 <div id="box_engine_budget_suggestions" style="padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); transition: opacity 0.2s ease;">
                                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 4px;">
@@ -483,8 +514,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                                             <span>🧠</span> <span>${window.i18n.t('budget_auto_engine_title') || 'Moteur de découverte des enveloppes'}</span>
                                         </span>
                                         <span id="ollama_status_badge" style="font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: rgba(148, 163, 184, 0.15); color: var(--text-muted); white-space: nowrap;">
-                                            ${!isAiEnabled 
-                                                ? (window.i18n.t('budget_auto_engine_ai_disabled') || '⚪ IA désactivée') 
+                                            ${!isAiEnabled
+                                                ? (window.i18n.t('budget_auto_engine_ai_disabled') || '⚪ IA désactivée')
                                                 : (cfg.ollama_url ? '⏳ Connexion à l\'IA...' : (window.i18n.t('budget_auto_engine_ai_unconfigured') || 'IA non configurée'))}
                                         </span>
                                     </div>
@@ -664,9 +695,9 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (!listEl) return;
 
         try {
-            const history = await API.get('/api/budgets/autopilot/history?limit=10');
+            const history = await API.get<HistoryItem[]>('/api/budgets/autopilot/history?limit=10');
             if (badgeEl && history && history.length > 0) {
-                badgeEl.textContent = history.length;
+                badgeEl.textContent = String(history.length);
                 badgeEl.style.display = 'inline-block';
             }
 
@@ -679,7 +710,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 return;
             }
 
-            const t = (k, fb) => (window.i18n && window.i18n.t) ? window.i18n.t(k) : fb;
+            const t = (k:string, fb:string) => (window.i18n && window.i18n.t) ? window.i18n.t(k) : fb;
             listEl.innerHTML = history.slice(0, 7).map(item => {
                 const dateStr = item.created_at ? this._formatRelativeTime(item.created_at) : '';
                 let badgeText = t('budget_auto_action_creation', 'Auto-création');
@@ -700,8 +731,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     badgeText = t('budget_auto_action_manual_applied', 'Approbation');
                 }
 
-                const engineBadge = (item.engine === 'ai') 
-                    ? '<span style="font-size: 12px; color: var(--text-muted); opacity: 0.85;">🤖 IA</span>' 
+                const engineBadge = (item.engine === 'ai')
+                    ? '<span style="font-size: 12px; color: var(--text-muted); opacity: 0.85;">🤖 IA</span>'
                     : '<span style="font-size: 12px; color: var(--text-muted); opacity: 0.85;">⚡ Déterministe</span>';
 
                 return `
@@ -765,10 +796,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     },
 
-    _selectEngineInModal(engine) {
-        const isAiEnabled = (window.app?.config?.enable_ai === 'true' || window.app?.config?.enable_ai === true) || (window.BudgetsView?.aiEnabled === true);
+    _selectEngineInModal(engine:string) {
+        const isAiEnabled = aiEnabled();
         if (engine === 'ai' && !isAiEnabled) {
-            const radioDet = document.querySelector('input[name="budget_suggestion_engine"][value="deterministic"]');
+            const radioDet = document.querySelector<HTMLInputElement>('input[name="budget_suggestion_engine"][value="deterministic"]');
             if (radioDet) radioDet.checked = true;
             if (typeof showToast === 'function') {
                 showToast(window.i18n.t('budget_modal_engine_ai_desc_disabled') || 'L\'IA locale est désactivée dans vos paramètres. Activez-la dans Configuration > IA pour utiliser ce moteur.', 'warning');
@@ -789,8 +820,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     updateBudgetAutomationsDependencies() {
-        const enableCreateChk = document.getElementById('cfg_enable_budget_creation_suggestions');
-        const autoCreateChk = document.getElementById('cfg_auto_create_budget_envelopes');
+        const enableCreateChk = document.querySelector<HTMLInputElement>('#cfg_enable_budget_creation_suggestions');
+        const autoCreateChk = document.querySelector<HTMLInputElement>('#cfg_auto_create_budget_envelopes');
         const branchCreate = document.getElementById('branch_auto_create');
         const boxEngine = document.getElementById('box_engine_budget_suggestions');
         const boxAutoCreate = document.getElementById('box_auto_create_budget_envelopes');
@@ -809,8 +840,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             boxAutoCreate.style.pointerEvents = isCreateEnabled ? 'auto' : 'none';
         }
 
-        const enableRecalibChk = document.getElementById('cfg_enable_budget_recalibration_suggestions');
-        const autoApplyChk = document.getElementById('cfg_auto_apply_budget_suggestions');
+        const enableRecalibChk = document.querySelector<HTMLInputElement>('#cfg_enable_budget_recalibration_suggestions');
+        const autoApplyChk = document.querySelector<HTMLInputElement>('#cfg_auto_apply_budget_suggestions');
         const branchRecalib = document.getElementById('branch_auto_apply');
         const boxAutoApply = document.getElementById('box_auto_apply_budget_suggestions');
 
@@ -826,12 +857,12 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     async saveBudgetAutomationsConfig() {
-        const isAiEnabled = (window.app?.config?.enable_ai === 'true' || window.app?.config?.enable_ai === true) || (window.BudgetsView?.aiEnabled === true);
-        const enableCreateChk = document.getElementById('cfg_enable_budget_creation_suggestions');
-        const autoCreateChk = document.getElementById('cfg_auto_create_budget_envelopes');
-        const enableRecalibChk = document.getElementById('cfg_enable_budget_recalibration_suggestions');
-        const autoApplyChk = document.getElementById('cfg_auto_apply_budget_suggestions');
-        const selectedEngineRadio = document.querySelector('input[name="budget_suggestion_engine"]:checked');
+        const isAiEnabled = aiEnabled();
+        const enableCreateChk = document.querySelector<HTMLInputElement>('#cfg_enable_budget_creation_suggestions');
+        const autoCreateChk = document.querySelector<HTMLInputElement>('#cfg_auto_create_budget_envelopes');
+        const enableRecalibChk = document.querySelector<HTMLInputElement>('#cfg_enable_budget_recalibration_suggestions');
+        const autoApplyChk = document.querySelector<HTMLInputElement>('#cfg_auto_apply_budget_suggestions');
+        const selectedEngineRadio = document.querySelector<HTMLInputElement>('input[name="budget_suggestion_engine"]:checked');
         let engine = selectedEngineRadio ? selectedEngineRadio.value : 'deterministic';
         if (!isAiEnabled) {
             engine = 'deterministic';
@@ -840,7 +871,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         const isCreateEnabled = !!(enableCreateChk && enableCreateChk.checked);
         const isRecalibEnabled = !!(enableRecalibChk && enableRecalibChk.checked);
 
-        const minThresholdInput = document.getElementById('cfg_budget_minimum_threshold');
+        const minThresholdInput = document.querySelector<HTMLInputElement>('#cfg_budget_minimum_threshold');
         const minThresholdVal = minThresholdInput ? (parseFloat(minThresholdInput.value) || 1.0) : 1.0;
 
         const payload = {
@@ -852,7 +883,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             budget_minimum_threshold: String(minThresholdVal),
         };
 
-        const autoCreateTurnedOn = payload.auto_create_budget_envelopes === 'true' && !autoCreateChk.defaultChecked;
+        const autoCreateTurnedOn = payload.auto_create_budget_envelopes === 'true' && !autoCreateChk?.defaultChecked;
 
         try {
             await API.post('/api/config/', payload);
@@ -867,10 +898,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             }
 
             // Recharger immédiatement les suggestions pour mettre à jour le bandeau et la liste
-            if (window.BudgetsView && typeof window.BudgetsView.loadAutopilotSuggestions === 'function') {
-                await window.BudgetsView.loadAutopilotSuggestions();
-                this.renderStatus();
-            }
+            await this.loadAutopilotSuggestions();
+            this.renderStatus();
         } catch (err) {
             console.error('[Budgets] Erreur sauvegarde config automatismes:', err);
             showToast(window.i18n.t('budget_toast_automations_error') || 'Erreur de sauvegarde des automatismes', 'error');
@@ -880,10 +909,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     _autoNoticeHtml() {
         const items = this.autoNoticeItems || [];
         if (!items.length) return '';
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const t = (key:string, fallback:string) => (window.i18n && window.i18n.t(key)) || fallback;
+        const esc = window.escapeHtml;
         // Un ajout de catégorie montre de combien le plafond a monté, pas seulement sa nouvelle valeur
-        const cap = (it) => (!it.created && it.old_amount != null && Math.abs(it.old_amount - it.amount) >= 0.01)
+        const cap = (it:Notice) => (!it.created && it.old_amount != null && Math.abs(it.old_amount - it.amount) >= 0.01)
             ? t('bv_auto_notice_cap_raised', 'plafond {from} → {amount}').split('{from}').join(formatCurrency(it.old_amount)).split('{amount}').join(formatCurrency(it.amount))
             : t('bv_auto_notice_cap', 'plafond {amount}').split('{amount}').join(formatCurrency(it.amount));
         const rows = items.map(it => `
@@ -909,8 +938,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     _heldBackNoticeHtml() {
         const names = this.autopilotStatus?.held_back || [];
         if (!names.length) return '';
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const t = (key:string, fallback:string) => (window.i18n && window.i18n.t(key)) || fallback;
+        const esc = window.escapeHtml;
         return `
             <section class="bv-notice" role="status">
                 <div class="bv-notice-body">
@@ -921,7 +950,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </section>`;
     },
 
-    openAutoNoticeEnvelope(id) {
+    openAutoNoticeEnvelope(id:number) {
         const budget = (this.budgets || []).find(b => b.id === id);
         if (!budget) return;
         const now = new Date();
@@ -934,12 +963,12 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this.autoNoticeItems = [];
             this.renderStatus();
         } catch (err) {
-            showToast(err.message, 'error');
+            showToast(errorMessage(err), 'error');
         }
     },
 
-    async triggerAutopilotAnalysis(engine = null) {
-        const isAiEnabled = (this.autopilotConfig?.enable_ai === 'true' || this.autopilotConfig?.enable_ai === true) || (window.app?.config?.enable_ai === 'true' || window.app?.config?.enable_ai === true) || (window.BudgetsView?.aiEnabled === true);
+    async triggerAutopilotAnalysis(engine:string | null = null) {
+        const isAiEnabled = aiEnabled(this.autopilotConfig);
         let chosenEngine = engine || (this.autopilotConfig?.budget_suggestion_engine || 'deterministic');
         if (!isAiEnabled) {
             chosenEngine = 'deterministic';
@@ -952,7 +981,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         this._aiAnalyzingStep = isDet
             ? (window.i18n.t('budget_auto_det_step_collecting') || 'Collecte et analyse de l\'historique des dépenses...')
             : (window.i18n.t('budget_auto_ai_step_collecting') || 'Collecte et analyse de l\'historique des dépenses...');
-        
+
         const strip = document.querySelector('.budget-suggestions-strip');
         if (strip) {
             strip.outerHTML = this.renderAutopilotSuggestionsBanner();
@@ -960,7 +989,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this.renderStatus();
         }
 
-        const timer1 = setTimeout(() => {
+        const timer1 = window.setTimeout(() => {
             if (this._isAiAnalyzing) {
                 this._aiAnalyzingPct = 65;
                 this._aiAnalyzingStep = isDet
@@ -972,8 +1001,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }, 1200);
 
         try {
-            const res = await API.post(`/api/budgets/autopilot/recalibrate?engine=${encodeURIComponent(chosenEngine)}`);
-            
+            const res = await API.post<{auto_applied?:unknown[];new_envelopes?:unknown[];recalibrations?:unknown[]}>(`/api/budgets/autopilot/recalibrate?engine=${encodeURIComponent(chosenEngine)}`);
+
             clearTimeout(timer1);
             this._aiAnalyzingPct = 100;
             this._aiAnalyzingStep = window.i18n.t('budget_auto_ai_step_complete') || 'Analyse terminée !';
@@ -987,7 +1016,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             if (res.auto_applied?.length && !total) {
                 // Le message en tête de page récapitule ce qui vient d'être créé
             } else if (total > 0) {
-                showToast((window.i18n.t('budget_auto_ai_toast_found') || '{count} recommandation(s) budgétaire(s) identifiée(s)').replace('{count}', total), 'success');
+                showToast((window.i18n.t('budget_auto_ai_toast_found') || '{count} recommandation(s) budgétaire(s) identifiée(s)').replace('{count}', String(total)), 'success');
             } else {
                 showToast(window.i18n.t('budget_auto_ai_toast_none') || 'Aucun ajustement ni nouvelle enveloppe nécessaire pour le moment.', 'info');
             }
@@ -1002,7 +1031,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             clearTimeout(timer1);
             console.error('[Budgets] Erreur analyse automatique:', err);
             this._isAiAnalyzing = false;
-            showToast(err.message || 'Erreur lors de l\'analyse des budgets', 'error');
+            showToast(errorMessage(err) || 'Erreur lors de l\'analyse des budgets', 'error');
             await this.loadAutopilotSuggestions();
             this.renderStatus();
         }
@@ -1018,17 +1047,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         modal.className = 'modal-overlay';
         modal.style.zIndex = '1010';
 
-        modal.onclick = (e) => {
-            if (e.target === modal) modal.remove();
-        };
-
-        const escHandler = (e) => {
-            if (e.key === 'Escape') {
-                modal.remove();
-                document.removeEventListener('keydown', escHandler);
-            }
-        };
-        document.addEventListener('keydown', escHandler);
+        bindModalDismissal(modal);
 
         const title = window.i18n.t('budget_auto_modal_history_title') || 'Historique des automatisations';
         const subtitle = window.i18n.t('budget_auto_modal_history_subtitle') || 'Retrouvez ici les actions appliquées automatiquement ainsi que les suggestions écartées.';
@@ -1044,8 +1063,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                         <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.4;">${subtitle}</div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                        <button type="button" id="btnClearDismissedHistory" class="btn btn-secondary btn-sm" 
-                                onclick="window.BudgetsView.clearDismissedSuggestionsHistory()" 
+                        <button type="button" id="btnClearDismissedHistory" class="btn btn-secondary btn-sm"
+                                onclick="window.BudgetsView.clearDismissedSuggestionsHistory()"
                                 style="font-size: 12px; padding: 5px 10px; display: none; align-items: center; gap: 5px; color: var(--danger-color, #ef4444); border-color: rgba(239, 68, 68, 0.3);"
                                 title="${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}">
                             <span>🗑️</span> <span>${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}</span>
@@ -1088,13 +1107,13 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         this.switchHistoryModalTab(defaultTab);
     },
 
-    switchHistoryModalTab(tab) {
+    switchHistoryModalTab(tab:string) {
         this._currentHistoryTab = tab;
         const btnExec = document.getElementById('tabBtn_executed');
         const btnDism = document.getElementById('tabBtn_dismissed');
         const listExec = document.getElementById('executedListContainer');
         const listDism = document.getElementById('dismissedListContainer');
-        const clearBtn = document.getElementById('btnClearDismissedHistory');
+        const clearBtn = document.querySelector<HTMLButtonElement>('#btnClearDismissedHistory');
 
         if (btnExec && btnDism && listExec && listDism) {
             if (tab === 'executed') {
@@ -1129,7 +1148,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (!container) return;
 
         try {
-            const items = await API.get('/api/budgets/autopilot/history?limit=50');
+            const items = await API.get<HistoryItem[]>('/api/budgets/autopilot/history?limit=50');
             if (tabCount) {
                 tabCount.textContent = `(${items ? items.length : 0})`;
             }
@@ -1147,7 +1166,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 return;
             }
 
-            const t = (k, fb) => (window.i18n && window.i18n.t) ? window.i18n.t(k) : fb;
+            const t = (k:string, fb:string) => (window.i18n && window.i18n.t) ? window.i18n.t(k) : fb;
             container.innerHTML = items.map(item => {
                 const dateStr = item.created_at ? new Date(item.created_at).toLocaleString() : '';
                 let badgeText = t('budget_auto_action_creation', 'Auto-création');
@@ -1168,8 +1187,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     badgeText = t('budget_auto_action_manual_applied', 'Approbation');
                 }
 
-                const engineBadge = (item.engine === 'ai') 
-                    ? '<span style="font-size: 12px; color: var(--text-muted); background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">🤖 IA</span>' 
+                const engineBadge = (item.engine === 'ai')
+                    ? '<span style="font-size: 12px; color: var(--text-muted); background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">🤖 IA</span>'
                     : '<span style="font-size: 12px; color: var(--text-muted); background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">⚡ Déterministe</span>';
 
                 return `
@@ -1215,12 +1234,12 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (!container) return;
 
         try {
-            const items = await API.get('/api/budgets/autopilot/suggestions/dismissed');
+            const items = await API.get<Suggestion[]>('/api/budgets/autopilot/suggestions/dismissed');
             this._dismissedItemsCount = items ? items.length : 0;
             if (tabCount) {
                 tabCount.textContent = `(${this._dismissedItemsCount})`;
             }
-            const clearBtn = document.getElementById('btnClearDismissedHistory');
+            const clearBtn = document.querySelector<HTMLButtonElement>('#btnClearDismissedHistory');
             if (clearBtn && this._currentHistoryTab === 'dismissed') {
                 clearBtn.style.display = (!items || items.length === 0) ? 'none' : 'inline-flex';
             }
@@ -1240,10 +1259,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
             container.innerHTML = items.map(item => {
                 const isCreation = item.type === 'creation';
-                const typeBadge = isCreation 
+                const typeBadge = isCreation
                     ? `<span class="autopilot-badge badge-creation" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;">✨ ${window.i18n.t('budget_auto_history_type_creation') || 'Nouvelle enveloppe'}</span>`
                     : `<span class="autopilot-badge badge-recalib" style="background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;">📊 ${window.i18n.t('budget_auto_history_type_recalibration') || 'Recalibrage'}</span>`;
-                
+
                 const dateStr = item.dismissed_at ? new Date(item.dismissed_at).toLocaleDateString() : '';
 
                 return `
@@ -1273,8 +1292,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                             ` : ''}
                         </div>
                         <div>
-                            <button type="button" class="btn btn-secondary btn-sm btn-reactivate-action" 
-                                    onclick="window.BudgetsView.reactivateDismissedSuggestion(${item.decision_id})" 
+                            <button type="button" class="btn btn-secondary btn-sm btn-reactivate-action"
+                                    onclick="window.BudgetsView.reactivateDismissedSuggestion(${item.decision_id})"
                                     style="display: flex; align-items: center; gap: 6px; font-weight: 600; padding: 6px 12px; border-radius: 6px;"
                                     title="${window.i18n.t('budget_auto_btn_reactivate') || 'Réactiver cette suggestion'}">
                                 <span>↩️</span> <span>${window.i18n.t('budget_auto_btn_reactivate') || 'Réactiver'}</span>
@@ -1293,7 +1312,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     },
 
-    async reactivateDismissedSuggestion(decisionId) {
+    async reactivateDismissedSuggestion(decisionId:number) {
         const row = document.getElementById(`dismissedRow_${decisionId}`);
         if (row) {
             row.style.opacity = '0.5';
@@ -1314,7 +1333,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this.renderStatus();
         } catch (err) {
             console.error('[Budgets] Erreur réactivation suggestion:', err);
-            showToast(err.message || 'Erreur lors de la réactivation', 'error');
+            showToast(errorMessage(err) || 'Erreur lors de la réactivation', 'error');
             if (row) {
                 row.style.opacity = '1';
                 row.style.pointerEvents = 'auto';
@@ -1323,7 +1342,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     async clearDismissedSuggestionsHistory() {
-        const btn = document.getElementById('btnClearDismissedHistory');
+        const btn = document.querySelector<HTMLButtonElement>('#btnClearDismissedHistory');
         if (!this._confirmingClearHistory) {
             this._confirmingClearHistory = true;
             if (btn) {
@@ -1332,7 +1351,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 btn.style.background = 'rgba(239, 68, 68, 0.15)';
             }
             if (this._clearHistoryTimeout) clearTimeout(this._clearHistoryTimeout);
-            this._clearHistoryTimeout = setTimeout(() => {
+            this._clearHistoryTimeout = window.setTimeout(() => {
                 this._confirmingClearHistory = false;
                 if (btn) {
                     btn.innerHTML = `<span>🗑️</span> <span>${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}</span>`;
@@ -1362,7 +1381,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this.renderStatus();
         } catch (err) {
             console.error('[Budgets] Erreur vidage historique suggestions écartées:', err);
-            showToast(err.message || 'Erreur lors du vidage de l\'historique', 'error');
+            showToast(errorMessage(err) || 'Erreur lors du vidage de l\'historique', 'error');
             if (btn) {
                 btn.disabled = false;
                 btn.innerHTML = `<span>🗑️</span> <span>${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}</span>`;
@@ -1370,4 +1389,3 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     }
 });
-

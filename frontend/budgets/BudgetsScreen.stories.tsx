@@ -1,3 +1,4 @@
+import {suggestionImpact} from './autopilot';
 import {envelopeBarFill} from './envelopeTotals';
 import { calendarMonth, budgetStatusUrl } from './periods';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -44,5 +45,22 @@ export const PlannedSpendingBar: StoryObj = {
         const preview = bar.querySelector<HTMLElement>('.bv-env-planned');
         await expect(preview?.style.left).toBe('90%');
         await expect(preview?.style.width).toBe('10%');
+    },
+};
+
+export const RecommendationImpact: StoryObj = {
+    render: () => {
+        const impact = suggestionImpact([
+            {type:'creation', suggested_amount:24.75},
+            {type:'recalibration', current_amount:90, suggested_amount:65.50},
+        ]);
+        return <dl><dt>Création</dt><dd>{impact.creationsTotal.toFixed(2)} €</dd>
+            <dt>Ajustement</dt><dd>{impact.recalibDelta.toFixed(2)} €</dd>
+            <dt>Impact net</dt><dd>{impact.netTotalImpact.toFixed(2)} €</dd></dl>;
+    },
+    play: async ({canvas}) => {
+        await expect(canvas.getByText('24.75 €')).toBeVisible();
+        await expect(canvas.getByText('-24.50 €')).toBeVisible();
+        await expect(canvas.getByText('0.25 €')).toBeVisible();
     },
 };
