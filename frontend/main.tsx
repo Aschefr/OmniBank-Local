@@ -386,3 +386,5 @@ Object.assign(bankSync, bankVault, bankDialogs, {renderDynamicFields});
 Object.assign(window, {DataCleanupModal:dataCleanup});
 
 export {createTimeline};
+
+export {startSetupWizard} from './onboarding/setupWizard';

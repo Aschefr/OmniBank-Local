@@ -1018,7 +1018,77 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'setup']) {
+                        if (view === 'setup') {
+                            const id = view + '-' + lang + '-' + width;
+                            await Promise.all(pages.map(page => page.evaluate(() => window.SetupWizard.show())));
+                            for (let step = 0; step < 8; step++) {
+                                const values = await Promise.all(pages.map(async page => {
+                                    await page.evaluate(step => {
+                                        const wizard = window.SetupWizard;
+                                        wizard._orgMode = false;
+                                        wizard.currentStep = step;
+                                        wizard._renderStep();
+                                    }, step);
+                                    const body = page.locator('#wizardBody');
+                                    const heading = await body.locator('h1,h2').first().innerText();
+                                    await expect(page.locator('#wizardProgress .done')).toHaveCount(step);
+                                    if (step === 2) {
+                                        const tile = body.locator('.wizard-entry-tile').nth(1);
+                                        await tile.click();
+                                        await expect(tile).toHaveClass(/active/);
+                                        await expect(body.locator('#wizAlternativeEntryNotice')).toBeVisible();
+                                    }
+                                    return [heading, await body.locator('button').allTextContents()];
+                                }));
+                                assert.deepEqual(values[1], values[0], id + ' step ' + step);
+                                if (step === 2 || step === 6) await capturePair(pages, pairs, id + '-step-' + step, '.wizard-container');
+                            }
+                            const writes = await Promise.all(pages.map(page => page.evaluate(async () => {
+                                const wizard = window.SetupWizard;
+                                const requests = [];
+                                const {post, put} = API;
+                                try {
+                                    API.post = async (url, body) => {requests.push(['POST',url,body]);};
+                                    API.put = async (url, body) => {requests.push(['PUT',url,body]);};
+                                    for (const method of ['_saveAI', '_skipAI']) {
+                                        wizard.currentStep = 6;
+                                        wizard._renderStep();
+                                        wizard._selectAutopilotPreset('custom');
+                                        wizard._toggleSubtoggle('auto_reconcile_transactions', true);
+                                        document.getElementById('wizAutopilotToggle').checked = true;
+                                        await wizard[method]();
+                                    }
+                                } finally {
+                                    Object.assign(API,{post,put});
+                                }
+                                return requests;
+                            })));
+                            assert.deepEqual(writes[1], writes[0]);
+                            assert.ok(writes[0].some(([,url]) => url === '/api/autopilot/subtoggle'));
+                            const ensureDefault = url => url.pathname === '/api/org_users/ensure_default';
+                            const listUsers = url => url.pathname === '/api/org_users/';
+                            const members = await Promise.all(pages.map(async page => {
+                                await page.route(ensureDefault, route => route.fulfill({json:{}}));
+                                await page.route(listUsers, route => route.fulfill({json:[{id:1,name:'Camille',is_active:true}]}));
+                                await page.evaluate(() => {
+                                    const wizard = window.SetupWizard;
+                                    wizard._orgMode = true;
+                                    wizard.currentStep = 3;
+                                    wizard._renderStep();
+                                });
+                                await expect(page.locator('#wizUsersList')).toContainText('Camille');
+                                const heading = await page.locator('#wizardBody h2').innerText();
+                                await page.locator('#wizardSkipBtn').click();
+                                await expect(page.locator('#setupWizardOverlay')).toHaveCount(0);
+                                await page.unroute(ensureDefault);
+                                await page.unroute(listUsers);
+                                return heading;
+                            }));
+                            assert.deepEqual(members[0], members[1]);
+                            console.log('PASS', id);
+                            continue;
+                        }
                         if (view === 'exports') {
                             const snapshots = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.ConfigView.exportCSV());

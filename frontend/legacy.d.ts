@@ -32,6 +32,7 @@ declare global {
         i18n: I18nManager;
         Icon: typeof iconMarkup;
         app: {
+            _initUI?():Promise<void>; _uiInitialized?:boolean; showRecoveryCode?(code:string):Promise<void>;
             profiles?: {id:string;currency?:string}[];
             mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
             payHistory: (import("./transactions/PayPeriod").Payment & {is_override?:boolean; is_placeholder?:boolean})[];
@@ -60,6 +61,7 @@ declare global {
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {
+            openReviewModal?():void;
             ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             renderGhostBox(host:HTMLElement):void;
             ensureSyncButtonsVisibility():void;
@@ -77,6 +79,7 @@ declare global {
         isCapacitor(): boolean;
         fullUrl(path: string): string;
         withSession(url: string): Promise<string>;
+        setSessionToken(value:string):void; _getCommonHeaders?():Record<string,string>;
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
         get<T>(url: string, options?: RequestInit): Promise<T>;

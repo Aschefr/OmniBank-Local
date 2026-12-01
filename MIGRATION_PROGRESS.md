@@ -1,16 +1,16 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->39.50% of production frontend lines are TypeScript (20,451 TS/TSX and 31,320 JavaScript). The target is at least 80% by LOC. At the current total of 51,771 nonblank lines, 20,966 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->42.53% of production frontend lines are TypeScript (22,020 TS/TSX and 29,754 JavaScript). The target is at least 80% by LOC. At the current total of 51,774 nonblank lines, 19,400 more lines would need to move to TypeScript.<!-- migration-loc:end -->
 
-The bank connection form now renders its default and provider-specific fields through one React component. Cancel and confirm share a typed completion path. The unlock dialog retains its shared promise behavior when two actions request a password together. JavaScript decreased by 199 lines and TypeScript increased by 207. Four bank comparisons passed. They verify provider defaults and cancellation of two simultaneous password requests on both builds. The strict build, static Storybook export and all 101 stories passed. Storybook covered 1,523 of 8,762 executable TypeScript lines (17.38%).
+All eight onboarding steps now use TypeScript. The personal and organisation wizards share a React progress indicator, and saving or skipping AI setup calls the same Auto-Pilot settings writer. JavaScript decreased by 1,566 lines and TypeScript increased by 1,569. Four bilingual desktop and mobile comparisons passed across all eight steps and the organisation members variant. The two builds produced identical Auto-Pilot write sequences against stubbed endpoints. The strict build and 103 stories passed. Storybook covered 1,526 of 9,323 executable TypeScript lines (16.36%). The preceding bank checkpoint passed the full 108-case browser matrix. Eight Python CSV tests also passed.
 
-Chat session management moved 705 lines out of JavaScript and added 709 TypeScript lines. The controller shares session types with the React sidebar. Memory creation and editing now share the same profile lookup, and opening the memory panel and switching conversations use the same privacy defaults. The strict build and all 100 Storybook cases passed, including the group-deletion confirmation story. Storybook exercised 1,517 of 8,645 executable TypeScript lines (17.54%). Four browser comparisons passed for conversation selection, rename cancellation, memory display, session privacy and leaving during generation, using fixture responses.
-
-CSV export now uses a React column picker. Single-profile, automatic and global backups share archive download and error handling. The browser tests compare all 17 localized columns, selection reset and filenames for all three backup types using disposable archive fixtures. Four side-by-side export cases and all 99 Storybook cases passed. The strict production build passed. Storybook covered 1,515 of 8,302 executable TypeScript lines (18.24%). Native download dispatch was type-checked only.
-
-The Journal and Settings maintenance tools now use strict TypeScript. Five tool cards share a keyboard-accessible React component, and the Journal uses the same fallback pay-period date as the React pay-period control. All 16 comparisons against the original build passed for the Journal, transaction scrolling, Settings and maintenance previews in French and English at 390 and 1,440 pixels. The maintenance comparisons open all five previews on matching fixtures. TypeScript grew by 1,403 nonblank lines and JavaScript fell by 1,445, reducing the combined source by 42 lines. The strict production build and all 98 Storybook cases passed. Storybook exercised 1,510 of 8,244 executable TypeScript lines (18.31%).
-
-The Cockpit finance calculations, gauges, bank synchronization controller and vault now use strict TypeScript. This checkpoint passed 16 focused browser comparisons and all 97 Storybook cases. Storybook exercised 19.66% of executable TypeScript lines.
+| Published checkpoint | TypeScript LOC share | Verification |
+| --- | ---: | --- |
+| Cockpit projections and bank vault | 34.75% | 16 browser cases, 97 stories |
+| Journal and Settings maintenance | 37.48% | 16 browser cases, 98 stories |
+| CSV exports and shared backup downloads | 37.74% | 4 browser cases, 99 stories |
+| Chat sessions and memory | 39.11% | 4 browser cases, 100 stories |
+| Bank credential and confirmation dialogs | 39.50% | Full 108-case matrix, 101 stories |
 
 All 14 main views use TanStack Router hash URLs. Simulator, Categories and Action History have React pages. Accounts and All Operations now have typed controllers. The Journal shares typed ledger controls. Analytics screen and PDF charts, recurring series dialogs, the category picker, theme and language controls, diagnostics and local server settings have also moved. The operation save flow, imports, bank synchronization, chat streaming and several large screen controllers still use JavaScript.
 

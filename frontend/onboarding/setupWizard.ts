@@ -1,26 +1,35 @@
-// static/js/views/setup_wizard.js — Assistant de démarrage moderne (OmniBank Local v1.1.0+)
-// Intègre : Thèmes Bento instantanés, Profil Maître & PIN, Modes d'entrée, Cold-Start Salaire & Reste à Vivre, Sauvegarde auto, Détection IA & Démo
+import {renderWizardProgress} from './WizardProgress';
+import {wizardBank} from './wizardBank';
+import {accountColors} from '../accounts/AccountDialog';
+import {automationGroups, automationKeys} from '../autopilot/AutomationSettings';
+import {modelPicker} from '../ai/modelPicker';
+import {licenseManager} from '../settings/licenseManager';
+import {themeManager} from '../layout/themeManager';
 
-window.SetupWizard = {
-    ...window.OmniBankReact.wizardBank,
+interface Account {id:number; name:string; type:string; initial_balance:number; color?:string; currency?:string; is_closed?:boolean}
+interface User {id:number; name:string; is_active:boolean}
+interface SetupStatus {needs_setup:boolean; demo_active:boolean}
+export const setupWizard = {
+    ...wizardBank,
     currentStep: 0,
     totalSteps: 8,
     _demoSeeded: false,
-    createdAccounts: [],
-    _mainAccountId: null,
-    _orgUsers: [],
+    createdAccounts: [] as Account[],
+    _mainAccountId: null as number | null,
+    _orgUsers: [] as User[],
     _orgMode: false,
     entryMode: 'manual',      // 'manual' | 'import' | 'sync'
     preferredHome: 'overview', // the app opens on the Cockpit
     _selectedTheme: 'dark',
     _activeProfileId: 'default',
     _activeProfileName: '',
-    overlay: null,
+    overlay: null as HTMLElement | null,
+    _scenesToken: 0,
 
     _autopilotEnabled: true,
     _autopilotPreset: 'balanced',
     _autopilotThreshold: 85,
-    _autopilotSubtoggles: {},
+    _autopilotSubtoggles: {} as Record<string,boolean>,
     _autopilotAccordionOpen: false,
 
     _balancedKeys: [
@@ -33,11 +42,11 @@ window.SetupWizard = {
         'enable_budget_recalibration_suggestions'
     ],
 
-    get _fullKeys() { return window.OmniBankReact.automationKeys; },
+    get _fullKeys() { return automationKeys; },
 
     async checkAndShow() {
         try {
-            const data = await API.get('/api/setup/status');
+            const data = await API.get<SetupStatus>('/api/setup/status');
             if (data.needs_setup) {
                 await this.show();
                 return true;
@@ -55,7 +64,7 @@ window.SetupWizard = {
 
         // 1. Charger les comptes existants pour ne pas écraser si re-lancement
         try {
-            const accounts = await API.get('/api/accounts/');
+            const accounts = await API.get<Account[]>('/api/accounts/');
             this.createdAccounts = (accounts || []).filter(a => !a.is_closed);
         } catch (e) {
             this.createdAccounts = [];
@@ -68,7 +77,7 @@ window.SetupWizard = {
 
         // 3. Récupérer le compte principal
         try {
-            const mainAcc = await API.get('/api/stats/main_account');
+            const mainAcc = await API.get<{id:number}>('/api/stats/main_account');
             this._mainAccountId = mainAcc?.id || null;
         } catch (e) {
             this._mainAccountId = null;
@@ -76,7 +85,7 @@ window.SetupWizard = {
 
         // 4. Récupérer le profil maître actif
         try {
-            const pData = await API.get('/api/profiles/');
+            const pData = await API.get<{active_profile_id:string; profiles:{id:string;name:string}[]}>('/api/profiles/');
             this._activeProfileId = pData.active_profile_id || 'default';
             const prof = (pData.profiles || []).find(p => p.id === this._activeProfileId);
             this._activeProfileName = prof ? prof.name : 'Finances Personnelles';
@@ -86,13 +95,11 @@ window.SetupWizard = {
         }
 
         // 5. Thème actuel
-        if (window.ThemeManager) {
-            this._selectedTheme = window.ThemeManager.currentThemeId || 'dark';
-        }
+        this._selectedTheme = themeManager.currentThemeId || 'dark';
 
         // 6. Charger l'état actuel de l'Auto-Pilote
         try {
-            const apStatus = await API.get('/api/autopilot/status');
+            const apStatus = await API.get<{enabled:boolean; preset:string; threshold:number; subtoggles:Record<string,boolean>}>('/api/autopilot/status');
             this._autopilotEnabled = apStatus.enabled !== false;
             this._autopilotPreset = apStatus.preset || 'balanced';
             this._autopilotThreshold = apStatus.threshold || 85;
@@ -116,7 +123,7 @@ window.SetupWizard = {
         if (this.overlay) {
             this.overlay.classList.add('wizard-fade-out');
             setTimeout(() => {
-                this.overlay.remove();
+                this.overlay?.remove();
                 this.overlay = null;
                 this.refreshDemoBanner();
 
@@ -171,17 +178,7 @@ window.SetupWizard = {
     _renderProgress() {
         const bar = document.getElementById('wizardProgress');
         if (!bar) return;
-        // 7 étapes symétriques (l'étape 3 est "Membres" en mode Org, ou "Salaire" en mode standard)
-        const icons = this._orgMode
-            ? ['hand-waving', 'lock-simple', 'bank', 'users', 'note-pencil', 'lightning', 'robot', 'rocket-launch']
-            : ['hand-waving', 'lock-simple', 'bank', 'coins', 'note-pencil', 'lightning', 'robot', 'rocket-launch'];
-
-        bar.innerHTML = icons.map((ic, i) => `
-            <div class="wizard-step-dot ${i < this.currentStep ? 'done' : ''} ${i === this.currentStep ? 'active' : ''}">
-                <span class="wizard-dot-icon">${window.Icon(ic, 16)}</span>
-                <span class="wizard-dot-line"></span>
-            </div>
-        `).join('');
+        renderWizardProgress(bar, this.currentStep, this._orgMode);
     },
 
     _renderStep() {
@@ -213,14 +210,14 @@ window.SetupWizard = {
         window.i18n.translateDOM(body);
     },
 
-    _nav(direction) {
+    _nav(direction: number) {
         const maxStep = this.totalSteps - 1;
         this.currentStep = Math.max(0, Math.min(maxStep, this.currentStep + direction));
         this._renderStep();
     },
 
     // ── Étape 0 : Bienvenue, Langue & Thème ────────────────────────
-    _stepWelcome(body) {
+    _stepWelcome(body: HTMLElement) {
         const isOrg = this._orgMode || false;
         const themes = [
             { id: 'dark', icon: 'moon', nameKey: 'wizard_theme_dark', bg: '#161c24', accent: '#6366f1' },
@@ -307,11 +304,9 @@ window.SetupWizard = {
         `;
     },
 
-    _selectTheme(themeId) {
+    _selectTheme(themeId: string) {
         this._selectedTheme = themeId;
-        if (window.ThemeManager) {
-            window.ThemeManager.applyTheme(themeId);
-        }
+        themeManager.applyTheme(themeId);
         // Rafraîchir les cartes sans re-render complet pour conserver le scroll
         document.querySelectorAll('.wizard-theme-card').forEach((card, i) => {
             const themes = ['dark', 'light', 'titanium-dark', 'titanium-light'];
@@ -319,7 +314,7 @@ window.SetupWizard = {
         });
     },
 
-    async _setLang(lang) {
+    async _setLang(lang: string) {
         await window.i18n.setLang(lang);
         const flag = document.getElementById('currentLangFlag');
         if (flag) flag.className = `fi fi-${lang === 'en' ? 'gb' : 'fr'}`;
@@ -327,17 +322,17 @@ window.SetupWizard = {
     },
 
     async _saveStepWelcome() {
-        this._orgMode = document.getElementById('wizOrgToggle')?.checked || false;
-        const baseCurr = document.getElementById('wizBaseCurrency')?.value || 'EUR';
+        this._orgMode = document.querySelector<HTMLInputElement>('#wizOrgToggle')?.checked || false;
+        const baseCurr = document.querySelector<HTMLSelectElement>('#wizBaseCurrency')?.value || 'EUR';
 
         // Contrôle de licence si mode organisation activé
-        if (this._orgMode && window.LicenseManager) {
-            const status = await window.LicenseManager.getStatus();
+        if (this._orgMode) {
+            const status = await licenseManager.getStatus();
             if (!status.active) {
-                const activated = await window.LicenseManager.open();
+                const activated = await licenseManager.open();
                 if (!activated) {
                     this._orgMode = false;
-                    const chk = document.getElementById('wizOrgToggle');
+                    const chk = document.querySelector<HTMLInputElement>('#wizOrgToggle');
                     if (chk) chk.checked = false;
                     return;
                 }
@@ -361,7 +356,7 @@ window.SetupWizard = {
     },
 
     // ── Étape 1 : Profil Maître & Sécurité ─────────────────────────
-    _stepProfileSecurity(body) {
+    _stepProfileSecurity(body: HTMLElement) {
         body.innerHTML = `
             <div class="wizard-step-content">
                 <h2 class="wizard-step-title">${window.Icon('lock-simple', 22)} ${window.i18n.t('wizard_profile_title') || 'Profil Maître & Sécurité'}</h2>
@@ -429,11 +424,11 @@ window.SetupWizard = {
     },
 
     async _saveProfileSecurity() {
-        const name = document.getElementById('wizProfileName')?.value.trim();
-        const pinEnabled = document.getElementById('wizPinToggle')?.checked;
-        const pin = document.getElementById('wizPinInput')?.value.trim();
-        const pinConfirm = document.getElementById('wizPinConfirmInput')?.value.trim();
-        const autoBackup = document.getElementById('wizAutoBackupToggle')?.checked;
+        const name = document.querySelector<HTMLInputElement>('#wizProfileName')?.value.trim();
+        const pinEnabled = document.querySelector<HTMLInputElement>('#wizPinToggle')?.checked;
+        const pin = document.querySelector<HTMLInputElement>('#wizPinInput')?.value.trim();
+        const pinConfirm = document.querySelector<HTMLInputElement>('#wizPinConfirmInput')?.value.trim();
+        const autoBackup = document.querySelector<HTMLInputElement>('#wizAutoBackupToggle')?.checked;
 
         // Validation PIN si activé
         if (pinEnabled) {
@@ -460,7 +455,7 @@ window.SetupWizard = {
         // Sauvegarder le code PIN
         if (pinEnabled && pin) {
             try {
-                const pinRes = await API.post(`/api/profiles/${this._activeProfileId}/pin`, { pin });
+                const pinRes = await API.post<{session_token?:string;recovery_code?:string}>(`/api/profiles/${this._activeProfileId}/pin`, { pin });
                 if (pinRes && pinRes.session_token) API.setSessionToken(pinRes.session_token);
                 if (pinRes && pinRes.recovery_code && window.app && window.app.showRecoveryCode) {
                     await window.app.showRecoveryCode(pinRes.recovery_code);
@@ -486,7 +481,7 @@ window.SetupWizard = {
     },
 
     // ── Étape 2 : Mode d'entrée & Comptes ──────────────────────────
-    _stepAccounts(body) {
+    _stepAccounts(body: HTMLElement) {
         const isManual = this.entryMode === 'manual';
         const isImport = this.entryMode === 'import';
         const isSync = this.entryMode === 'sync';
@@ -499,23 +494,23 @@ window.SetupWizard = {
 
                 <!-- Choix du mode d'entrée -->
                 <div class="wizard-entry-grid">
-                    <div class="wizard-entry-tile ${isSync ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('sync')" style="position:relative;">
+                    <div class="wizard-entry-tile ${isSync ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('sync', this)" style="position:relative;">
                         <span class="wizard-preset-badge" style="position:absolute; top:8px; right:8px;">${window.Icon('star', 12)} ${this._t('wizard_entry_recommended', 'Recommandé')}</span>
                         <div class="wizard-entry-icon">${window.Icon('lightning', 28)}</div>
                         <div class="wizard-entry-title">${this._t('wizard_entry_sync', 'Connecter ma banque')}</div>
                         <div class="wizard-entry-desc">${this._t('wizard_entry_sync_desc', 'Vos opérations arrivent toutes seules. Lecture seule, chiffrées en local.')}</div>
                     </div>
-                    <div class="wizard-entry-tile ${isImport ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('import')">
+                    <div class="wizard-entry-tile ${isImport ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('import', this)">
                         <div class="wizard-entry-icon">${window.Icon('download-simple', 28)}</div>
                         <div class="wizard-entry-title">${window.i18n.t('wizard_entry_import') || 'Importer un relevé'}</div>
                         <div class="wizard-entry-desc">${window.i18n.t('wizard_entry_import_desc') || 'Chargez directement votre premier fichier (CSV, Excel, OFX).'}</div>
                     </div>
-                    <div class="wizard-entry-tile ${isManual ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('manual')">
+                    <div class="wizard-entry-tile ${isManual ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('manual', this)">
                         <div class="wizard-entry-icon">${window.Icon('pencil-line', 28)}</div>
                         <div class="wizard-entry-title">${window.i18n.t('wizard_entry_manual') || 'Saisie manuelle'}</div>
                         <div class="wizard-entry-desc">${window.i18n.t('wizard_entry_manual_desc') || 'Créez vos comptes un par un avec leur solde initial.'}</div>
                     </div>
-                    <div class="wizard-entry-tile ${isDemo ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('demo')">
+                    <div class="wizard-entry-tile ${isDemo ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('demo', this)">
                         <div class="wizard-entry-icon">${window.Icon('flask', 28)}</div>
                         <div class="wizard-entry-title">${this._t('wizard_entry_demo', 'Essayer avec une démo')}</div>
                         <div class="wizard-entry-desc">${this._t('wizard_entry_demo_desc', 'Aucun compte à créer : 6 mois de données fictives, effaçables en un clic.')}</div>
@@ -583,13 +578,13 @@ window.SetupWizard = {
         if (isSync && typeof this._refreshBankPanel === 'function') this._refreshBankPanel();
     },
 
-    _t(key, fallback) {
+    _t(key: string, fallback: string) {
         const v = window.i18n.t(key);
         return (v && v !== key) ? v : fallback;
     },
 
-    _entryNoticeInner(mode) {
-        const box = (title, desc, extra = '') => `
+    _entryNoticeInner(mode: string) {
+        const box = (title: string, desc: string, extra = '') => `
             <div style="font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--accent);">${title}</div>
             <p style="font-size: 12.5px; color: var(--text-muted); margin: 0; line-height: 1.5;">${desc}</p>${extra}`;
         if (mode === 'import') {
@@ -616,7 +611,7 @@ window.SetupWizard = {
         return '';
     },
 
-    _setEntryMode(mode) {
+    _setEntryMode(mode: string, tile?: HTMLElement) {
         this.entryMode = mode;
         const isManual = mode === 'manual';
         const manualSec = document.getElementById('wizManualAccountSection');
@@ -628,7 +623,7 @@ window.SetupWizard = {
         }
 
         document.querySelectorAll('.wizard-entry-tile').forEach(t => t.classList.remove('active'));
-        event.currentTarget?.classList.add('active');
+        tile?.classList.add('active');
         if (mode === 'sync' && typeof this._refreshBankPanel === 'function') this._refreshBankPanel();
     },
 
@@ -654,10 +649,10 @@ window.SetupWizard = {
     },
 
     async _addAccount() {
-        const name = document.getElementById('wizAccName').value.trim();
-        const type = document.getElementById('wizAccType').value;
-        const balance = parseFloat(document.getElementById('wizAccBalance').value) || 0;
-        const currency = document.getElementById('wizAccCurrency')?.value || window.appBaseCurrency || 'EUR';
+        const name = document.querySelector<HTMLInputElement>('#wizAccName')!.value.trim();
+        const type = document.querySelector<HTMLSelectElement>('#wizAccType')!.value;
+        const balance = parseFloat(document.querySelector<HTMLInputElement>('#wizAccBalance')!.value) || 0;
+        const currency = document.querySelector<HTMLSelectElement>('#wizAccCurrency')?.value || window.appBaseCurrency || 'EUR';
 
         if (!name) {
             showToast(window.i18n.t('wizard_toast_name_required'), 'error');
@@ -669,18 +664,18 @@ window.SetupWizard = {
         }
 
         try {
-            const palette = window.OmniBankReact.accountColors;
+            const palette = accountColors;
             const usedColors = this.createdAccounts.map(a => a.color).filter(Boolean);
             let color = palette.find(c => !usedColors.includes(c)) || palette[this.createdAccounts.length % palette.length];
-            const created = await API.post('/api/accounts/', { name, type, initial_balance: balance, is_closed: false, color, currency });
+            const created = await API.post<Account>('/api/accounts/', { name, type, initial_balance: balance, is_closed: false, color, currency });
             this.createdAccounts.push(created);
 
-            document.getElementById('wizAccountsList').innerHTML = this._renderAccountsList();
-            document.getElementById('wizAccName').value = '';
-            document.getElementById('wizAccBalance').value = '';
-            document.getElementById('wizAccName').focus();
+            document.getElementById('wizAccountsList')!.innerHTML = this._renderAccountsList();
+            document.querySelector<HTMLInputElement>('#wizAccName')!.value = '';
+            document.querySelector<HTMLInputElement>('#wizAccBalance')!.value = '';
+            document.querySelector<HTMLInputElement>('#wizAccName')!.focus();
 
-            const nextBtn = document.querySelector('.wizard-nav .wizard-btn-primary');
+            const nextBtn = document.querySelector<HTMLButtonElement>('.wizard-nav .wizard-btn-primary');
             if (nextBtn) nextBtn.disabled = false;
 
             if (this.createdAccounts.length === 1 && !this._mainAccountId) {
@@ -693,22 +688,22 @@ window.SetupWizard = {
         }
     },
 
-    async _removeAccount(index) {
+    async _removeAccount(index: number) {
         const acc = this.createdAccounts[index];
         try {
             await API.del(`/api/accounts/${acc.id}`);
             this.createdAccounts.splice(index, 1);
-            document.getElementById('wizAccountsList').innerHTML = this._renderAccountsList();
+            document.getElementById('wizAccountsList')!.innerHTML = this._renderAccountsList();
         } catch (e) {
             console.error('[SetupWizard] Erreur suppression compte', e);
         }
     },
 
-    async _setMainAccount(id) {
+    async _setMainAccount(id: number) {
         try {
             await API.post(`/api/stats/main_account/${id}`);
             this._mainAccountId = id;
-            document.getElementById('wizAccountsList').innerHTML = this._renderAccountsList();
+            document.getElementById('wizAccountsList')!.innerHTML = this._renderAccountsList();
         } catch (e) {
             console.error('[SetupWizard] Erreur compte principal', e);
         }
@@ -726,7 +721,7 @@ window.SetupWizard = {
         // (sans lui, l'application considérerait l'installation comme vierge au prochain démarrage).
         if (this.createdAccounts.length === 0) {
             try {
-                const defAcc = await API.post('/api/accounts/', {
+                const defAcc = await API.post<Account>('/api/accounts/', {
                     name: 'Compte Courant',
                     type: 'Compte courant',
                     initial_balance: 0.0,
@@ -745,9 +740,9 @@ window.SetupWizard = {
     },
 
     // ── Étape 3 (Mode Org) : Utilisateurs ──────────────────────────
-    async _stepUsers(body) {
+    async _stepUsers(body: HTMLElement) {
         try { await API.post('/api/org_users/ensure_default'); } catch(e) {}
-        try { this._orgUsers = await API.get('/api/org_users/'); } catch(e) { this._orgUsers = []; }
+        try { this._orgUsers = await API.get<User[]>('/api/org_users/'); } catch(e) { this._orgUsers = []; }
 
         body.innerHTML = `
             <div class="wizard-step-content">
@@ -779,7 +774,7 @@ window.SetupWizard = {
             </div>
         `;
         setTimeout(() => {
-            const el = document.getElementById('wizUserName');
+            const el = document.querySelector<HTMLInputElement>('#wizUserName');
             if (el) el.focus();
         }, 100);
     },
@@ -799,37 +794,37 @@ window.SetupWizard = {
     },
 
     async _addWizUser() {
-        const input = document.getElementById('wizUserName');
+        const input = document.querySelector<HTMLInputElement>('#wizUserName');
         const name = input?.value.trim();
-        if (!name) { showToast(window.i18n.t('wizard_toast_name_required'), 'error'); return; }
+        if (!name || !input) { showToast(window.i18n.t('wizard_toast_name_required'), 'error'); return; }
         if (this._orgUsers.some(u => u.name.toLowerCase() === name.toLowerCase())) {
             showToast(window.i18n.t('wizard_toast_duplicate'), 'error'); return;
         }
         try {
-            const created = await API.post('/api/org_users/', { name });
+            const created = await API.post<User>('/api/org_users/', { name });
             this._orgUsers.push(created);
-            document.getElementById('wizUsersList').innerHTML = this._renderWizUsersList();
+            document.getElementById('wizUsersList')!.innerHTML = this._renderWizUsersList();
             input.value = '';
             input.focus();
             showToast(window.i18n.t('toast_user_added'), 'success');
         } catch(e) {
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     },
 
-    async _removeWizUser(id) {
+    async _removeWizUser(id: number) {
         try {
             await API.put(`/api/org_users/${id}`, { is_active: false });
             this._orgUsers = this._orgUsers.filter(u => u.id !== id);
-            document.getElementById('wizUsersList').innerHTML = this._renderWizUsersList();
+            document.getElementById('wizUsersList')!.innerHTML = this._renderWizUsersList();
             showToast(window.i18n.t('toast_user_deactivated'), 'success');
         } catch(e) {
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     },
 
     // ── Étape 3 (Mode Standard) : Salaire & Reste à Vivre Cold-Start ──
-    _stepPayDay(body) {
+    _stepPayDay(body: HTMLElement) {
         body.innerHTML = `
             <div class="wizard-step-content wizard-center">
                 <h2 class="wizard-step-title">${window.Icon('coins', 22)} ${window.i18n.t('wizard_pay_title')}</h2>
@@ -876,35 +871,35 @@ window.SetupWizard = {
 
         const cfg = window.app?.config || {};
         if (cfg.base_pay_day) {
-            const el = document.getElementById('wizPayDay');
-            if (el) el.value = cfg.base_pay_day;
+            const el = document.querySelector<HTMLInputElement>('#wizPayDay');
+            if (el) el.value = String(cfg.base_pay_day);
         }
         if (cfg.base_pay_amount) {
-            const elAmt = document.getElementById('wizPayAmount');
-            if (elAmt) elAmt.value = cfg.base_pay_amount;
+            const elAmt = document.querySelector<HTMLInputElement>('#wizPayAmount');
+            if (elAmt) elAmt.value = String(cfg.base_pay_amount);
         }
         if (cfg.base_pay_type === 'bimonthly' && (cfg.enable_bimonthly === 'true' || cfg.enable_bimonthly === true)) {
-            const toggle = document.getElementById('wizBimonthlyToggle');
+            const toggle = document.querySelector<HTMLInputElement>('#wizBimonthlyToggle');
             if (toggle) { toggle.checked = true; this._toggleBimonthly(); }
             if (cfg.base_pay_day_2) {
-                const el2 = document.getElementById('wizPayDay2');
-                if (el2) el2.value = cfg.base_pay_day_2;
+                const el2 = document.querySelector<HTMLInputElement>('#wizPayDay2');
+                if (el2) el2.value = String(cfg.base_pay_day_2);
             }
         }
     },
 
     _toggleBimonthly() {
-        const checked = document.getElementById('wizBimonthlyToggle').checked;
-        document.getElementById('wizPayDay2Group').style.display = checked ? 'flex' : 'none';
+        const checked = document.querySelector<HTMLInputElement>('#wizBimonthlyToggle')!.checked;
+        document.getElementById('wizPayDay2Group')!.style.display = checked ? 'flex' : 'none';
     },
 
     async _savePayDay() {
-        const day = document.getElementById('wizPayDay')?.value;
-        const amount = document.getElementById('wizPayAmount')?.value;
-        const isBimonthly = document.getElementById('wizBimonthlyToggle')?.checked;
-        const day2 = document.getElementById('wizPayDay2')?.value;
+        const day = document.querySelector<HTMLInputElement>('#wizPayDay')?.value;
+        const amount = document.querySelector<HTMLInputElement>('#wizPayAmount')?.value;
+        const isBimonthly = document.querySelector<HTMLInputElement>('#wizBimonthlyToggle')?.checked;
+        const day2 = document.querySelector<HTMLInputElement>('#wizPayDay2')?.value;
 
-        const configData = {
+        const configData: Record<string,string> = {
             base_pay_day: (day || '28').toString(),
             base_pay_type: isBimonthly ? 'bimonthly' : 'monthly',
             enable_bimonthly: isBimonthly ? 'true' : 'false'
@@ -927,7 +922,7 @@ window.SetupWizard = {
     },
 
     // ── Étape 4 : Guide Opérations & Choix de l'Accueil ────────────
-    _stepGuide(body) {
+    _stepGuide(body: HTMLElement) {
         body.innerHTML = `
             <div class="wizard-step-content">
                 <h2 class="wizard-step-title">${window.Icon('note-pencil', 22)} ${window.i18n.t('wizard_guide_title')}</h2>
@@ -1021,7 +1016,7 @@ window.SetupWizard = {
 
 
     // ── Étape 5 : Assistant IA & Auto-Pilote ─────────────────────
-    _stepAI(body) {
+    _stepAI(body: HTMLElement) {
         const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
 
         body.innerHTML = `
@@ -1095,7 +1090,7 @@ window.SetupWizard = {
                             </button>
 
                             <div id="wizSubtogglesContainer" class="wizard-accordion-content" style="${this._autopilotAccordionOpen ? 'display:flex;' : 'display:none;'} margin-top: 8px;">
-                                ${window.OmniBankReact.automationGroups.map(cat => `
+                                ${automationGroups.map(cat => `
                                     <div class="wizard-subtoggle-group">
                                         <div class="wizard-subtoggle-group-title">
                                             ${window.Icon(cat.icon, 15)}
@@ -1172,16 +1167,16 @@ window.SetupWizard = {
         const cfg = window.app?.config || {};
         if (cfg.ollama_url) {
             // Avant d'activer l'interrupteur, qui lance un test : sinon le test partait avec l'adresse par défaut
-            const urlEl = document.getElementById('wizAIUrl');
-            if (urlEl) urlEl.value = cfg.ollama_url;
+            const urlEl = document.querySelector<HTMLInputElement>('#wizAIUrl');
+            if (urlEl) urlEl.value = String(cfg.ollama_url);
         }
         if (cfg.enable_ai === 'true') {
-            const toggle = document.getElementById('wizAIToggle');
+            const toggle = document.querySelector<HTMLInputElement>('#wizAIToggle');
             if (toggle) { toggle.checked = true; this._toggleAIFields(); }
         }
     },
 
-    _toggleAutopilotMaster(checked) {
+    _toggleAutopilotMaster(checked: boolean) {
         this._autopilotEnabled = checked;
         const bodyEl = document.getElementById('wizAutopilotBody');
         if (bodyEl) {
@@ -1189,7 +1184,7 @@ window.SetupWizard = {
         }
     },
 
-    _selectAutopilotPreset(preset) {
+    _selectAutopilotPreset(preset: string) {
         this._autopilotPreset = preset;
         if (preset === 'balanced') {
             this._fullKeys.forEach(k => {
@@ -1207,7 +1202,7 @@ window.SetupWizard = {
         this._updatePresetUI();
     },
 
-    _toggleSubtoggle(key, checked) {
+    _toggleSubtoggle(key: string, checked: boolean) {
         this._autopilotSubtoggles[key] = checked;
         const isAllFull = this._fullKeys.every(k => Boolean(this._autopilotSubtoggles[k]));
         const isBalanced = this._balancedKeys.every(k => Boolean(this._autopilotSubtoggles[k])) &&
@@ -1223,7 +1218,7 @@ window.SetupWizard = {
         this._updatePresetUI();
     },
 
-    _updateThreshold(val) {
+    _updateThreshold(val: string) {
         this._autopilotThreshold = Number(val);
         const valEl = document.getElementById('wizThresholdVal');
         if (valEl) valEl.textContent = `${val}%`;
@@ -1258,13 +1253,13 @@ window.SetupWizard = {
         }
 
         this._fullKeys.forEach(k => {
-            const chk = document.getElementById(`wizSub_${k}`);
+            const chk = document.querySelector<HTMLInputElement>(`#wizSub_${k}`);
             if (chk) chk.checked = Boolean(this._autopilotSubtoggles[k]);
         });
 
         const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
         if (customActiveCount) {
-            customActiveCount.textContent = activeCount;
+            customActiveCount.textContent = String(activeCount);
         }
         const countBadge = document.getElementById('wizSubtoggleCountBadge');
         if (countBadge) {
@@ -1273,7 +1268,7 @@ window.SetupWizard = {
     },
 
     _toggleAIFields() {
-        const checked = document.getElementById('wizAIToggle')?.checked;
+        const checked = document.querySelector<HTMLInputElement>('#wizAIToggle')?.checked;
         const el = document.getElementById('wizAIFields');
         if (el) el.style.display = checked ? 'flex' : 'none';
         if (checked) {
@@ -1282,9 +1277,9 @@ window.SetupWizard = {
     },
 
     async _testOllama() {
-        const url = document.getElementById('wizAIUrl')?.value.trim();
+        const url = document.querySelector<HTMLInputElement>('#wizAIUrl')?.value.trim();
         const status = document.getElementById('wizAIStatus');
-        const btn = document.getElementById('wizTestBtn');
+        const btn = document.querySelector<HTMLButtonElement>('#wizTestBtn');
         const repRow = document.getElementById('wizAIReportsRow');
 
         if (!url) {
@@ -1300,13 +1295,13 @@ window.SetupWizard = {
 
         try {
             // L'adresse n'est enregistrée qu'à la fin de l'étape, IA cochée : un test ne remplace plus la bonne
-            const data = await API.get(`/api/config/ollama/models?url=${encodeURIComponent(url)}`);
+            const data = await API.get<{reachable:boolean;error?:string;models:{name:string;size:number}[]}>(`/api/config/ollama/models?url=${encodeURIComponent(url)}`);
             if (data.reachable === false) throw new Error(data.error || 'Ollama unreachable');
 
             if (data.models && data.models.length > 0) {
                 if (status) status.innerHTML = `<span class="wizard-status-ok">${window.Icon('check-circle', 15)} ${window.i18n.tp('wizard_ai_found_models', { count: data.models.length })}</span>`;
                 const container = document.getElementById('wizAIModelContainer');
-                const select = document.getElementById('wizAIModel');
+                const select = document.querySelector<HTMLSelectElement>('#wizAIModel');
                 if (select) {
                     select.innerHTML = data.models.map(m =>
                         `<option value="${window.escapeHtml(m.name)}">${window.escapeHtml(m.name)} (${(m.size / 1024 / 1024 / 1024).toFixed(1)} GB)</option>`
@@ -1348,42 +1343,58 @@ window.SetupWizard = {
 
     // Modèles recommandés : un modèle recommandé déjà installé est présélectionné, avec ses réglages
     async _renderModelPicker() {
-        if (!window.AiModelPicker) return;
-        const select = document.getElementById('wizAIModel');
+
+        const select = document.querySelector<HTMLSelectElement>('#wizAIModel');
         const configured = window.app?.config?.ollama_model;
-        const testedUrl = document.getElementById('wizAIUrl')?.value.trim() || null;
-        await window.AiModelPicker.render('wizAIModelPicker', {
-            url: testedUrl,
-            current: configured || null,
+        const testedUrl = document.querySelector<HTMLInputElement>('#wizAIUrl')?.value.trim() || null;
+        await modelPicker.render('wizAIModelPicker', {
+            url: testedUrl ?? undefined,
+            current: typeof configured === 'string' ? configured : undefined,
             onPick: (m) => { if (select && [...select.options].some(o => o.value === m.name)) select.value = m.name; },
             onDownloaded: () => this._testOllama()
         });
         if (!select) return;
         // La liste vient d'être reconstruite et repart sur son premier modèle : on la cale sur le modèle déjà configuré,
         // sinon sur le meilleur modèle recommandé installé. Cartes et liste montrent ainsi ce qui sera enregistré.
-        const inList = (m) => !!m && [...select.options].some(o => o.value === m);
-        const best = window.AiModelPicker.bestInstalled('wizAIModelPicker');
+        const inList = (m: unknown): m is string => typeof m === 'string' && !!m && [...select.options].some(o => o.value === m);
+        const best = modelPicker.bestInstalled('wizAIModelPicker');
         const chosen = inList(configured) ? configured : (inList(best) ? best : null);
         if (chosen) select.value = chosen;
-        window.AiModelPicker.markCurrent('wizAIModelPicker', select.value);
-        select.onchange = () => window.AiModelPicker.markCurrent('wizAIModelPicker', select.value);
+        modelPicker.markCurrent('wizAIModelPicker', select.value);
+        select.onchange = () => modelPicker.markCurrent('wizAIModelPicker', select.value);
+    },
+
+    async _saveAutopilot(apEnabled?: boolean) {
+        if (apEnabled) {
+            await API.post('/api/autopilot/toggle', { enabled: true, preset: this._autopilotPreset });
+            await API.put('/api/autopilot/threshold', { threshold: this._autopilotThreshold });
+            if (this._autopilotPreset === 'custom') {
+                for (const [k, v] of Object.entries(this._autopilotSubtoggles)) {
+                    await API.post('/api/autopilot/subtoggle', { key: k, enabled: Boolean(v) });
+                }
+            } else {
+                await API.post('/api/autopilot/preset', { preset: this._autopilotPreset });
+            }
+        } else {
+            await API.post('/api/autopilot/toggle', { enabled: false });
+        }
     },
 
     async _saveAI() {
-        const enabled = document.getElementById('wizAIToggle')?.checked;
-        const apEnabled = document.getElementById('wizAutopilotToggle')?.checked;
-        const configToSave = {};
+        const enabled = document.querySelector<HTMLInputElement>('#wizAIToggle')?.checked;
+        const apEnabled = document.querySelector<HTMLInputElement>('#wizAutopilotToggle')?.checked;
+        const configToSave: Record<string,string | undefined> = {};
 
         if (enabled) {
-            const url = document.getElementById('wizAIUrl')?.value.trim();
-            const model = document.getElementById('wizAIModel')?.value || '';
-            const reports = document.getElementById('wizAIReportsToggle')?.checked || false;
+            const url = document.querySelector<HTMLInputElement>('#wizAIUrl')?.value.trim();
+            const model = document.querySelector<HTMLSelectElement>('#wizAIModel')?.value || '';
+            const reports = document.querySelector<HTMLInputElement>('#wizAIReportsToggle')?.checked || false;
             configToSave.enable_ai = 'true';
             configToSave.ollama_url = url;
             configToSave.ollama_model = model;
             configToSave.home_point_ai = reports ? 'true' : 'false';
             // Un modèle recommandé part avec la température et le contexte mesurés pour lui
-            const preset = window.AiModelPicker?.presetFor('wizAIModelPicker', model);
+            const preset = modelPicker?.presetFor('wizAIModelPicker', model);
             if (preset) {
                 configToSave.ollama_temperature = String(preset.temperature);
                 configToSave.ollama_context = String(preset.num_ctx);
@@ -1404,19 +1415,7 @@ window.SetupWizard = {
 
         // Sauvegarde Auto-Pilote
         try {
-            if (apEnabled) {
-                await API.post('/api/autopilot/toggle', { enabled: true, preset: this._autopilotPreset });
-                await API.put('/api/autopilot/threshold', { threshold: this._autopilotThreshold });
-                if (this._autopilotPreset === 'custom') {
-                    for (const [k, v] of Object.entries(this._autopilotSubtoggles)) {
-                        await API.post('/api/autopilot/subtoggle', { key: k, enabled: Boolean(v) });
-                    }
-                } else {
-                    await API.post('/api/autopilot/preset', { preset: this._autopilotPreset });
-                }
-            } else {
-                await API.post('/api/autopilot/toggle', { enabled: false });
-            }
+            await this._saveAutopilot(apEnabled);
         } catch (e) {
             console.error('[SetupWizard] Erreur configuration Auto-Pilote', e);
         }
@@ -1425,30 +1424,18 @@ window.SetupWizard = {
     },
 
     async _skipAI() {
-        const apEnabled = document.getElementById('wizAutopilotToggle')?.checked;
+        const apEnabled = document.querySelector<HTMLInputElement>('#wizAutopilotToggle')?.checked;
         // « Passer, je n'ai pas Ollama » : l'IA d'une configuration précédente ne doit pas rester active
         try { await API.post('/api/config/', { enable_ai: 'false' }); } catch (e) {}
         try {
-            if (apEnabled) {
-                await API.post('/api/autopilot/toggle', { enabled: true, preset: this._autopilotPreset });
-                await API.put('/api/autopilot/threshold', { threshold: this._autopilotThreshold });
-                if (this._autopilotPreset === 'custom') {
-                    for (const [k, v] of Object.entries(this._autopilotSubtoggles)) {
-                        await API.post('/api/autopilot/subtoggle', { key: k, enabled: Boolean(v) });
-                    }
-                } else {
-                    await API.post('/api/autopilot/preset', { preset: this._autopilotPreset });
-                }
-            } else {
-                await API.post('/api/autopilot/toggle', { enabled: false });
-            }
+            await this._saveAutopilot(apEnabled);
         } catch (e) {}
         this._nav(1);
     },
 
     // ── Étape 6 : Confirmation & Lancement ─────────────────────────
-    _stepConfirm(body) {
-        const aiEnabled = document.getElementById('wizAIToggle')?.checked;
+    _stepConfirm(body: HTMLElement) {
+        const aiEnabled = document.querySelector<HTMLInputElement>('#wizAIToggle')?.checked;
 
         const accountsHtml = this.createdAccounts.map(a =>
             `<div class="wizard-recap-item">
@@ -1457,7 +1444,7 @@ window.SetupWizard = {
             </div>`
         ).join('');
 
-        const themeNames = {
+        const themeNames: Record<string,string> = {
             'dark': 'Sombre Classique',
             'light': 'Clair Classique',
             'titanium-dark': 'Titanium Exécutif',
@@ -1467,7 +1454,7 @@ window.SetupWizard = {
         const homeName = window.i18n.t('nav_cockpit') || 'Cockpit';
 
         const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
-        const presetNames = {
+        const presetNames: Record<string,string> = {
             'balanced': window.i18n.t('autopilot_wizard_preset_balanced') || 'Mode Équilibré',
             'full': window.i18n.t('autopilot_wizard_preset_full') || 'Autonomie Totale',
             'custom': window.i18n.t('autopilot_wizard_preset_custom') || 'Personnalisé'
@@ -1536,13 +1523,13 @@ window.SetupWizard = {
 
     async _seedDemo() {
         try {
-            const res = await API.post('/api/setup/seed-demo');
+            const res = await API.post<{ok:boolean}>('/api/setup/seed-demo');
             if (!res.ok) throw new Error('seed-demo');
             this._demoSeeded = true;
             try {
-                const accounts = await API.get('/api/accounts/');
+                const accounts = await API.get<Account[]>('/api/accounts/');
                 this.createdAccounts = (accounts || []).filter(a => !a.is_closed);
-                const mainAcc = await API.get('/api/stats/main_account');
+                const mainAcc = await API.get<{id:number}>('/api/stats/main_account');
                 this._mainAccountId = mainAcc?.id || null;
             } catch (e) { /* rafraîchissement non bloquant */ }
             this.preferredHome = 'overview';
@@ -1620,7 +1607,7 @@ window.SetupWizard = {
         ];
     },
 
-    _stepAutomations(body) {
+    _stepAutomations(body: HTMLElement) {
         this._ensureStyles();
         const scenes = this._automationScenes().map((s, i) => `
             <div class="wiz-scene" id="wizScene${i}">
@@ -1662,7 +1649,7 @@ window.SetupWizard = {
     // ── Bandeau « Mode démo » + retour à zéro ────────────────────────────────
     async refreshDemoBanner() {
         let active = false;
-        try { active = (await API.get('/api/setup/status')).demo_active === true; } catch (e) { /* silencieux */ }
+        try { active = (await API.get<SetupStatus>('/api/setup/status')).demo_active === true; } catch (e) { /* silencieux */ }
         const existing = document.getElementById('demoModeBanner');
         if (!active || sessionStorage.getItem('omni_demo_banner_hidden') === '1') {
             if (existing) existing.remove();
@@ -1696,7 +1683,7 @@ window.SetupWizard = {
         if (!ok) return;
         try {
             const headers = Object.assign({ 'Content-Type': 'application/json' }, API._getCommonHeaders ? API._getCommonHeaders() : {}, { 'X-Confirm-Danger': 'reset-demo' });
-            const res = await API.post('/api/setup/reset-demo', undefined, { headers });
+            const res = await API.post<SetupStatus>('/api/setup/reset-demo', undefined, { headers });
             this._demoSeeded = false;
             sessionStorage.removeItem('omni_demo_banner_hidden');
             document.getElementById('demoModeBanner')?.remove();
@@ -1710,16 +1697,17 @@ window.SetupWizard = {
             }
         } catch (e) {
             console.error('[SetupWizard] Erreur reset démo', e);
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     }
 };
 
-// Réactivité sans F5 : le bandeau démo suit l'état serveur (démarrage, retour d'onglet, mutations)
-setTimeout(() => window.SetupWizard.refreshDemoBanner(), 2000);
-document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) window.SetupWizard.refreshDemoBanner();
-});
-if (window.EventBus && typeof window.EventBus.on === 'function') {
-    window.EventBus.on('data:mutated', () => window.SetupWizard.refreshDemoBanner());
+export function startSetupWizard() {
+    Object.assign(window, {SetupWizard:setupWizard});
+    const refresh = () => setupWizard.refreshDemoBanner();
+    window.setTimeout(refresh, 2000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refresh();
+    });
+    window.addEventListener('omnibank:data:mutated', refresh);
 }
