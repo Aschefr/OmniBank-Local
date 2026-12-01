@@ -1,13 +1,20 @@
-// static/js/views/config/config_smart_labels.js
-/**
- * Configuration sub-module: Smart Label Engine (Bank Label Matching & Auto-Learning).
- * Allows users to inspect, create, edit, toggle, and delete learned label mapping rules.
- * Supports instant bidirectional undo, manual rule protection, and multi-category mode.
- */
-
-window.ConfigSmartLabels = {
-    mappings: [],
-    _editingMappingId: null,
+import {renderSourceBadge} from './SmartLabelSource';
+import type {Category} from '../categories/types';
+import {errorMessage} from '../banking/vault';
+interface Mapping {
+    id:number; raw_pattern:string; category?:string|null; clean_description?:string|null;
+    is_gateway_inactive?:boolean; is_ignored?:boolean; is_manual?:boolean; is_multi_category?:boolean; match_count?:number;
+}
+interface Simulation extends Pick<Mapping,'is_manual'|'is_multi_category'|'category'> {
+    description?:string; raw_label?:string; source:string; is_gateway?:boolean; confidence?:number; explanation?:string;
+}
+interface LearnedRule {clean_label?:string; raw_pattern:string; category?:string; created_at?:string; is_multi_category?:boolean}
+function esc(value:string|null|undefined) {return window.escapeHtml(value ?? '');}
+export const smartLabels = {
+    mappings: [] as Mapping[],
+    _editingMappingId: null as number | null,
+    _currentEditSelectedCat: null as string | null,
+    _lastSandboxResult: null as {raw:string;result:Simulation} | null,
 
     render() {
         return `
@@ -166,25 +173,25 @@ window.ConfigSmartLabels = {
 
                                     <!-- Champ de recherche rapide permissif (insensible aux accents et à la casse) -->
                                     <div style="position: relative; margin-bottom: 6px;">
-                                        <input type="text" 
-                                               id="smartLabelEditCatSearch" 
-                                               class="inline-input" 
-                                               style="width: 100%; font-size: 12px; padding: 6px 26px 6px 28px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base);" 
-                                               placeholder="${window.i18n?.t('smart_label_edit_cat_search_ph') || 'Filtrer les catégories (ex: alim, rest, elec...)'}" 
+                                        <input type="text"
+                                               id="smartLabelEditCatSearch"
+                                               class="inline-input"
+                                               style="width: 100%; font-size: 12px; padding: 6px 26px 6px 28px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base);"
+                                               placeholder="${window.i18n?.t('smart_label_edit_cat_search_ph') || 'Filtrer les catégories (ex: alim, rest, elec...)'}"
                                                oninput="window.ConfigSmartLabels.filterEditCategories(this.value)"
                                                onkeydown="window.ConfigSmartLabels.onCatSearchKeydown(event)">
                                         <span style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); pointer-events: none;">🔍</span>
-                                        <button type="button" 
-                                                id="smartLabelEditCatSearchClear" 
-                                                onclick="window.ConfigSmartLabels.clearEditCatSearch()" 
-                                                style="display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 12px; padding: 0 4px;" 
+                                        <button type="button"
+                                                id="smartLabelEditCatSearchClear"
+                                                onclick="window.ConfigSmartLabels.clearEditCatSearch()"
+                                                style="display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); font-size: 12px; padding: 0 4px;"
                                                 title="Effacer">✕</button>
                                     </div>
 
                                     <!-- Sélecteur filtré avec scroll -->
-                                    <select id="smartLabelEditCat" 
-                                            size="5" 
-                                            class="inline-input" 
+                                    <select id="smartLabelEditCat"
+                                            size="5"
+                                            class="inline-input"
                                             style="width: 100%; font-size: 12px; padding: 4px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-input); height: 110px; overflow-y: auto;"
                                             onchange="window.ConfigSmartLabels.onCatSelectChange(this.value)"
                                             ondblclick="window.ConfigSmartLabels.saveEditModal()">
@@ -193,8 +200,8 @@ window.ConfigSmartLabels = {
                                     <!-- Indicateur de sélection actuelle & bouton de remise à zéro -->
                                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px;">
                                         <div id="smartLabelEditCatCurrent" style="font-size: 12px; font-weight: 600;"></div>
-                                        <button type="button" 
-                                                onclick="window.ConfigSmartLabels.selectNoCategory()" 
+                                        <button type="button"
+                                                onclick="window.ConfigSmartLabels.selectNoCategory()"
                                                 style="font-size: 12px; color: var(--text-muted); text-decoration: underline; background: none; border: none; cursor: pointer; padding: 0;">
                                             ${window.i18n?.t('smart_label_edit_cat_clear_btn') || '-- Sans catégorie --'}
                                         </button>
@@ -221,9 +228,9 @@ window.ConfigSmartLabels = {
     },
 
     toggleActionType() {
-        const action = document.getElementById('smart_label_action_select')?.value;
-        const cleanInput = document.getElementById('smart_label_clean_input');
-        const catSelect = document.getElementById('smart_label_cat_select');
+        const action = document.querySelector<HTMLSelectElement>('#smart_label_action_select')?.value;
+        const cleanInput = document.querySelector<HTMLInputElement>('#smart_label_clean_input');
+        const catSelect = document.querySelector<HTMLSelectElement>('#smart_label_cat_select');
 
         if (action === 'ignore') {
             if (cleanInput) {
@@ -268,13 +275,13 @@ window.ConfigSmartLabels = {
 
     async loadCategories() {
         try {
-            const categories = await API.get('/api/categories/');
-            window.app = window.app || {};
+            const categories = await API.get<Category[]>('/api/categories/');
+
             window.app.categoriesList = categories;
-            const sel = document.getElementById('smart_label_cat_select');
+            const sel = document.querySelector<HTMLSelectElement>('#smart_label_cat_select');
             if (sel) {
                 const noCatText = window.i18n?.t('smart_label_no_cat') || '-- Sans catégorie --';
-                const typeLabels = {
+                const typeLabels:Record<string,string> = {
                     'expense_var': window.i18n ? window.i18n.t('cat_picker_variable') || 'Dépenses variables' : 'Dépenses variables',
                     'expense_fixed': window.i18n ? window.i18n.t('cat_picker_fixed') || 'Dépenses fixes' : 'Dépenses fixes',
                     'income': window.i18n ? window.i18n.t('cat_picker_income') || 'Recettes' : 'Recettes',
@@ -288,7 +295,7 @@ window.ConfigSmartLabels = {
                     const groupCats = activeCats.filter(c => c.type === t);
                     if (groupCats.length > 0) {
                         optGroupsHtml += `<optgroup label="${typeLabels[t] || t}">` +
-                            groupCats.map(c => `<option value="${window.escapeHtml ? window.escapeHtml(c.name) : c.name}">${window.escapeHtml ? window.escapeHtml(c.name) : c.name}</option>`).join('') +
+                            groupCats.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('') +
                             `</optgroup>`;
                     }
                 }
@@ -302,7 +309,7 @@ window.ConfigSmartLabels = {
 
     async loadMappings() {
         try {
-            this.mappings = await API.get('/api/smart-labels/mappings') || [];
+            this.mappings = await API.get<Mapping[]>('/api/smart-labels/mappings') || [];
             this.renderMappings(this.mappings);
         } catch (e) {
             console.warn('[SmartLabels] Erreur chargement des règles:', e);
@@ -313,7 +320,7 @@ window.ConfigSmartLabels = {
         }
     },
 
-    renderMappings(list) {
+    renderMappings(list: Mapping[]) {
         const tbody = document.getElementById('smartLabelsTableBody');
         const badge = document.getElementById('smartLabelsCountBadge');
         if (badge) {
@@ -331,13 +338,13 @@ window.ConfigSmartLabels = {
         tbody.innerHTML = list.map(m => {
             if (m.is_ignored) {
                 const customDesc = m.clean_description
-                    ? `<span style="color: var(--text-muted); font-style: italic; font-size: 12px; text-decoration: line-through 1px rgba(239, 68, 68, 0.4);">${window.escapeHtml ? window.escapeHtml(m.clean_description) : m.clean_description}</span> <span style="font-size: 12px; color: #ef4444; opacity: 0.8;">(${window.i18n?.t('smart_label_ignored_badge') || '🚫 Ignoré'})</span>`
+                    ? `<span style="color: var(--text-muted); font-style: italic; font-size: 12px; text-decoration: line-through 1px rgba(239, 68, 68, 0.4);">${esc(m.clean_description)}</span> <span style="font-size: 12px; color: #ef4444; opacity: 0.8;">(${window.i18n?.t('smart_label_ignored_badge') || '🚫 Ignoré'})</span>`
                     : `<span style="color: var(--text-muted); font-style: italic; font-size: 12px;">${window.i18n?.t('smart_label_ignored_desc') || 'Ne jamais faire de suggestion automatique'}</span>`;
 
                 return `
                     <tr style="border-bottom: 1px solid var(--border-color); background: rgba(239, 68, 68, 0.025);">
-                        <td style="padding: 8px 12px; font-family: monospace; font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${window.escapeHtml ? window.escapeHtml(m.raw_pattern) : m.raw_pattern}">
-                            ${window.escapeHtml ? window.escapeHtml(m.raw_pattern) : m.raw_pattern}
+                        <td style="padding: 8px 12px; font-family: monospace; font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(m.raw_pattern)}">
+                            ${esc(m.raw_pattern)}
                         </td>
                         <td style="padding: 8px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                             ${customDesc}
@@ -376,7 +383,7 @@ window.ConfigSmartLabels = {
             if (m.is_multi_category) {
                 catDisplay = `<button type="button" class="badge" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" style="cursor: pointer; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; transition: transform 0.1s ease;" title="${window.i18n?.t('smart_label_multi_click_tip') || 'Marchand multi-catégories (cliquer pour modifier ou assigner une catégorie)'}">${window.i18n?.t('smart_label_badge_multi') || '🔀 Multi'}</span></button> ${originBadge}`;
             } else if (m.category) {
-                catDisplay = `<button type="button" class="badge" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" style="cursor: pointer; border: 1px solid rgba(99, 102, 241, 0.3); background: rgba(99, 102, 241, 0.12); color: var(--accent); padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; transition: transform 0.1s ease;" title="${window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour modifier la catégorie ou le nom'}">🏷️ ${window.escapeHtml ? window.escapeHtml(m.category) : m.category}</button> ${originBadge}`;
+                catDisplay = `<button type="button" class="badge" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" style="cursor: pointer; border: 1px solid rgba(99, 102, 241, 0.3); background: rgba(99, 102, 241, 0.12); color: var(--accent); padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; transition: transform 0.1s ease;" title="${window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour modifier la catégorie ou le nom'}">🏷️ ${esc(m.category)}</button> ${originBadge}`;
             } else {
                 catDisplay = `<button type="button" class="badge" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" style="cursor: pointer; border: 1px dashed var(--border-color); background: transparent; color: var(--text-muted); padding: 2px 8px; border-radius: 6px; font-style: italic; font-size: 12px;" title="${window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour assigner une catégorie'}">—</button> ${originBadge}`;
             }
@@ -401,11 +408,11 @@ window.ConfigSmartLabels = {
 
             return `
                 <tr style="border-bottom: 1px solid var(--border-color);">
-                    <td style="padding: 8px 12px; font-family: monospace; font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${window.escapeHtml ? window.escapeHtml(m.raw_pattern) : m.raw_pattern}">
-                        ${window.escapeHtml ? window.escapeHtml(m.raw_pattern) : m.raw_pattern}
+                    <td style="padding: 8px 12px; font-family: monospace; font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(m.raw_pattern)}">
+                        ${esc(m.raw_pattern)}
                     </td>
                     <td style="padding: 8px 12px; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;" title="Double-cliquer pour modifier" ondblclick="window.ConfigSmartLabels.openEditModal(${m.id})">
-                        ${window.escapeHtml ? window.escapeHtml(m.clean_description) : m.clean_description}
+                        ${esc(m.clean_description)}
                     </td>
                     <td style="padding: 8px 12px;">
                         ${catDisplay}
@@ -434,9 +441,8 @@ window.ConfigSmartLabels = {
     },
 
     // Règle de nommage sur un libellé PayPal & co : gardée dans la liste, mais plus appliquée
-    _gatewayInactiveRow(m) {
-        const esc = (v) => (window.escapeHtml ? window.escapeHtml(v || '') : (v || ''));
-        const t = (k, f) => window.i18n?.t(k, f) || f;
+    _gatewayInactiveRow(m: Mapping) {
+        const t = (k:string, f:string) => window.i18n?.t(k) || f;
         const tip = t('smart_label_gateway_inactive_tip', "Libellé d'un intermédiaire de paiement (PayPal, SumUp…) : cette règle n'est plus appliquée. Ces paiements sont nommés d'après les paiements déjà nommés du même montant, vers le même jour du mois.");
         return `
             <tr class="sl-row-inactive" title="${esc(tip)}">
@@ -459,7 +465,7 @@ window.ConfigSmartLabels = {
     },
 
     filterMappings() {
-        const query = (document.getElementById('smartLabelSearchInput')?.value || '').trim();
+        const query = (document.querySelector<HTMLInputElement>('#smartLabelSearchInput')?.value || '').trim();
         if (!query) {
             this.renderMappings(this.mappings);
             return;
@@ -478,7 +484,7 @@ window.ConfigSmartLabels = {
         this.renderMappings(filtered);
     },
 
-    async toggleMappingStatus(id) {
+    async toggleMappingStatus(id: number) {
         const m = this.mappings.find(x => x.id === id);
         if (!m) return;
 
@@ -489,10 +495,10 @@ window.ConfigSmartLabels = {
                 if (!cleanDesc || cleanDesc.trim() === '') {
                     const defaultName = m.raw_pattern ? m.raw_pattern.charAt(0).toUpperCase() + m.raw_pattern.slice(1).toLowerCase() : '';
                     const promptTitle = window.i18n?.t('smart_label_prompt_clean_name') || 'Nom personnalisé pour ce motif :';
-                    const inputName = typeof showInlinePrompt === 'function' 
+                    const inputName = typeof showInlinePrompt === 'function'
                         ? await showInlinePrompt(promptTitle, defaultName)
                         : prompt(promptTitle, defaultName);
-                    
+
                     if (inputName === null || inputName === undefined) {
                         return; // Annulation utilisateur
                     }
@@ -527,23 +533,23 @@ window.ConfigSmartLabels = {
             }
 
             await this.loadMappings();
-            const searchInput = document.getElementById('smartLabelSearchInput');
+            const searchInput = document.querySelector<HTMLInputElement>('#smartLabelSearchInput');
             if (searchInput && searchInput.value.trim()) {
                 this.filterMappings();
             }
         } catch (e) {
             console.error('[SmartLabels] Erreur lors de la bascule de statut:', e);
             if (typeof showInlineMessage === 'function') {
-                showInlineMessage('Erreur', e.detail || e.message || 'Impossible de modifier le statut de la règle');
+                showInlineMessage('Erreur', errorMessage(e) || 'Impossible de modifier le statut de la règle');
             }
         }
     },
 
     async addMapping() {
-        const action = document.getElementById('smart_label_action_select')?.value || 'map';
-        const rawInput = document.getElementById('smart_label_raw_input');
-        const cleanInput = document.getElementById('smart_label_clean_input');
-        const catSelect = document.getElementById('smart_label_cat_select');
+        const action = document.querySelector<HTMLSelectElement>('#smart_label_action_select')?.value || 'map';
+        const rawInput = document.querySelector<HTMLInputElement>('#smart_label_raw_input');
+        const cleanInput = document.querySelector<HTMLInputElement>('#smart_label_clean_input');
+        const catSelect = document.querySelector<HTMLSelectElement>('#smart_label_cat_select');
 
         const raw = rawInput?.value?.trim();
         const clean = cleanInput?.value?.trim();
@@ -559,7 +565,7 @@ window.ConfigSmartLabels = {
         }
 
         try {
-            const res = await API.post('/api/smart-labels/mappings', {
+            const res = await API.post<{id:number;ok?:boolean}>('/api/smart-labels/mappings', {
                 raw_pattern: raw,
                 clean_description: clean,
                 category: cat,
@@ -592,12 +598,12 @@ window.ConfigSmartLabels = {
         } catch (e) {
             console.error('[SmartLabels] Erreur ajout règle:', e);
             if (typeof showInlineMessage === 'function') {
-                showInlineMessage('Erreur', e.detail || e.message || 'Impossible d\'enregistrer la règle');
+                showInlineMessage('Erreur', errorMessage(e) || 'Impossible d\'enregistrer la règle');
             }
         }
     },
 
-    async toggleManual(id) {
+    async toggleManual(id: number) {
         const m = this.mappings.find(x => x.id === id);
         if (!m) return;
         const wasManual = !!m.is_manual;
@@ -606,7 +612,7 @@ window.ConfigSmartLabels = {
             const res = await API.post(`/api/smart-labels/mappings/${id}/toggle-manual`, {});
             await this.loadMappings();
 
-            const toastMsg = wasManual 
+            const toastMsg = wasManual
                 ? (window.i18n?.t('smart_label_toast_demoted') || 'Règle rétablie en auto-apprentissage 🤖')
                 : (window.i18n?.t('smart_label_toast_promoted') || 'Règle sanctuarisée en manuelle 🛡️');
 
@@ -620,26 +626,26 @@ window.ConfigSmartLabels = {
             }
         } catch (e) {
             console.error('[SmartLabels] Erreur toggle manual:', e);
-            if (typeof showToast === 'function') showToast('Erreur: ' + (e.detail || e.message), 'error');
+            if (typeof showToast === 'function') showToast('Erreur: ' + (errorMessage(e)), 'error');
         }
     },
 
-    async promoteMapping(id) {
+    async promoteMapping(id: number) {
         return this.toggleManual(id);
     },
 
-    async toggleMultiMapping(id) {
+    async toggleMultiMapping(id: number) {
         const m = this.mappings.find(x => x.id === id);
         if (!m) return;
         const wasMulti = !!m.is_multi_category;
 
         try {
-            const res = await API.post(`/api/smart-labels/mappings/${id}/toggle-multi`, {});
+            const res = await API.post<Mapping>(`/api/smart-labels/mappings/${id}/toggle-multi`, {});
             await this.loadMappings();
 
             const toastMsg = wasMulti
-                ? (res.category 
-                    ? `Mode multi-catégories désactivé (Catégorie : ${res.category})` 
+                ? (res.category
+                    ? `Mode multi-catégories désactivé (Catégorie : ${res.category})`
                     : (window.i18n?.t('smart_label_toast_multi_off') || 'Mode multi-catégories désactivé'))
                 : (window.i18n?.t('smart_label_toast_multi_on') || 'Mode multi-catégories activé 🔀');
 
@@ -653,23 +659,23 @@ window.ConfigSmartLabels = {
             }
         } catch (e) {
             console.error('[SmartLabels] Erreur toggle multi:', e);
-            if (typeof showToast === 'function') showToast('Erreur: ' + (e.detail || e.message), 'error');
+            if (typeof showToast === 'function') showToast('Erreur: ' + (errorMessage(e)), 'error');
         }
     },
 
-    openEditModal(id) {
+    openEditModal(id: number) {
         const m = this.mappings.find(x => x.id === id);
         if (!m) return;
         this._editingMappingId = id;
         this._currentEditSelectedCat = m.category || '';
 
         const modal = document.getElementById('smartLabelEditModal');
-        const rawEl = document.getElementById('smartLabelEditRaw');
-        const cleanEl = document.getElementById('smartLabelEditClean');
-        const isMultiEl = document.getElementById('smartLabelEditIsMulti');
+        const rawEl = document.querySelector<HTMLInputElement>('#smartLabelEditRaw');
+        const cleanEl = document.querySelector<HTMLInputElement>('#smartLabelEditClean');
+        const isMultiEl = document.querySelector<HTMLInputElement>('#smartLabelEditIsMulti');
         const catWrapEl = document.getElementById('smartLabelEditCatWrap');
-        const searchInput = document.getElementById('smartLabelEditCatSearch');
-        const isManualEl = document.getElementById('smartLabelEditIsManual');
+        const searchInput = document.querySelector<HTMLInputElement>('#smartLabelEditCatSearch');
+        const isManualEl = document.querySelector<HTMLInputElement>('#smartLabelEditIsManual');
 
         if (!modal) return;
 
@@ -689,8 +695,8 @@ window.ConfigSmartLabels = {
         setTimeout(() => { if (cleanEl) cleanEl.focus(); }, 100);
     },
 
-    filterEditCategories(query) {
-        const catSelect = document.getElementById('smartLabelEditCat');
+    filterEditCategories(query: string) {
+        const catSelect = document.querySelector<HTMLSelectElement>('#smartLabelEditCat');
         const clearBtn = document.getElementById('smartLabelEditCatSearchClear');
         const badgeEl = document.getElementById('smartLabelEditCatBadge');
         if (!catSelect) return;
@@ -710,7 +716,7 @@ window.ConfigSmartLabels = {
         if (badgeEl) {
             if (q) {
                 const countTpl = window.i18n?.t('smart_label_edit_cat_matches') || '{count} catégorie(s)';
-                badgeEl.textContent = countTpl.replace('{count}', matched.length);
+                badgeEl.textContent = countTpl.replace('{count}', String(matched.length));
                 badgeEl.style.color = matched.length === 0 ? 'var(--danger-color, #ef4444)' : 'var(--text-muted)';
             } else {
                 badgeEl.textContent = `${categories.length} catégories`;
@@ -722,7 +728,7 @@ window.ConfigSmartLabels = {
         const noCatText = window.i18n?.t('smart_label_no_cat') || '-- Sans catégorie --';
 
         let html = '';
-        const matchPermissive = window.permissiveMatch || ((hay, needle) => (hay || '').toLowerCase().includes((needle || '').toLowerCase()));
+        const matchPermissive = window.permissiveMatch || ((hay:string, needle:string) => (hay || '').toLowerCase().includes((needle || '').toLowerCase()));
         if (!q || matchPermissive(noCatText, q) || matchPermissive('sans categorie', q)) {
             html += `<option value="" ${!selectedVal ? 'selected' : ''}>${noCatText}</option>`;
         }
@@ -744,7 +750,7 @@ window.ConfigSmartLabels = {
             this._currentEditSelectedCat = matched[0].name;
             catSelect.value = matched[0].name;
         } else if (matched.some(c => c.name === selectedVal)) {
-            catSelect.value = selectedVal;
+            catSelect.value = selectedVal ?? '';
         } else if (!selectedVal) {
             catSelect.value = '';
         }
@@ -753,7 +759,7 @@ window.ConfigSmartLabels = {
     },
 
     clearEditCatSearch() {
-        const searchInput = document.getElementById('smartLabelEditCatSearch');
+        const searchInput = document.querySelector<HTMLInputElement>('#smartLabelEditCatSearch');
         if (searchInput) {
             searchInput.value = '';
             searchInput.focus();
@@ -763,24 +769,24 @@ window.ConfigSmartLabels = {
 
     selectNoCategory() {
         this._currentEditSelectedCat = '';
-        const catSelect = document.getElementById('smartLabelEditCat');
+        const catSelect = document.querySelector<HTMLSelectElement>('#smartLabelEditCat');
         if (catSelect) catSelect.value = '';
         this.updateSelectedCatLabel();
     },
 
-    onCatSelectChange(val) {
+    onCatSelectChange(val: string) {
         this._currentEditSelectedCat = val || '';
         this.updateSelectedCatLabel();
     },
 
-    onCatSearchKeydown(e) {
+    onCatSearchKeydown(e: KeyboardEvent) {
         if (e.key === 'ArrowDown') {
             e.preventDefault();
-            const catSelect = document.getElementById('smartLabelEditCat');
+            const catSelect = document.querySelector<HTMLSelectElement>('#smartLabelEditCat');
             if (catSelect) catSelect.focus();
         } else if (e.key === 'Enter') {
             e.preventDefault();
-            const catSelect = document.getElementById('smartLabelEditCat');
+            const catSelect = document.querySelector<HTMLSelectElement>('#smartLabelEditCat');
             if (catSelect && catSelect.options.length > 0) {
                 const firstValid = Array.from(catSelect.options).find(opt => !opt.disabled);
                 if (firstValid && !this._currentEditSelectedCat) {
@@ -792,7 +798,7 @@ window.ConfigSmartLabels = {
             this.saveEditModal();
         } else if (e.key === 'Escape') {
             e.stopPropagation();
-            if (e.target.value) {
+            if (e.target instanceof HTMLInputElement && e.target.value) {
                 this.clearEditCatSearch();
             } else {
                 this.closeEditModal();
@@ -812,7 +818,7 @@ window.ConfigSmartLabels = {
         }
     },
 
-    onEditMultiToggle(isChecked) {
+    onEditMultiToggle(isChecked:boolean) {
         const catWrapEl = document.getElementById('smartLabelEditCatWrap');
         if (catWrapEl) {
             catWrapEl.style.display = isChecked ? 'none' : 'block';
@@ -832,11 +838,11 @@ window.ConfigSmartLabels = {
         const m = this.mappings.find(x => x.id === id);
         if (!m) return;
 
-        const cleanDesc = document.getElementById('smartLabelEditClean')?.value?.trim() || null;
-        const isMulti = !!document.getElementById('smartLabelEditIsMulti')?.checked;
-        const catSelect = document.getElementById('smartLabelEditCat');
+        const cleanDesc = document.querySelector<HTMLInputElement>('#smartLabelEditClean')?.value?.trim() || null;
+        const isMulti = !!document.querySelector<HTMLInputElement>('#smartLabelEditIsMulti')?.checked;
+        const catSelect = document.querySelector<HTMLSelectElement>('#smartLabelEditCat');
         const category = isMulti ? null : (this._currentEditSelectedCat || catSelect?.value?.trim() || null);
-        const isManual = !!document.getElementById('smartLabelEditIsManual')?.checked;
+        const isManual = !!document.querySelector<HTMLInputElement>('#smartLabelEditIsManual')?.checked;
 
         const prevSnapshot = {
             clean_description: m.clean_description,
@@ -872,11 +878,11 @@ window.ConfigSmartLabels = {
             }
         } catch (e) {
             console.error('[SmartLabels] Erreur sauvegarde édition règle:', e);
-            if (typeof showToast === 'function') showToast('Erreur: ' + (e.detail || e.message), 'error');
+            if (typeof showToast === 'function') showToast('Erreur: ' + (errorMessage(e)), 'error');
         }
     },
 
-    async deleteMapping(id) {
+    async deleteMapping(id: number) {
         const m = this.mappings.find(x => x.id === id);
         const confirmMsg = window.i18n?.t('smart_label_delete_confirm') || 'Supprimer cette règle de correspondance ?';
         const ok = await showInlineConfirm('Suppression', confirmMsg);
@@ -901,7 +907,7 @@ window.ConfigSmartLabels = {
                         text: '↩️ Annuler',
                         callback: async () => {
                             try {
-                                await API.post('/api/smart-labels/mappings', prevSnapshot);
+                                await API.post<{id:number;ok?:boolean}>('/api/smart-labels/mappings', prevSnapshot);
                                 await this.loadMappings();
                                 showToast('Suppression annulée : règle restaurée', 'success');
                             } catch (_) {}
@@ -912,17 +918,16 @@ window.ConfigSmartLabels = {
         } catch (e) {
             console.error('[SmartLabels] Erreur suppression règle:', e);
             if (typeof showInlineMessage === 'function') {
-                showInlineMessage('Erreur', e.detail || e.message || 'Impossible de supprimer la règle');
+                showInlineMessage('Erreur', errorMessage(e) || 'Impossible de supprimer la règle');
             }
         }
     },
 
     // ── BANC D'ESSAI & SIMULATION IA ─────────────────────────────────
-    _lastSandboxResult: null,
 
     async runSandboxTest() {
-        const inputEl = document.getElementById('sandboxRawInput');
-        const btn = document.getElementById('btnRunSandboxTest');
+        const inputEl = document.querySelector<HTMLInputElement>('#sandboxRawInput');
+        const btn = document.querySelector<HTMLButtonElement>('#btnRunSandboxTest');
         const card = document.getElementById('sandboxResultCard');
         if (!inputEl || !btn) return;
 
@@ -946,7 +951,7 @@ window.ConfigSmartLabels = {
         const startTime = Date.now();
 
         try {
-            const res = await API.post('/api/smart-labels/simulate', {
+            const res = await API.post<Simulation>('/api/smart-labels/simulate', {
                 raw_label: raw,
                 use_ai_fallback: true
             });
@@ -972,53 +977,13 @@ window.ConfigSmartLabels = {
                     if (res.is_multi_category) {
                         catEl.innerHTML = '<span class="badge" style="background: rgba(168, 85, 247, 0.15); color: #a855f7; font-weight: 700;">🔀 Multi-catégories</span>';
                     } else if (res.category) {
-                        catEl.innerHTML = `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-weight: 700;">🏷️ ${window.escapeHtml ? window.escapeHtml(res.category) : res.category}</span>`;
+                        catEl.innerHTML = `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-weight: 700;">🏷️ ${esc(res.category)}</span>`;
                     } else {
                         catEl.innerHTML = '<span style="color: var(--text-muted); font-style: italic;">-- Non catégorisé --</span>';
                     }
                 }
 
-                if (sourceEl) {
-                    const conf = Math.round((res.confidence ?? 0) * 100);
-                    let badgeBg = 'rgba(99, 102, 241, 0.12)';
-                    let badgeColor = 'var(--accent)';
-                    let badgeText = `${res.source} (${conf}%)`;
-
-                    if (res.is_gateway) {
-                        badgeText = '💳 ' + (window.i18n?.t('smart_label_sandbox_gateway') || 'Intermédiaire de paiement');
-                        badgeBg = 'rgba(14, 165, 233, 0.15)';
-                        badgeColor = '#0ea5e9';
-                    } else if (res.source === 'rule') {
-                        badgeText = res.is_manual ? '🛡️ Règle manuelle' : '🤖 Règle apprise';
-                        badgeBg = res.is_manual ? 'rgba(16, 185, 129, 0.15)' : 'rgba(99, 102, 241, 0.15)';
-                        badgeColor = res.is_manual ? '#10b981' : '#6366f1';
-                    } else if (res.source === 'history') {
-                        badgeText = `🕒 Historique (${conf}%)`;
-                        badgeBg = 'rgba(14, 165, 233, 0.15)';
-                        badgeColor = '#0ea5e9';
-                    } else if (res.source === 'ai') {
-                        badgeText = `🤖 Inférence IA (${conf}%)`;
-                        badgeBg = 'rgba(236, 72, 153, 0.15)';
-                        badgeColor = '#ec4899';
-                    } else if (res.source === 'multi_category') {
-                        badgeText = '🔀 Caméléon natif';
-                        badgeBg = 'rgba(168, 85, 247, 0.15)';
-                        badgeColor = '#a855f7';
-                    } else if (res.source === 'ignored') {
-                        badgeText = '🚫 Motif ignoré';
-                        badgeBg = 'rgba(239, 68, 68, 0.15)';
-                        badgeColor = '#ef4444';
-                    } else if (res.source === 'fallback') {
-                        badgeText = `🛡️ Filet de sécurité (${conf}%)`;
-                        badgeBg = 'rgba(245, 158, 11, 0.15)';
-                        badgeColor = '#d97706';
-                    } else {
-                        badgeText = '❓ Aucun match (0%)';
-                        badgeBg = 'rgba(107, 114, 128, 0.15)';
-                        badgeColor = 'var(--text-muted)';
-                    }
-                    sourceEl.innerHTML = `<span class="badge" style="background: ${badgeBg}; color: ${badgeColor}; font-weight: 700;">${badgeText}</span>`;
-                }
+                if (sourceEl) renderSourceBadge(sourceEl, res, window.i18n?.t('smart_label_sandbox_gateway') || 'Intermédiaire de paiement');
 
                 if (explEl) {
                     explEl.textContent = res.is_gateway
@@ -1034,7 +999,7 @@ window.ConfigSmartLabels = {
         } catch (e) {
             console.error('[SmartLabels] Erreur test banc d\'essai:', e);
             if (typeof showToast === 'function') {
-                showToast('Erreur test simulation : ' + (e.detail || e.message), 'error');
+                showToast('Erreur test simulation : ' + (errorMessage(e)), 'error');
             }
         } finally {
             btn.disabled = false;
@@ -1062,7 +1027,7 @@ window.ConfigSmartLabels = {
                 is_ignored: result.source === 'ignored'
             };
 
-            await API.post('/api/smart-labels/mappings', payload);
+            await API.post<{id:number;ok?:boolean}>('/api/smart-labels/mappings', payload);
             await this.loadMappings();
 
             const toastMsg = window.i18n?.t('smart_label_sandbox_saved_toast') || 'Règle mémorisée avec succès !';
@@ -1073,7 +1038,7 @@ window.ConfigSmartLabels = {
         } catch (e) {
             console.error('[SmartLabels] Erreur sauvegarde règle sandbox:', e);
             if (typeof showToast === 'function') {
-                showToast('Erreur enregistrement règle : ' + (e.detail || e.message), 'error');
+                showToast('Erreur enregistrement règle : ' + (errorMessage(e)), 'error');
             }
         }
     },
@@ -1082,9 +1047,9 @@ window.ConfigSmartLabels = {
         const existing = document.getElementById('smartLabelsAutomationsModal');
         if (existing) existing.remove();
 
-        let cfg = {};
+        let cfg: Record<string,unknown> = {};
         try {
-            cfg = await API.get('/api/config/');
+            cfg = await API.get<Record<string,unknown>>('/api/config/');
         } catch (err) {
             console.error('[SmartLabels] Erreur chargement config automatismes:', err);
             cfg = window.app?.config || {};
@@ -1113,7 +1078,7 @@ window.ConfigSmartLabels = {
             if (e.target === modal) modal.remove();
         };
 
-        const escHandler = (e) => {
+        const escHandler = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 modal.remove();
                 document.removeEventListener('keydown', escHandler);
@@ -1126,7 +1091,7 @@ window.ConfigSmartLabels = {
 
         modal.innerHTML = `
             <div class="modal smart-labels-automations-modal" style="width: 96%; max-width: 640px; min-width: 0; max-height: min(90vh, 90dvh); display: flex; flex-direction: column; background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow-md); padding: 0; overflow: hidden; animation: modalFadeIn 0.3s ease;">
-                
+
                 <!-- Pinned Header -->
                 <div class="automations-modal-header">
                     <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
@@ -1146,10 +1111,10 @@ window.ConfigSmartLabels = {
 
                 <!-- Form wrapping scrollable body + pinned footer -->
                 <form id="smartLabelsAutomationsForm" onsubmit="event.preventDefault(); window.ConfigSmartLabels.saveAutomationsConfig();" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0;">
-                    
+
                     <!-- Scrollable Body -->
                     <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px); display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;">
-                        
+
                         <!-- Option 1 : Création automatique des catégories manquantes -->
                         <div style="padding: 12px 14px; border-radius: 10px; border: ${isCreateCatsAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)'}; background: ${isCreateCatsAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)'}; box-shadow: ${isCreateCatsAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none'}; transition: all 0.2s ease;">
                             <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; margin: 0;">
@@ -1228,7 +1193,7 @@ window.ConfigSmartLabels = {
         if (!listEl) return;
 
         try {
-            const items = await API.get('/api/smart-labels/autopilot/history?limit=5');
+            const items = await API.get<LearnedRule[]>('/api/smart-labels/autopilot/history?limit=5');
             if (!items || !items.length) {
                 listEl.innerHTML = `
                     <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px; font-style: italic;">
@@ -1238,7 +1203,6 @@ window.ConfigSmartLabels = {
                 return;
             }
 
-            const esc = (s) => (window.escapeHtml ? window.escapeHtml(s) : String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
 
             listEl.innerHTML = items.map(it => {
                 const label = it.clean_label || it.raw_pattern || 'Motif bancaire';
@@ -1284,8 +1248,8 @@ window.ConfigSmartLabels = {
     },
 
     async saveAutomationsConfig() {
-        const createCatsChk = document.getElementById('cfg_auto_create_missing_categories');
-        const chameleonChk = document.getElementById('cfg_auto_assign_chameleon_fallback');
+        const createCatsChk = document.querySelector<HTMLInputElement>('#cfg_auto_create_missing_categories');
+        const chameleonChk = document.querySelector<HTMLInputElement>('#cfg_auto_assign_chameleon_fallback');
 
         const payload = {
             auto_create_missing_categories: createCatsChk?.checked ? 'true' : 'false',

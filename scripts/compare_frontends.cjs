@@ -1559,6 +1559,22 @@ async function main() {
                             assert.deepEqual(charts[1], charts[0], id + ' chart amounts');
                         }
                         if (view === 'config') {
+                            const labels = await Promise.all(pages.map(async page => {
+                                await page.route('**/api/smart-labels/simulate', route => route.fulfill({json:{
+                                    raw_label:'MARKET TRAM',description:'Pass tram',source:'history',confidence:0.879,category:'Transports'
+                                }}));
+                                await page.locator('#configTabsBar [data-tab="categorization"]').click();
+                                await page.locator('#sandboxRawInput').fill('MARKET TRAM');
+                                await page.locator('#btnRunSandboxTest').click();
+                                await expect(page.locator('#sandboxResSource')).toContainText('88%');
+                                return page.locator('#sandboxResultCard').evaluate(card => {
+                                    const source = getComputedStyle(card.querySelector('#sandboxResSource span'));
+                                    return [card.innerText,source.color,source.backgroundColor];
+                                });
+                            }));
+                            assert.deepEqual(labels[1], labels[0]);
+                            await capturePair(pages,pairs,id + '-smart-label-simulation','#sandboxResultCard');
+                            await Promise.all(pages.map(page => page.locator('#configTabsBar [data-tab="advanced"]').click()));
                             const states = await Promise.all(pages.map(page => page.evaluate(async () => {
                                 window.ServerConfig.openModal();
                                 const host = document.getElementById('serverHostInput');

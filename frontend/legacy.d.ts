@@ -103,7 +103,7 @@ declare global {
     function formatDate(value?:string | null):string;
     function formatCurrency(value: number, currency?: string): string;
     function escapeHtml(value: string): string;
-    function showToast(message: string, kind?: string, duration?: number): void;
+    function showToast(message: string, kind?: string, duration?: number, options?: {action:{text:string;callback():void} | null}): void;
     function showUndoToast(message: string, actionId?: number | null, callback?: () => void): void;
     function showInlinePrompt(title: string, initial?: string): Promise<string | null>;
     function showInlineMessage(title: string, message: string): Promise<void>;

@@ -1,3 +1,4 @@
+import {smartLabels} from './settings/smartLabels';
 import {analyticsView} from './analytics/exportController';
 import {bankConnections} from './banking/connections';
 import {bankDialogs} from './banking/dialogs';
@@ -402,3 +403,5 @@ export {cockpitAutopilot} from './overview/cockpitAutopilot';
 export {sheetCharts} from './overview/sheetCharts';
 import {overview} from './overview/controller';
 Object.assign(window, {OverviewView: overview});
+
+Object.assign(window, {ConfigSmartLabels:smartLabels});

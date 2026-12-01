@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->56.66% of production frontend lines are TypeScript (29,391 TS/TSX and 22,486 JavaScript). The target is at least 80% by LOC. At the current total of 51,877 nonblank lines, 12,111 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->58.90% of production frontend lines are TypeScript (30,558 TS/TSX and 21,320 JavaScript). The target is at least 80% by LOC. At the current total of 51,878 nonblank lines, 10,945 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Smart Label mapping, filtering, editing, undo, simulation and automation settings now use TypeScript. React renders the diagnostic source badge from a shared color palette and the controller reuses the existing API error formatter. JavaScript decreased by 1,166 lines and TypeScript increased by 1,167. Eight Settings and Categories comparisons passed, including simulated history-based categorisation, displayed confidence and badge colors. The strict build, all 39 Python Smart Label tests and 113 Storybook cases passed. Storybook covered 1,578 of 13,289 executable TypeScript lines (11.87%).
 
 Budget cards, period groups, display preferences and savings balances now use TypeScript. Cards, total rows and the sidebar share one spent-and-planned bar renderer with the original CSS colors and hatch pattern. Organisation and period groupings share the account-key calculation. Production JavaScript decreased by 659 lines and TypeScript increased by 668. Eight budget and sidebar comparisons passed, including computed bar colors, widths, offsets and hatching. The strict build, 34 Python budget tests and 111 Storybook cases passed. Storybook exercised 1,569 of 12,831 executable TypeScript lines (12.22%).
 
