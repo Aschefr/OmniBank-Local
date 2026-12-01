@@ -1,3 +1,5 @@
+import {allOperations} from './transactions/allOperations';
+export {ledgerControls} from './transactions/ledgerControls';
 import {ServerConfig} from './settings/serverConfig';
 import {analyticsCharts} from './analytics/charts';
 import {analyticsPrintCharts} from './analytics/printCharts';
@@ -364,3 +366,5 @@ Object.assign(window, {AnalyticsPrintCharts: analyticsPrintCharts});
 Object.assign(window, {AnalyticsCharts: analyticsCharts});
 
 Object.assign(window, {ServerConfig});
+
+Object.assign(window, {AllOperationsView: allOperations});

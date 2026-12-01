@@ -1,14 +1,39 @@
-window.AllOperationsView = {
-    transactions: [],
-    accounts: {},
-    pendingFilter: null,  // {category, monthKey} set by AnalyticsView before navigation
-    _vt: null,
+import {ledgerControls} from './ledgerControls';
+import {filterTransactions} from './filterTransactions';
+import {transactionBudgetMaps} from './historyFilterChoices';
+import {transactionTotals} from './TransactionTotals';
+import {reconciliationActions} from './reconciliation';
+import {mountOperationAutomations} from '../main';
+import {mobileHeader} from '../layout/mobileHeader';
+import type {VirtualTable} from './VirtualTable';
+import type {LedgerTransaction} from './TransactionRow';
+interface Account {id:number; name:string; type?:string}
+interface Drilldown {
+    backToView?:string; budgetEnvelopeName?:string; category?:string; monthKey?:string;
+    type?:string; accountId?:number; year?:number | string; search?:string;
+}
+type Highlight = Parameters<VirtualTable<LedgerTransaction>['reveal']>[1];
+
+export const allOperations = {
+    ...ledgerControls('history'),
+    accountNames: {} as Record<number,string>,
+    categoryToBudgetMap: {} as Record<string,string>,
+    isDrillDown: false,
+    backToView: null as string | null,
+    _pendingHighlightTxId: null as number | null,
+    _pendingHighlightCssClass: null as Highlight | null,
+    _closeAutomations: null as (()=>void) | null,
+    _automationRequest: undefined as symbol | undefined,
+    transactions: [] as LedgerTransaction[],
+    accounts: {} as Record<number,Account>,
+    pendingFilter: null as Drilldown | null,  // {category, monthKey} set by AnalyticsView before navigation
+    _vt: null as VirtualTable<LedgerTransaction> | null,
 
     budgetsMap: {}, // added for column matching
 
     async init() {
         this.applyColSettings();
-        if (window.MobileHeader) window.MobileHeader.bindFilterCount('historyFilterBar');
+        mobileHeader.bindFilterCount('historyFilterBar');
         // Lazily create VirtualTable
         if (!this._vt) {
             this._vt = window.app.mountLedgerTable('all_operations', this);
@@ -28,22 +53,14 @@ window.AllOperationsView = {
         await this.loadData();
     },
 
-    getColSettings() {
-        return window.OmniBankReact.transactionColumnSettings(window.app.config || {}, ProfileStorage.get('history_cols'));
-    },
-
-    applyColSettings() {
-        window.app.mountedScreen?.updateColumns?.(this.getColSettings());
-    },
-
-    populateFilterDropdowns(accs, transactions) {
+    populateFilterDropdowns(accs: Account[], transactions: LedgerTransaction[]) {
         if (!document.getElementById('historyFilterBar')) return;
         window.app.mountedScreen?.updateHistoryFilters?.(accs || [], transactions || [], window.i18n.lang || 'fr');
 
         // Populate category multi-select (including uncategorized option if present)
         if (transactions && transactions.length > 0) {
             const hasUncategorized = transactions.some(t => !t.category);
-            const categories = [...new Set(transactions.map(t => t.category).filter(Boolean))].sort();
+            const categories = [...new Set(transactions.map(t => t.category).filter((c): c is string => !!c))].sort();
             const uncatLabel = (window.i18n && window.i18n.t('uncategorized')) || 'Sans catégorie';
             if (hasUncategorized && !categories.includes(uncatLabel)) {
                 categories.unshift(uncatLabel);
@@ -58,13 +75,13 @@ window.AllOperationsView = {
         try {
             // PERF: Fetch budgets, accounts, and transactions in parallel
             const [budgets, accs, allTx] = await Promise.all([
-                API.get('/api/budgets/').catch(e => { console.error('Failed to load budgets', e); return []; }),
-                API.get('/api/accounts/'),
-                API.get('/api/transactions/?limit=10000')
+                API.get<Parameters<typeof transactionBudgetMaps>[0]>('/api/budgets/').catch(e => { console.error('Erreur de chargement des enveloppes', e); return []; }),
+                API.get<Account[]>('/api/accounts/'),
+                API.get<LedgerTransaction[]>('/api/transactions/?limit=10000')
             ]);
 
             // Process budgets map
-            Object.assign(this, window.OmniBankReact.transactionBudgetMaps(budgets));
+            Object.assign(this, transactionBudgetMaps(budgets));
 
             // Process accounts
             this.accounts = {};
@@ -72,8 +89,8 @@ window.AllOperationsView = {
             accs.forEach(a => { this.accounts[a.id] = a; this.accountNames[a.id] = a.name; });
 
             // Sort by operation date descending (newest first)
-            this.transactions = allTx.sort((a, b) => new Date(b.date_operation) - new Date(a.date_operation));
-            
+            this.transactions = allTx.sort((a, b) => Date.parse(b.date_operation) - Date.parse(a.date_operation));
+
             // Populate filter dropdowns
             this.populateFilterDropdowns(accs, this.transactions);
 
@@ -81,7 +98,7 @@ window.AllOperationsView = {
             if (this.pendingFilter) {
                 const pf = this.pendingFilter;
                 this.pendingFilter = null;
-                
+
                 if (pf.backToView) {
                     this.isDrillDown = true;
                     this.backToView = pf.backToView;
@@ -105,26 +122,26 @@ window.AllOperationsView = {
                 }
                 // Set month filter
                 if (pf.monthKey) {
-                    const monthInput = document.getElementById('historyMonthFilter');
+                    const monthInput = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
                     if (monthInput) monthInput.value = pf.monthKey;
                 }
                 // Set type filter
                 if (pf.type) {
-                    const typeInput = document.getElementById('historyTypeFilter');
+                    const typeInput = document.querySelector<HTMLSelectElement>('#historyTypeFilter');
                     if (typeInput) typeInput.value = pf.type;
                 }
                 // Set account filter
                 if (pf.accountId) {
-                    const accInput = document.getElementById('historyAccountFilter');
+                    const accInput = document.querySelector<HTMLSelectElement>('#historyAccountFilter');
                     if (accInput) accInput.value = pf.accountId.toString();
                 }
                 // Set year or text in search
                 if (pf.year) {
-                    const searchInput = document.getElementById('historySearch');
-                    if (searchInput) searchInput.value = pf.year;
+                    const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
+                    if (searchInput) searchInput.value = String(pf.year);
                 }
                 if (pf.search) {
-                    const searchInput = document.getElementById('historySearch');
+                    const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
                     if (searchInput) searchInput.value = pf.search;
                 }
             } else {
@@ -148,12 +165,12 @@ window.AllOperationsView = {
 
                 const targetTx = (this.transactions || []).find(t => String(t.id) === String(txId));
                 if (targetTx) {
-                    const monthSelect = document.getElementById('historyMonthFilter');
-                    const accSelect = document.getElementById('historyAccountFilter');
-                    const searchInput = document.getElementById('historySearch');
-                    const typeSelect = document.getElementById('historyTypeFilter');
-                    const attachFilter = document.getElementById('historyAttachmentFilter');
-                    const unrecFilter = document.getElementById('historyUnreconciledFilter');
+                    const monthSelect = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
+                    const accSelect = document.querySelector<HTMLSelectElement>('#historyAccountFilter');
+                    const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
+                    const typeSelect = document.querySelector<HTMLSelectElement>('#historyTypeFilter');
+                    const attachFilter = document.querySelector<HTMLInputElement>('#historyAttachmentFilter');
+                    const unrecFilter = document.querySelector<HTMLInputElement>('#historyUnreconciledFilter');
 
                     if (searchInput && searchInput.value) {
                         searchInput.value = '';
@@ -200,7 +217,7 @@ window.AllOperationsView = {
                 this.updateMonthNavButtons();
             }
         } catch (e) {
-            console.error("Failed to load operations", e);
+            console.error("Erreur de chargement des opérations", e);
             const tbody = document.getElementById('allOperationsBody');
             if (tbody) {
                 const msg = (window.i18n && (window.i18n.t('error_loading') || window.i18n.t('msg_error_generic'))) || 'Erreur de chargement';
@@ -208,19 +225,19 @@ window.AllOperationsView = {
             }
         }
     },
-    
+
     applyFilters() {
         this.renderTable(false); // false means don't auto-scroll
     },
 
-    navigateMonthFilter(direction) {
-        const select = document.getElementById('historyMonthFilter');
+    navigateMonthFilter(direction:number) {
+        const select = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
         if (!select) return;
-        
+
         if (!select.value) return;
-        
+
         const newIndex = select.selectedIndex - direction;
-        
+
         if (newIndex >= 1 && newIndex < select.options.length) {
             select.selectedIndex = newIndex;
             this.applyFilters();
@@ -229,24 +246,24 @@ window.AllOperationsView = {
     },
 
     updateMonthNavButtons() {
-        const select = document.getElementById('historyMonthFilter');
+        const select = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
         const prevBtn = document.getElementById('historyMonthPrevBtn');
         const nextBtn = document.getElementById('historyMonthNextBtn');
         if (!select || !prevBtn || !nextBtn) return;
-        
+
         const val = select.value;
         if (!val) {
             prevBtn.style.display = 'none';
             nextBtn.style.display = 'none';
             return;
         }
-        
+
         const idx = select.selectedIndex;
         // ◀ (previous month / older) is shown if we can go older (index can increase)
         const showPrev = idx < select.options.length - 1;
         // ▶ (next month / newer) is shown if we can go newer (index can decrease)
         const showNext = idx > 1;
-        
+
         prevBtn.style.display = showPrev ? 'inline-block' : 'none';
         nextBtn.style.display = showNext ? 'inline-block' : 'none';
     },
@@ -254,28 +271,28 @@ window.AllOperationsView = {
     renderTable(autoScroll = true) {
         const tbody = document.getElementById('allOperationsBody');
         if (!tbody) return;
-        
+
         // Read filters
-        const searchInput = document.getElementById('historySearch');
-        const typeFilter = document.getElementById('historyTypeFilter');
-        const accFilter = document.getElementById('historyAccountFilter');
-        
+        const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
+        const typeFilter = document.querySelector<HTMLSelectElement>('#historyTypeFilter');
+        const accFilter = document.querySelector<HTMLSelectElement>('#historyAccountFilter');
+
         const q = searchInput ? window.cleanStringForSearch(searchInput.value) : '';
         const tType = typeFilter ? typeFilter.value : '';
         const tAcc = accFilter ? accFilter.value : '';
         const selectedCats = window.app.mountedScreen?.selectedCategories?.() || [];
 
         // Month filter (YYYY-MM)
-        const monthInput = document.getElementById('historyMonthFilter');
+        const monthInput = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
         const tMonth = monthInput ? monthInput.value : '';
-        
-        const attachFilter = document.getElementById('historyAttachmentFilter');
+
+        const attachFilter = document.querySelector<HTMLInputElement>('#historyAttachmentFilter');
         const tAttach = attachFilter ? attachFilter.checked : false;
-        
-        const unrecFilter = document.getElementById('historyUnreconciledFilter');
+
+        const unrecFilter = document.querySelector<HTMLInputElement>('#historyUnreconciledFilter');
         const unrecChecked = unrecFilter ? unrecFilter.checked : false;
 
-        let filtered = window.OmniBankReact.filterTransactions(this.transactions, {
+        let filtered = filterTransactions(this.transactions, {
             view: 'history', query: q, type: tType, categories: selectedCats, withAttachments: tAttach,
             accounts: this.accountNames || {}, budgets: this.budgetsMap || {}, match: window.permissiveMatch,
             account: tAcc ? Number(tAcc) : null, uncategorized: window.i18n.t('uncategorized'),
@@ -300,11 +317,11 @@ window.AllOperationsView = {
         if (tMonth) {
             filtered = filtered.filter(tx => tx.date_operation && tx.date_operation.startsWith(tMonth));
         }
-        
+
         const today = new Date();
         today.setHours(0,0,0,0);
 
-        window.app.mountedScreen?.updateTotals?.(window.OmniBankReact.transactionTotals(filtered, tAcc ? Number(tAcc) : null));
+        window.app.mountedScreen?.updateTotals?.(transactionTotals(filtered, tAcc ? Number(tAcc) : null));
 
         const index = filtered.findIndex(tx => {
             const date = new Date(tx.date_operation);
@@ -312,55 +329,15 @@ window.AllOperationsView = {
             return date <= today;
         });
         const anchors = index < 0 ? {} : { [filtered[index].id]: 'current-date-row' };
-        this._vt.setData(filtered, { anchors, scrollToIndex: autoScroll ? index : undefined });
+        this._vt?.setData(filtered, { anchors, scrollToIndex: autoScroll ? index : undefined });
 
         // Fix sticky table headers position
         this._initStickyObserver();
     },
 
-    _stickyObserver: null,
-    _initStickyObserver() {
-        if (window.innerWidth <= 1024) {
-            if (this._stickyObserver) {
-                this._stickyObserver.disconnect();
-                this._stickyObserver = null;
-            }
-            return;
-        }
-        const header = document.getElementById('historyHeader');
-        const table = document.querySelector('.data-table');
-        if (!header || !table) return;
-
-        const update = () => {
-            // Lire le `top` CSS réel (négatif) pour compenser correctement (desktop: -32px, mobile: -12px)
-            const topOffset = parseFloat(getComputedStyle(header).top) || 0;
-            const offset = header.offsetHeight + topOffset;
-            table.style.setProperty('--sticky-top', Math.max(0, Math.floor(offset) - 2) + 'px');
-        };
-        update();
-
-        if (this._stickyObserver) this._stickyObserver.disconnect();
-        this._stickyObserver = new ResizeObserver(update);
-        this._stickyObserver.observe(header);
-    },
-
-    edit(id) {
-        const tx = this.transactions.find(t => t.id === id);
-        if (tx && window.FormView) {
-            window.FormView.openEdit(tx);
-        }
-    },
-
-    duplicate(id) {
-        const tx = this.transactions.find(t => t.id === id);
-        if (tx && window.FormView) {
-            window.FormView.openDuplicate(tx);
-        }
-    },
-
-    async toggleSkip(id) {
+    async toggleSkip(id:number) {
         try {
-            const res = await API.post(`/api/transactions/${id}/toggle_skip`);
+            const res = await API.post<{action_id:number}>(`/api/transactions/${id}/toggle_skip`);
             await Promise.all([window.app.refreshSidebar(), this.loadData()]);
             showUndoToast(window.i18n.t('toast_tx_updated') || "Opération modifiée", res.action_id, () => this.loadData());
         } catch (e) {
@@ -369,10 +346,10 @@ window.AllOperationsView = {
         }
     },
 
-    async delete(id) {
+    async delete(id:number) {
         if (await showInlineConfirm(window.i18n.t('title_confirmation'), window.i18n.t('confirm_delete_operation'))) {
             try {
-                const res = await API.del(`/api/transactions/${id}`);
+                const res = await API.del<{action_id:number}>(`/api/transactions/${id}`);
                 // PERF: Refresh sidebar and reload data in parallel
                 await Promise.all([window.app.refreshSidebar(), this.loadData()]);
                 showUndoToast(window.i18n.t('toast_tx_deleted') || "Opération supprimée", res.action_id, () => this.loadData());
@@ -382,23 +359,19 @@ window.AllOperationsView = {
         }
     },
 
-    scrollToAndHighlight(txId, cssClass = 'highlight-flash') {
+    scrollToAndHighlight(txId:number, cssClass:Highlight = 'highlight-flash') {
         if (this._vt && !this._vt.reveal(txId, cssClass)) {
             showToast('⚠️ ' + window.i18n.t('autopilot_target_not_found'), 'warning');
         }
     },
 
-    highlightRow(txId, cssClass = 'highlight-flash') {
+    highlightRow(txId:number, cssClass:Highlight = 'highlight-flash') {
         this.scrollToAndHighlight(txId, cssClass);
     },
 
-    async _openAttachment(attachments) {
-        // Plusieurs fichiers : le trombone ouvre le premier, la fiche de l'opération les liste tous
-        await API.openFile(attachments.split(',')[0]);
-    },
 
-    async toggleReconciliation(id) {
-        await window.ReconciliationActions.toggle(id, {
+    async toggleReconciliation(id:number) {
+        await reconciliationActions.toggle(id, {
             refreshView: () => this.loadData()
         });
     },
@@ -424,7 +397,7 @@ window.AllOperationsView = {
             host.remove();
             this._closeAutomations = null;
         };
-        const screen = window.OmniBankReact.mountOperationAutomations(host, {
+        const screen = mountOperationAutomations(host, {
             config: cfg,
             t: key => window.i18n.t(key),
             history: () => API.get('/api/transactions/autopilot/history?limit=5'),
@@ -433,11 +406,11 @@ window.AllOperationsView = {
                 try {
                     await API.post('/api/config/', payload);
                     if (window.app?.config) Object.assign(window.app.config, payload);
-                    window.showToast?.(window.i18n.t('op_auto_save_success'), 'success');
+                    showToast(window.i18n.t('op_auto_save_success'), 'success');
                     return true;
                 } catch (err) {
                     console.error('[AllOperations] Erreur sauvegarde config automatismes:', err);
-                    window.showToast?.(window.i18n.t('op_auto_save_error'), 'error');
+                    showToast(window.i18n.t('op_auto_save_error'), 'error');
                     return false;
                 }
             },

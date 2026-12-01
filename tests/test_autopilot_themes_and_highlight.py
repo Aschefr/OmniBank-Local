@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-ALL_OPERATIONS_JS = os.path.join(BASE_DIR, "static", "js", "views", "all_operations.js")
+ALL_OPERATIONS_JS = os.path.join(BASE_DIR, "frontend", "transactions", "allOperations.ts")
 AUTOPILOT_VIEW_JS = os.path.join(BASE_DIR, "static", "js", "views", "autopilot_view.js")
 AUTOPILOT_CSS = os.path.join(BASE_DIR, "static", "css", "views", "autopilot.css")
 TABLES_CSS = os.path.join(BASE_DIR, "static", "css", "components", "tables.css")
@@ -30,7 +30,8 @@ def test_all_operations_highlight_integrity():
     assert len(matches) == 1, f"Expected exactly 1 scrollToAndHighlight definition, found {len(matches)}"
 
     # 4. highlightRow alias present
-    assert "highlightRow(txId, cssClass = 'highlight-flash')" in content
+    alias = re.search(r"\bhighlightRow\([^)]*\)\s*\{([^}]*)}", content)
+    assert alias and "this.scrollToAndHighlight(txId, cssClass)" in alias.group(1)
 
 
 def test_tables_css_row_highlight_keyframes():

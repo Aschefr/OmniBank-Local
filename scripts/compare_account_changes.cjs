@@ -7,6 +7,7 @@ async function exercise(browser, baseURL, name) {
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
     try {
         const page = await context.newPage();
+        await page.addInitScript(() => localStorage.setItem('omni_profile_id', 'default'));
         await openApp(page);
         await page.evaluate(() => window.app.loadView('accounts'));
         await page.locator('.acc-new-icon-btn').click();

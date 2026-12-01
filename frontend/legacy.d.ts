@@ -15,7 +15,7 @@ declare global {
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         BudgetsView: object;
         _isPageUnloading?: boolean;
-        FormView?: {openEdit(tx: import('./recurrences/series').Occurrence): void};
+        FormView?: {openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
@@ -29,7 +29,9 @@ declare global {
         Icon: typeof iconMarkup;
         app: {
             profiles?: {id:string;currency?:string}[];
-            accounts?: import("./analytics/balancePlot").AnalyticsAccount[];
+            mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
+            nextPayDate?:string;
+            accounts?: (import("./analytics/balancePlot").AnalyticsAccount & {name:string})[];
             switchView?(view:string):void;
             activeProfileId?: string;
             currentView: string;
@@ -45,12 +47,13 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: {updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
+            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
-        permissiveMatch(name: string | string[], query: string): boolean;
+        permissiveMatch(name: string | (string | null | undefined)[], query: string): boolean;
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {
+            ensureSyncButtonsVisibility():void;
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;
             ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;
@@ -62,6 +65,7 @@ declare global {
     const marked: {parse(markdown: string): string};
     const ProfileStorage: NonNullable<Window['ProfileStorage']>;
     const API: {
+        openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
         get<T>(url: string): Promise<T>;
         post<T>(url: string, body?: unknown): Promise<T>;
