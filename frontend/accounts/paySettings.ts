@@ -7,7 +7,7 @@ interface Host {
     currentView:string; refreshSidebar():Promise<void>;
 }
 function fieldValue(id:string) {return document.querySelector<HTMLInputElement | HTMLSelectElement>('#'+id)?.value ?? '';}
-function setDisplay(id:string, display:string) {
+export function setDisplay(id:string, display:string) {
     const element = document.getElementById(id);
     if (element) element.style.display = display;
 }

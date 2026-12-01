@@ -1,5 +1,5 @@
 import {controllerMethods} from '../controllerMethods';
-import {envelopeBarFill, envelopeTotals} from './envelopeTotals';
+import {envelopeBarFill, envelopeTotals, savingsAfterOverflow} from './envelopeTotals';
 
 interface Envelope {
     id:number; name:string; budget_amount?:number; spent_to_date?:number; spent?:number; planned?:number;
@@ -625,12 +625,7 @@ export const budgetRender = controllerMethods<Host>()({
         const goal = b.budget_amount || 0;
         const funded = b.funded || 0;
         const withdrawn = b.withdrawn || 0;
-        const overflow = this.savingsOverflow;
-        let tempWithdrawn = 0;
-        if (overflow && overflow.total_savings > 0 && !b.is_closed) {
-            tempWithdrawn = Math.min(balance, overflow.overflow_amount * (balance / overflow.total_savings));
-        }
-        const effectiveBalance = balance - tempWithdrawn;
+        const {effective:effectiveBalance} = savingsAfterOverflow(balance, b.is_closed ? undefined : this.savingsOverflow);
         const pct = goal > 0 ? Math.min((effectiveBalance / goal) * 100, 100) : 0;
         const goalReached = balance >= goal && goal > 0;
         const now = new Date();

@@ -11,7 +11,7 @@ declare global {
         _originalFetch?: typeof fetch;
         Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
         AutopilotView?: {_status?: {is_enabled?: boolean}};
-        OverviewView?: {openSimulatorInCockpitMode?():void; init(): Promise<void>};
+        OverviewView?: {_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;
@@ -19,7 +19,7 @@ declare global {
         formatDate(value: string): string;
         __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
-        TimelineView?: {loadData?():Promise<void>};
+        TimelineView?: {pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         BudgetsView: {loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
         FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
@@ -30,7 +30,7 @@ declare global {
         API?: typeof API;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
-        AllOperationsView?: {getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
+        AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         ChatView?: {activeSessionId: number | null};
         ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};

@@ -24,3 +24,10 @@ export function envelopeBarFill(used: number, planned: number) {
         ? `<span class="bv-env-planned" style="left:${fill}%;width:${Math.min(planned, 100 - fill)}%"></span>` : '';
     return `<span class="bv-env-fill" style="width:${fill}%"></span>${preview}`;
 }
+
+export interface SavingsOverflow {total_savings:number; overflow_amount:number}
+export function savingsAfterOverflow(balance:number, overflow?:SavingsOverflow) {
+    const withdrawn = overflow && overflow.total_savings > 0
+        ? Math.min(balance, overflow.overflow_amount * (balance / overflow.total_savings)) : 0;
+    return {withdrawn, effective:balance - withdrawn};
+}

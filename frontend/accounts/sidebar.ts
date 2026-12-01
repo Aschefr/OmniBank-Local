@@ -1,18 +1,45 @@
-// static/js/app/sidebar.js
-// Gestion de la barre latérale : comptes, navigation, salaires & prévisions, dépassements, budgets résumés
-
-window.AppModules = window.AppModules || {};
-
-window.AppModules.sidebar = {
+import {controllerMethods} from '../controllerMethods';
+import type {Category} from '../categories/types';
+import {envelopeBarFill, savingsAfterOverflow, type SavingsOverflow} from '../budgets/envelopeTotals';
+import {paySettings, setDisplay} from './paySettings';
+import type {SidebarAccountsProps} from './SidebarAccounts';
+import {mountSidebarAccounts} from './mountSidebarAccounts';
+interface EnvelopeRow {label:string; sub?:string; spent:number;planned:number;limit:number;tone?:string;onclick:string;title?:string}
+interface Subtotal {target?:number; expenses?:number; reconciled_expenses?:number; accent_color?:string; account_names?:string[]}
+type PayHistory = Window['app']['payHistory'];
+interface Stats {
+    liquid_net_worth?:number; loan_total?:number; rest_to_live:number; rest_to_live_with_income?:number;
+    next_pay_date?:string; next_pay_amount:number; pay_history?:PayHistory; pay_periods?:Window['app']['payPeriods'];
+    is_pay_validated?:boolean; validated_pay_date?:string; is_pay_override?:boolean; unreconciled_income?:number;
+    unreconciled_expenses?:number; total_unreconciled_expenses?:number;
+    savings_overflow?:SavingsOverflow & {fully_consumed?:boolean};
+    budget_display?:{period_kind?:string;fixed_excluded?:Record<string,number>;show_totals?:boolean};
+    budget_summary?:Record<string,Subtotal & {accounts?:Record<string,Subtotal>}>;
+    budget_pinned?:{id:number;name:string;spent_to_date?:number;planned?:number;budget_amount?:number;status?:string;is_fixed_charges?:boolean;period?:string;end_date?:string}[];
+    savings_details?:{id:number;name:string;is_closed?:boolean;balance?:number;goal?:number}[];
+    overdraft_warning?:{transaction_id:number;date:string;transaction_description:string;projected_balance:number;
+        covered_by_income?:boolean;planned_income_before_risk?:number;planned_income_total?:number;projected_balance_with_income?:number};
+}
+interface Host {
+    config:Record<string,unknown>; loadView(view:string):void; accounts:SidebarAccountsProps['accounts'];
+    dashboardStats:Stats; sidebarAccountsScreen?: ReturnType<typeof mountSidebarAccounts>;
+    isPayValidated?:boolean; validatedPayDate?:string; sidebarBudgetItems:{key:string;label:string}[];
+}
+function setField(id:string, value:unknown) {
+    const el = document.querySelector<HTMLInputElement|HTMLSelectElement>('#'+id);
+    if (el) el.value = String(value ?? '');
+}
+export const sidebar = controllerMethods<Host>()({
+    ...paySettings,
     updateNavToggles() {
         const isAiEnabled = Boolean(this.config && (this.config.enable_ai === 'true' || this.config.enable_ai === true));
-        document.querySelectorAll('.nav-btn[data-view="chat"]').forEach(btn => {
+        document.querySelectorAll<HTMLElement>('.nav-btn[data-view="chat"]').forEach(btn => {
             btn.style.display = isAiEnabled ? '' : 'none';
             btn.classList.toggle('is-hidden', !isAiEnabled);
         });
 
         const isSimEnabled = !this.config || (this.config.enable_simulator !== 'false' && this.config.enable_simulator !== false);
-        document.querySelectorAll('.nav-btn[data-view="simulator"]').forEach(btn => {
+        document.querySelectorAll<HTMLElement>('.nav-btn[data-view="simulator"]').forEach(btn => {
             btn.style.display = isSimEnabled ? '' : 'none';
             btn.classList.toggle('is-hidden', !isSimEnabled);
         });
@@ -31,34 +58,35 @@ window.AppModules.sidebar = {
     renderSidebarAccounts() {
         const container = document.getElementById('sidebarAccountsCard');
         if (!container) return;
-        const props = {
+        const props:SidebarAccountsProps = {
             accounts: this.accounts || [], stats: this.dashboardStats || {},
             initialMode: localStorage.getItem('omnibank_sidebar_acc_mode'),
             persist: mode => localStorage.setItem('omnibank_sidebar_acc_mode', mode),
             t: key => window.i18n.t(key), money: formatCurrency,
         };
         if (this.sidebarAccountsScreen) this.sidebarAccountsScreen.update(props);
-        else this.sidebarAccountsScreen = window.OmniBankReact.mountSidebarAccounts(container, props);
+        else this.sidebarAccountsScreen = mountSidebarAccounts(container, props);
     },
 
     async refreshSidebar() {
         try {
             // PERF: Fetch accounts and dashboard stats in parallel
             const [accounts, stats] = await Promise.all([
-                API.get('/api/stats/accounts'),
-                API.get('/api/stats/dashboard')
+                API.get<SidebarAccountsProps['accounts']>('/api/stats/accounts'),
+                API.get<Stats>('/api/stats/dashboard')
             ]);
             this.accounts = accounts;
             this.dashboardStats = stats;
-            
+
             this.renderSidebarAccounts();
 
             this.isPayValidated = stats.is_pay_validated;
             this.validatedPayDate = stats.validated_pay_date;
-            
+
             const valRestToLive = document.getElementById('valRestToLive');
+            if (!valRestToLive) return;
             valRestToLive.textContent = formatCurrency(stats.rest_to_live);
-            
+
             // Color-code Rest to Live based on savings consumption
             if (stats.savings_overflow) {
                 if (stats.savings_overflow.fully_consumed) {
@@ -86,9 +114,9 @@ window.AppModules.sidebar = {
                     valRestToLiveSub.textContent = '';
                 }
             }
-            
+
             // Load base config early to check Org Mode
-            const configs = window.app.config || await API.get('/api/config/');
+            const configs = window.app.config || await API.get<Record<string,unknown>>('/api/config/');
             const isOrgMode = configs.enable_org_mode === 'true' || configs.enable_org_mode === true;
 
             // Unreconciled expenses box
@@ -96,30 +124,30 @@ window.AppModules.sidebar = {
             const valPlannedExpenses = document.getElementById('valPlannedExpenses');
             if (valUnreconciled && !isOrgMode) {
                 valUnreconciled.textContent = formatCurrency(stats.unreconciled_expenses || 0);
-                document.getElementById('unreconciledBox').style.display = 'flex';
-                if (document.getElementById('plannedExpensesBox')) document.getElementById('plannedExpensesBox').style.display = 'none';
+                setDisplay('unreconciledBox','flex');
+                setDisplay('plannedExpensesBox','none');
             } else if (isOrgMode) {
-                document.getElementById('unreconciledBox').style.display = 'none';
+                setDisplay('unreconciledBox','none');
                 if (valPlannedExpenses) {
                     valPlannedExpenses.textContent = formatCurrency(stats.total_unreconciled_expenses || 0);
-                    document.getElementById('plannedExpensesBox').style.display = 'flex';
+                    setDisplay('plannedExpensesBox','flex');
                 }
             } else if (valUnreconciled) {
-                document.getElementById('unreconciledBox').style.display = 'none';
-                if (document.getElementById('plannedExpensesBox')) document.getElementById('plannedExpensesBox').style.display = 'none';
+                setDisplay('unreconciledBox','none');
+                setDisplay('plannedExpensesBox','none');
             }
-            
+
             // Next Paycheck UI
             const payAmtSpan = document.getElementById('valNextPayAmount');
             const payDateDiv = document.getElementById('valNextPayDate');
             const nextPayBox = document.getElementById('nextPayBox');
-            if (stats.next_pay_date && !isOrgMode) {
+            if (stats.next_pay_date && payAmtSpan && payDateDiv && !isOrgMode) {
                 if (nextPayBox) nextPayBox.style.display = '';
                 payAmtSpan.textContent = formatCurrency(stats.next_pay_amount);
-                
+
                 const isManualSkip = stats.is_pay_validated;
                 payDateDiv.textContent = formatDate(stats.next_pay_date) + (stats.is_pay_override ? ' ' + window.i18n.t('msg_manual') : '');
-                
+
                 const btnSkip = document.getElementById('btnSkipPayPeriod');
                 if (btnSkip) {
                     if (isManualSkip) {
@@ -132,21 +160,21 @@ window.AppModules.sidebar = {
                         btnSkip.setAttribute('title', window.i18n.t('tooltip_skip_pay_period') || 'Skip to next period');
                     }
                 }
-                
+
                 // Store globally for timeline filtering and history modal
                 window.app.nextPayDate = stats.next_pay_date;
                 window.app.nextPayAmount = stats.next_pay_amount;
                 window.app.payHistory = stats.pay_history || [];
                 // Périodes de paie du serveur (mêmes bornes que le Cockpit) : bornes du Journal
                 window.app.payPeriods = stats.pay_periods || [];
-                
+
                 // Pre-fill modal
-                document.getElementById('overridePayDate').value = stats.next_pay_date;
-                document.getElementById('overridePayAmount').value = stats.next_pay_amount;
+                setField('overridePayDate', stats.next_pay_date);
+                setField('overridePayAmount', stats.next_pay_amount);
             } else if (nextPayBox) {
                 nextPayBox.style.display = 'none';
             }
-            
+
             // Rest to Live label
             const restLabel = document.getElementById('restToLiveLabel');
             if (restLabel) {
@@ -158,24 +186,24 @@ window.AppModules.sidebar = {
                     restLabel.setAttribute('data-i18n', 'stat_rest_to_live');
                 }
             }
-            
+
             // Enveloppes : épinglées puis totaux par période (mêmes libellés et mêmes règles que la page Budgets)
             const barsContainer = document.getElementById('sidebarBudgetBars');
             if (barsContainer) {
-                const t = (key, fallback) => window.i18n.t(key) || fallback;
+                const t = (key:string, fallback:string) => window.i18n.t(key) || fallback;
                 const display = stats.budget_display || {};
                 const summary = stats.budget_summary || {};
                 const pinned = stats.budget_pinned || [];
-                let customLabels = {};
-                try { customLabels = JSON.parse(this.config?.budget_sidebar_labels || '{}') || {}; } catch (e) { customLabels = {}; }
+                let customLabels:Record<string,string> = {};
+                try { customLabels = JSON.parse(String(this.config?.budget_sidebar_labels || '{}')) || {}; } catch (e) { customLabels = {}; }
                 // Éléments affichés (clé + nom d'origine), repris par « Personnaliser l'affichage » pour les renommer
-                const items = [];
+                const items:{key:string;label:string}[] = [];
                 const todayIso = new Date().toISOString().slice(0, 10);
-                const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-                const toneOf = (pct) => pct > 100 ? 'over' : pct >= 90 ? 'near' : 'ok';
+                const esc = window.escapeHtml;
+                const toneOf = (pct:number) => pct > 100 ? 'over' : pct >= 90 ? 'near' : 'ok';
 
                 // Une ligne compacte : nom, barre (dépensé + prévu en hachuré), montants et pourcentage
-                const row = ({ label, sub, spent, planned, limit, tone, onclick, title }) => {
+                const row = ({ label, sub, spent, planned, limit, tone, onclick, title }: EnvelopeRow) => {
                     const pct = limit > 0 ? (spent / limit) * 100 : 0;
                     const plannedPct = limit > 0 ? (planned / limit) * 100 : 0;
                     const tn = tone || toneOf(pct);
@@ -183,7 +211,7 @@ window.AppModules.sidebar = {
                     <button type="button" class="sb-env bv-tone-${tn}" onclick="${onclick}"${title ? ` title="${esc(title)}"` : ''}>
                         <span class="sb-env-name">${label}${sub ? `<span class="sb-env-sub">${sub}</span>` : ''}</span>
                         <span class="bv-env-bar">
-                            ${window.OmniBankReact.envelopeBarFill(pct, plannedPct)}
+                            ${envelopeBarFill(pct, plannedPct)}
                         </span>
                         <span class="sb-env-foot">
                             <span class="privacy-blur"><strong>${formatCurrency(spent)}</strong> / ${formatCurrency(limit)}</span>
@@ -205,7 +233,7 @@ window.AppModules.sidebar = {
                 }))).join('');
 
                 if (display.show_totals !== false) {
-                    const totalLabel = (p) => p === 'monthly'
+                    const totalLabel = (p:string) => p === 'monthly'
                         ? (display.period_kind === 'cycle' ? t('bv_total_cycle', 'Total du cycle') : t('bv_total_month', 'Total du mois'))
                         : p === 'yearly' ? t('bv_total_yearly', 'Total annuel')
                         : p === 'custom' ? t('bv_total_dated', 'Enveloppes datées')
@@ -252,11 +280,7 @@ window.AppModules.sidebar = {
                     const savRows = savingsDetails.map(sav => {
                         const balance = sav.balance || 0;
                         const goal = sav.goal || 0;
-                        let tempWithdrawn = 0;
-                        if (overflow && overflow.total_savings > 0) {
-                            tempWithdrawn = Math.min(balance, overflow.overflow_amount * (balance / overflow.total_savings));
-                        }
-                        const effective = balance - tempWithdrawn;
+                        const {withdrawn:tempWithdrawn, effective} = savingsAfterOverflow(balance, overflow);
                         const pct = goal > 0 ? Math.min(Math.max(effective / goal, 0) * 100, 100) : 0;
                         const ghostPct = goal > 0 ? Math.min((balance / goal) * 100, 100) : 0;
                         return `
@@ -285,35 +309,35 @@ window.AppModules.sidebar = {
                 this.sidebarBudgetItems = items;
             }
 
-            
+
             const quickSettingsBox = document.getElementById('quickSettingsBox');
             if (quickSettingsBox) quickSettingsBox.style.display = isOrgMode ? 'none' : 'block';
-            
+
             const isBimonthlyEnabled = configs.enable_bimonthly === 'true' || configs.enable_bimonthly === true;
-            const bimonthlyOpt = document.getElementById('quickPayOptBimonthly');
+            const bimonthlyOpt = document.querySelector<HTMLOptionElement>('#quickPayOptBimonthly');
             const typeContainer = document.getElementById('quickPayTypeContainer');
-            if (isBimonthlyEnabled) {
+            if (bimonthlyOpt && typeContainer && isBimonthlyEnabled) {
                 bimonthlyOpt.hidden = false;
                 bimonthlyOpt.disabled = false;
                 typeContainer.style.display = 'flex';
-                document.getElementById('quickPayType').value = configs.base_pay_type || 'monthly';
-            } else {
+                setField('quickPayType', configs.base_pay_type || 'monthly');
+            } else if (bimonthlyOpt && typeContainer) {
                 bimonthlyOpt.hidden = true;
                 bimonthlyOpt.disabled = true;
                 typeContainer.style.display = 'none';
-                document.getElementById('quickPayType').value = 'monthly';
+                setField('quickPayType', 'monthly');
             }
-            
-            if (configs.base_pay_day) document.getElementById('quickPayDay').value = configs.base_pay_day;
-            if (configs.base_pay_day_2) document.getElementById('quickPayDay2').value = configs.base_pay_day_2;
-            
+
+            if (configs.base_pay_day) setField('quickPayDay', configs.base_pay_day);
+            if (configs.base_pay_day_2) setField('quickPayDay2', configs.base_pay_day_2);
+
             // Populate income categories in settings select
             try {
-                const categories = await API.get('/api/categories/');
+                const categories = await API.get<Category[]>('/api/categories/');
                 const incomeCats = categories.filter(c => c.type === 'income');
-                const catSelect = document.getElementById('quickPayCategory');
+                const catSelect = document.querySelector<HTMLSelectElement>('#quickPayCategory');
                 if (catSelect) {
-                    const currentSelVal = configs.pay_category || '';
+                    const currentSelVal = String(configs.pay_category || '');
                     let html = `<option value="" data-i18n="opt_any_category">${window.i18n.t('opt_any_category') || '-- Toutes --'}</option>`;
                     incomeCats.forEach(c => {
                         html += `<option value="${window.escapeHtml(c.name)}">${window.escapeHtml(c.name)}</option>`;
@@ -322,18 +346,19 @@ window.AppModules.sidebar = {
                     catSelect.value = currentSelVal;
                 }
             } catch (e) {
-                console.error("Failed to load categories for quick pay config", e);
+                console.error("Échec du chargement des catégories de paie", e);
             }
 
             if (configs.pay_threshold_percent) {
-                document.getElementById('quickPayThreshold').value = configs.pay_threshold_percent;
+                setField('quickPayThreshold', configs.pay_threshold_percent);
             } else {
-                document.getElementById('quickPayThreshold').value = '30';
+                setField('quickPayThreshold', '30');
             }
-            
+
             this.onQuickPayTypeChange(false);
-            
+
             const overdraftBox = document.getElementById('overdraftBox');
+            if (!overdraftBox) return;
             if (stats.overdraft_warning) {
                 overdraftBox.style.display = 'block';
                 const od = stats.overdraft_warning;
@@ -351,15 +376,16 @@ window.AppModules.sidebar = {
                         ? (window.i18n.t('stat_contingent_cashflow') || '⏳ Vigilance trésorerie')
                         : (window.i18n.t('stat_overdraft') || '⚠️ Risque Découvert');
                 }
-                
+
                 let dateSub = `${formatDate(od.date)} (${od.transaction_description})`;
                 if (od.covered_by_income) {
                     const incAmt = od.planned_income_before_risk || od.planned_income_total || 0;
                     const covLabel = window.i18n.tp ? window.i18n.tp('overview_overdraft_covered_sub', { income: formatCurrency(incAmt) }) : `Couvert (+${formatCurrency(incAmt)})`;
                     dateSub += ` • <span style="color: #10b981; font-weight: 700;">✅ ${covLabel}</span>`;
                 }
-                document.getElementById('valOverdraftDate').innerHTML = dateSub;
-                
+                const dateEl = document.getElementById('valOverdraftDate');
+                if (dateEl) dateEl.innerHTML = dateSub;
+
                 let expText = '';
                 if (od.covered_by_income) {
                     const incAmt = od.planned_income_before_risk || od.planned_income_total || 0;
@@ -370,12 +396,13 @@ window.AppModules.sidebar = {
                 } else {
                     expText = window.i18n.t('msg_overdraft_explanation') ? window.i18n.tp('msg_overdraft_explanation', {date: formatDate(od.date)}) : `If no income by ${formatDate(od.date)}, risk of overdraft caused by this transaction.`;
                 }
-                document.getElementById('valOverdraftExplanation').textContent = expText;
-                
+                const explanation = document.getElementById('valOverdraftExplanation');
+                if (explanation) explanation.textContent = expText;
+
                 const btnLocate = document.getElementById('btnLocateOverdraft');
                 if (btnLocate) {
                     btnLocate.onclick = () => {
-                        const txId = stats.overdraft_warning.transaction_id;
+                        const txId = od.transaction_id;
                         // Set pending highlight for AllOperationsView to pick up after data load
                         if (window.AllOperationsView) {
                             window.AllOperationsView._pendingHighlightTxId = txId;
@@ -391,11 +418,5 @@ window.AppModules.sidebar = {
             console.error("Error refreshing sidebar", e);
         }
     },
-    
-    ...window.OmniBankReact.paySettings,
 
-};
-
-if (window.App) {
-    Object.assign(window.App.prototype, window.AppModules.sidebar);
-}
+});

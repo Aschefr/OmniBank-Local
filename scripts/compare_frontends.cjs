@@ -862,7 +862,10 @@ async function compareSidebar(pages, pairs, id) {
             ]}));
             await page.route(dashboard, async route => {
                 const response = await route.fetch();
-                await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0}});
+                await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0,
+                    savings_overflow:{total_savings:500,overflow_amount:120},
+                    savings_details:[{id:31,name:'Vacances',balance:200,goal:500}],
+}});
             });
             await page.reload();
             await dismissOverlays(page);
@@ -879,6 +882,16 @@ async function compareSidebar(pages, pairs, id) {
         await capturePair(pages, pairs, id, '.sidebar-accounts-card');
         await capturePair(pages, pairs, id + '-accounts', '#accountsList');
         await capturePair(pages, pairs, id + '-total', '.sidebar-accounts-card #valNetWorth');
+        const savings = '[data-sidebar-budget-id="31"]';
+        const savingsModels = await Promise.all(pages.map(async page => {
+            await expect(page.locator(savings)).toContainText('152');
+            return page.locator(savings).evaluate(node => ({
+                text:node.innerText, bars:[...node.querySelectorAll('.bv-env-fill')].map(el => [el.style.width,getComputedStyle(el).backgroundColor]),
+            }));
+        }));
+        assert.deepEqual(savingsModels[1], savingsModels[0]);
+        await capturePair(pages,pairs,id+'-savings-overflow',savings);
+
         const candidates = await Promise.all(pages.map(async page => {
             await page.route(url => url.pathname === '/api/stats/pay_candidates' && url.searchParams.get('period') === '2026-11', route => route.fulfill({json:{
                 period:'2026-11', candidates:[

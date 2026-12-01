@@ -69,7 +69,6 @@ import { VirtualTable } from './transactions/VirtualTable';
 import { TransactionRow, type LedgerTransaction, type RowServices } from './transactions/TransactionRow';
 export { filterTransactions } from './transactions/filterTransactions';
 export { payPeriodData } from './transactions/PayPeriod';
-import { SidebarAccounts, type SidebarAccountsProps } from './accounts/SidebarAccounts';
 import { EngagementSummary } from './autopilot/EngagementSummary';
 import { ReviewQueue, type ReviewProps } from './autopilot/ReviewQueue';
 export { decisionRow } from './autopilot/decisionRowModel';
@@ -235,9 +234,7 @@ export function mountAutopilot(containers: AutopilotContainers, props: WorkshopP
     };
 }
 
-export function mountSidebarAccounts(container: HTMLElement, props: SidebarAccountsProps) {
-    return mountUpdatingScreen(container, props, state => <SidebarAccounts {...state} />);
-}
+export {mountSidebarAccounts} from './accounts/mountSidebarAccounts';
 
 export function mountLedgerTable(s: RowServices) {
     const journal = s.view === 'timeline';
@@ -406,4 +403,5 @@ Object.assign(window, {OverviewView: overview});
 
 Object.assign(window, {ConfigSmartLabels:smartLabels});
 
-export {paySettings} from './accounts/paySettings';
+import {sidebar} from './accounts/sidebar';
+Object.assign(window.AppModules, {sidebar});
