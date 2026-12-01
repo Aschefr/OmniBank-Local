@@ -1,6 +1,17 @@
+import {controllerMethods} from '../controllerMethods';
+import {reconciliationActions} from '../transactions/reconciliation';
+import type {Occurrence, Series} from './series';
+interface TimelineHost {
+    templates: Series[]; lastDisplayTemplates?: Series[]; allTransactions: Occurrence[];
+    selectedYear: number; sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
+    _popoverClickHandler?: ((event: MouseEvent) => void) | null;
+    getAutoSkipStatus(tx: Occurrence, template?: Series): {popoverText: string} | null;
+    refreshScreen(): void; renderMainContent(): void; loadData(): Promise<void>;
+    renderTemplateDetails(id: number): void; renderTimeline?(): void;
+}
 // static/js/views/recurrences/recurrences_timeline.js — Vues Tableau & Chronogramme Gantt 12 mois
-window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
-    getTypeColors(t) {
+export const timelineActions = controllerMethods<TimelineHost>()({
+    getTypeColors(t: Series) {
         let detectedType = t.type;
         // Infer type dynamically based on accounts configuration to safeguard against database inconsistency
         if (t.from_account_id && t.to_account_id) {
@@ -25,7 +36,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
 
     getAvailableFrequencies() {
         const templates = this.lastDisplayTemplates || this.templates || [];
-        const freqSet = new Set();
+        const freqSet = new Set<string>();
         templates.forEach(t => {
             if (t.frequency) freqSet.add(t.frequency.toLowerCase());
         });
@@ -41,7 +52,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         });
     },
 
-    showSegmentPopover(txId, templateId, segmentEl) {
+    showSegmentPopover(txId: number, templateId: number, segmentEl: HTMLElement) {
         // Close any existing popover
         this.closeSegmentPopover();
         
@@ -138,7 +149,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                     <span>${window.i18n.t('rec_popover_title') || 'Options de l\'échéance'}</span>
                     ${autoBadgeHtml}
                 </div>
-                <div style="font-size: 12px; font-weight: 600; color: var(--text-main); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(tx.description)}</div>
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-main); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(tx.description)}</div>
                 <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">📅 ${formattedDate} • <span class="privacy-blur">${formatCurrency(tx.amount)}</span></div>
                 ${reviewBannerHtml}
                 ${autoBannerHtml}
@@ -172,8 +183,9 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         
         // Close on outside click (delayed to avoid immediate close)
         setTimeout(() => {
-            this._popoverClickHandler = (e) => {
-                if (!popover.contains(e.target) && e.target !== segmentEl) {
+            if (!popover.isConnected) return;
+            this._popoverClickHandler = (e: MouseEvent) => {
+                if (e.target instanceof Node && !popover.contains(e.target) && e.target !== segmentEl) {
                     this.closeSegmentPopover();
                 }
             };
@@ -181,7 +193,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }, 50);
     },
 
-    openEditForTx(txId) {
+    openEditForTx(txId: number) {
         const tx = (this.allTransactions || []).find(t => t.id === txId);
         if (tx && window.FormView && window.FormView.openEdit) {
             window.FormView.openEdit(tx);
@@ -197,13 +209,13 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
 
-    async toggleReconciliationInDetails(txId, templateId) {
-        await window.ReconciliationActions.toggle(txId, {
+    async toggleReconciliationInDetails(txId: number, templateId: number) {
+        await reconciliationActions.toggle(txId, {
             refreshView: () => this.loadData()
         });
     },
 
-    setPeriodFilter(freq) {
+    setPeriodFilter(freq: string) {
         // Toggle: if already selected, deselect
         if (this.activePeriodFilter === freq) {
             this.activePeriodFilter = 'all';
@@ -215,7 +227,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this.renderMainContent();
     },
 
-    setDurationFilter(duration) {
+    setDurationFilter(duration: string) {
         // Toggle: if already selected, deselect
         if (this.activeDurationFilter === duration) {
             this.activeDurationFilter = 'all';
@@ -236,7 +248,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this.renderMainContent();
     },
 
-    changeYear(delta) {
+    changeYear(delta: number) {
         this.selectedYear += delta;
         this.refreshScreen();
         this.loadData();
@@ -246,7 +258,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this.renderMainContent();
     },
 
-    setViewMode(viewMode) {
+    setViewMode(viewMode: string) {
         this.currentViewMode = viewMode;
         ProfileStorage.set('recurrences_viewMode', viewMode);
         
@@ -254,7 +266,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this.renderMainContent();
     },
 
-    setSort(columnName) {
+    setSort(columnName: string) {
         if (this.sortBy === columnName) {
             this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
         } else {
@@ -266,7 +278,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this.loadData();
     },
 
-    async confirmReconciliation(txId, templateId) {
+    async confirmReconciliation(txId: number, templateId: number) {
         try {
             await API.post(`/api/autopilot/review/${txId}/validate?force_keep_current=true`, {});
             showToast(window.i18n ? (window.i18n.t('autopilot_review_validated') || 'Rapprochement confirmé avec succès') : 'Rapprochement confirmé avec succès', 'success');

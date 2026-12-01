@@ -2,7 +2,7 @@
 
 [Read the migration report, coverage measurements and complete file inventory.](docs/frontend-migration-report.html)
 
-The frontend is moving incrementally to React and strict TypeScript with Vite. All 14 main views have TanStack Router hash routes. TypeScript accounts for 104 of 148 production frontend files (70.3%) and 20.8% of nonblank logic lines (10,731 TypeScript and 40,973 JavaScript). File ownership excludes stories, declarations, vendors, build tools and generated assets. A routed view can still use a legacy controller.
+The frontend is moving incrementally to React and strict TypeScript with Vite. All 14 main views have TanStack Router hash routes. TypeScript accounts for 109 of 149 production frontend files (73.2%) and 23.1% of nonblank logic lines (11,931 TypeScript and 39,810 JavaScript). File ownership excludes stories, declarations, vendors, build tools and generated assets. A routed view can still use a legacy controller.
 
 | Area | Current coverage |
 | --- | --- |
@@ -23,3 +23,5 @@ Navigation overflow, floating headers, mobile controls, language switching, chan
 The Cockpit period summary now renders linked details in React. Diagnostics, organisation settings and reconciliation use typed controllers. Console capture shares one implementation for warnings and errors. All 89 stories, 20 desktop/mobile comparisons and 27 focused Python tests against an initialized disposable database passed.
 
 Typed model ranking and settings, currency management, onboarding bank mapping and budget periods retain their existing browser entry points. Budget date defaults and translation interpolation now share implementations. All 90 stories, six catalogue tests and 16 distinct baseline comparisons across model selection, configuration, the Cockpit and budgets passed.
+
+Typed controllers now own the chat page lifecycle, series list, timeline and detail actions. Chat releases its resize listener when leaving the view. The series table and timeline share the same reconciliation action, and propagation refreshes through the existing data loader. Twelve original-versus-migrated browser cases and the recurring-expense persistence test passed.

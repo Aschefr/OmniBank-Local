@@ -1,6 +1,16 @@
-window.ChatView = Object.assign(window.ChatView || {}, {
+import {controllerMethods} from '../controllerMethods';
+interface ChatHost {
+    isStreaming?: boolean; autoScrollEnabled?: boolean; userHasScrolledUp?: boolean;
+    _activeAbortController: AbortController | null; _streamReader: ReadableStreamDefaultReader | null;
+    _stopRequested: boolean; _streamDetached: boolean; _generationPollTimer?: number | null;
+    _onVisualViewportChange?: (() => void) | null; _onChatVisibilityChange?: (() => void) | null;
+    _onChatPageHide?: (() => void) | null; _onChatBeforeUnload?: (() => void) | null; _checkViewport?: () => void;
+    openActionModal(id: number | string): void; sendMessage(): void;
+    loadEntityCache?(): void; loadSessions(): Promise<void>; populateInfoToolsList(): void;
+}
+export const chatLifecycle = controllerMethods<ChatHost>()({
     sessions: [],
-    activeSessionId: null,
+    activeSessionId: null as number | null,
     deletingSessionId: null,
     messages: [],
     compressedContext: null,
@@ -58,6 +68,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             window.removeEventListener('beforeunload', this._onChatBeforeUnload);
             this._onChatBeforeUnload = null;
         }
+        if (this._checkViewport) window.removeEventListener('resize', this._checkViewport);
         document.body.classList.remove('in-chat-view');
     },
 
@@ -105,13 +116,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         };
         window.addEventListener('beforeunload', this._onChatBeforeUnload);
 
-        this._onChatPageHide = () => {
-            window._isPageUnloading = true;
-            this._streamDetached = true;
-            if (this.isStreaming && this.activeSessionId) {
-                fetch(`/api/chat/sessions/${this.activeSessionId}/notify-on-complete`, { method: 'POST', keepalive: true }).catch(() => {});
-            }
-        };
+        this._onChatPageHide = this._onChatBeforeUnload;
         window.addEventListener('pagehide', this._onChatPageHide);
 
         // Fetch actual Ollama config limit
@@ -133,18 +138,19 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             }
         };
         setTimeout(checkViewport, 100);
+        this._checkViewport = checkViewport;
         window.addEventListener('resize', checkViewport);
 
         // Mobile Virtual Keyboard Handling (VisualViewport API)
         if (window.visualViewport) {
             const onVisualViewportChange = () => {
-                const chatWrapper = document.querySelector('.chat-wrapper');
+                const chatWrapper = document.querySelector<HTMLElement>('.chat-wrapper');
                 if (chatWrapper) {
                     if (window.innerWidth <= 768) {
-                        const vpHeight = window.visualViewport.height;
+                        const vpHeight = window.visualViewport!.height;
                         chatWrapper.style.height = `${Math.max(200, vpHeight - 65)}px`;
                         const messagesEl = document.getElementById('chatMessages');
-                        if (messagesEl && !window.ChatView?.userHasScrolledUp && window.ChatView?.autoScrollEnabled !== false) {
+                        if (messagesEl && !this.userHasScrolledUp && this.autoScrollEnabled !== false) {
                             messagesEl.scrollTop = messagesEl.scrollHeight;
                         }
                     } else if (chatWrapper.style.height) {
@@ -157,12 +163,12 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             this._onVisualViewportChange = onVisualViewportChange;
         }
 
-        const chatInput = document.getElementById('chatInput');
+        const chatInput = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (chatInput) {
             chatInput.addEventListener('focus', () => {
                 setTimeout(() => {
                     const messagesEl = document.getElementById('chatMessages');
-                    if (messagesEl && !window.ChatView?.userHasScrolledUp && window.ChatView?.autoScrollEnabled !== false) {
+                    if (messagesEl && !this.userHasScrolledUp && this.autoScrollEnabled !== false) {
                         messagesEl.scrollTop = messagesEl.scrollHeight;
                         chatInput.scrollIntoView({ block: 'end', behavior: 'smooth' });
                     }
@@ -172,16 +178,17 @@ window.ChatView = Object.assign(window.ChatView || {}, {
 
         // Event delegation for AI action boxes & suggestion chips
         document.getElementById('chatMessages')?.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-action-id]');
-            if (btn) {
+            if (!(e.target instanceof Element)) return;
+            const btn = e.target.closest<HTMLElement>('[data-action-id]');
+            if (btn?.dataset.actionId) {
                 const actId = btn.dataset.actionId;
-                window.ChatView.openActionModal(actId.startsWith('act_') ? actId : parseInt(actId));
+                this.openActionModal(actId.startsWith('act_') ? actId : parseInt(actId));
                 return;
             }
             const chip = e.target.closest('.chat-suggestion-chip');
             if (chip) {
                 const prompt = chip.getAttribute('data-prompt');
-                if (prompt) window.ChatView.sendQuickSuggestion(prompt);
+                if (prompt) this.sendQuickSuggestion(prompt);
                 return;
             }
         });
@@ -191,16 +198,15 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         this.populateInfoToolsList();
     },
 
-    sendQuickSuggestion(promptText) {
+    sendQuickSuggestion(promptText: string) {
         if (!promptText) return;
-        if (this.isStreaming || this._streamReader || window.ChatView?.isStreaming || window.ChatView?._streamReader) return;
-        const input = document.getElementById('chatInput');
+        if (this.isStreaming || this._streamReader) return;
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (!input) return;
         input.value = promptText;
         if (typeof this.sendMessage === 'function') {
             this.sendMessage();
-        } else if (window.ChatView && typeof window.ChatView.sendMessage === 'function') {
-            window.ChatView.sendMessage();
+
         } else {
             const sendBtn = document.getElementById('chatSendBtn');
             if (sendBtn) sendBtn.click();

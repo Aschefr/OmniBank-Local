@@ -4,7 +4,7 @@ interface Occurrence {
     amount: number;
     date_operation?: string | null;
     reconciliation_date?: string | null;
-    is_skipped?: boolean;
+    is_skipped?: boolean | string;
 }
 
 function percent(part: number, total: number) {

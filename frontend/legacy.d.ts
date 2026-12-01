@@ -8,6 +8,8 @@ declare global {
         formatDate(value: string): string;
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         BudgetsView: object;
+        _isPageUnloading?: boolean;
+        FormView?: {openEdit(tx: import('./recurrences/series').Occurrence): void};
         ConfigView: object;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
@@ -22,6 +24,7 @@ declare global {
         app: {
             activeProfileId?: string;
             currentView: string;
+            updateAutopilotBadge?(): void;
             refreshAll?(): void;
             setFastNotificationsPolling?(fast: boolean): void;
             loadView(view: string): void;
@@ -32,7 +35,7 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: {refresh(): void | Promise<void>};
+            mountedScreen?: {updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
         permissiveMatch(name: string | string[], query: string): boolean;
         cleanStringForSearch(query: string): string;
@@ -49,13 +52,16 @@ declare global {
     const API: {
         get<T>(url: string): Promise<T>;
         post<T>(url: string, body?: unknown): Promise<T>;
+        patch<T>(url: string, body: unknown): Promise<T>;
         put<T>(url: string, body: unknown): Promise<T>;
         del<T>(url: string): Promise<T>;
         delete(url: string): Promise<unknown>;
     };
+    function formatCurrency(value: number): string;
     function escapeHtml(value: string): string;
-    function showToast(message: string, kind: string, duration?: number): void;
+    function showToast(message: string, kind?: string, duration?: number): void;
     function showUndoToast(message: string, actionId?: number | null, callback?: () => void): void;
+    function showInlinePrompt(title: string, initial?: string): Promise<string | null>;
     function showInlineMessage(title: string, message: string): Promise<void>;
     function showInlineConfirm(title: string, message: string): Promise<boolean>;
 }

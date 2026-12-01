@@ -1,3 +1,7 @@
+import {seriesDetails} from './recurrences/details';
+import {recurrenceController} from './recurrences/controller';
+import {timelineActions} from './recurrences/timelineActions';
+import {chatLifecycle} from './chat/lifecycle';
 import { budgetCore } from './budgets/budgetCore';
 import { aiSettings } from './settings/aiSettings';
 import { exchangeRates } from './settings/exchangeRates';
@@ -326,3 +330,13 @@ Object.assign(window, {AiModelPicker: modelPicker});
 Object.assign(window.ConfigView, aiSettings, exchangeRates);
 
 Object.assign(window.BudgetsView ??= {}, budgetCore);
+
+Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle)});
+
+Object.assign(window.RecurrenceView ??= {}, timelineActions);
+
+Object.assign(window.RecurrenceView, recurrenceController);
+
+Object.assign(window, {RecurrenceManager: window.RecurrenceView});
+
+Object.assign(window.RecurrenceView, seriesDetails);

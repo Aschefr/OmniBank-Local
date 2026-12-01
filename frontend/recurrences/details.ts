@@ -1,12 +1,14 @@
+import {controllerMethods} from '../controllerMethods';
+import type {Occurrence, Series} from './series';
+interface DetailsHost {
+    allTransactions: Occurrence[]; templates: Series[]; selectedYear: number; currentViewMode: string;
+    expandedTemplateIds: Set<number>; modifiedRows: Set<number>; loadData(): Promise<void>;
+    getAutoSkipStatus(tx: Occurrence, template?: Series): {detailedTip: string; shortBadgeText: string} | null;
+    lastPropagate?: {txId: number; templateId: number; oldDate: string; oldAmount: number} | null;
+}
 // static/js/views/recurrences/recurrences_details.js — Tiroir de détails des opérations annuelles & propagation
-window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
-    async toggleReconciliationInDetails(txId, templateId) {
-        await window.ReconciliationActions.toggle(txId, {
-            refreshView: () => this.loadData()
-        });
-    },
-
-    toggleRow(templateId) {
+export const seriesDetails = controllerMethods<DetailsHost>()({
+    toggleRow(templateId: number) {
         const detailsRow = document.getElementById(`details_row_${templateId}`);
         const chevron = document.getElementById(`chevron_${templateId}`);
         if (!detailsRow) return;
@@ -24,7 +26,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
 
-    renderTemplateDetails(templateId) {
+    renderTemplateDetails(templateId: number) {
         const container = document.getElementById(`details_content_${templateId}`);
         if (!container) return;
         
@@ -94,7 +96,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             const isAutoSkipped = isSkipped && tx.comment && (tx.comment.includes('Auto-sauté') || tx.comment.includes('Auto-skipped'));
 
             let actionBtn = '';
-            if (justPropagated) {
+            if (justPropagated && this.lastPropagate) {
                 const oldAmtStr = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(this.lastPropagate.oldAmount);
                 actionBtn = `<button class="btn btn-danger" style="padding: 5px; font-size: 12px; width: 100%; white-space: normal;" onclick="window.RecurrenceView.undoPropagate(${templateId})">Annuler (Retour à ${oldAmtStr})</button>`;
             } else if (isModified && !isReconciled) {
@@ -105,13 +107,13 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
 
             let statusHTML = '';
             if (isAutoAdjusted) {
-                statusHTML = `<span class="badge" title="${window.escapeHtml(tx.comment || '')}" style="background: rgba(99, 102, 241, 0.18); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.3); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap;" onclick="event.stopPropagation(); window.RecurrenceView.showSegmentPopover(${tx.id}, ${templateId}, this)">⚡ ${window.i18n.t('rec_status_auto_adjusted') || 'Ajusté auto'}</span>`;
+                statusHTML = `<span class="badge" title="${escapeHtml(tx.comment || '')}" style="background: rgba(99, 102, 241, 0.18); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.3); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap;" onclick="event.stopPropagation(); window.RecurrenceView.showSegmentPopover(${tx.id}, ${templateId}, this)">⚡ ${window.i18n.t('rec_status_auto_adjusted') || 'Ajusté auto'}</span>`;
             } else if (isAutoSkipped) {
-                statusHTML = `<span class="badge" title="${window.escapeHtml(tx.comment || '')}" style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; text-decoration: line-through; white-space: nowrap;" onclick="event.stopPropagation(); window.RecurrenceView.showSegmentPopover(${tx.id}, ${templateId}, this)">⏭️ ${window.i18n.t('rec_status_auto_skipped') || 'Sauté auto'}</span>`;
+                statusHTML = `<span class="badge" title="${escapeHtml(tx.comment || '')}" style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; text-decoration: line-through; white-space: nowrap;" onclick="event.stopPropagation(); window.RecurrenceView.showSegmentPopover(${tx.id}, ${templateId}, this)">⏭️ ${window.i18n.t('rec_status_auto_skipped') || 'Sauté auto'}</span>`;
             } else if (isReconciled) {
                 if (tx.needs_review) {
                     const conf = Math.round(tx.confidence_score || 0);
-                    const tip = (window.i18n ? window.i18n.t('autopilot_review_reconciled_tip') : 'Rapprochement incertain (confiance : {conf}%). Cliquer pour vérifier.').replace('{conf}', conf);
+                    const tip = (window.i18n ? window.i18n.t('autopilot_review_reconciled_tip') : 'Rapprochement incertain (confiance : {conf}%). Cliquer pour vérifier.').replace('{conf}', String(conf));
                     statusHTML = `<span class="badge" title="${tip}" style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap;" onclick="event.stopPropagation(); window.RecurrenceView.showSegmentPopover(${tx.id}, ${templateId}, this)">⚠️ ${window.i18n.t('rec_gantt_status_needs_review') || 'À vérifier'} (${conf}%)</span>`;
                 } else {
                     statusHTML = `<span class="badge" style="background: rgba(54, 179, 126, 0.15); color: var(--success); padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap;" onclick="event.stopPropagation(); window.RecurrenceView.showSegmentPopover(${tx.id}, ${templateId}, this)">✅ ${window.i18n.t('rec_gantt_status_reconciled') || 'Rapprochée'}</span>`;
@@ -140,7 +142,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         instancesHtml += `</div>`;
         container.innerHTML = instancesHtml;
     },
-    async toggleSkipInDetails(txId, templateId) {
+    async toggleSkipInDetails(txId: number, templateId: number) {
         try {
             await API.post(`/api/transactions/${txId}/toggle_skip`);
             window.app.refreshSidebar();
@@ -151,9 +153,9 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
     
-    markTemplateRowModified(txId, templateId) {
-        const dateInput = document.getElementById(`rec_date_${txId}`);
-        const amountInput = document.getElementById(`rec_amount_${txId}`);
+    markTemplateRowModified(txId: number, templateId: number) {
+        const dateInput = document.querySelector<HTMLInputElement>(`#rec_date_${txId}`);
+        const amountInput = document.querySelector<HTMLInputElement>(`#rec_amount_${txId}`);
         
         if (dateInput && amountInput) {
             const tx = this.allTransactions.find(t => t.id === txId);
@@ -167,7 +169,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this.renderTemplateDetails(templateId);
     },
 
-    async saveTemplateChanges(templateId) {
+    async saveTemplateChanges(templateId: number) {
         // Find all modified transactions that belong to this template
         const templateTx = this.allTransactions.filter(tx => 
             tx.recurrence_id == templateId && 
@@ -179,7 +181,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         
         if (modifiedInTemplate.length === 0) return;
         
-        const btn = document.getElementById(`save_btn_${templateId}`);
+        const btn = document.querySelector<HTMLButtonElement>(`#save_btn_${templateId}`);
         const originalText = btn ? btn.innerHTML : '';
         
         try {
@@ -189,8 +191,8 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             }
             
             for (let id of modifiedInTemplate) {
-                const dateVal = document.getElementById(`rec_date_${id}`).value;
-                const amountVal = parseFloat(document.getElementById(`rec_amount_${id}`).value);
+                const dateVal = document.querySelector<HTMLInputElement>(`#rec_date_${id}`)!.value;
+                const amountVal = parseFloat(document.querySelector<HTMLInputElement>(`#rec_amount_${id}`)!.value);
                 await API.put(`/api/transactions/${id}`, {
                     date_operation: dateVal,
                     amount: amountVal
@@ -202,14 +204,14 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             await this.loadData();
             
             // Re-fetch the new button from the DOM after loadData re-renders the table
-            const successBtn = document.getElementById(`save_btn_${templateId}`);
+            const successBtn = document.querySelector<HTMLButtonElement>(`#save_btn_${templateId}`);
             if (successBtn) {
                 const successOriginalText = successBtn.innerHTML;
                 successBtn.innerHTML = '✅ ' + window.i18n.t('btn_saved');
                 successBtn.style.background = 'var(--success, #2ecc71)';
                 successBtn.style.transition = 'background-color 0.5s ease';
                 setTimeout(() => {
-                    const currentBtn = document.getElementById(`save_btn_${templateId}`);
+                    const currentBtn = document.querySelector<HTMLButtonElement>(`#save_btn_${templateId}`);
                     if (currentBtn) {
                         currentBtn.style.background = '';
                         currentBtn.innerHTML = successOriginalText;
@@ -226,9 +228,9 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
     
-    async propagate(txId) {
-        const dateVal = document.getElementById(`rec_date_${txId}`).value;
-        const amountVal = parseFloat(document.getElementById(`rec_amount_${txId}`).value);
+    async propagate(txId: number) {
+        const dateVal = document.querySelector<HTMLInputElement>(`#rec_date_${txId}`)!.value;
+        const amountVal = parseFloat(document.querySelector<HTMLInputElement>(`#rec_amount_${txId}`)!.value);
         
         if (!dateVal || isNaN(amountVal)) return;
         
@@ -249,20 +251,20 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             this.lastPropagate = {
                 txId: txId,
                 templateId: templateId,
-                oldDate: originalTx._original_date.split('T')[0],
-                oldAmount: originalTx._original_amount
+                oldDate: (originalTx._original_date ?? originalTx.date_operation).split('T')[0],
+                oldAmount: originalTx._original_amount ?? originalTx.amount
             };
             
-            await this.refreshTransactions();
+            await this.loadData();
             
             // Highlight updated inputs successfully
             setTimeout(() => {
                 const templateTx = this.allTransactions.filter(tx => tx.recurrence_id == templateId);
                 const affectedRows = templateTx.filter(t => t.date_operation >= dateVal);
                 affectedRows.forEach(t => {
-                    const dInput = document.getElementById(`rec_date_${t.id}`);
-                    const aInput = document.getElementById(`rec_amount_${t.id}`);
-                    if (dInput && dInput.value !== originalTx._original_date.split('T')[0]) {
+                    const dInput = document.querySelector<HTMLInputElement>(`#rec_date_${t.id}`);
+                    const aInput = document.querySelector<HTMLInputElement>(`#rec_amount_${t.id}`);
+                    if (dInput && dInput.value !== (originalTx._original_date ?? originalTx.date_operation).split('T')[0]) {
                         dInput.style.transition = 'background-color 0.5s';
                         dInput.style.backgroundColor = 'rgba(40, 167, 69, 0.2)';
                         setTimeout(() => dInput.style.backgroundColor = '', 2000);
@@ -281,7 +283,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
     
-    async undoPropagate(templateId) {
+    async undoPropagate(templateId: number) {
         if (!this.lastPropagate || this.lastPropagate.templateId !== templateId) return;
         const p = this.lastPropagate;
         try {
@@ -292,29 +294,29 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             });
             this.lastPropagate = null;
             window.app.refreshSidebar();
-            await this.refreshTransactions();
+            await this.loadData();
         } catch (e) {
             console.error("Undo error", e);
             await showInlineMessage(window.i18n.t('title_error'), window.i18n.t('msg_cancel_error'));
         }
     },
 
-    async changeTemplateCategory(selectElement, templateId) {
+    async changeTemplateCategory(selectElement: HTMLSelectElement, templateId: number) {
         const val = selectElement.value;
         if (val === '__new__') {
             const title = window.i18n.t('wizard_prompt_new_category_title') || 'Name of the new fixed expense category:';
             const name = await showInlinePrompt(title);
             if (name && name.trim()) {
                 try {
-                    const newCat = await API.post('/api/categories/', { name: name.trim(), type: 'expense_fixed' });
+                    const newCat = await API.post<{name: string}>('/api/categories/', { name: name.trim(), type: 'expense_fixed' });
                     await API.patch(`/api/recurrences/${templateId}/category`, { category: newCat.name });
                     showToast(window.i18n.t('msg_category_added') || 'Category added');
                 } catch (e) {
                     let isConflict = false;
-                    let msg = e.message || '';
+                    let msg = e instanceof Error ? e.message : '';
                     try {
-                        const parsed = JSON.parse(e.message);
-                        msg = parsed.detail || e.message;
+                        const parsed = JSON.parse(msg);
+                        msg = parsed.detail || msg;
                     } catch(err) {}
 
                     if (msg.includes("already exists") || msg.includes("déjà")) {
@@ -328,7 +330,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
 
                         if (await showInlineConfirm(window.i18n.t('cat_conflict_title') || "Conflit de catégorie", suffixPromptMsg)) {
                             try {
-                                const newCat = await API.post('/api/categories/', { name: suggestedName, type: 'expense_fixed' });
+                                const newCat = await API.post<{name: string}>('/api/categories/', { name: suggestedName, type: 'expense_fixed' });
                                 await API.patch(`/api/recurrences/${templateId}/category`, { category: newCat.name });
                                 showToast(window.i18n.t('msg_category_added') || 'Category added');
                                 await this.loadData();
@@ -342,7 +344,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                         const confirmMsg = window.i18n.tp('cat_conflict_confirm', { name: name });
                         if (await showInlineConfirm(window.i18n.t('cat_conflict_title') || "Conflit de catégorie", confirmMsg)) {
                             try {
-                                const newCat = await API.post('/api/categories/?force_move=true', { name: name.trim(), type: 'expense_fixed' });
+                                const newCat = await API.post<{name: string}>('/api/categories/?force_move=true', { name: name.trim(), type: 'expense_fixed' });
                                 await API.patch(`/api/recurrences/${templateId}/category`, { category: newCat.name });
                                 showToast(window.i18n.t('msg_category_added') || 'Category added');
                             } catch(err2) {

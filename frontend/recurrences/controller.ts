@@ -1,11 +1,33 @@
-window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
-    templates: [],
+import {controllerMethods} from '../controllerMethods';
+import type {Category} from '../categories/types';
+import type {RecurrencesProps} from './RecurrencesScreen';
+import type {TimelineProps} from './RecurrenceTimeline';
+import type {TableProps} from './RecurrenceTable';
+import type {Series, Occurrence} from './series';
+import {recurrenceSummary} from './recurrenceSummary';
+import {mountRecurrences} from '../main';
+import {floatingHeaders} from '../layout/floatingHeaders';
+type DisplaySeries = ReturnType<typeof recurrenceSummary<Series>>['rows'][number];
+type SeriesHost = RecurrencesProps['actions'] & {
+
+    backToView?: string | null; _pendingFocus?: {backToView?: string; year?:number; templateIds?:number[]; txIds?:number[]} | null;
+    _pendingHighlightTemplateId?: number | null; _pendingFlashTxIds?: number[] | null; _floatCleanup?: (()=>void) | null;
+    summary?: RecurrencesProps['stats']; timeline?: TimelineProps; table?: TableProps;
+    sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
+    categories: Category[]; allTransactions: Occurrence[]; config: Record<string,unknown>; lastDisplayTemplates?: DisplaySeries[];
+    getAvailableFrequencies(): string[]; toggleRow(id:number): void; setSort(key:string): void;
+    getTypeColors(tpl: TimelineProps['templates'][number]): ReturnType<TimelineProps['colors']>;
+    changeTemplateCategory(select:HTMLSelectElement,id:number): void; showSegmentPopover(id:number, tpl:number, anchor:HTMLElement):void;
+    renderTemplateDetails(id:number):void;
+};
+export const recurrenceController = controllerMethods<SeriesHost>()({
+    templates: [] as Series[],
     transactions: [],
     selectedYear: new Date().getFullYear(),
-    modifiedRows: new Set(),
-    expandedTemplateIds: new Set(),
+    modifiedRows: new Set<number>(),
+    expandedTemplateIds: new Set<number>(),
     
-    screenProps() {
+    screenProps(): RecurrencesProps {
         return {
             t: key => window.i18n.t(key), actions: this, back: !!this.backToView,
             year: this.selectedYear, duration: this.activeDurationFilter || 'all',
@@ -14,13 +36,13 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         };
     },
 
-    mount(container) {
+    mount(container: HTMLElement) {
         this.backToView = this._pendingFocus?.backToView || null;
         this.currentViewMode ||= ProfileStorage.get('recurrences_viewMode') || 'table';
         this.summary = undefined;
         this.table = undefined;
         this.timeline = undefined;
-        const screen = window.OmniBankReact.mountRecurrences(container, this.screenProps());
+        const screen = mountRecurrences(container, this.screenProps());
         return { ...screen, unmount: () => {
             this._floatCleanup?.();
             this._floatCleanup = null;
@@ -51,7 +73,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         const focus = this._pendingFocus;
         this._pendingFocus = null;
         if (focus) {
-            this.selectedYear = focus.year;
+            this.selectedYear = focus.year ?? this.selectedYear;
             this.refreshScreen();
             (focus.templateIds || []).forEach(id => this.expandedTemplateIds.add(id));
             this._pendingHighlightTemplateId = (focus.templateIds || [])[0];
@@ -70,10 +92,10 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     async loadData() {
         try {
             const [templates, categories, allTx, config] = await Promise.all([
-                API.get('/api/recurrences/?include_closed=true'),
-                API.get('/api/categories/'),
-                API.get('/api/transactions/?has_recurrence=true&limit=5000'),
-                (window.app && window.app.config) ? window.app.config : API.get('/api/config/').catch(() => ({}))
+                API.get<Series[]>('/api/recurrences/?include_closed=true'),
+                API.get<Category[]>('/api/categories/'),
+                API.get<Occurrence[]>('/api/transactions/?has_recurrence=true&limit=5000'),
+                (window.app && window.app.config) ? window.app.config : API.get<Record<string,unknown>>('/api/config/').catch(() => ({}))
             ]);
 
             this.templates = templates || [];
@@ -87,7 +109,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
 
-    _computeAndRender(allTx) {
+    _computeAndRender(allTx: Occurrence[]) {
         if (!this.templates) return;
 
         // If a template is pending highlight, ensure correct year is selected
@@ -101,8 +123,8 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             }
         }
 
-        const { rows, annual, monthly, ...counts } = window.OmniBankReact.recurrenceSummary(
-            this.templates, allTx, this.selectedYear, this._pendingHighlightTemplateId
+        const { rows, annual, monthly, ...counts } = recurrenceSummary(
+            this.templates, allTx, this.selectedYear, this._pendingHighlightTemplateId ?? undefined
         );
         this.summary = { ...counts, annual: formatCurrency(annual), monthly: formatCurrency(monthly) };
         this.lastDisplayTemplates = rows;
@@ -112,7 +134,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     
     getFilteredTemplates() {
         const templates = this.lastDisplayTemplates || [];
-        const q = window.cleanStringForSearch(document.getElementById('recurrenceSearch')?.value || '');
+        const q = window.cleanStringForSearch(document.querySelector<HTMLInputElement>('#recurrenceSearch')?.value || '');
         const durationFilter = this.activeDurationFilter || 'all';
         const periodFilter = this.activePeriodFilter || 'all';
         
@@ -128,7 +150,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             if (q) {
                 const fields = [
                     t.description,
-                    t.category,
+                    t.category ?? '',
                     t.frequency,
                     t.displayAmount != null ? t.displayAmount.toString() : '',
                     t.displayAmount != null ? t.displayAmount.toFixed(2) : ''
@@ -159,58 +181,37 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         const sortBy = this.sortBy || 'description';
         const sortOrder = this.sortOrder || 'asc';
         
-        filteredTemplates.sort((a, b) => {
-            let valA, valB;
-            if (sortBy === 'description') {
-                valA = a.description || '';
-                valB = b.description || '';
-                return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-            } else if (sortBy === 'category') {
-                valA = a.category || '';
-                valB = b.category || '';
-                return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-            } else if (sortBy === 'frequency') {
-                valA = a.frequency || '';
-                valB = b.frequency || '';
-                return sortOrder === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-            } else if (sortBy === 'day') {
-                valA = a.day_of_month || 1;
-                valB = b.day_of_month || 1;
-                return sortOrder === 'asc' ? valA - valB : valB - valA;
-            } else if (sortBy === 'progress') {
-                valA = a.progressPct || 0;
-                valB = b.progressPct || 0;
-                return sortOrder === 'asc' ? valA - valB : valB - valA;
-            } else if (sortBy === 'amount') {
-                valA = a.displayAmount || 0;
-                valB = b.displayAmount || 0;
-                return sortOrder === 'asc' ? valA - valB : valB - valA;
-            } else if (sortBy === 'annual_total') {
-                valA = a.totalAnnualAmount || 0;
-                valB = b.totalAnnualAmount || 0;
-                return sortOrder === 'asc' ? valA - valB : valB - valA;
-            } else if (sortBy === 'status') {
-                valA = a.is_closed ? 1 : 0;
-                valB = b.is_closed ? 1 : 0;
-                return sortOrder === 'asc' ? valA - valB : valB - valA;
-            }
-            return 0;
+        filteredTemplates.sort((a,b) => {
+            const direction = sortOrder === 'asc' ? 1 : -1;
+            const value = (row: DisplaySeries) => {
+                switch (sortBy) {
+                    case 'description': case 'frequency': case 'category': return row[sortBy] || '';
+                    case 'day': return row.day_of_month || 1;
+                    case 'progress': return row.progressPct;
+                    case 'amount': return row.displayAmount;
+                    case 'annual_total': return row.totalAnnualAmount;
+                    case 'status': return Number(Boolean(row.is_closed));
+                    default: return 0;
+                }
+            };
+            const left = value(a), right = value(b);
+            return direction * (typeof left === 'string' ? left.localeCompare(String(right)) : left - Number(right));
         });
 
         const list = {
-            templates: filteredTemplates, t: key => window.i18n.t(key), expanded: this.expandedTemplateIds,
-            money: formatCurrency, colors: tpl => this.getTypeColors(tpl), toggle: id => this.toggleRow(id),
+            templates: filteredTemplates, t: (key: string) => window.i18n.t(key), expanded: this.expandedTemplateIds,
+            money: formatCurrency, colors: (tpl: TimelineProps['templates'][number]) => this.getTypeColors(tpl), toggle: (id: number) => this.toggleRow(id),
         };
         if (this.currentViewMode === 'timeline') {
             this.timeline = {
                 ...list, transactions: this.allTransactions || [], year: this.selectedYear,
-                locale: window.i18n.locale || 'fr', language: window.i18n.lang,
-                autoSkip: (tx, tpl) => this.getAutoSkipStatus?.(tx, tpl),
-                showSegment: (tx, tpl, anchor) => this.showSegmentPopover(tx, tpl, anchor),
+                locale: (window.i18n as {locale?: string}).locale || 'fr', language: window.i18n.lang,
+                autoSkip: (tx: Occurrence, tpl: TimelineProps['templates'][number]) => this.getAutoSkipStatus(tx, tpl),
+                showSegment: (tx: number, tpl: number, anchor: HTMLElement) => this.showSegmentPopover(tx, tpl, anchor),
             };
         } else {
             this.table = { ...list, categories: this.categories || [], sortBy, sortOrder,
-                setSort: key => this.setSort(key), changeCategory: (select, id) => this.changeTemplateCategory(select, id) };
+                setSort: (key: string) => this.setSort(key), changeCategory: (select: HTMLSelectElement, id: number) => this.changeTemplateCategory(select, id) };
         }
         this.refreshScreen();
         this.expandedTemplateIds.forEach(id => this.renderTemplateDetails(id));
@@ -218,10 +219,10 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         // Header that stays visible while the list scrolls
         if (this._floatCleanup) this._floatCleanup();
         const isTimeline = this.currentViewMode === 'timeline';
-        const box = tableContainer.querySelector(isTimeline ? '.gantt-scroll-wrapper' : '.table-responsive');
-        const head = tableContainer.querySelector(isTimeline ? '.gantt-header' : 'thead');
-        this._floatCleanup = (box && head && window.FloatingHeaders)
-            ? window.FloatingHeaders.attach([{ card: tableContainer, box, head }])
+        const box = tableContainer.querySelector<HTMLElement>(isTimeline ? '.gantt-scroll-wrapper' : '.table-responsive');
+        const head = tableContainer.querySelector<HTMLElement>(isTimeline ? '.gantt-header' : 'thead');
+        this._floatCleanup = (box && head && floatingHeaders)
+            ? floatingHeaders.attach([{ card: tableContainer, box, head }])
             : null;
 
         // Check if there is a pending template to highlight
@@ -236,8 +237,8 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             // Après le défilement vers la récurrence : la première échéance visée au centre, liste de détail comprise
             setTimeout(() => {
                 const rows = txIds
-                    .map(id => document.getElementById(`rec_date_${id}`)?.closest('.rec-instance-row'))
-                    .filter(Boolean);
+                    .map(id => document.getElementById(`rec_date_${id}`)?.closest<HTMLElement>('.rec-instance-row'))
+                    .filter((row): row is HTMLElement => !!row);
                 if (rows.length) rows[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
                 rows.forEach(row => {
                     row.classList.remove('highlight-flash');
@@ -257,10 +258,10 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         });
     },
 
-    scrollToAndHighlightTemplate(templateId) {
+    scrollToAndHighlightTemplate(templateId: number) {
         if (!templateId) return;
 
-        const highlight = (row) => {
+        const highlight = (row: HTMLElement) => {
             row.scrollIntoView({ behavior: 'smooth', block: 'center' });
             const main = document.getElementById('mainContent') || document.querySelector('.app-main');
             if (main) {
@@ -272,7 +273,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             
             const originalBg = row.style.backgroundColor;
             const originalBoxShadow = row.style.boxShadow;
-            const cells = row.querySelectorAll('td, .gantt-desc');
+            const cells = row.querySelectorAll<HTMLElement>('td, .gantt-desc');
 
             row.style.transition = 'background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease';
             row.style.setProperty('background-color', 'rgba(99, 102, 241, 0.25)', 'important');
@@ -313,18 +314,18 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
     
-    async restoreForecastAmount(txId) {
+    async restoreForecastAmount(txId: number) {
         try {
             const res = await API.post(`/api/recurrences/transactions/${txId}/restore-amount`);
             showToast(window.i18n.t('rec_toast_restored') || 'Montant prévu initial rétabli avec succès', 'success');
             await this.loadData();
         } catch (err) {
             console.error('Erreur lors du rétablissement du montant prévu:', err);
-            showToast(err.message || 'Erreur lors du rétablissement', 'error');
+            showToast(err instanceof Error ? err.message : 'Erreur lors du rétablissement', 'error');
         }
     },
 
-    getAutoSkipLimitDate(dateOperationStr, frequency) {
+    getAutoSkipLimitDate(dateOperationStr: string, frequency: string) {
         if (!dateOperationStr) return null;
         const parts = dateOperationStr.split('T')[0].split('-');
         if (parts.length < 3) return null;
@@ -360,7 +361,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
 
-    getAutoSkipStatus(tx, template) {
+    getAutoSkipStatus(tx: Occurrence, template?: {frequency: string}) {
         if (!tx || !template) return null;
         const isSkipped = tx.is_skipped === true || tx.is_skipped === 'true';
         const isReconciled = tx.reconciliation_date != null && !isSkipped;
@@ -420,6 +421,3 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     }
 });
-
-// Alias for cross-module compatibility
-window.RecurrenceManager = window.RecurrenceView;
