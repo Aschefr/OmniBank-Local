@@ -1,3 +1,5 @@
+import {bankDialogs} from './banking/dialogs';
+import {renderDynamicFields} from './banking/CredentialFields';
 import {chatSessions} from './chat/sessions';
 import {backupDownloads} from './settings/backupDownloads';
 import {createTimeline} from './transactions/timeline';
@@ -379,7 +381,7 @@ Object.assign(window, {AllOperationsView: allOperations});
 
 Object.assign(window, {BankSyncView: bankSync});
 
-Object.assign(bankSync, bankVault);
+Object.assign(bankSync, bankVault, bankDialogs, {renderDynamicFields});
 
 Object.assign(window, {DataCleanupModal:dataCleanup});
 

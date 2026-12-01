@@ -2,7 +2,7 @@
 // Enrichit window.BankSyncView via Object.assign()
 
 import {controllerMethods} from '../controllerMethods';
-interface VaultState {is_unlocked: boolean; remaining_days: number; remaining_seconds: number; server_unlocked?: boolean; vault_token?: string}
+export interface VaultState {is_unlocked: boolean; remaining_days: number; remaining_seconds: number; server_unlocked?: boolean; vault_token?: string}
 interface SyncSettings {enabled:boolean; interval_hours:number}
 interface BankHost {
     vaultStatus: VaultState; autoSyncSettings: SyncSettings; connections: unknown[];

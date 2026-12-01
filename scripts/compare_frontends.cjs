@@ -1222,6 +1222,40 @@ async function main() {
                         })));
                         if (view === 'autopilot') await Promise.all(pages.map(page => expect(page.locator('.app-toast')).toHaveCount(0, {timeout:15000})));
                         await capturePair(pages, pairs, id);
+                        if (view === 'bank_sync') {
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const bank = window.BankSyncView;
+                                    bank.openAddModal();
+                                    bank.chooseAddMethod('online');
+                                    const backend = {name:'fixture',description:'Banque de démonstration',fields:[
+                                        {id:'region',type:'select',label:'Région',choices:{s:'Sud',n:'Nord'},default:'n'},
+                                        {id:'remember',type:'checkbox',label:'Mémoriser',default:'true'},
+                                    ]};
+                                    const original = bank.backends;
+                                    try {
+                                        bank.backends = [backend];
+                                        bank.selectBackend(backend.name);
+                                    } finally {
+                                        bank.backends = original;
+                                    }
+                                });
+                                await expect(page.locator('#cred_region')).toHaveValue('n');
+                                await expect(page.locator('#cred_remember')).toBeChecked();
+                            }));
+                            await capturePair(pages, pairs, id + '-fields', '#addBankModal > div');
+                            for (const page of pages) {
+                                const results = await page.evaluate(async () => {
+                                    const bank = window.BankSyncView;
+                                    bank.closeAddModal();
+                                    const first = bank.promptMasterPassword(null, null, true);
+                                    const second = bank.promptMasterPassword(null, null, {forcePrompt:true, forSync:true});
+                                    bank._cancelMasterPw();
+                                    return Promise.all([first, second]);
+                                });
+                                assert.deepEqual(results, [null, null]);
+                            }
+                        }
                         if (view === 'dashboard' || view === 'all_operations') {
                             await Promise.all(pages.map(async page => {
                                 const close = page.locator('.modal-overlay:visible .modal-close-btn');

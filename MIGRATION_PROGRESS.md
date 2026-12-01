@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->39.11% of production frontend lines are TypeScript (20,244 TS/TSX and 31,519 JavaScript). The target is at least 80% by LOC. At the current total of 51,763 nonblank lines, 21,167 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->39.50% of production frontend lines are TypeScript (20,451 TS/TSX and 31,320 JavaScript). The target is at least 80% by LOC. At the current total of 51,771 nonblank lines, 20,966 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The bank connection form now renders its default and provider-specific fields through one React component. Cancel and confirm share a typed completion path. The unlock dialog retains its shared promise behavior when two actions request a password together. JavaScript decreased by 199 lines and TypeScript increased by 207. Four bank comparisons passed. They verify provider defaults and cancellation of two simultaneous password requests on both builds. The strict build, static Storybook export and all 101 stories passed. Storybook covered 1,523 of 8,762 executable TypeScript lines (17.38%).
 
 Chat session management moved 705 lines out of JavaScript and added 709 TypeScript lines. The controller shares session types with the React sidebar. Memory creation and editing now share the same profile lookup, and opening the memory panel and switching conversations use the same privacy defaults. The strict build and all 100 Storybook cases passed, including the group-deletion confirmation story. Storybook exercised 1,517 of 8,645 executable TypeScript lines (17.54%). Four browser comparisons passed for conversation selection, rename cancellation, memory display, session privacy and leaving during generation, using fixture responses.
 
