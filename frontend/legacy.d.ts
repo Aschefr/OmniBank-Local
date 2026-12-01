@@ -40,6 +40,7 @@ declare global {
         app: {
             _initUI?():Promise<void>; _uiInitialized?:boolean; showRecoveryCode?(code:string):Promise<void>;
             navigateToDiagnostics():void;
+            _showUserPicker?(): Promise<void>; updateNavToggles?(): void;
             _accelerateSyncWatcher?(): void;
             currentUser?: string | null;
             profiles?: {id:string;currency?:string}[];
@@ -64,7 +65,7 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
+            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
         permissiveMatch(name: string | (string | null | undefined)[], query: string): boolean;
         cleanStringForSearch(query: string): string;

@@ -85,7 +85,6 @@ export { envelopeTotals } from './budgets/envelopeTotals';
 import { PerformanceCounters, type PilotMetrics } from './autopilot/PerformanceCounters';
 import { SettingsControls, type SettingsProps } from './settings/SettingsControls';
 export { settingsTab } from './settings/SettingsControls';
-import { OverviewScreen, type OverviewProps } from './overview/OverviewScreen';
 import { BudgetsScreen, type BudgetProps } from './budgets/BudgetsScreen';
 export { transactionTotals } from './transactions/TransactionTotals';
 import { AnalyticsScreen, type AnalyticsProps } from './analytics/AnalyticsScreen';
@@ -147,10 +146,7 @@ export function mountBudgets(container: HTMLElement, props: BudgetProps) {
     return mountUpdatingScreen(container, props, state => <BudgetsScreen {...state} />);
 }
 
-export function mountOverview(container: HTMLElement, props: OverviewProps) {
-    const screen = mountUpdatingScreen<OverviewProps['tracking']>(container, undefined, tracking => <OverviewScreen {...props} tracking={tracking} />);
-    return { updateTracking: screen.update, unmount: screen.unmount };
-}
+export {mountOverview} from './overview/mountOverview';
 
 export function mountSettings(container: HTMLElement, props: SettingsProps) {
     const screen = mountUpdatingScreen(container, props.active, active => <SettingsControls {...props} active={active} />);
@@ -403,3 +399,5 @@ Object.assign(window, {AnalyticsView:analyticsView});
 
 export {cockpitAutopilot} from './overview/cockpitAutopilot';
 export {sheetCharts} from './overview/sheetCharts';
+import {overview} from './overview/controller';
+Object.assign(window, {OverviewView: overview});

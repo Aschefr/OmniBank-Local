@@ -1329,7 +1329,15 @@ async function main() {
                                 })));
                                 assert.deepEqual(chartValues[1], chartValues[0]);
                                 assert.equal(chartValues[1].series[0].at(-1), -49.73);
+                                const canvases = await Promise.all(pages.map(page => page.evaluate(() => {
+                                    const chart = window.OverviewView._infoSheetChart;
+                                    chart.stop();
+                                    chart.update('none');
+                                    return chart.canvas.toDataURL();
+                                })));
+                                assert.ok(canvases[0] === canvases[1], id + ' chart pixels differ in ' + mode);
                                 await capturePair(pages,pairs,id + '-sheet-chart-' + mode,'#ovSheetChartSection');
+                                if (mode === 'personal') await capturePair(pages,pairs,id + '-controller-sheet','#ovCockpitInfoSheetOverlay .cockpit-info-sheet');
                                 await Promise.all(pages.map(page => page.locator('#ovSheetCloseBtn').click()));
                                 await capturePair(pages,pairs,id + '-forecast-' + mode,'#ovCockpitForecast');
                             }

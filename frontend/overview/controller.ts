@@ -1,22 +1,43 @@
-// overview.js — Cockpit (the app's home view)
-window.OverviewView = {
-    ...window.OmniBankReact.cockpitFinances,
-    ...window.OmniBankReact.cockpitGauges,
-    ...window.OmniBankReact.cockpitTiles,
-    ...window.OmniBankReact.sheetCharts,
+import {controllerMethods} from '../controllerMethods';
+import {mountOverview} from './mountOverview';
+import {overviewPoint} from './overviewPoint';
+import {cockpitFinances, type MonthlyAverages} from './cockpitFinances';
+import {cockpitTiles, type CockpitTileHost, type Tile} from './cockpitTiles';
+import {sheetCharts, type ChartStats} from './sheetCharts';
+import {cockpitAutopilot} from './cockpitAutopilot';
+import {cockpitGauges} from './cockpitGauges';
+import {tracking, type Tracking} from './tracking';
+import type {LedgerTransaction} from '../transactions/TransactionRow';
+
+type Stats = ChartStats & NonNullable<CockpitTileHost['_stats']> & {
+    overdraft_warning?: {transaction_description:string; transaction_amount:number; projected_balance_with_income?:number};
+};
+type Forecast = NonNullable<CockpitTileHost['_forecastSummary']>;
+type Pending = NonNullable<CockpitTileHost['_pendingData']> & {discrepancies_by_tx_id?: Record<number,unknown>};
+type Account = NonNullable<Window['app']['accounts']>[number];
+
+export const overview = controllerMethods<{}>()({
+    ...tracking,
+    ...cockpitFinances,
+    ...cockpitGauges,
+    ...cockpitTiles,
+    ...sheetCharts,
     _selectedAccountId: '',
     _statsLookback: '6m', // 'all', '12m', '6m', '3m', '1m', '1w' — window of the spending-pace average
-    _cachedMonthlyAverages: { income: 0, fixed: 0, variable: 0 },
-    _stats: null,
-    _accounts: [],
-    _transactions: [],
-    _accountsMap: {},
-    ...window.OmniBankReact.cockpitAutopilot,
+    _cachedMonthlyAverages: { income: 0, fixed: 0, variable: 0 } as MonthlyAverages,
+    _stats: null as Stats | null,
+    _accounts: [] as Account[],
+    _transactions: [] as LedgerTransaction[],
+    _accountsMap: {} as Record<number, Account>,
+    ...cockpitAutopilot,
     _apIsPopoverOpen: false,
     _apListenerBound: false,
-    _forecastSummary: null,
+    _forecastSummary: null as Forecast | null,
+    _pendingData: null as Pending | null,
+    _currentSheetTileKey: '',
+    _cachedCockpitTileData: {} as Record<string,Tile>,
 
-    mount(container) {
+    mount(container: HTMLElement) {
         if (window.ProfileStorage) {
             const savedAcc = window.ProfileStorage.get('overview_account_id');
             if (savedAcc !== null && savedAcc !== undefined) this._selectedAccountId = savedAcc;
@@ -27,12 +48,12 @@ window.OverviewView = {
             if ((this._selectedAccountId === '' || this._selectedAccountId === null || this._selectedAccountId === undefined) &&
                 window.app.config.overview_account_id !== undefined &&
                 (!window.ProfileStorage || window.ProfileStorage.get('overview_account_id') === null)) {
-                this._selectedAccountId = window.app.config.overview_account_id;
+                this._selectedAccountId = String(window.app.config.overview_account_id ?? '');
             }
-            if (window.app.config.overview_stats_lookback) this._statsLookback = window.app.config.overview_stats_lookback;
+            if (window.app.config.overview_stats_lookback) this._statsLookback = String(window.app.config.overview_stats_lookback ?? '');
         }
 
-        return window.OmniBankReact.mountOverview(container, { actions: this, t: key => window.i18n.t(key),
+        return mountOverview(container, { actions: this, t: key => window.i18n.t(key),
             sync: () => window.BankSyncView ? window.BankSyncView.triggerBackgroundSyncNow() : window.app.loadView('accounts') });
     },
 
@@ -44,7 +65,7 @@ window.OverviewView = {
         try {
             const accParam = this._selectedAccountId ? `&account_id=${this._selectedAccountId}` : '';
             const lookback = this._statsLookback || '6m';
-            const data = await API.get(`/api/stats/rhythm?lookback=${lookback}${accParam}`);
+            const data = await API.get<MonthlyAverages>(`/api/stats/rhythm?lookback=${lookback}${accParam}`);
             if (data) {
                 this._cachedMonthlyAverages = { ...data, _serverComputed: true };
                 this._renderCockpit();
@@ -54,9 +75,9 @@ window.OverviewView = {
         }
     },
 
-    async _fetchForecastSummary(simAccParam = '', pending = null) {
+    async _fetchForecastSummary(simAccParam = '', pending: Promise<Forecast> | null = null) {
         try {
-            const fs = await (pending || API.get('/api/simulator/forecast-summary' + simAccParam));
+            const fs = await (pending || API.get<Forecast>('/api/simulator/forecast-summary' + simAccParam));
             if (fs) {
                 this._forecastSummary = fs;
                 this._renderCockpitForecast();
@@ -64,154 +85,6 @@ window.OverviewView = {
         } catch (err) {
             console.warn('[OverviewView] Erreur chargement forecast summary:', err);
         }
-    },
-
-    async _fetchForecastTracking(simAccParam = '', pending = null) {
-        try {
-            this._forecastTracking = await (pending || API.get('/api/simulator/forecast-tracking' + simAccParam));
-        } catch (err) {
-            console.warn('[OverviewView] Erreur chargement suivi de la prévision:', err);
-            this._forecastTracking = null;
-        }
-        this._renderForecastTracking();
-    },
-
-    _trackingEuro(value) {
-        return `${Math.round(Math.abs(value || 0)).toLocaleString(window.i18n?.lang === 'en' ? 'en-US' : 'fr-FR')} €`;
-    },
-
-    _trackingDate(iso, withYear = false) {
-        const options = withYear ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' };
-        const isEn = window.i18n?.lang === 'en';
-        const text = new Date(`${iso}T12:00:00`).toLocaleDateString(isEn ? 'en-GB' : 'fr-FR', options);
-        return isEn ? text : text.replace(/^1 /, '1er ');
-    },
-
-    /** Le repère de rythme, à partir de la projection affichée sur le Cockpit. */
-    _trackingPace(data) {
-        const pace = data.pace;
-        if (!pace) return null;
-        const t = window.i18n.t.bind(window.i18n);
-        const money = value => this._trackingEuro(value);
-        if (pace.kind === 'exercise') {
-            if (pace.engageable < 0) return { level: 'warning', text: t('cockpit_track_pace_org_over').replace('{amount}', money(pace.engageable)) };
-            const text = t('cockpit_track_pace_org').replace('{amount}', money(pace.engageable));
-            return { level: pace.engageable < pace.expected_spending ? 'warning' : 'calm', text };
-        }
-        if (!this._stats || !pace.days_left) return null;
-        const known = this._calculateProjection(this._stats).projectedEnd;
-        if (known < 0) return { level: 'warning', text: t('cockpit_track_pace_over').replace('{amount}', money(known)) };
-        if (pace.usual_per_day * pace.days_left <= known) return { level: 'calm', text: t('cockpit_track_pace_ok') };
-        const text = t('cockpit_track_pace_tight')
-            .replace('{usual}', Math.round(pace.usual_per_day).toLocaleString(window.i18n?.lang === 'en' ? 'en-US' : 'fr-FR'))
-            .replace('{allowed}', Math.round(known / pace.days_left).toLocaleString(window.i18n?.lang === 'en' ? 'en-US' : 'fr-FR'));
-        return { level: 'warning', text };
-    },
-
-    _renderForecastTracking() {
-        const container = document.getElementById('ovCockpitTracking');
-        if (!container) return;
-        if (this._trackingChart) {
-            this._trackingChart.destroy();
-            this._trackingChart = null;
-        }
-        const data = this._forecastTracking;
-        if (!data || !data.available) {
-            window.app.mountedScreen?.updateTracking?.(undefined);
-            return;
-        }
-
-        const t = window.i18n.t.bind(window.i18n);
-        const isExercise = data.kind === 'exercise';
-        const title = isExercise
-            ? t('cockpit_track_title_exercise').replace('{year}', data.period_start.slice(0, 4))
-            : t('cockpit_track_title_period');
-        const statusText = data.is_first_day
-            ? t('cockpit_track_first_day')
-            : t(`cockpit_track_${data.status}`).replace('{amount}', this._trackingEuro(data.gap));
-        const created = t('cockpit_track_recorded').replace('{date}', this._trackingDate(data.created_on, true));
-        const notes = [created];
-        if (data.recent_history) notes.push(t('cockpit_track_recent'));
-        const pace = this._trackingPace(data);
-        const hint = t('cockpit_track_title_hint');
-
-        const stored = window.ProfileStorage?.get('ov_tracking_open');
-        const open = (stored === null || stored === undefined || stored === '') ? window.innerWidth > 768 : stored === 'true';
-
-        window.app.mountedScreen?.updateTracking?.({
-            title, hint, status: data.is_first_day ? 'first-day' : data.status, statusText,
-            open, hintOpen: !!this._trackingHintOpen, exercise: isExercise, note: notes.join(' · '), pace,
-        });
-        if (open) this._drawForecastTracking(data);
-    },
-
-    toggleForecastTrackingHint() {
-        this._trackingHintOpen = !this._trackingHintOpen;
-        this._renderForecastTracking();
-    },
-
-    toggleForecastTracking() {
-        const stored = window.ProfileStorage?.get('ov_tracking_open');
-        const open = (stored === null || stored === undefined || stored === '') ? window.innerWidth > 768 : stored === 'true';
-        window.ProfileStorage?.set('ov_tracking_open', String(!open));
-        this._renderForecastTracking();
-    },
-
-    _drawForecastTracking(data) {
-        const canvas = document.getElementById('ovTrackingCanvas');
-        if (!canvas || typeof Chart === 'undefined') return;
-        const realByDate = Object.fromEntries(data.real.map(p => [p.date, p.balance]));
-        const forecastByDate = Object.fromEntries(data.points.map(p => [p.date, p]));
-        const dates = [...new Set([...data.points.map(p => p.date), ...data.real.map(p => p.date)])].sort();
-        const styles = getComputedStyle(document.body);
-        const accent = styles.getPropertyValue('--accent').trim() || '#6366f1';
-        const muted = styles.getPropertyValue('--text-muted').trim() || '#94a3b8';
-        const grid = styles.getPropertyValue('--border-color').trim() || 'rgba(148,163,184,0.2)';
-        const band = 'rgba(148,163,184,0.14)';
-        const forecast = day => forecastByDate[day]?.balance ?? null;
-        const limit = (day, sign) => forecastByDate[day] ? forecastByDate[day].balance + sign * forecastByDate[day].tolerance : null;
-        const isExercise = data.kind === 'exercise';
-        const euro = value => `${Math.round(value).toLocaleString(window.i18n?.lang === 'en' ? 'en-US' : 'fr-FR')} €`;
-
-        this._trackingChart = new Chart(canvas, {
-            type: 'line',
-            data: {
-                labels: dates,
-                datasets: [
-                    { label: 'high', order: 3, data: dates.map(d => limit(d, 1)), borderWidth: 0, pointRadius: 0, backgroundColor: band, fill: '+1', spanGaps: true },
-                    { label: 'low', order: 3, data: dates.map(d => limit(d, -1)), borderWidth: 0, pointRadius: 0, fill: false, spanGaps: true },
-                    { label: window.i18n.t('cockpit_track_legend_forecast'), order: 2, data: dates.map(forecast), borderColor: muted, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, tension: 0, fill: false, spanGaps: true },
-                    { label: window.i18n.t('cockpit_track_legend_real'), order: 1, data: dates.map(d => realByDate[d] ?? null), borderColor: accent, backgroundColor: accent, borderWidth: 2.5, pointRadius: dates.length <= 14 || data.real.length <= 1 ? 3 : 0, tension: 0, fill: false, spanGaps: true },
-                ],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: false,
-                interaction: { mode: 'index', intersect: false },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        filter: item => item.datasetIndex >= 2 && item.parsed.y !== null,
-                        callbacks: {
-                            title: items => this._trackingDate(items[0].label),
-                            label: item => `${item.dataset.label} : ${euro(item.parsed.y)}`,
-                        },
-                    },
-                },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: muted, maxTicksLimit: isExercise ? 12 : 6, maxRotation: 0, font: { size: 12 }, callback: (value, index) => this._trackingDate(dates[index]) },
-                    },
-                    y: {
-                        grid: { color: grid },
-                        border: { display: false },
-                        ticks: { color: muted, maxTicksLimit: 4, font: { size: 12 }, callback: value => euro(value) },
-                    },
-                },
-            },
-        });
     },
 
     async loadData() {
@@ -229,7 +102,7 @@ window.OverviewView = {
             // 1. Résolution synchrone de la configuration serveur (déjà chargée dans window.app.config)
             const config = (window.app && window.app.config)
                 ? window.app.config
-                : await API.get('/api/config/').catch(() => null);
+                : await API.get<Record<string, unknown>>('/api/config/').catch(() => null);
 
             if (window.app && config && !window.app.config) {
                 window.app.config = config;
@@ -246,13 +119,13 @@ window.OverviewView = {
             if (config) {
                 const hasExplicitSavedAcc = window.ProfileStorage && window.ProfileStorage.get('overview_account_id') !== null;
                 if (!hasExplicitSavedAcc && config.overview_account_id !== undefined) {
-                    this._selectedAccountId = config.overview_account_id;
+                    this._selectedAccountId = String(config.overview_account_id ?? '');
                     if (window.ProfileStorage && this._selectedAccountId) {
                         window.ProfileStorage.set('overview_account_id', this._selectedAccountId);
                     }
                 }
                 if (config.overview_stats_lookback !== undefined && (!window.ProfileStorage || window.ProfileStorage.get('overview_stats_lookback') === null)) {
-                    this._statsLookback = config.overview_stats_lookback;
+                    this._statsLookback = String(config.overview_stats_lookback ?? '');
                 }
             }
 
@@ -273,21 +146,21 @@ window.OverviewView = {
 
             // Le point, la prévision et le suivi partent en même temps que le reste, pas après : ce sont les calculs
             // les plus longs, et le point arrivait en dernier en poussant les tuiles vers le bas
-            if (window.OverviewPoint) window.OverviewPoint.load();
-            const forecastSummaryReq = API.get('/api/simulator/forecast-summary' + simAccParam);
-            const forecastTrackingReq = API.get('/api/simulator/forecast-tracking' + simAccParam);
+            overviewPoint.load();
+            const forecastSummaryReq = API.get<Forecast>('/api/simulator/forecast-summary' + simAccParam);
+            const forecastTrackingReq = API.get<Tracking>('/api/simulator/forecast-tracking' + simAccParam);
             forecastSummaryReq.catch(() => {});
             forecastTrackingReq.catch(() => {});
 
             const [stats, accounts, transactions, pendingData, rhythmAverages] = await Promise.all([
-                API.get('/api/stats/dashboard'),
-                API.get('/api/stats/accounts'),
-                API.get('/api/transactions/?overview_window=true&limit=2000'),
-                API.get('/api/bank-sync/pending').catch(err => {
+                API.get<Stats>('/api/stats/dashboard'),
+                API.get<Account[]>('/api/stats/accounts'),
+                API.get<LedgerTransaction[]>('/api/transactions/?overview_window=true&limit=2000'),
+                API.get<Pending>('/api/bank-sync/pending').catch(err => {
                     console.warn('[OverviewView] Erreur chargement pending sync', err);
                     return null;
                 }),
-                API.get(`/api/stats/rhythm?lookback=${lookback}${accParam}`).catch(err => {
+                API.get<MonthlyAverages>(`/api/stats/rhythm?lookback=${lookback}${accParam}`).catch(err => {
                     console.warn('[OverviewView] Erreur chargement rhythm stats', err);
                     return null;
                 })
@@ -332,7 +205,7 @@ window.OverviewView = {
         }
     },
 
-    async saveConfig(updates) {
+    async saveConfig(updates: Record<string,string>) {
         try {
             if (window.app && window.app.config) {
                 Object.assign(window.app.config, updates);
@@ -343,7 +216,7 @@ window.OverviewView = {
         }
     },
 
-    toggleAccountDropdown(e) {
+    toggleAccountDropdown(e?: Pick<Event,'stopPropagation'>) {
         if (e) e.stopPropagation();
         const menu = document.getElementById('ovAccountMenu');
         const trigger = document.querySelector('.overview-acc-trigger');
@@ -357,8 +230,8 @@ window.OverviewView = {
             if (trigger) trigger.setAttribute('aria-expanded', 'true');
             if (container) container.classList.add('open');
 
-            const onOutsideClick = (evt) => {
-                if (container && !container.contains(evt.target)) {
+            const onOutsideClick = (evt: MouseEvent) => {
+                if (container && evt.target instanceof Node && !container.contains(evt.target)) {
                     this.closeAccountDropdown();
                     document.removeEventListener('click', onOutsideClick);
                 }
@@ -376,7 +249,7 @@ window.OverviewView = {
         if (container) container.classList.remove('open');
     },
 
-    selectAccount(accId) {
+    selectAccount(accId: string) {
         this.closeAccountDropdown();
         this.onAccountChange(accId);
         this._populateAccountSelect();
@@ -389,7 +262,7 @@ window.OverviewView = {
         const triggerIcon = document.getElementById('ovAccountTriggerIcon');
         if (!container || !menu) return;
 
-        const groups = {
+        const groups: Record<string,{label:string; icon:string; accounts:Account[]}> = {
             checking: { label: window.i18n.t('acc_section_checking') || 'Comptes Courants & Cartes', icon: '💳', accounts: [] },
             savings: { label: window.i18n.t('acc_section_savings') || 'Épargne & Placements', icon: '📈', accounts: [] },
             loans: { label: window.i18n.t('acc_section_loans') || 'Crédits & Emprunts', icon: '🏷️', accounts: [] }
@@ -478,7 +351,7 @@ window.OverviewView = {
         menu.innerHTML = html;
     },
 
-    async onAccountChange(accId) {
+    async onAccountChange(accId: string) {
         this._selectedAccountId = accId || '';
         this.saveConfig({ overview_account_id: this._selectedAccountId });
         if (window.ProfileStorage) {
@@ -503,9 +376,9 @@ window.OverviewView = {
             await window.BankSyncView.ensureSyncButtonsVisibility();
             return;
         }
-        const syncBtn = document.querySelector('.overview-bank-sync-btn');
+        const syncBtn = document.querySelector<HTMLElement>('.overview-bank-sync-btn');
         try {
-            const conns = await API.get('/api/bank-sync/connections');
+            const conns = await API.get<{is_active:boolean}[]>('/api/bank-sync/connections');
             if (syncBtn) {
                 syncBtn.style.display = (conns && conns.some(c => c.is_active)) ? 'inline-flex' : 'none';
             }
@@ -524,7 +397,7 @@ window.OverviewView = {
 
     // ── Cockpit Mode: Simplified View ──────────────────────────────────────
 
-    _cockpitT(key, fallback) {
+    _cockpitT(key: string, fallback: string) {
         const val = window.i18n.t(key);
         return (val && val !== key) ? val : fallback;
     },
@@ -535,10 +408,10 @@ window.OverviewView = {
     },
 
     // Statut encore inconnu : rien plutôt qu'un « Veille » faux
-    _cockpitApBadgeHtml(opensPopover) {
+    _cockpitApBadgeHtml(opensPopover: boolean) {
         const ap = this._apStatus;
         if (!ap) return '<span id="ovCockpitApBadge"></span>';
-        const t = (key, fallback) => this._cockpitT(key, fallback);
+        const t = this._cockpitT;
         const enabled = !!ap.is_enabled;
         const locked = this._cockpitApVaultLocked();
         const badgeClass = enabled ? (locked ? 'badge-warning' : 'badge-active') : 'badge-inactive';
@@ -581,9 +454,9 @@ window.OverviewView = {
         return count;
     },
 
-    async showCockpitTileInfo(tileKey) {
+    async showCockpitTileInfo(tileKey: string) {
         if (!this._cachedCockpitTileData) this._cachedCockpitTileData = {};
-        let data = this._cachedCockpitTileData[tileKey];
+        let data: Tile | null = this._cachedCockpitTileData[tileKey];
 
         // Handle hero overdraft card on demand
         if (!data && tileKey === 'hero_overdraft' && this._stats?.overdraft_warning) {
@@ -624,7 +497,7 @@ window.OverviewView = {
         this._openInfoSheet(data, tileKey);
     },
 
-    _openInfoSheet(data, tileKey) {
+    _openInfoSheet(data: Tile, tileKey: string) {
         this._currentSheetTileKey = tileKey;
         let overlay = document.getElementById('ovCockpitInfoSheetOverlay');
         if (!overlay) {
@@ -679,20 +552,26 @@ window.OverviewView = {
                 if (e.target === overlay) this.closeInfoSheet();
             };
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && overlay.classList.contains('active')) {
+                if (e.key === 'Escape' && overlay?.classList.contains('active')) {
                     this.closeInfoSheet();
                 }
             });
         }
 
-        const t = (k, fb) => (window.i18n ? window.i18n.t(k) : null) || fb;
-        document.getElementById('ovSheetIcon').textContent = data.icon || 'ℹ️';
-        document.getElementById('ovSheetTitle').textContent = data.title || '';
+        const t = (k: string, fb: string) => (window.i18n ? window.i18n.t(k) : null) || fb;
+        const iconEl = document.getElementById('ovSheetIcon');
+        const titleEl = document.getElementById('ovSheetTitle');
         const valEl = document.getElementById('ovSheetValue');
+        const subEl = document.getElementById('ovSheetSubtitle');
+        const badgeEl = document.getElementById('ovSheetBadge');
+        const rowsEl = document.getElementById('ovSheetRows');
+        const textEl = document.getElementById('ovSheetText');
+        if (!iconEl || !titleEl || !valEl || !subEl || !badgeEl || !rowsEl || !textEl) return;
+        iconEl.textContent = data.icon || 'ℹ️';
+        titleEl.textContent = data.title || '';
         valEl.textContent = data.value || '—';
         valEl.className = `cockpit-info-sheet-value privacy-blur ${data.valueClass || ''}`;
 
-        const subEl = document.getElementById('ovSheetSubtitle');
         if (data.subtitle) {
             subEl.style.display = 'block';
             subEl.textContent = data.subtitle;
@@ -700,7 +579,6 @@ window.OverviewView = {
             subEl.style.display = 'none';
         }
 
-        const badgeEl = document.getElementById('ovSheetBadge');
         if (data.badge) {
             badgeEl.style.display = 'inline-flex';
             badgeEl.className = `cockpit-card-badge ${data.badgeClass || ''}`;
@@ -712,7 +590,6 @@ window.OverviewView = {
         // Rendu du mini-graphique
         this._renderSheetChart(tileKey, 'current');
 
-        const rowsEl = document.getElementById('ovSheetRows');
         if (data.rows && data.rows.length > 0) {
             rowsEl.style.display = 'flex';
             rowsEl.innerHTML = data.rows.map(r => `
@@ -725,7 +602,6 @@ window.OverviewView = {
             rowsEl.style.display = 'none';
         }
 
-        const textEl = document.getElementById('ovSheetText');
         if (data.text) {
             textEl.style.display = 'block';
             textEl.textContent = data.text;
@@ -740,7 +616,7 @@ window.OverviewView = {
                 secBtn.textContent = `${data.actionBtnText} ➔`;
                 secBtn.onclick = () => {
                     this.closeInfoSheet();
-                    data.onActionClick();
+                    data.onActionClick?.();
                 };
             } else {
                 secBtn.style.display = 'none';
@@ -770,7 +646,7 @@ window.OverviewView = {
         }
     },
 
-        openSimulatorInCockpitMode() {
+    openSimulatorInCockpitMode() {
         if (typeof ProfileStorage !== 'undefined') {
             ProfileStorage.set('sim_mode', 'recommended');
             ProfileStorage.set('sim_conservative_weight', '1.0');
@@ -788,10 +664,7 @@ window.OverviewView = {
     },
 
     async enableAndOpenSimulator() {
-        const t = (key, fallback) => {
-            const val = window.i18n.t(key);
-            return (val && val !== key) ? val : fallback;
-        };
+        const t = this._cockpitT;
         const title = t('title_confirmation', 'Confirmation');
         const message = t('cockpit_forecast_confirm_enable_sim_msg', 'Le simulateur de scénarios What-If est actuellement désactivé. Voulez-vous l\'activer et y accéder ?');
 
@@ -805,7 +678,7 @@ window.OverviewView = {
                 if (window.app.updateNavToggles) {
                     window.app.updateNavToggles();
                 } else {
-                    document.querySelectorAll('.nav-btn[data-view="simulator"]').forEach(btn => {
+                    document.querySelectorAll<HTMLElement>('.nav-btn[data-view="simulator"]').forEach(btn => {
                         btn.style.display = '';
                         btn.classList.remove('is-hidden');
                     });
@@ -826,10 +699,10 @@ window.OverviewView = {
 
     destroy() {
         this.closeInfoSheet();
-        if (window.OverviewPoint) window.OverviewPoint.destroy();
+        overviewPoint.destroy();
         if (this._trackingChart) {
             this._trackingChart.destroy();
             this._trackingChart = null;
         }
     }
-};
+});

@@ -35,3 +35,15 @@ export const AutopilotPopover: StoryObj<typeof OverviewScreen> = {
         await expect(button).toHaveAttribute('aria-expanded', 'false');
     },
 };
+
+export const CollapsedExerciseTracking: StoryObj<typeof OverviewScreen> = {
+    args: {tracking:{title:'Suivi de l’exercice', hint:'Détail', status:'first-day',
+        statusText:'Premier jour', open:false, hintOpen:false, exercise:true, note:''}},
+    play: async ({canvas, args, userEvent}) => {
+        await expect(canvas.queryByRole('img', {name:/Suivi de l’exercice/})).toBeNull();
+        const button = canvas.getByRole('button', {name:fr.cockpit_track_show});
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(button);
+        await expect(args.actions.toggleForecastTracking).toHaveBeenCalledOnce();
+    },
+};

@@ -1,5 +1,5 @@
 import {renderChartPeriods} from './ChartPeriods';
-import type {Chart as ChartInstance, ChartDataset} from 'chart.js';
+import type {Chart as ChartInstance, ChartDataset, ChartOptions} from 'chart.js';
 import {controllerMethods} from '../controllerMethods';
 import type {LedgerTransaction} from '../transactions/TransactionRow';
 import type {CockpitStats, cockpitFinances} from './cockpitFinances';
@@ -7,7 +7,7 @@ import type {ForecastMonth} from './cockpitTiles';
 
 declare const Chart: typeof ChartInstance;
 interface CurvePoint {date: string; with_income: number; without_income: number}
-interface ChartStats extends CockpitStats {
+export interface ChartStats extends CockpitStats {
     pay_history?: {date:string}[]; next_pay_amount?:number; daily_ref?:number; budget_target?:number;
     next_month?:ForecastMonth; total_cycle_expenses?:number; total_balance?:number;
     overdraft_warning?: NonNullable<CockpitStats['overdraft_warning']> & {curve?: CurvePoint[]};
@@ -21,6 +21,62 @@ interface Host {
 }
 
 const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+function sheetOptions(isPrivate: boolean, zero: boolean, legend: boolean, monthly = false): ChartOptions<'line' | 'bar'> {
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 300 },
+        ...(monthly ? {} : {interaction: {mode: 'index', intersect: false}}),
+        plugins: {
+            legend: {
+                display: legend,
+                position: 'top',
+                labels: {
+                    boxWidth: 8,
+                    boxHeight: 8,
+                    color: 'rgba(148, 163, 184, 0.85)',
+                    font: { size: 10, weight: 600 }
+                }
+            },
+            tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                borderColor: 'rgba(255, 255, 255, 0.1)',
+                borderWidth: 1,
+                padding: 8,
+                titleFont: { size: 11, weight: 700 },
+                bodyFont: { size: 11 },
+                callbacks: {
+                    label: (context) => {
+                        const val = context.raw;
+                        if (val === null || val === undefined) return '';
+                        const formatted = isPrivate ? '•••• €' : formatCurrency(Number(val));
+                        return `${context.dataset.label || ''}: ${formatted}`;
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: zero,
+                grid: { color: 'rgba(128, 128, 128, 0.08)' },
+                ticks: {
+                    color: 'rgba(148, 163, 184, 0.7)',
+                    font: { size: 9 },
+                    callback: (v) => isPrivate ? '••••' : formatCurrency(Number(v))
+                }
+            },
+            x: {
+                grid: { display: false },
+                ticks: {
+                    color: 'rgba(148, 163, 184, 0.8)',
+                    font: { size: 9.5, weight: 500 },
+                    ...(monthly ? {} : {maxRotation: 0, autoSkip: true, maxTicksLimit: 6})
+                }
+            }
+        }
+    };
+}
 
 export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
     _infoSheetChart: null as {destroy():void} | null,
@@ -197,47 +253,7 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
                         borderRadius: 6
                     }]
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: { duration: 300 },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                            borderColor: 'rgba(255, 255, 255, 0.1)',
-                            borderWidth: 1,
-                            padding: 8,
-                            titleFont: { size: 11, weight: 700 },
-                            bodyFont: { size: 11 },
-                            callbacks: {
-                                label: (ctx) => {
-                                    const val = ctx.raw;
-                                    if (val === null || val === undefined) return '';
-                                    return `${datasetLabel}: ${isPrivate ? '•••• €' : formatCurrency(Number(val))}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(128, 128, 128, 0.08)' },
-                            ticks: {
-                                color: 'rgba(148, 163, 184, 0.7)',
-                                font: { size: 9 },
-                                callback: (v) => isPrivate ? '••••' : formatCurrency(Number(v))
-                            }
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: {
-                                color: 'rgba(148, 163, 184, 0.8)',
-                                font: { size: 9.5, weight: 500 }
-                            }
-                        }
-                    }
-                }
+                options: sheetOptions(isPrivate, true, false, true),
             });
             return;
         }
@@ -687,64 +703,7 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
                 labels: dateList.map(item => item.label),
                 datasets: datasets
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 300 },
-                interaction: {
-                    mode: 'index',
-                    intersect: false
-                },
-                plugins: {
-                    legend: {
-                        display: datasets.length > 1,
-                        position: 'top',
-                        labels: {
-                            boxWidth: 8,
-                            boxHeight: 8,
-                            color: 'rgba(148, 163, 184, 0.85)',
-                            font: { size: 10, weight: 600 }
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                        borderColor: 'rgba(255, 255, 255, 0.1)',
-                        borderWidth: 1,
-                        padding: 8,
-                        titleFont: { size: 11, weight: 700 },
-                        bodyFont: { size: 11 },
-                        callbacks: {
-                            label: (context) => {
-                                const val = context.raw;
-                                if (val === null || val === undefined) return '';
-                                const formatted = isPrivate ? '•••• €' : formatCurrency(Number(val));
-                                return `${context.dataset.label || ''}: ${formatted}`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: tileKey === 'cadence',
-                        grid: { color: 'rgba(128, 128, 128, 0.08)' },
-                        ticks: {
-                            color: 'rgba(148, 163, 184, 0.7)',
-                            font: { size: 9 },
-                            callback: (v) => isPrivate ? '••••' : formatCurrency(Number(v))
-                        }
-                    },
-                    x: {
-                        grid: { display: false },
-                        ticks: {
-                            color: 'rgba(148, 163, 184, 0.8)',
-                            font: { size: 9.5, weight: 500 },
-                            maxRotation: 0,
-                            autoSkip: true,
-                            maxTicksLimit: 6
-                        }
-                    }
-                }
-            }
+            options: sheetOptions(isPrivate, tileKey === 'cadence', datasets.length > 1),
         });
     },
 

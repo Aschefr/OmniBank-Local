@@ -25,12 +25,12 @@ interface PendingTransaction {
     date_operation?:string; is_coming?:boolean; _excluded?:boolean; is_dismissed?:boolean; is_auto_dismissed?:boolean;
     is_reconciled?:boolean; matched_db_id?:number; raw_amount?:number|string; amount:number|string;
 }
-interface Tile {
+export interface Tile {
     icon:string; title:string; value:string; valueClass:string; badge?:string; badgeClass?:string;
     subtitle?:string; rows:{label:string; value:string; valueClass?:string}[]; text?:string;
     actionBtnText?:string; onActionClick?():void;
 }
-interface Host {
+export interface CockpitTileHost {
     _stats:Stats | null; _selectedAccountId:string;
     _transactions:(LedgerTransaction & {is_coming?:boolean|number|string;csv_id?:string})[];
     _cachedMonthlyAverages:MonthlyAverages & {var?:number};
@@ -57,7 +57,7 @@ function openForecastSimulator() {
     }
 }
 
-export const cockpitTiles = controllerMethods<Host & typeof cockpitFinances & typeof cockpitGauges>()({
+export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFinances & typeof cockpitGauges>()({
     _renderCockpit() {
         const gaugesContainer = document.getElementById('ovCockpitGauges');
         const cardsContainer = document.getElementById('ovCockpitCards');
