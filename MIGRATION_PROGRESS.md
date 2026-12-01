@@ -2,7 +2,7 @@
 
 [Read the migration report, coverage measurements and complete file inventory.](docs/frontend-migration-report.html)
 
-The frontend is moving incrementally to React and strict TypeScript with Vite. All 14 main views have TanStack Router hash routes. TypeScript accounts for 90 of 144 production frontend files (62.5%) and 16.5% of nonblank logic lines (8,497 TypeScript and 43,104 JavaScript). File ownership excludes stories, declarations, vendors, build tools and generated assets. A routed view can still use a legacy controller.
+The frontend is moving incrementally to React and strict TypeScript with Vite. All 14 main views have TanStack Router hash routes. TypeScript accounts for 96 of 145 production frontend files (66.2%) and 18.4% of nonblank logic lines (9,514 TypeScript and 42,118 JavaScript). File ownership excludes stories, declarations, vendors, build tools and generated assets. A routed view can still use a legacy controller.
 
 | Area | Current coverage |
 | --- | --- |
@@ -12,10 +12,12 @@ The frontend is moving incrementally to React and strict TypeScript with Vite. A
 
 Run `npm run build`, `npm run test:storybook` and `npm run build-storybook` to verify a checkpoint. For browser comparisons, run `node scripts/compare_frontends.cjs BASELINE_URL CANDIDATE_URL OUTPUT_DIR` against separate disposable databases with matching data. The original baseline is commit `b6c14402`. The matrix exercises French and English at desktop and phone widths and checks navigation and cold reload.
 
-The Storybook suite covers 87 cases. The comparison matrix includes populated routes, transaction scrolling, editor workflows, automation settings, and accepting and rejecting pending transfers. Separate disposable databases verified that a €27.35 cross-profile transfer and a €13.29 expense assigned to a project envelope survived reload on both builds.
+The Storybook suite covers 89 cases. The comparison matrix includes populated routes, transaction scrolling, editor workflows, automation settings, and accepting and rejecting pending transfers. Separate disposable databases verified that a €27.35 cross-profile transfer and a €13.29 expense assigned to a project envelope survived reload on both builds.
 
 The operation editor now uses typed recurrence schedules. Its calendar-day calculation preserves the chosen day west of UTC. React now handles the choice between changing one occurrence, changing future occurrences and starting a new series. It also renders the linked-series edit, locate and detach controls. Browser tests against separate databases confirmed that cancelling preserves the original amount, a single edit preserves the template, and splitting creates a second series. The permanent Playwright test in `e2e/17_operation_recurrence.spec.js` checks the saved amounts, occurrence limits and calendar day after reload. The operation save controller is still JavaScript. The Python suite has a known PayPal purchase/Box Internet forecast mismatch that also reproduces on the original baseline.
 
 The translation manager, shared icons, payment gateway hints, category services and history services now use strict TypeScript. Offline language discovery reuses the supported language list. The empty budget entry script was removed. All 85 Storybook cases and 16 focused side-by-side comparisons passed.
 
 Navigation overflow, floating headers, mobile controls, language switching, changelog and licence controls now use strict TypeScript. Desktop and mobile share a React theme picker, and three rendering paths reuse the same React root lookup. All 87 stories, 20 focused comparisons, two theme and language browser tests and 31 licence tests passed.
+
+The Cockpit period summary now renders linked details in React. Diagnostics, organisation settings and reconciliation use typed controllers. Console capture shares one implementation for warnings and errors. All 89 stories, 20 desktop/mobile comparisons and 27 focused Python tests against an initialized disposable database passed.

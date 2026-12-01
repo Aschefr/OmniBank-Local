@@ -1018,7 +1018,19 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics']) {
+                        if (view === 'diagnostics') {
+                            const samples = await Promise.all(pages.map(page => page.evaluate(() => {
+                                const report = window.ErrorReporter;
+                                const states = [ {id:1}, {id:2, is_skipped:true}, {id:3, needs_review:true},
+                                    {id:4, reconciliation_date:'2026-12-01'} ];
+                                return { panel:window.ConfigDiagnostics.render(), masked:report.sanitize('/home/example/Documents/receipt.csv'),
+                                    states:states.map(tx => window.ReconciliationStates.resolve(tx)) };
+                            })));
+                            assert.deepEqual(samples[1], samples[0]);
+                            console.log('PASS', view + '-' + lang + '-' + width);
+                            continue;
+                        }
                         if (view === 'shell_dialogs') {
                             const states = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/changelog?**', route => route.fulfill({json: {version:'1.0', notes:'## Notes'}}));

@@ -1,3 +1,5 @@
+import { errorReporter } from './errorReporter';
+function userNote() { return document.querySelector<HTMLTextAreaElement>('#diag_user_note')?.value || ''; }
 // static/js/views/config/config_diagnostics.js
 /**
  * Configuration sub-module: Diagnostics & Bug Reporting.
@@ -5,7 +7,7 @@
  * incident reports for GitHub Issues.
  */
 
-window.ConfigDiagnostics = {
+export const diagnosticsPanel = {
     render() {
         return `
             <div id="configDiagSection" class="config-card config-diag-section" style="margin-bottom: 20px; background: var(--bg-surface); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); transition: border-color 0.3s ease;">
@@ -54,16 +56,16 @@ window.ConfigDiagnostics = {
     },
 
     async copyReport() {
-        const note = document.getElementById('diag_user_note')?.value || '';
-        if (window.ErrorReporter) {
-            await window.ErrorReporter.copyReportToClipboard(note);
+        const note = userNote();
+        if (errorReporter) {
+            await errorReporter.copyReportToClipboard(note);
         }
     },
 
     async openGitHub() {
-        const note = document.getElementById('diag_user_note')?.value || '';
-        if (window.ErrorReporter) {
-            await window.ErrorReporter.openGitHubIssue(note);
+        const note = userNote();
+        if (errorReporter) {
+            await errorReporter.openGitHubIssue(note);
         }
     },
 
@@ -83,16 +85,16 @@ window.ConfigDiagnostics = {
 
     async refreshPreview() {
         const pre = document.getElementById('diag_preview_content');
-        if (!pre || !window.ErrorReporter) return;
+        if (!pre || !errorReporter) return;
         pre.textContent = 'Génération en cours...';
-        const note = document.getElementById('diag_user_note')?.value || '';
-        const md = await window.ErrorReporter.generateMarkdownReport(note);
+        const note = userNote();
+        const md = await errorReporter.generateMarkdownReport(note);
         pre.textContent = md;
     },
 
     async clearLogs() {
-        if (window.ErrorReporter) {
-            await window.ErrorReporter.clearLogs();
+        if (errorReporter) {
+            await errorReporter.clearLogs();
             const container = document.getElementById('diag_preview_container');
             if (container && container.style.display !== 'none') {
                 await this.refreshPreview();

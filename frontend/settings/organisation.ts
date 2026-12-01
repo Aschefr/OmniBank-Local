@@ -1,16 +1,18 @@
+import {licenseManager} from './licenseManager';
+interface OrgUser {id: number; name: string; is_active: boolean}
 // static/js/views/config/config_org_users.js — Mode Organisation, Utilisateurs partagés & Licence
-window.ConfigView = Object.assign(window.ConfigView || {}, {
+export const organisationSettings = {
     async _refreshOrgUsersPanel() {
         const panel = document.getElementById('configOrgUsersPanel');
         if (!panel) return;
-        const isOrg = document.getElementById('conf_enable_org_mode')?.checked;
+        const isOrg = document.querySelector<HTMLInputElement>('#conf_enable_org_mode')?.checked;
         panel.style.display = isOrg ? 'block' : 'none';
         if (!isOrg) return;
 
         // Ensure default user exists
         try { await API.post('/api/org_users/ensure_default'); } catch(e) {}
 
-        let users = [];
+        let users: OrgUser[] = [];
         try { users = await API.get('/api/org_users/'); } catch(e) {}
 
         const list = document.getElementById('orgUsersList');
@@ -18,7 +20,7 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         list.innerHTML = users.map(u => `
             <div class="org-user-row">
                 <span style="font-size:18px;">👤</span>
-                <span class="org-user-name" id="orgUserName_${u.id}">${window.escapeHtml(u.name)}</span>
+                <span class="org-user-name" id="orgUserName_${u.id}">${escapeHtml(u.name)}</span>
                 <span class="org-user-status ${u.is_active ? 'active' : 'inactive'}">${u.is_active ? window.i18n.t('label_active') : window.i18n.t('label_inactive')}</span>
                 <button class="btn btn-secondary" style="padding:3px 8px;font-size:12px;" onclick="window.ConfigView._renameOrgUser(${u.id},${window.jsArg(u.name)})" title="Renommer">✏️</button>
                 ${u.is_active
@@ -30,20 +32,20 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
     },
 
     async _addOrgUser() {
-        const input = document.getElementById('newOrgUserName');
+        const input = document.querySelector<HTMLInputElement>('#newOrgUserName');
         const name = input?.value.trim();
-        if (!name) return;
+        if (!input || !name) return;
         try {
             await API.post('/api/org_users/', { name });
             input.value = '';
             showToast(window.i18n.t('toast_user_added'), 'success');
             this._refreshOrgUsersPanel();
         } catch(e) {
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     },
 
-    async _renameOrgUser(id, currentName) {
+    async _renameOrgUser(id: number, currentName: string) {
         const newName = prompt(window.i18n.t('ph_user_name'), currentName);
         if (!newName || newName.trim() === '' || newName.trim() === currentName) return;
         try {
@@ -51,17 +53,17 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
             showToast(window.i18n.t('toast_user_updated'), 'success');
             this._refreshOrgUsersPanel();
         } catch(e) {
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     },
 
-    async _toggleOrgUser(id, activate) {
+    async _toggleOrgUser(id: number, activate: boolean) {
         try {
             await API.put(`/api/org_users/${id}`, { is_active: activate });
             showToast(activate ? window.i18n.t('toast_user_reactivated') : window.i18n.t('toast_user_deactivated'), 'success');
             this._refreshOrgUsersPanel();
         } catch(e) {
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     },
 
@@ -79,7 +81,7 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         }
 
         // Only show if org license is active
-        const license = await window.LicenseManager.getStatus();
+        const license = await licenseManager.getStatus();
         if (!license.active) {
             if (panel) panel.style.display = 'none';
             return;
@@ -87,14 +89,14 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         if (panel) panel.style.display = '';
 
         try {
-            const status = await API.get('/api/config/shared-mode');
+            const status = await API.get<{active: boolean; mode: string; path: string}>('/api/config/shared-mode');
 
             if (status.active) {
                 const modeLabel = status.mode === 'custom' ? '📁' : '🖥️';
                 statusEl.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <span class="license-badge active">✅ ${window.i18n.t('config_shared_mode_active')}</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">${modeLabel} ${status.path}</span>
+                        <span style="font-size: 12px; color: var(--text-muted);">${modeLabel} ${escapeHtml(status.path)}</span>
                     </div>
                 `;
                 actionsEl.innerHTML = `
@@ -121,26 +123,26 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         }
     },
 
-    async _enableSharedMode(mode, customPath) {
+    async _enableSharedMode(mode: string, customPath?: string) {
         const msg = window.i18n.t('config_shared_mode_confirm');
         if (!confirm(msg)) return;
 
         try {
-            const body = { mode };
+            const body: {mode: string; custom_path?: string} = { mode };
             if (customPath) body.custom_path = customPath;
-            const res = await API.post('/api/config/shared-mode', body);
+            const res = await API.post<{ok: boolean}>('/api/config/shared-mode', body);
             if (res.ok) {
                 showToast(window.i18n.t('config_shared_mode_success'), 'success');
                 this._refreshSharedModePanel();
             }
         } catch (e) {
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     },
 
     async _enableSharedModeCustom() {
         try {
-            const selected = await window.__TAURI__.dialog.open({
+            const selected = await window.__TAURI__!.dialog.open({
                 directory: true,
                 multiple: false,
                 title: window.i18n.t('config_shared_mode_choose_folder')
@@ -160,16 +162,16 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         if (!confirm(msg)) return;
 
         try {
-            const res = await API.del('/api/config/shared-mode');
+            const res = await API.del<{ok: boolean}>('/api/config/shared-mode');
             if (res.ok) {
                 showToast(window.i18n.t('config_shared_mode_disabled'), 'success');
                 this._refreshSharedModePanel();
             }
         } catch (e) {
-            showToast(e.message || 'Error', 'error');
+            showToast(e instanceof Error ? e.message : 'Error', 'error');
         }
     },
 
     // ── Improvement 05: Auto Backup ─────────────────────────────────
 
-});
+};

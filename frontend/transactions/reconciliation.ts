@@ -1,3 +1,7 @@
+interface ReconciliationTransaction {
+    id: number; is_skipped?: boolean; reconciliation_date?: string | null; needs_review?: boolean; confidence_score?: number | null;
+}
+interface ToggleOptions {refreshView?: () => void | Promise<void>; row?: HTMLElement; rowSelector?: string; animateFade?: boolean}
 // static/js/reconciliation_states.js — Moteur centralisé de résolution des états de rapprochement
 // Factorise la logique dupliquée entre timeline.js, all_operations.js, overview.js et bank_sync.js
 
@@ -10,7 +14,7 @@
  * @param {Function} [options.formatDate] - Fonction de formatage de date
  * @returns {{ html: string, state: string }} - HTML du badge/bouton + identifiant d'état
  */
-window.ReconciliationStates = {
+export const reconciliationStates = {
 
     /**
      * États possibles retournés dans `state` :
@@ -22,7 +26,7 @@ window.ReconciliationStates = {
      * - 'unmatched'         : Non rapprochée, aucun match bancaire
      */
 
-    state(tx) {
+    state(tx: ReconciliationTransaction) {
         if (tx.is_skipped) return 'skipped';
         if (tx.reconciliation_date) {
             if (window.BankSyncView?.pendingDiscrepancies?.[tx.id]) return 'reconciled_discrepancy';
@@ -33,10 +37,10 @@ window.ReconciliationStates = {
         return tx.needs_review ? 'needs_review' : 'unmatched';
     },
 
-    resolve(tx, options = {}) {
+    resolve(tx: ReconciliationTransaction, options: {view?: string; formatDate?: (date: string) => string} = {}) {
         const view = options.view || 'timeline';
         const formatDate = options.formatDate || window.formatDate || (d => d);
-        const i18n = window.i18n || { t: k => null, tp: (k, p) => null };
+        const i18n = window.i18n;
 
         const state = this.state(tx);
 
@@ -50,7 +54,7 @@ window.ReconciliationStates = {
 
         // ── 2. Rapprochée ──
         if (state.startsWith('reconciled')) {
-            const dateStr = formatDate(tx.reconciliation_date);
+            const dateStr = formatDate(tx.reconciliation_date ?? '');
 
             // 2a. Rapprochée avec discordance d'état (en attente en ligne)
             if (state === 'reconciled_discrepancy') {
@@ -70,7 +74,7 @@ window.ReconciliationStates = {
             // 2b. Rapprochée avec incertitude en attente de confirmation (needs_review)
             if (state === 'reconciled_needs_review') {
                 const conf = Math.round(tx.confidence_score || 0);
-                const reviewTip = (i18n.t('autopilot_review_reconciled_tip') || 'Rapprochement automatique incertain (confiance : {conf}%). Cliquer pour vérifier.').replace('{conf}', conf).replace(/"/g, '&quot;');
+                const reviewTip = (i18n.t('autopilot_review_reconciled_tip') || 'Rapprochement automatique incertain (confiance : {conf}%). Cliquer pour vérifier.').replace('{conf}', String(conf)).replace(/"/g, '&quot;');
                 const reviewBadgeText = i18n.t('autopilot_review_reconciled_badge') || 'À confirmer';
                 const toggleFn = this._getToggleFn(tx.id, view);
 
@@ -173,7 +177,7 @@ window.ReconciliationStates = {
      * Retourne l'appel onclick approprié pour toggleReconciliation selon la vue.
      * @private
      */
-    _getToggleFn(txId, view) {
+    _getToggleFn(txId: number, view: string) {
         switch (view) {
             case 'timeline': return `window.TimelineView.toggleReconciliation(${txId})`;
             case 'all_operations': return `window.AllOperationsView.toggleReconciliation(${txId})`;
@@ -188,7 +192,7 @@ window.ReconciliationStates = {
  * Actions centralisées de rapprochement.
  * Factorise les 5 implémentations dupliquées de toggleReconciliation.
  */
-window.ReconciliationActions = {
+export const reconciliationActions = {
 
     /**
      * Bascule le rapprochement d'une opération et rafraîchit les vues.
@@ -201,12 +205,13 @@ window.ReconciliationActions = {
      * @param {boolean} [options.animateFade] - Si true, animation de fondu sur la ligne
      * @returns {Promise<Object>} Résultat de l'API
      */
-    async toggle(id, options = {}) {
+    async toggle(id: number, options: ToggleOptions = {}) {
         const { refreshView, row, rowSelector, animateFade } = options;
 
         // Résolution de l'élément de ligne pour UI optimiste
-        let rowEl = row || (rowSelector ? document.querySelector(rowSelector) : null);
+        let rowEl = row || (rowSelector ? document.querySelector<HTMLElement>(rowSelector) : null);
 
+        const btn = rowEl?.querySelector<HTMLButtonElement>('.btn-reconcile, .btn-unreconcile, .recon-btn');
         // Feedback visuel optimiste
         if (rowEl) {
             if (animateFade) {
@@ -217,17 +222,17 @@ window.ReconciliationActions = {
             } else {
                 rowEl.style.opacity = '0.5';
             }
-            const btn = rowEl.querySelector('.btn-reconcile, .btn-unreconcile, .recon-btn');
+            
             if (btn) btn.disabled = true;
         }
 
         try {
-            const res = await API.post(`/api/transactions/${id}/toggle_reconciliation`);
+            const res = await API.post<{action_id?: number}>(`/api/transactions/${id}/toggle_reconciliation`);
 
             // Restaurer l'opacité de la ligne
             if (rowEl && !animateFade) {
                 rowEl.style.opacity = '';
-                const btn = rowEl.querySelector('.btn-reconcile, .btn-unreconcile, .recon-btn');
+                
                 if (btn) btn.disabled = false;
             }
 
@@ -261,7 +266,7 @@ window.ReconciliationActions = {
                 rowEl.style.opacity = '1';
                 rowEl.style.transform = '';
                 rowEl.style.pointerEvents = '';
-                const btn = rowEl.querySelector('.btn-reconcile, .btn-unreconcile, .recon-btn');
+                
                 if (btn) btn.disabled = false;
             }
             console.error('[ReconciliationActions] Erreur toggle:', e);

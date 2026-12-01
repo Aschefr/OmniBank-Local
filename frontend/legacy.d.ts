@@ -3,14 +3,24 @@ import type { iconMarkup } from './icons/iconMarkup';
 
 declare global {
     interface Window {
+        jsArg(value: string): string;
+        formatDate(value: string): string;
+        __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         ConfigView: object;
         AppModules: Record<string,object>;
-        ProfileStorage?: {get(key: string): string | null; set(key: string, value: string): void};
+        RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
+        AllOperationsView?: {pendingFilter?: {backToView: string}};
+        ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
+        ChatView?: {activeSessionId: number | null};
+        ProfileStorage?: {get(key: string): string | null; set(key: string, value: string | boolean): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};
         i18n: I18nManager;
         Icon: typeof iconMarkup;
         app: {
+            activeProfileId?: string;
+            currentView: string;
+            loadView(view: string): void;
             _activeThemeColor?: string;
             applyProfileTheme(color: string): void;
             showToast(message: string, kind: string): void;
@@ -23,7 +33,7 @@ declare global {
         permissiveMatch(name: string, query: string): boolean;
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
-        BankSyncView?: {loadPendingSync(): Promise<void>};
+        BankSyncView?: {pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(): Promise<void>};
     }
     const DOMPurify: {sanitize(html: string): string};
     const marked: {parse(markdown: string): string};

@@ -1,14 +1,23 @@
-// static/js/diagnostic_reporter.js
-/**
- * Privacy-preserving Diagnostic & Error Reporting engine for OmniBank Local.
- * Automatically captures frontend runtime exceptions, breadcrumbs, console errors,
- * and compiles sanitized GitHub-ready Markdown reports.
- */
-
-window.ErrorReporter = {
-    _frontendErrors: [],
-    _breadcrumbs: [],
-    _consoleLogs: [],
+interface FrontendIncident {
+    type: string; timestamp: string; message?: string; detail?: string; filename?: string;
+    lineno?: number; colno?: number; stack?: string | null; endpoint?: string; status?: number;
+}
+interface Diagnostics {
+    system_info?: {
+        app_version?: string; execution_mode?: string; os_name?: string; os_release?: string; architecture?: string;
+        python_version?: string; sqlite_version?: string; database_size_mb?: number; account_count?: number; transaction_volume?: string;
+        features?: {ai_ollama?: boolean; bank_sync_woob?: boolean; woob_version?: string; org_mode?: boolean};
+    };
+    recent_exceptions?: {type: string; timestamp: string; context?: string; message: string; traceback?: string}[];
+    recent_alerts?: {type: string; title: string; created_at?: string; is_read: boolean; content?: string}[];
+    bank_connections?: {label: string; backend: string; is_active: boolean; last_sync_status?: string; last_sync_at?: string; last_error?: string}[];
+    recent_logs?: {message?: string; level: string; logger: string; timestamp: string}[];
+}
+export const errorReporter = {
+    _initialized: false,
+    _frontendErrors: [] as FrontendIncident[],
+    _breadcrumbs: [] as {category: string; message: string; timestamp: string}[],
+    _consoleLogs: [] as {level: string; message: string; timestamp: string}[],
     _maxItems: 20,
 
     init() {
@@ -55,36 +64,29 @@ window.ErrorReporter = {
         });
 
         // 3. Hook console.error and console.warn
-        const origConsoleError = console.error;
-        console.error = (...args) => {
-            try {
-                const msg = args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ');
-                this.recordConsoleLog('ERROR', msg);
-            } catch (e) {}
-            origConsoleError.apply(console, args);
-        };
-
-        const origConsoleWarn = console.warn;
-        console.warn = (...args) => {
-            try {
-                const msg = args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ');
-                this.recordConsoleLog('WARN', msg);
-            } catch (e) {}
-            origConsoleWarn.apply(console, args);
-        };
+        for (const method of ['error', 'warn'] as const) {
+            const original = console[method];
+            console[method] = (...args: unknown[]) => {
+                try {
+                    const message = args.map(value => typeof value === 'object' ? JSON.stringify(value) : String(value)).join(' ');
+                    this.recordConsoleLog(method.toUpperCase(), message);
+                } catch { /* Les objets cycliques restent visibles dans la console. */ }
+                original.apply(console, args);
+            };
+        }
 
         // Record initial app startup breadcrumb
         this.recordBreadcrumb('SYSTEM', 'App initialized');
     },
 
-    recordFrontendError(errObj) {
+    recordFrontendError(errObj: FrontendIncident) {
         this._frontendErrors.unshift(errObj);
         if (this._frontendErrors.length > this._maxItems) {
             this._frontendErrors.pop();
         }
     },
 
-    recordBreadcrumb(category, message) {
+    recordBreadcrumb(category: string, message: string) {
         const item = {
             category,
             message: this.sanitize(message),
@@ -96,7 +98,7 @@ window.ErrorReporter = {
         }
     },
 
-    recordConsoleLog(level, rawMessage) {
+    recordConsoleLog(level: string, rawMessage: string) {
         const item = {
             level,
             message: this.sanitize(rawMessage),
@@ -108,7 +110,7 @@ window.ErrorReporter = {
         }
     },
 
-    recordApiError(endpoint, status, detail) {
+    recordApiError(endpoint: string, status: number, detail: unknown) {
         this.recordFrontendError({
             type: 'API_HTTP_ERROR',
             endpoint: this.sanitize(endpoint),
@@ -119,7 +121,7 @@ window.ErrorReporter = {
         this.recordBreadcrumb('API_FAIL', `HTTP ${status} on ${endpoint}`);
     },
 
-    sanitize(text) {
+    sanitize(text: unknown) {
         if (!text || typeof text !== 'string') return '';
         let s = text;
         // 1. Mask User Home Directory paths (Windows / Unix / macOS)
@@ -139,11 +141,11 @@ window.ErrorReporter = {
     },
 
     async generateMarkdownReport(userNote = '') {
-        let backendDiag = null;
+        let backendDiag: Diagnostics = {};
         try {
-            backendDiag = await API.get('/api/diagnostics/report');
+            backendDiag = await API.get<Diagnostics>('/api/diagnostics/report');
         } catch (e) {
-            backendDiag = { error: 'Failed to fetch backend diagnostics: ' + (e.message || e) };
+            // Les informations du navigateur restent disponibles hors ligne.
         }
 
         const sys = backendDiag?.system_info || {};
@@ -290,7 +292,7 @@ window.ErrorReporter = {
         } catch (e) {
             console.error('[ErrorReporter] Failed to copy report:', e);
             if (typeof showToast === 'function') {
-                showToast('Échec de la copie du rapport : ' + (e.message || e), 'error');
+                showToast('Échec de la copie du rapport : ' + (e instanceof Error ? e.message : String(e)), 'error');
             }
             return false;
         }
@@ -321,6 +323,3 @@ window.ErrorReporter = {
         }
     }
 };
-
-// Initialize listeners on script load
-window.ErrorReporter.init();

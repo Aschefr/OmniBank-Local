@@ -1,3 +1,8 @@
+import { overviewPoint } from './overview/overviewPoint';
+import { reconciliationActions, reconciliationStates } from './transactions/reconciliation';
+import { organisationSettings } from './settings/organisation';
+import { diagnosticsPanel } from './diagnostics/panel';
+import { errorReporter } from './diagnostics/errorReporter';
 import { containerRoot } from './containerRoot';
 import { themeManager } from './layout/themeManager';
 import { mobileHeader, mobileOpForm } from './layout/mobileHeader';
@@ -296,3 +301,14 @@ Object.assign(window.ConfigView ??= {}, licenseSettings);
 Object.assign(window, {MobileHeader: mobileHeader, MobileOpForm: mobileOpForm});
 
 Object.assign(window, {ThemeManager: themeManager});
+
+Object.assign(window, {ErrorReporter: errorReporter});
+errorReporter.init();
+
+Object.assign(window, {ConfigDiagnostics: diagnosticsPanel});
+
+Object.assign(window.ConfigView, organisationSettings);
+
+Object.assign(window, {ReconciliationStates: reconciliationStates, ReconciliationActions: reconciliationActions});
+
+Object.assign(window, {OverviewPoint: overviewPoint});
