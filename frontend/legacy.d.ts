@@ -4,8 +4,10 @@ import type { iconMarkup } from './icons/iconMarkup';
 declare global {
     interface Window {
         jsArg(value: string): string;
+        appBaseCurrency: string;
         formatDate(value: string): string;
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
+        BudgetsView: object;
         ConfigView: object;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
@@ -20,6 +22,8 @@ declare global {
         app: {
             activeProfileId?: string;
             currentView: string;
+            refreshAll?(): void;
+            setFastNotificationsPolling?(fast: boolean): void;
             loadView(view: string): void;
             _activeThemeColor?: string;
             applyProfileTheme(color: string): void;
@@ -30,13 +34,18 @@ declare global {
             updateHeaderHistoryState(): void;
             mountedScreen?: {refresh(): void | Promise<void>};
         };
-        permissiveMatch(name: string, query: string): boolean;
+        permissiveMatch(name: string | string[], query: string): boolean;
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
-        BankSyncView?: {pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(): Promise<void>};
+        BankSyncView?: {
+            ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;
+            loadLocalAccounts(): Promise<void>; loadVaultStatus(): Promise<void>; openAddModal(): void;
+            chooseAddMethod(method: string): void; openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): void;
+            pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(): Promise<void>};
     }
     const DOMPurify: {sanitize(html: string): string};
     const marked: {parse(markdown: string): string};
+    const ProfileStorage: NonNullable<Window['ProfileStorage']>;
     const API: {
         get<T>(url: string): Promise<T>;
         post<T>(url: string, body?: unknown): Promise<T>;

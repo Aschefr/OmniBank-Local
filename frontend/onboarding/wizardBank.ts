@@ -1,16 +1,23 @@
+import {controllerMethods} from '../controllerMethods';
+interface Account {id: number; type: string; is_closed?: boolean}
+interface Connection {id: number; label?: string; backend: string; is_active?: boolean; account_mapping?: Record<string,number | string> | string}
+interface WizardHost {
+    entryMode: string; overlay: HTMLElement | null; createdAccounts: Account[]; _mainAccountId: number | null;
+    _t(key: string, fallback: string): string; dismiss(): void;
+}
 // static/js/views/setup_wizard_bank.js — Assistant de démarrage : connexion bancaire guidée.
 // Coffre-fort et identifiants, puis comptes détectés à créer ou associer, dans l'assistant ; le premier relevé
 // part à la fin, une fois l'Auto-Pilote et l'IA réglés, pour que ses opérations soient traitées avec ces réglages.
 // Réutilise les fenêtres de la synchronisation bancaire (BankSyncView) plutôt que d'en dupliquer le parcours.
 
-Object.assign(window.SetupWizard, {
-    _bankConns: [],
+export const wizardBank = controllerMethods<WizardHost>()({
+    _bankConns: [] as Connection[],
     _bankLoaded: false,
     _runFirstStatement: false,
 
-    _bankAccountIds: null,  // comptes existants : une association vers un compte supprimé ne compte pas
+    _bankAccountIds: null as Set<string> | null,  // comptes existants : une association vers un compte supprimé ne compte pas
 
-    _linkedCount(conn) {
+    _linkedCount(conn: Connection) {
         let m = conn && conn.account_mapping;
         if (typeof m === 'string') {
             try { m = JSON.parse(m); } catch (e) { m = {}; }
@@ -25,7 +32,7 @@ Object.assign(window.SetupWizard, {
 
     async _loadBankState() {
         try {
-            const [conns, accounts] = await Promise.all([API.get('/api/bank-sync/connections'), API.get('/api/accounts/')]);
+            const [conns, accounts] = await Promise.all([API.get<Connection[]>('/api/bank-sync/connections'), API.get<Account[]>('/api/accounts/')]);
             this._bankConns = conns || [];
             this._bankAccountIds = new Set((accounts || []).map(a => String(a.id)));
         } catch (e) {
@@ -35,17 +42,17 @@ Object.assign(window.SetupWizard, {
     },
 
     _bankPanelHtml() {
-        const t = (k, fb) => this._t(k, fb);
+        const t = (k: string, fb: string) => this._t(k, fb);
         const conns = this._bankConns;
         const hasConn = conns.length > 0;
         const linked = this._hasLinkedBank();
-        const step = (done, text) => `
+        const step = (done: boolean, text: string) => `
             <li style="display:flex; gap:8px; align-items:flex-start; margin:4px 0; color:${done ? 'var(--text-main)' : 'var(--text-muted)'};">
                 ${done ? window.Icon('check-circle', 15) : '<span aria-hidden="true">○</span>'}<span>${text}</span>
             </li>`;
         const connRows = conns.map(c => {
             const n = this._linkedCount(c);
-            const label = window.escapeHtml ? window.escapeHtml(c.label || c.backend) : (c.label || c.backend);
+            const label = escapeHtml(c.label || c.backend);
             return `
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; margin-top:8px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:10px; flex-wrap:wrap;">
                     <span style="font-size:13px;">${window.Icon('bank', 14)} <strong>${label}</strong> · ${t('wizard_bank_linked_count', 'comptes associés')} : ${n}</span>
@@ -93,7 +100,7 @@ Object.assign(window.SetupWizard, {
         bs.chooseAddMethod('online');
     },
 
-    async _openBankMapping(connId) {
+    async _openBankMapping(connId: number) {
         const bs = await this._prepareBankViews();
         if (bs) bs.openMappingModal(connId, true);
     },
@@ -102,7 +109,7 @@ Object.assign(window.SetupWizard, {
     async _onBankChanged() {
         if (!this.overlay || this.entryMode !== 'sync') return;
         try {
-            const accounts = await API.get('/api/accounts/');
+            const accounts = await API.get<Account[]>('/api/accounts/');
             this.createdAccounts = (accounts || []).filter(a => !a.is_closed);
         } catch (e) { /* non bloquant */ }
         // Après « Vider la base », l'assistant revient sans recharger la page : l'ancien compte principal n'existe plus
@@ -119,7 +126,7 @@ Object.assign(window.SetupWizard, {
 
     _firstStatementRecapHtml() {
         if (this.entryMode !== 'sync') return '';
-        const t = (k, fb) => this._t(k, fb);
+        const t = (k: string, fb: string) => this._t(k, fb);
         const text = this._hasLinkedBank()
             ? t('wizard_first_sync_ready', 'Il démarre dès que vous lancez OmniBank. L\'Auto-Pilote et l\'IA traitent ses opérations avec les réglages choisis ; suivez-le depuis Comptes.')
             : t('wizard_first_sync_none', 'Aucun compte bancaire n\'est encore associé. Vous pourrez connecter votre banque depuis Comptes.');

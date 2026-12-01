@@ -1018,7 +1018,35 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection']) {
+                        if (view === 'model_selection') {
+                            const results = await Promise.all(pages.map(async page => {
+                                const preset = {name:'fixture', tier:'recommended', installed:true, temperature:0.2, num_ctx:32768,
+                                    vram_gb:8, typical_seconds:4, size_gb:6};
+                                const endpoint = url => url.pathname === '/api/config/ollama/catalog';
+                                await page.route(endpoint, route => route.fulfill({json:{downloadable:false, models:[preset]}}));
+                                try {
+                                    return await page.evaluate(async () => {
+                                        const host = document.createElement('div');
+                                        host.id = 'compareModelPicker';
+                                        document.body.appendChild(host);
+                                        try {
+                                            await window.AiModelPicker.render(host.id, {showStudy:true});
+                                            const wizard = window.SetupWizard;
+                                            const mapped = wizard._linkedCount.call({_bankAccountIds:new Set(['17'])},
+                                                {account_mapping:'{"first":17,"deleted":42}'});
+                                            return {text:host.textContent.trim(), recommended:window.AiModelPicker.bestInstalled(host.id),
+                                                tiers:window.AiModelStudy.rank().tiers, mapped};
+                                        } finally { host.remove(); }
+                                    });
+                                } finally { await page.unroute(endpoint); }
+                            }));
+                            assert.deepEqual(results[1], results[0]);
+                            assert.equal(results[0].mapped, 1);
+                            assert.equal(results[0].recommended, 'fixture');
+                            console.log('PASS', view + '-' + lang + '-' + width);
+                            continue;
+                        }
                         if (view === 'diagnostics') {
                             const samples = await Promise.all(pages.map(page => page.evaluate(() => {
                                 const report = window.ErrorReporter;

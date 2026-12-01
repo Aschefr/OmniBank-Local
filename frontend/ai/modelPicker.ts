@@ -1,3 +1,21 @@
+import {interpolate} from '../locale/I18nManager';
+import { modelStudy, type Task } from './modelStudy';
+type RankedModel = ReturnType<typeof modelStudy.rank>['rows'][number];
+export interface Preset {
+    name: string; tier: string; temperature: number; num_ctx: number; typical_seconds: number; vram_gb: number;
+    size_gb: number; installed?: boolean; downloading?: boolean; percent: number; error?: string;
+}
+interface Catalog {downloadable: boolean; models: Preset[]}
+interface PickerOptions {
+    current?: string; url?: string; showStudy?: boolean;
+    settings?(): {temperature: number; num_ctx: number};
+    onPick?(model: Preset): void; onDownloaded?(name: string): void;
+}
+interface PickerState {opts: PickerOptions; catalog: Catalog; timer?: number; studyOpen?: boolean}
+function errorMessage(error: unknown) {
+    if (error && typeof error === 'object' && 'detail' in error && typeof error.detail === 'string') return error.detail;
+    return error instanceof Error ? error.message : 'Error';
+}
 // static/js/views/ai_model_picker.js — Modèles recommandés (Minimum, Recommandé, Top qualité), partagé par
 // l'assistant de démarrage et Configuration. Choisir un modèle enregistre aussi sa température et son contexte.
 // Sur un serveur Ollama, un modèle absent se télécharge d'un clic ; ailleurs, la commande à lancer est affichée.
@@ -5,17 +23,15 @@
 // Le tableau « Comment ces modèles ont été choisis » (mesures et règles) vient de ai_model_study.js ;
 // mêmes chiffres dans docs/*/pages/06_* (modèles recommandés).
 
-window.AiModelPicker = {
-    _state: {},   // containerId -> { opts, catalog, timer }
+export const modelPicker = {
+    _state: {} as Record<string, PickerState>,   // containerId -> { opts, catalog, timer }
 
-    _t(key, fallback, params) {
-        let v = window.i18n ? window.i18n.t(key) : null;
-        if (!v || v === key) v = fallback;
-        if (params) Object.entries(params).forEach(([k, val]) => { v = v.split('{' + k + '}').join(val); });
-        return v;
+    _t(key: string, fallback: string, params?: Record<string,string | number>) {
+        const translated = window.i18n?.t(key);
+        return interpolate(translated && translated !== key ? translated : fallback, params);
     },
 
-    _num(v, digits) {
+    _num(v: number, digits?: number) {
         const fixed = digits == null ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits };
         return Number(v).toLocaleString(window.i18n && window.i18n.currentLang === 'en' ? 'en-US' : 'fr-FR', fixed);
     },
@@ -77,19 +93,19 @@ window.AiModelPicker = {
      * opts.current : modèle actuellement choisi ; opts.onPick(model) : appelé après l'enregistrement d'un choix.
      */
     // opts.url : adresse en cours de test (assistant de démarrage), pas encore enregistrée
-    _catalogPath(opts) {
+    _catalogPath(opts: PickerOptions) {
         return opts && opts.url ? `/api/config/ollama/catalog?url=${encodeURIComponent(opts.url)}` : '/api/config/ollama/catalog';
     },
 
-    async render(containerId, opts = {}) {
+    async render(containerId: string, opts: PickerOptions = {}) {
         this._ensureStyles();
         const el = document.getElementById(containerId);
         if (!el) return;
-        const st = this._state[containerId] || {};
+        const st = this._state[containerId] ?? {opts, catalog: {models: [], downloadable:false}};
         st.opts = opts;
         this._state[containerId] = st;
         try {
-            st.catalog = await API.get(this._catalogPath(opts));
+            st.catalog = await API.get<Catalog>(this._catalogPath(opts));
         } catch (e) {
             el.innerHTML = '';
             return;
@@ -98,13 +114,13 @@ window.AiModelPicker = {
         this._schedulePoll(containerId);
     },
 
-    _paint(containerId) {
+    _paint(containerId: string) {
         const el = document.getElementById(containerId);
         const st = this._state[containerId];
         if (!el || !st || !st.catalog) return;
         const { downloadable, models } = st.catalog;
         if (!models || !models.length) { el.innerHTML = ''; return; }
-        const tierLabel = {
+        const tierLabel: Record<string,string> = {
             minimum: this._t('ai_models_tier_minimum', 'Minimum'),
             recommended: this._t('ai_models_tier_recommended', 'Recommandé'),
             top: this._t('ai_models_tier_top', 'Top qualité')
@@ -133,13 +149,13 @@ window.AiModelPicker = {
             } else if (downloadable) {
                 actions = `<button type="button" class="amp-btn ${m.tier === 'recommended' ? 'primary' : ''}" onclick="window.AiModelPicker.pull('${containerId}', ${window.jsArg(m.name)})">${this._t('ai_models_get', 'Télécharger ({gb} Go)', { gb: this._num(m.size_gb) })}</button>`;
             } else {
-                actions = `<div class="amp-note">${this._t('ai_models_manual', 'À installer sur le serveur : {cmd}', { cmd: `<code>ollama pull ${window.escapeHtml(m.name)}</code>` })}</div>`;
+                actions = `<div class="amp-note">${this._t('ai_models_manual', 'À installer sur le serveur : {cmd}', { cmd: `<code>ollama pull ${escapeHtml(m.name)}</code>` })}</div>`;
             }
-            const err = m.error ? `<div class="amp-error">${this._t('ai_models_pull_failed', 'Échec du téléchargement : {e}', { e: window.escapeHtml ? window.escapeHtml(m.error) : m.error })}</div>` : '';
+            const err = m.error ? `<div class="amp-error">${this._t('ai_models_pull_failed', 'Échec du téléchargement : {e}', { e: escapeHtml ? escapeHtml(m.error) : m.error })}</div>` : '';
             return `
                 <div class="amp-card tier-${m.tier} ${isCurrent ? 'is-current' : ''}">
                     <div class="amp-tier">${tierLabel[m.tier] || m.tier}</div>
-                    <div class="amp-name">${window.escapeHtml(m.name)}</div>
+                    <div class="amp-name">${escapeHtml(m.name)}</div>
                     <ul class="amp-facts">${facts}</ul>
                     <div class="amp-actions">${actions}${err}</div>
                 </div>`;
@@ -150,24 +166,24 @@ window.AiModelPicker = {
     },
 
     // « Comment ces modèles ont été choisis » : note, étiquette et carte minimale de chaque modèle testé (ai_model_study.js)
-    _studyHtml(containerId, tierLabel) {
+    _studyHtml(containerId: string, tierLabel: Record<string,string>) {
         const st = this._state[containerId];
-        const study = window.AiModelStudy;
+        const study = modelStudy;
         if (!study) return '';
         const { rows, perCard, precision } = study.rank();
-        const labels = Object.assign({
+        const labels: Record<string,string> = Object.assign({
             alternative: this._t('ai_models_tier_alternative', 'Alternative'),
             rejected: this._t('ai_models_tier_rejected', 'Non retenu')
         }, tierLabel);
         const dash = '—';
         const lastCard = study.RULES.cards[study.RULES.cards.length - 1];
-        const card = c => c == null ? dash
+        const card = (c: number | null) => c == null ? dash
             : c === lastCard ? this._t('ai_models_study_card_max', '24 Go et plus')
             : this._t('ai_models_study_gb', '{gb} Go', { gb: c });
-        const vram = m => m.vram == null ? dash : m.quant
+        const vram = (m: RankedModel) => m.vram == null ? dash : m.quant
             ? this._t('ai_models_study_gb_quant', '{gb} Go · {q}', { gb: this._num(m.vram, 1), q: m.quant })
             : this._t('ai_models_study_gb', '{gb} Go', { gb: this._num(m.vram, 1) });
-        const sub = m => {
+        const sub = (m: RankedModel) => {
             if (m.excluded) {
                 const why = this._t(`ai_models_study_why_${m.excluded}`, `${m.excluded} {n}`, { n: study.worst(m[m.excluded]) });
                 return `${labels.rejected} · ${why}`;
@@ -176,11 +192,11 @@ window.AiModelPicker = {
             return m.seconds >= study.RULES.maxSeconds ? this._t('ai_models_study_too_slow', 'trop lent') : '';
         };
         // Détail des tâches, dans l'ordre de leur poids : la note résume, elle ne cache pas ce qui la compose
-        const tasks = Object.keys(study.WEIGHTS).sort((a, b) => study.WEIGHTS[b] - study.WEIGHTS[a]);
-        const taskName = { chat: ['ai_models_study_col_chat', 'Conseiller'], real: ['ai_models_study_col_real', 'Vrai relevé'],
+        const tasks = [...study.tasks].sort((a, b) => study.WEIGHTS[b] - study.WEIGHTS[a]);
+        const taskName: Record<Task,[string,string]> = { chat: ['ai_models_study_col_chat', 'Conseiller'], real: ['ai_models_study_col_real', 'Vrai relevé'],
             labels: ['ai_models_study_col_labels', 'Libellés'], grouping: ['ai_models_study_col_grouping', 'Enveloppes'] };
         // Passages : le pire et le meilleur, ou un seul chiffre quand ils sont tous égaux
-        const range = passes => {
+        const range = (passes: number[]) => {
             const a = Math.min(...passes), b = Math.max(...passes);
             return a === b ? this._num(a) : `${this._num(a)}–${this._num(b)}`;
         };
@@ -189,7 +205,7 @@ window.AiModelPicker = {
             const note = sub(m);
             return `
             <tr class="${m.excluded ? 'is-rejected' : m.tier ? 'is-tier' : ''}">
-                <td class="amp-col-model"><code>${window.escapeHtml(m.name)}</code>${note ? `<small>${note}</small>` : ''}</td>
+                <td class="amp-col-model"><code>${escapeHtml(m.name)}</code>${note ? `<small>${note}</small>` : ''}</td>
                 <td class="amp-col-score">${this._num(m.note, 1)}</td>
                 ${tasks.map(k => `<td class="${m.excluded === k ? 'is-bad' : ''}">${range(m[k])}</td>`).join('')}
                 <td>${card(m.card)}</td>
@@ -202,7 +218,7 @@ window.AiModelPicker = {
         const preset = (st.catalog.models || [])[0] || {};
         const settingVals = { temp: this._num(preset.temperature ?? 0.2), ctx: Math.round((preset.num_ctx || 32768) / 1024) + 'K',
             question: this._num(precision.question), margin: this._num(precision.note, 1), questions: study.RULES.tieQuestions };
-        const items = keys => keys.map(k => `<li>${this._t(k, '', settingVals)}</li>`).filter(li => li !== '<li></li>').join('');
+        const items = (keys: string[]) => keys.map(k => `<li>${this._t(k, '', settingVals)}</li>`).filter(li => li !== '<li></li>').join('');
         const rules = items(['ai_models_study_rule_excluded', 'ai_models_study_rule_tiers', 'ai_models_study_rule_tie', 'ai_models_study_legend']);
         const settings = items(['ai_models_study_set_ctx', 'ai_models_study_set_temp', 'ai_models_study_set_think']);
         return `
@@ -240,14 +256,14 @@ window.AiModelPicker = {
             </details>`;
     },
 
-    _schedulePoll(containerId) {
+    _schedulePoll(containerId: string) {
         const st = this._state[containerId];
         clearTimeout(st.timer);
         if (!st.catalog || !st.catalog.models.some(m => m.downloading)) return;
-        st.timer = setTimeout(async () => {
+        st.timer = window.setTimeout(async () => {
             if (!document.getElementById(containerId)) return;
             const wasDownloading = new Set(st.catalog.models.filter(m => m.downloading).map(m => m.name));
-            try { st.catalog = await API.get(this._catalogPath(st.opts)); } catch (e) { /* on réessaie */ }
+            try { st.catalog = await API.get<Catalog>(this._catalogPath(st.opts)); } catch (e) { /* on réessaie */ }
             this._paint(containerId);
             const finished = st.catalog.models.find(m => wasDownloading.has(m.name) && m.installed && !m.downloading);
             if (finished && st.opts.onDownloaded) st.opts.onDownloaded(finished.name);
@@ -256,7 +272,7 @@ window.AiModelPicker = {
     },
 
     // Le meilleur choix déjà installé : Recommandé, sinon Top qualité, sinon Minimum
-    bestInstalled(containerId) {
+    bestInstalled(containerId: string) {
         const models = this._state[containerId]?.catalog?.models || [];
         for (const tier of ['recommended', 'top', 'minimum']) {
             const m = models.find(x => x.tier === tier && x.installed);
@@ -265,29 +281,29 @@ window.AiModelPicker = {
         return null;
     },
 
-    presetFor(containerId, model) {
+    presetFor(containerId: string, model: string) {
         return (this._state[containerId]?.catalog?.models || []).find(m => m.name === model) || null;
     },
 
-    markCurrent(containerId, model) {
+    markCurrent(containerId: string, model: string) {
         const st = this._state[containerId];
         if (!st) return;
         st.opts.current = model;
         this._paint(containerId);
     },
 
-    async pull(containerId, model) {
+    async pull(containerId: string, model: string) {
         try {
             const url = this._state[containerId]?.opts?.url;
             await API.post('/api/config/ollama/pull', url ? { model, url } : { model });
         } catch (e) {
-            showToast(e.detail || e.message || 'Error', 'error');
+            showToast(errorMessage(e), 'error');
             return;
         }
         await this.render(containerId, this._state[containerId].opts);
     },
 
-    async pick(containerId, model) {
+    async pick(containerId: string, model: string) {
         const st = this._state[containerId];
         const m = st.catalog.models.find(x => x.name === model);
         if (!m) return;
@@ -298,7 +314,7 @@ window.AiModelPicker = {
                 ollama_context: String(m.num_ctx)
             });
         } catch (e) {
-            showToast(e.detail || e.message || 'Error', 'error');
+            showToast(errorMessage(e), 'error');
             return;
         }
         if (window.app && window.app.config) {

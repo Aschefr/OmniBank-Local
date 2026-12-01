@@ -1,21 +1,33 @@
-// static/js/views/budgets/budgets_core.js
-// Enveloppes Budgétaires v2 — Core State, API Data Loading & Period Navigation
-
-window.BudgetsView = Object.assign(window.BudgetsView || {}, {
-    budgets: [],
-    categories: [],
-    statusData: null,
-    capacityData: null,
+import {controllerMethods} from '../controllerMethods';
+import type {Category} from '../categories/types';
+import {calendarMonth, budgetStatusUrl, periods, type Filter} from './periods';
+interface Envelope {id: number; name: string; budget_amount?: number; spent?: number; planned?: number}
+interface Period {start?: string; end?: string}
+type Periods = Partial<Record<Filter,Status | null>>;
+interface Status {budgets: Envelope[]; period?: Period | null; statusByType?: Periods}
+interface Capacity {savings_overflow?: unknown}
+function emptyPeriods(): Periods { return {monthly:null, yearly:null, indefinite:null, custom:null}; }
+interface BudgetHost {
+    monthlyMonth: string; yearlyYear: number; backToView?: string; ollamaOnline: boolean;
+    accounts: {id: number; name: string}[]; catAverages: Record<string,number>;
+    renderStatus(): void; renderAccountCheckboxes(): void; renderCatCheckboxes(selected: string[]): void;
+    renderSelectedCats?(): void; loadAutopilotSuggestions?(): Promise<void>; updateHeaderSuggestionsButton?(): void;
+}
+export const budgetCore = controllerMethods<BudgetHost>()({
+    budgets: [] as Envelope[],
+    categories: [] as Category[],
+    statusData: null as Status | null,
+    capacityData: null as Capacity | null,
     aiEnabled: false,
     _directEdit: false, // true when modal was opened directly in edit mode (not via detail)
-    customPeriod: { enabled: false, start: null, end: null }, // custom period with toggle
-    selectedCategories: [], // Persistent state for category selection during edits
-    statusByType: { monthly: null, yearly: null, indefinite: null, custom: null },
-    savingsOverflow: null,
+    customPeriod: { enabled: false, start: null as string | null, end: null as string | null }, // custom period with toggle
+    selectedCategories: [] as string[], // Persistent state for category selection during edits
+    statusByType: emptyPeriods(),
+    savingsOverflow: null as Capacity['savings_overflow'] | null,
     // Période des enveloppes mensuelles : cycle de paie (mode personnel) ou mois (mode organisation).
     // 0 = période en cours, -1 = précédente… Renvoyée par le serveur dans periodInfo.
     cycleOffset: 0,
-    periodInfo: null,
+    periodInfo: null as Period | null,
 
     async init() {
         this.cycleOffset = 0; // chaque visite s'ouvre sur la période en cours
@@ -32,9 +44,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
         // Default custom period dates if enabled but no dates saved
         if (savedEnabled && !savedStart) {
-            const firstDay = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
-            const lastDay = new Date(now.getFullYear(), now.getMonth()+1, 0);
-            const endDay = `${lastDay.getFullYear()}-${String(lastDay.getMonth()+1).padStart(2,'0')}-${String(lastDay.getDate()).padStart(2,'0')}`;
+            const {firstDay, endDay} = calendarMonth(now);
             this.customPeriod.start = firstDay;
             this.customPeriod.end = endDay;
         }
@@ -46,7 +56,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this.renderStatus();
         } else {
             // Per-type status data
-            this.statusByType = { monthly: null, yearly: null, indefinite: null, custom: null };
+            this.statusByType = emptyPeriods();
             this.savingsOverflow = null;
 
             // Inject initial loading spinner while fetching all budgets/stats on cold load
@@ -81,7 +91,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // ── Per-type navigation ────────────────────────────────────────────
-    stepMonthly(delta) {
+    stepMonthly(delta: number) {
         // Pas de période future : on ne dépense pas encore dans le prochain cycle
         this.cycleOffset = Math.min(0, (this.cycleOffset || 0) + delta);
         this.loadStatusForType('all');
@@ -94,22 +104,20 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         this.loadStatusForType('all');
     },
 
-    stepYearly(delta) {
+    stepYearly(delta: number) {
         this.yearlyYear = Math.min(new Date().getFullYear(), this.yearlyYear + delta);
         this.loadStatusForType('yearly');
     },
 
-    onCustomPeriodToggle(enabled) {
+    onCustomPeriodToggle(enabled: boolean) {
         this.customPeriod.enabled = enabled;
         ProfileStorage.set('budget_custom_enabled', enabled);
-        const inputs = document.getElementById('budgetCustomPeriodInputs');
+        const inputs = document.querySelector<HTMLInputElement>('#budgetCustomPeriodInputs');
         if (inputs) inputs.toggleAttribute('hidden', !enabled);
 
         if (enabled && !this.customPeriod.start) {
             const now = new Date();
-            const firstDay = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
-            const lastDay = new Date(now.getFullYear(), now.getMonth()+1, 0);
-            const endDay = `${lastDay.getFullYear()}-${String(lastDay.getMonth()+1).padStart(2,'0')}-${String(lastDay.getDate()).padStart(2,'0')}`;
+            const {firstDay, endDay} = calendarMonth(now);
             this.customPeriod.start = firstDay;
             this.customPeriod.end = endDay;
             ProfileStorage.set('budget_custom_start', firstDay);
@@ -119,8 +127,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     onCustomPeriodChange() {
-        const start = document.getElementById('budgetCustomStart')?.value || null;
-        const end   = document.getElementById('budgetCustomEnd')?.value   || null;
+        const start = document.querySelector<HTMLInputElement>('#budgetCustomStart')?.value || null;
+        const end   = document.querySelector<HTMLInputElement>('#budgetCustomEnd')?.value   || null;
         this.customPeriod.start = start;
         this.customPeriod.end = end;
         if (start) ProfileStorage.set('budget_custom_start', start);
@@ -132,7 +140,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         try {
             const config = (window.app && window.app.config)
                 ? window.app.config
-                : await API.get('/api/config/');
+                : await API.get<Record<string,unknown> | {key: string; value: unknown}[]>('/api/config/');
             let aiVal = null;
             if (Array.isArray(config)) {
                 aiVal = config.find(c => c.key === 'enable_ai')?.value;
@@ -176,9 +184,9 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     async loadCategories() {
         const accIds = this.getSelectedAccounts();
         const catPromise = (accIds.length > 0 && window.app?.config?.enable_org_mode === 'true')
-            ? API.get(`/api/categories/by_accounts?account_ids=${accIds.join(',')}`)
-            : API.get('/api/categories/');
-        const avgPromise = API.get('/api/categories/averages').catch(() => ({}));
+            ? API.get<Category[]>(`/api/categories/by_accounts?account_ids=${accIds.join(',')}`)
+            : API.get<Category[]>('/api/categories/');
+        const avgPromise = API.get<Record<string,number>>('/api/categories/averages').catch(() => ({}));
 
         const [cats, averages] = await Promise.all([catPromise, avgPromise]);
         this.categories = cats;
@@ -187,14 +195,14 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     getSelectedAccounts() {
-        return [...document.querySelectorAll('input[name="budgetAccount"]:checked')].map(el => parseInt(el.value));
+        return [...document.querySelectorAll<HTMLInputElement>('input[name="budgetAccount"]:checked')].map(el => parseInt(el.value));
     },
 
-    async onAccountChange(el) {
-        if (el) {
+    async onAccountChange(el: HTMLInputElement | null) {
+        if (el?.parentElement) {
             const accColor = el.dataset.color || 'var(--accent)';
             el.parentElement.style.borderColor = el.checked ? accColor : 'var(--border-color)';
-            const nameSpan = el.parentElement.querySelector('div > span');
+            const nameSpan = el.parentElement.querySelector<HTMLElement>('div > span');
             if (nameSpan) {
                 nameSpan.style.fontWeight = el.checked ? '600' : 'normal';
                 nameSpan.style.color = el.checked ? accColor : 'inherit';
@@ -204,10 +212,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     getSelectedCats() {
-        return [...document.querySelectorAll('input[name="budgetCat"]:checked')].map(el => el.value);
+        return [...document.querySelectorAll<HTMLInputElement>('input[name="budgetCat"]:checked')].map(el => el.value);
     },
 
-    toggleCategorySelection(el) {
+    toggleCategorySelection(el: HTMLInputElement) {
         el.closest('.bv-cat-opt')?.classList.toggle('is-checked', el.checked);
         const catName = el.value;
         if (el.checked) {
@@ -220,26 +228,16 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (typeof this.renderSelectedCats === 'function') this.renderSelectedCats();
     },
 
-    _buildStatusUrl(type) {
-        let url = `/api/budgets/status?period_filter=${type}`;
-        if (type === 'monthly' || type === 'all') {
-            if (this.customPeriod.enabled && this.customPeriod.start && this.customPeriod.end) {
-                url += `&date_start=${this.customPeriod.start}&date_end=${this.customPeriod.end}`;
-            } else {
-                url += `&cycle_offset=${this.cycleOffset || 0}`;
-            }
-        } else if (type === 'yearly') {
-            url += `&year=${this.yearlyYear}`;
-        }
-        return url;
+    _buildStatusUrl(type: Filter) {
+        return budgetStatusUrl(type, this.customPeriod, this.cycleOffset, this.yearlyYear);
     },
 
     async loadAllStatuses() {
         try {
             const [statusRes, capacity, yearly] = await Promise.all([
-                API.get(this._buildStatusUrl('all')),
-                API.get('/api/budgets/capacity'),
-                API.get(this._buildStatusUrl('yearly')),
+                API.get<Status>(this._buildStatusUrl('all')),
+                API.get<Capacity>('/api/budgets/capacity'),
+                API.get<Status>(this._buildStatusUrl('yearly')),
             ]);
 
             if (statusRes?.period !== undefined) this.periodInfo = statusRes.period;
@@ -257,17 +255,17 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         } catch(e) {
             const container = document.getElementById('budgetStatusContainer');
             if (container) {
-                container.innerHTML = `<p style="color:#ff5630;">${window.i18n.t('title_error')} : ${window.escapeHtml(e.message)}</p>`;
+                container.innerHTML = `<p style="color:#ff5630;">${window.i18n.t('title_error')} : ${escapeHtml(e instanceof Error ? e.message : String(e))}</p>`;
             }
         }
     },
 
-    async loadStatusForType(type) {
+    async loadStatusForType(type: Filter) {
         try {
             const [status, capacity, yearly] = await Promise.all([
-                API.get(this._buildStatusUrl(type)),
-                API.get('/api/budgets/capacity'),
-                type === 'all' ? API.get(this._buildStatusUrl('yearly')) : Promise.resolve(null),
+                API.get<Status>(this._buildStatusUrl(type)),
+                API.get<Capacity>('/api/budgets/capacity'),
+                type === 'all' ? API.get<Status>(this._buildStatusUrl('yearly')) : Promise.resolve(null),
             ]);
             // La réponse annuelle ne porte pas de cycle : le cycle affiché ne change pas
             if (type !== 'yearly' && status?.period !== undefined) this.periodInfo = status.period;
@@ -282,13 +280,13 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this._mergeStatusData();
             this.renderStatus();
         } catch(e) {
-            console.error(`[budget] Error loading ${type}`, e);
+            console.error(`[budget] Échec du chargement de ${type}`, e);
         }
     },
 
     _mergeStatusData() {
         const allBudgets = [];
-        for (const type of ['monthly', 'yearly', 'indefinite', 'custom']) {
+        for (const type of periods) {
             const data = this.statusByType[type];
             if (data?.budgets) allBudgets.push(...data.budgets);
         }
@@ -305,7 +303,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             this.savingsOverflow = this.capacityData.savings_overflow;
         } else {
             try {
-                const cap = await API.get('/api/budgets/capacity');
+                const cap = await API.get<Capacity>('/api/budgets/capacity');
                 this.savingsOverflow = cap.savings_overflow || null;
             } catch(e) {
                 this.savingsOverflow = null;

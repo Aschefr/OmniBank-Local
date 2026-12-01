@@ -1,3 +1,4 @@
+import { calendarMonth, budgetStatusUrl } from './periods';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
@@ -20,5 +21,15 @@ export const Tools: StoryObj<typeof BudgetsScreen> = {
         await userEvent.click(canvas.getByRole('menuitem', { name: fr.bv_prefs_menu }));
         await expect(args.actions.openDisplayPrefs).toHaveBeenCalledOnce();
         await expect(tools).toHaveAttribute('aria-expanded','false');
+    },
+};
+
+export const LeapYearBudget: StoryObj<typeof BudgetsScreen> = {
+    play: async () => {
+        const dates = calendarMonth(new Date(2028, 1, 10));
+        await expect(dates).toEqual({firstDay:'2028-02-01', endDay:'2028-02-29'});
+        const custom = {enabled:true, start:dates.firstDay, end:dates.endDay};
+        await expect(budgetStatusUrl('monthly', custom, -1, 2027)).toBe('/api/budgets/status?period_filter=monthly&date_start=2028-02-01&date_end=2028-02-29');
+        await expect(budgetStatusUrl('yearly', custom, -1, 2027)).toBe('/api/budgets/status?period_filter=yearly&year=2027');
     },
 };

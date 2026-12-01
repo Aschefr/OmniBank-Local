@@ -16,6 +16,7 @@ export const TranslateSubtree: StoryObj<typeof meta> = {
         await expect(canvas.getByRole('button', {name: 'Enregistrer'})).toHaveAttribute('title', 'Conserver les choix');
         await expect(canvas.getByRole('textbox')).toHaveAttribute('placeholder', 'Rechercher');
         await expect(locale.tp('selected', {count: 2})).toBe('2 choix');
+        await expect(locale.tp('selected', {count: '$&'})).toBe('$& choix');
         await expect(locale.t('missing', 'Hors ligne')).toBe('Hors ligne');
     },
 };

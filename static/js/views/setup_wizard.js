@@ -2,6 +2,7 @@
 // Intègre : Thèmes Bento instantanés, Profil Maître & PIN, Modes d'entrée, Cold-Start Salaire & Reste à Vivre, Sauvegarde auto, Détection IA & Démo
 
 window.SetupWizard = {
+    ...window.OmniBankReact.wizardBank,
     currentStep: 0,
     totalSteps: 8,
     _demoSeeded: false,

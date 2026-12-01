@@ -1,3 +1,9 @@
+import { budgetCore } from './budgets/budgetCore';
+import { aiSettings } from './settings/aiSettings';
+import { exchangeRates } from './settings/exchangeRates';
+export { wizardBank } from './onboarding/wizardBank';
+import { modelPicker } from './ai/modelPicker';
+import { modelStudy } from './ai/modelStudy';
 import { overviewPoint } from './overview/overviewPoint';
 import { reconciliationActions, reconciliationStates } from './transactions/reconciliation';
 import { organisationSettings } from './settings/organisation';
@@ -312,3 +318,11 @@ Object.assign(window.ConfigView, organisationSettings);
 Object.assign(window, {ReconciliationStates: reconciliationStates, ReconciliationActions: reconciliationActions});
 
 Object.assign(window, {OverviewPoint: overviewPoint});
+
+Object.assign(window, {AiModelStudy: modelStudy});
+
+Object.assign(window, {AiModelPicker: modelPicker});
+
+Object.assign(window.ConfigView, aiSettings, exchangeRates);
+
+Object.assign(window.BudgetsView ??= {}, budgetCore);

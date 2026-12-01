@@ -1,3 +1,4 @@
+import {interpolate} from '../locale/I18nManager';
 import { flushSync } from 'react-dom';
 import { containerRoot } from '../containerRoot';
 import { PointSummary, type PointLine, type PointLink } from './PointSummary';
@@ -19,10 +20,8 @@ export const overviewPoint = {
     POLL_MS: 15000,
 
     _t(key: string, fallback: string, vars?: Record<string,string | number | undefined>) {
-        let s = (window.i18n && window.i18n.t(key)) || '';
-        if (!s || s === key) s = fallback;
-        Object.entries(vars || {}).forEach(([k, v]) => { s = s.split(`{${k}}`).join(String(v)); });
-        return s;
+        const translated = window.i18n.t(key);
+        return interpolate(translated && translated !== key ? translated : fallback, vars);
     },
 
 

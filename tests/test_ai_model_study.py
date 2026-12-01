@@ -8,7 +8,7 @@ import pytest
 
 from app.services.ai_model_catalog import CATALOG
 
-STUDY_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "views" / "ai_model_study.js"
+STUDY_TS = Path(__file__).resolve().parent.parent / "frontend" / "ai" / "modelStudy.ts"
 
 
 @pytest.fixture(scope="module")
@@ -16,7 +16,7 @@ def study():
     node = shutil.which("node")
     if not node:
         pytest.skip("Node.js non disponible")
-    script = f"const s = require({json.dumps(str(STUDY_JS))}); console.log(JSON.stringify(s.rank()));"
+    script = f"const s = require({json.dumps(str(STUDY_TS))}).modelStudy; console.log(JSON.stringify(s.rank()));"
     out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout
     return json.loads(out)
 
@@ -54,7 +54,7 @@ def test_tie_needs_the_note_and_every_task(study):
     """Règle « note et chaque tâche » : e4b et nemotron sont à égalité ; bonsai-2 et gemma4:12b ne le sont pas,
     malgré des notes à 0,02 point, à cause de 4,3 libellés du relevé d'écart par passage."""
     node = shutil.which("node")
-    script = (f"const s = require({json.dumps(str(STUDY_JS))}); const m = n => s.MODELS.find(x => x.name === n);"
+    script = (f"const s = require({json.dumps(str(STUDY_TS))}).modelStudy; const m = n => s.MODELS.find(x => x.name === n);"
               "console.log(JSON.stringify([s.tied(m('gemma4:e4b'), m('nemotron-3.5-bolt:e4b')),"
               " s.tied(m('bonsai-2:27b'), m('gemma4:12b'))]));")
     out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout

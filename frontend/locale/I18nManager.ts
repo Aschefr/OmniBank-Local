@@ -1,5 +1,13 @@
 import type { Language } from '../LanguagePicker';
 
+export function interpolate(template: string, params: Record<string, string | number | undefined> = {}) {
+    let result = template;
+    for (const [key, value] of Object.entries(params)) {
+        result = result.split('{' + key + '}').join(String(value));
+    }
+    return result;
+}
+
 export class I18nManager {
     lang: string;
     translations: Record<string,string>;
@@ -103,10 +111,7 @@ export class I18nManager {
         if (str === undefined || str === null) {
             str = fallback !== null ? fallback : key;
         }
-        for (const [k, v] of Object.entries(params)) {
-            str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
-        }
-        return str;
+        return interpolate(str, params);
     }
 
     async setLang(lang: string) {
