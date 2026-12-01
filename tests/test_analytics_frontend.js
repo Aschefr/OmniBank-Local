@@ -34,8 +34,8 @@ global.window = {
 
 // Exécuter analytics.js et les graphiques de l'export PDF dans le contexte global
 eval(analyticsCode);
-eval(fs.readFileSync(path.join(__dirname, '../static/js/views/analytics_trends.js'), 'utf8'));
-eval(fs.readFileSync(path.join(__dirname, '../static/js/views/analytics_print_charts.js'), 'utf8'));
+window.AnalyticsTrends = require('../frontend/analytics/trends.ts').analyticsTrends;
+window.AnalyticsPrintCharts = require('../frontend/analytics/printCharts.ts').analyticsPrintCharts;
 const PC = global.window.AnalyticsPrintCharts;
 
 const AnalyticsView = global.window.AnalyticsView;

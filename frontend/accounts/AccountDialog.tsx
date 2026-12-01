@@ -22,7 +22,7 @@ export interface AccountDialogProps {
     money: (value: number, currency: string) => string;
     close: () => void;
     save: () => Promise<void>;
-    realign: () => void;
+    realign?: () => void;
 }
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
     return <div><label htmlFor={id}>{label}</label>{children}</div>;

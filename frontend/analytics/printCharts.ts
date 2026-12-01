@@ -1,7 +1,16 @@
 // analytics_print_charts.js — Graphiques de l'export PDF de la Synthèse : répartition des dépenses (barres ou anneau,
 // comme à l'écran), recettes et dépenses par mois (avec les transferts d'un compte filtré), évolution du solde et
 // moyennes. Couleurs fixes pour le papier (fond blanc), mêmes 12 couleurs que les graphiques de la page.
-window.AnalyticsPrintCharts = {
+import {sampledBalance, type AnalyticsAccount, type Point, type Range, type Rhythm} from './balancePlot.ts';
+import {analyticsTrends} from './trends.ts';
+type Amounts = Record<string,number>;
+interface Category {name:string; amount:number}
+interface Slice extends Category {color:string; members?:Category[]}
+interface ExportView {
+    _exportTabMode: string; selectedYear:number; _exportAccountIds?:number[]; reconciled:string; _cachedAccounts?:AnalyticsAccount[];
+    _cachedPrintTrends: {history:Point[]; rhythm:Rhythm | null; noLoans:boolean; range:Range} | null;
+}
+export const analyticsPrintCharts = {
     COLORS: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948', '#0892a5', '#a0652d', '#3c4fa0', '#7f9a00'],
     OTHER: '#a3a9b3',
     INCOME: '#10b981',
@@ -10,18 +19,18 @@ window.AnalyticsPrintCharts = {
     TRANSFER_OUT: '#f8abab',  // dépenses éclaircies
     MAX_ROWS: 12,
 
-    _t(key, fallback) {
+    _t(key:string, fallback:string) {
         const v = window.i18n && window.i18n.t(key);
         return v && v !== key ? v : fallback;
     },
-    _esc(s) { return window.escapeHtml ? window.escapeHtml(String(s)) : String(s); },
+    _esc(s:string) { return window.escapeHtml ? window.escapeHtml(String(s)) : String(s); },
     _lang() { return (window.i18n && window.i18n.currentLang === 'en') ? 'en-US' : 'fr-FR'; },
-    _pct(v, total) { return (v / total * 100).toLocaleString(this._lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'; },
-    _month(mk) {
+    _pct(v:number, total:number) { return (v / total * 100).toLocaleString(this._lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'; },
+    _month(mk:string) {
         const [y, m] = mk.split('-').map(Number);
         return new Date(y, m - 1, 1).toLocaleDateString(this._lang(), { month: 'short', year: '2-digit' });
     },
-    _card(title, legend, body) {
+    _card(title:string, legend:string, body:string) {
         return `
         <div style="background:#ffffff; padding:16px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:16px; page-break-inside:avoid;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
@@ -31,19 +40,19 @@ window.AnalyticsPrintCharts = {
             ${body}
         </div>`;
     },
-    _swatch(color, label, dashed) {
+    _swatch(color:string, label:string, dashed = false) {
         return `<span style="display:inline-flex; align-items:center; gap:5px;"><span style="display:inline-block; width:10px; height:${dashed ? 3 : 10}px; border-radius:${dashed ? 2 : 3}px; background:${color};"></span>${label}</span>`;
     },
 
     // ── Répartition des dépenses ──────────────────────────────────────────
 
     // 12 catégories en couleur, les suivantes regroupées dans « Autres », nommées en clair sous le graphique
-    _groups(cats) {
+    _groups(cats:Category[]) {
         const sorted = (cats || []).filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount);
         const keep = sorted.length > this.MAX_ROWS + 1 ? sorted.slice(0, this.MAX_ROWS) : sorted;
         const rest = sorted.slice(keep.length);
         const total = sorted.reduce((s, c) => s + c.amount, 0);
-        const items = keep.map((c, i) => ({ ...c, color: this.COLORS[i] }));
+        const items: Slice[] = keep.map((c, i) => ({ ...c, color: this.COLORS[i] }));
         if (rest.length) items.push({
             name: `${this._t('analytics_chart_other', 'Autres')} (${rest.length})`,
             amount: rest.reduce((s, c) => s + c.amount, 0), color: this.OTHER, members: rest,
@@ -51,7 +60,7 @@ window.AnalyticsPrintCharts = {
         return { items, total, rest };
     },
 
-    breakdownHTML(cats, style = 'bars') {
+    breakdownHTML(cats:Category[], style = 'bars') {
         const { items, total, rest } = this._groups(cats);
         if (!(total > 0)) return '';
         const title = this._t('print_chart_expenses_breakdown', 'Répartition des dépenses');
@@ -60,7 +69,7 @@ window.AnalyticsPrintCharts = {
                 <b style="color:#0f172a;">${this._esc(this._t('analytics_chart_other', 'Autres'))} :</b>
                 ${rest.map(c => `${this._esc(c.name)} ${formatCurrency(c.amount)}`).join(' · ')}
             </div>` : '';
-        const row = c => `
+        const row = (c:Slice) => `
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; margin-bottom:4px;">
                 <span style="display:flex; align-items:center; gap:6px; min-width:0;">
                     <span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${c.color}; flex-shrink:0;"></span>
@@ -89,13 +98,13 @@ window.AnalyticsPrintCharts = {
         return this._card(title, '', bars + others);
     },
 
-    _ringPaths(items, total) {
+    _ringPaths(items:Slice[], total:number) {
         const cx = 100, cy = 100, rO = 88, rI = 52;
         if (items.length === 1) {
             return `<path fill="${items[0].color}" fill-rule="evenodd" d="M ${cx - rO} ${cy} a ${rO} ${rO} 0 1 0 ${rO * 2} 0 a ${rO} ${rO} 0 1 0 ${-rO * 2} 0 Z M ${cx - rI} ${cy} a ${rI} ${rI} 0 1 1 ${rI * 2} 0 a ${rI} ${rI} 0 1 1 ${-rI * 2} 0 Z"></path>`;
         }
         let a = -Math.PI / 2;
-        const pt = (r, ang) => `${(cx + r * Math.cos(ang)).toFixed(2)} ${(cy + r * Math.sin(ang)).toFixed(2)}`;
+        const pt = (r:number, ang:number) => `${(cx + r * Math.cos(ang)).toFixed(2)} ${(cy + r * Math.sin(ang)).toFixed(2)}`;
         return items.map(c => {
             const sweep = c.amount / total * 2 * Math.PI;
             const b = a + sweep;
@@ -108,7 +117,7 @@ window.AnalyticsPrintCharts = {
 
     // ── Recettes et dépenses par mois (entrées et sorties d'un compte filtré) ──
 
-    monthlyHTML(months, income, expense, flow) {
+    monthlyHTML(months:string[], income:Amounts, expense:Amounts, flow?: {in:Amounts; out:Amounts} | null) {
         if (!months || !months.length) return '';
         const tin = (flow && flow.in) || {}, tout = (flow && flow.out) || {};
         const withFlow = months.some(m => tin[m] || tout[m]);
@@ -117,9 +126,9 @@ window.AnalyticsPrintCharts = {
         const plotW = W - padL - padR, plotH = H - padT - padB;
         const slot = plotW / months.length;
         const bw = Math.max(3, Math.min(16, (slot - 6) / 2));
-        const y = v => padT + plotH - (v / max) * plotH;
+        const y = (v:number) => padT + plotH - (v / max) * plotH;
         const every = Math.max(1, Math.ceil(44 / slot));
-        const col = (x, v, t, base, top) => {
+        const col = (x:number, v:number, t:number, base:string, top:string) => {
             let out = '';
             if (v > 0) out += `<rect x="${x.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" fill="${base}" rx="${t > 0 ? 0 : 2}"></rect>`;
             if (t > 0) {
@@ -152,33 +161,25 @@ window.AnalyticsPrintCharts = {
 
     // ── Évolution du solde ────────────────────────────────────────────────
 
-    balanceHTML(history, range, compare, noLoans = false) {
-        const T = window.AnalyticsTrends;
+    balanceHTML(history:Point[], range:Range, compare:boolean, noLoans = false) {
+        const T = analyticsTrends;
         if (!T || !history || !history.length) return '';
         const list = T._seriesList(history, range, compare, [this.COLORS[0], this.OTHER, this.COLORS[3]]);
         if (!list.length || !list[0].points.some(p => p.balance !== null)) return '';
-        const n = list[0].points.length;
-        const step = Math.max(1, Math.ceil(n / 300));
-        const idx = [];
-        for (let i = 0; i < n; i += step) idx.push(i);
-        if (idx[idx.length - 1] !== n - 1) idx.push(n - 1);
-        const vals = [];
-        list.forEach(s => idx.forEach(i => { const p = s.points[i]; if (p && p.balance !== null) vals.push(p.balance); }));
-        let lo = Math.min(...vals), hi = Math.max(...vals);
-        if (lo === hi) { lo -= 1; hi += 1; }
+        const {idx, lo, hi} = sampledBalance(list, 300);
         const ticks = T._rangeTicks(lo, hi, 4);
         const W = 580, H = 190, padL = 56, padR = 8, padT = 8, padB = 22;
         const plotW = W - padL - padR, plotH = H - padT - padB;
         const y0 = ticks[0], y1 = ticks[ticks.length - 1];
-        const x = j => padL + (idx.length === 1 ? plotW / 2 : j / (idx.length - 1) * plotW);
-        const y = v => padT + plotH - (v - y0) / (y1 - y0) * plotH;
+        const x = (j:number) => padL + (idx.length === 1 ? plotW / 2 : j / (idx.length - 1) * plotW);
+        const y = (v:number) => padT + plotH - (v - y0) / (y1 - y0) * plotH;
         const C = window.AnalyticsCharts;
-        const compact = v => (v < 0 ? '−' : '') + (C ? C._compact(Math.abs(v)) : String(Math.round(Math.abs(v))));
+        const compact = (v:number) => (v < 0 ? '−' : '') + (C ? C._compact(Math.abs(v)) : String(Math.round(Math.abs(v))));
         const grid = ticks.map(v => `
             <line x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${v === 0 ? '#94a3b8' : '#e2e8f0'}" stroke-width="1"></line>
             <text x="${padL - 6}" y="${(y(v) + 3.5).toFixed(1)}" font-size="9.5" fill="#64748b" text-anchor="end">${compact(v)}</text>`).join('');
         const pts = list[0].points;
-        let lastMk = null, lastX = -1e9;
+        let lastMk: string | null = null, lastX = -1e9;
         const labels = idx.map((i, j) => {
             const mk = pts[i].date.slice(0, 7);
             if (mk === lastMk) return '';
@@ -199,7 +200,7 @@ window.AnalyticsPrintCharts = {
         }).join('');
         const legend = list.length > 1 ? list.map(s => this._swatch(s.color, this._esc(s.label), s.k > 0)).join('') : '';
         const rows = list.map(s => {
-            const v = s.points.filter(p => p.balance !== null);
+            const v = s.points.filter((p): p is Point & {balance:number} => p.balance !== null);
             if (!v.length) return '';
             const a = v[0].balance, b = v[v.length - 1].balance, d = b - a;
             const td = 'padding:4px 8px; border-top:1px solid #e2e8f0; text-align:right; white-space:nowrap;';
@@ -228,11 +229,11 @@ window.AnalyticsPrintCharts = {
 
     // ── Moyennes et rythme ────────────────────────────────────────────────
 
-    rhythmHTML(r) {
+    rhythmHTML(r:Rhythm | null) {
         if (!r) return '';
         const unit = this._t('unit_per_month', '/ mois');
         const net = r.income - r.fixed - r.variable;
-        const tile = (label, v, signed) => `
+        const tile = (label:string, v:number, signed = false) => `
             <div style="flex:1 1 120px; padding:10px 12px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0;">
                 <div style="font-size:10.5px; color:#64748b;">${label}</div>
                 <div style="font-size:14px; font-weight:700; color:#0f172a; margin-top:2px; white-space:nowrap;">${signed && v > 0 ? '+' : ''}${formatCurrency(v)} <span style="font-size:10px; font-weight:500; color:#64748b;">${this._esc(unit)}</span></div>
@@ -251,24 +252,24 @@ window.AnalyticsPrintCharts = {
     },
 
     // Données du solde et des moyennes pour la période et les comptes de l'export
-    async fetchTrends(view, modal) {
-        const year = modal && modal.querySelector('#exportSelectYear') ? modal.querySelector('#exportSelectYear').value : null;
+    async fetchTrends(view:ExportView, modal: HTMLElement) {
+        const year = modal.querySelector<HTMLSelectElement>('#exportSelectYear')?.value;
         const custom = view._exportTabMode === 'custom';
-        const start = custom ? modal.querySelector('#exportDateStart')?.value : `${year || view.selectedYear}-01-01`;
-        const end = custom ? modal.querySelector('#exportDateEnd')?.value : `${year || view.selectedYear}-12-31`;
+        const start = custom ? modal.querySelector<HTMLInputElement>('#exportDateStart')?.value : `${year || view.selectedYear}-01-01`;
+        const end = custom ? modal.querySelector<HTMLInputElement>('#exportDateEnd')?.value : `${year || view.selectedYear}-12-31`;
         if (!start || !end || start > end) { view._cachedPrintTrends = null; return; }
         const ids = view._exportAccountIds && view._exportAccountIds.length ? view._exportAccountIds.slice().sort((a, b) => a - b).join(',') : 'total';
         const rec = view.reconciled === 'reconciled' ? 'reconciled' : 'all';
-        const bal = window.AnalyticsTrends.balanceKey(view._exportAccountIds, view._cachedAccounts || (window.app && window.app.accounts));
+        const bal = analyticsTrends.balanceKey(view._exportAccountIds, view._cachedAccounts || (window.app && window.app.accounts));
         const [hist, rhythm] = await Promise.all([
-            API.get(`/api/stats/trends/${bal.key}?reconciled=${rec}`).catch(() => null),
-            API.get(`/api/stats/rhythm?lookback=all&sensitivity=5${ids !== 'total' ? `&account_ids=${ids}` : ''}&date_start=${start}&date_end=${end}`).catch(() => null),
+            API.get<{history:Point[]}>(`/api/stats/trends/${bal.key}?reconciled=${rec}`).catch(() => null),
+            API.get<Rhythm>(`/api/stats/rhythm?lookback=all&sensitivity=5${ids !== 'total' ? `&account_ids=${ids}` : ''}&date_start=${start}&date_end=${end}`).catch(() => null),
         ]);
         view._cachedPrintTrends = {
             history: hist && Array.isArray(hist.history) ? hist.history : [],
             rhythm,
             noLoans: bal.noLoans,
-            range: custom ? { start, end, kind: 'custom' } : { start, end, kind: 'year', year: parseInt(year || view.selectedYear, 10) },
+            range: custom ? { start, end, kind: 'custom' } : { start, end, kind: 'year', year: Number(year || view.selectedYear) },
         };
     },
 };

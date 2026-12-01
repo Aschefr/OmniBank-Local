@@ -1222,6 +1222,38 @@ async function main() {
                                 }
                             }));
                         }
+                        if (view === 'analytics') {
+                            const charts = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.AnalyticsView.setDisplayMode('charts'));
+                                await expect(page.locator('.an-rank')).toContainText('Transports');
+                                await page.locator('[data-style="ring"]').click();
+                                await expect(page.locator('.an-legend')).toContainText('Transports');
+                                await page.locator('[data-gran="week"]').click();
+                                await expect(page.locator('#anRhythmIncome')).not.toHaveText('—');
+                                const values = await page.locator('.an-legend, #anRhythmIncome, #anRhythmNet').allTextContents();
+                                await page.locator('[data-gran="month"]').click();
+                                await page.locator('[data-style="bars"]').click();
+                                await page.evaluate(() => window.AnalyticsView.setDisplayMode('tables'));
+                                return values;
+                            }));
+                            assert.deepEqual(charts[1], charts[0], id + ' chart amounts');
+                        }
+                        if (view === 'config') {
+                            const states = await Promise.all(pages.map(page => page.evaluate(async () => {
+                                window.ServerConfig.openModal();
+                                const host = document.getElementById('serverHostInput');
+                                const port = document.getElementById('serverPortInput');
+                                const status = document.getElementById('serverConfigStatus');
+                                if (port.value !== location.port) throw new Error('Incorrect initial server port');
+                                const initial = host.value;
+                                host.value = '';
+                                const valid = await window.ServerConfig.testConnection();
+                                const demo = await window.ServerConfig.handleDemoRequest('/api/stats/dashboard');
+                                window.ServerConfig.closeModal();
+                                return {initial, valid, text:status.textContent, demo:await demo.json()};
+                            })));
+                            assert.deepEqual(states[1], states[0], id + ' server configuration and offline demo');
+                        }
                         if (view === 'accounts') {
                             const forms = await Promise.all(pages.map(async page => {
                                 const add = page.locator(width < 768 ? '.acc-new-icon-btn' : '.acc-new-btn');

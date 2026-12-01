@@ -1,25 +1,28 @@
 // analytics_trends.js — Synthèse en graphiques, ce qui venait de la page Tendances : évolution du solde (avec les
 // années précédentes en comparaison) et moyennes et rythme. Suit la période et les comptes choisis en haut de la page.
-window.AnalyticsTrends = {
+import {sampledBalance, type Point, type Range, type AnalyticsAccount, type Rhythm, type BalanceSeries} from './balancePlot.ts';
+export const analyticsTrends = {
     MAX_POINTS: 400,         // au-delà, un point par semaine ou plus pour garder la courbe légère
-    _history: null,          // solde jour par jour, tout l'historique, pour les comptes affichés
-    _historyKey: null,
-    _rhythm: null,
+    _history: null as Point[] | null,          // solde jour par jour, tout l'historique, pour les comptes affichés
+    _historyKey: null as string | null,
+    _rhythm: null as Rhythm | null,
     _seq: 0,
+    _canCompare: false,
+    _noLoans: false,
     _lastWidth: 0,
 
-    _t(key, fallback) {
+    _t(key:string, fallback:string) {
         const v = window.i18n && window.i18n.t(key);
         return v && v !== key ? v : fallback;
     },
-    _get(key) { try { return window.ProfileStorage.get(key); } catch (e) { return null; } },
-    _set(key, v) { try { window.ProfileStorage.set(key, v); } catch (e) { /* préférence non retenue */ } },
+    _get(key:string) { try { return window.ProfileStorage?.get(key); } catch (e) { return null; } },
+    _set(key:string, v:string) { try { window.ProfileStorage?.set(key, v); } catch (e) { /* préférence non retenue */ } },
 
     cardsHTML() {
-        const t = (k, f) => this._t(k, f);
+        const t = (k: string, f: string) => this._t(k, f);
         const gran = this._granularity();
-        const g = (v, k, f) => `<button type="button" data-gran="${v}" aria-pressed="${gran === v}">${t(k, f)}</button>`;
-        const tile = (id, k, f) => `
+        const g = (v: string, k: string, f: string) => `<button type="button" data-gran="${v}" aria-pressed="${gran === v}">${t(k, f)}</button>`;
+        const tile = (id: string, k: string, f: string) => `
             <div class="an-rhythm-tile">
                 <span class="an-rhythm-label">${t(k, f)}</span>
                 <span class="an-rhythm-value privacy-blur" id="anRhythm${id}">—</span>
@@ -63,13 +66,13 @@ window.AnalyticsTrends = {
     },
 
     // Appelé après chaque rendu de la Synthèse en graphiques
-    async mount(container) {
+    async mount(container:HTMLElement) {
         const seq = ++this._seq;
-        const check = container.querySelector('#anCompareCheck');
+        const check = container.querySelector<HTMLInputElement>('#anCompareCheck');
         if (check) check.addEventListener('change', () => { this._set('analytics_balance_compare', check.checked ? '1' : '0'); this.drawBalance(); });
-        container.querySelectorAll('[data-gran]').forEach(btn => btn.addEventListener('click', () => {
-            this._set('analytics_rhythm_granularity', btn.dataset.gran);
-            container.querySelectorAll('[data-gran]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        container.querySelectorAll<HTMLElement>('[data-gran]').forEach(btn => btn.addEventListener('click', () => {
+            this._set('analytics_rhythm_granularity', btn.dataset.gran!);
+            container.querySelectorAll<HTMLElement>('[data-gran]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
             this._drawRhythm();
         }));
         const range = this.range();
@@ -83,8 +86,8 @@ window.AnalyticsTrends = {
             + (range.start ? `&date_start=${range.start}` : '') + `&date_end=${range.end}`;
         const needHistory = this._historyKey !== histKey || !this._history;
         const [hist, rhythm] = await Promise.all([
-            needHistory ? API.get(`/api/stats/trends/${bal.key}?reconciled=${rec}`).catch(() => null) : Promise.resolve(null),
-            API.get(rhythmUrl).catch(() => null),
+            needHistory ? API.get<{history: Point[]}>(`/api/stats/trends/${bal.key}?reconciled=${rec}`).catch(() => null) : Promise.resolve(null),
+            API.get<Rhythm>(rhythmUrl).catch(() => null),
         ]);
         if (seq !== this._seq) return;  // un rendu plus récent a pris la main
         if (needHistory) {
@@ -98,7 +101,7 @@ window.AnalyticsTrends = {
 
     // Solde : « Tous » = comptes et livrets, sans les prêts (leur solde négatif écraserait les variations de la
     // trésorerie) ; un prêt coché explicitement reste compté. Aussi utilisé par l'export PDF.
-    balanceKey(ids, accounts) {
+    balanceKey(ids: number[] | undefined, accounts?:AnalyticsAccount[]) {
         if (ids && ids.length) return { key: ids.slice().sort((a, b) => a - b).join(','), noLoans: false };
         const all = accounts || [];
         const keep = all.filter(a => !a.is_loan).map(a => a.id).sort((a, b) => a - b);
@@ -112,18 +115,18 @@ window.AnalyticsTrends = {
     },
 
     _compare() { return this._get('analytics_balance_compare') === '1'; },
-    _granularity() {
+    _granularity(): 'month' | 'week' | 'day' | 'hour' {
         const v = this._get('analytics_rhythm_granularity');
-        return ['month', 'week', 'day', 'hour'].includes(v) ? v : 'month';
+        return v === 'week' || v === 'day' || v === 'hour' ? v : 'month';
     },
 
-    _iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
+    _iso(d:Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
 
     // Période de la Synthèse en dates : année, mois glissants (0 = tout l'historique) ou période personnalisée
-    range() {
-        const v = window.AnalyticsView || {};
+    range(): Range {
+        const v = window.AnalyticsView;
         const today = new Date();
-        const iso = d => this._iso(d);
+        const iso = (d: Date) => this._iso(d);
         if (v.customRange && v.customRange.enabled && v.customRange.start && v.customRange.end) {
             return { start: v.customRange.start, end: v.customRange.end, kind: 'custom' };
         }
@@ -135,7 +138,7 @@ window.AnalyticsTrends = {
 
     // ── Évolution du solde ────────────────────────────────────────────────
 
-    _shiftYear(isoDate, k) {
+    _shiftYear(isoDate:string, k:number) {
         const [y, m, d] = isoDate.split('-').map(Number);
         const last = new Date(y - k, m, 0).getDate();
         return `${y - k}-${String(m).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
@@ -143,7 +146,10 @@ window.AnalyticsTrends = {
 
     // Courbe de la période, puis la même fenêtre un et deux ans plus tôt (comparaison).
     // Aussi utilisé par l'export PDF, avec son historique, sa période et ses couleurs.
-    _seriesList(hist = this._history || [], r = this.range(), compare = this._compare(), colors = ['var(--an-s1)', 'var(--an-other)', 'var(--an-s4)']) {
+    _seriesList(history?: Point[], range?: Range, comparison?: boolean, colors = ['var(--an-s1)', 'var(--an-other)', 'var(--an-s4)']): BalanceSeries[] {
+        const hist = history ?? this._history ?? [];
+        const r = range ?? this.range();
+        const compare = comparison ?? this._compare();
         if (!hist.length) return [];
         const today = this._iso(new Date());
         const end = r.end < today ? r.end : today;
@@ -151,25 +157,25 @@ window.AnalyticsTrends = {
         const start = r.start && r.start > hist[0].date ? r.start : hist[0].date;
         const byDate = new Map(hist.map(h => [h.date, h.balance]));
         const first = hist[0].date;
-        const take = (s, e) => {
+        const take = (s: string, e: string) => {
             const out = [];
             const d = new Date(s + 'T00:00:00');
             const stop = new Date(e + 'T00:00:00');
-            let last = null;
+            let last: number | null = null;
             for (; d <= stop; d.setDate(d.getDate() + 1)) {
                 const k = this._iso(d);
                 if (k < first) { out.push({ date: k, balance: null }); continue; }
-                if (byDate.has(k)) last = byDate.get(k);
+                if (byDate.has(k)) last = byDate.get(k) ?? null;
                 out.push({ date: k, balance: last });
             }
             return out;
         };
         if (start > end) return [];
-        const label = k => r.kind === 'year' ? String(r.year - k)
+        const label = (k: number) => r.kind === 'year' ? String(r.year - k)
             : k === 0 ? this._t('analytics_balance_this_period', 'Période choisie')
             : k === 1 ? this._t('analytics_balance_year_before', 'Un an avant') : this._t('analytics_balance_two_years_before', 'Deux ans avant');
         const list = [{ k: 0, label: label(0), points: take(start, end), cls: 'an-line-0', color: colors[0] }];
-        const days = (new Date(end) - new Date(start)) / 86400000;
+        const days = (Date.parse(end) - Date.parse(start)) / 86400000;
         this._canCompare = r.kind !== 'all' && days <= 366;
         if (this._canCompare && compare) {
             [1, 2].forEach(k => {
@@ -203,16 +209,7 @@ window.AnalyticsTrends = {
         const W = Math.max(280, Math.floor(wrap.clientWidth));
         this._lastWidth = W;
         const H = 240;
-        const n = list[0].points.length;
-        const step = Math.max(1, Math.ceil(n / this.MAX_POINTS));
-        const idx = [];
-        for (let i = 0; i < n; i += step) idx.push(i);
-        if (idx[idx.length - 1] !== n - 1) idx.push(n - 1);
-
-        const vals = [];
-        list.forEach(s => idx.forEach(i => { const p = s.points[i]; if (p && p.balance !== null) vals.push(p.balance); }));
-        let lo = Math.min(...vals), hi = Math.max(...vals);
-        if (lo === hi) { lo -= 1; hi += 1; }
+        const {idx, lo, hi} = sampledBalance(list, this.MAX_POINTS);
         const ticks = this._rangeTicks(lo, hi, 4);
         const C = window.AnalyticsCharts;
         const tickLabels = ticks.map(v => (v < 0 ? '−' : '') + C._compact(Math.abs(v)));
@@ -220,8 +217,8 @@ window.AnalyticsTrends = {
         const padR = 6, padT = 8, padB = 24;
         const plotW = W - padL - padR, plotH = H - padT - padB;
         const y0 = ticks[0], y1 = ticks[ticks.length - 1];
-        const x = j => padL + (idx.length === 1 ? plotW / 2 : (j / (idx.length - 1)) * plotW);
-        const y = v => padT + plotH - ((v - y0) / (y1 - y0)) * plotH;
+        const x = (j: number) => padL + (idx.length === 1 ? plotW / 2 : (j / (idx.length - 1)) * plotW);
+        const y = (v: number) => padT + plotH - ((v - y0) / (y1 - y0)) * plotH;
 
         const grid = ticks.map((v, i) => `
             <line class="an-grid" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line>
@@ -230,7 +227,7 @@ window.AnalyticsTrends = {
 
         // Libellés de mois sous l'axe, sans chevauchement
         const pts = list[0].points;
-        const monthStarts = [];
+        const monthStarts: {j:number; mk:string}[] = [];
         idx.forEach((i, j) => { const d = pts[i].date; if (j === 0 || d.slice(0, 7) !== pts[idx[j - 1]].date.slice(0, 7)) monthStarts.push({ j, mk: d.slice(0, 7) }); });
         const labelW = window.AnalyticsView._measureText(window.AnalyticsView.formatShortMonth(monthStarts[0].mk), 11) + 10;
         const every = Math.max(1, Math.ceil(labelW / (plotW / Math.max(1, monthStarts.length))));
@@ -268,14 +265,16 @@ window.AnalyticsTrends = {
         this._drawTable(list);
     },
 
-    _bindBalance(wrap, list, idx, x, y, padL, plotW) {
+    _bindBalance(wrap: HTMLElement, list: BalanceSeries[], idx: number[], x: (j:number)=>number, y: (v:number)=>number, padL:number, plotW:number) {
         const svg = wrap.querySelector('svg');
-        const tip = wrap.querySelector('.an-tip');
+        const tip = wrap.querySelector<HTMLElement>('.an-tip');
+        if (!svg || !tip) return;
         const cross = svg.querySelector('.an-cross');
         const dots = svg.querySelector('.an-dots');
+        if (!cross || !dots) return;
         const lang = window.AnalyticsCharts._lang();
-        const fmtDay = iso => new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
-        const show = evt => {
+        const fmtDay = (iso:string) => new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+        const show = (evt:PointerEvent) => {
             const r = svg.getBoundingClientRect();
             const px = (evt.clientX - r.left) * (svg.viewBox.baseVal.width / r.width);
             const j = Math.max(0, Math.min(idx.length - 1, Math.round(((px - padL) / plotW) * (idx.length - 1))));
@@ -306,13 +305,13 @@ window.AnalyticsTrends = {
     },
 
     // Comparaison : début, fin et variation de chaque année affichée
-    _drawTable(list) {
+    _drawTable(list: BalanceSeries[]) {
         const el = document.getElementById('anBalanceTable');
         if (!el) return;
         if (list.length < 2) { el.innerHTML = ''; return; }
-        const t = (k, f) => this._t(k, f);
+        const t = (k: string, f: string) => this._t(k, f);
         const rows = list.map(s => {
-            const vals = s.points.filter(p => p.balance !== null);
+            const vals = s.points.filter((p): p is Point & {balance:number} => p.balance !== null);
             if (!vals.length) return '';
             const a = vals[0].balance, b = vals[vals.length - 1].balance;
             const avg = vals.reduce((sum, p) => sum + p.balance, 0) / vals.length;
@@ -339,10 +338,10 @@ window.AnalyticsTrends = {
     },
 
     // Graduations sur [lo, hi], sans forcer le zéro (un solde vit loin de zéro)
-    _rangeTicks(lo, hi, count) {
+    _rangeTicks(lo:number, hi:number, count:number) {
         const raw = (hi - lo) / count;
         const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-        const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+        const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) ?? 10 * mag;
         const start = Math.floor(lo / step) * step;
         const out = [];
         for (let v = start; v < hi + step * 0.999; v += step) out.push(Math.round(v * 100) / 100);
@@ -359,10 +358,10 @@ window.AnalyticsTrends = {
             week: [52 / 12, 'unit_per_week', '/ sem.'],
             day: [365.25 / 12, 'unit_per_day', '/ jour'],
             hour: [(365.25 * 24) / 12, 'unit_per_hour', '/ heure'],
-        };
+        } as const;
         const [div, unitKey, unitFb] = units[this._granularity()];
         const unit = this._t(unitKey, unitFb);
-        const set = (id, v, signed) => {
+        const set = (id:string, v:number, signed = false) => {
             const el = document.getElementById(`anRhythm${id}`);
             if (!el) return;
             if (!a) { el.textContent = '—'; return; }

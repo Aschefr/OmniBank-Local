@@ -3,6 +3,12 @@ import type { iconMarkup } from './icons/iconMarkup';
 
 declare global {
     interface Window {
+        escapeHtml(value: string):string;
+        AnalyticsCharts: {_compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
+        AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
+        _originalFetch?: typeof fetch;
+        Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
+        ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;
         appBaseCurrency: string;
         formatDate(value: string): string;
@@ -13,7 +19,7 @@ declare global {
         ConfigView: object;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
-        AllOperationsView?: {pendingFilter?: {backToView: string}};
+        AllOperationsView?: {pendingFilter?: {backToView: string; accountId?: number}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         ChatView?: {activeSessionId: number | null};
         ProfileStorage?: {get(key: string): string | null; set(key: string, value: string | boolean): void};
@@ -22,6 +28,9 @@ declare global {
         i18n: I18nManager;
         Icon: typeof iconMarkup;
         app: {
+            profiles?: {id:string;currency?:string}[];
+            accounts?: import("./analytics/balancePlot").AnalyticsAccount[];
+            switchView?(view:string):void;
             activeProfileId?: string;
             currentView: string;
             updateAutopilotBadge?(): void;
@@ -42,6 +51,7 @@ declare global {
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {
+            connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;
             ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;
             loadLocalAccounts(): Promise<void>; loadVaultStatus(): Promise<void>; openAddModal(): void;
@@ -52,6 +62,7 @@ declare global {
     const marked: {parse(markdown: string): string};
     const ProfileStorage: NonNullable<Window['ProfileStorage']>;
     const API: {
+        getBaseUrl():string; setBaseUrl(url:string):void;
         get<T>(url: string): Promise<T>;
         post<T>(url: string, body?: unknown): Promise<T>;
         patch<T>(url: string, body: unknown): Promise<T>;
@@ -59,7 +70,7 @@ declare global {
         del<T>(url: string): Promise<T>;
         delete(url: string): Promise<unknown>;
     };
-    function formatCurrency(value: number): string;
+    function formatCurrency(value: number, currency?: string): string;
     function escapeHtml(value: string): string;
     function showToast(message: string, kind?: string, duration?: number): void;
     function showUndoToast(message: string, actionId?: number | null, callback?: () => void): void;

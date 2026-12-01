@@ -1,3 +1,4 @@
+import {accountMapping} from '../accounts/accountMapping';
 import {controllerMethods} from '../controllerMethods';
 interface Account {id: number; type: string; is_closed?: boolean}
 interface Connection {id: number; label?: string; backend: string; is_active?: boolean; account_mapping?: Record<string,number | string> | string}
@@ -18,10 +19,7 @@ export const wizardBank = controllerMethods<WizardHost>()({
     _bankAccountIds: null as Set<string> | null,  // comptes existants : une association vers un compte supprimé ne compte pas
 
     _linkedCount(conn: Connection) {
-        let m = conn && conn.account_mapping;
-        if (typeof m === 'string') {
-            try { m = JSON.parse(m); } catch (e) { m = {}; }
-        }
+        const m = accountMapping(conn.account_mapping);
         const ids = this._bankAccountIds;
         return Object.values(m || {}).filter(id => id && (!ids || ids.has(String(id)))).length;
     },

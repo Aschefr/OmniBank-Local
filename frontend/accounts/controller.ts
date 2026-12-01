@@ -1,37 +1,51 @@
-window.AccountsView = {
-    accounts: [],
-    mainAccountId: null,
-    bankConnections: [],
-    fileAccountMapping: {},
-    _menuAccId: null,
+import {accountMapping} from './accountMapping';
+import {accountColors, accountGroup, type AccountDialogProps} from './AccountDialog';
+import type {AccountsProps} from './AccountsScreen';
+import {mountAccounts} from '../main';
+import {requiredElement} from '../layout/requiredElement';
 
-    mount(container) {
+type Account = AccountDialogProps['account'] & {id: number; is_closed: boolean; initial_balance: number; loan_end_date?: string};
+interface Connection {account_mapping?: unknown; backend: string; label?: string}
+type Feed = {type: 'manual'} | {type: 'online'; conn: Connection; label: string} | {type: 'file'; section: string};
+
+export const accountsController = {
+    screen: null as ReturnType<typeof mountAccounts> | null,
+    dialog: undefined as AccountsProps['dialog'],
+    menuActions: undefined as AccountsProps['menuActions'],
+    _globalListenersAttached: false,
+    accounts: [] as Account[],
+    mainAccountId: null as number | null,
+    bankConnections: [] as Connection[],
+    fileAccountMapping: {} as ReturnType<typeof accountMapping>,
+    _menuAccId: null as number | null,
+
+    mount(container: HTMLElement) {
         window.BankSyncView?.ensureModalsExist();
-        this.screen = window.OmniBankReact.mountAccounts(container, this.screenProps());
+        this.screen = mountAccounts(container, this.screenProps());
         this.init();
         return {
             refresh: () => this.loadData(),
             unmount: () => {
                 this._closeMenu();
-                this.dialog = null;
-                this.screen.unmount();
+                this.dialog = undefined;
+                this.screen?.unmount();
                 this.screen = null;
             },
         };
     },
 
-    screenProps() {
+    screenProps(): AccountsProps {
         return {
             accounts: this.accounts.map(account => {
                 const feed = this._getAccountFeedSource(account.id);
-                return { ...account, group: window.OmniBankReact.accountGroup(account.type), balance: this._currentBalance(account),
+                return { ...account, group: accountGroup(account.type), balance: this._currentBalance(account),
                     estimatedInterest: this._estimatedInterest(account), source: feed.type, sourceText: this._feedSourceText(feed) };
             }),
-            connections: window.BankSyncView.connectionProps(),
+            connections: window.BankSyncView?.connectionProps(),
             menuActions: this.menuActions, dialog: this.dialog, mainId: this.mainAccountId, base: this._baseCurrency(), hasConnections: !!window.BankSyncView?.connections?.length,
             t: key => window.i18n.t(key), money: formatCurrency, rate: rate => this._formatRate(rate),
             add: () => this.openCreateModal(), sync: () => this.syncOnlineAccount(),
-            importFile: id => window.ImportWizard?.open(id), link: () => window.BankSyncView.openAddModal(),
+            importFile: id => window.ImportWizard?.open(id), link: () => window.BankSyncView?.openAddModal(),
             transactions: id => this.viewHistory(id), edit: id => this.edit(id), menu: (id, btn) => this.toggleMenu(id, btn),
         };
     },
@@ -39,11 +53,11 @@ window.AccountsView = {
     /** Get next color from palette based on existing accounts */
     _nextColor() {
         const usedColors = this.accounts.map(a => a.color).filter(Boolean);
-        for (const c of window.OmniBankReact.accountColors) {
+        for (const c of accountColors) {
             if (!usedColors.includes(c)) return c;
         }
         // All used — cycle
-        return window.OmniBankReact.accountColors[this.accounts.length % window.OmniBankReact.accountColors.length];
+        return accountColors[this.accounts.length % accountColors.length];
     },
 
     async init() {
@@ -52,19 +66,19 @@ window.AccountsView = {
         if (!this._globalListenersAttached) {
             this._globalListenersAttached = true;
             document.addEventListener('click', (e) => {
-                if (this._menuAccId !== null && !e.target.closest('.acc-menu') && !e.target.closest('.acc-more-btn')) {
+                if (this._menuAccId !== null && e.target instanceof Element && !e.target.closest('.acc-menu') && !e.target.closest('.acc-more-btn')) {
                     this._closeMenu();
                 }
             });
             document.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape') return;
                 if (this._menuAccId !== null) { this._closeMenu(true); return; }
-                if (document.getElementById('accInterestModal')) { this._closeEditModal(); return; }
-                if (document.getElementById('accEditModal')) this._closeEditModal();
+                if (document.querySelector<HTMLInputElement>('#accInterestModal')) { this._closeEditModal(); return; }
+                if (document.querySelector<HTMLInputElement>('#accEditModal')) this._closeEditModal();
             });
             window.addEventListener('resize', () => this._closeMenu());
             document.addEventListener('scroll', (e) => {
-                if (this._menuAccId !== null && !e.target.closest?.('.acc-menu')) this._closeMenu();
+                if (this._menuAccId !== null && !(e.target instanceof Element && e.target.closest('.acc-menu'))) this._closeMenu();
             }, true);
         }
     },
@@ -72,22 +86,16 @@ window.AccountsView = {
     async loadData() {
         try {
             const [accs, mainAcc, configs, conns] = await Promise.all([
-                API.get('/api/accounts/'),
-                API.get('/api/stats/main_account').catch(() => null),
-                (window.app && window.app.config) ? window.app.config : API.get('/api/config/').catch(() => ({})),
-                API.get('/api/bank-sync/connections').catch(() => [])
+                API.get<Account[]>('/api/accounts/'),
+                API.get<{id:number}>('/api/stats/main_account').catch(() => null),
+                (window.app && window.app.config) ? window.app.config : API.get<Record<string,unknown>>('/api/config/').catch((): Record<string,unknown> => ({})),
+                API.get<Connection[]>('/api/bank-sync/connections').catch(() => [])
             ]);
 
             this.accounts = accs || [];
             this.mainAccountId = mainAcc?.id || null;
             this.bankConnections = conns || [];
-            try {
-                this.fileAccountMapping = (configs && configs.file_account_mapping)
-                    ? (typeof configs.file_account_mapping === 'string' ? JSON.parse(configs.file_account_mapping) : configs.file_account_mapping)
-                    : {};
-            } catch (e) {
-                this.fileAccountMapping = {};
-            }
+            this.fileAccountMapping = accountMapping(configs.file_account_mapping);
 
             this.renderTable();
             this._updateLinkButton();
@@ -98,7 +106,7 @@ window.AccountsView = {
                     .catch(e => console.warn('[BankSync] Erreur init:', e));
             }
         } catch (e) {
-            console.error("Failed to load accounts", e);
+            console.error("Erreur de chargement des comptes", e);
         }
     },
 
@@ -112,20 +120,13 @@ window.AccountsView = {
         btn.style.display = (conns && conns.length > 0) ? 'inline-flex' : 'none';
     },
 
-    _getAccountFeedSource(accountId) {
+    _getAccountFeedSource(accountId: number): Feed {
         // 1. Vérifier si associé à une connexion Woob en ligne
         if (this.bankConnections && this.bankConnections.length > 0) {
             for (const conn of this.bankConnections) {
                 if (!conn.account_mapping) continue;
-                let mapping = {};
-                try {
-                    mapping = typeof conn.account_mapping === 'string'
-                        ? JSON.parse(conn.account_mapping)
-                        : conn.account_mapping;
-                } catch (_) {}
-
-                for (const [remoteId, localId] of Object.entries(mapping)) {
-                    if (parseInt(localId, 10) === accountId) {
+                for (const localId of Object.values(accountMapping(conn.account_mapping))) {
+                    if (parseInt(String(localId), 10) === accountId) {
                         return {
                             type: 'online',
                             conn: conn,
@@ -139,7 +140,7 @@ window.AccountsView = {
         // 2. Vérifier si associé à une section/onglet de relevé (fichier)
         if (this.fileAccountMapping) {
             for (const [sectionTitle, targetId] of Object.entries(this.fileAccountMapping)) {
-                if (parseInt(targetId, 10) === accountId) {
+                if (parseInt(String(targetId), 10) === accountId) {
                     return {
                         type: 'file',
                         section: sectionTitle
@@ -154,7 +155,7 @@ window.AccountsView = {
         };
     },
 
-    _feedSourceText(feedSource) {
+    _feedSourceText(feedSource: Feed) {
         if (feedSource.type === 'online') {
             return (window.i18n.t('acc_source_online') || 'En ligne : {bank}').replace('{bank}', feedSource.label);
         }
@@ -164,13 +165,13 @@ window.AccountsView = {
         return window.i18n.t('acc_source_manual') || 'Saisie manuelle';
     },
 
-    openImportForAccount(accId) {
+    openImportForAccount(accId: number) {
         if (window.ImportWizard && typeof window.ImportWizard.open === 'function') {
             window.ImportWizard.open(accId);
         }
     },
 
-    async syncOnlineAccount(connId) {
+    async syncOnlineAccount() {
         if (window.BankSyncView && typeof window.BankSyncView.triggerBackgroundSyncNow === 'function') {
             await window.BankSyncView.triggerBackgroundSyncNow();
         }
@@ -180,28 +181,28 @@ window.AccountsView = {
         return window.appBaseCurrency || 'EUR';
     },
 
-    _currentBalance(acc) {
+    _currentBalance(acc: Account) {
         return acc.current_balance !== undefined && acc.current_balance !== null ? acc.current_balance : (acc.initial_balance || 0);
     },
 
-    _formatRate(rate) {
+    _formatRate(rate: number) {
         const locale = window.i18n && window.i18n.currentLang === 'en' ? 'en-US' : 'fr-FR';
         return `${Number(rate).toLocaleString(locale, { maximumFractionDigits: 3 })} %`;
     },
 
     /** Interest estimated until Dec 31 for a savings account (same formula as before). */
-    _estimatedInterest(acc) {
+    _estimatedInterest(acc: Account) {
         const today = new Date();
         const monthsLeft = Math.max(1, 12 - today.getMonth());
         const bal = Math.max(0, this._currentBalance(acc));
-        return Math.round(bal * (acc.interest_rate / 100) * (monthsLeft / 12) * 100) / 100;
+        return Math.round(bal * (Number(acc.interest_rate) / 100) * (monthsLeft / 12) * 100) / 100;
     },
 
     renderTable() {
         this.screen?.update(this.screenProps());
     },
 
-    toggleMenu(id, trigger) {
+    toggleMenu(id: number, trigger: HTMLButtonElement) {
         if (this._menuAccId === id) return this._closeMenu(true);
         this._closeMenu();
         const account = this.accounts.find(a => a.id === id);
@@ -222,7 +223,7 @@ window.AccountsView = {
     _closeMenu(restoreFocus = false) {
         if (!this.menuActions) return;
         const trigger = this.menuActions.trigger;
-        this.menuActions = null;
+        this.menuActions = undefined;
         this._menuAccId = null;
         this.renderTable();
         trigger.setAttribute('aria-expanded', 'false');
@@ -230,7 +231,7 @@ window.AccountsView = {
         if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
     },
 
-    async saveColor(accId, color) {
+    async saveColor(accId: number, color: string) {
         const acc = this.accounts.find(a => a.id === accId);
         if (!acc) return;
         try {
@@ -254,10 +255,10 @@ window.AccountsView = {
         }
     },
 
-    async delete(id) {
+    async delete(id: number) {
         if (await showInlineConfirm(window.i18n.t('title_confirmation'), window.i18n.t('confirm_delete_account'))) {
             try {
-                const res = await API.del(`/api/accounts/${id}`);
+                const res = await API.del<{action_id: number}>(`/api/accounts/${id}`);
                 await this.loadData();
                 window.app.refreshSidebar();
                 showUndoToast(window.i18n.t('toast_acc_deleted') || 'Compte supprimé', res.action_id, () => this.loadData().then(() => window.app.refreshSidebar()));
@@ -268,14 +269,14 @@ window.AccountsView = {
         }
     },
 
-    async toggleClose(id) {
+    async toggleClose(id: number) {
         const acc = this.accounts.find(a => a.id === id);
         if (!acc) return;
 
         const action = acc.is_closed ? window.i18n.t('acc_reopen_action') : window.i18n.t('acc_close_action');
         if (await showInlineConfirm(window.i18n.t('title_confirmation'), window.i18n.tp('acc_confirm_toggle', {action}))) {
             try {
-                const res = await API.put(`/api/accounts/${id}`, {
+                const res = await API.put<{action_id: number}>(`/api/accounts/${id}`, {
                     name: acc.name,
                     type: acc.type,
                     initial_balance: acc.initial_balance,
@@ -298,7 +299,7 @@ window.AccountsView = {
         }
     },
 
-    async edit(id) {
+    async edit(id: number) {
         const acc = this.accounts.find(a => a.id === id);
         if (!acc) return;
         this._showEditModal(acc);
@@ -310,22 +311,22 @@ window.AccountsView = {
         this._showEditModal(null);
     },
 
-    _showEditModal(acc) {
+    _showEditModal(acc: Account | null) {
         this.dialog = {
             mode: 'edit',
             account: acc || { name: '', type: 'Compte courant', color: this._nextColor(), currency: this._baseCurrency(), initial_balance: '' },
             t: key => window.i18n.t(key), money: formatCurrency,
             close: () => this._closeEditModal(),
-            realign: () => this._realignInitialBalance(acc.id),
+            realign: () => { if (acc) this._realignInitialBalance(acc.id); },
             save: () => acc ? this._saveEdit(acc.id) : this._saveNew(),
         };
         this.renderTable();
     },
 
-    _realignInitialBalance(accId) {
+    _realignInitialBalance(accId: number) {
         const acc = this.accounts.find(a => a.id === accId);
         if (!acc) return;
-        const targetInput = document.getElementById('accEditTargetBal');
+        const targetInput = document.querySelector<HTMLInputElement>('#accEditTargetBal');
         const rawStr = (targetInput ? targetInput.value : '').replace(/\s/g, '').replace(',', '.');
         const targetVal = parseFloat(rawStr);
         if (isNaN(targetVal)) {
@@ -339,13 +340,13 @@ window.AccountsView = {
             return;
         }
 
-        const curBal = acc.current_balance !== undefined && acc.current_balance !== null ? acc.current_balance : (acc.initial_balance || 0);
+        const curBal = this._currentBalance(acc);
         const netFlow = curBal - (acc.initial_balance || 0);
         const calculatedInitial = parseFloat((targetVal - netFlow).toFixed(2));
 
-        const initInput = document.getElementById('accEditBalance');
+        const initInput = document.querySelector<HTMLInputElement>('#accEditBalance');
         if (initInput) {
-            initInput.value = calculatedInitial;
+            initInput.value = String(calculatedInitial);
             initInput.style.borderColor = 'var(--accent)';
             setTimeout(() => { initInput.style.borderColor = 'var(--border-color)'; }, 1500);
         }
@@ -361,32 +362,32 @@ window.AccountsView = {
     },
 
     _closeEditModal() {
-        this.dialog = null;
+        this.dialog = undefined;
         this.renderTable();
     },
 
     /** Reads the shared fields of the account window; returns null (after a message) when invalid. */
     async _readEditForm(isNew = false) {
-        const name = document.getElementById('accEditName').value.trim();
+        const name = requiredElement<HTMLInputElement>('#accEditName').value.trim();
         if (!name) { await showInlineMessage(window.i18n.t('title_info'), window.i18n.t('acc_name_required')); return null; }
 
-        const typeSelect = document.getElementById('accEditType').value;
-        const typeCustom = document.getElementById('accEditTypeCustom').value.trim();
+        const typeSelect = requiredElement<HTMLSelectElement>('#accEditType').value;
+        const typeCustom = requiredElement<HTMLInputElement>('#accEditTypeCustom').value.trim();
         const type = typeSelect === '__other__' ? (typeCustom || window.i18n.t('default_account_type')) : typeSelect;
 
-        const currency = document.getElementById('accEditCurrency').value;
+        const currency = requiredElement<HTMLSelectElement>('#accEditCurrency').value;
 
-        const balanceStr = document.getElementById('accEditBalance').value.trim();
+        const balanceStr = requiredElement<HTMLInputElement>('#accEditBalance').value.trim();
         // Un nouveau compte sans solde saisi part de 0, comme l'ancien formulaire d'ajout
         const balance = (isNew && balanceStr === '') ? 0 : parseFloat(balanceStr.replace(',', '.'));
         if (isNaN(balance)) { await showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_invalid_amount')); return null; }
 
-        const color = document.getElementById('accEditColor').value || window.OmniBankReact.accountColors[0];
+        const color = requiredElement<HTMLInputElement>('#accEditColor').value || accountColors[0];
 
-        const rateVal = parseFloat(document.getElementById('accEditRate')?.value);
-        const monthlyVal = parseFloat(document.getElementById('accEditMonthly')?.value);
-        const borrowedVal = parseFloat(document.getElementById('accEditBorrowed')?.value);
-        const insuranceVal = parseFloat(document.getElementById('accEditInsurance')?.value);
+        const rateVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditRate')?.value ?? '');
+        const monthlyVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditMonthly')?.value ?? '');
+        const borrowedVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditBorrowed')?.value ?? '');
+        const insuranceVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditInsurance')?.value ?? '');
 
         return {
             name: name,
@@ -405,7 +406,7 @@ window.AccountsView = {
         const data = await this._readEditForm(true);
         if (!data) return;
         try {
-            const res = await API.post('/api/accounts/', { ...data, is_closed: false });
+            const res = await API.post<{action_id: number}>('/api/accounts/', { ...data, is_closed: false });
             this._closeEditModal();
             await this.loadData();
             window.app.refreshSidebar();
@@ -416,7 +417,7 @@ window.AccountsView = {
         }
     },
 
-    async _saveEdit(id) {
+    async _saveEdit(id: number) {
         const acc = this.accounts.find(a => a.id === id);
         if (!acc) return;
 
@@ -424,7 +425,7 @@ window.AccountsView = {
         if (!data) return;
 
         try {
-            const res = await API.put(`/api/accounts/${id}`, { ...data, is_closed: acc.is_closed });
+            const res = await API.put<{action_id: number}>(`/api/accounts/${id}`, { ...data, is_closed: acc.is_closed });
             this._closeEditModal();
             await this.loadData();
             window.app.refreshSidebar();
@@ -435,7 +436,7 @@ window.AccountsView = {
         }
     },
 
-    openInterestModal(accId, suggestedAmount = 0) {
+    openInterestModal(accId: number, suggestedAmount = 0) {
         const account = this.accounts.find(a => a.id === accId);
         if (!account) return;
         this.dialog = {
@@ -445,12 +446,12 @@ window.AccountsView = {
         this.renderTable();
     },
 
-    async submitInterest(accId) {
-        const amtInput = document.getElementById('accInterestAmount');
-        const dateInput = document.getElementById('accInterestDate');
-        const descInput = document.getElementById('accInterestDesc');
+    async submitInterest(accId: number) {
+        const amtInput = document.querySelector<HTMLInputElement>('#accInterestAmount');
+        const dateInput = document.querySelector<HTMLInputElement>('#accInterestDate');
+        const descInput = document.querySelector<HTMLInputElement>('#accInterestDesc');
 
-        const amount = parseFloat(amtInput?.value) || 0.0;
+        const amount = parseFloat(amtInput?.value ?? '') || 0.0;
         const opDate = dateInput?.value || null;
         const desc = descInput?.value?.trim() || 'Intérêts annuels';
 
@@ -478,7 +479,7 @@ window.AccountsView = {
         }
     },
 
-    async setMainAccount(id) {
+    async setMainAccount(id: number) {
         try {
             await API.post(`/api/stats/main_account/${id}`);
             this.mainAccountId = id;
@@ -490,7 +491,7 @@ window.AccountsView = {
         }
     },
 
-    viewHistory(accId) {
+    viewHistory(accId: number) {
         if (window.AllOperationsView) {
             window.AllOperationsView.pendingFilter = {
                 accountId: accId,

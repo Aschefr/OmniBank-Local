@@ -23,3 +23,11 @@ export const Filters: StoryObj<typeof AnalyticsScreen> = {
         await expect(args.actions.setDisplayMode).toHaveBeenCalledWith('charts');
     },
 };
+
+export const ChartView: StoryObj<typeof AnalyticsScreen> = {
+    args: {mode: 'charts'},
+    play: async ({args, canvas, userEvent}) => {
+        await userEvent.click(canvas.getByRole('button', {name: fr.analytics_mode_tables}));
+        await expect(args.actions.setDisplayMode).toHaveBeenCalledWith('tables');
+    },
+};

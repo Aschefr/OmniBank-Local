@@ -1,7 +1,8 @@
 // server_config.js - Remote Server, Local Network Auto-Discovery & Offline Store Demo Mode
 
-const ServerConfig = {
-    _demoState: null,
+import {demoResponse, initialDemoState} from './offlineDemo';
+export const ServerConfig = {
+    _demoState: null as ReturnType<typeof initialDemoState> | null,
 
     isDemoMode() {
         return localStorage.getItem('omnibank_demo_mode') === 'true';
@@ -33,118 +34,21 @@ const ServerConfig = {
     },
 
     _getDemoState() {
-        if (this._demoState) return this._demoState;
-        const today = new Date().toISOString().slice(0, 10);
-        const ym = today.slice(0, 7);
-        this._demoState = {
-            accounts: [
-                { id: 1, name: 'Compte Courant Principal', initial_balance: 2450.0, current_balance: 3185.5, is_savings: false, is_archived: false, currency: 'EUR' },
-                { id: 2, name: 'Livret A Épargne', initial_balance: 8500.0, current_balance: 8800.0, is_savings: true, is_archived: false, currency: 'EUR' }
-            ],
-            categories: [
-                { id: 1, name: 'Revenus & Salaires', type: 'income', parent_id: null, icon: '💰', color: '#10b981' },
-                { id: 2, name: 'Logement & Charges', type: 'expense_fixed', parent_id: null, icon: '🏠', color: '#6366f1' },
-                { id: 3, name: 'Alimentation & Courses', type: 'expense_var', parent_id: null, icon: '🛒', color: '#f59e0b' },
-                { id: 4, name: 'Loisirs & Sorties', type: 'expense_var', parent_id: null, icon: '🎬', color: '#ec4899' }
-            ],
-            transactions: [
-                { id: 101, date: `${ym}-01`, description: 'Virement Salaire Mensuel', amount: 2850.0, type: 'income', category_id: 1, category_name: 'Revenus & Salaires', from_account_id: null, to_account_id: 1, is_checked: true },
-                { id: 102, date: `${ym}-05`, description: 'Loyer & Charges', amount: 890.0, type: 'expense_fixed', category_id: 2, category_name: 'Logement & Charges', from_account_id: 1, to_account_id: null, is_checked: true },
-                { id: 103, date: `${ym}-12`, description: 'Supermarché Bio', amount: 142.5, type: 'expense_var', category_id: 3, category_name: 'Alimentation & Courses', from_account_id: 1, to_account_id: null, is_checked: true },
-                { id: 104, date: `${ym}-15`, description: 'Épargne Mensuelle Livret A', amount: 300.0, type: 'transfer', category_id: null, category_name: 'Virement interne', from_account_id: 1, to_account_id: 2, is_checked: true },
-                { id: 105, date: today, description: 'Restaurant & Cinéma', amount: 82.0, type: 'expense_var', category_id: 4, category_name: 'Loisirs & Sorties', from_account_id: 1, to_account_id: null, is_checked: false }
-            ],
-            budgets: [
-                { id: 1, name: 'Alimentation', amount: 450.0, spent: 142.5, remaining: 307.5, period: 'monthly', category_ids: [3] },
-                { id: 2, name: 'Loisirs & Sorties', amount: 250.0, spent: 82.0, remaining: 168.0, period: 'monthly', category_ids: [4] }
-            ]
-        };
-        return this._demoState;
+        return this._demoState ??= initialDemoState();
     },
 
-    async handleDemoRequest(urlStr, config = {}) {
+    handleDemoRequest(url: string, config: RequestInit = {}) {
         setTimeout(() => this._ensureDemoBanner(), 100);
-        const state = this._getDemoState();
-        const method = (config && config.method) ? config.method.toUpperCase() : 'GET';
-        const path = urlStr.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
-
-        const jsonResponse = (data, status = 200) => new Response(JSON.stringify(data), {
-            status,
-            headers: { 'Content-Type': 'application/json' }
-        });
-
-        if (path === '/api/version' || path === '/api/system/discovery') {
-            return jsonResponse({ app: 'OmniBank-Local', name: 'OmniBank Démo', version: '1.2.11', status: 'ok' });
-        }
-        if (path === '/api/health') {
-            return jsonResponse({ status: 'ok' });
-        }
-        if (path.startsWith('/api/profiles')) {
-            return jsonResponse({
-                active_profile_id: 'demo',
-                profiles: [{ id: 'demo', name: 'Espace Démo', color: '#6366f1', icon: '✨', has_pin: false }]
-            });
-        }
-        if (path.startsWith('/api/config')) {
-            return jsonResponse({ base_currency: 'EUR', enable_ai: 'false', enable_org_mode: 'false' });
-        }
-        if (path.startsWith('/api/setup/status')) {
-            return jsonResponse({ needs_setup: false, has_accounts: true });
-        }
-        if (path.startsWith('/api/accounts')) {
-            return jsonResponse(state.accounts);
-        }
-        if (path.startsWith('/api/categories')) {
-            return jsonResponse(state.categories);
-        }
-        if (path.startsWith('/api/transactions')) {
-            if (method === 'POST' && config && config.body) {
-                try {
-                    const body = JSON.parse(config.body);
-                    const newTx = Object.assign({ id: Date.now(), is_checked: true }, body);
-                    state.transactions.unshift(newTx);
-                    return jsonResponse(newTx, 201);
-                } catch (_) {}
-            }
-            return jsonResponse({ items: state.transactions, total: state.transactions.length, transactions: state.transactions });
-        }
-        if (path.startsWith('/api/budgets')) {
-            return jsonResponse(state.budgets);
-        }
-        if (path.startsWith('/api/recurrences')) {
-            return jsonResponse([]);
-        }
-        if (path.startsWith('/api/notifications')) {
-            return jsonResponse([]);
-        }
-        if (path.startsWith('/api/history')) {
-            return jsonResponse({ can_undo: false, can_redo: false, items: [] });
-        }
-        if (path.startsWith('/api/license')) {
-            return jsonResponse({ active: false });
-        }
-        if (path.startsWith('/api/stats')) {
-            return jsonResponse({
-                total_balance: 11985.5,
-                checking_balance: 3185.5,
-                savings_balance: 8800.0,
-                monthly_income: 2850.0,
-                monthly_expenses: 1114.5,
-                remaining_to_live: 1735.5,
-                accounts: state.accounts,
-                recent_transactions: state.transactions
-            });
-        }
-        return jsonResponse({});
+        return demoResponse(url, config, this._getDemoState());
     },
 
-    openModal(opts = {}) {
+    openModal(opts: {autoScan?:boolean} = {}) {
         const modal = document.getElementById('serverConfigModal');
         if (!modal) return;
 
         const currentUrl = API.getBaseUrl();
-        const hostInput = document.getElementById('serverHostInput');
-        const portInput = document.getElementById('serverPortInput');
+        const hostInput = document.querySelector<HTMLInputElement>('#serverHostInput');
+        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
         const statusEl = document.getElementById('serverConfigStatus');
         const discContainer = document.getElementById('discoveredServersContainer');
 
@@ -176,9 +80,9 @@ const ServerConfig = {
         if (modal) modal.style.display = 'none';
     },
 
-    async testConnection(targetHost, targetPort) {
-        const hostInput = document.getElementById('serverHostInput');
-        const portInput = document.getElementById('serverPortInput');
+    async testConnection(targetHost?:string, targetPort?:string) {
+        const hostInput = document.querySelector<HTMLInputElement>('#serverHostInput');
+        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
         const statusEl = document.getElementById('serverConfigStatus');
 
         const host = targetHost || (hostInput ? hostInput.value.trim() : '');
@@ -250,7 +154,7 @@ const ServerConfig = {
             if (statusEl) {
                 statusEl.style.background = 'rgba(239, 68, 68, 0.15)';
                 statusEl.style.color = '#ef4444';
-                statusEl.textContent = `❌ Impossible de joindre le serveur (${e.message || 'Délai dépassé'}). Vérifiez l'IP et le port.`;
+                statusEl.textContent = `❌ Impossible de joindre le serveur (${e instanceof Error ? e.message : 'Délai dépassé'}). Vérifiez l'IP et le port.`;
             }
             return false;
         }
@@ -271,7 +175,7 @@ const ServerConfig = {
 
     async getLocalIPSubnets() {
         const subnets = new Set(['192.168.1', '192.168.0']);
-        return new Promise((resolve) => {
+        return new Promise<string[]>((resolve) => {
             try {
                 const pc = new RTCPeerConnection({ iceServers: [] });
                 pc.createDataChannel('omnibank_discovery');
@@ -321,15 +225,15 @@ const ServerConfig = {
         if (discContainer) discContainer.style.display = 'block';
         if (discList) discList.innerHTML = '<div style="font-size:12px; color:var(--text-muted); padding:8px;">Scan mDNS & sous-réseaux locaux en cours...</div>';
 
-        const found = [];
+        const found: {ip:string; port:string; name:string; version:string}[] = [];
         const fetchFn = window._originalFetch || window.fetch;
 
         // Candidats prioritaires : mDNS .local et boucle locale
         const candidates = ['omnibank.local', 'unraid.local', 'localhost', '127.0.0.1'];
         const currentHost = window.location.hostname;
-        const inputHost = document.getElementById('serverHostInput') ? document.getElementById('serverHostInput').value.trim() : '';
+        const inputHost = document.querySelector<HTMLInputElement>('#serverHostInput')?.value.trim() || '';
 
-        const addHostAndSubnet = (hostStr) => {
+        const addHostAndSubnet = (hostStr:string) => {
             if (!hostStr) return;
             const clean = hostStr.replace(/^https?:\/\//i, '').replace(/:.*$/, '').replace(/\/.*$/, '').trim();
             if (!clean || candidates.includes(clean)) return;
@@ -361,10 +265,10 @@ const ServerConfig = {
             }
         });
 
-        const portInput = document.getElementById('serverPortInput');
+        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
         const port = portInput ? (portInput.value.trim() || '8434') : '8434';
 
-        const checkServer = async (ip) => {
+        const checkServer = async (ip:string) => {
             try {
                 const controller = new AbortController();
                 const tid = setTimeout(() => controller.abort(), 1100);
@@ -427,11 +331,11 @@ const ServerConfig = {
         }
     },
 
-    selectDiscovered(ip, port) {
-        const hostInput = document.getElementById('serverHostInput');
-        const portInput = document.getElementById('serverPortInput');
+    selectDiscovered(ip:string, port:number | string) {
+        const hostInput = document.querySelector<HTMLInputElement>('#serverHostInput');
+        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
         if (hostInput) hostInput.value = ip;
-        if (portInput) portInput.value = port;
+        if (portInput) portInput.value = String(port);
         this.saveConnection();
     },
 
@@ -452,7 +356,7 @@ const ServerConfig = {
             const cap = window.Capacitor;
             const plugins = cap.Plugins || {};
             if (plugins.SplashScreen && typeof plugins.SplashScreen.hide === 'function') {
-                setTimeout(() => plugins.SplashScreen.hide().catch(() => {}), 300);
+                setTimeout(() => plugins.SplashScreen?.hide().catch(() => {}), 300);
             }
             if (plugins.StatusBar && typeof plugins.StatusBar.setBackgroundColor === 'function') {
                 plugins.StatusBar.setBackgroundColor({ color: '#0b1120' }).catch(() => {});
@@ -477,7 +381,7 @@ const ServerConfig = {
                             return;
                         }
                     }
-                    if (typeof plugins.App.minimizeApp === 'function') {
+                    if (typeof plugins.App?.minimizeApp === 'function') {
                         plugins.App.minimizeApp().catch(() => {});
                     }
                 });
@@ -486,7 +390,7 @@ const ServerConfig = {
     }
 };
 
-window.ServerConfig = ServerConfig;
+
 if (typeof document !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => ServerConfig.initNativeBridge());
 }

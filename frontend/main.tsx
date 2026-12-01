@@ -1,3 +1,8 @@
+import {ServerConfig} from './settings/serverConfig';
+import {analyticsCharts} from './analytics/charts';
+import {analyticsPrintCharts} from './analytics/printCharts';
+import {analyticsTrends} from './analytics/trends';
+import {accountsController} from './accounts/controller';
 import {categoryPicker} from './categories/categoryPicker';
 import {seriesDialogs} from './recurrences/seriesDialogs';
 import {annualWizard} from './recurrences/annualWizard';
@@ -349,3 +354,13 @@ Object.assign(window.RecurrenceView, annualWizard);
 Object.assign(window.RecurrenceView, seriesDialogs);
 
 Object.assign(window, {CategoryPicker: categoryPicker});
+
+Object.assign(window, {AccountsView: accountsController});
+
+Object.assign(window, {AnalyticsTrends: analyticsTrends});
+
+Object.assign(window, {AnalyticsPrintCharts: analyticsPrintCharts});
+
+Object.assign(window, {AnalyticsCharts: analyticsCharts});
+
+Object.assign(window, {ServerConfig});
