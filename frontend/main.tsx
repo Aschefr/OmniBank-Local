@@ -1,3 +1,4 @@
+import {chatSessions} from './chat/sessions';
 import {backupDownloads} from './settings/backupDownloads';
 import {createTimeline} from './transactions/timeline';
 import {dataCleanup} from './settings/dataCleanup';
@@ -348,7 +349,7 @@ Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
 
 Object.assign(window.BudgetsView ??= {}, budgetCore);
 
-Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle)});
+Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions)});
 
 Object.assign(window.RecurrenceView ??= {}, timelineActions);
 

@@ -51,3 +51,12 @@ export const RenameSession: Story = {
         await expect(args.actions.cancelRenameSession).toHaveBeenCalledOnce();
     },
 };
+
+export const ConfirmGroupDeletion: Story = {
+    args: { sidebar: { ...sidebar, deletingGroupKey: 'today' } },
+    play: async ({canvas, userEvent, args}) => {
+        const confirm = canvas.getByTitle(fr.chat_confirm_delete);
+        await userEvent.click(confirm);
+        await expect(args.actions.confirmDeleteGroup).toHaveBeenCalledWith('today');
+    },
+};

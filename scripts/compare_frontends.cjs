@@ -1282,6 +1282,21 @@ async function main() {
                                 }
                             }));
                         }
+                        if (view === 'chat') {
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/chat/facts*', route => route.fulfill({json:[
+                                    {id:17, session_id:73, fact_key:'Budget', fact_value:'200 EUR'},
+                                ]}));
+                                await page.locator('#chatMemoryBtn').click();
+                                await expect(page.locator('#fact-input-17')).toHaveValue('200 EUR');
+                                await expect(page.locator('#new_fact_private')).toBeChecked();
+                            }));
+                            await capturePair(pages, pairs, id + '-memory', '#chatMemoryPanel');
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.ChatView.toggleMemoryModal());
+                                await page.unroute('**/api/chat/facts*');
+                            }));
+                        }
                         if (view === 'analytics') {
                             const charts = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.AnalyticsView.setDisplayMode('charts'));

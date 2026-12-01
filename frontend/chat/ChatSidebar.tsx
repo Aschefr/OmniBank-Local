@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
 
-interface Session { id: number; title: string; role: string }
+export interface Session { id: number; title: string; role: string }
 export interface SidebarState {
     groups: { key: string; title: string; items: Session[] }[];
     activeSessionId: number | null;

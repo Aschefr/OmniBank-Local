@@ -54,7 +54,7 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
+            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
         permissiveMatch(name: string | (string | null | undefined)[], query: string): boolean;
         cleanStringForSearch(query: string): string;

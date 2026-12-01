@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->37.74% of production frontend lines are TypeScript (19,535 TS/TSX and 32,224 JavaScript). The target is at least 80% by LOC. At the current total of 51,759 nonblank lines, 21,873 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->39.11% of production frontend lines are TypeScript (20,244 TS/TSX and 31,519 JavaScript). The target is at least 80% by LOC. At the current total of 51,763 nonblank lines, 21,167 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Chat session management moved 705 lines out of JavaScript and added 709 TypeScript lines. The controller shares session types with the React sidebar. Memory creation and editing now share the same profile lookup, and opening the memory panel and switching conversations use the same privacy defaults. The strict build and all 100 Storybook cases passed, including the group-deletion confirmation story. Storybook exercised 1,517 of 8,645 executable TypeScript lines (17.54%). Four browser comparisons passed for conversation selection, rename cancellation, memory display, session privacy and leaving during generation, using fixture responses.
 
 CSV export now uses a React column picker. Single-profile, automatic and global backups share archive download and error handling. The browser tests compare all 17 localized columns, selection reset and filenames for all three backup types using disposable archive fixtures. Four side-by-side export cases and all 99 Storybook cases passed. The strict production build passed. Storybook covered 1,515 of 8,302 executable TypeScript lines (18.24%). Native download dispatch was type-checked only.
 
