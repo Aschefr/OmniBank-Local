@@ -1,14 +1,7 @@
-// static/js/floating_header.js
-// Floating (fixed) copy of a table / grid header, shown at the top of the page area while the content scrolls.
-// position:sticky cannot work when the table sits in a horizontally scrolling box, so the header is cloned.
-//
-//   const cleanup = window.FloatingHeaders.attach([{ card, box, head }]);
-//   - card: element the floating header is inserted into (removed with it)
-//   - box:  the horizontally scrolling container of the content
-//   - wrapClass: optional CSS class for the floating wrapper (to inherit table cell rules)
-//   - head: a <thead> (cloned inside a copy of its <table>) or any element such as a CSS-grid header row
-window.FloatingHeaders = {
-    attach(specs) {
+interface HeaderSpec { card: HTMLElement; box: HTMLElement; head: HTMLElement; wrapClass?: string }
+
+export const floatingHeaders = {
+    attach(specs: HeaderSpec[]) {
         const scroller = document.querySelector('.app-main');
         const items = (specs || []).filter(s => s && s.box && s.head && s.card);
         if (!scroller || !items.length) return () => {};
@@ -22,14 +15,14 @@ window.FloatingHeaders = {
             if (isThead) {
                 const table = spec.head.closest('table');
                 clone = document.createElement('table');
-                clone.className = table.className;
-                clone.setAttribute('style', table.getAttribute('style') || '');
+                clone.className = table?.className ?? '';
+                clone.setAttribute('style', table?.getAttribute('style') || '');
                 clone.style.tableLayout = 'fixed';
                 clone.style.margin = '0';
                 clone.appendChild(spec.head.cloneNode(true));
                 wrap.appendChild(clone);
             } else {
-                clone = spec.head.cloneNode(true);
+                clone = spec.head.cloneNode(true) as HTMLElement;
                 clone.style.position = 'static';
                 wrap.appendChild(clone);
             }
@@ -55,7 +48,7 @@ window.FloatingHeaders = {
                     return;
                 }
                 if (!it.shown) { it.wrap.style.display = 'block'; it.shown = true; }
-                const full = it.isThead ? it.head.closest('table').offsetWidth : it.head.offsetWidth;
+                const full = it.isThead ? (it.head.closest('table')?.offsetWidth ?? it.head.offsetWidth) : it.head.offsetWidth;
                 if (it.isThead) {
                     it.clone.style.width = full + 'px';
                     const ths = it.head.querySelectorAll('th');
@@ -84,7 +77,10 @@ window.FloatingHeaders = {
             scroller.removeEventListener('scroll', schedule);
             window.removeEventListener('scroll', schedule);
             window.removeEventListener('resize', schedule);
-            entries.forEach(it => it.wrap.remove());
+            entries.forEach(it => {
+                it.box.removeEventListener('scroll', schedule);
+                it.wrap.remove();
+            });
         };
     }
 };

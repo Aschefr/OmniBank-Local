@@ -1018,7 +1018,29 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs']) {
+                        if (view === 'shell_dialogs') {
+                            const states = await Promise.all(pages.map(async page => {
+                                await page.route('**/api/changelog?**', route => route.fulfill({json: {version:'1.0', notes:'## Notes'}}));
+                                await page.evaluate(() => { delete window.app.showChangelog; return window.app.showChangelog(); });
+                                await expect(page.locator('#changelogBody h2')).toHaveText('Notes');
+                                await page.evaluate(() => window.app.closeChangelog());
+                                await page.evaluate(() => { void window.LicenseManager.open(); });
+                                await page.locator('#licenseActivateBtn').click();
+                                const error = await page.locator('#licenseError').innerText();
+                                await expect(page.locator('#licenseError')).toBeVisible();
+                                await page.evaluate(() => window.LicenseManager.showContract());
+                                await expect(page.locator('#licenseContractBody h1').first()).toBeVisible();
+                                const title = await page.locator('#licenseContractBody h1').first().innerText();
+                                await page.evaluate(() => { window.LicenseManager.closeContract(); window.LicenseManager.close(); });
+                                await expect(page.locator('#licenseModal')).toBeHidden();
+                                await page.unroute('**/api/changelog?**');
+                                return {error, title};
+                            }));
+                            assert.deepEqual(states[1], states[0]);
+                            console.log('PASS', view + '-' + lang + '-' + width);
+                            continue;
+                        }
                         if (view === 'operation_schedule') {
                             await compareOperationSchedule(pages, pairs, view + '-' + lang + '-' + width);
                             continue;

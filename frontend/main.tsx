@@ -1,3 +1,12 @@
+import { containerRoot } from './containerRoot';
+import { themeManager } from './layout/themeManager';
+import { mobileHeader, mobileOpForm } from './layout/mobileHeader';
+import { licenseSettings } from './settings/licenseSettings';
+import { licenseManager } from './settings/licenseManager';
+import { languageControls } from './locale/languageControls';
+import { changelog } from './layout/changelog';
+import { navOverflow } from './layout/navOverflow';
+import { floatingHeaders } from './layout/floatingHeaders';
 import { I18nManager } from './locale/I18nManager';
 import { iconMarkup } from './icons/iconMarkup';
 import { gatewayHint } from './banking/gatewayHint';
@@ -48,7 +57,7 @@ export { transactionColumnSettings } from './transactions/TransactionColumns';
 export { recurrenceSummary } from './recurrences/recurrenceSummary';
 import { RecurrencesScreen, type RecurrencesProps } from './recurrences/RecurrencesScreen';
 import type { SidebarState } from './chat/ChatSidebar';
-import { createRoot, type Root } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import { createRef, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { CategoriesScreen } from './categories/CategoriesScreen';
@@ -61,7 +70,7 @@ export { startNavigation } from './router';
 export { accountGroup, accountColors } from './accounts/AccountDialog';
 import { LanguagePicker, type LanguagePickerProps } from './LanguagePicker';
 
-const roots = new WeakMap<HTMLElement, Root>();
+
 
 export function mountTransactions(container: HTMLElement, props: TransactionsProps, matches: (value: string, query: string) => boolean) {
     const screen = mountUpdatingScreen(container, props, state => <TransactionsScreen {...state} />);
@@ -144,12 +153,7 @@ function mountScreen(container: HTMLElement, screen: (ref: Ref<{ refresh: () => 
 }
 
 export function renderLanguagePicker(container: HTMLElement, props: LanguagePickerProps) {
-    let root = roots.get(container);
-    if (!root) {
-        root = createRoot(container);
-        roots.set(container, root);
-    }
-    root.render(<LanguagePicker {...props} />);
+    containerRoot(container).render(<LanguagePicker {...props} />);
 }
 
 export function mountRestoreOptions(container: HTMLElement, props: RestoreOptionsProps) {
@@ -220,10 +224,8 @@ export function mountOperationDescription(container: HTMLElement, props: Descrip
     return mountUpdatingScreen(container, props, state => <OperationDescription {...state} />);
 }
 
-const optionRoots = new WeakMap<HTMLSelectElement, Root>();
 function renderOperationOptions(select: HTMLSelectElement, options: ReturnType<typeof accountOptions>, selected: string) {
-    const root = optionRoots.get(select) ?? createRoot(select);
-    optionRoots.set(select, root);
+    const root = containerRoot(select);
     flushSync(() => root.render(<OperationOptions options={options}/>));
     select.value = selected;
 }
@@ -277,3 +279,20 @@ export function mountPropagationDialog(container: HTMLElement, props: Parameters
 
 // Les contrôleurs historiques et les attributs HTML partagent ces points d'entrée.
 Object.assign(window, { Icon: iconMarkup, i18n: new I18nManager(), GatewayHint: gatewayHint, categoryServices, historyServices });
+
+Object.assign(window, {FloatingHeaders: floatingHeaders});
+
+Object.assign(window, {NavOverflow: navOverflow});
+document.addEventListener('DOMContentLoaded', () => navOverflow.init());
+
+Object.assign(window.AppModules ??= {}, {changelog});
+
+Object.assign(window.AppModules, {i18nPicker: languageControls(renderLanguagePicker)});
+
+Object.assign(window, {LicenseManager: licenseManager});
+
+Object.assign(window.ConfigView ??= {}, licenseSettings);
+
+Object.assign(window, {MobileHeader: mobileHeader, MobileOpForm: mobileOpForm});
+
+Object.assign(window, {ThemeManager: themeManager});

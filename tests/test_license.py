@@ -230,7 +230,7 @@ def test_contract_file_and_interface_announce_the_same_version():
     version = license_service.CONTRACT_VERSION
 
     assert f"**Version {version}," in (root / "static/legal/LICENSE_ORGANISATION.md").read_text(encoding="utf-8")
-    assert f"CONTRACT_VERSION: '{version}'" in (root / "static/js/views/license_manager.js").read_text(encoding="utf-8")
+    assert f"CONTRACT_VERSION: '{version}'" in (root / "frontend/settings/licenseManager.ts").read_text(encoding="utf-8")
 
 
 def test_deactivation_turns_org_mode_off(db, signer):

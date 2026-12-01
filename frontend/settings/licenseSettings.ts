@@ -1,13 +1,15 @@
-// static/js/views/config/config_license.js — Carte « Mode Organisation et licence » de la Configuration
-window.ConfigView = Object.assign(window.ConfigView || {}, {
-    async _onOrgModeToggle() {
-        const chk = document.getElementById('conf_enable_org_mode');
+import { licenseManager } from './licenseManager';
+
+interface LicenseSettingsHost { save(): void; _refreshSharedModePanel(): void; _refreshLicenseStatus(): Promise<void>; _onOrgModeToggle(): Promise<void> }
+export const licenseSettings = {
+    async _onOrgModeToggle(this: LicenseSettingsHost): Promise<void> {
+        const chk = document.querySelector<HTMLInputElement>('#conf_enable_org_mode');
         if (!chk) return;
 
         if (chk.checked) {
-            const status = await window.LicenseManager.getStatus();
+            const status = await licenseManager.getStatus();
             if (!status.active) {
-                const activated = await window.LicenseManager.open();
+                const activated = await licenseManager.open();
                 if (!activated) {
                     chk.checked = false;
                     return;
@@ -18,22 +20,22 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         this._refreshLicenseStatus();
     },
 
-    async _enterLicenseKey() {
-        const activated = await window.LicenseManager.open();
+    async _enterLicenseKey(this: LicenseSettingsHost): Promise<void> {
+        const activated = await licenseManager.open();
         if (!activated) return;
-        const chk = document.getElementById('conf_enable_org_mode');
+        const chk = document.querySelector<HTMLInputElement>('#conf_enable_org_mode');
         if (chk) chk.checked = true;
         this._onOrgModeToggle();
     },
 
-    async _refreshLicenseStatus() {
+    async _refreshLicenseStatus(this: LicenseSettingsHost): Promise<void> {
         const el = document.getElementById('configLicenseStatus');
         if (!el) return;
-        const status = await window.LicenseManager.getStatus();
-        const t = key => window.i18n.t(key);
+        const status = await licenseManager.getStatus();
+        const t = (key: string) => window.i18n.t(key);
 
         if (status.active) {
-            const details = [status.id, status.org, status.email].filter(Boolean).map(window.escapeHtml).join(' · ');
+            const details = [status.id, status.org, status.email].filter((v): v is string => Boolean(v)).map(escapeHtml).join(' · ');
             el.innerHTML = `
                 <div class="license-status-line">
                     <span class="license-badge active">${t('license_active')}</span>
@@ -58,14 +60,14 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         this._refreshSharedModePanel();
     },
 
-    async _deactivateLicense() {
-        const status = await window.LicenseManager.getStatus();
+    async _deactivateLicense(this: LicenseSettingsHost): Promise<void> {
+        const status = await licenseManager.getStatus();
         const question = window.i18n.t(status.kind === 'legacy' ? 'license_confirm_deactivate_legacy' : 'license_confirm_deactivate');
         if (!confirm(question)) return;
-        await window.LicenseManager.deactivate();
-        const chk = document.getElementById('conf_enable_org_mode');
+        await licenseManager.deactivate();
+        const chk = document.querySelector<HTMLInputElement>('#conf_enable_org_mode');
         if (chk) chk.checked = false;
         this.save();
         this._refreshLicenseStatus();
     },
-});
+};

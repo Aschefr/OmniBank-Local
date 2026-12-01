@@ -1,7 +1,8 @@
+import { renderThemePicker } from './ThemePicker';
 // static/js/theme_manager.js — Gestionnaire de Thèmes Multi-Palettes pour OmniBank
 // Supporte les thèmes Classique (Sombre/Clair) et Executive Titanium/Albâtre
 
-window.ThemeManager = {
+export const themeManager = {
     THEMES: [
         {
             id: 'dark',
@@ -54,7 +55,7 @@ window.ThemeManager = {
                 savedTheme = window.ProfileStorage.get('omni_theme');
             }
         } catch (e) {
-            console.warn('[ThemeManager] ProfileStorage error', e);
+            console.warn('[ThemeManager] Erreur du stockage de profil', e);
         }
 
         if (!savedTheme) {
@@ -73,7 +74,7 @@ window.ThemeManager = {
             const menu = document.getElementById('themeMenu');
             const btn = document.getElementById('themeToggle');
             const mobileBtn = document.getElementById('mobileThemeBtn');
-            if (menu && menu.style.display !== 'none' && !menu.contains(e.target) && (!btn || !btn.contains(e.target)) && (!mobileBtn || !mobileBtn.contains(e.target))) {
+            if (e.target instanceof Node && menu && menu.style.display !== 'none' && !menu.contains(e.target) && (!btn || !btn.contains(e.target)) && (!mobileBtn || !mobileBtn.contains(e.target))) {
                 menu.style.display = 'none';
             }
         });
@@ -87,7 +88,7 @@ window.ThemeManager = {
         return this.THEMES;
     },
 
-    applyTheme(themeId, notify = true) {
+    applyTheme(themeId: string, notify = true) {
         const theme = this.THEMES.find(t => t.id === themeId) || this.THEMES[0];
         this.currentThemeId = theme.id;
 
@@ -118,7 +119,7 @@ window.ThemeManager = {
             }
             localStorage.setItem('omni_theme', theme.id);
         } catch (e) {
-            console.warn('[ThemeManager] Save error', e);
+            console.warn('[ThemeManager] Échec de la sauvegarde', e);
         }
 
         // Update Theme Menu active checks and mobile list
@@ -154,82 +155,25 @@ window.ThemeManager = {
         const nextTheme = this.THEMES[nextIndex];
         this.applyTheme(nextTheme.id, true);
         if (window.app && typeof window.app.showToast === 'function') {
-            const i18n = window.i18n || { t: k => k };
+            const i18n = window.i18n;
             const name = i18n.t(nextTheme.nameKey) || nextTheme.id;
             window.app.showToast(`${nextTheme.icon} ${name}`, 'info');
         }
     },
 
-    renderMenu() {
-        const menu = document.getElementById('themeMenu');
-        if (!menu) return;
-
-        const i18n = window.i18n || { t: k => k };
-
-        menu.innerHTML = `
-            <div class="theme-menu-header">
-                <span class="theme-menu-title">${i18n.t('theme_manager_title') || 'Thèmes visuels'}</span>
-            </div>
-            <div class="theme-menu-list">
-                ${this.THEMES.map(t => {
-                    const isActive = t.id === this.currentThemeId;
-                    const name = i18n.t(t.nameKey) || t.id;
-                    return `
-                        <div class="theme-menu-option ${isActive ? 'active' : ''}" data-theme-id="${t.id}" onclick="window.ThemeManager.applyTheme('${t.id}'); window.ThemeManager.toggleMenu();">
-                            <div class="theme-option-left">
-                                <span class="theme-option-icon">${t.icon}</span>
-                                <div class="theme-option-info">
-                                    <span class="theme-option-name">${name}</span>
-                                </div>
-                            </div>
-                            ${isActive ? '<span class="theme-check">✓</span>' : ''}
-                        </div>
-                    `;
-                }).join('')}
-            </div>
-        `;
-    },
-
-    renderMobileThemeList() {
-        const container = document.getElementById('mobileThemeList');
-        if (!container) return;
-
-        const i18n = window.i18n || { t: k => k };
-        const escapeHtml = window.escapeHtml || (str => String(str || ''));
-
-        let html = '';
-        for (const t of this.THEMES) {
-            const isActive = t.id === this.currentThemeId;
-            const name = i18n.t(t.nameKey) || t.id;
-            html += `
-                <button class="mobile-theme-item ${isActive ? 'active' : ''}" onclick="window.ThemeManager.applyTheme('${t.id}')">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span>${t.icon}</span>
-                        <span>${escapeHtml(name)}</span>
-                    </div>
-                    ${isActive ? '<span class="mobile-theme-check">✓</span>' : ''}
-                </button>
-            `;
-        }
-        container.innerHTML = html;
-    },
-
-    updateActiveIndicators() {
-        const options = document.querySelectorAll('.theme-menu-option');
-        options.forEach(opt => {
-            const isTarget = opt.getAttribute('onclick')?.includes(`'${this.currentThemeId}'`);
-            opt.classList.toggle('active', !!isTarget);
-            let check = opt.querySelector('.theme-check');
-            if (isTarget) {
-                if (!check) {
-                    const checkSpan = document.createElement('span');
-                    checkSpan.className = 'theme-check';
-                    checkSpan.textContent = '✓';
-                    opt.appendChild(checkSpan);
-                }
-            } else if (check) {
-                check.remove();
-            }
+    renderMenu() { this.renderPicker(false); },
+    renderMobileThemeList() { this.renderPicker(true); },
+    renderPicker(mobile: boolean) {
+        const host = document.getElementById(mobile ? 'mobileThemeList' : 'themeMenu');
+        if (!host) return;
+        renderThemePicker(host, {
+            mobile, themes: this.THEMES, selected: this.currentThemeId,
+            t: key => window.i18n.t(key),
+            choose: id => { this.applyTheme(id); if (!mobile) this.toggleMenu(); },
         });
-    }
+    },
+    updateActiveIndicators() {
+        const menu = document.getElementById('themeMenu');
+        if (menu?.childElementCount) this.renderMenu();
+    },
 };

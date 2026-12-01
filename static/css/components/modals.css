@@ -2579,3 +2579,8 @@ body.theme-titanium-light .data-table th {
 #op_budget_container:empty { display: none; }
 
 #op_rec_edit_hint:empty { display: none !important; }
+
+#changelogBody .changelog-content :is(h1,h2,h3) { color: var(--text-color); margin: 16px 0 8px; }
+#changelogBody .changelog-content ul { padding-left: 20px; }
+#changelogBody .changelog-content li { margin-bottom: 4px; }
+#changelogBody .changelog-content code { background: var(--bg-base); padding: 2px 6px; border-radius: 4px; font-size: 12px; }

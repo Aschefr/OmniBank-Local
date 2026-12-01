@@ -3,9 +3,17 @@ import type { iconMarkup } from './icons/iconMarkup';
 
 declare global {
     interface Window {
+        ConfigView: object;
+        AppModules: Record<string,object>;
+        ProfileStorage?: {get(key: string): string | null; set(key: string, value: string): void};
+        SimulatorView?: {renderChart(): void};
+        ThemeManager?: {renderMobileThemeList(): void};
         i18n: I18nManager;
         Icon: typeof iconMarkup;
         app: {
+            _activeThemeColor?: string;
+            applyProfileTheme(color: string): void;
+            showToast(message: string, kind: string): void;
             config: Record<string, unknown>;
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
@@ -17,6 +25,8 @@ declare global {
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {loadPendingSync(): Promise<void>};
     }
+    const DOMPurify: {sanitize(html: string): string};
+    const marked: {parse(markdown: string): string};
     const API: {
         get<T>(url: string): Promise<T>;
         post<T>(url: string, body?: unknown): Promise<T>;
