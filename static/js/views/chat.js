@@ -1257,8 +1257,9 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                         overflow: hidden !important;
                     }
                     .chat-wrapper {
-                        height: calc(100vh - 68px) !important;
-                        height: calc(100dvh - 68px) !important;
+                        /* En-tête + marges, et la barre d'onglets du bas */
+                        height: calc(100vh - 68px - var(--tabbar-h, 0px)) !important;
+                        height: calc(100dvh - 68px - var(--tabbar-h, 0px)) !important;
                         border-radius: 8px !important;
                     }
                     .chat-main-header {
