@@ -27,7 +27,8 @@ declare global {
         _isPageUnloading?: boolean;
         FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction,options?:{autopilotContext:{txId?:number;isReview?:boolean;decisionId?:number;batchId?:string;label?:string;category?:string}}): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
-        SetupWizard?: { _onBankChanged():void };
+        DataCleanupModal?: {open(): void};
+        SetupWizard?: { show():void; _onBankChanged():void };
         ErrorReporter?: typeof import('./diagnostics/errorReporter').errorReporter;
         AccountsView?: typeof import('./accounts/controller').accountsController;
         API?: typeof API;
@@ -107,7 +108,7 @@ declare global {
         post<T>(url: string, body?: unknown, options?: RequestInit & {silent?:boolean}): Promise<T>;
         patch<T>(url: string, body: unknown): Promise<T>;
         put<T>(url: string, body: unknown): Promise<T>;
-        del<T>(url: string): Promise<T>;
+        del<T>(url: string, data?: unknown, customHeaders?: Record<string, string>): Promise<T>;
         delete(url: string): Promise<unknown>;
     };
     function formatDate(value?:string | null):string;

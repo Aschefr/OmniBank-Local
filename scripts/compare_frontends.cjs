@@ -1185,6 +1185,15 @@ async function main() {
                                 await page.unroute('**/api/maintenance/overview');
                                 await page.unroute('**/api/maintenance/*/preview');
                             }));
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    window.ConfigView._askRestoreSecrets([{id:'fixture',name:'Association',encrypted:true,needs_new_pin:true}], 'Code incorrect');
+                                });
+                                await expect(page.locator('[data-secret="fixture"]')).toBeFocused();
+                                await expect(page.locator('[data-new-pin="fixture"]')).toBeVisible();
+                            }));
+                            await capturePair(pages, pairs, id + '-restore-profile', 'div:has(> h3:text-is("Profils protégés"))');
+                            await Promise.all(pages.map(page => page.getByRole('button', {name:'Annuler', exact:true}).filter({visible:true}).click()));
                             console.log('PASS', id);
                             continue;
                         }

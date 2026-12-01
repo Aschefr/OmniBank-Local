@@ -17,6 +17,8 @@ import {bankConnections} from './banking/connections';
 import {bankDialogs} from './banking/dialogs';
 import {renderDynamicFields} from './banking/CredentialFields';
 import {chatSessions} from './chat/sessions';
+import {maintenanceActions} from './settings/maintenanceActions';
+import {backupRestore} from './settings/backupRestore';
 import {backupDownloads} from './settings/backupDownloads';
 import {createTimeline} from './transactions/timeline';
 import {dataCleanup} from './settings/dataCleanup';
@@ -368,7 +370,7 @@ Object.assign(window, {AiModelStudy: modelStudy});
 
 Object.assign(window, {AiModelPicker: modelPicker});
 
-Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
+Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads, backupRestore, maintenanceActions);
 
 Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender, budgetAutopilot, budgetSuggestions);
 
