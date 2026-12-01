@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
    Liste du téléphone : un élément sur deux lignes (nom et montant, puis statut et méta), un bouton « ⋯ » qui ouvre
-   la feuille d'actions (static/js/components/phone_sheet.js). Même grammaire que les lignes du Journal.
+   la feuille d'actions. Même grammaire que les lignes du Journal.
    Utilisée par : Historique de l'activité (#historyPhoneList).
    ═══════════════════════════════════════════════════════ */
 .plist {

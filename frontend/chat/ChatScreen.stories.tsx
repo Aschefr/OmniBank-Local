@@ -1,0 +1,53 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn } from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import { ChatScreen, type ChatActions } from './ChatScreen';
+
+const actions: ChatActions = {
+    addFactManual: fn(), askDefaultQuestion: fn(), changeSessionRole: fn(), closeRegenerateModal: fn(),
+    createNewSession: fn(), onAutoScrollTextClick: fn(), regenerateActiveSessionTitle: fn(), sendMessage: fn(),
+    startRenameActiveSession: fn(), stopGeneration: fn(), submitRegenerate: fn(), toggleAutoScroll: fn(),
+    toggleInfoPanel: fn(), toggleMemoryModal: fn(), toggleSidebar: fn(), selectSession: fn(),
+    startRenameSession: fn(), saveSessionRename: fn(), cancelRenameSession: fn(), toggleSessionMenu: fn(),
+    onMenuRegenerateTitle: fn(), onMenuRename: fn(), onMenuDelete: fn(), confirmDeleteSession: fn(),
+    cancelDeleteSession: fn(), startDeleteGroup: fn(), confirmDeleteGroup: fn(), cancelDeleteGroup: fn(),
+};
+const sidebar = {
+    groups: [{ key: 'today', title: fr.chat_section_today, items: [{ id: 1, title: 'Budget familial', role: 'advisor' }] }],
+    activeSessionId: 1, deletingSessionId: null, deletingGroupKey: null, renamingSessionId: null, openMenuSessionId: null,
+};
+export default { title: 'Écrans/Assistant', component: ChatScreen,
+    args: { actions, sidebar, t: key => (fr as Record<string, string>)[key] ?? key } } satisfies Meta<typeof ChatScreen>;
+type Story = StoryObj<typeof ChatScreen>;
+
+export const Composer: Story = {
+    play: async ({ canvas, userEvent, args }) => {
+        await userEvent.selectOptions(canvas.getByRole('combobox'), 'alerts');
+        await expect(args.actions.changeSessionRole).toHaveBeenCalledWith('alerts');
+        const input = canvas.getByPlaceholderText(fr.chat_ph_message);
+        await userEvent.type(input, 'Budget{Shift>}{Enter}{/Shift}mensuel');
+        await expect(input).toHaveValue('Budget\nmensuel');
+        await expect(args.actions.sendMessage).not.toHaveBeenCalled();
+        await userEvent.keyboard('{Enter}');
+        const send = canvas.getByRole('button', { name: fr.chat_btn_send });
+        await userEvent.click(send);
+        await expect(args.actions.sendMessage).toHaveBeenCalledTimes(2);
+        // The streaming service marks the same button as a stop control.
+        send.classList.add('btn-stop');
+        await userEvent.click(send);
+        await expect(args.actions.stopGeneration).toHaveBeenCalledOnce();
+        await expect(args.actions.sendMessage).toHaveBeenCalledTimes(2);
+    },
+};
+export const RenameSession: Story = {
+    args: { sidebar: { ...sidebar, renamingSessionId: 1 } },
+    play: async ({ canvas, userEvent, args }) => {
+        const input = canvas.getByDisplayValue('Budget familial');
+        await expect(input).toHaveFocus();
+        await userEvent.keyboard('Épargne{Enter}');
+        await expect(input).toHaveValue('Épargne');
+        await expect(args.actions.saveSessionRename).toHaveBeenCalledWith(1);
+        await userEvent.keyboard('{Escape}');
+        await expect(args.actions.cancelRenameSession).toHaveBeenCalledOnce();
+    },
+};

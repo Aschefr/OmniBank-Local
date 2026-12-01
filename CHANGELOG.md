@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Opening Accounts now waits for the account balances before displaying totals.
+- Bookmark a screen or return to it using the browser’s Back and Forward buttons.
+
 ## [1.13.0] - 2026-11-30
 
 ### Added & Improved

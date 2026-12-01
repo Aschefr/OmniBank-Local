@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn, within } from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import { BankSyncScreen, type ConnectionsProps } from './BankSyncScreen';
+
+const services: ConnectionsProps = {
+    connections: [], unlocked: false, t: key => (fr as Record<string, string>)[key] ?? key,
+    add: fn(), importFile: fn(), sync: fn(), statement: fn(), mapping: fn(), remove: fn(),
+    copy: fn(), issue: fn(), diagnostics: fn(),
+};
+export default { title: 'Écrans/Synchronisation bancaire', component: BankSyncScreen, args: { services, syncAll: fn() } } satisfies Meta<typeof BankSyncScreen>;
+type Story = StoryObj<typeof BankSyncScreen>;
+export const Empty: Story = {
+    play: async ({ canvas, args, userEvent }) => {
+        const section = canvas.getByText(fr.bank_sync_empty_state).parentElement!;
+        await userEvent.click(within(section).getByRole('button', { name: fr.bank_link_add_btn }));
+        await expect(args.services.add).toHaveBeenCalledOnce();
+    },
+};
+export const ConnectionStates: Story = {
+    args: { services: { ...services, unlocked: true, connections: [
+        { id: 1, backend: 'demo', label: 'Compte personnel', last_sync_status: 'error', last_error: 'Coffre verrouillé' },
+        { id: 2, backend: 'demo', label: 'Association', last_sync_status: '2fa_required' },
+        { id: 3, backend: 'demo', label: 'Épargne', last_error: 'Erreur de synchronisation' },
+    ] } },
+    play: async ({ canvas, args, userEvent }) => {
+        await expect(canvas.getByText(fr.bank_sync_status_connected)).toBeVisible();
+        await expect(canvas.getByText(fr.bank_sync_status_error)).toBeVisible();
+        await userEvent.click(canvas.getByRole('button', { name: fr.bank_sync_btn_validate_2fa }));
+        await expect(args.services.sync).toHaveBeenCalledWith(2);
+    },
+};

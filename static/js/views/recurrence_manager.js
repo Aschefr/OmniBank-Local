@@ -5,390 +5,31 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     modifiedRows: new Set(),
     expandedTemplateIds: new Set(),
     
-    render() {
-        // Venue d'une autre page (le point du Cockpit) : un bouton Retour, comme l'Historique ouvert depuis la Synthèse
-        const backTo = (this._pendingFocus && this._pendingFocus.backToView) || null;
-        this.backToView = backTo;
-        const durationFilter = this.activeDurationFilter || 'all';
-        const periodFilter = this.activePeriodFilter || 'all';
-        const viewMode = this.currentViewMode || ProfileStorage.get('recurrences_viewMode') || 'table';
-        // The content renderer reads currentViewMode: sync it with the restored value (the button state alone was restored before)
-        this.currentViewMode = viewMode;
-        
-        const durationClass = (f) => durationFilter === f ? 'active' : '';
-        const periodClass = (f) => periodFilter === f ? 'active' : '';
-        const viewClass = (v) => viewMode === v ? 'active' : '';
-        
-        // Build dynamic frequency badges from user data
-        const availableFreqs = this.getAvailableFrequencies();
-        const freqBadgesHtml = availableFreqs.map(freq => {
-            const label = window.i18n.t('rec_' + freq.toLowerCase()) || freq;
-            return `<button class="btn-filter btn-filter-period ${periodClass(freq.toLowerCase())}" onclick="window.RecurrenceView.setPeriodFilter('${freq.toLowerCase()}')" data-filter-period="${freq.toLowerCase()}">${label}</button>`;
-        }).join('\n                    ');
-        
-        return `
-            <style>
-                .btn-filter {
-                    background: var(--bg-base);
-                    color: var(--text-muted);
-                    border: 1px solid var(--border-color);
-                    padding: 5px 12px;
-                    border-radius: 20px;
-                    font-size: 12px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    transition: all 0.2s ease;
-                }
-                .btn-filter:hover {
-                    background: var(--bg-input);
-                    color: var(--text-main);
-                }
-                .btn-filter.active {
-                    color: #ffffff;
-                    box-shadow: 0 2px 4px rgba(51, 102, 255, 0.15);
-                }
-                .btn-filter-duration.active {
-                    background: #8b5cf6;
-                    border-color: #8b5cf6;
-                }
-                .btn-filter-period.active {
-                    background: var(--accent);
-                    border-color: var(--accent);
-                }
-                .btn-filter-reset.active {
-                    background: var(--accent);
-                    border-color: var(--accent);
-                }
-                .filter-separator {
-                    width: 1px;
-                    height: 24px;
-                    background: var(--border-color);
-                    margin: 0 4px;
-                }
-                .btn-view-toggle {
-                    padding: 6px 12px;
-                    border-radius: 6px;
-                    font-size: 13px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    border: none;
-                    background: transparent;
-                    color: var(--text-muted);
-                    display: flex;
-                    align-items: center;
-                    gap: 6px;
-                    transition: all 0.2s;
-                }
-                .btn-view-toggle.active {
-                    background: var(--bg-surface);
-                    color: var(--text-main) !important;
-                    box-shadow: var(--shadow-sm);
-                }
-                /* Gantt chart styles */
-                .gantt-row {
-                    display: grid;
-                    grid-template-columns: 240px 1fr;
-                    align-items: center;
-                    border-bottom: 1px solid var(--border-color);
-                    transition: background-color 0.15s;
-                    cursor: pointer;
-                }
-                .gantt-row:hover {
-                    background: rgba(99, 102, 241, 0.03);
-                }
-                .gantt-desc {
-                    padding: 10px 12px;
-                    font-weight: 600;
-                    font-size: 13px;
-                    color: var(--text-main);
-                }
-                .gantt-bar-container {
-                    display: grid;
-                    grid-template-columns: repeat(12, 1fr);
-                    height: 32px;
-                    gap: 0;
-                    padding: 0 8px;
-                }
-                .gantt-segment {
-                    height: 100%;
-                    position: relative;
-                    cursor: pointer;
-                    transition: filter 0.15s, transform 0.1s;
-                    border-right: 1px solid rgba(255,255,255,0.15);
-                }
-                .gantt-segment:last-child {
-                    border-right: none;
-                }
-                .gantt-segment:hover {
-                    filter: brightness(1.15);
-                    z-index: 2;
-                }
-                .gantt-segment-empty {
-                    background: transparent;
-                    cursor: default;
-                }
-                .gantt-segment-empty:hover {
-                    filter: none;
-                }
-                .gantt-segment-pending {
-                    background: linear-gradient(135deg, rgba(51, 102, 255, 0.55), rgba(51, 102, 255, 0.35));
-                }
-                .gantt-segment-autoskip {
-                    background: linear-gradient(135deg, rgba(139, 92, 246, 0.60), rgba(139, 92, 246, 0.38));
-                }
-                .gantt-segment-reconciled {
-                    background: linear-gradient(135deg, rgba(54, 179, 126, 0.65), rgba(54, 179, 126, 0.40));
-                }
-                .gantt-segment-review {
-                    background: linear-gradient(135deg, rgba(245, 158, 11, 0.75), rgba(245, 158, 11, 0.45));
-                    border: 1px dashed rgba(245, 158, 11, 0.85);
-                }
-                .gantt-segment-skipped {
-                    background: repeating-linear-gradient(
-                        -45deg,
-                        rgba(100, 116, 139, 0.15),
-                        rgba(100, 116, 139, 0.15) 3px,
-                        rgba(100, 116, 139, 0.30) 3px,
-                        rgba(100, 116, 139, 0.30) 6px
-                    );
-                }
-                .gantt-segment-label {
-                    position: absolute;
-                    inset: 0;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 12px;
-                    line-height: 1.15;
-                    font-weight: 700;
-                    color: #fff;
-                    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-                    pointer-events: none;
-                }
-                .gantt-segment-skipped .gantt-segment-label {
-                    color: var(--text-muted);
-                    text-shadow: none;
-                }
-                .gantt-header {
-                    display: grid;
-                    grid-template-columns: 240px 1fr;
-                    border-bottom: 2px solid var(--border-color);
-                    background: var(--bg-surface);
-                    user-select: none;
-                    position: sticky;
-                    top: var(--sticky-offset, -32px);
-                    z-index: 10;
-                }
-                #recurrencesTableContainer .data-table th {
-                    position: sticky;
-                    top: var(--sticky-offset, -32px);
-                    z-index: 10;
-                    background: var(--bg-surface);
-                }
-                .gantt-header-months {
-                    display: grid;
-                    grid-template-columns: repeat(12, 1fr);
-                    padding: 0 8px;
-                }
-                .gantt-header-months > div {
-                    text-align: center;
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: var(--text-muted);
-                    padding: 10px 0;
-                }
-                /* Popover for segment confirmation */
-                .gantt-popover {
-                    position: fixed;
-                    z-index: 1000;
-                    background: var(--bg-surface);
-                    border: 1px solid var(--border-color);
-                    border-radius: 10px;
-                    padding: 14px 16px;
-                    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
-                    min-width: 220px;
-                    max-width: 300px;
-                    animation: popoverIn 0.15s ease-out;
-                }
-                @keyframes popoverIn {
-                    from { opacity: 0; transform: translateY(-6px) scale(0.96); }
-                    to { opacity: 1; transform: translateY(0) scale(1); }
-                }
-                .gantt-popover-title {
-                    font-size: 13px;
-                    font-weight: 700;
-                    color: var(--text-main);
-                    margin-bottom: 6px;
-                }
-                .gantt-popover-info {
-                    font-size: 12px;
-                    color: var(--text-muted);
-                    margin-bottom: 10px;
-                    line-height: 1.5;
-                }
-                .gantt-popover-actions {
-                    display: flex;
-                    gap: 8px;
-                    justify-content: flex-end;
-                }
-                .gantt-popover-actions button {
-                    padding: 5px 14px;
-                    border-radius: 6px;
-                    font-size: 12px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    border: 1px solid var(--border-color);
-                    transition: all 0.15s;
-                }
-                .gantt-popover-confirm {
-                    background: var(--accent);
-                    color: #fff;
-                    border-color: var(--accent) !important;
-                }
-                .gantt-popover-confirm:hover {
-                    filter: brightness(1.1);
-                }
-                .gantt-popover-cancel {
-                    background: var(--bg-base);
-                    color: var(--text-muted);
-                }
-                .gantt-popover-cancel:hover {
-                    background: var(--bg-input);
-                }
-                .gantt-popover-item {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    width: 100%;
-                    padding: 8px 12px;
-                    border: none;
-                    background: transparent;
-                    color: var(--text-main);
-                    font-size: 12px;
-                    font-weight: 500;
-                    text-align: left;
-                    cursor: pointer;
-                    border-radius: 6px;
-                    transition: background 0.15s;
-                }
-                .gantt-popover-item:hover {
-                    background: var(--bg-input);
-                }
-                .gantt-popover-item:disabled {
-                    opacity: 0.5;
-                    cursor: not-allowed;
-                }
-                .gantt-scroll-wrapper {
-                    overflow-x: auto;
-                    -webkit-overflow-scrolling: touch;
-                    width: 100%;
-                }
-                .gantt-header, .gantt-row {
-                    min-width: 860px;
-                }
-                .gantt-mobile-swipe-hint {
-                    display: none;
-                }
-                @media (max-width: 768px) {
-                    .gantt-mobile-swipe-hint {
-                        display: flex !important;
-                        font-size: 12px;
-                        color: var(--text-muted);
-                        margin-top: 8px;
-                        margin-bottom: 4px;
-                        align-items: center;
-                        gap: 6px;
-                    }
-                    /* Dense phone layout: 118px sticky description + 12 months of 58px, small type, minimal side padding */
-                    .gantt-header, .gantt-row {
-                        min-width: 830px !important;
-                        grid-template-columns: 118px 1fr !important;
-                    }
-                    .gantt-desc, .gantt-header > div:first-child {
-                        position: sticky !important;
-                        left: 0 !important;
-                        background: var(--bg-surface) !important;
-                        z-index: 5 !important;
-                        box-shadow: 3px 0 6px rgba(0, 0, 0, 0.18) !important;
-                        width: 118px !important;
-                        min-width: 118px !important;
-                        max-width: 118px !important;
-                        box-sizing: border-box;
-                    }
-                    .gantt-desc { font-size: 12px !important; padding: 6px 6px !important; line-height: 1.25; }
-                    .gantt-desc > div { font-size: 10.5px !important; }
-                    .gantt-header-months { padding: 0 2px !important; }
-                    .gantt-header-months > div { font-size: 10.5px !important; }
-                    .gantt-bar-container { height: 38px !important; padding: 0 2px !important; }
-                    .gantt-segment-label { font-size: 10.5px !important; line-height: 1.2; letter-spacing: -0.2px; padding: 0 !important; }
-                    .gantt-segment-label * { font-size: 10.5px !important; }
-                    .gantt-header > div:first-child {
-                        z-index: 12 !important;
-                    }
-                    .gantt-row:hover .gantt-desc {
-                        background: var(--bg-surface) !important;
-                    }
-                }
-            </style>
-            <div class="view-header-bar" style="position:relative;top:0;margin-top:0;padding-top:0;display:flex;justify-content:space-between;align-items:center;">
-                <div class="view-header-title-group">
-                    <h2 class="view-header-title">🔄 <span data-i18n="nav_recurrences">${window.i18n.t('nav_recurrences')}</span></h2>
-                    ${backTo ? `<button type="button" class="btn btn-secondary toolbar-btn" style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; height:34px; border-radius:8px; padding:0 12px; font-weight:600;" onclick="window.RecurrenceView.goBack()" title="${window.i18n.t('btn_back') || 'Retour'}"><span>⬅️</span> <span data-i18n="btn_back">${window.i18n.t('btn_back') || 'Retour'}</span></button>` : ''}
-                </div>
-                <div>
-                    <button class="btn btn-secondary" onclick="window.RecurrenceView.openAutomationsModal()" title="${window.i18n.t('rec_automations_title') || 'Paramètres des automatismes du cycle de vie'}" style="padding: 7px 14px; border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
-                        <span>⚙️</span> <span data-i18n="rec_automations_btn">${window.i18n.t('rec_automations_btn') || 'Automatismes'}</span>
-                    </button>
-                </div>
-            </div>
-            
-            <div class="rec-filter-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; background: var(--bg-surface); padding: 12px 20px; border-radius: 12px; border: 1px solid var(--border-color);">
-                <!-- Left: Combinable Filters (Duration + Period) -->
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <button class="btn-filter btn-filter-reset ${(durationFilter === 'all' && periodFilter === 'all') ? 'active' : ''}" onclick="window.RecurrenceView.resetAllFilters()" data-i18n="rec_filter_all">${window.i18n.t('rec_filter_all')}</button>
-                    
-                    <div class="filter-separator"></div>
-                    
-                    <button class="btn-filter btn-filter-duration ${durationClass('unlimited')}" onclick="window.RecurrenceView.setDurationFilter('unlimited')" data-filter-duration="unlimited" data-i18n="rec_filter_unlimited">${window.i18n.t('rec_filter_unlimited')}</button>
-                    <button class="btn-filter btn-filter-duration ${durationClass('limited')}" onclick="window.RecurrenceView.setDurationFilter('limited')" data-filter-duration="limited" data-i18n="rec_filter_limited">${window.i18n.t('rec_filter_limited')}</button>
-                    
-                    <div class="filter-separator"></div>
-                    
-                    ${freqBadgesHtml}
-                </div>
-                <!-- Right: Text Search + View switcher -->
-                <div class="rec-search-wrapper" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <input type="text" id="recurrenceSearch" class="inline-input" data-i18n-placeholder="ph_search_recurrence" placeholder="${window.i18n.t('ph_search_recurrence')}" style="min-width: 140px; flex: 1; margin: 0;" oninput="window.RecurrenceView.applyFilter()">
-                    
-                    <!-- View Toggle Buttons -->
-                    <div style="display: flex; background: var(--bg-base); padding: 3px; border-radius: 8px; border: 1px solid var(--border-color);">
-                        <button id="viewModeTable" class="btn-view-toggle ${viewClass('table')}" onclick="window.RecurrenceView.setViewMode('table')">
-                            <span>📋</span> <span data-i18n="rec_view_table">${window.i18n.t('rec_view_table')}</span>
-                        </button>
-                        <button id="viewModeTimeline" class="btn-view-toggle ${viewClass('timeline')}" onclick="window.RecurrenceView.setViewMode('timeline')">
-                            <span>📅</span> <span data-i18n="rec_view_timeline">${window.i18n.t('rec_view_timeline')}</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="recurrences-main-card" style="background: var(--bg-surface); padding: 24px; border-radius: 16px; margin-top: 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
-                <div style="display: flex; gap: 15px; align-items: center; justify-content: center; margin-bottom: 24px;">
-                    <button class="btn btn-secondary" style="padding: 6px 16px; border-radius: 8px; font-weight: 600;" onclick="window.RecurrenceView.changeYear(-1)">&lt;</button>
-                    <h3 style="margin: 0; width: 100px; text-align: center; font-size: 26px; font-weight: 700; color: var(--text-main);" id="recYearDisplay">${this.selectedYear}</h3>
-                    <button class="btn btn-secondary" style="padding: 6px 16px; border-radius: 8px; font-weight: 600;" onclick="window.RecurrenceView.changeYear(1)">&gt;</button>
-                </div>
+    screenProps() {
+        return {
+            t: key => window.i18n.t(key), actions: this, back: !!this.backToView,
+            year: this.selectedYear, duration: this.activeDurationFilter || 'all',
+            period: this.activePeriodFilter || 'all', mode: this.currentViewMode,
+            frequencies: this.getAvailableFrequencies(), stats: this.summary, timeline: this.timeline, table: this.table,
+        };
+    },
 
-                <!-- Global Recurrence Indicators -->
-                <div id="recurrenceStatsGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px;">
-                </div>
-                
-                <div id="recurrencesTableContainer" style="margin-top: 20px; position: relative;">
-                    <!-- Table rendered dynamically -->
-                </div>
-            </div>
-        `;
+    mount(container) {
+        this.backToView = this._pendingFocus?.backToView || null;
+        this.currentViewMode ||= ProfileStorage.get('recurrences_viewMode') || 'table';
+        this.summary = undefined;
+        this.table = undefined;
+        this.timeline = undefined;
+        const screen = window.OmniBankReact.mountRecurrences(container, this.screenProps());
+        return { ...screen, unmount: () => {
+            this._floatCleanup?.();
+            this._floatCleanup = null;
+            screen.unmount();
+        } };
+    },
+
+    refreshScreen() {
+        window.app.mountedScreen?.updateRecurrences?.(this.screenProps());
     },
 
     goBack() {
@@ -411,8 +52,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this._pendingFocus = null;
         if (focus) {
             this.selectedYear = focus.year;
-            const yearDisplay = document.getElementById('recYearDisplay');
-            if (yearDisplay) yearDisplay.textContent = this.selectedYear;
+            this.refreshScreen();
             (focus.templateIds || []).forEach(id => this.expandedTemplateIds.add(id));
             this._pendingHighlightTemplateId = (focus.templateIds || [])[0];
             this._pendingFlashTxIds = focus.txIds || [];
@@ -457,78 +97,16 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                 const txYears = targetTx.map(tx => parseInt(tx.date_operation.substring(0, 4))).filter(y => !isNaN(y));
                 if (txYears.length > 0 && !txYears.includes(this.selectedYear)) {
                     this.selectedYear = txYears[txYears.length - 1];
-                    const yearDisplay = document.getElementById('recYearDisplay');
-                    if (yearDisplay) yearDisplay.textContent = this.selectedYear;
                 }
             }
         }
 
-        const activeTemplateIds = new Set(
-            allTx.filter(tx => tx.date_operation && parseInt(tx.date_operation.substring(0, 4)) === this.selectedYear && tx.recurrence_id != null)
-                 .map(tx => tx.recurrence_id)
+        const { rows, annual, monthly, ...counts } = window.OmniBankReact.recurrenceSummary(
+            this.templates, allTx, this.selectedYear, this._pendingHighlightTemplateId
         );
-        
-        const displayTemplates = this.templates.filter(t => 
-            activeTemplateIds.has(t.id) || (this._pendingHighlightTemplateId && String(t.id) === String(this._pendingHighlightTemplateId))
-        );
-
-        let grandTotalAnnual = 0;
-        let totalReconciledCount = 0;
-        let totalInstancesCount = 0;
-
-        displayTemplates.forEach(t => {
-            const templateTx = (allTx || []).filter(tx => 
-                tx.recurrence_id == t.id && 
-                tx.date_operation && parseInt(tx.date_operation.substring(0, 4)) === this.selectedYear
-            );
-            t.totalAnnualAmount = templateTx.reduce((sum, tx) => sum + tx.amount, 0);
-            grandTotalAnnual += t.totalAnnualAmount;
-            totalInstancesCount += templateTx.length;
-            totalReconciledCount += templateTx.filter(tx => tx.reconciliation_date != null || tx.is_skipped === true).length;
-
-            const reconciledTx = (allTx || [])
-                .filter(tx => tx.recurrence_id == t.id && 
-                              tx.reconciliation_date != null &&
-                              tx.date_operation &&
-                              parseInt(tx.date_operation.substring(0, 4)) <= this.selectedYear)
-                .sort((a, b) => b.date_operation.localeCompare(a.date_operation));
-            t.displayAmount = reconciledTx.length > 0 ? reconciledTx[0].amount : t.amount;
-
-            const reconciledCount = templateTx.filter(tx => tx.reconciliation_date != null || tx.is_skipped === true).length;
-            const totalCount = templateTx.length;
-            t.progressPct = totalCount > 0 ? Math.round((reconciledCount / totalCount) * 100) : 0;
-            t.reconciledCount = reconciledCount;
-            t.totalCount = totalCount;
-        });
-
-        const monthlyAverage = grandTotalAnnual / 12;
-        const activeCount = displayTemplates.length;
-        const reconciliationRate = totalInstancesCount > 0 ? Math.round((totalReconciledCount / totalInstancesCount) * 100) : 0;
-
-        const statsGrid = document.getElementById('recurrenceStatsGrid');
-        if (statsGrid) {
-            statsGrid.innerHTML = `
-                <div class="stat-box" style="margin-bottom: 0; background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;">
-                    <span class="stat-label" style="font-size: 12px; color: var(--text-muted); font-weight: 500;" data-i18n="rec_stat_total_annual">${window.i18n.t('rec_stat_total_annual')}</span>
-                    <strong class="privacy-blur" style="font-size: 20px; font-weight: 700; color: var(--text-main); margin-top: 4px;">${formatCurrency(grandTotalAnnual)}</strong>
-                </div>
-                <div class="stat-box" style="margin-bottom: 0; background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;">
-                    <span class="stat-label" style="font-size: 12px; color: var(--text-muted); font-weight: 500;" data-i18n="rec_stat_monthly_average">${window.i18n.t('rec_stat_monthly_average')}</span>
-                    <strong class="privacy-blur" style="font-size: 20px; font-weight: 700; color: var(--text-main); margin-top: 4px;">${formatCurrency(monthlyAverage)}</strong>
-                </div>
-                <div class="stat-box" style="margin-bottom: 0; background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;">
-                    <span class="stat-label" style="font-size: 12px; color: var(--text-muted); font-weight: 500;" data-i18n="rec_stat_active_count">${window.i18n.t('rec_stat_active_count')}</span>
-                    <strong style="font-size: 20px; font-weight: 700; color: var(--text-main); margin-top: 4px;">${activeCount}</strong>
-                </div>
-                <div class="stat-box" style="margin-bottom: 0; background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column;">
-                    <span class="stat-label" style="font-size: 12px; color: var(--text-muted); font-weight: 500;" data-i18n="rec_stat_reconciliation">${window.i18n.t('rec_stat_reconciliation')}</span>
-                    <strong style="font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 4px;">${reconciliationRate}% <span style="font-size: 12px; font-weight: 500; color: var(--text-muted);">(${totalReconciledCount}/${totalInstancesCount})</span></strong>
-                </div>
-            `;
-        }
-        
-        this.lastDisplayTemplates = displayTemplates;
-        this._renderDynamicFrequencyBadges();
+        this.summary = { ...counts, annual: formatCurrency(annual), monthly: formatCurrency(monthly) };
+        this.lastDisplayTemplates = rows;
+        this.refreshScreen();
         this.renderMainContent();
     },
     
@@ -569,9 +147,12 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         
         const filteredTemplates = this.getFilteredTemplates();
         
-        if (filteredTemplates.length === 0) {
-            const emptyMsg = (window.i18n.t('msg_no_recurrences_configured_year') || 'No recurring operations planned for {year}').replace('{year}', this.selectedYear);
-            tableContainer.innerHTML = `<div style="text-align: center; padding: 40px; color: var(--text-muted); font-size: 16px;">${emptyMsg}</div>`;
+        this.timeline = undefined;
+        this.table = undefined;
+        if (!filteredTemplates.length) {
+            this._floatCleanup?.();
+            this._floatCleanup = null;
+            this.refreshScreen();
             return;
         }
 
@@ -616,11 +197,23 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             return 0;
         });
 
+        const list = {
+            templates: filteredTemplates, t: key => window.i18n.t(key), expanded: this.expandedTemplateIds,
+            money: formatCurrency, colors: tpl => this.getTypeColors(tpl), toggle: id => this.toggleRow(id),
+        };
         if (this.currentViewMode === 'timeline') {
-            this.renderTimelineView(tableContainer, filteredTemplates);
+            this.timeline = {
+                ...list, transactions: this.allTransactions || [], year: this.selectedYear,
+                locale: window.i18n.locale || 'fr', language: window.i18n.lang,
+                autoSkip: (tx, tpl) => this.getAutoSkipStatus?.(tx, tpl),
+                showSegment: (tx, tpl, anchor) => this.showSegmentPopover(tx, tpl, anchor),
+            };
         } else {
-            this.renderTableView(tableContainer, filteredTemplates);
+            this.table = { ...list, categories: this.categories || [], sortBy, sortOrder,
+                setSort: key => this.setSort(key), changeCategory: (select, id) => this.changeTemplateCategory(select, id) };
         }
+        this.refreshScreen();
+        this.expandedTemplateIds.forEach(id => this.renderTemplateDetails(id));
 
         // Header that stays visible while the list scrolls
         if (this._floatCleanup) this._floatCleanup();

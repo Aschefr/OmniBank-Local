@@ -1,0 +1,309 @@
+.btn-filter {
+    background: var(--bg-base);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.btn-filter:hover {
+    background: var(--bg-input);
+    color: var(--text-main);
+}
+.btn-filter.active {
+    color: #ffffff;
+    box-shadow: 0 2px 4px rgba(51, 102, 255, 0.15);
+}
+.btn-filter-duration.active {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
+}
+.btn-filter-period.active {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+.btn-filter-reset.active {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+.filter-separator {
+    width: 1px;
+    height: 24px;
+    background: var(--border-color);
+    margin: 0 4px;
+}
+.btn-view-toggle {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+.btn-view-toggle.active {
+    background: var(--bg-surface);
+    color: var(--text-main) !important;
+    box-shadow: var(--shadow-sm);
+}
+/* Gantt chart styles */
+.gantt-row {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    transition: background-color 0.15s;
+    cursor: pointer;
+}
+.gantt-row:hover {
+    background: rgba(99, 102, 241, 0.03);
+}
+.gantt-desc {
+    padding: 10px 12px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-main);
+}
+.gantt-bar-container {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    height: 32px;
+    gap: 0;
+    padding: 0 8px;
+}
+.gantt-segment {
+    height: 100%;
+    position: relative;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.1s;
+    border-right: 1px solid rgba(255,255,255,0.15);
+}
+.gantt-segment:last-child {
+    border-right: none;
+}
+.gantt-segment:hover {
+    filter: brightness(1.15);
+    z-index: 2;
+}
+.gantt-segment-empty {
+    background: transparent;
+    cursor: default;
+}
+.gantt-segment-empty:hover {
+    filter: none;
+}
+.gantt-segment-pending {
+    background: linear-gradient(135deg, rgba(51, 102, 255, 0.55), rgba(51, 102, 255, 0.35));
+}
+.gantt-segment-autoskip {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.60), rgba(139, 92, 246, 0.38));
+}
+.gantt-segment-reconciled {
+    background: linear-gradient(135deg, rgba(54, 179, 126, 0.65), rgba(54, 179, 126, 0.40));
+}
+.gantt-segment-review {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.75), rgba(245, 158, 11, 0.45));
+    border: 1px dashed rgba(245, 158, 11, 0.85);
+}
+.gantt-segment-skipped {
+    background: repeating-linear-gradient(
+        -45deg,
+        rgba(100, 116, 139, 0.15),
+        rgba(100, 116, 139, 0.15) 3px,
+        rgba(100, 116, 139, 0.30) 3px,
+        rgba(100, 116, 139, 0.30) 6px
+    );
+}
+.gantt-segment-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1.15;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    pointer-events: none;
+}
+.gantt-segment-skipped .gantt-segment-label {
+    color: var(--text-muted);
+    text-shadow: none;
+}
+.gantt-header {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    border-bottom: 2px solid var(--border-color);
+    background: var(--bg-surface);
+    user-select: none;
+    position: sticky;
+    top: var(--sticky-offset, -32px);
+    z-index: 10;
+}
+#recurrencesTableContainer .data-table th {
+    position: sticky;
+    top: var(--sticky-offset, -32px);
+    z-index: 10;
+    background: var(--bg-surface);
+}
+.gantt-header-months {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    padding: 0 8px;
+}
+.gantt-header-months > div {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 10px 0;
+}
+/* Popover for segment confirmation */
+.gantt-popover {
+    position: fixed;
+    z-index: 1000;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    min-width: 220px;
+    max-width: 300px;
+    animation: popoverIn 0.15s ease-out;
+}
+@keyframes popoverIn {
+    from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.gantt-popover-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 6px;
+}
+.gantt-popover-info {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    line-height: 1.5;
+}
+.gantt-popover-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+.gantt-popover-actions button {
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+    transition: all 0.15s;
+}
+.gantt-popover-confirm {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent) !important;
+}
+.gantt-popover-confirm:hover {
+    filter: brightness(1.1);
+}
+.gantt-popover-cancel {
+    background: var(--bg-base);
+    color: var(--text-muted);
+}
+.gantt-popover-cancel:hover {
+    background: var(--bg-input);
+}
+.gantt-popover-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background 0.15s;
+}
+.gantt-popover-item:hover {
+    background: var(--bg-input);
+}
+.gantt-popover-item:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.gantt-scroll-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+}
+.gantt-header, .gantt-row {
+    min-width: 860px;
+}
+.gantt-mobile-swipe-hint {
+    display: none;
+}
+@media (max-width: 768px) {
+    .gantt-mobile-swipe-hint {
+        display: flex !important;
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 8px;
+        margin-bottom: 4px;
+        align-items: center;
+        gap: 6px;
+    }
+    /* Dense phone layout: 118px sticky description + 12 months of 58px, small type, minimal side padding */
+    .gantt-header, .gantt-row {
+        min-width: 830px !important;
+        grid-template-columns: 118px 1fr !important;
+    }
+    .gantt-desc, .gantt-header > div:first-child {
+        position: sticky !important;
+        left: 0 !important;
+        background: var(--bg-surface) !important;
+        z-index: 5 !important;
+        box-shadow: 3px 0 6px rgba(0, 0, 0, 0.18) !important;
+        width: 118px !important;
+        min-width: 118px !important;
+        max-width: 118px !important;
+        box-sizing: border-box;
+    }
+    .gantt-desc { font-size: 12px !important; padding: 6px 6px !important; line-height: 1.25; }
+    .gantt-desc > div { font-size: 10.5px !important; }
+    .gantt-header-months { padding: 0 2px !important; }
+    .gantt-header-months > div { font-size: 10.5px !important; }
+    .gantt-bar-container { height: 38px !important; padding: 0 2px !important; }
+    .gantt-segment-label { font-size: 10.5px !important; line-height: 1.2; letter-spacing: -0.2px; padding: 0 !important; }
+    .gantt-segment-label * { font-size: 10.5px !important; }
+    .gantt-header > div:first-child {
+        z-index: 12 !important;
+    }
+    .gantt-row:hover .gantt-desc {
+        background: var(--bg-surface) !important;
+    }
+}
+.rec-year-button { padding: 6px 16px; border-radius: 8px; font-weight: 600; }
+#recurrenceStatsGrid .stat-box { margin-bottom: 0; background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; }
+#recurrenceStatsGrid .stat-label, #recurrenceStatsGrid strong span { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+#recurrenceStatsGrid strong { font-size: 20px; font-weight: 700; color: var(--text-main); margin-top: 4px; }
+#recurrenceStatsGrid .stat-box:last-child strong { color: var(--accent); }
+
+.rec-table .rec-row:hover { background-color: rgba(99,102,241,0.03); }

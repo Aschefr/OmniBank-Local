@@ -8,30 +8,14 @@ window.AppModules.i18nPicker = {
         const langMenu = document.getElementById('langMenu');
         if (!langMenu || !window.i18n) return;
         
-        const escape = window.escapeHtml || (str => String(str || ''));
-        const langs = window.i18n.availableLangs || [];
-        const currentLang = window.i18n.lang || 'fr';
-        let html = '';
-        for (const l of langs) {
-            const isActive = l.code === currentLang;
-            html += `
-                <div class="lang-option ${isActive ? 'active' : ''}" data-lang="${l.code}">
-                    <div class="lang-option-left">
-                        <span class="fi fi-${l.flag}"></span>
-                        <span>${escape(l.label)}</span>
-                    </div>
-                    ${isActive ? '<span class="lang-check">✓</span>' : ''}
-                </div>
-            `;
-        }
-        langMenu.innerHTML = html;
-
-        langMenu.querySelectorAll('.lang-option').forEach(opt => {
-            opt.addEventListener('click', async (e) => {
-                const l = e.currentTarget.getAttribute('data-lang');
+        window.OmniBankReact.renderLanguagePicker(langMenu, {
+            languages: window.i18n.availableLangs || [],
+            selected: window.i18n.lang || 'fr',
+            variant: 'desktop',
+            onSelect: code => {
                 langMenu.style.display = 'none';
-                await this.setLanguage(l);
-            });
+                this.setLanguage(code);
+            },
         });
     },
 
@@ -39,25 +23,12 @@ window.AppModules.i18nPicker = {
         const container = document.getElementById('mobileLangList');
         if (!container || !window.i18n) return;
 
-        const escapeHtml = window.escapeHtml || (str => String(str || ''));
-        const langs = window.i18n.availableLangs || [];
-        const current = window.i18n.lang;
-        let html = '';
-
-        for (const l of langs) {
-            const isActive = l.code === current;
-            html += `
-                <button class="mobile-lang-item ${isActive ? 'active' : ''}" onclick="window.app.setLanguage('${l.code}')">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="fi fi-${l.flag}"></span>
-                        <span>${escapeHtml(l.label)}</span>
-                    </div>
-                    ${isActive ? '<span class="mobile-lang-check">✓</span>' : ''}
-                </button>
-            `;
-        }
-
-        container.innerHTML = html;
+        window.OmniBankReact.renderLanguagePicker(container, {
+            languages: window.i18n.availableLangs || [],
+            selected: window.i18n.lang || 'fr',
+            variant: 'mobile',
+            onSelect: code => this.setLanguage(code),
+        });
     },
 
     async setLanguage(langCode) {

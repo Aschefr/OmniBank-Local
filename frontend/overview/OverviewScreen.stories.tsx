@@ -1,0 +1,22 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn } from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import { OverviewScreen } from './OverviewScreen';
+
+export default { title: 'Écrans/Cockpit', component: OverviewScreen, args: {
+    t: key => (fr as Record<string,string>)[key] ?? key, sync: fn(),
+    actions: { toggleAccountDropdown: fn(), showAddModal: fn(), handleAutopilotBtnClick: fn(), showAutopilotPopover: fn(),
+        closeAutopilotPopover: fn(), scheduleHideAutopilotPopover: fn(), keepAutopilotPopoverOpen: fn(),
+        toggleForecastTrackingHint: fn(), toggleForecastTracking: fn() },
+    tracking: { title: 'Suivi des prévisions', hint: 'Détails du calcul', status: 'below', statusText: '300 €', open: true,
+        hintOpen: true, exercise: false, note: '1er novembre', pace: { level: 'warning', text: 'Rythme élevé' } },
+} } satisfies Meta<typeof OverviewScreen>;
+export const Forecast: StoryObj<typeof OverviewScreen> = {
+    play: async ({ canvas, args, userEvent }) => {
+        await expect(canvas.getByText('300 €')).toHaveClass('is-below');
+        await userEvent.click(canvas.getByRole('button', { name: fr.cockpit_track_hide }));
+        await expect(args.actions.toggleForecastTracking).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button', { name: 'Détails du calcul' }));
+        await expect(args.actions.toggleForecastTrackingHint).toHaveBeenCalledOnce();
+    },
+};

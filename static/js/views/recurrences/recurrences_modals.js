@@ -1,7 +1,7 @@
 // static/js/views/recurrences/recurrences_modals.js — Modales d'ajout, édition, clôture mid-year et réouverture
 window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     async showCloseModal(templateId) {
-        const tpl = (this.templates || []).find(t => t.id === templateId);
+        const tpl = this.lastDisplayTemplates?.find(t => t.id === templateId) ?? this.templates?.find(t => t.id === templateId);
         if (!tpl) {
             showToast("Récurrence introuvable", "error");
             return;
@@ -169,7 +169,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                 console.error("Failed to load dependency data for edit modal", e);
             }
         }
-        const tpl = (this.templates || []).find(t => t.id === templateId);
+        const tpl = this.lastDisplayTemplates?.find(t => t.id === templateId) ?? this.templates?.find(t => t.id === templateId);
         if (!tpl) {
             showToast("Récurrence introuvable", "error");
             return;

@@ -31,7 +31,7 @@ window.OverviewView = {
         return `${y}-${String(m + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
     },
 
-    render() {
+    mount(container) {
         if (window.ProfileStorage) {
             const savedAcc = window.ProfileStorage.get('overview_account_id');
             if (savedAcc !== null && savedAcc !== undefined) this._selectedAccountId = savedAcc;
@@ -47,90 +47,8 @@ window.OverviewView = {
             if (window.app.config.overview_stats_lookback) this._statsLookback = window.app.config.overview_stats_lookback;
         }
 
-        return `
-            <div id="overviewRoot" class="overview-root cockpit-active">
-                <!-- Header / Health Badge, Account Selector & Quick Actions -->
-                <div class="overview-top-bar">
-                    <div class="overview-header-main">
-                        <div class="overview-title-group">
-                            <h2 class="overview-main-title">🎛️ <span data-i18n="nav_cockpit">${window.i18n.t('nav_cockpit') || 'Cockpit'}</span></h2>
-                            <div id="ovOrgTag" class="overview-org-tag" style="display:none;">🏢 <span data-i18n="overview_org_badge">${window.i18n.t('overview_org_badge') || 'Mode Organisation'}</span></div>
-                            <div id="ovHealthBadge" class="overview-health-badge">—</div>
-                        </div>
-                    </div>
-                    <div class="overview-controls-bar">
-                        <div class="overview-controls-row-primary">
-                            <div id="ovAccountSelect" class="overview-acc-dropdown">
-                                <button type="button" class="overview-acc-trigger" onclick="window.OverviewView.toggleAccountDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
-                                    <span class="overview-acc-icon" id="ovAccountTriggerIcon">🏦</span>
-                                    <span class="overview-acc-label" id="ovAccountTriggerLabel">${window.i18n.t('overview_filter_all_accounts') || 'Tous les comptes'}</span>
-                                    <span class="overview-acc-chevron">▼</span>
-                                </button>
-                                <div class="overview-acc-menu" id="ovAccountMenu" role="listbox" style="display:none;"></div>
-                            </div>
-
-                            <button class="btn btn-primary overview-add-btn" onclick="window.OverviewView.showAddModal()" data-i18n-title="btn_add_operation" title="${window.i18n.t('btn_add_operation') || '➕ Nouvelle opération'}">
-                                <span class="ov-btn-text-full" data-i18n="btn_add_operation">${window.i18n.t('btn_add_operation') || '➕ Nouvelle opération'}</span><span class="ov-btn-text-short">➕ Opération</span>
-                            </button>
-                        </div>
-
-                        <div class="overview-actions-group" id="ovActionsGroup">
-                            <!-- Auto-Pilot Distinctive Dynamic Activation Button & Info-Bulle Popover -->
-                            <div class="overview-autopilot-widget" id="ovAutopilotWidget">
-                                <button type="button" 
-                                        class="overview-autopilot-btn is-inactive" 
-                                        id="ovAutopilotBtn" 
-                                        onclick="window.OverviewView.handleAutopilotBtnClick(event)" 
-                                        onmouseenter="if (window.innerWidth > 1024) window.OverviewView.showAutopilotPopover()" 
-                                        onmouseleave="window.OverviewView.scheduleHideAutopilotPopover()"
-                                        aria-haspopup="dialog" 
-                                        aria-expanded="false" 
-                                        data-i18n-title="overview_autopilot_btn"
-                                        title="${window.i18n.t('overview_autopilot_btn') || 'Auto-Pilote'}">
-                                    <span class="overview-autopilot-icon">
-                                        <svg class="ov-autopilot-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="12" cy="12" r="9.5"></circle>
-                                            <circle cx="12" cy="12" r="3"></circle>
-                                            <line x1="12" y1="15" x2="12" y2="21.5"></line>
-                                            <line x1="2.5" y1="12" x2="9" y2="12"></line>
-                                            <line x1="15" y1="12" x2="21.5" y2="12"></line>
-                                        </svg>
-                                    </span>
-                                    <span class="overview-autopilot-label" id="ovAutopilotLabel" data-i18n="overview_autopilot_btn">${window.i18n.t('overview_autopilot_btn') || 'Auto-Pilote'}</span>
-                                    <span class="overview-autopilot-dot" id="ovAutopilotDot"></span>
-                                    <span class="overview-autopilot-timer-chip" id="ovAutopilotTimerChip" style="display:none;"></span>
-                                    <span class="overview-autopilot-badge" id="ovAutopilotBadge" style="display:none;">0</span>
-                                </button>
-                                <div id="ovAutopilotBackdrop" class="ov-autopilot-backdrop" style="display:none;" onclick="window.OverviewView.closeAutopilotPopover()"></div>
-                                <div class="overview-autopilot-popover" 
-                                     id="ovAutopilotPopover" 
-                                     style="display:none;" 
-                                     role="dialog" 
-                                     onmouseenter="window.OverviewView.keepAutopilotPopoverOpen()" 
-                                     onmouseleave="window.OverviewView.scheduleHideAutopilotPopover()">
-                                    <div class="ov-ap-popover-body" style="padding: 16px; text-align: center; color: var(--text-muted);">
-                                        <span>⏳ Chargement...</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button class="overview-bank-sync-btn" style="display: none;" onclick="window.BankSyncView ? window.BankSyncView.triggerBackgroundSyncNow() : window.app.loadView('accounts')" data-i18n-title="bank_sync_run_background_tooltip" title="${window.i18n.t('bank_sync_run_background_tooltip') || 'Interroge vos banques connectées en tâche de fond pour récupérer les dernières opérations, détecter les correspondances à rapprocher et actualiser vos soldes sans bloquer l\'interface.'}">
-                                <span>⚡</span> <span class="ov-btn-text-full" data-i18n="bank_sync_run_background_btn">${window.i18n.t('bank_sync_run_background_btn') || 'Relever en ligne'}</span><span class="ov-btn-text-short">Relever</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Cockpit Mode (Simplified View with Gauges) -->
-                <div class="cockpit-container" id="ovCockpitContainer">
-                    <div class="cockpit-gauges-row" id="ovCockpitGauges"></div>
-                    <section class="ov-point" id="ovPoint" aria-live="polite" hidden></section>
-                    <div class="cockpit-cards-row" id="ovCockpitCards"></div>
-                    <div class="cockpit-tracking-container" id="ovCockpitTracking" style="display:none;"></div>
-                    <div class="cockpit-forecast-container" id="ovCockpitForecast"></div>
-                </div>
-            </div>
-        `;
+        return window.OmniBankReact.mountOverview(container, { actions: this, t: key => window.i18n.t(key),
+            sync: () => window.BankSyncView ? window.BankSyncView.triggerBackgroundSyncNow() : window.app.loadView('accounts') });
     },
 
     _initInFlight: false,
@@ -214,8 +132,7 @@ window.OverviewView = {
         }
         const data = this._forecastTracking;
         if (!data || !data.available) {
-            container.style.display = 'none';
-            container.innerHTML = '';
+            window.app.mountedScreen?.updateTracking?.(undefined);
             return;
         }
 
@@ -236,33 +153,10 @@ window.OverviewView = {
         const stored = window.ProfileStorage?.get('ov_tracking_open');
         const open = (stored === null || stored === undefined || stored === '') ? window.innerWidth > 768 : stored === 'true';
 
-        container.style.display = 'block';
-        container.innerHTML = `
-            <div class="cockpit-tracking-head">
-                <div class="cockpit-tracking-summary">
-                    <h3 class="cockpit-tracking-title" title="${escapeHtml(hint)}">${escapeHtml(title)}</h3>
-                    <button type="button" class="cockpit-tracking-info" title="${escapeHtml(hint)}" aria-label="${escapeHtml(hint)}" aria-expanded="${!!this._trackingHintOpen}" onclick="window.OverviewView.toggleForecastTrackingHint()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
-                    </button>
-                    <span class="cockpit-tracking-status is-${data.is_first_day ? 'first-day' : data.status}">${escapeHtml(statusText)}</span>
-                </div>
-                <button type="button" class="cockpit-tracking-toggle" aria-expanded="${open}" onclick="window.OverviewView.toggleForecastTracking()">
-                    ${escapeHtml(open ? t('cockpit_track_hide') : t('cockpit_track_show'))}
-                </button>
-            </div>
-            ${this._trackingHintOpen ? `<p class="cockpit-tracking-hint">${escapeHtml(hint)}</p>` : ''}
-            ${pace ? `<p class="cockpit-tracking-pace is-${pace.level}">${escapeHtml(pace.text)}</p>` : ''}
-            ${open ? `
-            <div class="cockpit-tracking-chart"><canvas id="ovTrackingCanvas" role="img" aria-label="${escapeHtml(`${title} : ${statusText}`)}"></canvas></div>
-            <div class="cockpit-tracking-foot">
-                <span class="cockpit-tracking-legend">
-                    <span class="cockpit-tracking-key is-real"></span>${escapeHtml(t('cockpit_track_legend_real'))}
-                    <span class="cockpit-tracking-key is-forecast"></span>${escapeHtml(t('cockpit_track_legend_forecast'))}
-                </span>
-                <span class="cockpit-tracking-note">${escapeHtml(notes.join(' · '))}</span>
-            </div>
-            <p class="cockpit-tracking-explain">${escapeHtml(t(isExercise ? 'cockpit_track_explain_org' : 'cockpit_track_explain'))}</p>` : ''}
-        `;
+        window.app.mountedScreen?.updateTracking?.({
+            title, hint, status: data.is_first_day ? 'first-day' : data.status, statusText,
+            open, hintOpen: !!this._trackingHintOpen, exercise: isExercise, note: notes.join(' · '), pace,
+        });
         if (open) this._drawForecastTracking(data);
     },
 

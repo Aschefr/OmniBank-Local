@@ -22,7 +22,7 @@
     <script defer src="/static/vendor/katex/katex.min.js"></script>
     <script defer src="/static/vendor/katex/contrib/auto-render.min.js"></script>
     
-    <link rel="stylesheet" href="/static/css/style.css?v=197">
+    <link rel="stylesheet" href="/static/css/style.css?v=198">
 
     <!-- Local Vendor: Chart.js & Zoom plugins -->
     <script src="/static/vendor/chartjs/chart.umd.js"></script>
@@ -190,21 +190,7 @@
                         <span id="currentLangFlag" class="fi fi-fr"></span>
                         <span style="font-size: 10px; opacity: 0.7;">▼</span>
                     </button>
-                    <div id="langMenu">
-                        <div class="lang-option active" data-lang="fr">
-                            <div class="lang-option-left">
-                                <span class="fi fi-fr"></span>
-                                <span>Français</span>
-                            </div>
-                            <span class="lang-check">✓</span>
-                        </div>
-                        <div class="lang-option" data-lang="en">
-                            <div class="lang-option-left">
-                                <span class="fi fi-gb"></span>
-                                <span>English</span>
-                            </div>
-                        </div>
-                    </div>
+                    <div id="langMenu"></div>
                 </div>
             </div>
         </header>
@@ -259,26 +245,8 @@
                     </div>
                 </nav>
 
-                <div class="sidebar-accounts-card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <h3 id="sidebarAccountsTitle" style="margin:0; font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:6px;">
-                            <span id="sidebarAccountsIcon">🏦</span> <span id="sidebarAccountsLabel" data-i18n="sidebar_accounts">Comptes & Livrets</span>
-                        </h3>
-                        <div id="sidebarAccountsNav" style="display:none; gap:4px; align-items:center;">
-                            <button id="sidebarAccPrevBtn" class="btn btn-secondary btn-sm" onclick="window.app.toggleSidebarAccountMode(-1)" style="padding:2px 8px; font-size:11.5px; height:24px; min-width:24px; line-height:1; border-radius:5px;" title="Volet précédent">◀</button>
-                            <span id="sidebarAccModeBadge" style="font-size:11px; font-weight:700; color:var(--text-muted); min-width:22px; text-align:center;">1/2</span>
-                            <button id="sidebarAccNextBtn" class="btn btn-secondary btn-sm" onclick="window.app.toggleSidebarAccountMode(1)" style="padding:2px 8px; font-size:11.5px; height:24px; min-width:24px; line-height:1; border-radius:5px;" title="Volet suivant">▶</button>
-                        </div>
-                    </div>
-                    <div id="accountsList" class="accounts-list">
-                        <!-- Populated by JS -->
-                    </div>
-                    <div style="display:flex; justify-content:space-between; padding-top: 10px; font-size: 13px; border-top: 1px solid var(--border-color); margin-top: 6px;">
-                        <span id="sidebarTotalLabel" style="color: var(--text-muted); font-weight: 600;" data-i18n="sidebar_total_liquid">Trésorerie & Épargne</span>
-                        <strong id="valNetWorth" style="color: #10b981; font-size: 14px;">0.00 €</strong>
-                    </div>
-                </div>
-                
+                <div class="sidebar-accounts-card" id="sidebarAccountsCard"></div>
+
                 <div class="sidebar-stats">
                     <div class="stat-box" style="border-color: rgba(255, 152, 0, 0.3); background-color: rgba(255, 152, 0, 0.05); cursor: pointer;" id="unreconciledBox" onclick="window.app.showUnreconciledBeforePay()">
                         <span class="stat-label" style="color: var(--text-main); font-weight: 600; font-size: 11px; margin-bottom: 6px; display: block; text-transform: uppercase;" data-i18n="stat_unreconciled_before_pay">Dépenses non rapprochées avant paie</span>
@@ -396,18 +364,6 @@
         </div>
     </div>
     <!-- Action Detail Modal -->
-    <div id="actionDetailModal" class="modal-overlay" style="display: none; z-index: 10002;">
-        <div class="modal" style="max-width: 800px; width: 90%; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; padding: 24px;">
-            <h3 id="actionDetailTitle" style="margin-bottom: 15px; flex-shrink: 0;">Détails de l'action</h3>
-            <div id="actionDetailContent" style="flex: 1; overflow-y: auto; font-size: 13px; padding-right: 5px;">
-                <!-- Content will be dynamically generated -->
-            </div>
-            <div class="modal-actions" style="margin-top: 20px; flex-shrink: 0;">
-                <button class="btn btn-secondary" onclick="window.HistoryView.closeDetails()" data-i18n="btn_close">Fermer</button>
-            </div>
-        </div>
-    </div>
-
     <!-- AI Action Modal -->
     <div id="aiActionModal" class="modal-overlay" style="display: none; z-index: 10000;">
         <div class="modal" style="max-width: 500px;">
@@ -554,10 +510,8 @@
                 <!-- 1. Description + Amount -->
                 <div class="op-form-grid-2 op-m-main" style="display: grid; grid-template-columns: 1fr 140px; gap: 12px;">
                     <div>
-                        <label class="input-label" style="display:block; font-size:12px; font-weight: 700; margin-bottom:4px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="label_description">Description*</label>
-                        <input type="text" id="op_desc" class="inline-input" data-i18n-placeholder="ph_description" placeholder="Ex: Amazon, Salaire..." list="descList" autocomplete="off" style="width: 100%; font-size: 13px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background-color: var(--bg-input);" oninput="window.FormView.onDescriptionInput()">
-                        <datalist id="descList"></datalist>
-                        <div id="op_raw_desc_hint" style="display: none; font-size: 12px; color: var(--text-muted); margin-top: 4px; font-style: italic;"></div>
+                        <label class="input-label" style="display:block; font-size:12px; font-weight: 700; margin-bottom:4px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="label_description" for="op_desc">Description*</label>
+                        <div id="operationDescriptionMount"></div>
                     </div>
                     <div>
                         <label class="input-label" style="display:block; font-size:12px; font-weight: 700; margin-bottom:4px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="label_amount">Montant*</label>
@@ -759,13 +713,8 @@
                         <input type="text" id="op_check_slip" class="inline-input" data-i18n-placeholder="ph_check_slip" placeholder="N° de bordereau" style="width: 100%; border-radius: 8px; padding: 10px;">
                     </div>
                     <div id="op_attachments_container" style="display: none;">
-                        <label class="input-label" style="display:block; font-size:12px; font-weight: 600; margin-bottom:8px; color: var(--text-color);" data-i18n="label_attachments">Documents joints</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="file" id="op_file_upload" style="display: none;" onchange="window.FormView.uploadFile(this)">
-                            <button class="btn btn-secondary" style="border-radius: 8px; padding: 10px; width: 100%; text-align: left;" onclick="document.getElementById('op_file_upload').click()" data-i18n="btn_add_file">📎 Ajouter fichier...</button>
-                        </div>
                         <input type="hidden" id="op_attachments">
-                        <div id="op_attachments_list" style="margin-top: 8px; font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;"></div>
+                        <div id="opAttachmentsMount"></div>
                     </div>
                 </div>
 
@@ -992,12 +941,10 @@
 
     <script src="/static/js/components/icons.js?v=1"></script>
     <script src="/static/js/i18n.js?v=2"></script>
-    <script src="/static/js/virtual_table.js"></script>
     <script src="/static/js/common.js?v=20"></script>
     <script src="/static/js/diagnostic_reporter.js"></script>
     <script src="/static/js/components/multi-select.js"></script>
     <script src="/static/js/components/category_picker.js?v=2"></script>
-    <script src="/static/js/components/phone_sheet.js?v=1"></script>
     <script src="/static/js/components/gateway_hint.js?v=1"></script>
     <script src="/static/js/reconciliation_states.js?v=1"></script>
     <script src="/static/js/views/timeline.js?v=10"></script>
@@ -1007,7 +954,7 @@
     <script src="/static/js/views/recurrences/recurrences_wizard.js?v=2"></script>
     <script src="/static/js/views/recurrences/recurrences_modals.js?v=2"></script>
     <script src="/static/js/views/recurrence_manager.js?v=10"></script>
-    <script src="/static/js/views/categories_manager.js?v=6"></script>
+    <script src="/static/js/views/categories_manager.js?v=7"></script>
     <script src="/static/js/views/accounts_manager.js?v=3"></script>
     <script src="/static/js/views/config/config_ai.js?v=8"></script>
     <script src="/static/js/views/config/config_backups.js?v=4"></script>
@@ -1406,7 +1353,6 @@
     <script src="/static/js/views/budgets.js?v=3"></script>
         <script src="/static/js/views/overview_point.js?v=6"></script>
         <script src="/static/js/views/overview.js?v=36"></script>
-    <script src="/static/js/views/simulator.js?v=42"></script>
     <script src="/static/js/views/bank_sync.js?v=10"></script>
     <script src="/static/js/views/bank_sync_vault.js?v=9"></script>
     <script src="/static/js/views/bank_sync_pending.js?v=8"></script>
@@ -1414,8 +1360,6 @@
     <script src="/static/js/views/bank_sync_sync.js?v=11"></script>
     <script src="/static/js/views/bank_sync_connections.js?v=12"></script>
     <script src="/static/js/views/autopilot_view.js?v=40"></script>
-    <script src="/static/js/views/autopilot/autopilot_journal_phone.js?v=7"></script>
-    <script src="/static/js/views/autopilot/autopilot_journal_ledger.js?v=8"></script>
 
 
 
@@ -1428,14 +1372,15 @@
     <script src="/static/js/views/history_manager.js?v=3"></script>
     <script src="/static/js/components/server_config.js"></script>
     <script src="/static/js/theme_manager.js?v=3"></script>
-    <script src="/static/js/app/notifications.js?v=4"></script>
+    <script src="/static/js/app/notifications.js?v=5"></script>
     <script src="/static/js/app/sidebar.js?v=8"></script>
     <script src="/static/js/app/mobile_header.js?v=1"></script>
     <script src="/static/js/app/nav_overflow.js?v=2"></script>
-    <script src="/static/js/app/profiles.js?v=2"></script>
+    <script src="/static/js/app/profiles.js?v=3"></script>
     <script src="/static/js/app/changelog.js?v=1"></script>
-    <script src="/static/js/app/i18n_picker.js?v=1"></script>
-    <script src="/static/js/app.js?v=29"></script>
+    <script src="/static/js/react/omnibank.js?v=3"></script>
+    <script src="/static/js/app/i18n_picker.js?v=2"></script>
+    <script src="/static/js/app.js?v=31"></script>
 
 </body>
 </html>

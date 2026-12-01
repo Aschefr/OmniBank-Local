@@ -220,149 +220,22 @@ Object.assign(window.BankSyncView, {
         }
     },
 
+    connectionProps() {
+        return {
+            connections: this._connectionsLoaded || this.connections.length ? this.connections : null,
+            unlocked: !!this.vaultStatus?.is_unlocked,
+            t: key => window.i18n.t(key), add: () => this.openAddModal(), importFile: () => window.ImportWizard?.open(),
+            sync: id => this.promptAndSync(id), statement: id => this.openLastStatementModal(id),
+            mapping: id => this.openMappingModal(id), remove: id => this.deleteConnection(id),
+            copy: detail => window.ErrorReporter?.copyReportToClipboard(detail),
+            issue: detail => window.ErrorReporter?.openGitHubIssue(detail),
+            diagnostics: () => window.app.navigateToDiagnostics(),
+        };
+    },
+
     renderConnectionsList() {
-        const container = document.getElementById('bankConnectionsList');
-        if (!container) return;
-
-        if (this.connections.length === 0) {
-            container.innerHTML = `
-            <div style="text-align: center; padding: 24px 20px; background: var(--bg-base); border: 1px dashed var(--border-color); border-radius: 12px;">
-                <div style="font-size: 32px; margin-bottom: 8px;">🏦</div>
-                <h4 style="font-size: 14px; font-weight: 700; margin: 0 0 4px 0; color: var(--text-main);" data-i18n="bank_sync_empty_state">
-                    ${window.i18n.t('bank_sync_empty_state')}
-                </h4>
-                <p style="font-size: 12px; color: var(--text-muted); max-width: 480px; margin: 0 auto 14px auto;" data-i18n="bank_sync_empty_desc">
-                    ${window.i18n.t('bank_sync_empty_desc')}
-                </p>
-                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                    <button class="btn btn-primary" onclick="window.BankSyncView.openAddModal()" style="font-weight: 600; padding: 7px 16px; font-size: 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;">
-                        <span>➕</span> <span data-i18n="bank_link_add_btn">${window.i18n.t('bank_link_add_btn') || window.i18n.t('bank_sync_add_btn')}</span>
-                    </button>
-                    <button class="btn btn-secondary" onclick="window.ImportWizard ? window.ImportWizard.open() : null" style="font-weight: 600; padding: 7px 16px; font-size: 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;">
-                        <span>📥</span> <span data-i18n="btn_import_statement">${window.i18n.t('btn_import_statement') || 'Importer un relevé'}</span>
-                    </button>
-                </div>
-            </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = `
-        <div class="bank-connections-grid">
-            ${this.connections.map(conn => {
-                const lastSyncText = conn.last_sync_at 
-                    ? new Date(conn.last_sync_at).toLocaleString() 
-                    : window.i18n.t('bank_sync_never');
-                
-                const isVaultUnlocked = Boolean(this.vaultStatus && this.vaultStatus.is_unlocked);
-                const isStalePasswordError = isVaultUnlocked && conn.last_error && (conn.last_error.toLowerCase().includes('mot de passe') || conn.last_error.toLowerCase().includes('coffre'));
-                const effectiveError = isStalePasswordError ? null : (conn.last_error && conn.last_error.trim() ? conn.last_error.trim() : null);
-
-                const errLower = (effectiveError || '').toLowerCase();
-                const is2FA = conn.last_sync_status === '2fa_required' ||
-                    errLower.includes('2fa') ||
-                    errLower.includes('authentification interactive') ||
-                    errLower.includes('authentification mobile') ||
-                    errLower.includes('validation mobile') ||
-                    errLower.includes('sca');
-
-                const isError = !isStalePasswordError && !is2FA && (conn.last_sync_status === 'error' || conn.last_sync_status === 'auto_error' || Boolean(effectiveError));
-
-                let statusBadge = '';
-                if (is2FA) {
-                    const badgeLbl = window.i18n ? window.i18n.t('bank_sync_status_2fa_required') || '2FA Requis' : '2FA Requis';
-                    statusBadge = `<span class="bank-connection-status-badge is-warning"><span>🟡</span> <span>${badgeLbl}</span></span>`;
-                } else if (isError) {
-                    const badgeLbl = window.i18n ? window.i18n.t('bank_sync_status_error') || 'Erreur' : 'Erreur';
-                    statusBadge = `<span class="bank-connection-status-badge is-error"><span>🔴</span> <span>${badgeLbl}</span></span>`;
-                } else {
-                    const badgeLbl = window.i18n ? window.i18n.t('bank_sync_status_connected') || 'Connecté' : 'Connecté';
-                    statusBadge = `<span class="bank-connection-status-badge is-connected"><span>🟢</span> <span>${badgeLbl}</span></span>`;
-                }
-
-                let localizedError = effectiveError;
-                if (effectiveError && (effectiveError.includes('Erreur lors de la synchronisation') || effectiveError.includes('Erreur de synchronisation'))) {
-                    localizedError = window.i18n ? window.i18n.t('bank_sync_error_default') : 'Erreur lors de la synchronisation bancaire.';
-                }
-                const displayError = isError ? (localizedError || (window.i18n ? window.i18n.t('bank_sync_error_default') : 'Erreur lors de la synchronisation bancaire.')) : null;
-
-                let alertBoxHtml = '';
-                if (is2FA) {
-                    const desc2FA = window.i18n ? window.i18n.t('bank_sync_2fa_box_desc') || 'Authentification 2FA requise par votre banque (validation sur application mobile ou code de sécurité).' : 'Authentification 2FA requise par votre banque (validation sur application mobile ou code de sécurité).';
-                    const btn2FALbl = window.i18n ? window.i18n.t('bank_sync_btn_validate_2fa') || 'Valider sur smartphone' : 'Valider sur smartphone';
-                    alertBoxHtml = `
-                        <div class="bank-connection-warning-box">
-                            <div class="bank-connection-warning-text">📱 ${desc2FA}</div>
-                            <div class="bank-connection-diag-actions">
-                                <button class="btn btn-primary btn-diag-action" onclick="window.BankSyncView.promptAndSync(${conn.id})" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: none; color: #fff; font-weight: 600;" title="${btn2FALbl}">
-                                    <span>📱</span> <span>${btn2FALbl}</span>
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                } else if (displayError) {
-                    alertBoxHtml = `
-                        <div class="bank-connection-error-box">
-                            <div class="bank-connection-error-text">⚠️ ${window.escapeHtml(displayError)}</div>
-                            <div class="bank-connection-diag-actions">
-                                <button class="btn btn-secondary btn-diag-action" onclick="if(window.ErrorReporter) window.ErrorReporter.copyReportToClipboard(${window.jsArg(`Erreur connexion bancaire: ${conn.backend || conn.id} - ${displayError}`)});" title="${window.i18n ? window.i18n.t('diag_btn_copy_tooltip') : 'Copier'}">
-                                    📋 <span>${window.i18n ? window.i18n.t('diag_btn_copy') : 'Copier'}</span>
-                                </button>
-                                <button class="btn btn-secondary btn-diag-action" onclick="if(window.ErrorReporter) window.ErrorReporter.openGitHubIssue('Erreur connexion bancaire: ${conn.backend || conn.id}');" title="${window.i18n ? window.i18n.t('diag_btn_issue_tooltip') : 'Issue'}">
-                                    🐙 <span>${window.i18n ? window.i18n.t('diag_btn_issue') : 'Issue'}</span>
-                                </button>
-                                <button class="btn btn-secondary btn-diag-action" onclick="if(window.app && window.app.navigateToDiagnostics) { window.app.navigateToDiagnostics(); } else if(window.app && window.app.loadView) { window.app.loadView('config'); }" title="${window.i18n ? window.i18n.t('diag_btn_diag_tooltip') : 'Diag'}">
-                                    ⚙️ <span>${window.i18n ? window.i18n.t('diag_btn_diag') : 'Diag'}</span>
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }
-
-                const lastStatementBtn = `
-                    <button class="btn btn-secondary bank-conn-btn" onclick="window.BankSyncView.openLastStatementModal(${conn.id})" title="${window.i18n ? window.i18n.t('bank_sync_statement_btn_tooltip') || 'Consulter le dernier relevé bancaire synchronisé' : 'Consulter le dernier relevé bancaire synchronisé'}">
-                        <span>📋</span> <span data-i18n="bank_sync_statement_btn">${window.i18n ? window.i18n.t('bank_sync_statement_btn') || 'Dernier relevé' : 'Dernier relevé'}</span>
-                    </button>
-                `;
-
-                return `
-                <div class="bank-connection-item">
-                    <div class="bank-connection-body">
-                        <div class="bank-connection-icon">
-                            🏦
-                        </div>
-                        <div class="bank-connection-content">
-                            <div class="bank-connection-header">
-                                <h4 class="bank-connection-title">${window.escapeHtml(conn.label)}</h4>
-                                ${statusBadge}
-                            </div>
-                            <div class="bank-connection-meta">
-                                <span class="bank-backend-tag">${conn.backend}</span>
-                                <span>•</span>
-                                <span>${lastSyncText}</span>
-                                ${conn.last_sync_count ? `<span class="bank-sync-count-tag">+${conn.last_sync_count} op.</span>` : ''}
-                            </div>
-                            ${alertBoxHtml}
-                        </div>
-                    </div>
-
-                    <div class="bank-connection-actions">
-                        ${lastStatementBtn}
-                        <button class="btn btn-primary bank-conn-btn" onclick="window.BankSyncView.promptAndSync(${conn.id})" title="${window.i18n ? window.i18n.t('bank_sync_sync_btn_tooltip') : 'Synchroniser'}">
-                            <span>🔄</span> <span data-i18n="bank_sync_sync_btn">${window.i18n ? window.i18n.t('bank_sync_sync_btn') : 'Synchroniser'}</span>
-                        </button>
-                        <button class="btn btn-secondary bank-conn-btn" onclick="window.BankSyncView.openMappingModal(${conn.id})" title="${window.i18n ? window.i18n.t('bank_sync_edit_mapping_btn') : 'Associer'}">
-                            <span>🔗</span> <span data-i18n="bank_sync_mapping_btn">${window.i18n ? window.i18n.t('bank_sync_mapping_btn') : 'Associer'}</span>
-                        </button>
-                        <button class="btn btn-secondary bank-conn-btn btn-delete" onclick="window.BankSyncView.deleteConnection(${conn.id})" title="${window.i18n ? window.i18n.t('bank_sync_delete_btn') : 'Supprimer'}">
-                            🗑️
-                        </button>
-                    </div>
-                </div>
-                `;
-            }).join('')}
-        </div>
-        `;
+        if (this.screen) this.screen.update(this.connectionProps());
+        else if (window.AccountsView?.screen) window.AccountsView.renderTable();
     },
 
     openAddModal() {

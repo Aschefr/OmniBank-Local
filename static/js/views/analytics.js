@@ -19,81 +19,31 @@ window.AnalyticsView = {
         'neutral': { emoji: '⚪', color: '#6b7280', sign: '' },
     },
 
-    render() {
-        return `
-        <div style="padding:0;">
-            <div class="view-header-bar">
-                <div class="view-header-title-group">
-                    <h2 class="view-header-title">📊 <span data-i18n="analytics_title">${window.i18n.t('analytics_title')}</span></h2>
-                </div>
-                <div class="view-header-toolbar">
-                    <div class="analytics-mode-toggle" role="group" aria-label="${window.i18n.t('analytics_display_mode') || 'Affichage'}">
-                        <button type="button" data-mode="tables" aria-pressed="${this.displayMode !== 'charts'}" onclick="window.AnalyticsView.setDisplayMode('tables')" data-i18n="analytics_mode_tables">${window.i18n.t('analytics_mode_tables') || 'Tableaux'}</button>
-                        <button type="button" data-mode="charts" aria-pressed="${this.displayMode === 'charts'}" onclick="window.AnalyticsView.setDisplayMode('charts')" data-i18n="analytics_mode_charts">${window.i18n.t('analytics_mode_charts') || 'Graphiques'}</button>
-                    </div>
-                    <div id="analyticsPeriodWrapper" class="filter-pill">
-                        <span class="filter-pill-label">📅 <span data-i18n="budget_label_period">${window.i18n.t('budget_label_period')}</span></span>
-                        <select id="analyticsPeriod" class="filter-pill-select" style="min-width:140px;" onchange="window.AnalyticsView.changeFilter('period', this.value)">
-                            <option value="m1" data-i18n="analytics_this_month">${window.i18n.t('analytics_this_month')}</option>
-                            <option value="m3" data-i18n="analytics_rolling_3m">${window.i18n.t('analytics_rolling_3m')}</option>
-                            <option value="m6" data-i18n="analytics_rolling_6m">${window.i18n.t('analytics_rolling_6m')}</option>
-                            <option value="m12" data-i18n="analytics_rolling_12m">${window.i18n.t('analytics_rolling_12m')}</option>
-                            <option value="m24" data-i18n="analytics_rolling_24m">${window.i18n.t('analytics_rolling_24m')}</option>
-                            <option value="m0" data-i18n="analytics_all_history">${window.i18n.t('analytics_all_history')}</option>
-                            <option disabled data-i18n="analytics_years_separator">${window.i18n.t('analytics_years_separator')}</option>
-                        </select>
-                    </div>
+    screenProps() {
+        return {
+            mode: this.displayMode, period: this.selectedYear ? 'y' + this.selectedYear : 'm' + (this.months ?? 1),
+            reconciled: this.reconciled, years: (this.data?.years || []).slice().reverse().map(String),
+            selectedYears: this.selectedYears, accounts: (window.app.accounts || []).filter(a => !a.is_closed),
+            selectedAccounts: this.selectedAccountIds, customAllowed: this.customAllowed, custom: this.customRange,
+            actions: this, t: key => window.i18n.t(key),
+        };
+    },
 
-                    <div class="filter-pill">
-                        <span class="filter-pill-label">🔒 <span data-i18n="col_status">${window.i18n.t('col_status')}</span></span>
-                        <select id="analyticsReconciled" class="filter-pill-select" style="min-width:140px;" onchange="window.AnalyticsView.changeFilter('reconciled', this.value)">
-                            <option value="all" data-i18n="analytics_all_amounts">${window.i18n.t('analytics_all_amounts')}</option>
-                            <option value="reconciled" data-i18n="analytics_reconciled_only">${window.i18n.t('analytics_reconciled_only')}</option>
-                            <option value="unreconciled" data-i18n="analytics_unreconciled_only">${window.i18n.t('analytics_unreconciled_only')}</option>
-                        </select>
-                    </div>
-
-                    <div style="position:relative; display:inline-block;">
-                        <button id="analyticsYearsBtn" class="btn btn-secondary toolbar-btn" onclick="window.AnalyticsView.toggleYearsPopover(event)" data-i18n="analytics_btn_years">⚙️ Années</button>
-                        <div id="analyticsYearsPopover" class="years-popover print-hide" style="display:none; position:absolute; right:0; top:calc(100% + 5px); background:var(--bg-surface); border:1px solid var(--border-color); border-radius:12px; box-shadow:var(--shadow-md); padding:12px; min-width:180px; z-index:2500; flex-direction:column; gap:8px; backdrop-filter:blur(12px);"></div>
-                    </div>
-
-                    <button class="btn btn-secondary toolbar-btn" onclick="window.AnalyticsView.showExportModal()" data-i18n-title="tooltip_export_pdf" title="Générer un PDF du rapport" data-i18n="btn_export_pdf">📥 Exporter en PDF</button>
-
-                    <div id="analyticsCustomRangeWrapper" class="filter-pill" style="display:none;">
-                        <label class="filter-pill-toggle">
-                            <span data-i18n="analytics_custom_range_toggle">${window.i18n.t('analytics_custom_range_toggle') || 'Période'}</span>
-                            <span class="toggle-switch">
-                                <input type="checkbox" id="analyticsCustomRangeToggle" onchange="window.AnalyticsView.onCustomRangeToggle(this.checked)">
-                                <span class="slider"></span>
-                            </span>
-                        </label>
-                        <div id="analyticsCustomRangeInputs" style="display:none;align-items:center;gap:4px;margin-left:6px;">
-                            <input type="date" id="analyticsCustomStart" class="inline-input" style="width:130px;height:28px;font-size:11px;padding:2px 6px;" onchange="window.AnalyticsView.onCustomRangeChange()">
-                            <span style="color:var(--text-muted);font-size:11px;">→</span>
-                            <input type="date" id="analyticsCustomEnd" class="inline-input" style="width:130px;height:28px;font-size:11px;padding:2px 6px;" onchange="window.AnalyticsView.onCustomRangeChange()">
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div id="analyticsAccountBar" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;"></div>
-            <div id="analyticsContainer" style="overflow-x:auto;display:flex;flex-direction:column;gap:28px;">
-                <div style="text-align:center;padding:40px;color:var(--text-muted);">Chargement…</div>
-            </div>
-        </div>`;
+    refreshControls() {
+        window.app.mountedScreen?.updateAnalytics?.(this.screenProps());
     },
 
     setDisplayMode(mode) {
         this.displayMode = mode === 'charts' ? 'charts' : 'tables';
         ProfileStorage.set('analytics_display_mode', this.displayMode);
-        document.querySelectorAll('.analytics-mode-toggle [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === this.displayMode)));
+        this.refreshControls();
         this.renderAll();
     },
 
     async init() {
         // Choix par profil : relu à chaque ouverture de la vue
         this.displayMode = ProfileStorage.get('analytics_display_mode') === 'charts' ? 'charts' : 'tables';
-        document.querySelectorAll('.analytics-mode-toggle [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === this.displayMode)));
+        this.customAllowed = false;
         const savedReconciled = ProfileStorage.get('analytics_reconciled');
         if (savedReconciled) this.reconciled = savedReconciled;
 
@@ -130,28 +80,14 @@ window.AnalyticsView = {
         // Reset account filter (all selected)
         this.selectedAccountIds = null;
 
-        // Apply custom range toggle state to UI
-        const crToggle = document.getElementById('analyticsCustomRangeToggle');
-        const crInputs = document.getElementById('analyticsCustomRangeInputs');
-        const periodSel = document.getElementById('analyticsPeriod');
-        const periodWrapper = document.getElementById('analyticsPeriodWrapper') || periodSel?.closest('.filter-pill');
-        if (crToggle && this.customRange.enabled) {
-            crToggle.checked = true;
-            if (crInputs) crInputs.style.display = 'flex';
-            if (periodWrapper) periodWrapper.style.display = 'none';
-            if (periodSel) periodSel.disabled = true;
-            if (this.customRange.start) document.getElementById('analyticsCustomStart').value = this.customRange.start;
-            if (this.customRange.end) document.getElementById('analyticsCustomEnd').value = this.customRange.end;
-        }
-
         // Render account bar immediately
         this.renderAccountBar();
 
         // Show custom period toggle only if org license is active (non-blocking)
         if (window.LicenseManager && typeof window.LicenseManager.getStatus === 'function') {
             window.LicenseManager.getStatus().then(license => {
-                const wrapper = document.getElementById('analyticsCustomRangeWrapper');
-                if (wrapper && license && license.active) wrapper.style.display = 'flex';
+                this.customAllowed = !!license?.active;
+                this.refreshControls();
             }).catch(() => {});
         }
 
@@ -159,7 +95,7 @@ window.AnalyticsView = {
         const currentQueryKey = this._buildQueryUrl();
         let didSWR = false;
         if (this._cachedQueryKey === currentQueryKey && this.data && this.data.by_type && Object.keys(this.data.by_type).length > 0) {
-            this.populatePeriodSelector();
+            this.refreshControls();
             this.renderAll(false);
             didSWR = true;
         }
@@ -176,29 +112,7 @@ window.AnalyticsView = {
                 window.app.accounts = await API.get('/api/stats/accounts');
             } catch (e) { /* silent */ }
         }
-        const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        if (accounts.length <= 1) { bar.innerHTML = ''; return; }
-
-        const allSelected = !this.selectedAccountIds;
-
-        let html = `<button class="account-badge" style="cursor:pointer;font-size:12px;padding:4px 12px;
-            background:${allSelected ? 'var(--accent)' : 'var(--bg-surface)'};
-            color:${allSelected ? '#fff' : 'var(--text-muted)'};
-            border:1px solid ${allSelected ? 'var(--accent)' : 'var(--border-color)'};"
-            onclick="window.AnalyticsView.toggleAllAccounts()">${window.i18n.t('analytics_all_accounts')}</button>`;
-
-        accounts.forEach(acc => {
-            const c = acc.color || '#3366ff';
-            const isActive = allSelected || (this.selectedAccountIds && this.selectedAccountIds.includes(acc.id));
-            html += `<button class="account-badge" style="cursor:pointer;font-size:12px;padding:4px 12px;
-                background:${isActive ? c + '20' : 'var(--bg-surface)'};
-                color:${isActive ? c : 'var(--text-muted)'};
-                border:1px solid ${isActive ? c + '60' : 'var(--border-color)'};
-                opacity:${isActive ? '1' : '0.5'};"
-                onclick="window.AnalyticsView.toggleAccount(${acc.id})">${window.escapeHtml(acc.name)}</button>`;
-        });
-
-        bar.innerHTML = html;
+        this.refreshControls();
     },
 
     toggleAllAccounts() {
@@ -230,35 +144,6 @@ window.AnalyticsView = {
         this.loadData();
     },
 
-    populatePeriodSelector() {
-        const sel = document.getElementById('analyticsPeriod');
-        if (!sel || !this.data) return;
-
-        const years = (this.data.years || []).slice().reverse(); // most recent first
-        // Remove old year options (keep the 6 rolling options + separator)
-        while (sel.options.length > 7) sel.remove(7);
-
-        years.forEach(yr => {
-            const opt = document.createElement('option');
-            opt.value = `y${yr}`;
-            opt.textContent = window.i18n.tp('label_year', { year: yr });
-            if (this.selectedYear === parseInt(yr)) opt.selected = true;
-            sel.appendChild(opt);
-        });
-
-        // Restore current selection
-        if (this.selectedYear) {
-            sel.value = `y${this.selectedYear}`;
-        } else if (this.months !== null) {
-            sel.value = `m${this.months}`;
-        }
-
-        const selRec = document.getElementById('analyticsReconciled');
-        if (selRec) {
-            selRec.value = this.reconciled;
-        }
-    },
-
     async changeFilter(key, val) {
         if (key === 'reconciled') {
             this.reconciled = val;
@@ -274,19 +159,13 @@ window.AnalyticsView = {
                 this.months = parseInt(val.slice(1));
             }
         }
+        this.refreshControls();
         await this.loadData();
     },
 
     onCustomRangeToggle(enabled) {
         this.customRange.enabled = enabled;
         ProfileStorage.set('analytics_custom_range_enabled', enabled);
-        const inputs = document.getElementById('analyticsCustomRangeInputs');
-        const periodSel = document.getElementById('analyticsPeriod');
-        const periodWrapper = document.getElementById('analyticsPeriodWrapper') || periodSel?.closest('.filter-pill');
-        if (inputs) inputs.style.display = enabled ? 'flex' : 'none';
-        if (periodWrapper) periodWrapper.style.display = enabled ? 'none' : 'flex';
-        if (periodSel) periodSel.disabled = enabled;
-
         if (enabled) {
             if (!this.customRange.start) {
                 // Default: first day of year to today
@@ -298,12 +177,8 @@ window.AnalyticsView = {
                 ProfileStorage.set('analytics_custom_range_start', startDate);
                 ProfileStorage.set('analytics_custom_range_end', endDate);
             }
-            // Mettre à jour la valeur des inputs
-            const startInput = document.getElementById('analyticsCustomStart');
-            const endInput = document.getElementById('analyticsCustomEnd');
-            if (startInput) startInput.value = this.customRange.start;
-            if (endInput) endInput.value = this.customRange.end;
         }
+        this.refreshControls();
         this.loadData();
     },
 
@@ -344,13 +219,15 @@ window.AnalyticsView = {
         try {
             const url = this._buildQueryUrl();
             const data = await API.get(url);
+            if (url !== this._buildQueryUrl()) return;
             this.data = data;
             this._cachedQueryKey = url;
-            this.populatePeriodSelector();
+            this.refreshControls();
             this.renderAll(preserveScroll);
         } catch (e) {
-            if (!this.data) {
-                document.getElementById('analyticsContainer').innerHTML =
+            const container = document.getElementById('analyticsContainer');
+            if (container && !this.data) {
+                container.innerHTML =
                     `<p style="color:var(--color-expense);padding:20px;">${window.i18n.t('title_error')} : ${window.escapeHtml(e.message)}</p>`;
             }
         }
@@ -386,7 +263,7 @@ window.AnalyticsView = {
         const revYears = (years || []).slice().reverse();
 
         // Dynamically build and render years in the popover
-        this.renderYearsPopover(revYears);
+        this.refreshControls();
 
         if (this.displayMode === 'charts' && window.AnalyticsCharts) {
             if (this._floatCleanup) { this._floatCleanup(); this._floatCleanup = null; }
@@ -3032,56 +2909,6 @@ window.AnalyticsView = {
             img.src = b64;
         };
         reader.readAsDataURL(file);
-    },
-
-    renderYearsPopover(revYears) {
-        const popover = document.getElementById('analyticsYearsPopover');
-        if (!popover) return;
-        
-        if (revYears.length === 0) {
-            popover.innerHTML = `<div style="color:var(--text-muted); font-size:12px;">Aucune année disponible</div>`;
-            return;
-        }
-
-        const title = window.i18n.t('analytics_popover_years_title') || 'Total Years:';
-        let html = `<div style="font-weight:600; font-size:12px; border-bottom:1px solid var(--border-color); padding-bottom:6px; margin-bottom:6px; color:var(--text-main);">${title}</div>`;
-        
-        revYears.forEach(yr => {
-            const yrStr = yr.toString();
-            const checked = !this.selectedYears || this.selectedYears.includes(yrStr);
-            html += `
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--text-main); user-select:none; margin: 4px 0;">
-                <input type="checkbox" class="analytics-year-cb" value="${yrStr}" ${checked ? 'checked' : ''} onchange="window.AnalyticsView.onYearToggle('${yrStr}', this.checked)" style="accent-color:var(--accent); width:14px; height:14px; cursor:pointer;">
-                <span>${yrStr}</span>
-            </label>`;
-        });
-        
-        popover.innerHTML = html;
-    },
-
-    toggleYearsPopover(e) {
-        e.stopPropagation();
-        const popover = document.getElementById('analyticsYearsPopover');
-        if (!popover) return;
-        
-        const isHidden = popover.style.display === 'none';
-        if (isHidden) {
-            popover.style.display = 'flex';
-            
-            // Add click outside listener
-            const closePopover = (evt) => {
-                if (!popover.contains(evt.target) && evt.target !== document.getElementById('analyticsYearsBtn')) {
-                    popover.style.display = 'none';
-                    document.removeEventListener('click', closePopover);
-                }
-            };
-            // Delay adding to avoid catching this immediate click
-            setTimeout(() => {
-                document.addEventListener('click', closePopover);
-            }, 0);
-        } else {
-            popover.style.display = 'none';
-        }
     },
 
     onYearToggle(yr, checked) {

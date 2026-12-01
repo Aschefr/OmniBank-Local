@@ -5,15 +5,13 @@ window.AutopilotView = {
     _status: null,
     _kpis: null,
     _decisions: [],
-    _totalDecisions: 0,
-    _currentPage: 0,
+    _totalDecisions: null,
+    _batches: null,
+    _feedQuery: { page: 0, filter: '', showUndone: true },
     _pageSize: 25,
-    _filterType: '',
-    _filterBatch: '',
-    _showUndone: true,
-    _learnedRules: [],
+    _feedRequest: 0,
+    _reviewRequest: 0,
     _autoRefreshTimer: null,
-    _drawerEscHandler: null,
 
     _icons: {
         steeringWheel: window.Icon('steering-wheel', 24, 'ico-accent'),
@@ -25,8 +23,6 @@ window.AutopilotView = {
         settings: window.Icon('gear-six', 14),
         alertCircle: window.Icon('warning-circle', 16),
         list: window.Icon('list-bullets', 16),
-        brain: window.Icon('brain', 16),
-        inbox: window.Icon('tray', 16),
         tag: window.Icon('tag', 15),
         repeat: window.Icon('repeat', 15),
         chart: window.Icon('chart-bar', 15),
@@ -43,174 +39,11 @@ window.AutopilotView = {
         power: window.Icon('power', 16),
     },
 
-    _subtogglesDef: [
-        {
-            categoryKey: 'autopilot_cat_operations',
-            category: 'Opérations & Ingestion',
-            iconKey: 'inbox',
-            items: [
-                {
-                    key: 'auto_reconcile_transactions',
-                    labelKey: 'autopilot_subtoggle_auto_reconcile_transactions',
-                    label: 'Auto-Rapprochement haute certitude',
-                    descKey: 'autopilot_subtoggle_auto_reconcile_transactions_desc',
-                    desc: 'Pointe et réconcilie automatiquement les écritures bancaires avec vos prévisions lorsque le score de confiance atteint le seuil.'
-                },
-                {
-                    key: 'auto_commit_incoming_transactions',
-                    labelKey: 'autopilot_subtoggle_auto_commit_incoming_transactions',
-                    label: 'Enregistrement direct des écritures',
-                    descKey: 'autopilot_subtoggle_auto_commit_incoming_transactions_desc',
-                    desc: 'Intègre immédiatement les opérations confirmées en base pour garantir l\'alignement strict du solde bancaire.'
-                },
-                {
-                    key: 'auto_assign_chameleon_fallback',
-                    labelKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback',
-                    label: 'Catégorisation repli / caméléon',
-                    descKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback_desc',
-                    desc: 'Assigne une catégorie de repli temporaire sécurisée pour les marchands inconnus afin de ne bloquer aucun flux.'
-                },
-                {
-                    key: 'auto_close_empty_import_sas',
-                    labelKey: 'autopilot_subtoggle_auto_close_empty_import_sas',
-                    label: 'Fermeture automatique du Sas d\'attente',
-                    descKey: 'autopilot_subtoggle_auto_close_empty_import_sas_desc',
-                    desc: 'Clôture automatiquement le sas d\'import dès que l\'ensemble des écritures du lot ont été traitées.'
-                },
-                {
-                    key: 'bank_auto_sync_enabled',
-                    labelKey: 'autopilot_subtoggle_bank_auto_sync_enabled',
-                    label: 'Synchronisation bancaire en arrière-plan',
-                    descKey: 'autopilot_subtoggle_bank_auto_sync_enabled_desc',
-                    desc: 'Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé.'
-                }
-            ]
-        },
-        {
-            categoryKey: 'autopilot_cat_merchants',
-            category: 'Marchands & Catégories',
-            iconKey: 'tag',
-            items: [
-                {
-                    key: 'auto_create_missing_categories',
-                    labelKey: 'autopilot_subtoggle_auto_create_missing_categories',
-                    label: 'Création autonome des catégories',
-                    descKey: 'autopilot_subtoggle_auto_create_missing_categories_desc',
-                    desc: 'Crée automatiquement les catégories détectées lors de l\'enrichissement des flux bancaires.'
-                }
-            ]
-        },
-        {
-            categoryKey: 'autopilot_cat_recurrences',
-            category: 'Récurrences & Abonnements',
-            iconKey: 'repeat',
-            items: [
-                {
-                    key: 'auto_promote_recurrences',
-                    labelKey: 'autopilot_subtoggle_auto_promote_recurrences',
-                    label: 'Création automatique des récurrences',
-                    descKey: 'autopilot_subtoggle_auto_promote_recurrences_desc',
-                    desc: 'Crée les récurrences des charges fixes (prêt, assurance, box, énergie) dès leur premier prélèvement, et celles des abonnements après 3 échéances consécutives.'
-                },
-                {
-                    key: 'auto_link_deviant_recurrences',
-                    labelKey: 'autopilot_subtoggle_auto_link_deviant_recurrences',
-                    label: 'Rapprochement déviant tolérant',
-                    descKey: 'autopilot_subtoggle_auto_link_deviant_recurrences_desc',
-                    desc: 'Rapproche les prélèvements récurrents dont le montant fluctue dans une fourchette tolérée de ±15%.'
-                },
-                {
-                    key: 'auto_propagate_recurrence_hikes',
-                    labelKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes',
-                    label: 'Propagation automatique des hausses',
-                    descKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes_desc',
-                    desc: 'Ajuste le montant prévisionnel d\'un abonnement lorsqu\'une hausse tarifaire est constatée sur 3 échéances consécutives.'
-                },
-                {
-                    key: 'auto_skip_unreconciled_recurrences',
-                    labelKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences',
-                    label: 'Saut d\'échéance automatique',
-                    descKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences_desc',
-                    desc: 'Marque comme passée toute échéance récurrente non constatée à la fin du mois sans altérer le template.'
-                },
-                {
-                    key: 'auto_close_unreconciled_recurrences',
-                    labelKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences',
-                    label: 'Clôture après échéances manquées',
-                    descKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences_desc',
-                    desc: 'Désactive automatiquement un abonnement récurrent après N échéances consécutives jamais prélevées.'
-                }
-            ]
-        },
-        {
-            categoryKey: 'autopilot_cat_budgets',
-            category: 'Budgets & Enveloppes',
-            iconKey: 'chart',
-            items: [
-                {
-                    key: 'enable_budget_creation_suggestions',
-                    labelKey: 'autopilot_subtoggle_enable_budget_creation_suggestions',
-                    label: 'Suggestions de nouvelles enveloppes',
-                    descKey: 'autopilot_subtoggle_enable_budget_creation_suggestions_desc',
-                    desc: 'Analyse vos dépenses réelles pour proposer la création d\'enveloppes sur vos postes récurrents.'
-                },
-                {
-                    key: 'enable_budget_recalibration_suggestions',
-                    labelKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions',
-                    label: 'Suggestions de recalibrage mensuel',
-                    descKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions_desc',
-                    desc: 'Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider.'
-                },
-                {
-                    key: 'auto_create_budget_envelopes',
-                    labelKey: 'autopilot_subtoggle_auto_create_budget_envelopes',
-                    label: 'Création 100% autonome des enveloppes',
-                    descKey: 'autopilot_subtoggle_auto_create_budget_envelopes_desc',
-                    desc: 'Valide et crée immédiatement les enveloppes suggérées sans attendre votre approbation manuelle.'
-                },
-                {
-                    key: 'auto_apply_budget_suggestions',
-                    labelKey: 'autopilot_subtoggle_auto_apply_budget_suggestions',
-                    label: 'Application 100% autonome des recalibrages',
-                    descKey: 'autopilot_subtoggle_auto_apply_budget_suggestions_desc',
-                    desc: 'Applique automatiquement les nouveaux plafonds budgétaires calculés au 1er de chaque mois.'
-                }
-            ]
-        }
-    ],
-
     render() {
         return `
             <div class="autopilot-container" style="max-width: 1440px; width: 100%; margin: 0 auto; padding-bottom: 40px; position: relative;">
                 <!-- Cockpit Take Control / Engagement HUD Overlay -->
-                <div id="apEngagementHud" class="ap-engagement-hud" style="display: none;" onclick="window.AutopilotView.dismissEngagementHud(event)">
-                    <div class="ap-hud-backdrop-glow"></div>
-                    <div class="ap-hud-scan-beam"></div>
-                    <div class="ap-hud-banner" onclick="event.stopPropagation()" onmouseenter="window.AutopilotView.pauseHudTimer()" onmouseleave="window.AutopilotView.resumeHudTimer()">
-                        <div class="ap-hud-gyro-wrap">
-                            <div class="ap-hud-gyro-ring ring-1"></div>
-                            <div class="ap-hud-gyro-ring ring-2"></div>
-                            <div class="ap-hud-gyro-icon">${this._icons.steeringWheel}</div>
-                        </div>
-                        <div class="ap-hud-info">
-                            <div class="ap-hud-tag-row">
-                                <span class="ap-hud-status-badge" id="apHudStatusBadge" data-i18n="autopilot_hud_status_engaged">${window.i18n ? window.i18n.t('autopilot_hud_status_engaged') : 'AUTO-PILOTE ENGAGÉ'}</span>
-                                <span class="ap-hud-live-indicator"><span class="ap-hud-live-dot"></span> <span id="apHudLiveText" data-i18n="autopilot_hud_status_mission">${window.i18n ? window.i18n.t('autopilot_hud_status_mission') : 'EN MISSION'}</span></span>
-                            </div>
-                            <h3 class="ap-hud-title" id="apHudTitle" data-i18n="autopilot_hud_title">${window.i18n ? window.i18n.t('autopilot_hud_title') : 'OmniBank prend les commandes'}</h3>
-                            <p class="ap-hud-desc" id="apHudDesc" data-i18n="autopilot_hud_desc">${window.i18n ? window.i18n.t('autopilot_hud_desc') : 'Installez-vous confortablement : vos soldes, catégorisations et prévisions sont gérés et surveillés en toute autonomie.'}</p>
-                            <div class="ap-hud-pills-row" id="apHudPillsRow">
-                                <span class="ap-hud-pill" data-i18n="autopilot_hud_pill_sync"><span>✓</span> ${window.i18n ? window.i18n.t('autopilot_hud_pill_sync') : 'Relevés Périodiques'}</span>
-                                <span class="ap-hud-pill" data-i18n="autopilot_hud_pill_reconcile"><span>✓</span> ${window.i18n ? window.i18n.t('autopilot_hud_pill_reconcile') : 'Pointage Auto Haute Confiance'}</span>
-                                <span class="ap-hud-pill" data-i18n="autopilot_hud_pill_briques"><span>✓</span> ${window.i18n ? window.i18n.t('autopilot_hud_pill_briques') : '15 Automatismes Actifs'}</span>
-                            </div>
-                        </div>
-                        <button type="button" class="ap-hud-close-btn" onclick="window.AutopilotView.dismissEngagementHud(event)" title="${window.i18n ? window.i18n.t('autopilot_hud_close_title') : 'Fermer'}">✕</button>
-                        <div class="ap-hud-progress-track">
-                            <div id="apHudProgressBar" class="ap-hud-progress-bar"></div>
-                        </div>
-                    </div>
-                </div>
+                <div id="apMissionMount"></div>
 
                 <!-- Header / Cockpit Bar (Contrôles ancrés de manière stable sous le titre) -->
                 <div class="view-header-bar ap-header-bar" style="position: relative; top: 0; margin-top: 0; padding-top: 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 20px;">
@@ -298,39 +131,7 @@ window.AutopilotView = {
                                 </div>
                             </div>
 
-                            <!-- Hero KPIs: Précision & Temps épargné -->
-                            <div class="ap-hero-kpi-grid">
-                                <div class="ap-hero-kpi-card ap-hero-kpi-emerald">
-                                    <span class="ap-kpi-label" data-i18n="autopilot_kpi_accuracy">${window.i18n.t('autopilot_kpi_accuracy') || 'Précision'}</span>
-                                    <div id="kpiAccuracy" class="ap-hero-kpi-val">--%</div>
-                                    <span class="ap-kpi-sub" data-i18n="autopilot_kpi_accuracy_sub">${window.i18n.t('autopilot_kpi_accuracy_sub') || 'sans rejet'}</span>
-                                </div>
-                                <div class="ap-hero-kpi-card ap-hero-kpi-accent">
-                                    <span class="ap-kpi-label" data-i18n="autopilot_kpi_hours_saved">${window.i18n.t('autopilot_kpi_hours_saved') || 'Temps Épargné'}</span>
-                                    <div id="kpiHoursSaved" class="ap-hero-kpi-val">-- h</div>
-                                    <span class="ap-kpi-sub" data-i18n="autopilot_kpi_hours_saved_sub">${window.i18n.t('autopilot_kpi_hours_saved_sub') || 'de saisie évitée'}</span>
-                                </div>
-                            </div>
-
-                            <!-- 2x2 Secondary Counters Grid -->
-                            <div class="ap-sec-kpi-grid">
-                                <div class="ap-sec-kpi-item">
-                                    <span class="ap-sec-kpi-label" data-i18n="autopilot_kpi_reconciled">${window.i18n.t('autopilot_kpi_reconciled') || 'Rapprochements'}</span>
-                                    <span id="kpiReconciled" class="ap-sec-kpi-val">0</span>
-                                </div>
-                                <div class="ap-sec-kpi-item">
-                                    <span class="ap-sec-kpi-label" data-i18n="autopilot_kpi_committed">${window.i18n.t('autopilot_kpi_committed') || 'Écritures'}</span>
-                                    <span id="kpiCommitted" class="ap-sec-kpi-val">0</span>
-                                </div>
-                                <div class="ap-sec-kpi-item">
-                                    <span class="ap-sec-kpi-label" data-i18n="autopilot_kpi_recurrences">${window.i18n.t('autopilot_kpi_recurrences') || 'Récurrences'}</span>
-                                    <span id="kpiRecurrences" class="ap-sec-kpi-val">0</span>
-                                </div>
-                                <div class="ap-sec-kpi-item">
-                                    <span class="ap-sec-kpi-label" data-i18n="autopilot_kpi_budgets">${window.i18n.t('autopilot_kpi_budgets') || 'Budgets'}</span>
-                                    <span id="kpiBudgets" class="ap-sec-kpi-val">0</span>
-                                </div>
-                            </div>
+                            <div id="apPerformanceCounters" style="display:contents"></div>
 
                             <!-- System & Sync Info Footer -->
                             <div class="ap-kpi-status-list">
@@ -350,7 +151,7 @@ window.AutopilotView = {
                     <div class="ap-right-column" style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
                         <!-- Section 2.5 : Opérations à vérifier (Revue manuelle) -->
                         <div id="apReviewSection" class="ap-collapsible-card" style="border: 1px solid rgba(245, 158, 11, 0.35); background: var(--bg-card, var(--bg-surface));">
-                            <div class="ap-collapsible-header" onclick="window.AutopilotView.toggleSection('review')">
+                            <div class="ap-collapsible-header" onclick="window.AutopilotView.toggleReviewSection()">
                                 <div class="ap-collapsible-title-group">
                                     <span class="ap-collapsible-icon" style="color: #f59e0b;">${this._icons.alertCircle}</span>
                                     <div>
@@ -375,82 +176,10 @@ window.AutopilotView = {
                         </div>
 
                         <!-- Section 3 : Decision Feed Section (Main Volet) -->
-                        <div class="ap-collapsible-card">
-                            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="color: var(--accent); display: inline-flex;">${this._icons.list}</span>
-                                    <div>
-                                        <h3 style="font-size: 15px; margin: 0 0 2px 0; font-weight: 700; color: var(--text-main);" data-i18n="autopilot_feed_title">
-                                            ${window.i18n.t('autopilot_feed_title') || 'Journal d\'Audit & Flux des Décisions'}
-                                        </h3>
-                                        <p style="font-size: 12px; color: var(--text-muted); margin: 0;" data-i18n="autopilot_feed_desc">
-                                            ${window.i18n.t('autopilot_feed_desc') || 'Historique complet des arbitrages pris automatiquement avec traçabilité et réversibilité.'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <!-- Filters & Batch Toggle Bar -->
-                                <div class="ap-feed-filters-bar" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                    <select id="feedFilterType" class="form-control" style="font-size: 12px; padding: 4px 10px; border-radius: 6px;" onchange="window.AutopilotView.onFilterChange()">
-                                        <option value="" data-i18n="autopilot_filter_all">${window.i18n.t('autopilot_filter_all') || 'Toutes les décisions'}</option>
-                                        <option value="action:AUTO_COMMIT" data-i18n="autopilot_filter_reconciliation_confirmed">${window.i18n.t('autopilot_filter_reconciliation_confirmed') || 'Rapprochements confirmés'}</option>
-                                        <option value="action:LINKED_COMING" data-i18n="autopilot_filter_linked_coming">${window.i18n.t('autopilot_filter_linked_coming') || 'Liaisons à venir'}</option>
-                                        <option value="type:new_entry" data-i18n="autopilot_filter_new_entry">${window.i18n.t('autopilot_filter_new_entry') || 'Nouvelles Écritures'}</option>
-                                        <option value="type:recurrence_promotion" data-i18n="autopilot_filter_recurrence">${window.i18n.t('autopilot_filter_recurrence') || 'Récurrences'}</option>
-                                        <option value="type:budget_suggestion" data-i18n="autopilot_filter_budget">${window.i18n.t('autopilot_filter_budget') || 'Budgets'}</option>
-                                    </select>
-                                    <label class="ap-feed-filter-checkbox-label" style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
-                                        <input type="checkbox" id="feedShowUndone" checked onchange="window.AutopilotView.onFilterChange()">
-                                        <span data-i18n="autopilot_show_undone">${window.i18n.t('autopilot_show_undone') || 'Inclure annulées'}</span>
-                                    </label>
-                                    <button class="btn btn-secondary btn-sm" onclick="window.AutopilotView.openRestoreDialog()" style="font-size: 12px; padding: 4px 10px;" data-i18n="autopilot_restore_points_btn">
-                                        ${window.i18n ? window.i18n.t('autopilot_restore_points_btn') : 'Points de restauration'}
-                                    </button>
-                                    <button id="apToggleAllBatchesBtn" class="btn btn-secondary btn-sm" onclick="window.AutopilotView.toggleAllBatches()" style="font-size: 12px; padding: 4px 10px;" data-i18n="autopilot_feed_collapse_batches">
-                                        ${window.i18n ? window.i18n.t('autopilot_feed_collapse_batches') : 'Replier les lots'}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="ap-feed-body-container" style="padding: 18px 20px;">
-                                <!-- Decision Items Container -->
-                                <div id="apDecisionsFeed" style="min-height: 200px;">
-                                    <div style="text-align: center; padding: 40px; color: var(--text-muted);" data-i18n="autopilot_feed_loading">
-                                        ${window.i18n ? window.i18n.t('autopilot_feed_loading') : 'Chargement du journal d\'audit...'}
-                                    </div>
-                                </div>
-
-                                <!-- Pagination -->
-                                <div id="apPaginationBar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted);">
-                                    <span id="apPaginationInfo"></span>
-                                    <div style="display: flex; gap: 8px;">
-                                        <button id="apPrevPageBtn" class="btn btn-secondary btn-sm" onclick="window.AutopilotView.prevPage()" disabled data-i18n="autopilot_feed_pagination_prev">${window.i18n ? window.i18n.t('autopilot_feed_pagination_prev') : '◀ Précédent'}</button>
-                                        <button id="apNextPageBtn" class="btn btn-secondary btn-sm" onclick="window.AutopilotView.nextPage()" disabled data-i18n="autopilot_feed_pagination_next">${window.i18n ? window.i18n.t('autopilot_feed_pagination_next') : 'Suivant ▶'}</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <div id="apDecisionCard" class="ap-collapsible-card"></div>
 
                         <!-- Section 4 : Atelier des Règles & Apprentissages - Rétractable -->
-                        <div id="apWorkshopSection" class="ap-collapsible-card">
-                            <div class="ap-collapsible-header" onclick="window.AutopilotView.toggleSection('workshop')">
-                                <div class="ap-collapsible-title-group">
-                                    <span class="ap-collapsible-icon" style="color: var(--accent);">${this._icons.brain}</span>
-                                    <div>
-                                        <h3 class="ap-collapsible-title" data-i18n="autopilot_workshop_title">${window.i18n ? window.i18n.t('autopilot_workshop_title') : 'Atelier des Règles & Apprentissages'}</h3>
-                                        <p class="ap-collapsible-subtitle" data-i18n="autopilot_workshop_subtitle">${window.i18n ? window.i18n.t('autopilot_workshop_subtitle') : 'Correspondances marchands et motifs appris automatiquement au fil de vos opérations'}</p>
-                                    </div>
-                                </div>
-                                <div class="ap-collapsible-actions">
-                                    <span id="apWorkshopSummaryPill" class="ap-summary-pill" data-i18n="autopilot_workshop_pill_initial">${window.i18n ? window.i18n.t('autopilot_workshop_pill_initial') : '0 règle active'}</span>
-                                    <span id="apWorkshopChevron" class="ap-chevron">▾</span>
-                                </div>
-                            </div>
-                            <div id="apWorkshopContent" class="ap-collapsible-content">
-                                <div id="apLearnedRulesList" style="max-height: 320px; overflow-y: auto;">
-                                    <!-- Injected dynamically -->
-                                </div>
-                            </div>
-                </div>
+                        <div id="apWorkshopMount" style="display:contents"></div>
 
                 <!-- Volet Rôle & Philosophie de l'Auto-Pilote (Bas de page) -->
                 <div class="ap-role-card ap-role-card-bottom" style="margin-top: 24px;">
@@ -512,181 +241,7 @@ window.AutopilotView = {
                 </div>
             </div>
 
-            <!-- Settings Drawer (Option B) -->
-            <div id="apSettingsDrawer" class="modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); z-index: 99998; justify-content: flex-end;" onclick="if(event.target === this) window.AutopilotView.closeSettingsDrawer()">
-                <div class="ap-drawer-panel" style="background: var(--bg-surface); width: 620px; max-width: 95vw; height: 100%; display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,0.35); border-left: 1px solid var(--border-color); color: var(--text-main); animation: apDrawerSlideIn 0.22s ease-out;">
-                    <!-- Drawer Header -->
-                    <div class="ap-drawer-header" style="padding: 18px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
-                        <div>
-                            <h3 style="margin: 0 0 3px 0; font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-                                <span style="display: inline-flex; align-items: center; color: var(--accent);">${this._icons.settings}</span> <span data-i18n="autopilot_drawer_title">${window.i18n ? window.i18n.t('autopilot_drawer_title') : 'Réglages d\'Autonomie & Automatismes'}</span>
-                            </h3>
-                            <p style="margin: 0; font-size: 12px; color: var(--text-muted);" data-i18n="autopilot_drawer_subtitle">
-                                ${window.i18n ? window.i18n.t('autopilot_drawer_subtitle') : 'Seuil de tolérance et contrôle individuel des 15 automatismes'}
-                            </p>
-                        </div>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="window.AutopilotView.closeSettingsDrawer()" style="padding: 4px 9px; font-size: 15px; border-radius: 8px; line-height: 1;">✕</button>
-                    </div>
-
-                    <!-- Drawer Body (Scrollable) -->
-                    <div class="ap-drawer-body" style="flex: 1; overflow-y: auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 20px;">
-                        <!-- Block 1 : Seuil de tolérance -->
-                        <div style="background: var(--bg-card, var(--bg-surface)); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                                <div>
-                                    <h4 style="font-size: 13.5px; margin: 0 0 4px 0; font-weight: 700; display: flex; align-items: center; gap: 6px;" data-i18n="autopilot_threshold_title">
-                                        <span style="color: var(--accent); display: inline-flex;">${this._icons.target}</span> <span>${window.i18n.t('autopilot_threshold_title') || 'Seuil de Tolérance & Confiance'}</span>
-                                    </h4>
-                                    <p style="font-size: 12px; color: var(--text-muted); margin: 0;" data-i18n="autopilot_threshold_desc">
-                                        ${window.i18n.t('autopilot_threshold_desc') || 'Score minimal requis pour exécuter un rapprochement ou une écriture en toute autonomie.'}
-                                    </p>
-                                </div>
-                                <span id="thresholdValBadge" class="badge" style="font-size: 13.5px; font-weight: 800; padding: 4px 10px; border-radius: 8px; background: rgba(99,102,241,0.15); color: var(--accent); border: 1px solid var(--accent);">85%</span>
-                            </div>
-                            <div style="margin: 14px 0 6px;">
-                                <input type="range" id="thresholdSlider" min="70" max="99" step="1" value="85" style="width: 100%; cursor: pointer;" oninput="window.AutopilotView.onThresholdSliderChange(this.value)" onchange="window.AutopilotView.saveThreshold(this.value)">
-                                <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-top: 6px;">
-                                    <span>70% (${window.i18n.t('autopilot_threshold_permissive') || 'Permissif'})</span>
-                                    <span>85% (${window.i18n.t('autopilot_threshold_balanced') || 'Équilibré'})</span>
-                                    <span>99% (${window.i18n.t('autopilot_threshold_strict') || 'Strict'})</span>
-                                </div>
-                            </div>
-                            <div id="thresholdLiveImpact" class="ap-threshold-impact-box">
-                                <div id="thresholdLiveImpactText" class="ap-threshold-impact-text">
-                                    <span style="color: var(--accent); display: inline-flex; flex-shrink: 0;">${this._icons.chart}</span> <span>${window.i18n.t('autopilot_threshold_preview_help') || 'Impact estimé'} : <strong id="previewStatsText">Déplacez le curseur pour simuler</strong></span>
-                                </div>
-                                <button id="btnApplyThresholdToExisting" class="btn btn-secondary btn-sm ap-threshold-apply-btn" style="display: none;" onclick="window.AutopilotView.applyThresholdToExisting()">
-                                    ${window.i18n.t('autopilot_threshold_apply_button') || 'Appliquer aux écritures existantes'}
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Block 1.5 : Profils d'Autonomie (Option 3 : Mode Équilibré vs Autonomie Totale) -->
-                        <div style="background: var(--bg-card, var(--bg-surface)); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                <h4 style="font-size: 13.5px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                                    <span style="color: var(--accent); display: inline-flex;">${this._icons.shield}</span>
-                                    <span data-i18n="autopilot_preset_title">${window.i18n ? window.i18n.t('autopilot_preset_title') : 'Profils d\'autonomie'}</span>
-                                </h4>
-                                <span id="apCurrentPresetBadge" class="badge" style="font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(99,102,241,0.15); color: var(--accent);">--</span>
-                            </div>
-                            <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 12px 0;" data-i18n="autopilot_preset_desc">
-                                ${window.i18n ? window.i18n.t('autopilot_preset_desc') : 'Sélectionnez un mode préconfiguré ou personnalisez vos automatismes :'}
-                            </p>
-                            <div class="ap-preset-grid">
-                                <button type="button" id="btnPresetBalanced" class="btn ap-preset-btn" onclick="window.AutopilotView.applyPreset('balanced')">
-                                    <div class="ap-preset-btn-top">
-                                        <div class="ap-preset-btn-title">
-                                            ${window.Icon('shield-check', 16)} <span data-i18n="autopilot_preset_balanced">${window.i18n ? window.i18n.t('autopilot_preset_balanced') : 'Mode Équilibré (8)'}</span>
-                                        </div>
-                                        <span id="presetCheckBalanced" class="ap-preset-active-badge ap-preset-active-balanced">✓ Actif</span>
-                                    </div>
-                                    <div class="ap-preset-btn-desc" data-i18n="autopilot_preset_balanced_desc">
-                                        ${window.i18n ? window.i18n.t('autopilot_preset_balanced_desc') : 'Flux quotidien & suggestions assistées sans modification structurelle'}
-                                    </div>
-                                </button>
-                                <button type="button" id="btnPresetFull" class="btn ap-preset-btn" onclick="window.AutopilotView.applyPreset('full')">
-                                    <div class="ap-preset-btn-top">
-                                        <div class="ap-preset-btn-title">
-                                            ${window.Icon('lightning', 16)} <span data-i18n="autopilot_preset_full">${window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (15)'}</span>
-                                        </div>
-                                        <span id="presetCheckFull" class="ap-preset-active-badge ap-preset-active-full">✓ Actif</span>
-                                    </div>
-                                    <div class="ap-preset-btn-desc" data-i18n="autopilot_preset_full_desc">
-                                        ${window.i18n ? window.i18n.t('autopilot_preset_full_desc') : 'Exécution 100% autonome de tous les cycles, récurrences et budgets'}
-                                    </div>
-                                </button>
-                                <button type="button" id="btnPresetCustom" class="btn ap-preset-btn" onclick="window.AutopilotView.focusCustomSubtoggles()">
-                                    <div class="ap-preset-btn-top">
-                                        <div class="ap-preset-btn-title">
-                                            ${window.Icon('wrench', 16)} <span><span data-i18n="autopilot_preset_custom_card">${window.i18n ? (window.i18n.t('autopilot_preset_custom_card') || 'Personnalisé') : 'Personnalisé'}</span> (<span id="presetCustomCountVal">--</span>/15)</span>
-                                        </div>
-                                        <span id="presetCheckCustom" class="ap-preset-active-badge ap-preset-active-custom">✓ Actif</span>
-                                    </div>
-                                    <div class="ap-preset-btn-desc" data-i18n="autopilot_preset_custom_desc">
-                                        ${window.i18n ? (window.i18n.t('autopilot_preset_custom_desc') || 'Sélection sur-mesure de vos 15 briques modulaires ci-dessous') : 'Sélection sur-mesure de vos 15 briques modulaires ci-dessous'}
-                                    </div>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Block 2 : 15 Automatismes Modulaires Container -->
-                        <div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                                <h4 style="font-size: 13.5px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                                    <span style="color: var(--accent); display: inline-flex;">${this._icons.package}</span> <span data-i18n="autopilot_drawer_briques_title">${window.i18n ? window.i18n.t('autopilot_drawer_briques_title') : 'Les 15 Automatismes d\'Auto-Pilote'}</span>
-                                </h4>
-                                <span style="font-size: 12px; color: var(--text-muted);" data-i18n="autopilot_drawer_briques_subtitle">${window.i18n ? window.i18n.t('autopilot_drawer_briques_subtitle') : 'Contrôle fin à la carte'}</span>
-                            </div>
-                            <div id="apSubtogglesDrawerList">
-                                <!-- Injected dynamically by renderSubtogglesInDrawer() -->
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Drawer Footer -->
-                    <div class="ap-drawer-footer" style="padding: 14px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: var(--bg-base); flex-shrink: 0;">
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="window.AutopilotView.resetToDefaultSubtoggles()" style="display: inline-flex; align-items: center; gap: 6px;">
-                            ${this._icons.repeat} <span data-i18n="autopilot_drawer_reset_recommended">${window.i18n ? window.i18n.t('autopilot_drawer_reset_recommended') : 'Rétablir la sélection recommandée'}</span>
-                        </button>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="window.AutopilotView.closeSettingsDrawer()" data-i18n="autopilot_drawer_close">
-                            ${window.i18n ? window.i18n.t('autopilot_drawer_close') : 'Fermer'}
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <style>
-            @media (max-width: 1024px) {
-                .ap-cockpit-layout {
-                    grid-template-columns: 1fr !important;
-                }
-            }
-            .ap-review-wrapper {
-                container-type: inline-size;
-                container-name: apReviewQueue;
-                width: 100%;
-                overflow-x: auto;
-                scrollbar-width: thin;
-            }
-            .ap-review-desktop-table {
-                display: table;
-                width: 100%;
-                table-layout: fixed;
-            }
-            .ap-review-mobile-cards {
-                display: none;
-            }
-            @container apReviewQueue (max-width: 720px) {
-                .ap-review-desktop-table {
-                    display: none !important;
-                }
-                .ap-review-mobile-cards {
-                    display: flex !important;
-                    flex-direction: column;
-                    gap: 12px;
-                }
-            }
-            @media (max-width: 960px) {
-                .ap-review-desktop-table {
-                    display: none !important;
-                }
-                .ap-review-mobile-cards {
-                    display: flex !important;
-                    flex-direction: column;
-                    gap: 12px;
-                }
-            }
-            @media (max-width: 600px) {
-                #apReviewListContainer {
-                    padding: 12px 10px !important;
-                }
-            }
-            @keyframes apDrawerSlideIn {
-                from { transform: translateX(100%); }
-                to { transform: translateX(0); }
-            }
-            </style>
+            <div id="apDrawerMount"></div>
 
             <!-- Override Modal -->
             <div id="apOverrideModal" class="modal-overlay ap-override-overlay" style="display: none;" onclick="if(event.target === this) window.AutopilotView.closeOverrideModal()">
@@ -1168,9 +723,7 @@ window.AutopilotView = {
                 } else if (status.subtoggles && typeof status.subtoggles === 'object') {
                     activeCount = Object.values(status.subtoggles).filter(Boolean).length;
                 }
-                const totalBriques = (this._subtogglesDef && this._subtogglesDef.length > 0)
-                    ? this._subtogglesDef.reduce((acc, cat) => acc + (cat.items?.length || 0), 0)
-                    : 15;
+                const totalBriques = window.OmniBankReact.automationCount;
                 if (activeCount === 0) {
                     activeCount = status.preset === 'full' ? totalBriques : (status.preset === 'balanced' ? 7 : 0);
                 }
@@ -1221,15 +774,6 @@ window.AutopilotView = {
             syncBanner.style.display = status.is_syncing ? 'flex' : 'none';
         }
 
-        const slider = document.getElementById('thresholdSlider');
-        const valBadge = document.getElementById('thresholdValBadge');
-        if (slider && status.threshold) {
-            slider.value = status.threshold;
-        }
-        if (valBadge && status.threshold) {
-            valBadge.textContent = `${status.threshold}%`;
-        }
-
         // Format du dernier relevé / cycle
         const lastExecEl = document.getElementById('apLastExecTime');
         if (lastExecEl) {
@@ -1270,7 +814,6 @@ window.AutopilotView = {
 
         this.renderSubtogglesInDrawer();
         this.updateSummaryPills();
-        this.updatePresetButtonsUI();
     },
 
     async loadKPIs() {
@@ -1284,59 +827,12 @@ window.AutopilotView = {
     },
 
     renderKPIs(kpis) {
-        const elAcc = document.getElementById('kpiAccuracy');
-        if (elAcc) elAcc.textContent = `${kpis.accuracy_rate}%`;
-
-        const elHours = document.getElementById('kpiHoursSaved');
-        if (elHours) elHours.textContent = `${kpis.hours_saved_estimate} h`;
-
-        const elRec = document.getElementById('kpiReconciled');
-        if (elRec) elRec.textContent = kpis.auto_reconciled;
-
-        const elCom = document.getElementById('kpiCommitted');
-        if (elCom) elCom.textContent = kpis.auto_committed;
-
-        const elPromo = document.getElementById('kpiRecurrences');
-        if (elPromo) elPromo.textContent = kpis.promoted_recurrences;
-
-        const elBudg = document.getElementById('kpiBudgets');
-        if (elBudg) elBudg.textContent = kpis.budget_mutations;
-
+        window.app.mountedScreen?.updateCounters?.(kpis);
         this.updateSummaryPills();
     },
 
-    _thresholdDebounceTimer: null,
-    onThresholdSliderChange(val) {
-        const valBadge = document.getElementById('thresholdValBadge');
-        if (valBadge) valBadge.textContent = `${val}%`;
-
-        clearTimeout(this._thresholdDebounceTimer);
-        this._thresholdDebounceTimer = setTimeout(async () => {
-            try {
-                const res = await API.get(`/api/autopilot/threshold-preview?threshold=${val}`);
-                const previewText = document.getElementById('previewStatsText');
-                const btnApply = document.getElementById('btnApplyThresholdToExisting');
-                if (previewText && res) {
-                    const rel = res.becoming_reliable_count || 0;
-                    const rev = res.becoming_review_count || 0;
-                    previewText.innerHTML = window.i18n ? window.i18n.t('autopilot_threshold_preview_result').replace('{rel}', rel).replace('{rev}', rev) : `<strong>${rel}</strong> deviendront fiable(s), <strong>${rev}</strong> nécessiteront une vérification.`;
-                }
-                if (btnApply) {
-                    btnApply.style.display = 'inline-flex';
-                }
-            } catch (e) {
-                console.warn('[AutopilotView] Erreur simulation seuil:', e);
-            }
-        }, 150);
-    },
-
-    async applyThresholdToExisting() {
-        const slider = document.getElementById('thresholdSlider');
-        if (!slider) return;
-        const val = parseFloat(slider.value);
-        const btn = document.getElementById('btnApplyThresholdToExisting');
+    async applyThresholdToExisting(val) {
         try {
-            if (btn) btn.disabled = true;
             const res = await API.put('/api/autopilot/threshold', {
                 threshold: val,
                 apply_to_existing: true
@@ -1351,8 +847,7 @@ window.AutopilotView = {
             window.dispatchEvent(new CustomEvent('transactions_updated'));
         } catch (e) {
             showToast(window.i18n ? window.i18n.t('autopilot_toast_threshold_apply_error') : 'Erreur application seuil aux écritures', 'error');
-        } finally {
-            if (btn) btn.disabled = false;
+
         }
     },
 
@@ -1368,81 +863,11 @@ window.AutopilotView = {
     },
 
     openSettingsDrawer() {
-        const drawer = document.getElementById('apSettingsDrawer');
-        if (!drawer) return;
-        drawer.style.display = 'flex';
-        if (!this._drawerEscHandler) {
-            this._drawerEscHandler = (e) => {
-                if (e.key === 'Escape') this.closeSettingsDrawer();
-            };
-            window.addEventListener('keydown', this._drawerEscHandler);
-        }
-        this.renderSubtogglesInDrawer();
-        this.updatePresetButtonsUI();
-    },
-
-    closeSettingsDrawer() {
-        const drawer = document.getElementById('apSettingsDrawer');
-        if (drawer) drawer.style.display = 'none';
-        if (this._drawerEscHandler) {
-            window.removeEventListener('keydown', this._drawerEscHandler);
-            this._drawerEscHandler = null;
-        }
+        window.app.mountedScreen?.openSettings?.();
     },
 
     renderSubtogglesInDrawer() {
-        const container = document.getElementById('apSubtogglesDrawerList');
-        if (!container) return;
-
-        const subtoggles = this._status?.managed_subtoggles || {};
-
-        container.innerHTML = (this._subtogglesDef || []).map(group => {
-            const groupActiveCount = group.items.filter(it => !!subtoggles[it.key]).length;
-            const groupIcon = this._icons[group.iconKey] || '';
-            const catTitle = window.i18n ? (window.i18n.t(group.categoryKey) || group.category) : group.category;
-            return `
-                <div style="background: var(--bg-card, var(--bg-surface)); border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 16px; overflow: hidden;">
-                    <div style="padding: 12px 16px; background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span style="display: inline-flex; align-items: center; color: var(--accent);">${groupIcon}</span>
-                            <span style="font-weight: 700; font-size: 13px; color: var(--text-main);">${escapeHtml(catTitle)}</span>
-                        </div>
-                        <span class="badge" style="font-size: 12px; background: rgba(99,102,241,0.12); color: var(--accent);">
-                            ${groupActiveCount}/${group.items.length}
-                        </span>
-                    </div>
-                    <div style="padding: 10px 16px; display: flex; flex-direction: column; gap: 10px;">
-                        ${group.items.map(item => {
-                            const isChecked = !!subtoggles[item.key];
-                            const isAutopilotDriven = isChecked && this._status?.is_enabled;
-                            const itemLabel = window.i18n ? (window.i18n.t(item.labelKey) || item.label) : item.label;
-                            const itemDesc = window.i18n ? (window.i18n.t(item.descKey) || item.desc) : item.desc;
-                            return `
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
-                                    <div style="flex: 1; min-width: 0;">
-                                        <div style="font-size: 12.5px; font-weight: 600; color: ${isChecked ? 'var(--text-main)' : 'var(--text-muted)'}; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                            <span>${escapeHtml(itemLabel)}</span>
-                                            ${isAutopilotDriven ? `
-                                                <span class="badge" style="font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">
-                                                    ${window.Icon('robot', 13)} ${window.i18n ? window.i18n.t('autopilot_badge_driven') : 'Auto-Pilote'}
-                                                </span>
-                                            ` : ''}
-                                        </div>
-                                        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.35;">
-                                            ${escapeHtml(itemDesc)}
-                                        </div>
-                                    </div>
-                                    <label class="switch" style="margin: 0; flex-shrink: 0;">
-                                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="window.AutopilotView.toggleSubtoggle('${item.key}', this.checked)">
-                                        <span class="slider round" style="${isAutopilotDriven ? 'background-color: #10b981 !important;' : ''}"></span>
-                                    </label>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                </div>
-            `;
-        }).join('');
+        window.app.mountedScreen?.updateAutomations?.(this._status);
     },
 
     async toggleSubtoggle(key, enabled) {
@@ -1451,7 +876,6 @@ window.AutopilotView = {
             this._status = res;
             this.renderSubtogglesInDrawer();
             this.updateSummaryPills();
-            this.updatePresetButtonsUI();
             window.dispatchEvent(new CustomEvent('autopilot_updated'));
         } catch (e) {
             console.error('[AutopilotView] Erreur mise à jour subtoggle:', e);
@@ -1461,22 +885,11 @@ window.AutopilotView = {
     },
 
     async applyPreset(presetName) {
-        const btnBalanced = document.getElementById('btnPresetBalanced');
-        const btnFull = document.getElementById('btnPresetFull');
-        if (presetName === 'full' && btnFull) {
-            btnFull.style.opacity = '0.7';
-        } else if (presetName === 'balanced' && btnBalanced) {
-            btnBalanced.style.opacity = '0.7';
-        }
-
         try {
             const res = await API.post('/api/autopilot/preset', { preset: presetName });
             this._status = res;
-            if (btnBalanced) btnBalanced.style.opacity = '1';
-            if (btnFull) btnFull.style.opacity = '1';
             this.renderSubtogglesInDrawer();
             this.updateSummaryPills();
-            this.updatePresetButtonsUI();
             const label = presetName === 'full' 
                 ? (window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (15)')
                 : (window.i18n ? window.i18n.t('autopilot_preset_balanced') : 'Mode Équilibré (8)');
@@ -1488,114 +901,20 @@ window.AutopilotView = {
         } catch (e) {
             console.error('[AutopilotView] Erreur application profil:', e);
             showToast('Erreur lors de l\'application du profil d\'autonomie', 'error');
-            if (btnBalanced) btnBalanced.style.opacity = '1';
-            if (btnFull) btnFull.style.opacity = '1';
         }
-    },
-
-    focusCustomSubtoggles() {
-        const container = document.getElementById('apSubtogglesDrawerList');
-        if (container) {
-            container.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            container.style.transition = 'box-shadow 0.3s ease';
-            container.style.boxShadow = '0 0 16px rgba(245, 158, 11, 0.25)';
-            setTimeout(() => { if (container) container.style.boxShadow = 'none'; }, 1200);
-        }
-    },
-
-    updatePresetButtonsUI() {
-        const btnBalanced = document.getElementById('btnPresetBalanced');
-        const btnFull = document.getElementById('btnPresetFull');
-        const btnCustom = document.getElementById('btnPresetCustom');
-        const badge = document.getElementById('apCurrentPresetBadge');
-        const checkBalanced = document.getElementById('presetCheckBalanced');
-        const checkFull = document.getElementById('presetCheckFull');
-        const checkCustom = document.getElementById('presetCheckCustom');
-        const customCountVal = document.getElementById('presetCustomCountVal');
-        if (!this._status) return;
-
-        const preset = this._status.preset || 'balanced';
-        const subtoggles = this._status.managed_subtoggles || {};
-        const activeCount = Object.values(subtoggles).filter(Boolean).length;
-
-        if (customCountVal) {
-            customCountVal.textContent = activeCount;
-        }
-
-        if (btnBalanced) {
-            if (preset === 'balanced') {
-                btnBalanced.style.borderColor = 'var(--accent)';
-                btnBalanced.style.background = 'rgba(99, 102, 241, 0.12)';
-                btnBalanced.style.boxShadow = '0 0 12px rgba(99, 102, 241, 0.2)';
-                if (checkBalanced) checkBalanced.style.display = 'inline-block';
-            } else {
-                btnBalanced.style.borderColor = 'var(--border-color)';
-                btnBalanced.style.background = 'var(--bg-base)';
-                btnBalanced.style.boxShadow = 'none';
-                if (checkBalanced) checkBalanced.style.display = 'none';
-            }
-        }
-
-        if (btnFull) {
-            if (preset === 'full') {
-                btnFull.style.borderColor = '#10b981';
-                btnFull.style.background = 'rgba(16, 185, 129, 0.12)';
-                btnFull.style.boxShadow = '0 0 12px rgba(16, 185, 129, 0.2)';
-                if (checkFull) checkFull.style.display = 'inline-block';
-            } else {
-                btnFull.style.borderColor = 'var(--border-color)';
-                btnFull.style.background = 'var(--bg-base)';
-                btnFull.style.boxShadow = 'none';
-                if (checkFull) checkFull.style.display = 'none';
-            }
-        }
-
-        if (btnCustom) {
-            if (preset === 'custom') {
-                btnCustom.style.borderColor = '#f59e0b';
-                btnCustom.style.background = 'rgba(245, 158, 11, 0.12)';
-                btnCustom.style.boxShadow = '0 0 12px rgba(245, 158, 11, 0.2)';
-                if (checkCustom) checkCustom.style.display = 'inline-block';
-            } else {
-                btnCustom.style.borderColor = 'var(--border-color)';
-                btnCustom.style.background = 'var(--bg-base)';
-                btnCustom.style.boxShadow = 'none';
-                if (checkCustom) checkCustom.style.display = 'none';
-            }
-        }
-
-        if (badge) {
-            if (preset === 'balanced') {
-                badge.textContent = window.i18n ? window.i18n.t('autopilot_preset_balanced') : 'Mode Équilibré (8)';
-                badge.style.background = 'rgba(99, 102, 241, 0.15)';
-                badge.style.color = 'var(--accent)';
-                badge.style.border = '1px solid var(--accent)';
-            } else if (preset === 'full') {
-                badge.textContent = window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (15)';
-                badge.style.background = 'rgba(16, 185, 129, 0.15)';
-                badge.style.color = '#10b981';
-                badge.style.border = '1px solid #10b981';
-            } else {
-                badge.textContent = window.i18n ? (window.i18n.tp ? window.i18n.tp('autopilot_preset_custom', { active: activeCount }) : window.i18n.t('autopilot_preset_custom').replace('{active}', activeCount)) : `Personnalisé (${activeCount}/15)`;
-                badge.style.background = 'rgba(245, 158, 11, 0.15)';
-                badge.style.color = '#f59e0b';
-                badge.style.border = '1px solid #f59e0b';
-            }
-        }
-    },
-
-    async resetToDefaultSubtoggles() {
-        return this.applyPreset('balanced');
     },
 
     async loadReviewQueue() {
         const container = document.getElementById('apReviewListContainer');
         if (!container) return;
 
+        const request = ++this._reviewRequest;
         try {
             const res = await API.get('/api/autopilot/review-queue');
+            if (!container.isConnected || request !== this._reviewRequest) return;
             this._reviewQueue = Array.isArray(res) ? res : (res && res.items ? res.items : []);
-            this.renderReviewQueue();
+            window.app.mountedScreen.updateReview(this._reviewQueue);
+            this.updateSummaryPills();
             // L'IA complète des opérations en arrière-plan : la liste se met à jour d'elle-même pendant ce temps
             clearTimeout(this._aiPendingTimer);
             if (this._reviewQueue.some(i => i.ai_pending)) {
@@ -1603,252 +922,12 @@ window.AutopilotView = {
             }
         } catch (e) {
             console.warn('[AutopilotView] Erreur chargement file de revue:', e);
-            container.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--text-muted);" data-i18n="autopilot_review_error">${window.i18n ? window.i18n.t('autopilot_review_error') : 'Erreur lors du chargement des opérations à vérifier.'}</div>`;
+            if (container.isConnected && request === this._reviewRequest) window.app.mountedScreen.updateReview([], true);
         }
     },
 
-    _reviewAmountGap(item) {
-        if (item.bank_amount == null || item.forecast_amount == null) return '';
-        if (Math.abs(item.bank_amount - item.forecast_amount) < 0.005) return '';
-        const euro = value => typeof formatCurrency === 'function' ? formatCurrency(value) : `${Number(value).toFixed(2)} €`;
-        const text = (window.i18n ? window.i18n.t('autopilot_review_bank_vs_forecast') : 'Banque {bank} · Prévu {forecast}')
-            .replace('{bank}', euro(item.bank_amount))
-            .replace('{forecast}', euro(item.forecast_amount));
-        return `<div class="privacy-blur" style="font-size: 12px; font-weight: 600; color: #f59e0b; margin-top: 3px;">${escapeHtml(text)}</div>`;
-    },
-
-    _aiPendingBannerHtml() {
-        const n = (this._reviewQueue || []).filter(i => i.ai_pending).length;
-        if (!n) return '';
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const text = (n > 1
-            ? t('autopilot_review_ai_banner_many', "L'IA complète {n} opérations : celles qu'elle reconnaît quitteront cette liste d'elles-mêmes. Inutile de les corriger tout de suite.")
-            : t('autopilot_review_ai_banner_one', "L'IA complète 1 opération : si elle la reconnaît, elle quittera cette liste d'elle-même. Inutile de la corriger tout de suite.")).replace('{n}', n);
-        return `
-            <div role="status" style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.25); font-size: 12.5px; color: var(--text-main); line-height: 1.4;">
-                <span aria-hidden="true" style="display: inline-flex; color: var(--accent); animation: syncPulseIcon 1.6s ease-in-out infinite;">${window.Icon('sparkle', 17)}</span>
-                <span>${escapeHtml(text)}</span>
-            </div>`;
-    },
-
-    _aiPendingBadge(item) {
-        if (!item || !item.ai_pending) return '';
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        return `<span title="${escapeHtml(t('autopilot_review_ai_pending_tooltip', "L'IA cherche le nom et la catégorie de cette opération"))}" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--accent);">${window.Icon('sparkle', 13)} ${escapeHtml(t('autopilot_review_ai_pending', 'IA en cours'))}</span>`;
-    },
-
-    renderReviewQueue() {
-        const container = document.getElementById('apReviewListContainer');
-        const pill = document.getElementById('apReviewSummaryPill');
-        if (!container) return;
-
-        const count = (this._reviewQueue || []).length;
-        if (pill) {
-            pill.textContent = window.i18n ? window.i18n.t('autopilot_review_count_badge').replace('{count}', count) : `${count} à vérifier`;
-            pill.style.background = count > 0 ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.12)';
-            pill.style.color = count > 0 ? '#f59e0b' : '#10b981';
-            pill.style.borderColor = count > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)';
-        }
-
-        if (count === 0) {
-            container.innerHTML = `
-                <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">
-                    <div style="display: inline-flex; align-items: center; gap: 8px; color: #10b981; font-weight: 600;">
-                        ${this._icons.check}
-                        <span data-i18n="autopilot_review_empty">${window.i18n ? (window.i18n.t('autopilot_review_empty') || 'Aucune opération en attente de vérification. Vos relevés sont parfaitement synchronisés !') : 'Aucune opération en attente de vérification.'}</span>
-                    </div>
-                    <div style="margin-top: 12px;">
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="window.BankSyncView ? window.BankSyncView.openLastStatementModal() : null" style="font-size: 12px; display: inline-flex; align-items: center; gap: 6px;">
-                            ${window.Icon('receipt', 15)} <span data-i18n="autopilot_view_last_statement_btn">${window.i18n ? window.i18n.t('autopilot_view_last_statement_btn') || 'Dernier relevé' : 'Dernier relevé'}</span>
-                        </button>
-                    </div>
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = this._aiPendingBannerHtml() + `
-            <div class="ap-review-wrapper" style="width: 100%; overflow-x: auto; scrollbar-width: thin;">
-                <!-- Desktop Table View -->
-                <table class="table ap-review-desktop-table" style="width: 100%; font-size: 12.5px; border-collapse: separate; border-spacing: 0 6px; table-layout: fixed;">
-                    <thead>
-                        <tr style="text-align: left; color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-color);">
-                            <th class="ap-col-date" style="padding: 8px 10px; width: 90px;" data-i18n="autopilot_review_th_date">${window.i18n ? window.i18n.t('autopilot_review_th_date') : 'Date'}</th>
-                            <th class="ap-col-account" style="padding: 8px 10px; width: 125px;" data-i18n="label_account">${window.i18n ? window.i18n.t('label_account') : 'Compte'}</th>
-                            <th class="ap-col-desc" style="padding: 8px 10px; min-width: 0;" data-i18n="autopilot_review_th_desc">${window.i18n ? window.i18n.t('autopilot_review_th_desc') : 'Libellé Brut & Identifié'}</th>
-                            <th class="ap-col-category" style="padding: 8px 10px; width: 120px;" data-i18n="autopilot_review_th_category">${window.i18n ? window.i18n.t('autopilot_review_th_category') : 'Catégorie'}</th>
-                            <th class="ap-col-amount" style="padding: 8px 10px; text-align: right; width: 95px;" data-i18n="autopilot_review_th_amount">${window.i18n ? (window.i18n.t('autopilot_review_th_amount') || 'Montant') : 'Montant'}</th>
-                            <th class="ap-col-confidence" style="padding: 8px 10px; text-align: center; width: 80px;" data-i18n="autopilot_review_col_confidence">${window.i18n ? (window.i18n.t('autopilot_review_col_confidence') || 'Confiance') : 'Confiance'}</th>
-                            <th class="ap-col-actions" style="padding: 8px 12px; text-align: right; width: 175px; min-width: 175px;" data-i18n="autopilot_review_th_actions">${window.i18n ? window.i18n.t('autopilot_review_th_actions') : 'Actions'}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${this._reviewQueue.map(item => {
-                            const dateStr = typeof formatDate === 'function' ? formatDate(item.date_operation) : (item.date_operation || '');
-                            const amtStr = typeof formatCurrency === 'function' ? formatCurrency(item.amount) : `${Number(item.amount || 0).toFixed(2)} €`;
-                            const amtColor = item.type === 'income' ? 'var(--color-income, #10b981)' : 'var(--color-expense, #ef4444)';
-                            const conf = Math.round(item.confidence_score || 0);
-                            const bestCandidate = (item.candidate_forecasts && item.candidate_forecasts.length > 0) ? item.candidate_forecasts[0] : null;
-
-                            const confirmBtnTooltip = bestCandidate
-                                ? (window.i18n ? (window.i18n.t('autopilot_review_btn_confirm_standalone_tooltip') || 'Enregistrer comme opération indépendante sans la lier à la prévision') : 'Enregistrer comme opération indépendante sans la lier à la prévision')
-                                : (window.i18n ? (window.i18n.t('autopilot_review_btn_validate_tooltip') || 'Valider l\'opération telle quelle') : 'Valider l\'opération telle quelle');
-                            const linkBtnTitle = bestCandidate
-                                ? (window.i18n ? window.i18n.t('autopilot_review_btn_link_title').replace('{desc}', escapeHtml(bestCandidate.description)) : `Fusionner avec la prévision '${escapeHtml(bestCandidate.description)}' pour éviter un doublon`)
-                                : '';
-
-                            return `
-                            <tr style="background: var(--bg-surface); border-radius: 8px; transition: background 0.15s ease;">
-                                <td class="ap-col-date" style="padding: 10px; white-space: nowrap; font-weight: 500; vertical-align: middle;">
-                                    ${dateStr}
-                                </td>
-                                <td class="ap-col-account" style="padding: 10px; vertical-align: middle;">
-                                    <span class="account-badge" style="background:${item.account_color || '#6366f1'}18; color:${item.account_color || '#6366f1'}; border-color:${item.account_color || '#6366f1'}40; max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center;" title="${escapeHtml(item.account_name || 'Compte')}">
-                                        <span class="acc-badge-dot" style="background:${item.account_color || '#6366f1'}; flex-shrink: 0;"></span>
-                                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.account_name || 'Compte')}</span>
-                                    </span>
-                                </td>
-                                <td class="ap-col-desc" style="padding: 10px; vertical-align: middle; min-width: 0; overflow: hidden;">
-                                    <div style="font-weight: 600; font-size: 13px; color: var(--text-main); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.description || item.raw_description || '')}</div>
-                                    ${this._aiPendingBadge(item)}
-                                    ${item.raw_description && item.raw_description !== item.description ? `<div style="font-size: 12px; color: var(--text-muted); font-family: monospace; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.raw_description)}</div>` : ''}
-                                    ${this._reviewAmountGap(item)}
-                                    ${bestCandidate ? `
-                                        <div class="candidate-forecast-pill" style="margin-top: 6px; font-size: 12px; background: rgba(99,102,241,0.08); padding: 4px 8px 4px 10px; border-radius: 6px; border: 1px dashed rgba(99,102,241,0.3); display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; max-width: 100%; box-sizing: border-box;">
-                                            <span class="candidate-forecast-pill-content" style="display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: 1; overflow: hidden;">
-                                                <span style="color: var(--accent); display: inline-flex; flex-shrink: 0;">${this._icons.link}</span>
-                                                <span class="candidate-forecast-pill-text" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1;">
-                                                    <span data-i18n="autopilot_review_forecast_detected">${window.i18n ? window.i18n.t('autopilot_review_forecast_detected') : 'Prévision suggérée :'}</span>
-                                                    <strong style="color: var(--text-main);">${escapeHtml(bestCandidate.description)}</strong>
-                                                    (<span class="privacy-blur" style="color: var(--accent); font-weight: 600;">${Number(bestCandidate.amount).toFixed(2)} €</span>)
-                                                </span>
-                                            </span>
-                                            <div class="candidate-forecast-action" style="display: inline-flex; align-items: center; flex-shrink: 0; margin-left: auto;">
-                                                <button type="button" class="btn btn-sm" style="background: rgba(99,102,241,0.2); color: var(--accent); border: 1px solid var(--accent); padding: 2px 7px; font-size: 12px; font-weight: 600; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap;" onclick="window.AutopilotView.promptInlineLinkConfirm(this, ${item.id}, ${bestCandidate.id})" title="${linkBtnTitle}">
-                                                    ${this._icons.link} <span>${window.i18n ? (window.i18n.t('autopilot_review_btn_link_short') || 'Lier') : 'Lier'}</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ` : ''}
-                                </td>
-                                <td class="ap-col-category" style="padding: 10px; vertical-align: middle;">
-                                    <span class="badge" style="font-size: 12px; font-weight: 600; max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;" title="${escapeHtml(item.category || '—')}">${escapeHtml(item.category || '—')}</span>
-                                </td>
-                                <td class="ap-col-amount" style="padding: 10px; text-align: right; white-space: nowrap; font-weight: 700; font-size: 13px; color: ${amtColor}; vertical-align: middle;">
-                                    <span class="privacy-blur">${amtStr}</span>
-                                </td>
-                                <td class="ap-col-confidence" style="padding: 10px; text-align: center; white-space: nowrap; vertical-align: middle;">
-                                    <span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; font-size: 12px; padding: 3px 6px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
-                                        ${this._icons.alertCircle} ${conf}%
-                                    </span>
-                                </td>
-                                <td class="ap-col-actions" style="padding: 10px 12px; text-align: right; white-space: nowrap; vertical-align: middle;">
-                                    <div style="display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; min-width: 160px;">
-                                        <button type="button" class="btn btn-secondary btn-sm" style="padding: 5px 9px; font-size: 12px; color: #10b981; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;" onclick="window.AutopilotView.validateReviewItem(${item.id}, this)" title="${confirmBtnTooltip}">
-                                            ${this._icons.check} <span>${window.i18n ? (window.i18n.t('autopilot_review_btn_confirm') || 'Valider') : 'Valider'}</span>
-                                        </button>
-                                        <button type="button" class="btn btn-primary btn-sm" style="padding: 5px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;" onclick="window.AutopilotView.openReviewModal(${item.id})" title="${window.i18n ? (window.i18n.t('autopilot_review_btn_edit') || 'Corriger libellé / catégorie') : 'Corriger libellé / catégorie'}">
-                                            ${this._icons.edit} <span>${window.i18n ? (window.i18n.t('autopilot_review_btn_edit') || 'Éditer') : 'Éditer'}</span>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                            `;
-                        }).join('')}
-                    </tbody>
-                </table>
-
-                <!-- Mobile Cards View -->
-                <div class="ap-review-mobile-cards">
-                    ${this._reviewQueue.map(item => {
-                        const dateStr = typeof formatDate === 'function' ? formatDate(item.date_operation) : (item.date_operation || '');
-                        const amtStr = typeof formatCurrency === 'function' ? formatCurrency(item.amount) : `${Number(item.amount || 0).toFixed(2)} €`;
-                        const amtColor = item.type === 'income' ? 'var(--color-income, #10b981)' : 'var(--color-expense, #ef4444)';
-                        const conf = Math.round(item.confidence_score || 0);
-                        const bestCandidate = (item.candidate_forecasts && item.candidate_forecasts.length > 0) ? item.candidate_forecasts[0] : null;
-
-                        const confirmBtnTooltip = bestCandidate
-                            ? (window.i18n ? (window.i18n.t('autopilot_review_btn_confirm_standalone_tooltip') || 'Enregistrer comme opération indépendante sans la lier à la prévision') : 'Enregistrer comme opération indépendante sans la lier à la prévision')
-                            : (window.i18n ? (window.i18n.t('autopilot_review_btn_validate_tooltip') || 'Valider l\'opération telle quelle') : 'Valider l\'opération telle quelle');
-                        const linkBtnTitle = bestCandidate
-                            ? (window.i18n ? window.i18n.t('autopilot_review_btn_link_title').replace('{desc}', escapeHtml(bestCandidate.description)) : `Fusionner avec la prévision '${escapeHtml(bestCandidate.description)}' pour éviter un doublon`)
-                            : '';
-
-                        return `
-                        <div class="ap-review-card" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                                <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                                    <span class="account-badge" style="background:${item.account_color || '#6366f1'}18; color:${item.account_color || '#6366f1'}; border-color:${item.account_color || '#6366f1'}40; font-size: 12px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                        <span class="acc-badge-dot" style="background:${item.account_color || '#6366f1'};"></span>
-                                        ${escapeHtml(item.account_name || 'Compte')}
-                                    </span>
-                                    <span style="font-size: 12px; color: var(--text-muted); white-space: nowrap;">${dateStr}</span>
-                                </div>
-                                <div class="privacy-blur" style="font-size: 15px; font-weight: 800; color: ${amtColor}; white-space: nowrap;">
-                                    ${amtStr}
-                                </div>
-                            </div>
-
-                            <div>
-                                <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main); word-break: break-word; line-height: 1.35;">${escapeHtml(item.description || item.raw_description || '')}</div>
-                                ${this._aiPendingBadge(item)}
-                                ${item.raw_description && item.raw_description !== item.description ? `<div style="font-size: 12px; color: var(--text-muted); font-family: monospace; margin-top: 3px; word-break: break-all;">${escapeHtml(item.raw_description)}</div>` : ''}
-                                ${this._reviewAmountGap(item)}
-                            </div>
-
-                            ${bestCandidate ? `
-                                <div class="candidate-forecast-card" style="background: rgba(99,102,241,0.08); border: 1px dashed rgba(99,102,241,0.3); border-radius: 8px; padding: 10px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 8px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-                                        <div style="min-width: 0;">
-                                            <div style="font-weight: 600; color: var(--accent); margin-bottom: 2px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px;">
-                                                ${this._icons.link} <span data-i18n="autopilot_review_forecast_detected">${window.i18n ? window.i18n.t('autopilot_review_forecast_detected') : 'Prévision suggérée :'}</span>
-                                            </div>
-                                            <div style="font-weight: 600; color: var(--text-main); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                                ${escapeHtml(bestCandidate.description)}
-                                            </div>
-                                        </div>
-                                        <div class="privacy-blur" style="font-weight: 700; color: var(--accent); font-size: 13.5px; white-space: nowrap; flex-shrink: 0;">
-                                            ${Number(bestCandidate.amount).toFixed(2)} €
-                                        </div>
-                                    </div>
-                                    <div class="candidate-forecast-action" style="display: flex; align-items: center; width: 100%;">
-                                        <button type="button" class="btn btn-sm" style="width: 100%; justify-content: center; background: rgba(99,102,241,0.2); color: var(--accent); border: 1px solid var(--accent); padding: 8px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;" onclick="window.AutopilotView.promptInlineLinkConfirm(this, ${item.id}, ${bestCandidate.id})" title="${linkBtnTitle}">
-                                            ${this._icons.link} <span>${window.i18n ? (window.i18n.t('autopilot_review_btn_link_action') || 'Lier à cette prévision') : 'Lier à cette prévision'}</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            ` : ''}
-
-                            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border-color); margin-top: 2px; gap: 8px; flex-wrap: wrap;">
-                                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                                    <span class="badge" style="font-size: 12px; font-weight: 600; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.category || '—')}</span>
-                                    <span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;">
-                                        ${this._icons.alertCircle} ${conf}%
-                                    </span>
-                                </div>
-                                <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0; margin-left: auto;">
-                                    <button type="button" class="btn btn-secondary btn-sm" style="padding: 7px 12px; font-size: 12px; color: #10b981; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;" onclick="window.AutopilotView.validateReviewItem(${item.id}, this)" title="${confirmBtnTooltip}">
-                                        ${this._icons.check} <span>${window.i18n ? (window.i18n.t('autopilot_review_btn_confirm') || 'Valider') : 'Valider'}</span>
-                                    </button>
-                                    <button type="button" class="btn btn-primary btn-sm" style="padding: 7px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;" onclick="window.AutopilotView.openReviewModal(${item.id})" title="${window.i18n ? (window.i18n.t('autopilot_review_btn_edit') || 'Éditer') : 'Éditer'}">
-                                        ${this._icons.edit} <span>${window.i18n ? (window.i18n.t('autopilot_review_btn_edit') || 'Éditer') : 'Éditer'}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
-    },
-
-    async validateReviewItem(txId, btn) {
+    async validateReviewItem(txId) {
         try {
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '...';
-            }
             await API.post(`/api/autopilot/review/${txId}/validate?force_keep_current=true`, {});
             showToast(window.i18n ? (window.i18n.t('autopilot_review_validated') || 'Opération confirmée avec succès') : 'Opération confirmée avec succès', 'success');
             await this.refresh();
@@ -1859,11 +938,6 @@ window.AutopilotView = {
             window.dispatchEvent(new CustomEvent('transactions_updated'));
         } catch (e) {
             showToast(window.i18n ? window.i18n.t('autopilot_toast_validate_error') : 'Erreur lors de la validation', 'error');
-            if (btn) {
-                btn.disabled = false;
-                const btnText = window.i18n ? (window.i18n.t('autopilot_review_btn_confirm') || 'Valider') : 'Valider';
-                btn.innerHTML = `${this._icons.check} <span>${btnText}</span>`;
-            }
         }
     },
 
@@ -1877,7 +951,7 @@ window.AutopilotView = {
         parent.innerHTML = `
             <div style="display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: rgba(16, 185, 129, 0.12); padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.3); flex-shrink: 0; white-space: nowrap;" onclick="event.stopPropagation();">
                 <span style="font-size: 12px; font-weight: 600; color: #10b981; white-space: nowrap;">${promptText}</span>
-                <button type="button" class="btn btn-success btn-sm" style="font-size: 12px; font-weight: 700; padding: 2px 7px; background: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer; line-height: 1.2; white-space: nowrap;" onclick="event.stopPropagation(); window.AutopilotView.linkReviewItem(${txId}, ${forecastId}, this)">✓ Oui</button>
+                <button type="button" class="btn btn-success btn-sm" style="font-size: 12px; font-weight: 700; padding: 2px 7px; background: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer; line-height: 1.2; white-space: nowrap;" onclick="event.stopPropagation(); window.AutopilotView.linkReviewItem(${txId}, ${forecastId}, this)">${window.i18n.t('autopilot_review_btn_link_confirm')}</button>
                 <button type="button" class="btn btn-secondary btn-sm" style="font-size: 12px; padding: 2px 6px; border-radius: 4px; cursor: pointer; line-height: 1.2; white-space: nowrap;" onclick="event.stopPropagation(); window.AutopilotView.cancelInlineLinkConfirm(this)">✕</button>
             </div>
         `;
@@ -1927,33 +1001,8 @@ window.AutopilotView = {
         this.toggleMasterSwitch(nextState);
     },
 
-    _hudDismissTimer: null,
-    _hudProgressInterval: null,
-    _hudRemainingMs: 3000,
-    _hudTotalMs: 3000,
-    _hudStartTime: 0,
-    _hudIsPaused: false,
-
     showEngagementHud() {
-        this.triggerEngagementExperience();
-    },
-
-    triggerEngagementExperience() {
-        const hud = document.getElementById('apEngagementHud');
-        if (!hud) return;
-
-        if (this._hudDismissTimer) {
-            clearTimeout(this._hudDismissTimer);
-            this._hudDismissTimer = null;
-        }
-        if (this._hudProgressInterval) {
-            clearInterval(this._hudProgressInterval);
-            this._hudProgressInterval = null;
-        }
-
-        hud.classList.remove('ap-hud-leaving');
-        hud.style.display = 'flex';
-
+        window.app.mountedScreen?.showMission?.(this._status);
         // Trigger pulse on left performance panel
         const kpiPanel = document.querySelector('.ap-kpi-panel');
         if (kpiPanel) {
@@ -1962,135 +1011,6 @@ window.AutopilotView = {
             kpiPanel.classList.add('ap-panel-engaged');
         }
 
-        // Adapt HUD contents dynamically based on active preset & status
-        const preset = this._status?.preset || 'balanced';
-        const subtoggles = this._status?.managed_subtoggles || {};
-        const activeCount = Object.values(subtoggles).filter(Boolean).length;
-        const isAutoSync = !!this._status?.bank_auto_sync_enabled;
-        const threshold = this._status?.threshold || 85;
-
-        const tagBadge = document.getElementById('apHudStatusBadge');
-        const descEl = document.getElementById('apHudDesc');
-        const pillsRow = document.getElementById('apHudPillsRow');
-
-        if (tagBadge) {
-            if (preset === 'full') {
-                tagBadge.textContent = window.i18n ? (window.i18n.t('autopilot_preset_full') || 'Autonomie Totale (15)') : 'Autonomie Totale (15)';
-                tagBadge.style.background = 'rgba(16, 185, 129, 0.2)';
-                tagBadge.style.color = '#10b981';
-                tagBadge.style.borderColor = '#10b981';
-            } else if (preset === 'balanced') {
-                tagBadge.textContent = window.i18n ? (window.i18n.t('autopilot_preset_balanced') || 'Mode Équilibré (7)') : 'Mode Équilibré (7)';
-                tagBadge.style.background = 'rgba(99, 102, 241, 0.2)';
-                tagBadge.style.color = 'var(--accent)';
-                tagBadge.style.borderColor = 'var(--accent)';
-            } else {
-                tagBadge.textContent = window.i18n ? (window.i18n.t('autopilot_preset_custom')?.replace('{active}', activeCount) || `Personnalisé (${activeCount}/15)`) : `Personnalisé (${activeCount}/15)`;
-                tagBadge.style.background = 'rgba(245, 158, 11, 0.2)';
-                tagBadge.style.color = '#f59e0b';
-                tagBadge.style.borderColor = '#f59e0b';
-            }
-        }
-
-        if (descEl) {
-            if (preset === 'full') {
-                descEl.textContent = window.i18n ? (window.i18n.t('autopilot_hud_desc_full') || 'Délégation totale : récurrences, budgets, synchronisation et écritures gérés en toute autonomie.') : 'Délégation totale : récurrences, budgets, synchronisation et écritures gérés en toute autonomie.';
-            } else if (preset === 'balanced') {
-                descEl.textContent = window.i18n ? (window.i18n.t('autopilot_hud_desc_balanced') || 'Flux quotidien, auto-pointage et suggestions budgétaires gérés en toute sécurité sans modification structurelle.') : 'Flux quotidien, auto-pointage et suggestions budgétaires gérés en toute sécurité sans modification structurelle.';
-            } else {
-                descEl.textContent = window.i18n ? (window.i18n.t('autopilot_hud_desc_custom')?.replace('{active}', activeCount) || `Vos ${activeCount} automatismes configurés sur-mesure sont actifs et supervisés en temps réel.`) : `Vos ${activeCount} automatismes configurés sur-mesure sont actifs et supervisés en temps réel.`;
-            }
-        }
-
-        if (pillsRow) {
-            const syncLabel = isAutoSync 
-                ? (window.i18n ? (window.i18n.t('autopilot_hud_pill_sync') || 'Relevés Périodiques') : 'Relevés Périodiques')
-                : (window.i18n ? (window.i18n.t('autopilot_hud_pill_sync_import') || 'Relevés à l\'import') : 'Relevés à l\'import');
-            const reconcileLabel = window.i18n ? (window.i18n.t('autopilot_hud_pill_reconcile_threshold')?.replace('{threshold}', threshold) || `Pointage Auto (${threshold}%)`) : `Pointage Auto (${threshold}%)`;
-            const countLabel = window.i18n ? (window.i18n.t('autopilot_hud_pill_automations_count')?.replace('{count}', activeCount) || `${activeCount} Automatismes Actifs`) : `${activeCount} Automatismes Actifs`;
-            const presetLabel = preset === 'full' ? 'Autonomie 100%' : (preset === 'balanced' ? 'Mode Équilibré' : 'Sur-Mesure');
-
-            pillsRow.innerHTML = `
-                <span class="ap-hud-pill"><span>✓</span> ${escapeHtml(presetLabel)}</span>
-                <span class="ap-hud-pill"><span>✓</span> ${escapeHtml(syncLabel)}</span>
-                <span class="ap-hud-pill"><span>✓</span> ${escapeHtml(reconcileLabel)}</span>
-                <span class="ap-hud-pill"><span>✓</span> ${escapeHtml(countLabel)}</span>
-            `;
-        }
-
-        this._hudTotalMs = 3000;
-        this._hudRemainingMs = 3000;
-        this._hudStartTime = Date.now();
-        this._hudIsPaused = false;
-
-        const progressBar = document.getElementById('apHudProgressBar');
-        if (progressBar) {
-            progressBar.style.width = '100%';
-        }
-
-        this._startHudCountdown();
-    },
-
-    _startHudCountdown() {
-        if (this._hudProgressInterval) clearInterval(this._hudProgressInterval);
-
-        this._hudStartTime = Date.now();
-
-        const progressBar = document.getElementById('apHudProgressBar');
-
-        this._hudProgressInterval = setInterval(() => {
-            if (this._hudIsPaused) return;
-            const elapsed = Date.now() - this._hudStartTime;
-            const remaining = Math.max(0, this._hudRemainingMs - elapsed);
-            const percent = (remaining / this._hudTotalMs) * 100;
-            if (progressBar) {
-                progressBar.style.width = `${percent}%`;
-            }
-            if (remaining <= 0) {
-                clearInterval(this._hudProgressInterval);
-                this._hudProgressInterval = null;
-                this.dismissEngagementHud();
-            }
-        }, 40);
-    },
-
-    pauseHudTimer() {
-        if (this._hudIsPaused) return;
-        this._hudIsPaused = true;
-        const elapsed = Date.now() - this._hudStartTime;
-        this._hudRemainingMs = Math.max(300, this._hudRemainingMs - elapsed);
-    },
-
-    resumeHudTimer() {
-        if (!this._hudIsPaused) return;
-        this._hudIsPaused = false;
-        this._hudStartTime = Date.now();
-        // Keep at least 1.5s after hover to leave smoothly
-        if (this._hudRemainingMs < 1500) {
-            this._hudRemainingMs = 1500;
-            this._hudTotalMs = Math.max(this._hudTotalMs, 1500);
-        }
-    },
-
-    dismissEngagementHud(event) {
-        if (event) event.stopPropagation();
-        const hud = document.getElementById('apEngagementHud');
-        if (!hud) return;
-
-        if (this._hudDismissTimer) {
-            clearTimeout(this._hudDismissTimer);
-            this._hudDismissTimer = null;
-        }
-        if (this._hudProgressInterval) {
-            clearInterval(this._hudProgressInterval);
-            this._hudProgressInterval = null;
-        }
-
-        hud.classList.add('ap-hud-leaving');
-        setTimeout(() => {
-            hud.style.display = 'none';
-            hud.classList.remove('ap-hud-leaving');
-        }, 320);
     },
 
     async toggleMasterSwitch(enabled) {
@@ -2099,7 +1019,7 @@ window.AutopilotView = {
             this._status = status;
             this.renderStatus(status);
             if (enabled) {
-                this.triggerEngagementExperience();
+                this.showEngagementHud();
             } else {
                 showToast(window.i18n ? window.i18n.t('autopilot_toast_manual_mode') : 'Mode Manuel repris — Auto-Pilote en veille', 'info');
             }
@@ -2114,359 +1034,25 @@ window.AutopilotView = {
         const feed = document.getElementById('apDecisionsFeed');
         if (!feed) return;
 
+        const request = ++this._feedRequest;
         try {
-            const params = new URLSearchParams({
-                limit: this._pageSize,
-                offset: this._currentPage * this._pageSize,
-                show_undone: this._showUndone ? 'true' : 'false'
-            });
-            if (this._filterType) params.append('decision_type', this._filterType);
-            if (this._filterAction) params.append('action', this._filterAction);
-            if (this._filterBatch) params.append('batch_id', this._filterBatch);
-
+            const params = window.OmniBankReact.decisionParams(this._feedQuery, this._pageSize);
             const [res, points] = await Promise.all([
                 API.get(`/api/autopilot/decisions?${params.toString()}`),
                 API.get('/api/autopilot/restore-points').catch(() => [])
             ]);
+            if (!feed.isConnected || request !== this._feedRequest) return;
             this._restorePoints = points || [];
             this._decisions = res.items || [];
             this._totalDecisions = res.total || 0;
-            this.renderDecisions();
-            this.updatePagination();
+            this._batches = window.OmniBankReact.decisionBatches(this._decisions, this._restorePoints,
+                item => window.OmniBankReact.decisionRow(item, window.i18n.currentLang, key => window.i18n.t(key), formatCurrency));
+            this.updateFeedControls();
         } catch (e) {
-            feed.innerHTML = `<div style="text-align:center; padding:30px; color:#ef4444;" data-i18n="autopilot_feed_error">${window.i18n ? window.i18n.t('autopilot_feed_error') : 'Erreur de chargement du flux de décisions.'}</div>`;
+            if (!feed.isConnected || request !== this._feedRequest) return;
+            this._batches = 'failed';
+            this.updateFeedControls();
         }
-    },
-
-    renderDecisions() {
-        const feed = document.getElementById('apDecisionsFeed');
-        if (!feed) return;
-
-        if (this._decisions.length === 0) {
-            feed.innerHTML = `
-                <div style="text-align: center; padding: 40px; color: var(--text-muted);">
-                    <div style="display: flex; justify-content: center; margin-bottom: 8px; color: var(--accent);">${this._icons.steeringWheel}</div>
-                    <div style="font-weight: 600;" data-i18n="autopilot_feed_empty">${window.i18n ? window.i18n.t('autopilot_feed_empty') : 'Aucune décision enregistrée.'}</div>
-                    <div style="font-size: 12px; margin-top: 4px;" data-i18n="autopilot_feed_empty_sub">${window.i18n ? window.i18n.t('autopilot_feed_empty_sub') : 'Les futures opérations traitées automatiquement apparaîtront ici.'}</div>
-                </div>
-            `;
-            return;
-        }
-
-        // Group decisions by batch_id
-        const batches = {};
-        for (const d of this._decisions) {
-            const bid = d.batch_id || 'unbatched';
-            if (!batches[bid]) batches[bid] = [];
-            batches[bid].push(d);
-        }
-
-        let html = '';
-        for (const [batchId, items] of Object.entries(batches)) {
-            const isAllUndone = items.every(x => x.is_undone);
-            const isUnbatched = batchId === 'unbatched';
-
-            html += `
-                <div class="ap-batch-card" id="apBatch_${escapeHtml(batchId)}" data-batch-id="${escapeHtml(batchId)}" style="opacity: ${isAllUndone ? '0.6' : '1'};">
-                    ${this._ledgerBatchHead(batchId, items, isAllUndone, isUnbatched)}
-                    ${this._phoneBatchHead(batchId, items, isAllUndone, isUnbatched)}
-                    <div class="ap-batch-body">
-                        ${this._ledgerColumnsHead()}
-                        ${items.map(d => this._renderDecisionItem(d)).join('')}
-                    </div>
-                </div>
-            `;
-        }
-
-        feed.innerHTML = html;
-        window.i18n.translateDOM(feed);
-    },
-
-    formatReasonBadge(reason, isStrikethrough = false) {
-        if (!reason) return '';
-        const key = 'autopilot_reason_' + reason;
-        const descKey = key + '_desc';
-        const translated = window.i18n ? window.i18n.t(key) : null;
-        const label = (translated && translated !== key) ? translated : reason;
-        const desc = window.i18n ? window.i18n.t(descKey) : null;
-        const tooltip = (desc && desc !== descKey) ? desc : (window.i18n ? window.i18n.t('autopilot_feed_reason_title').replace('{reason}', escapeHtml(label)) : `Raison de la décision : ${escapeHtml(label)}`);
-        let icon = '';
-        if (reason === 'ai_existing' || reason === 'ai_new_category' || reason === 'chameleon_ai') {
-            icon = window.Icon('robot', 13) + ' ';
-        } else if (reason === 'rule' || reason === 'keyword_category') {
-            icon = window.Icon('gear-six', 13) + ' ';
-        } else if (reason === 'history') {
-            icon = window.Icon('clock', 13) + ' ';
-        } else if (reason === 'gateway_match') {
-            icon = window.Icon('coins', 13) + ' ';
-        } else if (reason === 'gateway_unknown') {
-            icon = window.Icon('info', 13) + ' ';
-        } else if (reason === 'linked_forecast' || reason === 'manual_link_review') {
-            icon = window.Icon('link', 13) + ' ';
-        } else if (reason === 'suspected_duplicate') {
-            icon = window.Icon('warning', 13) + ' ';
-        } else if (reason === 'user_override') {
-            icon = window.Icon('user', 13) + ' ';
-        } else if (reason === 'unreconciled_overdue' || reason === 'recurrence_skip') {
-            icon = window.Icon('hourglass', 13) + ' ';
-        } else if (reason === 'recurrence_closed_3_skips') {
-            icon = window.Icon('lock-simple', 13) + ' ';
-        } else if (reason === 'budget_recurrence_sync') {
-            icon = window.Icon('repeat', 13) + ' ';
-        } else if (reason === 'internal_transfer' || reason === 'internal_transfer_same_statement' || reason === 'first_month_fixed' || reason === 'attached_to_recurrence') {
-            icon = window.Icon('repeat', 13) + ' ';
-        } else if (reason === 'budget_enrichment') {
-            icon = window.Icon('plus', 13) + ' ';
-        } else if (reason === 'bank_coming') {
-            icon = window.Icon('hourglass', 13) + ' ';
-        }
-        if (!isStrikethrough && reason !== 'user_override') {
-            return `<span class="ap-reason-badge" title="${escapeHtml(tooltip)}">${icon}${escapeHtml(label)}</span>`;
-        }
-        const strikeClass = isStrikethrough ? ' ap-reason-strikethrough' : '';
-        const overrideClass = reason === 'user_override' ? ' ap-reason-override' : '';
-        return `<span class="ap-reason-badge${strikeClass}${overrideClass}" title="${escapeHtml(tooltip)}">${icon}${escapeHtml(label)}</span>`;
-    },
-
-    _renderDecisionItem(d) {
-        // Deux côtés d'un virement réunis dans le même relevé : un virement lié, pas une écriture ; la confiance du
-        // classement de chaque côté n'a plus de sens une fois le virement formé
-        const isPairedTransfer = Boolean(d.details && d.details.decision_reason === 'internal_transfer_same_statement');
-        const score = isPairedTransfer ? null : (d.confidence_score !== null ? Math.round(d.confidence_score) : null);
-
-        let badgeClass = 'badge-blue';
-        let typeLabel = window.i18n ? window.i18n.t('autopilot_action_committed') : 'Saisie directe';
-        let tooltipText = '';
-
-        if (d.action === 'LINKED_MANUAL' || (d.details && d.details.manual_linked_forecast)) {
-            badgeClass = 'badge-emerald';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_linked_forecast_done') || 'Vérifiée & liée') : 'Vérifiée & liée';
-            tooltipText = window.i18n ? (window.i18n.t('autopilot_action_linked_forecast_done_desc') || 'L\'opération a été vérifiée manuellement et liée à sa prévision budgétaire.') : 'L\'opération a été vérifiée manuellement et liée à sa prévision budgétaire.';
-        } else if (d.action === 'AUTO_COMMIT_SUSPECTED_DUPLICATE_PENDING_REVIEW') {
-            badgeClass = 'badge-amber';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_suspected_dup_pending') || 'À vérifier (Doublon)') : 'À vérifier (Doublon)';
-            tooltipText = window.i18n ? window.i18n.t('autopilot_action_suspected_dup_pending_desc') : 'En attente de vérification : une prévision de même montant a été détectée.';
-        } else if (d.action === 'AUTO_COMMIT_PENDING_REVIEW' || d.action === 'AUTO_COMMIT_COMING_PENDING_REVIEW') {
-            badgeClass = 'badge-amber';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_pending_review') || 'À vérifier') : 'À vérifier';
-            tooltipText = window.i18n ? window.i18n.t('autopilot_action_pending_review_desc') : 'En attente de vérification dans la file de revue.';
-        } else if (d.decision_type === 'reconciliation' || d.decision_type === 'reconcile') {
-            const isManuallyLinked = Boolean(d.details && (d.details.linked_to_forecast_id || d.details.decision_reason === 'linked_forecast'));
-            if (isManuallyLinked) {
-                badgeClass = 'badge-emerald';
-                typeLabel = window.i18n ? (window.i18n.t('autopilot_action_linked_forecast_done') || 'Vérifiée & liée') : 'Vérifiée & liée';
-                tooltipText = window.i18n ? (window.i18n.t('autopilot_action_linked_forecast_done_desc') || 'L\'opération a été vérifiée manuellement et liée à sa prévision budgétaire.') : 'L\'opération a été vérifiée manuellement et liée à sa prévision budgétaire.';
-            } else if (d.action === 'LINKED_COMING') {
-                badgeClass = 'badge-emerald';
-                typeLabel = window.i18n ? window.i18n.t('autopilot_action_linked_coming') : 'Opération à venir liée';
-                tooltipText = window.i18n ? window.i18n.t('autopilot_action_linked_coming_desc') : 'L\'opération prévisionnelle a été rattachée à l\'annonce bancaire à venir.';
-            } else if (d.action === 'LINKED_COMING_PENDING_REVIEW') {
-                badgeClass = 'badge-amber';
-                typeLabel = window.i18n ? (window.i18n.t('autopilot_action_pending_review') || 'À vérifier') : 'À vérifier';
-                tooltipText = window.i18n ? window.i18n.t('autopilot_action_pending_review_desc') : 'En attente de vérification dans la file de revue.';
-            } else if (d.action === 'AUTO_RECONCILED_DEVIANT') {
-                badgeClass = 'badge-emerald';
-                typeLabel = window.i18n ? window.i18n.t('autopilot_action_deviant_confirmed') : 'Rapprochement ajusté';
-                tooltipText = window.i18n ? window.i18n.t('autopilot_action_deviant_confirmed_desc') : 'Le débit bancaire effectif a été pointé et le montant ajusté.';
-            } else {
-                badgeClass = 'badge-emerald';
-                typeLabel = window.i18n ? window.i18n.t('autopilot_action_reconciled_confirmed') : 'Rapprochement confirmé';
-                tooltipText = window.i18n ? window.i18n.t('autopilot_action_reconciled_confirmed_desc') : 'Le débit bancaire effectif a été pointé et rapproché.';
-            }
-        } else if (d.action === 'AUTO_SKIPPED_UNRECONCILED' || d.decision_type === 'recurrence_skip') {
-            badgeClass = 'badge-slate';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_recurrence_skipped') || 'Échéance ignorée') : 'Échéance ignorée';
-            tooltipText = window.i18n ? (window.i18n.t('autopilot_action_recurrence_skipped_desc') || 'Échéance récurrente non prélevée après 30 jours : ignorée pour préserver l\'exactitude du solde.') : 'Échéance récurrente non prélevée après 30 jours : ignorée pour préserver l\'exactitude du solde.';
-        } else if (d.action === 'AUTO_CLOSED_SKIPPED' || d.decision_type === 'recurrence_close') {
-            badgeClass = 'badge-slate';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_recurrence_closed') || 'Abonnement clôturé') : 'Abonnement clôturé';
-            tooltipText = window.i18n ? (window.i18n.t('autopilot_action_recurrence_closed_desc') || 'Modèle de récurrence clôturé automatiquement après 3 échéances consécutives non prélevées.') : 'Modèle de récurrence clôturé automatiquement après 3 échéances consécutives non prélevées.';
-        } else if (d.decision_type === 'recurrence_attach') {
-            // Opération pointée rangée dans une récurrence existante (même marchand, même montant)
-            const tplName = (d.details && d.details.template_description) || '';
-            badgeClass = 'badge-purple';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_recurrence_attached') || 'Rangée dans une récurrence') : 'Rangée dans une récurrence';
-            const attachedFallback = 'Même marchand et même montant que « {name} » : l’opération a été rangée dans cette récurrence. Annuler l’en sort.';
-            tooltipText = ((window.i18n && window.i18n.t('autopilot_action_recurrence_attached_desc')) || attachedFallback).replace('{name}', tplName);
-        } else if (d.decision_type === 'recurrence_promotion' && d.details && d.details.decision_reason === 'first_month_fixed') {
-            badgeClass = 'badge-purple';
-            typeLabel = window.i18n ? window.i18n.t('autopilot_action_first_month_recurrence') : 'Récurrence (1er mois)';
-            tooltipText = window.i18n ? window.i18n.t('autopilot_action_first_month_recurrence_desc') : 'Charge fixe vue une fois : récurrence mensuelle créée tout de suite. Annulez-la si elle ne revient pas chaque mois.';
-        } else if (d.decision_type === 'recurrence' || d.decision_type === 'recurrence_promoted' || d.decision_type === 'recurrence_promotion') {
-            badgeClass = 'badge-purple';
-            typeLabel = window.i18n ? window.i18n.t('autopilot_action_promoted') : 'Récurrence';
-            tooltipText = window.i18n ? window.i18n.t('autopilot_action_promoted') : 'Récurrence détectée et promue automatiquement';
-        } else if (d.decision_type === 'recurrence_hike') {
-            badgeClass = 'badge-purple';
-            typeLabel = window.i18n ? window.i18n.t('autopilot_action_hike') : 'Hausse propagée';
-            tooltipText = window.i18n ? window.i18n.t('autopilot_action_hike') : 'Hausse tarifaire propagée';
-        } else if (d.decision_type === 'budget_recurrence_sync') {
-            badgeClass = 'badge-amber';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_budget_synced') || 'Budget synchronisé') : 'Budget synchronisé';
-            tooltipText = window.i18n ? (window.i18n.t('autopilot_action_budget_synced_desc') || 'Enveloppe budgétaire automatiquement mise à jour suite à l\'ajustement ou la promotion d\'une récurrence.') : 'Enveloppe budgétaire automatiquement mise à jour suite à l\'ajustement ou la promotion d\'une récurrence.';
-        } else if (d.decision_type === 'budget_enrichment_suggestion') {
-            badgeClass = 'badge-amber';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_budget_enriched') || 'Catégorie rattachée') : 'Catégorie rattachée';
-            tooltipText = window.i18n ? (window.i18n.t('autopilot_action_budget_enriched_desc') || 'Nouvelle catégorie de dépense récurrente intégrée automatiquement à une enveloppe budgétaire existante.') : 'Nouvelle catégorie de dépense récurrente intégrée automatiquement à une enveloppe budgétaire existante.';
-        } else if (d.decision_type === 'budget' || d.decision_type === 'budget_adjustment' || d.decision_type === 'budget_suggestion') {
-            badgeClass = 'badge-amber';
-            typeLabel = window.i18n ? window.i18n.t('autopilot_action_budget_recalibrated') : 'Budget';
-            tooltipText = window.i18n ? window.i18n.t('autopilot_action_budget_recalibrated') : 'Budget recalibré automatiquement';
-        } else if (d.decision_type === 'budget_creation_suggestion') {
-            badgeClass = 'badge-amber';
-            typeLabel = window.i18n ? window.i18n.t('autopilot_action_budget_created') : 'Budget suggéré';
-            tooltipText = window.i18n ? window.i18n.t('autopilot_action_budget_created') : 'Création d\'enveloppe budgétaire suggérée';
-        } else if (d.decision_type === 'transfer_link' || isPairedTransfer) {
-            badgeClass = 'badge-blue';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_transfer_linked') || 'Virement lié') : 'Virement lié';
-            tooltipText = window.i18n ? (window.i18n.t('autopilot_action_transfer_linked_desc') || 'Virement interne détecté et automatiquement rapproché entre vos comptes.') : 'Virement interne détecté et automatiquement rapproché entre vos comptes.';
-        } else if (d.action === 'AUTO_COMMIT_COMING') {
-            badgeClass = 'badge-blue';
-            typeLabel = window.i18n ? (window.i18n.t('autopilot_action_coming_detected') || 'Débit à venir') : 'Débit à venir';
-            tooltipText = window.i18n ? (window.i18n.t('autopilot_action_coming_detected_desc') || 'Opération bancaire à venir annoncée par la banque.') : 'Opération bancaire à venir annoncée par la banque.';
-        }
-
-        const isUndone = d.is_undone;
-        const uo = d.user_override;
-        const isOverridden = Boolean(uo && uo.is_overridden);
-        
-        // Couleur du montant selon le type de décision (le montant lui-même est formaté par _ledgerAmount)
-        let amtColor = d.amount < 0 ? 'var(--text-main)' : '#10b981';
-        if (d.decision_type === 'budget_suggestion' && d.details && d.details.suggested_amount !== undefined) {
-            const deltaPct = d.details.delta_pct !== undefined ? d.details.delta_pct : null;
-            amtColor = deltaPct !== null && deltaPct > 0 ? '#10b981' : (deltaPct !== null && deltaPct < 0 ? '#f59e0b' : 'var(--text-main)');
-        } else if (d.decision_type === 'recurrence_hike' && d.details && d.details.new_amount !== undefined) {
-            amtColor = '#10b981';
-        } else if ((d.decision_type === 'budget_recurrence_sync' && d.details && d.details.old_amount !== undefined && d.details.new_amount !== undefined)
-                   || d.decision_type === 'transfer_link' || isPairedTransfer) {
-            amtColor = 'var(--text-main)';
-        } else if (d.action === 'AUTO_SKIPPED_UNRECONCILED' || d.decision_type === 'recurrence_skip'
-                   || d.action === 'AUTO_CLOSED_SKIPPED' || d.decision_type === 'recurrence_close') {
-            amtColor = 'var(--text-muted)';
-        }
-
-        // Label display (support manual rename override)
-        let labelHtml = '';
-        if (isOverridden && uo.description_changed && uo.original_description) {
-            const origLblTip = window.i18n ? window.i18n.t('autopilot_feed_original_label').replace('{label}', uo.original_description) : `Libellé initial : ${uo.original_description}`;
-            labelHtml = `<span class="ap-chain">
-                <span style="text-decoration: line-through; opacity: 0.55; font-weight: normal;" title="${escapeHtml(origLblTip)}">${escapeHtml(uo.original_description)}</span>
-                <span class="ap-override-arrow">➔</span>
-                <span>${escapeHtml(d.label || (window.i18n ? window.i18n.t('autopilot_feed_no_label') : 'Sans libellé'))}</span>
-            </span>`;
-        } else {
-            labelHtml = `<span>${escapeHtml(d.label || (window.i18n ? window.i18n.t('autopilot_feed_no_label') : 'Sans libellé'))}</span>`;
-        }
-
-        // Category display (support manual re-categorisation override)
-        let categoryHtml = '';
-        if (isOverridden && uo.category_changed && uo.original_category) {
-            const origCatTip = window.i18n ? window.i18n.t('autopilot_feed_original_cat').replace('{cat}', uo.original_category) : `Catégorie initiale : ${uo.original_category}`;
-            categoryHtml = `
-                <span style="display: inline-flex; align-items: center; gap: 4px;">
-                    ${this._icons.tag}
-                    <span style="text-decoration: line-through; opacity: 0.55;" title="${escapeHtml(origCatTip)}">${escapeHtml(uo.original_category)}</span>
-                    <span class="ap-override-arrow">➔</span>
-                    <span>${escapeHtml(d.category || '—')}</span>
-                </span>
-            `;
-        } else {
-            categoryHtml = `<span style="display: inline-flex; align-items: center; gap: 4px;">${this._icons.tag} ${escapeHtml(d.category || '—')}</span>`;
-        }
-
-        // Reason badge display (support initial reason strikethrough -> user override badge)
-        let reasonBadgeHtml = '';
-        if (d.details && (d.details.linked_to_forecast_description || d.details.forecast_description)) {
-            const forecastDesc = d.details.linked_to_forecast_description || d.details.forecast_description;
-            reasonBadgeHtml = `
-                <span class="badge" style="background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3); font-size: 12px; padding: 1px 6px; border-radius: 4px; display: inline-flex; align-items: center; gap: 3px;" title="Liée à la prévision">
-                    ${window.Icon('link', 13)} Liée à : ${escapeHtml(forecastDesc)}
-                </span>
-            `;
-            if (isOverridden) {
-                reasonBadgeHtml += ` <span class="ap-override-arrow">➔</span> ` + this.formatReasonBadge('user_override');
-            }
-        } else if (isOverridden) {
-            const origReason = uo.original_reason || d.reason || 'ai_existing';
-            reasonBadgeHtml = `
-                ${this.formatReasonBadge(origReason, true)}
-                <span class="ap-override-arrow">➔</span>
-                ${this.formatReasonBadge('user_override')}
-            `;
-        } else {
-            reasonBadgeHtml = this.formatReasonBadge(d.reason);
-        }
-        // Keep "old ➔ new" together when the meta line wraps
-        if (isOverridden) reasonBadgeHtml = `<span class="ap-chain">${reasonBadgeHtml}</span>`;
-
-        // Contenu repris par la feuille du téléphone (titre, montant, méta) : caché dans la ligne
-        // Montant de la feuille : avant → après quand il a changé, au format de la langue comme la ligne
-        const amountChange = this._ledgerAmountChange(d);
-        const sheetAmount = amountChange
-            ? `<span class="privacy-blur ap-decision-amount-val" style="color: ${amtColor};"><s class="ap-sheet-old-amount">${escapeHtml(amountChange[0])}</s> <span class="ap-override-arrow">➔</span> ${escapeHtml(amountChange[1])}</span>`
-            : this._ledgerAmount(d, amtColor, 'ap-decision-amount-val');
-        const srcHtml = `
-            <div class="ap-decision-amount-mobile">${sheetAmount}</div>
-            <div class="ap-decision-title">
-                ${labelHtml}
-                ${d.raw_label && d.raw_label !== d.label && (!uo || d.raw_label !== uo.original_description) ? `<span class="ap-decision-raw-label">(${escapeHtml(d.raw_label)})</span>` : ''}
-            </div>
-            <div class="ap-decision-meta">
-                ${categoryHtml}
-                ${d.account_name ? `<span class="ap-decision-acc-badge" style="display: inline-flex; align-items: center; gap: 4px;">${this._icons.shield} ${escapeHtml(d.account_name)}</span>` : ''}
-                ${reasonBadgeHtml}
-            </div>`;
-        const actionsHtml = `
-                    <div class="ap-decision-actions">
-                        <button class="btn btn-secondary btn-sm ap-btn-inspect" onclick="window.AutopilotView.inspectDecisionEntity(${d.id})" title="${window.i18n.t('autopilot_inspect_item') || 'Localiser l\'élément concerné'}">
-                            ${this._icons.search}
-                        </button>
-                        ${isUndone ? `
-                            <span class="badge ap-badge-undone" data-i18n="autopilot_feed_badge_undone">${window.i18n ? window.i18n.t('autopilot_feed_badge_undone') : 'Annulé'}</span>
-                        ` : `
-                            <div class="ap-decision-action-btns">
-                                ${d.action === 'LINKED_MANUAL' || (d.details && d.details.manual_linked_forecast) ? `
-                                    <button class="btn btn-secondary btn-sm ap-btn-action" onclick="window.AutopilotView.unlinkManualForecast(${d.id}, this)" title="${window.i18n ? (window.i18n.t('autopilot_feed_btn_unlink_manual_title') || 'Délier cette opération et rétablir l\'écriture d\'origine') : 'Délier cette opération et rétablir l\'écriture d\'origine'}">
-                                        ${this._icons.undo} <span data-i18n="autopilot_feed_btn_unlink">${window.i18n ? window.i18n.t('autopilot_feed_btn_unlink') : 'Délier'}</span>
-                                    </button>
-                                ` : d.entity_type === 'transaction' && (d.decision_type === 'reconciliation' || d.decision_type === 'reconcile') ? `
-                                    ${(d.action === 'LINKED_COMING' || d.action === 'LINKED_COMING_PENDING_REVIEW') ? `
-                                        <button class="btn btn-secondary btn-sm ap-btn-action" onclick="window.AutopilotView.rollbackDecision(${d.id}, this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_unlink_title') : 'Délier l\'opération à venir'}">
-                                            ${this._icons.undo} <span data-i18n="autopilot_feed_btn_unlink">${window.i18n ? window.i18n.t('autopilot_feed_btn_unlink') : 'Délier'}</span>
-                                        </button>
-                                    ` : `
-                                        <button class="btn btn-secondary btn-sm ap-btn-action" onclick="window.AutopilotView.unpointDecision(${d.id}, this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_unpoint_title') : 'Dépointer la transaction'}">
-                                            ${this._icons.unpoint} <span data-i18n="autopilot_feed_btn_unpoint">${window.i18n ? window.i18n.t('autopilot_feed_btn_unpoint') : 'Dépointer'}</span>
-                                        </button>
-                                    `}
-                                ` : (d.action === 'AUTO_SKIPPED_UNRECONCILED' || d.decision_type === 'recurrence_skip') ? `
-                                    <button class="btn btn-secondary btn-sm ap-btn-action" onclick="window.AutopilotView.rollbackDecision(${d.id}, this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_restore_recurrence_title') : 'Rétablir cette échéance dans le calendrier budgétaire'}">
-                                        ${this._icons.undo} <span data-i18n="autopilot_feed_btn_restore_recurrence">${window.i18n ? window.i18n.t('autopilot_feed_btn_restore_recurrence') : 'Rétablir'}</span>
-                                    </button>
-                                ` : (d.action === 'AUTO_CLOSED_SKIPPED' || d.decision_type === 'recurrence_close') ? `
-                                    <button class="btn btn-secondary btn-sm ap-btn-action" onclick="window.AutopilotView.rollbackDecision(${d.id}, this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_reopen_recurrence_title') : 'Rouvrir ce modèle d\'abonnement récurrent'}">
-                                        ${this._icons.undo} <span data-i18n="autopilot_feed_btn_reopen_recurrence">${window.i18n ? window.i18n.t('autopilot_feed_btn_reopen_recurrence') : 'Rouvrir'}</span>
-                                    </button>
-                                ` : (d.decision_type === 'transfer_link') ? `
-                                    <button class="btn btn-secondary btn-sm ap-btn-action" onclick="window.AutopilotView.rollbackDecision(${d.id}, this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_unpoint_title') : 'Dépointer la transaction'}">
-                                        ${this._icons.unpoint} <span data-i18n="autopilot_feed_btn_unpoint">${window.i18n ? window.i18n.t('autopilot_feed_btn_unpoint') : 'Dépointer'}</span>
-                                    </button>
-                                ` : `
-                                    <button class="btn btn-secondary btn-sm ap-btn-action" onclick="window.AutopilotView.rollbackDecision(${d.id}, this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_rollback_title') : 'Annuler cette décision'}">
-                                        ${this._icons.undo} <span data-i18n="autopilot_feed_btn_rollback">${window.i18n ? window.i18n.t('autopilot_feed_btn_rollback') : 'Annuler'}</span>
-                                    </button>
-                                `}
-                                ${d.entity_type === 'transaction' && d.action !== 'AUTO_SKIPPED_UNRECONCILED' && d.decision_type !== 'recurrence_skip' && d.decision_type !== 'recurrence_close' && d.decision_type !== 'transfer_link' && d.decision_type !== 'recurrence_attach' ? `
-                                    <button class="btn btn-secondary btn-sm ap-btn-override" data-decision-id="${d.id}" data-label="${escapeHtml(d.label || '')}" data-category="${escapeHtml(d.category || '')}" data-amount="${d.amount}" onclick="window.AutopilotView.onOverrideClick(this)" title="${window.i18n ? window.i18n.t('autopilot_feed_btn_override_title') : 'Modifier et apprendre'}">
-                                        ${this._icons.edit}
-                                    </button>
-                                ` : ''}
-                            </div>
-                        `}
-                    </div>`;
-
-        const view = { typeLabel, tooltipText, badgeClass, score, amtColor, isUndone, isOverridden, actionsHtml, srcHtml };
-        return this._phoneDecisionRow(d, view) + this._ledgerRow(d, view);
     },
 
     inspectDecisionEntity(decisionId) {
@@ -2517,51 +1103,27 @@ window.AutopilotView = {
         }
     },
 
-    updatePagination() {
-        const info = document.getElementById('apPaginationInfo');
-        const prevBtn = document.getElementById('apPrevPageBtn');
-        const nextBtn = document.getElementById('apNextPageBtn');
-
-        const totalPages = Math.ceil(this._totalDecisions / this._pageSize) || 1;
-        if (info) {
-            info.textContent = window.i18n ? window.i18n.t('autopilot_feed_pagination_info').replace('{page}', this._currentPage + 1).replace('{totalPages}', totalPages).replace('{total}', this._totalDecisions) : `Page ${this._currentPage + 1} sur ${totalPages} (${this._totalDecisions} décision(s))`;
-        }
-        if (prevBtn) prevBtn.disabled = (this._currentPage <= 0);
-        if (nextBtn) nextBtn.disabled = (this._currentPage >= totalPages - 1);
+    feedProps() {
+        return {
+            query: this._feedQuery, pageSize: this._pageSize, total: this._totalDecisions,
+            batches: this._batches, lang: window.i18n.currentLang, t: key => window.i18n.t(key),
+            restore: id => this.openRestoreDialog(id),
+            rollback: (id, button) => this.rollbackCycle(id, button),
+            runDecision: (command, id) => this[command](id),
+            openTransaction: id => {
+                if (window.AllOperationsView) window.AllOperationsView._pendingHighlightTxId = id;
+                window.app.loadView('all_operations');
+            },
+            change: query => {
+                this._feedQuery = query;
+                this.updateFeedControls();
+                this.loadDecisions();
+            },
+        };
     },
 
-    prevPage() {
-        if (this._currentPage > 0) {
-            this._currentPage--;
-            this.loadDecisions();
-        }
-    },
-
-    nextPage() {
-        const totalPages = Math.ceil(this._totalDecisions / this._pageSize) || 1;
-        if (this._currentPage < totalPages - 1) {
-            this._currentPage++;
-            this.loadDecisions();
-        }
-    },
-
-    onFilterChange() {
-        const typeSelect = document.getElementById('feedFilterType');
-        const undoneCheckbox = document.getElementById('feedShowUndone');
-        const rawVal = typeSelect ? typeSelect.value : '';
-        if (rawVal.startsWith('action:')) {
-            this._filterAction = rawVal.replace('action:', '');
-            this._filterType = '';
-        } else if (rawVal.startsWith('type:')) {
-            this._filterType = rawVal.replace('type:', '');
-            this._filterAction = '';
-        } else {
-            this._filterType = rawVal;
-            this._filterAction = '';
-        }
-        this._showUndone = undoneCheckbox ? undoneCheckbox.checked : true;
-        this._currentPage = 0;
-        this.loadDecisions();
+    updateFeedControls() {
+        window.app.mountedScreen?.updateFeed?.(this.feedProps());
     },
 
     async rollbackDecision(decisionId, btn) {
@@ -2574,7 +1136,7 @@ window.AutopilotView = {
                 // défaite y envoie la ligne de la banque qu'elle libère
                 const line = res.line_to_review;
                 const doneMsg = line
-                    ? this._phoneT('autopilot_toast_line_to_review', 'Décision annulée. La ligne « {desc} » ({amount}) attend dans les opérations à vérifier.')
+                    ? window.i18n.t('autopilot_toast_line_to_review')
                         .replace('{desc}', line.description || '').replace('{amount}', formatCurrency(line.income ? line.amount : -line.amount))
                     : res.sent_to_review
                         ? window.i18n.t('autopilot_toast_sent_to_review')
@@ -2637,48 +1199,32 @@ window.AutopilotView = {
         }
     },
 
-    _restorePointForBatch(batchId) {
-        return (this._restorePoints || []).find(p => p.batch_id && p.batch_id === batchId) || null;
-    },
-
-    _restorePointLabel(p) {
-        const when = p.created_at ? new Date(p.created_at).toLocaleString() : '';
-        if (p.source === 'before_restore') {
-            return window.i18n.tp('autopilot_restore_point_before', { date: when });
-        }
-        return window.i18n.tp('autopilot_restore_point_batch', {
-            date: when, batch: (p.batch_id || '').substring(0, 8), count: p.line_count || 0
-        });
-    },
-
     async openRestoreDialog(preselectId = null) {
+        const screenAtOpen = window.app.mountedScreen;
         let points = this._restorePoints;
         try {
             points = await API.get('/api/autopilot/restore-points');
             this._restorePoints = points;
         } catch (e) { /* liste déjà chargée */ }
+        if (window.app.mountedScreen !== screenAtOpen) return;
         const title = window.i18n.t('autopilot_restore_title');
         if (!points || points.length === 0) {
             await showInlineMessage(title, window.i18n.t('autopilot_restore_none'));
             return;
         }
-        const selected = preselectId || points[0].id;
-        const rows = points.map(p => `
-            <label style="display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 12.5px; cursor: pointer;">
-                <input type="radio" name="apRestorePoint" value="${escapeHtml(p.id)}" ${p.id === selected ? 'checked' : ''}>
-                <span>${escapeHtml(this._restorePointLabel(p))}</span>
-            </label>`).join('');
-        const html = `
-            <p style="margin: 0 0 10px; font-size: 12.5px; line-height: 1.5;">${escapeHtml(window.i18n.t('autopilot_restore_explain'))}</p>
-            <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; margin-bottom: 10px;">${rows}</div>
-            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; cursor: pointer;">
-                <input type="checkbox" id="apRestoreReplay" checked style="margin-top: 2px;">
-                <span>${escapeHtml(window.i18n.t('autopilot_restore_replay'))}</span>
-            </label>`;
-        if (!(await showInlineConfirm(title, html))) return;
-        const pointId = document.querySelector('input[name="apRestorePoint"]:checked')?.value;
-        const replay = document.getElementById('apRestoreReplay')?.checked ?? true;
-        if (!pointId) return;
+        const container = document.createElement('div');
+        const selected = { pointId: preselectId || points[0].id, replay: true };
+        let choice = selected;
+        const screen = window.OmniBankReact.mountRestoreOptions(container, {
+            points, selected, change: next => { choice = next; },
+            t: key => window.i18n.t(key), tp: (key, params) => window.i18n.tp(key, params),
+        });
+        try {
+            if (!(await showInlineConfirm(title, container))) return;
+        } finally {
+            screen.unmount();
+        }
+        const { pointId, replay } = choice;
         try {
             const res = await API.post(`/api/autopilot/restore-points/${encodeURIComponent(pointId)}/restore`, { replay });
             const when = res.restored_at ? new Date(res.restored_at).toLocaleString() : '';
@@ -2692,15 +1238,7 @@ window.AutopilotView = {
         }
     },
 
-    onRollbackCycleClick(btn) {
-        const batchId = btn.dataset.batchId;
-        if (batchId) {
-            this.rollbackCycle(batchId, btn);
-        }
-    },
-
-    async onOverrideClick(btn) {
-        const decisionId = parseInt(btn.dataset.decisionId);
+    async editDecision(decisionId) {
         const d = (this._decisions || []).find(x => x.id === decisionId);
         let txId = d ? d.entity_id : null;
         if (!txId && d && d.details) {
@@ -2715,8 +1253,8 @@ window.AutopilotView = {
                         autopilotContext: {
                             decisionId: decisionId,
                             batchId: d?.batch_id,
-                            label: btn.dataset.label,
-                            category: btn.dataset.category
+                            label: d?.label,
+                            category: d?.category
                         }
                     });
                     return;
@@ -2727,9 +1265,9 @@ window.AutopilotView = {
         }
 
         // Fallback historique si transaction introuvable
-        const label = btn.dataset.label || '';
-        const category = btn.dataset.category || '';
-        const amount = parseFloat(btn.dataset.amount) || 0;
+        const label = d?.label || '';
+        const category = d?.category || '';
+        const amount = parseFloat(d?.amount) || 0;
         this.openOverrideModal(decisionId, label, category, amount);
     },
 
@@ -3212,84 +1750,25 @@ window.AutopilotView = {
     },
 
     async loadLearnedRules() {
-        const list = document.getElementById('apLearnedRulesList');
-        if (!list) return;
-
+        const screen = window.app.mountedScreen;
+        if (!screen?.updateRules) return;
         try {
             const rules = await API.get('/api/smart-labels/mappings');
-            this._learnedRules = rules || [];
-            this.renderLearnedRules();
+            if (window.app.mountedScreen === screen) screen.updateRules(rules || []);
         } catch (e) {
-            list.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted);" data-i18n="autopilot_workshop_empty">${window.i18n ? window.i18n.t('autopilot_workshop_empty') : 'Aucune règle apprise pour l\'instant.'}</div>`;
+            if (window.app.mountedScreen === screen) screen.updateRules([], true);
         }
     },
 
-    renderLearnedRules() {
-        const list = document.getElementById('apLearnedRulesList');
-        if (!list) return;
-
-        if (this._learnedRules.length === 0) {
-            list.innerHTML = `
-                <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 12.5px;" data-i18n="autopilot_workshop_empty_sub">
-                    ${window.i18n ? window.i18n.t('autopilot_workshop_empty_sub') : 'Aucune règle de correspondance enregistrée. Les règles s\'apprennent automatiquement dès que vous validez ou modifiez des opérations.'}
-                </div>
-            `;
-            return;
-        }
-
-        list.innerHTML = `
-            <table class="table" style="width: 100%; font-size: 12px; margin-top: 6px;">
-                <thead>
-                    <tr style="text-align: left; color: var(--text-muted); border-bottom: 1px solid var(--border-color);">
-                        <th style="padding: 6px 8px;" data-i18n="autopilot_workshop_th_raw">${window.i18n ? window.i18n.t('autopilot_workshop_th_raw') : 'Motif Brut Détecté'}</th>
-                        <th style="padding: 6px 8px;" data-i18n="autopilot_workshop_th_clean">${window.i18n ? window.i18n.t('autopilot_workshop_th_clean') : 'Libellé Propre'}</th>
-                        <th style="padding: 6px 8px;" data-i18n="autopilot_workshop_th_category">${window.i18n ? window.i18n.t('autopilot_workshop_th_category') : 'Catégorie'}</th>
-                        <th style="padding: 6px 8px; text-align: right;" data-i18n="autopilot_workshop_th_confidence">${window.i18n ? window.i18n.t('autopilot_workshop_th_confidence') : 'Origine'}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${this._learnedRules.slice(0, 15).map(r => `
-                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">
-                            <td style="padding: 6px 8px; font-family: monospace; color: var(--text-muted);">${escapeHtml(r.raw_pattern || '')}</td>
-                            <td style="padding: 6px 8px; font-weight: 600;">${escapeHtml(r.clean_label || r.clean_description || '—')}</td>
-                            <td style="padding: 6px 8px;"><span class="badge" style="font-size: 12px;">${escapeHtml(r.category || '—')}</span></td>
-                            <td style="padding: 6px 8px; text-align: right; color: var(--text-muted);">${r.is_manual ? 'Manuel' : 'Auto-Appris'}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
-        this.updateSummaryPills();
-    },
-
-    toggleSection(key) {
-        const sectionMap = {
-            review: 'apReviewSection',
-            workshop: 'apWorkshopSection',
-        };
-        const elId = sectionMap[key];
-        const el = document.getElementById(elId);
-        if (!el) return;
-        const isCollapsed = el.classList.toggle('collapsed');
-        try {
-            localStorage.setItem('autopilot_collapse_' + key, isCollapsed ? '1' : '0');
-        } catch (e) {}
+    toggleReviewSection() {
+        const section = document.getElementById('apReviewSection');
+        if (!section) return;
+        const collapsed = section.classList.toggle('collapsed');
+        try { localStorage.setItem('autopilot_collapse_review', collapsed ? '1' : '0'); } catch (e) {}
     },
 
     initCollapsibleSections() {
-        const sections = ['review', 'workshop'];
-        sections.forEach(key => {
-            const sectionMap = {
-                review: 'apReviewSection',
-                workshop: 'apWorkshopSection',
-            };
-            const el = document.getElementById(sectionMap[key]);
-            if (!el) return;
-            const saved = localStorage.getItem('autopilot_collapse_' + key);
-            // Default: workshop is collapsed by default, review is open by default
-            const shouldCollapse = (saved !== null) ? (saved === '1') : (key === 'workshop');
-            el.classList.toggle('collapsed', shouldCollapse);
-        });
+        document.getElementById('apReviewSection')?.classList.toggle('collapsed', localStorage.getItem('autopilot_collapse_review') === '1');
         this.updateSummaryPills();
     },
 
@@ -3300,7 +1779,7 @@ window.AutopilotView = {
             const subtoggles = this._status.managed_subtoggles || {};
             const vals = Object.values(subtoggles);
             const active = vals.filter(Boolean).length;
-            const total = this._subtogglesDef ? this._subtogglesDef.reduce((acc, cat) => acc + (cat.items?.length || 0), 0) : 15;
+            const total = window.OmniBankReact.automationCount;
             briquesBadge.textContent = `${active}/${total}`;
             briquesBadge.title = window.i18n ? window.i18n.t('autopilot_header_briques_badge_tooltip').replace('{active}', active).replace('{total}', total) : `${active} sur ${total} automatismes actifs`;
         }
@@ -3315,31 +1794,8 @@ window.AutopilotView = {
             revPill.style.borderColor = count > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)';
         }
 
-        // Workshop pill
-        const wPill = document.getElementById('apWorkshopSummaryPill');
-        if (wPill) {
-            const count = (this._learnedRules || []).length;
-            wPill.textContent = window.i18n ? window.i18n.t('autopilot_workshop_active_rules').replace('{count}', count).replace('{s}', count > 1 ? 's' : '') : `${count} règle${count > 1 ? 's' : ''} active${count > 1 ? 's' : ''}`;
-        }
     },
 
-    _allBatchesCollapsed: false,
-    toggleAllBatches() {
-        this._allBatchesCollapsed = !this._allBatchesCollapsed;
-        const cards = document.querySelectorAll('.ap-batch-card');
-        cards.forEach(card => card.classList.toggle('collapsed', this._allBatchesCollapsed));
-        const btn = document.getElementById('apToggleAllBatchesBtn');
-        if (btn) {
-            btn.textContent = this._allBatchesCollapsed ? (window.i18n ? window.i18n.t('autopilot_feed_expand_batches') : 'Déplier les lots') : (window.i18n ? window.i18n.t('autopilot_feed_collapse_batches') : 'Replier les lots');
-        }
-    },
-
-    toggleBatch(batchId) {
-        const card = document.getElementById(`apBatch_${batchId}`);
-        if (card) {
-            card.classList.toggle('collapsed');
-        }
-    }
 };
 
 function escapeHtml(str) {

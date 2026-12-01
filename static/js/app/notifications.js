@@ -251,7 +251,7 @@ window.AppModules.notifications = {
                                 text: window.i18n ? window.i18n.t('chat_variant_switch_btn') || 'Afficher' : 'Afficher',
                                 callback: () => {
                                     if (window.ChatView && linkData.session_id) {
-                                        window.location.hash = '#chat';
+                                        this.loadView('chat');
                                         if (window.ChatView.activeSessionId !== linkData.session_id) {
                                             window.ChatView.selectSession(linkData.session_id);
                                         }

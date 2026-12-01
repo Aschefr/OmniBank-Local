@@ -1,0 +1,29 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn } from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import { PayPeriod, payPeriodData } from './PayPeriod';
+
+const source = { history:false, skipped:true, bounds:null, nextDate:'2026-12-28', nextAmount:1234.56,
+    validatedDate:'2026-11-30', previous:true, next:false };
+const meta = { title:'Opérations/Période de paie', component:PayPeriod, args:{
+    t:key => (fr as Record<string,string>)[key] ?? key, money:value => value.toFixed(2), formatDate:value => value,
+    data:payPeriodData(source), navigate:fn(), skip:fn(),
+} } satisfies Meta<typeof PayPeriod>;
+export default meta;
+export const ClosedManually: StoryObj<typeof meta> = {
+    play: async ({canvas,args,userEvent}) => {
+        await expect(canvas.getByText(/2026-12-01/)).toHaveTextContent('1234.56');
+        await userEvent.click(canvas.getByTitle(fr.tooltip_prev_period));
+        await expect(args.navigate).toHaveBeenCalledWith('prev');
+        await userEvent.click(canvas.getByText(fr.paycheck_widget_btn_cancel));
+        await expect(args.skip).toHaveBeenCalled();
+        await expect(canvas.getByTitle(fr.tooltip_next_period)).toBeDisabled();
+    },
+};
+export const PastPeriod: StoryObj<typeof meta> = {
+    args:{ data:payPeriodData({...source, history:true, bounds:{ start:'2026-10-28', end:'2026-11-27' }, next:true}) },
+    play: async ({canvas}) => {
+        await expect(canvas.getByText(/2026-10-28/)).toHaveTextContent('2026-11-27');
+        await expect(canvas.getByTitle(fr.tooltip_historical_disabled)).toBeDisabled();
+    },
+};

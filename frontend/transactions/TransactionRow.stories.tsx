@@ -1,0 +1,42 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn } from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import { TransactionRow, type RowServices } from './TransactionRow';
+
+const services: RowServices = {
+    view:'all_operations', t:key => (fr as Record<string,string>)[key] ?? key,
+    date:value => value ?? '', money:(value,currency = 'EUR') => value.toFixed(2)+' '+currency, typeLabel:() => fr.type_expense_fixed,
+    overdue:() => false, account:() => undefined, budget:() => 'Énergie', reconciliationState:() => 'match_confirmed',
+    budgetOpen:fn(), attachmentsOpen:fn(), review:fn(), reconcile:fn(), fast:fn(), edit:fn(), duplicate:fn(), remove:fn(), skip:fn(),
+};
+const meta = { title:'Opérations/Ligne du journal', component:TransactionRow,
+    decorators:[Story => <table className="data-table"><tbody><Story/></tbody></table>],
+    args:{s:services,tx:{id:47,description:'Abonnement <test>',category:'Services',type:'expense_fixed',amount:24.35,date_operation:'2026-11-30',
+        from_account_id:1, recurrence_id:2, attachments:'facture.pdf', cross_profile_label:'Association', cross_profile_status:'pending',
+        original_amount:31.02, original_currency:'USD', is_monthly:true, slip_number:'R-22'}},
+} satisfies Meta<typeof TransactionRow>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+export const BankMatch: Story = {
+    play: async ({canvas,args,userEvent}) => {
+        await expect(canvas.getByText('Abonnement <test>')).toBeVisible();
+        await expect(canvas.getByText('🌐 31.02 USD')).toBeVisible();
+        await expect(canvas.getByText('R-22')).toBeVisible();
+        await userEvent.click(canvas.getByTitle(fr.bank_badge_found_online_tooltip));
+        await expect(args.s.fast).toHaveBeenCalledWith(47);
+        await userEvent.click(canvas.getByTitle(fr.tooltip_duplicate));
+        await expect(args.s.duplicate).toHaveBeenCalledWith(47);
+        await userEvent.click(canvas.getByTitle('facture.pdf'));
+        await expect(args.s.attachmentsOpen).toHaveBeenCalledWith('facture.pdf');
+    },
+};
+export const Review: Story = {
+    args:{s:{...services,view:'timeline',reconciliationState:() => 'reconciled_needs_review'},
+        tx:{...meta.args.tx, reconciliation_date:'2026-11-30',needs_review:true,confidence_score:82}},
+    play: async ({canvas,args,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button', {name:/82%/}));
+        await expect(args.s.review).toHaveBeenCalled();
+        await userEvent.click(canvas.getByTitle(fr.tooltip_cancel_reconciliation));
+        await expect(args.s.reconcile).toHaveBeenCalledWith(47);
+    },
+};

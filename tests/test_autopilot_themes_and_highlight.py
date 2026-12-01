@@ -3,7 +3,7 @@ Test de validation des adaptations visuelles, de la mise en lumière loupe et de
 """
 import os
 import re
-import pytest
+from pathlib import Path
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 ALL_OPERATIONS_JS = os.path.join(BASE_DIR, "static", "js", "views", "all_operations.js")
@@ -68,18 +68,16 @@ def test_autopilot_view_collapsible_methods():
     # HTML structure elements (Cockpit Split Layout & Drawer)
     assert 'id="apMasterSwitch"' in content
     assert 'id="apActiveBriquesBadge"' in content
-    assert 'id="kpiAccuracy"' in content
-    assert 'id="kpiHoursSaved"' in content
-    assert 'id="kpiReconciled"' in content
-    assert 'id="kpiCommitted"' in content
-    assert 'id="apSettingsDrawer"' in content
-
-    # Methods
+    components = Path(BASE_DIR) / "frontend" / "autopilot"
+    counters = (components / "PerformanceCounters.tsx").read_text(encoding="utf-8")
+    for counter in ("kpiAccuracy", "kpiHoursSaved", "kpiReconciled", "kpiCommitted"):
+        assert counter in counters
+    drawer = (components / "AutonomyDrawer.tsx").read_text(encoding="utf-8")
+    assert 'id="apSettingsDrawer"' in drawer
     assert "openSettingsDrawer()" in content
-    assert "closeSettingsDrawer()" in content
     assert "toggleMasterSwitch(" in content
     assert "rollbackDecision(" in content
     assert "openReviewModal(" in content
 
     # Theme cleanups (no hardcoded rgba(255,255,255,0.05) in reasons)
-    assert 'class="ap-reason-badge"' in content
+    assert "ap-reason-badge" in (components / "DecisionSheetHeader.tsx").read_text(encoding="utf-8")

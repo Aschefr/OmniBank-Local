@@ -28,81 +28,17 @@ window.AppModules.sidebar = {
         this.loadView('dashboard');
     },
 
-    toggleSidebarAccountMode(direction = 1) {
-        this.sidebarAccountMode = this.sidebarAccountMode === 'loans' ? 'liquid' : 'loans';
-        localStorage.setItem('omnibank_sidebar_acc_mode', this.sidebarAccountMode);
-        this.renderSidebarAccounts();
-    },
-
     renderSidebarAccounts() {
-        const accounts = this.accounts || [];
-        const stats = this.dashboardStats || {};
-        const list = document.getElementById('accountsList');
-        if (!list) return;
-        list.innerHTML = '';
-
-        const activeAccounts = accounts.filter(a => !a.is_closed);
-        const liquidAccounts = activeAccounts.filter(a => !a.is_loan);
-        const loanAccounts = activeAccounts.filter(a => Boolean(a.is_loan));
-
-        const nav = document.getElementById('sidebarAccountsNav');
-        const badge = document.getElementById('sidebarAccModeBadge');
-        const iconEl = document.getElementById('sidebarAccountsIcon');
-        const labelEl = document.getElementById('sidebarAccountsLabel');
-        const totalLabel = document.getElementById('sidebarTotalLabel');
-        const totalVal = document.getElementById('valNetWorth');
-
-        if (!this.sidebarAccountMode) {
-            this.sidebarAccountMode = localStorage.getItem('omnibank_sidebar_acc_mode') || 'liquid';
-        }
-
-        if (loanAccounts.length > 0) {
-            if (nav) nav.style.display = 'flex';
-        } else {
-            if (nav) nav.style.display = 'none';
-            this.sidebarAccountMode = 'liquid';
-            localStorage.setItem('omnibank_sidebar_acc_mode', 'liquid');
-        }
-
-        if (this.sidebarAccountMode === 'loans' && loanAccounts.length > 0) {
-            if (badge) badge.textContent = '2/2';
-            if (iconEl) iconEl.textContent = '📑';
-            if (labelEl) labelEl.textContent = window.i18n ? (window.i18n.t('sidebar_loans') || 'Prêts & Emprunts') : 'Prêts & Emprunts';
-            if (totalLabel) totalLabel.textContent = window.i18n ? (window.i18n.t('sidebar_total_loans') || 'Capital restant dû') : 'Capital restant dû';
-
-            loanAccounts.forEach(acc => {
-                const div = document.createElement('div');
-                div.className = 'account-item';
-                const crd = Math.abs(acc.balance || 0);
-                const rateBadge = acc.interest_rate ? ` <span style="font-size:10px; color:var(--text-muted); font-weight:normal;">(${acc.interest_rate}%)</span>` : '';
-                div.innerHTML = `<span>${window.escapeHtml(acc.name)}${rateBadge}</span><strong style="color: #ef4444;" class="privacy-blur">${formatCurrency(crd, acc.currency || 'EUR')}</strong>`;
-                list.appendChild(div);
-            });
-
-            const totalCRD = stats.loan_total !== undefined ? stats.loan_total : loanAccounts.reduce((sum, a) => sum + Math.abs(a.balance || 0), 0);
-            if (totalVal) {
-                totalVal.textContent = formatCurrency(totalCRD);
-                totalVal.style.color = '#ef4444';
-            }
-        } else {
-            if (badge) badge.textContent = loanAccounts.length > 0 ? '1/2' : '1/1';
-            if (iconEl) iconEl.textContent = '🏦';
-            if (labelEl) labelEl.textContent = window.i18n ? (window.i18n.t('sidebar_accounts') || 'Comptes & Livrets') : 'Comptes & Livrets';
-            if (totalLabel) totalLabel.textContent = window.i18n ? (window.i18n.t('sidebar_total_liquid') || 'Trésorerie & Épargne') : 'Trésorerie & Épargne';
-
-            liquidAccounts.forEach(acc => {
-                const div = document.createElement('div');
-                div.className = 'account-item';
-                div.innerHTML = `<span>${window.escapeHtml(acc.name)}</span><strong class="privacy-blur">${formatCurrency(acc.balance, acc.currency || 'EUR')}</strong>`;
-                list.appendChild(div);
-            });
-
-            const liquidTotal = stats.liquid_net_worth !== undefined ? stats.liquid_net_worth : liquidAccounts.reduce((sum, a) => sum + (a.balance || 0), 0);
-            if (totalVal) {
-                totalVal.textContent = formatCurrency(liquidTotal);
-                totalVal.style.color = liquidTotal >= 0 ? '#10b981' : '#ef4444';
-            }
-        }
+        const container = document.getElementById('sidebarAccountsCard');
+        if (!container) return;
+        const props = {
+            accounts: this.accounts || [], stats: this.dashboardStats || {},
+            initialMode: localStorage.getItem('omnibank_sidebar_acc_mode'),
+            persist: mode => localStorage.setItem('omnibank_sidebar_acc_mode', mode),
+            t: key => window.i18n.t(key), money: formatCurrency,
+        };
+        if (this.sidebarAccountsScreen) this.sidebarAccountsScreen.update(props);
+        else this.sidebarAccountsScreen = window.OmniBankReact.mountSidebarAccounts(container, props);
     },
 
     async refreshSidebar() {

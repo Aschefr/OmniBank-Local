@@ -11,21 +11,43 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "build": "tsc --noEmit && vite build --config frontend/vite.config.mts",
+    "dev": "vite build --watch --config frontend/vite.config.mts",
+    "typecheck": "tsc --noEmit",
+    "test:storybook": "vitest run --config vitest.config.mts",
+    "storybook": "storybook dev -p 6006 --disable-telemetry",
+    "build-storybook": "storybook build --disable-telemetry"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
     "@playwright/test": "^1.62.1",
-    "@tauri-apps/cli": "^2"
+    "@storybook/addon-vitest": "^10.6.9",
+    "@storybook/react-vite": "^10.6.9",
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@vitest/browser-playwright": "^4.1.12",
+    "chart.js": "4.5.1",
+    "playwright": "^1.62.1",
+    "storybook": "^10.6.9",
+    "typescript": "5.9",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
     "@capacitor/core": "^8.5.3",
     "@capacitor/ios": "^8.5.3",
+    "@tanstack/react-router": "^1.170.46",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-process": "^2",
     "@tauri-apps/plugin-shell": "^2",
     "@tauri-apps/plugin-updater": "^2",
-    "acorn": "^8.17.0"
+    "acorn": "^8.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

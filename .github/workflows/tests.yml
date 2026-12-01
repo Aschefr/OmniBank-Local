@@ -27,3 +27,20 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q
+
+  frontend:
+    name: Frontend (TypeScript and Storybook)
+    runs-on: ubuntu-latest
+    env:
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:storybook
+      - run: npm run build-storybook

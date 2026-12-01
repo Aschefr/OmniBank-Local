@@ -1,6 +1,6 @@
 # 🔮 Documentation Page : Simulateur Financier & Projections
 
-Le **Simulateur Financier** (`static/js/views/simulator.js`) est le moteur de projection patrimoniale et de modélisation prospective à moyen et long terme d'OmniBank Local. Il permet de simuler l'impact de grands choix de vie (achat immobilier, reconversion professionnelle, nouvel emprunt, année sabbatique, investissements) sur vos finances de 1 à 30 ans.
+Le **Simulateur Financier** (`frontend/simulator/SimulatorController.tsx`) est le moteur de projection patrimoniale et de modélisation prospective à moyen et long terme d'OmniBank Local. Il permet de simuler l'impact de grands choix de vie (achat immobilier, reconversion professionnelle, nouvel emprunt, année sabbatique, investissements) sur vos finances de 1 à 30 ans.
 
 
 ![Simulateur](../../../screenshots/14_simulateur.png)

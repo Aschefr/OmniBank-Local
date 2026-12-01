@@ -63,10 +63,10 @@ def test_escape_helpers_are_defined_once_in_common_js():
 def test_known_sinks_stay_escaped():
     """Endroits trouvés exécutant du HTML lors de l'audit du 23/11/2026 (données piégées dans chaque champ)."""
     expected = {
-        "views/timeline.js": ['<span class="desc-text">${esc(tx.description)}</span>'],
+        "../../frontend/transactions/TransactionRow.tsx": ['<span className="desc-text">{tx.description}</span>'],
         "app/notifications.js": ["${window.escapeHtml(displayTitle)}", "${window.escapeHtml(displayContent)}"],
-        "views/bank_sync_connections.js": ["${window.escapeHtml(conn.label)}", "⚠️ ${window.escapeHtml(displayError)}"],
-        "views/history_manager.js": ["${window.escapeHtml(detail)}"],
+        "../../frontend/banking/BankSyncScreen.tsx": [">{conn.label}</h4>", "⚠️ {error}</div>"],
+        "../../frontend/history/HistoryScreen.tsx": ['className="col-history-detail">{r.detail}</td>'],
         "common.js": ["${window.escapeHtml(message)}"],
     }
     for rel, needles in expected.items():

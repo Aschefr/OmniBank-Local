@@ -20,7 +20,7 @@ La page **Historique & Opérations** est l'outil principal de recherche, de filt
 ## 🛠️ Composants & Fonctionnalités
 
 ### 1. Rendu Haute Performance avec `VirtualTable`
-Grâce au composant `VirtualTable` (`static/js/virtual_table.js`), l'historique peut afficher des dizaines de milliers de transactions avec une fluidité parfaite (rendu virtuel uniquement des lignes visibles à l'écran).
+Grâce au composant `VirtualTable` (`frontend/transactions/VirtualTable.tsx`), l'historique peut afficher des dizaines de milliers de transactions avec une fluidité parfaite (rendu virtuel uniquement des lignes visibles à l'écran).
 
 ### 2. Barre de Filtres Multicritères
 - **Recherche Globale** : Filtrez instantanément par mot-clé (nom de commerçant, libellé, note).

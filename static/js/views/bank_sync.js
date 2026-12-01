@@ -275,53 +275,14 @@ window.BankSyncView = {
         } catch (_) {}
     },
 
-    render() {
+    mount(main) {
         this.ensureModalsExist();
-        return `
-        <div id="bankSyncRoot" class="bank-sync-unified-card" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-sm); margin-bottom: 24px;">
-            <!-- Top Row: Title, Badges, Vault status & Actions -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <h3 style="font-size: 17px; font-weight: 700; margin: 0; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
-                        <span>⚡</span> <span data-i18n="bank_sync_title">${window.i18n.t('bank_sync_title')}</span>
-                    </h3>
-                    <span class="bank-sync-secure-badge" style="font-size: 12px; font-weight: 600; background: rgba(99, 102, 241, 0.12); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.25); height: 26px; padding: 0 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 5px; cursor: help; box-sizing: border-box; line-height: 1;" title="${window.i18n.t('bank_sync_security_notice')}">
-                        <span>🛡️</span> <span data-i18n="bank_sync_badge_secure">${window.i18n.t('bank_sync_badge_secure')}</span>
-                    </span>
-                    <span id="bankSyncVaultPill" class="bank-sync-vault-wrapper" style="display: inline-flex; align-items: center;"></span>
-                </div>
-
-                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                    <!-- Auto-Sync Widget & Status -->
-                    <div id="bankSyncAutoSyncCompact" class="bank-sync-auto-sync-widget" style="display: ${this.connections.length > 0 ? 'inline-flex' : 'none'};"></div>
-
-
-                    <button id="btnHeaderBgSync" class="btn btn-secondary overview-bank-sync-btn" onclick="window.BankSyncView.triggerBackgroundSyncNow()" style="display: ${this.connections.length > 0 ? 'inline-flex' : 'none'}; height: 36px; padding: 0 14px; font-size: 13px; border-radius: 9px; align-items: center; gap: 6px; font-weight: 600; box-sizing: border-box; white-space: nowrap;" data-i18n-title="bank_sync_run_background_tooltip" title="${window.i18n.t('bank_sync_run_background_tooltip') || 'Interroge vos banques connectées en tâche de fond pour récupérer les dernières opérations, détecter les correspondances à rapprocher et actualiser vos soldes sans bloquer l\'interface.'}">
-                        <span>⚡</span> <span data-i18n="bank_sync_run_background_btn">${window.i18n.t('bank_sync_run_background_btn') || 'Relever en ligne'}</span>
-                    </button>
-
-                    <button class="btn btn-secondary" onclick="window.ImportWizard ? window.ImportWizard.open() : null" style="display: inline-flex; height: 36px; align-items: center; gap: 6px; font-weight: 600; padding: 0 14px; font-size: 13px; border-radius: 9px; box-sizing: border-box; white-space: nowrap;" title="Importer manuellement un relevé bancaire au format Excel (.xlsx, .xls) ou CSV">
-                        <span>📥</span> <span data-i18n="btn_import_statement">${window.i18n.t('btn_import_statement') || 'Importer un relevé'}</span>
-                    </button>
-
-                    <button class="btn btn-primary" onclick="window.BankSyncView.openAddModal()" style="display: inline-flex; height: 36px; align-items: center; gap: 6px; font-weight: 700; padding: 0 16px; font-size: 13px; border-radius: 9px; box-shadow: 0 2px 8px var(--accent-glow); box-sizing: border-box; white-space: nowrap;">
-                        <span>➕</span> <span data-i18n="bank_link_add_btn">${window.i18n.t('bank_link_add_btn') || window.i18n.t('bank_sync_add_btn')}</span>
-                    </button>
-
-                </div>
-            </div>
-
-            <!-- Encart Opérations en attente (si détectées par le scheduler) -->
-            <div id="bankPendingSyncBox" style="display: none; margin-bottom: 14px;"></div>
-
-            <!-- Liste des Connexions (Grille moderne) -->
-            <div id="bankConnectionsList">
-                <div style="text-align: center; padding: 20px; color: var(--text-muted);" data-i18n="bank_sync_loading_connections">
-                    ${window.i18n.t('bank_sync_loading_connections')}
-                </div>
-            </div>
-        </div>
-        `;
+        this.screen = window.OmniBankReact.mountBankSync(main, this.connectionProps(), () => this.triggerBackgroundSyncNow());
+        this.init();
+        return {
+            refresh: () => this.loadConnections(),
+            unmount: () => { this.screen.unmount(); this.screen = null; },
+        };
     },
 
     async init() {

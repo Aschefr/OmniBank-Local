@@ -1,0 +1,1007 @@
+// Compare two running local builds backed by separate copies of the same test database.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium, expect } = require('@playwright/test');
+const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
+
+const [baseline, candidate, output] = process.argv.slice(2);
+if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
+
+async function inspectPhoneMenu(page, trigger) {
+    if (page.viewportSize().width >= 768) return null;
+    await trigger.click();
+    const menu = page.getByRole('menu');
+    const text = (await menu.innerText()).trim().replace(/\s+/g, ' ');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    return text;
+}
+
+async function inspectPayPeriod(page) {
+    const widget = page.locator('#timelinePaycheckWidget');
+    const toggle = page.locator('#btnMobilePeriodToggle');
+    const phone = page.viewportSize().width < 768;
+    if (phone && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+    const description = widget.locator('#paycheckWidgetDesc');
+    await expect(widget.locator('.paycheck-widget-title')).toBeVisible();
+    if (phone) await expect(description).toBeHidden();
+    else await expect(description).toBeVisible();
+    const fields = await widget.locator('.paycheck-widget-title, #paycheckWidgetDesc, .paycheck-widget-actions').allTextContents();
+    const select = page.locator('#timelineReconciledPeriod');
+    const filterButton = page.locator('#timelineHeader .mobile-filters-toggle');
+    const expandFilters = phone && !await select.isVisible();
+    if (expandFilters) await filterButton.click();
+    await select.selectOption('plus_5');
+    fields.push(await description.textContent());
+    await select.selectOption('current');
+    if (expandFilters) await filterButton.click();
+    if (phone) await toggle.click();
+    return fields.map(text => text.trim().replace(/\s+/g, ' '));
+}
+
+async function inspect(page, view, cold = false) {
+    if (view === 'dashboard' || view === 'all_operations') {
+        const prefix = view === 'dashboard' ? 'timeline' : 'history';
+        const header = page.locator('#' + prefix + 'Header');
+        const open = header.locator('button[data-i18n="btn_columns"]');
+        const list = page.locator(view === 'dashboard' ? '#timelineBody' : '#allOperationsBody');
+        await list.locator('tr[data-id]').first().waitFor({ state: 'attached' });
+        const search = header.locator('#' + prefix + 'Search');
+        const filterButton = header.locator('.mobile-filters-toggle');
+        const expand = !await search.isVisible();
+        if (expand) await filterButton.click();
+        await search.fill('19,55 abonnement');
+        await expect(list.locator('tr[data-id]')).toHaveCount(1);
+        await expect(list.locator('tr[data-id]')).toContainText('Abonnement test');
+        await search.fill('');
+        await expect(list.locator('tr[data-id]')).toHaveCount(2);
+        if (expand) await filterButton.click();
+        const amounts = await list.locator('tr[data-id]').evaluateAll(rows => rows.map(row => [
+            row.dataset.id, row.querySelector('.col-amount')?.textContent.trim(), row.querySelector('.col-desc')?.textContent.trim(),
+        ]));
+        const cells = await list.locator('tr[data-id]').evaluateAll(rows => rows.map(row => [...row.cells].map(cell =>
+            [cell.className, cell.classList.contains('col-actions') ? Array.from(cell.querySelectorAll('button'), b => [b.textContent.trim(),b.title]) :
+                cell.textContent.trim().replace(/\s+/g, ' '), cell.title])));
+        const footer = view === 'all_operations'
+            ? await page.locator('#historyTotalsFooter strong').allTextContents()
+            : await inspectPayPeriod(page);
+        await expect(header).toBeVisible();
+        if (!await open.isVisible()) {
+            await header.locator('.mobile-actions-toggle').click();
+            // The phone layout uses fixed transaction cards and hides the column chooser.
+            if (!await open.isVisible()) return {
+                columnsHidden: true, amounts, cells, footer,
+                actions: (await header.locator('.view-header-toolbar button:visible').allTextContents()).map(label => label.trim().replace(/\s+/g, ' ')),
+            };
+        }
+        await open.click();
+        const modal = page.locator('#' + prefix + 'ColsModal');
+        const checkboxes = modal.locator('input:visible');
+        await expect(checkboxes.first()).toBeVisible();
+        if (!cold) await checkboxes.first().click();
+        const fields = await checkboxes.evaluateAll(inputs => inputs.map(input => [input.id, input.parentElement.textContent.trim(), input.checked]));
+        return { fields, amounts, cells, footer };
+    }
+    if (view === 'simulator') {
+        const cards = page.locator('#simKpiGridContainer .sim-card');
+        await expect(cards.first()).toContainText('987,65');
+        const horizon = page.locator('#simHorizonSelect');
+        if (!cold) {
+            const changed = page.waitForResponse(res => res.url().endsWith('/api/simulator/run') &&
+                res.request().postDataJSON().horizon_months === 18);
+            await horizon.selectOption('18');
+            await changed;
+            await page.waitForFunction(() => window.app.config.sim_horizon === '18');
+        }
+        await expect(horizon).toHaveValue('18');
+        await expect(page.locator('#simEventsContainer tr')).toContainText('15,03');
+        const table = page.locator('#simMonthlyTableContainer table');
+        if (!await page.locator('#simTableBody').evaluate(el => el.classList.contains('open'))) {
+            await page.locator('#simTableChevron').click();
+        }
+        await expect(table.locator('tbody tr')).toHaveCount(18);
+        const toolbar = page.locator('#simulatorRoot .view-header-toolbar');
+        await toolbar.locator('.toolbar-btn.btn-primary').click();
+        await expect(page.locator('#simScName')).toBeVisible();
+        const color = await page.locator('#simScColor').inputValue();
+        await page.locator('#simScenarioModal .modal-close-btn').click();
+        await toolbar.locator('.toolbar-btn.btn-secondary').click();
+        await expect(page.locator('#simPresetsModal')).toBeVisible();
+        const templates = await page.locator('#simPresetsModal .preset-card').allInnerTexts();
+        await page.locator('#simPresetsModal .modal-close-btn').click();
+        await page.locator('#simEventsContainer [title]').filter({ hasText: '✏️' }).click();
+        const form = page.locator('#simEventModal');
+        await form.locator('#simEvType').selectOption('one_off_income');
+        const event = await form.locator('input,select').evaluateAll(fields => fields.map(f => [f.id, f.value]));
+        const update = '**/api/simulator/events/71';
+        await page.route(update, route => route.fulfill({ json: route.request().postDataJSON() }));
+        let payload;
+        try {
+            await form.locator('#simEvAmount').fill('16.42');
+            const request = page.waitForRequest(req => req.method() === 'PUT' && req.url().endsWith('/api/simulator/events/71'));
+            await form.locator('button[type=submit]').click();
+            payload = (await request).postDataJSON();
+            await expect(form).toHaveCount(0);
+            await page.waitForFunction(() => !window.SimulatorView.isLoading);
+            assert.equal(payload.amount, 16.42);
+        } finally { await page.unroute(update); }
+        return {
+            color, event, payload, templates: templates.map(label => label.replace(/\s+/g, ' ').trim()),
+            advice: (await page.locator('#simBreakEvenBannerContainer').innerText()).replace(/\s+/g, ' ').trim(),
+            sources: await page.locator('#simSourcesBody > div > span').evaluateAll(nodes =>
+                nodes.map(node => node.textContent.replace(/\s+/g, ' ').trim())),
+            advanced: await page.locator('#simScenarioReadout > div').evaluateAll(nodes =>
+                nodes.map(node => [node.querySelector('dt').textContent, node.querySelector('dd').textContent])),
+            chart: await page.evaluate(() => window.SimulatorView.chart.data.datasets.map(series => ({
+                label: series.label, values: Array.from(series.data), colors: series.pointBackgroundColor,
+            }))),
+            monthly: await table.locator('tbody tr, tfoot tr').evaluateAll(rows =>
+                rows.map(row => Array.from(row.cells, cell => cell.innerText.replace(/\s+/g, ' ').trim()))),
+            events: await page.locator('#simEventsContainer tr').evaluateAll(rows => rows.map(row =>
+                Array.from(row.cells, cell => cell.innerText.replace(/\s+/g, ' ').trim()))),
+            projections: await cards.evaluateAll(nodes => nodes.map(node => node.innerText.replace(/\s+/g, ' ').trim())),
+            selectors: await page.locator('#simulatorRoot .view-header-bar select').evaluateAll(nodes =>
+                nodes.map(node => [node.value, Array.from(node.options, option => option.textContent)])),
+        };
+    }
+    if (view === 'autopilot') {
+        await expect(page.locator('#kpiAccuracy')).toHaveText('97.4%');
+        const review = page.locator('#apReviewSection');
+        if (await review.evaluate(node => node.classList.contains('collapsed'))) await review.locator('.ap-collapsible-header').click();
+        const reviewRows = review.locator(page.viewportSize().width < 768 ? '.ap-review-card' : '.ap-review-desktop-table tbody tr');
+        await expect(reviewRows).toHaveCount(1);
+        const reviewRow = reviewRows.first();
+        const reviewData = await reviewRow.locator('.privacy-blur, .badge, .account-badge').allTextContents();
+        const decisionFilter = page.locator('#feedFilterType');
+        const filterLabels = await decisionFilter.locator('option').allTextContents();
+        // Each option selects a distinct collection in the fixture. Wait for the rendered results,
+        // including responses shared with a concurrent background refresh by the request cache.
+        for (const [value, count] of [['type:new_entry', 1], ['action:AUTO_COMMIT', 2], ['', 3]]) {
+            await expect(async () => {
+                if (await decisionFilter.inputValue() !== value) await decisionFilter.selectOption(value);
+                await expect(decisionFilter).toHaveValue(value);
+                await expect(page.locator('#apDecisionsFeed .apl-row')).toHaveCount(count, {timeout:1500});
+            }).toPass({timeout:10000});
+        }
+        const batches = page.locator('#apDecisionsFeed .ap-batch-card');
+        await expect(batches).toHaveCount(2);
+        const batch = batches.first();
+        const mobile = page.viewportSize().width < 768;
+        const batchTitle = batch.locator(mobile ? '.ap-mbatch-title' : '.apl-batch-title');
+        await batchTitle.click();
+        await expect(batch).toHaveClass(/collapsed/);
+        await batchTitle.click();
+        await expect(batch).not.toHaveClass(/collapsed/);
+        let decisionDetail;
+        if (mobile) {
+            await batch.locator('.ap-mrow button.ap-mbtn-more').first().click();
+            decisionDetail = await page.locator('.phone-sheet').innerText();
+            await page.keyboard.press('Escape');
+        } else {
+            const row = batch.locator('.apl-row').first();
+            await row.focus();
+            await row.press('Enter');
+            await expect(row).toHaveAttribute('aria-expanded', 'true');
+            decisionDetail = await batch.locator('.apl-detail:visible').innerText();
+            await row.press('Space');
+            await expect(row).toHaveAttribute('aria-expanded', 'false');
+        }
+        if (mobile) {
+            await batch.locator('.ap-mrow button.ap-mbtn-more').nth(1).click();
+            await page.getByRole('menuitem').nth(1).click();
+        } else {
+            await batch.locator('.apl-row').nth(1).locator('.ap-btn-action').click();
+        }
+        const confirmation = page.locator('#inlineConfirm');
+        await expect(confirmation).toBeVisible();
+        const unpointMessage = await confirmation.locator('#confirmMessage').innerText();
+        await confirmation.locator('#confirmCancel').click();
+        const batchData = await batches.evaluateAll(cards => cards.map(card => ({
+            id: card.dataset.batchId, title: card.querySelector('.apl-batch-title').textContent,
+            count: card.querySelector('.ap-mbatch-count').textContent,
+            amounts: [...card.querySelectorAll('.ap-mrow-amt')].map(el => el.textContent),
+            actions: [...card.querySelectorAll('.apl-batch-actions button')].map(el => el.textContent.trim()),
+        })));
+        if (mobile) {
+            await batch.locator('.ap-mbatch-head button').click();
+            await page.getByRole('menuitem').first().click();
+        } else {
+            await batch.locator('.apl-tb[data-point-id]').click();
+        }
+        await expect(page.locator('input[name="apRestorePoint"]:checked')).toHaveValue('second');
+        await page.locator('#confirmCancel').click();
+        const restoreButton = page.locator('.ap-feed-filters-bar button').first();
+        await restoreButton.click();
+        const modal = page.locator('#inlineConfirm');
+        const choices = modal.locator('input[name="apRestorePoint"]');
+        await expect(choices).toHaveCount(2);
+        await expect(choices.first()).toBeChecked();
+        const restoreLabels = await choices.locator('..').allTextContents();
+        await modal.locator('#confirmCancel').click();
+        await restoreButton.click();
+        await choices.last().check();
+        await modal.locator('#apRestoreReplay').uncheck();
+        await modal.locator('#confirmCancel').click();
+        const header = page.locator('#apWorkshopSection .ap-collapsible-header');
+        if (cold) await expect(page.locator('#apWorkshopSection')).not.toHaveClass(/collapsed/);
+        if (await page.locator('#apWorkshopSection.collapsed').count()) await header.click();
+        const rows = page.locator('#apLearnedRulesList tbody tr');
+        await expect(rows).toHaveCount(15);
+        await page.locator('.ap-header-btn[onclick*="openSettingsDrawer"]').click();
+        const switches = page.locator('#apSubtogglesDrawerList input');
+        await expect(switches).toHaveCount(15);
+        const options = await switches.evaluateAll(nodes => nodes.map(input => ({
+            label: input.closest('label').previousElementSibling.innerText.replace(/\s+/g, ' ').trim(), checked: input.checked,
+        })));
+        const slider = page.locator('#thresholdSlider');
+        const original = Number(await slider.inputValue());
+        const adjacent = original === 99 ? original - 1 : original + 1;
+        for (const threshold of [adjacent, original]) {
+            const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith('/api/autopilot/threshold'));
+            await slider.press(threshold > Number(await slider.inputValue()) ? 'ArrowRight' : 'ArrowLeft');
+            await saved;
+            await expect(page.locator('#thresholdValBadge')).toHaveText(threshold + '%');
+            await expect(page.locator('#previewStatsText')).toContainText('37');
+        }
+        const applied = page.waitForRequest(r => r.url().endsWith('/api/autopilot/threshold') && r.postDataJSON()?.apply_to_existing);
+        await page.locator('#btnApplyThresholdToExisting').click();
+        assert.equal((await applied).postDataJSON().threshold, original);
+        for (const [button, name] of [['#btnPresetFull', 'full'], ['.ap-drawer-footer button:first-child', 'balanced']]) {
+            const changed = page.waitForRequest(r => r.url().endsWith('/api/autopilot/preset'));
+            await page.locator(button).click();
+            assert.equal((await changed).postDataJSON().preset, name);
+            await expect(page.locator('#apCurrentPresetBadge')).toHaveText(await page.evaluate(key => window.i18n.t('autopilot_preset_' + key), name));
+        }
+        const previous = await switches.first().isChecked();
+        try {
+            for (const enabled of [!previous, previous]) {
+                const [request] = await Promise.all([
+                    page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/autopilot/subtoggle')),
+                    switches.first().locator('..').click(),
+                ]);
+                assert.deepEqual(request.postDataJSON(), {key:'auto_reconcile_transactions', enabled});
+                await expect(switches.first()).toBeChecked({checked:enabled});
+            }
+        } finally {
+            await page.keyboard.press('Escape');
+            await expect(page.locator('#apSettingsDrawer')).toBeHidden();
+        }
+        await page.locator('#apStatusBadge').click();
+        const mission = page.locator('#apEngagementHud');
+        await expect(mission).toBeVisible();
+        const missionCopy = await mission.locator('#apHudStatusBadge, #apHudDesc, .ap-hud-pill').allTextContents();
+        await mission.locator('.ap-hud-close-btn').click();
+        await expect(mission).toBeHidden();
+        const wizard = await page.evaluate(() => {
+            const body = document.createElement('div');
+            window.SetupWizard._stepAI(body);
+            return Array.from(body.querySelectorAll('.wizard-subtoggle-item'), item => [
+                item.querySelector('input').id, item.querySelector('.wizard-subtoggle-item-label').textContent,
+                item.querySelector('.wizard-subtoggle-item-desc').textContent,
+            ]);
+        });
+        assert.equal(wizard.length, 15);
+        return {
+            // The archived first pill hardcodes French even in English.
+            missionCopy: missionCopy.filter((_, i) => i !== 2).map(label => label.trim()),
+            options, wizard, filterLabels, batchData, unpointMessage, reviewData:reviewData.map(label => label.trim().replace(/\s+/g, ' ')), decisionDetail: decisionDetail.replace(/\s+/g, ' ').trim(), restoreLabels: restoreLabels.map(label => label.trim()),
+            metrics: await page.locator('.ap-hero-kpi-card, .ap-sec-kpi-item').evaluateAll(nodes =>
+                nodes.map(node => node.innerText.replace(/\s+/g, ' ').trim())),
+            count: await page.locator('#apWorkshopSummaryPill').innerText(),
+            rules: await rows.evaluateAll(nodes => nodes.map(row => Array.from(row.cells, (cell, i) =>
+                i === 3 ? ['Manuel','Manual'].includes(cell.textContent.trim()) : cell.textContent.trim()))),
+        };
+    }
+    if (view === 'config') {
+        const tabs = page.locator('#configTabsBar');
+        await expect(tabs).toBeVisible();
+        if (cold) await expect(tabs.locator('.active')).toHaveAttribute('data-tab', 'advanced');
+        await tabs.locator('[data-tab="general"]').click();
+        const themes = page.locator('#themeConfigGrid .theme-card');
+        await themes.nth(1).click();
+        await expect(themes.nth(1)).toHaveClass(/active/);
+        await themes.first().click();
+        const search = page.locator('#configSearchInput');
+        await search.fill('Ollama');
+        const matches = await page.locator('.config-card:visible').evaluateAll(cards => cards.map(card => card.id));
+        await tabs.locator('[data-tab="advanced"]').click();
+        await expect(search).toHaveValue('');
+        return { matches, tabs: await tabs.locator('button').allInnerTexts(), themes: (await themes.locator('.theme-card-title').allTextContents()).map(name => name.replace(/\s/g, '')) };
+    }
+    if (view === 'overview') {
+        await expect(page.locator('#ovCockpitCards .cockpit-card-value').first()).toBeVisible();
+        await page.waitForFunction(() => !window.OverviewView._initInFlight);
+        return page.evaluate(() => ({
+            account: document.querySelector('#ovAccountTriggerLabel').textContent,
+            gauges: document.querySelector('#ovCockpitGauges').innerText.trim(),
+            cards: [...document.querySelectorAll('#ovCockpitCards .cockpit-card-value')].map(node => node.textContent.trim()),
+            tracking: document.querySelector('#ovCockpitTracking .cockpit-tracking-status')?.textContent ?? '',
+        }));
+    }
+    if (view === 'budgets') {
+        await expect(page.locator('#budgetStatusContainer p, #budgetStatusContainer .bv-icon-btn').first()).toBeAttached();
+        await expect(page.locator('#budgetStatusContainer')).toContainText('Mobilité');
+        await page.locator('.bv-btn-new').click();
+        await expect(page.locator('#newBudgetName')).toBeVisible();
+        const fields = [];
+        for (const type of ['Category','Project','Savings']) {
+            await page.locator('label:has(#budgetType' + type + ')').click();
+            fields.push(await page.locator('#budgetFormSection input:visible, #budgetFormSection select:visible').evaluateAll(inputs => inputs.map(input => [input.id, input.value])));
+        }
+        await page.locator('#budgetUnifiedModal .bv-icon-btn').first().click();
+        return { fields, figures: await page.locator('#budgetStatusContainer .bv-period, #budgetStatusContainer .bv-section').allInnerTexts() };
+    }
+    if (view === 'analytics') {
+        await page.waitForFunction(() => window.AnalyticsView._cachedQueryKey && document.querySelector('#analyticsContainer table, #analyticsContainer p'));
+        await expect(page.locator('#analyticsContainer')).toContainText('Transports');
+        return page.evaluate(() => ({
+            accounts: [...document.querySelectorAll('#analyticsAccountBar button')].map(b => b.textContent.trim()),
+            period: document.querySelector('#analyticsPeriod').value,
+            options: [...document.querySelector('#analyticsPeriod').options].map(o => o.text),
+            status: document.querySelector('#analyticsReconciled').value,
+            values: document.querySelector('#analyticsContainer').innerText.trim(),
+        }));
+    }
+    if (view === 'recurrences') {
+        await expect(page.locator('#rec-row-92')).toBeAttached();
+        return page.evaluate(() => ({
+            year: document.querySelector('#recYearDisplay').textContent,
+            summary: [...document.querySelectorAll('#recurrenceStatsGrid strong')].map(el => el.textContent.trim()),
+            buttons: [...document.querySelectorAll('.rec-filter-bar button')].map(el => [el.textContent.trim(), el.classList.contains('active')]),
+            row: [...document.querySelector('#rec-row-92').cells].map(cell => cell.querySelector('select')?.value ?? cell.innerText.trim()),
+        }));
+    }
+    if (view === 'chat') {
+        await expect(page.locator('#chatSessionActiveTitle')).toHaveText('Budget familial');
+        await expect(page.locator('#chatMessages')).toContainText('Prévision mensuelle');
+        return page.evaluate(() => ({
+            sessions: [...document.querySelectorAll('.chat-session-title-inner')].map(node => node.textContent),
+            active: document.querySelector('.chat-session-item.active .chat-session-title-inner').textContent,
+            role: document.querySelector('#chatRoleSelect').value,
+            roles: [...document.querySelector('#chatRoleSelect').options].map(option => option.text),
+            placeholder: document.querySelector('#chatInput').placeholder,
+            send: document.querySelector('#chatSendBtn').textContent.trim(),
+        }));
+    }
+    if (view === 'bank_sync') {
+        await expect(page.locator('#bankConnectionsList h4').first()).toBeVisible();
+        return page.locator('#bankConnectionsList').evaluate(list => ({
+            labels: [...list.querySelectorAll('h4, p, button')].map(el => el.textContent.trim().replace(/\s+/g, ' ')),
+            status: [...list.querySelectorAll('.bank-connection-status-badge')].map(el => el.textContent.trim()),
+        }));
+    }
+    if (view === 'accounts') {
+        const body = page.locator('#accountsBody');
+        const accounts = await page.evaluate(async () => (await API.get('/api/accounts/')).map(account => ({
+            name: account.name, balance: formatCurrency(account.current_balance ?? account.initial_balance, account.currency || 'EUR'),
+        })));
+        await expect(body.locator('.acc-row')).toHaveCount(accounts.length);
+        for (const account of accounts) {
+            const row = body.locator('.acc-row').filter({ has: page.getByText(account.name, { exact: true }) });
+            await expect(row.locator('.acc-cur')).toHaveText(account.balance);
+        }
+        return body.locator('tr').evaluateAll(rows => rows.map(row =>
+            [...row.querySelectorAll('.acc-group-title, .acc-group-label, .acc-group-total b, .acc-name, .acc-closed-badge, .acc-sub, .acc-src, .acc-init, .acc-cur, .acc-empty span')]
+                .map(field => field.textContent.trim().replace(/\s+/g, ' '))));
+    }
+    if (view === 'categories') {
+        // Wait for the app to finish loading the collection (empty databases are valid).
+        await page.waitForSelector('#categoriesContainer .category-group-card tbody tr', { state: 'attached' });
+        const menu = await inspectPhoneMenu(page, page.locator('.cat-row .cat-more').first());
+        const groups = await page.locator('#categoriesContainer .category-group-card').evaluateAll(cards => cards.map(card => ({
+            group: card.dataset.catType, heading: card.querySelector('h4').textContent.trim().replace(/\s+/g, ' '),
+            rows: [...card.querySelectorAll('.cat-row')].map(row =>
+                [row.querySelector('strong').textContent, row.querySelector('.cat-status-badge').textContent]),
+        })));
+        return { groups, menu };
+    }
+    await page.waitForFunction(() =>
+        document.querySelector('#historyPhoneList .plist-row, #historyPhoneList .plist-empty') &&
+        document.querySelector('#historyTableBody')?.textContent.trim() !== window.i18n.t('loading'));
+    const menu = await inspectPhoneMenu(page, page.locator('#historyPhoneList .plist-more').first());
+    const history = await page.locator('#historyTableBody tr').evaluateAll(rows => rows.map(row =>
+        [...row.cells].map(cell => cell.classList.contains('col-history-actions')
+            ? [...cell.children].map(child => child.textContent.trim())
+            : cell.textContent.trim())));
+    return { history, menu };
+}
+
+async function checkReviewWrites(page) {
+    await page.reload();
+    await dismissOverlays(page);
+    const reviewRow = page.locator(page.viewportSize().width < 768 ? '.ap-review-card' : '.ap-review-desktop-table tbody tr').first();
+    const queue = url => url.pathname === '/api/autopilot/review-queue';
+    const writes = '**/api/autopilot/review/87/**';
+    const fixture = await page.evaluate(async () => (await API.get('/api/autopilot/review-queue'))[0]);
+    let items = [fixture];
+    await page.route(queue, route => route.fulfill({json:items}));
+    await page.route(writes, route => {
+        items = route.request().url().includes('/link') ? [{...fixture, description:'Vérification suivante', candidate_forecasts:[]}] : [];
+        return route.fulfill({json:{message:'OK'}});
+    });
+    try {
+        const linkArea = reviewRow.locator('.candidate-forecast-action');
+        await linkArea.locator('button').click();
+        await linkArea.locator('button').last().click();
+        await linkArea.locator('button').click();
+        const [linkRequest] = await Promise.all([
+            page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/autopilot/review/87/link')),
+            linkArea.locator('button.btn-success').click(),
+        ]);
+        assert.deepEqual(linkRequest.postDataJSON(), { target_forecast_id: 93, learn_rule: true });
+        await expect(reviewRow).toContainText('Vérification suivante');
+        const validateRequest = page.waitForRequest(req => req.method() === 'POST' && req.url().includes('/review/87/validate?force_keep_current=true'));
+        await reviewRow.locator('button.btn-secondary').filter({ hasText: await page.evaluate(() => window.i18n.t('autopilot_review_btn_confirm')) }).click();
+        assert.deepEqual((await validateRequest).postDataJSON(), {});
+        await expect(page.locator('#apReviewListContainer [data-i18n="autopilot_review_empty"]')).toBeVisible();
+    } finally {
+        await page.unroute(queue);
+        await page.unroute(writes);
+    }
+}
+
+async function checkRestoreWrite(page) {
+    await page.locator('.ap-feed-filters-bar button').first().click();
+    const modal = page.locator('#inlineConfirm');
+    await modal.locator('input[name="apRestorePoint"]').last().check();
+    await modal.locator('#apRestoreReplay').uncheck();
+    const [post] = await Promise.all([
+        page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/autopilot/restore-points/second/restore')),
+        page.waitForEvent('domcontentloaded'),
+        modal.locator('#confirmOk').click(),
+    ]);
+    assert.deepEqual(post.postDataJSON(), {replay:false});
+    await expect(page.locator('#apReviewSection')).toBeVisible();
+}
+
+async function leaveChatDuringGeneration(page) {
+    let release;
+    const paused = new Promise(resolve => { release = resolve; });
+    const stream = '**/api/chat/sessions/73/message';
+    const notify = '**/api/chat/sessions/73/notify-on-complete';
+    await page.route(stream, async route => {
+        await paused;
+        await route.fulfill({ contentType: 'text/event-stream', body: 'data: [DONE]\n\n' });
+    });
+    await page.route(notify, route => route.fulfill({ json: { ok: true } }));
+    try {
+        await page.locator('#chatInput').fill('Comparaison locale');
+        await page.locator('#chatInput').press('Enter');
+        await expect(page.locator('#chatSendBtn')).toHaveClass(/btn-stop/);
+        const notified = page.waitForRequest(notify);
+        await page.evaluate(() => window.app.loadView('categories'));
+        await notified;
+        release();
+        await page.waitForFunction(() => !window.ChatView.isStreaming);
+        await expect(page.locator('#chatMessages')).toHaveCount(0);
+        await expect(page.locator('#categoriesContainer')).toBeVisible();
+    } finally {
+        release();
+        await page.unroute(stream);
+        await page.unroute(notify);
+    }
+}
+
+async function capturePair(pages, pairs, id, selector) {
+    const files = [id + '-before.png', id + '-after.png'];
+    await Promise.all(pages.map(page => page.mouse.move(0, 0)));
+    if (selector) await Promise.all(pages.map(page => page.locator(selector).evaluate(async node => {
+        await document.fonts.ready;
+        const transitions = node.getAnimations({subtree:true}).filter(animation => animation instanceof CSSTransition);
+        await Promise.allSettled(transitions.map(animation => animation.finished));
+    })));
+    const images = await Promise.all(pages.map((page, i) => (selector ? page.locator(selector) : page)
+        .screenshot({ path: path.join(output, files[i]), animations: 'disabled' })));
+    pairs.push({ id, files });
+    // Le journal utilise un jeu de données fixe, la même police locale et le même moteur de rendu.
+    if (['.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
+        const fraction = await pages[0].evaluate(async encoded => {
+            const [before, after] = await Promise.all(encoded.map(async png => {
+                const img = new Image();
+                img.src = 'data:image/png;base64,' + png;
+                await img.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                return ctx.getImageData(0, 0, img.width, img.height);
+            }));
+            if (before.width !== after.width || before.height !== after.height) return 1;
+            let changed = 0;
+            for (let i = 0; i < before.data.length; i += 4) {
+                if ([0, 1, 2].some(c => Math.abs(before.data[i+c] - after.data[i+c]) > 12)) changed++;
+            }
+            return changed / (before.width * before.height);
+        }, images.map(buffer => buffer.toString('base64')));
+        assert.ok(fraction < 0.001, id + ' visual difference ' + (fraction * 100).toFixed(3) + '%');
+    }
+}
+
+async function compareOperationAutomations(pages, pairs, id) {
+    const configUrl = url => url.pathname === '/api/config/';
+    const historyUrl = url => url.pathname === '/api/transactions/autopilot/history';
+    const open = page => page.evaluate(() => window.AllOperationsView.openAutomationsModal());
+    const writes = [[], []];
+    await Promise.all(pages.map(async (page, i) => {
+        const config = { auto_pilot_enabled:'true', auto_reconcile_transactions:'true' };
+        await page.route(configUrl, async route => {
+            if (route.request().method() === 'POST') {
+                const payload = route.request().postDataJSON();
+                writes[i].push(payload);
+                Object.assign(config, payload);
+                return route.fulfill({json:config});
+            }
+            const response = await route.fetch();
+            await route.fulfill({response, json:{...await response.json(), ...config, auto_close_empty_import_sas:'false',
+                auto_commit_incoming_transactions:config.auto_commit_incoming_transactions ?? 'false'}});
+        });
+        await page.route(historyUrl, route => route.fulfill({json:[{label:'Achat <test>', amount:-9.75, decision_type:'reconciliation'}]}));
+        await page.evaluate(() => API._invalidateInflight());
+        await open(page);
+        await expect(page.locator('#opRecentAutomationsList')).toContainText('Achat <test>');
+        await expect(page.locator('#cfg_auto_reconcile_transactions')).toBeChecked();
+    }));
+    await capturePair(pages, pairs, id, '.op-automations-modal');
+    await Promise.all(pages.map(async (page, i) => {
+        await page.locator('#cfg_auto_commit_incoming_transactions').check();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#operationsAutomationsModal')).toHaveCount(0);
+        assert.equal(writes[i].length, 0);
+        await open(page);
+        const commit = page.locator('#cfg_auto_commit_incoming_transactions');
+        await expect(commit).not.toBeChecked();
+        await commit.check();
+        await page.locator('#opAutomationsForm button[type="submit"]').click();
+        await expect(page.locator('#operationsAutomationsModal')).toHaveCount(0);
+        assert.deepEqual(writes[i], [{ auto_reconcile_transactions:'true', auto_commit_incoming_transactions:'true', auto_close_empty_import_sas:'false' }]);
+        await page.reload();
+        await dismissOverlays(page);
+        await open(page);
+        await expect(commit).toBeChecked();
+        await page.keyboard.press('Escape');
+        await page.unroute(configUrl);
+        await page.unroute(historyUrl);
+    }));
+    console.log('PASS', id);
+}
+
+async function compareEditorFields(pages, pairs, id) {
+    const fixtures = {
+        '**/api/accounts/?*': [{ id:1, name:'Courant' }, { id:2, name:'Archives', is_closed:true }],
+        '**/api/categories/?*': [{ name:'Courses', type:'expense_var' }, { name:'Salaire', type:'income' }],
+        '**/api/transactions/descriptions?*': { 'Marché <bio>':{ from_account_id:1, to_account_id:null, category:'Courses' } },
+    };
+    const tx = { id:1001, description:'Archives', raw_description:'Marché <bio>', amount:10, date_operation:'2026-11-30', from_account_id:2, category:'Courses', type:'expense_var' };
+    const exercise = async page => {
+        await page.evaluate(() => window.FormView.open());
+        await expect(page.locator('#op_from_account option[value="2"]')).toHaveCount(0);
+        await page.locator('#op_desc').fill('Marché <bio>');
+        await expect(page.locator('#op_from_account')).toHaveValue('1');
+        await expect(page.locator('#op_category')).toHaveValue('Courses');
+        await expect(page.locator('#op_tx_type')).toHaveValue('expense_var');
+        await page.evaluate(() => window.FormView.close());
+        for (const method of ['openEdit', 'openDuplicate']) {
+            await page.evaluate(([method, tx]) => window.FormView[method](tx), [method, tx]);
+            await expect(page.locator('#op_from_account')).toHaveValue('2');
+            await expect(page.locator('#op_to_account option[value="2"]')).toHaveCount(0);
+            await expect(page.locator('#op_desc')).toHaveValue('Archives');
+            if (method === 'openEdit') {
+                await page.locator('#op_raw_desc_hint button').click();
+                await expect(page.locator('#op_desc')).toHaveValue('Marché <bio>');
+                await expect(page.locator('#op_from_account')).toHaveValue('1');
+            }
+            await page.evaluate(() => window.FormView.close());
+        }
+        await page.evaluate(() => window.FormView.openGhost({ description:'Salaire', raw_amount:25, account_id:1, category:'Salaire' }));
+        await expect(page.locator('#op_to_account')).toHaveValue('1');
+        await expect(page.locator('#op_category')).toHaveValue('Salaire');
+        await expect(page.locator('#op_tx_type')).toHaveValue('income');
+    };
+    await Promise.all(pages.map(async page => {
+        for (const [url, json] of Object.entries(fixtures)) await page.route(url, route => route.fulfill({json}));
+        await page.evaluate(() => API._invalidateInflight());
+        await exercise(page);
+    }));
+    await capturePair(pages, pairs, id, '#op_desc');
+    await Promise.all(pages.map(async page => {
+        await page.reload();
+        await dismissOverlays(page);
+        await page.evaluate(() => API._invalidateInflight());
+        await exercise(page);
+        await page.evaluate(() => window.FormView.close());
+        for (const url of Object.keys(fixtures)) await page.unroute(url);
+    }));
+    console.log('PASS', id);
+}
+
+async function compareOperationAttachments(pages, pairs, id) {
+    const open = page => page.evaluate(() => window.FormView.openEdit({
+        id:1001, description:'Abonnement test', type:'expense_fixed', amount:19.55,
+        date_operation:'2026-11-30', from_account_id:1, attachments:'dossier/reçu.pdf,archives/facture.txt',
+    }));
+    await Promise.all(pages.map(async page => {
+        await page.route('**/api/upload', route => route.fulfill({json:{path:'dossier/nouveau.txt'}}));
+        await open(page);
+        const list = page.locator('#op_attachments_list');
+        await expect(list.getByRole('link')).toHaveText(['reçu.pdf','facture.txt']);
+        await list.getByText('❌').first().click();
+        await expect(page.locator('#op_attachments')).toHaveValue('archives/facture.txt');
+        await page.locator('#op_file_upload').setInputFiles({name:'nouveau.txt', mimeType:'text/plain', buffer:Buffer.from('Exemple')});
+        await expect(page.locator('#op_attachments')).toHaveValue('archives/facture.txt,dossier/nouveau.txt');
+        await expect(list.getByRole('link')).toHaveText(['facture.txt','nouveau.txt']);
+    }));
+    await capturePair(pages, pairs, id, '#op_attachments_container');
+    await Promise.all(pages.map(async page => {
+        await page.evaluate(() => window.FormView.close());
+        await page.reload();
+        await dismissOverlays(page);
+        await open(page);
+        await expect(page.locator('#op_attachments_list a')).toHaveText(['reçu.pdf','facture.txt']);
+        await page.evaluate(() => window.FormView.close());
+        await page.unroute('**/api/upload');
+    }));
+    console.log('PASS', id);
+}
+
+async function compareTransactionScrolling(pages, width, lang) {
+    const url = url => url.pathname === '/api/transactions/' && url.searchParams.has('limit');
+    const date = new Date().toISOString().slice(0, 10);
+    const items = Array.from({length:420}, (_, i) => ({
+        id:10000 + i, description:'Opération ' + i, type:'expense_var', amount:i + 0.35, category:'Divers',
+        date_saisie:date, date_operation:date, from_account_id:1,
+    }));
+    await Promise.all(pages.map(async page => {
+        const handler = route => route.fulfill({json:items});
+        await page.route(url, handler);
+        try {
+            await page.reload();
+            await dismissOverlays(page);
+            for (const [view, body, controller] of [['dashboard','timelineBody','TimelineView'], ['all_operations','allOperationsBody','AllOperationsView']]) {
+                await page.evaluate(view => window.app.loadView(view), view);
+                await page.waitForFunction(controller => window[controller].transactions.length === 420, controller);
+                const rows = page.locator('#' + body + ' tr[data-id]');
+                if (width < 768) await expect(rows).toHaveCount(items.length);
+                else {
+                    await expect(page.locator('#' + body + ' .vt-spacer').first()).toBeAttached();
+                    assert.ok(await rows.count() < items.length);
+                }
+                await page.evaluate(controller => window[controller].highlightRow(10203), controller);
+                const target = rows.locator('xpath=self::tr[@data-id="10203"]');
+                await expect(target).toBeInViewport();
+                await expect(target.locator('.col-desc')).toHaveText('Opération 203');
+                assert.equal((await target.locator('.col-amount').textContent()).trim(), await page.evaluate(() => formatCurrency(203.35)));
+            }
+        } finally {
+            await page.unroute(url, handler);
+            await page.reload();
+            await dismissOverlays(page);
+        }
+    }));
+    console.log('PASS transaction_scrolling-' + lang + '-' + width);
+}
+
+async function compareSidebar(pages, pairs, id) {
+    const accounts = url => url.pathname === '/api/stats/accounts';
+    const dashboard = url => url.pathname === '/api/stats/dashboard';
+    const read = page => page.locator('.sidebar-accounts-card').evaluate(node =>
+        ['#sidebarAccountsLabel', '#accountsList', '#sidebarTotalLabel', '#valNetWorth'].map(selector =>
+            node.querySelector(selector).textContent.replace(/\s+/g, ' ').trim()));
+    async function show(page) {
+        await page.evaluate(() => window.app.loadView('dashboard'));
+        if (page.viewportSize().width < 768) await page.locator('.tabbar-more').click();
+        await expect(page.locator('#sidebarAccNextBtn')).toBeVisible();
+    }
+    try {
+        await Promise.all(pages.map(async page => {
+            await page.route(accounts, route => route.fulfill({json:[
+                {id:1, name:'Compte courant', balance:-153.26, currency:'EUR'},
+                {id:2, name:'Prêt', balance:-512.04, currency:'EUR', interest_rate:2.5, is_loan:true},
+                {id:3, name:'Clôturé', balance:231.04, is_closed:true},
+            ]}));
+            await page.route(dashboard, async route => {
+                const response = await route.fetch();
+                await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0}});
+            });
+            await page.reload();
+            await dismissOverlays(page);
+            await show(page);
+            await expect(page.locator('#accountsList')).toContainText('Compte courant');
+        }));
+        const liquid = await Promise.all(pages.map(read));
+        assert.deepEqual(liquid[0], liquid[1], id + ' liquid');
+        await Promise.all(pages.map(page => page.locator('#sidebarAccNextBtn').click()));
+        const loans = await Promise.all(pages.map(read));
+        assert.deepEqual(loans[0], loans[1], id + ' loans');
+        assert.match(loans[1][1], /512[,.]04/);
+        assert.match(loans[1][3], /501[,.]03/);
+        await capturePair(pages, pairs, id, '.sidebar-accounts-card');
+        await capturePair(pages, pairs, id + '-accounts', '#accountsList');
+        await capturePair(pages, pairs, id + '-total', '.sidebar-accounts-card #valNetWorth');
+        await Promise.all(pages.map(async page => {
+            await page.reload();
+            await dismissOverlays(page);
+            await show(page);
+            await expect(page.locator('#accountsList')).toContainText('Prêt');
+            assert.deepEqual(await read(page), loans[0], id + ' reload');
+            await page.locator('#sidebarAccPrevBtn').click();
+            assert.deepEqual(await read(page), liquid[0], id + ' previous');
+            if (page.viewportSize().width < 768) await page.locator('#sidebarCloseBtn').click();
+        }));
+    } finally {
+        await Promise.all(pages.map(async page => { await page.unroute(accounts); await page.unroute(dashboard); }));
+    }
+    console.log('PASS', id);
+}
+
+async function main() {
+    const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+    const pairs = [];
+    try {
+        await fs.mkdir(output, { recursive: true });
+        for (const [width, height] of [[1440, 900], [390, 844]]) {
+            const contexts = await Promise.all([baseline, candidate].map(baseURL => browser.newContext({
+                baseURL, viewport: { width, height }, locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce',
+            })));
+            try {
+                const pages = await Promise.all(contexts.map(context => context.newPage()));
+                await Promise.all(pages.map(async page => {
+                    await page.route(url => url.pathname === '/api/history', route => route.fulfill({json:[{
+                        id:11, action_type:'UPDATE', entity_type:'transaction', entity_id:31, user_name:'Camille',
+                        timestamp:'2026-02-11T12:00:00', is_undone:false,
+                        previous_state:JSON.stringify({description:'Transport', amount:12.05}),
+                        new_state:JSON.stringify({description:'Transport', amount:19.95}),
+                    }]}));
+                    await page.route('**/api/chat/sessions', route => route.fulfill({ json: [
+                        { id: 73, title: 'Budget familial', role: 'simulator', created_at: '2025-08-10' },
+                    ] }));
+                    await page.route('**/api/chat/sessions/73/messages?*', route => route.fulfill({ json: {
+                        messages: [{ id: 1, role: 'user', content: 'Prévision mensuelle' }],
+                    } }));
+                    await page.route('**/api/chat/sessions/73/generating', route => route.fulfill({ json: { generating: false } }));
+                    const stamp = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+                    const operations = [
+                        { id: 1001, description: 'Abonnement test', amount: -19.55, type: 'expense_fixed', from_account_id: 1 },
+                        { id: 1002, description: 'Remboursement test', amount: 8.04, type: 'income', to_account_id: 1 },
+                    ].map(tx => ({ ...tx, date_saisie: stamp, date_operation: stamp, category: 'Transports' }));
+                    for (const query of ['limit=10000', 'timeline_window=true&limit=2000']) {
+                        await page.route('**/api/transactions/?' + query + '*', route => route.fulfill({ json: operations }));
+                    }
+                    const year = new Date().getFullYear();
+                    await page.route('**/api/recurrences/?include_closed=true*', route => route.fulfill({ json: [
+                        { id: 92, description: 'Abonnement', amount: -100.05, type: 'expense', frequency: 'monthly', day_of_month: 1, start_date: year + '-01-01' },
+                    ] }));
+                    await page.route('**/api/transactions/?has_recurrence=true&limit=5000*', route => route.fulfill({ json:
+                        [1, 2].map(month => ({ id: month, description: 'Abonnement', amount: -100.05,
+                            recurrence_id: 92, date_operation: year + '-0' + month + '-01', reconciliation_date: month === 1 ? year + '-01-03' : null })),
+                    }));
+                    await page.route('**/api/stats/categories_by_month?*', route => route.fulfill({ json: {
+                        months: ['2026-11', '2026-12'], years: [2026], by_type: { expense_var: {
+                            categories: { Transports: { '2026-11': 19.55, '2026-12': 8.04 } },
+                            totals_per_cat: { Transports: 27.59 }, totals_per_month: { '2026-11': 19.55, '2026-12': 8.04 },
+                            grand_total: 27.59, annual_by_cat: { Transports: { 2026: 27.59 } }, annual_totals_per_year: { 2026: 27.59 },
+                        } },
+                    } }));
+                    await page.route('**/api/budgets/status?*', route => {
+                        const monthly = { budgets: [{ id: 73, name: 'Mobilité', period: 'monthly', categories: ['Transports'],
+                            budget_amount: 125.05, spent: 50, spent_to_date: 27.59, planned: 12.05, status: 'ok' }] };
+                        const empty = { budgets: [] };
+                        return route.fulfill({ json: route.request().url().includes('period_filter=yearly') ? empty : {
+                            period: { kind: 'month', start: '2026-12-01', end: '2026-12-31', days_elapsed: 1, days_total: 31, days_left: 30 },
+                            statusByType: { monthly, yearly: empty, custom: empty, indefinite: empty },
+                        } });
+                    });
+                    await page.route('**/api/smart-labels/mappings*', route => route.fulfill({ json:
+                        Array.from({ length: 16 }, (_, i) => ({ id: i + 1, raw_pattern: 'CB ' + i,
+                            clean_description: 'Marchand ' + i, category: 'Courses', is_manual: i === 0 })),
+                    }));
+                    await page.route(url => url.pathname === '/api/autopilot/review-queue', route => route.fulfill({json:[{
+                        id:87, date_operation:'2026-12-01', description:'Marché', raw_description:'CB MARCHE', account_name:'Courant',
+                        category:'Courses', type:'expense_var', amount:-18.25, confidence_score:79.6, bank_amount:-18.25, forecast_amount:-20,
+                        candidate_forecasts:[{id:93, description:'Courses prévues', amount:20}],
+                    }]}));
+                    await page.route(url => url.pathname === '/api/autopilot/decisions', route => {
+                        const url = new URL(route.request().url());
+                        const items = [
+                            {id:1, batch_id:'12345678abcd', label:'Facture', raw_label:'PRELEVEMENT 123', amount:-18.25,
+                                user_override:{is_overridden:true, original_description:'Ancien', description_changed:true, amount_changed:true, original_amount:-15.03}, action:'AUTO_COMMIT', decision_type:'new_entry'},
+                            {id:2, batch_id:'12345678abcd', label:'Prime', amount:10.15, action:'AUTO_COMMIT', decision_type:'reconciliation', entity_type:'transaction'},
+                            {id:3, batch_id:null, label:'Annulée', amount:-3.55, action:'AUTO_RECONCILED', decision_type:'reconcile', is_undone:true},
+                        ].filter(d => (!url.searchParams.has('action') || url.searchParams.get('action') === d.action) &&
+                            (!url.searchParams.has('decision_type') || url.searchParams.get('decision_type') === d.decision_type));
+                        return route.fulfill({json:{items:items.map(d => ({...d, created_at:'2026-12-01T12:00:00Z', confidence_score:82,
+                            details:{}, category:'Divers', account_name:'Compte démo'})), total:items.length}});
+                    });
+                    await page.route(url => url.pathname === '/api/autopilot/restore-points', route => route.fulfill({ json: [
+                        { id: 'first', source: 'before_restore', created_at: '2026-12-01T12:00:00Z' },
+                        { id: 'second', source: 'batch', created_at: '2026-11-30T12:00:00Z', batch_id: '12345678abcd', line_count: 2 },
+                    ] }));
+                    // Simuler la restauration pour vérifier le rechargement sans remplacer la base de comparaison.
+                    await page.route('**/api/autopilot/restore-points/*/restore', route => route.fulfill({json:{restored_at:'2026-12-01T12:00:00Z'}}));
+                    const status = await (await page.request.get('/api/autopilot/status')).json();
+                    status.is_enabled = true;
+                    const initialSwitches = {...status.managed_subtoggles};
+                    await page.route('**/api/autopilot/threshold-preview?*', route => route.fulfill({json:{becoming_reliable_count:37, becoming_review_count:2}}));
+                    await page.route('**/api/autopilot/threshold', route => {
+                        status.threshold = route.request().postDataJSON().threshold;
+                        return route.fulfill({json:{applied_count:1}});
+                    });
+                    await page.route('**/api/autopilot/preset', route => {
+                        status.preset = route.request().postDataJSON().preset;
+                        status.managed_subtoggles = status.preset === 'full' ? Object.fromEntries(Object.keys(initialSwitches).map(key => [key,true])) : {...initialSwitches};
+                        return route.fulfill({json:status});
+                    });
+                    await page.route(url => url.pathname === '/api/autopilot/status', route => route.fulfill({json:status}));
+                    await page.route('**/api/autopilot/subtoggle', route => {
+                        const {key,enabled} = route.request().postDataJSON();
+                        status.managed_subtoggles = {...status.managed_subtoggles, [key]:enabled};
+                        return route.fulfill({json:status});
+                    });
+                    await page.route('**/api/autopilot/kpis*', route => route.fulfill({ json: {
+                        accuracy_rate: 97.4, hours_saved_estimate: 1.5, auto_reconciled: 12,
+                        auto_committed: 4, promoted_recurrences: 2, budget_mutations: 3,
+                    } }));
+                    await page.route('**/api/simulator/scenarios*', route => route.fulfill({ json: [
+                        { id: 73, name: 'Projet', color: '#605ba0', events: [{ id: 71, label: 'Achat', event_type: 'one_off_expense',
+                            account_id: 1, amount: 15.03, start_date: '2026-12-15', duration_months: 6, is_active: true }] },
+                    ] }));
+                    await page.route('**/api/simulator/run', async route => {
+                        const response = await route.fetch();
+                        await route.fulfill({ response, json: { ...await response.json(),
+                            simulated_final_balance: 987.65, baseline_final_balance: 1000,
+                            avg_variable_expense: 100, break_even_monthly_saving: 15.03, break_even_var_reduction_pct: 15.03,
+                            is_fixed_expenses_deficit: false,
+                            total_difference: -12.35, percentage_difference: -1.24,
+                            is_overdraft_risk: true, first_overdraft_date: '2026-12-15',
+                            min_simulated_date: '2026-12-16', min_simulated_balance: -45.67,
+                            max_overdraft_amount: 45.67, avg_simulated_net: 2.34, avg_baseline_net: -1.23,
+                        } });
+                    });
+                    await openApp(page);
+                }));
+                for (const lang of ['fr', 'en']) {
+                    await Promise.all(pages.map(async page => {
+                        await page.evaluate(lang => window.app.setLanguage(lang), lang);
+                        await expect(page.locator('html')).toHaveAttribute('lang', lang);
+                    }));
+                    const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
+                    assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations']) {
+                        if (view === 'operation_automations') {
+                            await compareOperationAutomations(pages, pairs, view + '-' + lang + '-' + width);
+                            continue;
+                        }
+                        if (view === 'operation_editor') {
+                            await compareEditorFields(pages, pairs, view + '-' + lang + '-' + width);
+                            continue;
+                        }
+                        if (view === 'attachments') {
+                            await compareOperationAttachments(pages, pairs, 'attachments-' + lang + '-' + width);
+                            continue;
+                        }
+                        if (view === 'transaction_scrolling') {
+                            await compareTransactionScrolling(pages, width, lang);
+                            continue;
+                        }
+                        if (view === 'sidebar') {
+                            await compareSidebar(pages, pairs, 'sidebar-' + lang + '-' + width);
+                            continue;
+                        }
+                        await Promise.all(pages.map(page => page.evaluate(view => { window.app.loadView(view); }, view)));
+                        const data = await Promise.all(pages.map(page => inspect(page, view)));
+                        const id = view + '-' + lang + '-' + width;
+                        // Les interactions font défiler la page. Aligner les deux captures sur le haut de la vue.
+                        await Promise.all(pages.map(page => page.evaluate(async () => {
+                            for (let el = document.getElementById('mainContent'); el; el = el.parentElement) {
+                                el.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                            }
+                            window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                            await document.fonts.ready;
+                            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                        })));
+                        if (view === 'autopilot') await Promise.all(pages.map(page => expect(page.locator('.app-toast')).toHaveCount(0, {timeout:15000})));
+                        await capturePair(pages, pairs, id);
+                        if (view === 'dashboard' || view === 'all_operations') {
+                            await Promise.all(pages.map(async page => {
+                                const close = page.locator('.modal-overlay:visible .modal-close-btn');
+                                if (await close.isVisible()) await close.click();
+                                const menu = page.locator('.mobile-actions-toggle[aria-expanded="true"]');
+                                if (await menu.isVisible()) await menu.click();
+                            }));
+                            const body = view === 'dashboard' ? '#timelineBody' : '#allOperationsBody';
+                            await capturePair(pages, pairs, id + '-rows', body);
+                            if (view === 'dashboard') {
+                                if (width < 768) await Promise.all(pages.map(page => page.locator('#btnMobilePeriodToggle').click()));
+                                await capturePair(pages, pairs, id + '-pay-period', '#timelinePaycheckWidget');
+                                if (width < 768) await Promise.all(pages.map(page => page.locator('#btnMobilePeriodToggle').click()));
+                            }
+                        }
+                        if (view === 'autopilot') {
+                            await Promise.all(pages.map(page => page.locator('.ap-header-btn[onclick*="openSettingsDrawer"]').click()));
+                            await capturePair(pages, pairs, id + '-drawer', '.ap-drawer-panel');
+                            await Promise.all(pages.map(page => page.keyboard.press('Escape')));
+                            await capturePair(pages, pairs, id + '-workshop', '#apWorkshopSection');
+                            await capturePair(pages, pairs, id + '-journal', '#apDecisionsFeed');
+                            await capturePair(pages, pairs, id + '-review', '#apReviewListContainer');
+                        }
+                        if (view === 'simulator') {
+                            await capturePair(pages, pairs, id + '-projections', '#simKpiGridContainer');
+                            await capturePair(pages, pairs, id + '-events', '.sim-events-card');
+                            await capturePair(pages, pairs, id + '-monthly', '#simMonthlyTableContainer');
+                        }
+                        assert.deepEqual(data[1], data[0], id);
+                        if (view === 'recurrences') {
+                            const timelines = await Promise.all(pages.map(async page => {
+                                await page.locator('#viewModeTimeline').click();
+                                const segments = await page.locator('.gantt-segment[data-tx-id]').evaluateAll(nodes =>
+                                    nodes.map(node => [node.textContent, node.className, node.title]));
+                                assert.equal(segments.length, 2);
+                                await page.locator('#viewModeTable').click();
+                                await page.locator('[data-filter-duration="limited"]').click();
+                                await expect(page.locator('#rec-row-92')).toHaveCount(0);
+                                await page.locator('.btn-filter-reset').click();
+                                await expect(page.locator('#rec-row-92')).toBeAttached();
+                                return segments;
+                            }));
+                            assert.deepEqual(timelines[1], timelines[0], id + ' timeline');
+                        }
+                        if (view === 'chat') {
+                            await Promise.all(pages.map(async page => {
+                                if (width < 768) await page.locator('#chatMenuBtn').click();
+                                await page.locator('.chat-session-item').hover();
+                                await page.locator('.chat-session-more-btn').click();
+                                await page.locator('.chat-session-dropdown-item').nth(1).click();
+                                const input = page.locator('.chat-session-rename-input');
+                                await expect(input).toBeFocused();
+                                await input.press('Escape');
+                                await expect(page.locator('.chat-session-title-inner')).toHaveText('Budget familial');
+                                if (width < 768) {
+                                    await page.locator('.chat-session-title-inner').click();
+                                    await expect(page.locator('#chatSidebar')).not.toHaveClass(/open/);
+                                }
+                            }));
+                        }
+                        if (view === 'accounts') {
+                            const forms = await Promise.all(pages.map(async page => {
+                                const add = page.locator(width < 768 ? '.acc-new-icon-btn' : '.acc-new-btn');
+                                await add.click();
+                                await page.locator('#accEditType').selectOption('Prêt / Emprunt');
+                                const visible = await page.locator('#accEditFinancialBox input:visible').evaluateAll(fields => fields.map(field => field.id));
+                                await page.locator('#accEditType').selectOption('Livret');
+                                const savings = await page.locator('#accEditFinancialBox input:visible').evaluateAll(fields => fields.map(field => field.id));
+                                await page.locator('#accEditModal .modal-close-btn').click();
+                                return { visible, savings };
+                            }));
+                            assert.deepEqual(forms[1], forms[0], id + ' account form');
+                        }
+                        await Promise.all(pages.map(async page => { await page.reload(); await dismissOverlays(page); }));
+                        const cold = await Promise.all(pages.map(page => inspect(page, view, true)));
+                        if (view === 'dashboard' || view === 'all_operations') await Promise.all(pages.map(async page => {
+                            const close = page.locator('.modal-overlay:visible .modal-close-btn');
+                            if (await close.isVisible()) await close.click();
+                        }));
+                        assert.deepEqual(cold[0], data[0], id + ' baseline reload');
+                        assert.deepEqual(cold[1], data[1], id + ' candidate reload');
+                        if (view === 'autopilot') {
+                            await Promise.all(pages.map(checkReviewWrites));
+                            await Promise.all(pages.map(checkRestoreWrite));
+                        }
+                        if (view === 'chat') await Promise.all(pages.map(leaveChatDuringGeneration));
+                        console.log('PASS', id);
+                    }
+                }
+            } finally {
+                await Promise.all(contexts.flatMap(context => context.pages()).map(page => page.unrouteAll({ behavior: 'wait' })));
+                await Promise.all(contexts.map(context => context.close()));
+            }
+        }
+    } finally {
+        const sections = pairs.map(({ id, files }) => '<section><h2>' + id + '</h2><div>' +
+            files.map((file, i) => '<figure><figcaption>' + (i ? 'Après' : 'Avant') + '</figcaption><img src="' + file + '"></figure>').join('') + '</div></section>');
+        await fs.writeFile(path.join(output, 'index.html'), '<!doctype html><meta charset="utf-8"><title>Comparaison OmniBank</title><style>body{font:16px system-ui}section div{display:flex;gap:12px}figure{flex:1;margin:0}img{width:100%;height:auto}</style>' + sections.join(''));
+        await browser.close();
+    }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -515,6 +515,7 @@ window.AppModules.profiles = {
             if (window.ProfileStorage && typeof window.ProfileStorage.init === 'function') {
                 window.ProfileStorage.init(targetId);
             }
+            sessionStorage.setItem('omni_switching_profile', 'true');
             window.location.reload();
         } catch (e) {
             if (errDiv) {

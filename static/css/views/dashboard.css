@@ -1051,3 +1051,17 @@ body.overview-fullscreen .app-body {
     color: #ef4444;
     transform: translateY(-1px);
 }
+#timelinePaycheckWidget { position:sticky; bottom:15px; z-index:100; width:100%; box-sizing:border-box; margin-top:15px; }
+.paycheck-widget-inner { padding:8px 16px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.12); backdrop-filter:blur(8px); transition:all .3s ease; }
+.pay-period-active { background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.3); color:var(--accent); }
+.pay-period-history { background:rgba(107,114,128,.12); border:1px solid rgba(107,114,128,.3); color:#9ca3af; }
+.pay-period-skipped { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.35); color:#10b981; }
+.paycheck-nav-arrows { display:flex; gap:4px; align-items:center; background:rgba(0,0,0,.1); padding:4px; border-radius:8px; }
+.paycheck-nav-arrows .btn { padding:2px 8px; border:none; background:transparent; color:var(--text-main); cursor:pointer; }
+.paycheck-nav-arrows .btn:nth-child(2) { font-size:11px; font-weight:600; }
+.paycheck-nav-arrows .btn:disabled { opacity:.3; cursor:not-allowed; }
+.paycheck-widget-actions .btn { padding:5px 14px; font-weight:700; font-size:12px; border-radius:8px; white-space:nowrap; }
+.paycheck-widget-actions .btn-primary { background:linear-gradient(135deg,#6c5ce7,#a29bfe); border:none; box-shadow:0 4px 10px rgba(108,92,231,.2); }
+.paycheck-widget-actions .btn-secondary { padding:5px 12px; font-weight:600; border-color:rgba(245,158,11,.4); color:#f59e0b; background:transparent; }
+.paycheck-widget-actions .btn:disabled { opacity:.5; cursor:not-allowed; }
+.paycheck-widget-actions .btn span { margin-right:4px; }

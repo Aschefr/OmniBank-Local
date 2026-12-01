@@ -112,8 +112,13 @@ test.describe('Simulateur : compte cible', () => {
     await openSimulator(page);
     await setAccount(page, WITHOUT_BANDS);
 
-    const html = await page.evaluate(() => window.SimulatorView.renderMonthlyTable(window.SimulatorView.simulationData));
-    expect(html).not.toMatch(/[-+]\s*0,00/);
+    await page.evaluate(() => {
+      if (!document.querySelector('#simTableBody').classList.contains('open')) window.SimulatorView.toggleSection('table');
+    });
+    const table = page.locator('#simMonthlyTableContainer table');
+    await expect(table).toBeVisible();
+    await expect(table.locator('tbody tr').first().locator('td').nth(3)).toHaveText('0,00 €');
+    await expect(table).not.toContainText(/[-+]\s*0,00/);
   });
 
   test('15.07 - Le curseur de scénario change le solde affiché à côté, et le mode conseillé le remet à zéro', async ({ page }) => {
@@ -128,11 +133,7 @@ test.describe('Simulateur : compte cible', () => {
     const shown = () => page.evaluate(() => document.getElementById('simScenarioReadout').textContent);
     const before = await shown();
 
-    await page.evaluate(() => {
-      const slider = document.getElementById('simScenarioSlider');
-      slider.value = 100;
-      slider.dispatchEvent(new Event('input'));
-    });
+    await page.locator('#simScenarioSlider').press('End');
     await expect(page.locator('#simScenarioLabel')).toHaveText(await page.evaluate(() => window.i18n.t('sim_adv_level_hard')));
     await page.waitForFunction(() => window.SimulatorView.simulationData.scenario.level === 1);
     expect(sent.some(body => body.projection_profile === 'recommended' && body.scenario_level === 1)).toBeTruthy();
@@ -225,7 +226,7 @@ test.describe('Simulateur : compte cible', () => {
     });
     await page.fill('#simEvLabel', 'Achat');
     await page.selectOption('#simEvAccount', '2');
-    await page.evaluate(() => window.SimulatorView.saveEventModal());
+    await page.locator('#simEventModal button[type=submit]').click();
 
     await expect.poll(() => sent && sent.account_id).toBe(2);
   });

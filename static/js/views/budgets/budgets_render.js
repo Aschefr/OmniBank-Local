@@ -2,150 +2,6 @@
 // Enveloppes Budgétaires v2 — HTML Rendering & Visual Cards UI
 
 window.BudgetsView = Object.assign(window.BudgetsView || {}, {
-    render() {
-        return `
-        <div>
-            <div class="bv-header view-header">
-                <div class="view-header-title-group" style="display:flex; align-items:center; gap:10px;">
-                    <h2 data-i18n="budget_title">${window.i18n.t('budget_title')}</h2>
-                    <button id="btnBudgetsBackToSource" class="btn btn-secondary toolbar-btn${this.backToView ? ' visible' : ''}" style="${this.backToView ? 'display:inline-flex;' : 'display:none;'} align-items:center; gap:6px; font-size:12.5px; height:34px; border-radius:8px; padding:0 12px; font-weight:600; cursor:pointer;" onclick="const v = window.BudgetsView.backToView || 'chat'; window.BudgetsView.backToView = null; window.app.loadView(v)" title="${window.i18n ? (window.i18n.t('btn_back') || 'Retour') : 'Retour'}">
-                        <span>⬅️</span> <span data-i18n="btn_back">${window.i18n ? (window.i18n.t('btn_back') || 'Retour') : 'Retour'}</span>
-                    </button>
-                </div>
-                <div class="bv-header-actions">
-                    <div class="bv-tools">
-                        <button type="button" id="bvToolsBtn" class="btn btn-secondary bv-tools-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="bvToolsMenu" onclick="window.BudgetsView.toggleToolsMenu(event)">
-                            ${this._bvIcon('sliders')}<span>${window.i18n.t('bv_tools') || 'Outils'}</span>${this._bvIcon('chevronDown', 14)}
-                        </button>
-                        <div id="bvToolsMenu" class="bv-tools-menu" role="menu" hidden>
-                            <button type="button" role="menuitem" onclick="window.BudgetsView.openBudgetAutomationsModal()">
-                                ${this._bvIcon('sliders')}<span>${this._stripEmoji(window.i18n.t('budget_automations_btn') || 'Automatismes')}</span>
-                            </button>
-                            <button type="button" role="menuitem" id="budgetAiBtn" onclick="window.BudgetsView.openSuggestions()">
-                                ${this._bvIcon('bulb')}<span>${window.i18n.t('sg_menu') || "Suggestions d'enveloppes"}</span>
-                            </button>
-                            <button type="button" role="menuitem" onclick="window.BudgetsView.openDisplayPrefs()">
-                                ${this._bvIcon('pin')}<span>${window.i18n.t('bv_prefs_menu') || "Personnaliser l'affichage"}</span>
-                            </button>
-                            <button type="button" role="menuitem" class="bv-tools-danger" onclick="window.BudgetsView.openBulkDelete()">
-                                ${this._bvIcon('trash')}<span>${window.i18n.t('budget_btn_bulk_delete') || 'Supprimer plusieurs enveloppes…'}</span>
-                            </button>
-                        </div>
-                    </div>
-                    <button type="button" class="btn btn-primary bv-btn-new" onclick="window.BudgetsView.showAddForm()">
-                        ${this._bvIcon('plus')}<span>${this._stripEmoji((window.i18n.t('budget_btn_new') || 'Nouvelle enveloppe').replace(/^\+\s*/, ''))}</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Status this month -->
-            <div id="budgetStatusContainer" style="margin-bottom:30px;"></div>
-
-            <!-- Unified Modal (Details + Add/Edit Form) -->
-            <div id="budgetUnifiedModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) window.BudgetsView.closeUnifiedModal()">
-                <div class="modal budget-unified-panel" role="dialog" aria-modal="true" aria-labelledby="budgetUnifiedTitle">
-                    
-                    <div class="bv-unified-head">
-                        <h3 id="budgetUnifiedTitle">${window.i18n.t('budget_modal_title')}</h3>
-                        <div class="bv-unified-head-actions">
-                            <button type="button" id="budgetUnifiedEditBtn" class="btn btn-secondary bv-btn-compact" hidden onclick="window.BudgetsView.showEditSection()">
-                                ${this._bvIcon('pencil', 14)}<span>${window.i18n.t('tooltip_edit') || 'Modifier'}</span>
-                            </button>
-                            <button type="button" class="bv-icon-btn" onclick="window.BudgetsView.closeUnifiedModal()" aria-label="${window.i18n.t('btn_close') || 'Fermer'}" title="${window.i18n.t('btn_close') || 'Fermer'}">${this._bvIcon('close', 18)}</button>
-                        </div>
-                    </div>
-
-                    <!-- DETAIL SECTION -->
-                    <div id="budgetDetailSection" style="display:none;">
-                        <div id="budgetDetailGraph"></div>
-                        <div id="budgetDetailList"></div>
-                    </div>
-
-                    <!-- FORM SECTION : création et modification (remplace le détail, Annuler y revient) -->
-                    <div id="budgetFormSection" class="bv-form" style="display:none;">
-                      <div class="bv-form-body">
-                       <div class="bv-form-main">
-                        <input type="hidden" id="budgetEditId">
-
-                        <div id="budgetTypeRow" class="bv-field">
-                            <span class="bv-field-label">${window.i18n.t('bv_form_type') || "Type d'enveloppe"}</span>
-                            <div class="bv-seg">
-                                <label class="bv-seg-opt"><input type="radio" name="budgetType" value="category" id="budgetTypeCategory" checked onchange="window.BudgetsView.toggleType()"><span>${window.i18n.t('bv_form_type_cat') || 'Dépenses par catégories'}</span></label>
-                                <label class="bv-seg-opt"><input type="radio" name="budgetType" value="project" id="budgetTypeProject" onchange="window.BudgetsView.toggleType()"><span>${window.i18n.t('bv_form_type_project') || 'Projet'}</span></label>
-                                <label class="bv-seg-opt"><input type="radio" name="budgetType" value="savings" id="budgetTypeSavings" onchange="window.BudgetsView.toggleType()"><span>${window.i18n.t('bv_form_type_savings') || 'Tirelire'}</span></label>
-                            </div>
-                            <p id="budgetTypeHint" class="bv-field-hint"></p>
-                        </div>
-
-                        <label class="bv-field">
-                            <span class="bv-field-label">${window.i18n.t('budget_label_name') || "Nom de l'enveloppe"}</span>
-                            <input type="text" id="newBudgetName" class="inline-input" maxlength="80" placeholder="${window.i18n.t('bv_form_name_ph') || 'Ex. : Courses, Vacances à Saint-Malo…'}">
-                        </label>
-
-                        <div class="bv-field-row">
-                            <label class="bv-field">
-                                <span class="bv-field-label" id="budgetAmountLabel">${window.i18n.t('bv_detail_limit') || 'Plafond'}</span>
-                                <span class="bv-input-suffix">
-                                    <input type="number" id="newBudgetAmount" class="inline-input" placeholder="0,00" min="0" step="0.01" inputmode="decimal">
-                                    <span aria-hidden="true">€</span>
-                                </span>
-                            </label>
-                            <label class="bv-field" id="budgetPeriodField">
-                                <span class="bv-field-label">${window.i18n.t('budget_label_period') || 'Période'}</span>
-                                <select id="newBudgetPeriod" class="inline-input" onchange="window.BudgetsView.onPeriodChange()">
-                                    <option value="monthly">${window.i18n.t('budget_opt_monthly') || 'Mensuel'}</option>
-                                    <option value="yearly">${window.i18n.t('budget_opt_yearly') || 'Annuel'}</option>
-                                    <option value="indefinite">${window.i18n.t('bv_form_period_long') || 'Long terme, sans échéance'}</option>
-                                    ${(window.app?.config?.enable_org_mode === 'true') ? `<option value="custom">${window.i18n.t('budget_opt_custom') || 'Défini dans le temps'}</option>` : ''}
-                                </select>
-                            </label>
-                        </div>
-
-                        <div id="budgetCustomDates" class="bv-field" style="display:none;">
-                            <span class="bv-field-label">${window.i18n.t('bv_form_dates') || 'Dates'}</span>
-                            <div class="bv-date-range">
-                                <input type="date" id="newBudgetStartDate" class="inline-input" onchange="window.BudgetsView.onPeriodChange()" aria-label="${window.i18n.t('bv_custom_start') || 'Début'}">
-                                <span aria-hidden="true">→</span>
-                                <input type="date" id="newBudgetEndDate" class="inline-input" onchange="window.BudgetsView.onPeriodChange()" aria-label="${window.i18n.t('bv_custom_end') || 'Fin'}">
-                            </div>
-                        </div>
-
-                        <div id="budgetAccountSection" class="bv-field" style="${(window.app?.config?.enable_org_mode === 'true') ? '' : 'display:none;'}">
-                            <span class="bv-field-label">${window.i18n.t('budget_account_filter') || 'Périmètre comptes'}</span>
-                            <div id="budgetAccountCheckboxes" class="bv-acc-picks"></div>
-                        </div>
-
-                        <div id="budgetCatSection" class="bv-field">
-                            <span class="bv-field-label">${window.i18n.t('bv_form_cats') || 'Catégories suivies'}</span>
-                            <div id="budgetCatSelected" class="bv-cat-selected"></div>
-                            <input type="search" id="budgetCatSearch" class="inline-input" placeholder="${window.i18n.t('bv_form_cat_search') || 'Ajouter une catégorie…'}"
-                                   oninput="window.BudgetsView.renderCatCheckboxes(window.BudgetsView.selectedCategories)">
-                            <div id="budgetCatCheckboxes" class="bv-cat-list"></div>
-                        </div>
-
-                        <label id="budgetLockSection" class="bv-switch bv-form-lock">
-                            <input type="checkbox" id="budgetIsLocked">
-                            <span>${window.i18n.t('bv_detail_lock') || 'Verrouiller'}<span class="bv-field-hint"> · ${window.i18n.t('bv_form_lock_hint') || "l'Auto-Pilote ne propose plus d'ajuster le plafond"}</span></span>
-                        </label>
-
-                       </div>
-                       <aside id="budgetFormPreview" class="bv-form-preview" aria-live="polite" hidden></aside>
-                      </div>
-
-                        <div class="bv-form-foot">
-                            <div id="budgetArchiveSection" style="display:none;">
-                                <button type="button" id="budgetToggleCloseBtn" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.toggleCloseFromModal()"><span id="budgetToggleCloseText"></span></button>
-                            </div>
-                            <div class="bv-form-actions">
-                                <button type="button" class="btn btn-secondary" onclick="window.BudgetsView.hideEditSection()">${window.i18n.t('budget_btn_cancel') || 'Annuler'}</button>
-                                <button type="button" id="budgetSaveBtn" class="btn btn-primary" onclick="window.BudgetsView.saveForm(this)">${window.i18n.t('budget_btn_save') || 'Enregistrer'}</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>`;
-    },
-
     _buildAccountSelect(selectId, hostedPerAccount) {
         const activeAccounts = this.accounts ? this.accounts.filter(a => !a.is_closed) : [];
         const mainAccount = activeAccounts.find(a => a.type === 'Compte courant' || a.is_main) || (activeAccounts.length > 0 ? activeAccounts[0] : null);
@@ -177,21 +33,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
     // Icônes au trait (même famille que le reste de l'interface), héritent de currentColor
     _bvIcon(name, size = 16) {
-        const paths = {
-            pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-            trash: '<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
-            lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-            chevronLeft: '<path d="m15 18-6-6 6-6"/>',
-            chevronRight: '<path d="m9 18 6-6-6-6"/>',
-            chevronDown: '<path d="m6 9 6 6 6-6"/>',
-            sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
-            bulb: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z"/>',
-            plus: '<path d="M12 5v14M5 12h14"/>',
-            pin: '<path d="M12 17v5"/><path d="M9 10.76V4h6v6.76a2 2 0 0 0 1.11 1.79l1.78.9A2 2 0 0 1 19 15.24V17H5v-1.76a2 2 0 0 1 1.11-1.79l1.78-.9A2 2 0 0 0 9 10.76Z"/>',
-            close: '<path d="M18 6 6 18M6 6l12 12"/>',
-            alert: '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/>',
-        };
-        return `<svg class="bv-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || ''}</svg>`;
+        return `<svg class="bv-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/static/img/budget-icons.svg#${name}"/></svg>`;
     },
 
     // État d'une enveloppe de dépenses : mêmes chiffres et mêmes mots sur la carte et dans sa fenêtre
@@ -207,11 +49,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             ? this.yearlyYear === new Date().getFullYear()
             : !this.customPeriod?.enabled && (this.cycleOffset || 0) === 0;
         const todayIso = new Date().toISOString().slice(0, 10);
-        const limit = b.budget_amount || 0;
-        const spent = b.spent_to_date ?? b.spent ?? 0;
-        const planned = b.planned || 0;
-        const pct = limit > 0 ? (spent / limit) * 100 : 0;
-        const plannedPct = limit > 0 ? (planned / limit) * 100 : 0;
+        const { limit, spent, planned, pct, plannedPct } = window.OmniBankReact.envelopeTotals([b]);
         const status = b.status || 'ok';
         const fixed = !isOrg && b.is_fixed_charges;
         const ended = b.period === 'custom' && b.end_date && b.end_date < todayIso;
@@ -415,29 +253,6 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         overlay.querySelector('[data-close]')?.focus();
     },
 
-    toggleToolsMenu(event) {
-        if (event) event.stopPropagation();
-        const menu = document.getElementById('bvToolsMenu');
-        const btn = document.getElementById('bvToolsBtn');
-        if (!menu || !btn) return;
-        const open = menu.hasAttribute('hidden');
-        menu.toggleAttribute('hidden', !open);
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open) {
-            const close = (e) => {
-                if (e.type === 'keydown' && e.key !== 'Escape') return;
-                menu.setAttribute('hidden', '');
-                btn.setAttribute('aria-expanded', 'false');
-                document.removeEventListener('click', close);
-                document.removeEventListener('keydown', close);
-            };
-            setTimeout(() => {
-                document.addEventListener('click', close);
-                document.addEventListener('keydown', close);
-            }, 0);
-        }
-    },
-
     renderStatus() {
         const container = document.getElementById('budgetStatusContainer');
         const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
@@ -559,11 +374,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             : t('bv_total_long', 'Long terme');
         // title : le total sert d'en-tête à sa section ; withAccounts : false quand la section porte déjà le nom du compte
         const renderTotal = ({ period: p, key, list, withoutFixed }, { title = null, withAccounts = true } = {}) => {
-            const limit = list.reduce((s, b) => s + (b.budget_amount || 0), 0);
-            const spent = list.reduce((s, b) => s + (b.spent_to_date ?? b.spent ?? 0), 0);
-            const planned = list.reduce((s, b) => s + (b.planned || 0), 0);
-            const pct = limit > 0 ? (spent / limit) * 100 : 0;
-            const plannedPct = limit > 0 ? (planned / limit) * 100 : 0;
+            const { limit, spent, planned, pct, plannedPct } = window.OmniBankReact.envelopeTotals(list);
             const tone = pct > 100 ? 'over' : pct >= 90 ? 'near' : 'ok';
             let label = title ? `<h3>${title}</h3>` : totalLabel(p);
             if (key !== '__global__' && withAccounts) {
@@ -661,8 +472,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         const sectionTotals = (list) => {
             // Un total n'a de sens que pour des enveloppes de même période (pas mensuel + annuel)
             if (new Set(list.map(b => b.period || 'monthly')).size > 1) return '';
-            const spent = list.reduce((s, b) => s + (b.spent_to_date ?? b.spent ?? 0), 0);
-            const limit = list.reduce((s, b) => s + (b.budget_amount || 0), 0);
+            const { spent, limit } = window.OmniBankReact.envelopeTotals(list);
             return `<span class="bv-section-total privacy-blur">${tp('bv_total_spent', { spent: formatCurrency(spent), limit: formatCurrency(limit) }, '{spent} sur {limit}')}</span>`;
         };
         const renderSection = (key, title, list, sectionId = key) => {
@@ -725,9 +535,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             const fixedBars = ['monthly', 'yearly'].map(p => {
                 const list = groups.fixed.filter(b => (b.period || 'monthly') === p);
                 if (!list.length) return null;
-                const limit = list.reduce((sum, b) => sum + (b.budget_amount || 0), 0);
-                const spent = list.reduce((sum, b) => sum + (b.spent_to_date ?? b.spent ?? 0), 0);
-                const planned = list.reduce((sum, b) => sum + (b.planned || 0), 0);
+                const { limit, spent, planned, pct, plannedPct } = window.OmniBankReact.envelopeTotals(list);
                 let status = spent > limit
                     ? tp('bv_status_over', { amount: formatCurrency(spent - limit) }, 'Dépassée de {amount}')
                     : tp('bv_status_left', { amount: formatCurrency(limit - spent) }, 'Reste {amount}');
@@ -735,7 +543,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 return {
                     label: p === 'yearly' ? t('bv_fixed_yearly', 'Annuelles') : t('bv_fixed_monthly', 'Mensuelles'),
                     nav: p === 'yearly' && !groups.yearly.length ? yearNav : '',
-                    gauge: { pct: limit > 0 ? (spent / limit) * 100 : 0, plannedPct: limit > 0 ? (planned / limit) * 100 : 0, showPace: false },
+                    gauge: { pct, plannedPct, showPace: false },
                     tone: spent > limit + 0.005 ? 'over' : 'fixed', limit, spent, status,
                 };
             }).filter(Boolean);

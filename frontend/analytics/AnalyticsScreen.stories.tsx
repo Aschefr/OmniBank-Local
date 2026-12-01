@@ -1,0 +1,25 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn } from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import { AnalyticsScreen } from './AnalyticsScreen';
+export default { title: 'Écrans/Synthèse', component: AnalyticsScreen, args: {
+    mode: 'tables', period: 'y2026', reconciled: 'all', years: ['2026','2025'], selectedYears: ['2026'],
+    accounts: [{ id: 1, name: 'Courant' }, { id: 2, name: 'Épargne' }], selectedAccounts: [1],
+    customAllowed: true, custom: { enabled: false, start: null, end: null }, t: key => (fr as Record<string,string>)[key] ?? key,
+    actions: { setDisplayMode: fn(), changeFilter: fn(), toggleAccount: fn(), toggleAllAccounts: fn(), showExportModal: fn(),
+        onYearToggle: fn(), onCustomRangeToggle: fn(), onCustomRangeChange: fn() },
+} } satisfies Meta<typeof AnalyticsScreen>;
+export const Filters: StoryObj<typeof AnalyticsScreen> = {
+    play: async ({ args, canvas, userEvent }) => {
+        await expect(canvas.getByRole('button', { name: 'Épargne' })).toHaveAttribute('aria-pressed', 'false');
+        await userEvent.click(canvas.getByRole('button', { name: 'Épargne' }));
+        await expect(args.actions.toggleAccount).toHaveBeenCalledWith(2);
+        await userEvent.click(canvas.getByRole('button', { name: fr.analytics_btn_years }));
+        await userEvent.click(canvas.getByLabelText('2025'));
+        await expect(args.actions.onYearToggle).toHaveBeenCalledWith('2025', true);
+        await userEvent.selectOptions(canvas.getAllByRole('combobox')[0], 'm6');
+        await expect(args.actions.changeFilter).toHaveBeenCalledWith('period', 'm6');
+        await userEvent.click(canvas.getByRole('button', { name: fr.analytics_mode_charts }));
+        await expect(args.actions.setDisplayMode).toHaveBeenCalledWith('charts');
+    },
+};

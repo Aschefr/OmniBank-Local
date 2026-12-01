@@ -387,148 +387,15 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         return groups.filter(g => g.items.length > 0);
     },
 
-    _renderSessionItem(s) {
-        const isActive = s.id === this.activeSessionId;
-        const roleEmoji = s.role === 'simulator' ? '📐' : (s.role === 'alerts' ? '⚠️' : '💬');
-        const isDeleting = this.deletingSessionId === s.id;
-        const isRenaming = this.renamingSessionId === s.id;
-        const isMenuOpen = this.openMenuSessionId === s.id;
-
-        if (isRenaming) {
-            return `
-                <div class="chat-session-item editing active" onclick="event.stopPropagation();">
-                    <span style="font-size:14px; flex-shrink: 0; line-height: 1.2;">${roleEmoji}</span>
-                    <div class="chat-session-rename-form">
-                        <input type="text" id="rename-input-${s.id}" class="chat-session-rename-input"
-                            value="${window.escapeHtml(s.title || '')}"
-                            maxlength="60"
-                            onkeydown="window.ChatView.handleRenameKey(event, ${s.id})"
-                            onclick="event.stopPropagation();" />
-                        <div class="chat-session-rename-actions">
-                            <button type="button" class="chat-session-btn chat-session-btn-save"
-                                onclick="event.stopPropagation(); window.ChatView.saveSessionRename(${s.id})"
-                                title="${window.i18n ? window.i18n.t('chat_rename_save') : 'Valider'}">
-                                ✔️
-                            </button>
-                            <button type="button" class="chat-session-btn chat-session-btn-cancel"
-                                onclick="event.stopPropagation(); window.ChatView.cancelRenameSession()"
-                                title="${window.i18n ? window.i18n.t('chat_rename_cancel') : 'Annuler'}">
-                                ✕
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        const actionsHtml = isDeleting ? `
-            <div class="chat-session-inline-confirm" onclick="event.stopPropagation();">
-                <button type="button" class="chat-session-btn" onclick="event.stopPropagation(); window.ChatView.confirmDeleteSession(${s.id})" title="${window.i18n ? window.i18n.t('chat_confirm_delete') : 'Confirmer'}" style="color: #ef4444; font-weight: bold;">✔️</button>
-                <button type="button" class="chat-session-btn" onclick="event.stopPropagation(); window.ChatView.cancelDeleteSession()" title="${window.i18n ? window.i18n.t('chat_cancel') : 'Annuler'}">❌</button>
-            </div>
-        ` : `
-            <button type="button" class="chat-session-more-btn ${isMenuOpen ? 'active' : ''}" 
-                id="session-more-btn-${s.id}"
-                onclick="event.stopPropagation(); window.ChatView.toggleSessionMenu(event, ${s.id})"
-                title="${window.i18n ? window.i18n.t('chat_session_menu_title') : 'Options de la conversation'}"
-                aria-label="${window.i18n ? window.i18n.t('chat_session_menu_title') : 'Options'}">
-                ⋮
-            </button>
-            ${isMenuOpen ? `
-                <div class="chat-session-dropdown" id="session-dropdown-${s.id}" onclick="event.stopPropagation();">
-                    <button type="button" class="chat-session-dropdown-item" onclick="event.stopPropagation(); window.ChatView.onMenuRegenerateTitle(${s.id})">
-                        <span class="chat-session-dropdown-icon">🪄</span>
-                        <span class="chat-session-dropdown-label">${window.i18n ? window.i18n.t('chat_session_regen_title') : 'Régénérer le titre (IA)'}</span>
-                    </button>
-                    <button type="button" class="chat-session-dropdown-item" onclick="event.stopPropagation(); window.ChatView.onMenuRename(${s.id})">
-                        <span class="chat-session-dropdown-icon">✏️</span>
-                        <span class="chat-session-dropdown-label">${window.i18n ? window.i18n.t('chat_session_rename') : 'Renommer'}</span>
-                    </button>
-                    <div class="chat-session-dropdown-divider"></div>
-                    <button type="button" class="chat-session-dropdown-item danger" onclick="event.stopPropagation(); window.ChatView.onMenuDelete(${s.id})">
-                        <span class="chat-session-dropdown-icon">🗑️</span>
-                        <span class="chat-session-dropdown-label">${window.i18n ? window.i18n.t('chat_session_delete') : 'Supprimer'}</span>
-                    </button>
-                </div>
-            ` : ''}
-        `;
-
-        return `
-            <div class="chat-session-item ${isActive ? 'active' : ''} ${isDeleting ? 'deleting' : ''}" 
-                onclick="window.ChatView.selectSession(${s.id})" 
-                ondblclick="event.stopPropagation(); window.ChatView.startRenameSession(${s.id})"
-                title="${window.escapeHtml(s.title || '')}">
-                <span style="font-size:14px; flex-shrink: 0; line-height: 1.2;">${roleEmoji}</span>
-                <span class="chat-session-title" id="session-title-container-${s.id}">
-                    <span class="chat-session-title-inner" id="session-title-text-${s.id}">${window.escapeHtml(s.title || '')}</span>
-                </span>
-                ${actionsHtml}
-            </div>
-        `;
-    },
-
     renderSidebarList() {
-        const list = document.getElementById('chatSidebarList');
-        if (!list) return;
-
-        const groups = this._groupSessionsByDate(this.sessions);
-        if (groups.length === 0) {
-            list.innerHTML = `<div class="chat-sidebar-loading">${window.i18n ? window.i18n.t('chat_no_sessions') : 'Aucune conversation'}</div>`;
-            return;
-        }
-
-        list.innerHTML = groups.map(g => {
-            const isConfirming = this.deletingGroupKey === g.key;
-            const headerHtml = isConfirming ? `
-                <div class="chat-sidebar-group-header confirming">
-                    <span class="chat-group-confirm-label">Tout supprimer (${g.items.length}) ?</span>
-                    <div class="chat-group-confirm-actions">
-                        <button type="button" class="chat-group-btn-confirm"
-                            onclick="event.stopPropagation(); window.ChatView.confirmDeleteGroup('${g.key}')"
-                            title="Confirmer la suppression">✔️</button>
-                        <button type="button" class="chat-group-btn-cancel"
-                            onclick="event.stopPropagation(); window.ChatView.cancelDeleteGroup()"
-                            title="Annuler">❌</button>
-                    </div>
-                </div>
-            ` : `
-                <div class="chat-sidebar-group-header">
-                    <span>${window.escapeHtml(g.title)}</span>
-                    <button type="button" class="chat-group-delete-btn"
-                        onclick="event.stopPropagation(); window.ChatView.startDeleteGroup('${g.key}')"
-                        title="${window.i18n ? window.i18n.t('chat_group_delete_tooltip') : 'Tout supprimer dans cette section'}">
-                        🗑️
-                    </button>
-                </div>
-            `;
-            return `
-                ${headerHtml}
-                ${g.items.map(s => this._renderSessionItem(s)).join('')}
-            `;
-        }).join('');
-
-        if (this.renamingSessionId) {
-            setTimeout(() => {
-                const inp = document.getElementById(`rename-input-${this.renamingSessionId}`);
-                if (inp) {
-                    inp.focus();
-                    inp.select();
-                }
-            }, 30);
-        }
-
-        if (this.openMenuSessionId) {
-            setTimeout(() => {
-                const dropdown = document.getElementById(`session-dropdown-${this.openMenuSessionId}`);
-                if (dropdown) {
-                    const rect = dropdown.getBoundingClientRect();
-                    const listRect = list.getBoundingClientRect();
-                    if (rect.bottom > window.innerHeight - 20 || rect.bottom > listRect.bottom) {
-                        dropdown.classList.add('dropup');
-                    }
-                }
-            }, 0);
-        }
+        window.app.mountedScreen?.updateSidebar?.({
+            groups: this._groupSessionsByDate(this.sessions),
+            activeSessionId: this.activeSessionId,
+            deletingSessionId: this.deletingSessionId,
+            renamingSessionId: this.renamingSessionId,
+            openMenuSessionId: this.openMenuSessionId,
+            deletingGroupKey: this.deletingGroupKey,
+        });
     },
 
     startDeleteGroup(groupKey) {

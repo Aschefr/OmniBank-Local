@@ -15,7 +15,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             this._activeAbortController = null;
         }
         const sendBtn = document.getElementById('chatSendBtn');
-        if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_send'); sendBtn.onclick = () => this.sendMessage(); }
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_send'); }
         const input = document.getElementById('chatInput');
         if (input) { input.disabled = false; input.focus(); }
     },
@@ -48,7 +48,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
 
         const sendBtn = document.getElementById('chatSendBtn');
         const input = document.getElementById('chatInput');
-        if (sendBtn) { sendBtn.classList.add('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_stop'); sendBtn.onclick = () => this.stopGeneration(); sendBtn.disabled = false; }
+        if (sendBtn) { sendBtn.classList.add('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_stop'); sendBtn.disabled = false; }
         if (input) input.disabled = true;
 
         if (window.app && typeof window.app.setFastNotificationsPolling === 'function') {
@@ -94,7 +94,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 }
                 window.dispatchEvent(new CustomEvent('notifications-updated'));
             } else {
-                if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_send'); sendBtn.onclick = () => this.sendMessage(); }
+                if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_send'); }
                 if (input) input.disabled = false;
                 if (this._stopRequested) {
                     if (aiMsgIndex >= 0 && this.messages && this.messages[aiMsgIndex]) {
@@ -328,7 +328,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         const sendBtn = document.getElementById('chatSendBtn');
         sendBtn.classList.add('btn-stop');
         sendBtn.textContent = window.i18n.t('chat_btn_stop');
-        sendBtn.onclick = () => this.stopGeneration();
+
         sendBtn.disabled = false;
         input.disabled = true;
 
@@ -388,7 +388,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 }
                 const sendBtnF = document.getElementById('chatSendBtn');
                 const inputF = document.getElementById('chatInput');
-                if (sendBtnF) { sendBtnF.disabled = false; sendBtnF.classList.remove('btn-stop'); sendBtnF.textContent = window.i18n.t('chat_btn_send'); sendBtnF.onclick = () => this.sendMessage(); }
+                if (sendBtnF) { sendBtnF.disabled = false; sendBtnF.classList.remove('btn-stop'); sendBtnF.textContent = window.i18n.t('chat_btn_send'); }
                 if (inputF) { inputF.disabled = false; inputF.focus(); }
                 
                 if (this._stopRequested) {

@@ -138,8 +138,8 @@ body.theme-titanium-light .sidebar-accounts-card h3 {
     margin-bottom: 6px !important;
 }
 
-body.theme-titanium-dark .sidebar-accounts-card div[style*="border-top"],
-body.theme-titanium-light .sidebar-accounts-card div[style*="border-top"] {
+body.theme-titanium-dark .sidebar-accounts-card .sidebar-accounts-total,
+body.theme-titanium-light .sidebar-accounts-card .sidebar-accounts-total {
     padding-top: 8px !important;
     margin-top: 6px !important;
 }

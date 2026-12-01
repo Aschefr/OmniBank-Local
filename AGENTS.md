@@ -42,7 +42,7 @@ Target: Privacy-conscious individuals; French associations/CSE needing lightweig
 
 ## What NOT to introduce next phase
 
-- No frontend framework migration (React/Vue/Svelte) — vanilla JS proven, no build pipeline benefit
+- Migrate the frontend incrementally with React, TypeScript and Vite. Use Storybook for component development and keep existing vanilla JS views working during the transition.
 - No Postgres migration — SQLite sufficient for local-first
 
 <!-- GSD:stack-end -->

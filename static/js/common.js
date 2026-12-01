@@ -671,12 +671,15 @@ function showInlineConfirm(titleKey, messageKey) {
             return translated === keyOrText ? keyOrText : translated;
         };
         titleEl.textContent = resolveText(titleKey);
-        const msgContent = resolveText(messageKey);
-        // Support HTML content (e.g. maintenance preview with radio buttons)
-        if (msgContent.includes('<') && msgContent.includes('>')) {
-            messageEl.innerHTML = msgContent;
+        if (messageKey instanceof HTMLElement) {
+            messageEl.replaceChildren(messageKey);
         } else {
-            messageEl.textContent = msgContent;
+            const msgContent = resolveText(messageKey);
+            if (msgContent.includes('<') && msgContent.includes('>')) {
+                messageEl.innerHTML = msgContent;
+            } else {
+                messageEl.textContent = msgContent;
+            }
         }
 
         modal.style.zIndex = '10100';

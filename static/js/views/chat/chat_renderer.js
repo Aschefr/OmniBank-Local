@@ -897,7 +897,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         if (sendBtn) {
             sendBtn.classList.add('btn-stop');
             sendBtn.textContent = window.i18n.t('chat_btn_stop');
-            sendBtn.onclick = () => this.stopGeneration();
+
             sendBtn.disabled = false;
         }
         if (input) input.disabled = true;
@@ -933,7 +933,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 sendBtn.disabled = false;
                 sendBtn.classList.remove('btn-stop');
                 sendBtn.textContent = window.i18n.t('chat_btn_send');
-                sendBtn.onclick = () => this.sendMessage();
+
             }
             if (input) {
                 input.disabled = false;

@@ -39,6 +39,7 @@ window.hideAppInitLoader = function() {
 
 class App {
     constructor() {
+        this.restoreProfileView = sessionStorage.getItem('omni_switching_profile') === 'true';
         this.currentView = 'dashboard';
         this.views = {};
         this.currentUser = null;  // Phase 9: active org user name
@@ -349,7 +350,6 @@ class App {
                 // Re-measure row height and refresh active VirtualTable
                 [window.TimelineView, window.AllOperationsView].forEach(v => {
                     if (v && v._vt) {
-                        v._vt._measured = false;
                         v._vt.refresh();
                     }
                 });
@@ -432,11 +432,6 @@ class App {
             }, { passive: false });
         }
 
-        // Prevent mouse back/forward buttons & keyboard shortcuts to avoid app navigation bug in Tauri
-        window.addEventListener('mousedown', (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-        window.addEventListener('mouseup', (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-        window.addEventListener('keydown', (e) => { if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) e.preventDefault(); });
-
         // Initial Load (Sidebar accounts, Pending bank sync & Bank connections in parallel)
         await Promise.allSettled([
             this.refreshSidebar(),
@@ -450,8 +445,9 @@ class App {
 
         // Restore view from ProfileStorage
         // First visit opens the Cockpit
-        let savedView = ProfileStorage.get('omni_current_view') || 'overview';
-        await this.loadView(savedView);
+        const savedView = ProfileStorage.get('omni_current_view') || 'overview';
+        this.navigate = window.OmniBankReact.startNavigation(savedView,
+            name => this.resolveView(name), name => this.renderView(name), this.restoreProfileView);
 
         // Horodatage d'initialisation pour éviter les faux rebonds visibilitychange au premier affichage mobile
         this._bootTime = Date.now();
@@ -720,14 +716,8 @@ class App {
                 if (typeof window.SimulatorView.loadData === 'function') {
                     await window.SimulatorView.loadData();
                 }
-            } else if (curView === 'categories' && window.CategoriesView) {
-                if (typeof window.CategoriesView.loadData === 'function') {
-                    await window.CategoriesView.loadData();
-                }
-            } else if (curView === 'history' && window.HistoryView) {
-                if (typeof window.HistoryView.loadActions === 'function') {
-                    await window.HistoryView.loadActions();
-                }
+            } else if (curView === 'categories' || curView === 'history') {
+                await this.mountedScreen?.refresh();
             }
 
             this.updateHeaderHistoryState();
@@ -890,7 +880,33 @@ class App {
         this.loadView('overview');
     }
 
+    mountLedgerTable(view, controller) {
+        const journal = view === 'timeline';
+        return window.OmniBankReact.mountLedgerTable({
+            view, t: key => window.i18n.t(key), date: formatDate, money: formatCurrency,
+            typeLabel: type => this.getTypeLabel(type), overdue: tx => window.isPastUnreconciled(tx),
+            account: id => journal ? this.accounts?.find(a => a.id === id) : controller.accounts[id],
+            budget: tx => controller.budgetsMap?.[tx.budget_id] || controller.categoryToBudgetMap?.[tx.category],
+            reconciliationState: tx => window.ReconciliationStates.state(tx),
+            budgetOpen: name => {
+                window.BudgetsView.backToView = view;
+                window.BudgetsView._pendingHighlightName = name;
+                this.loadView('budgets');
+            },
+            attachmentsOpen: value => controller._openAttachment(value),
+            review: (id, event) => window.handleReviewClick(id, event.nativeEvent),
+            fast: id => window.BankSyncView.reconcileFast(id), reconcile: id => controller.toggleReconciliation(id),
+            edit: id => controller.edit(id), duplicate: id => controller.duplicate(id),
+            remove: id => controller.delete(id), skip: id => controller.toggleSkip(id),
+        });
+    }
+
     loadView(viewName) {
+        if (this.navigate) return this.navigate(viewName);
+        return this.renderView(this.resolveView(viewName));
+    }
+
+    resolveView(viewName) {
         if (viewName === 'accounts_manager') {
             viewName = 'accounts';
         }
@@ -911,6 +927,23 @@ class App {
         if (viewName === 'trends') {
             viewName = 'analytics';
             ProfileStorage.set('analytics_display_mode', 'charts');
+        }
+        return viewName;
+    }
+
+    renderView(viewName) {
+        // Destroy any active VirtualTable instances before swapping DOM
+        if (window.TimelineView && window.TimelineView._vt) {
+            window.TimelineView._vt.destroy();
+            window.TimelineView._vt = null;
+        }
+        if (window.AllOperationsView && window.AllOperationsView._vt) {
+            window.AllOperationsView._vt.destroy();
+            window.AllOperationsView._vt = null;
+        }
+        if (this.mountedScreen) {
+            this.mountedScreen.unmount();
+            this.mountedScreen = null;
         }
         const navView = viewName;
         this.currentView = viewName;
@@ -936,15 +969,6 @@ class App {
 
         const main = document.getElementById('mainContent');
 
-        // Destroy any active VirtualTable instances before swapping DOM
-        if (window.TimelineView && window.TimelineView._vt) {
-            window.TimelineView._vt.destroy();
-            window.TimelineView._vt = null;
-        }
-        if (window.AllOperationsView && window.AllOperationsView._vt) {
-            window.AllOperationsView._vt.destroy();
-            window.AllOperationsView._vt = null;
-        }
         // Abort active chat stream only when switching AWAY from chat
         if (viewName !== 'chat' && window.ChatView && window.ChatView.destroy) {
             window.ChatView.destroy();
@@ -971,47 +995,105 @@ class App {
         window.scrollTo(0, 0);
 
         if (viewName === 'overview' && window.OverviewView) {
-            main.innerHTML = window.OverviewView.render();
+            this.mountedScreen = window.OverviewView.mount(main);
             window.OverviewView.init();
-        } else if (viewName === 'dashboard' && window.TimelineView) {
-            main.innerHTML = window.TimelineView.render();
-            window.TimelineView.init();
+        } else if (viewName === 'dashboard' || viewName === 'all_operations') {
+            const journal = viewName === 'dashboard';
+            const view = journal ? window.TimelineView : window.AllOperationsView;
+            const prefix = journal ? 'timeline' : 'history';
+            this.mountedScreen = window.OmniBankReact.mountTransactions(main, {
+                money: formatCurrency, formatDate, periodOpen: ProfileStorage.get('timeline_mobile_period_open') === '1', drilldown: !!view.isDrillDown,
+                actions: {
+                    back: () => { const dest = view.backToView || 'analytics'; view.backToView = null; this.loadView(dest); },
+                    pending: anchor => window.BankSyncView?.openPendingReviewModal(anchor),
+                    period: () => window.TimelineView.toggleMobilePeriod(),
+                    navigatePeriod: direction => window.TimelineView.navigatePeriod(direction),
+                    skipPeriod: () => this.skipPayPeriod(),
+                    mobileActions: anchor => window.MobileHeader.toggleActions(anchor),
+                    mobileFilters: anchor => window.MobileHeader.toggleFilters(anchor),
+                    importFile: () => window.ImportWizard.open(),
+                    sync: () => window.BankSyncView ? window.BankSyncView.triggerBackgroundSyncNow() : this.loadView('accounts'),
+                    automations: () => view.openAutomationsModal(), add: () => window.TimelineView.showAddRow(),
+                    filter: () => view.applyFilters(),
+                    changePeriod: () => {
+                        if (journal) view.savePeriod();
+                        view.applyFilters();
+                        if (!journal) view.updateMonthNavButtons();
+                    },
+                    navigateMonth: delta => view.navigateMonthFilter(delta),
+                    resetCategories: () => window.MultiSelect.reset(prefix + 'CategoryFilter'),
+                },
+                view: prefix, config: this.config || {}, t: key => window.i18n.t(key), settings: view.getColSettings(),
+                toggle: (col, checked) => {
+                    ProfileStorage.set(prefix + '_cols', JSON.stringify({ ...view.getColSettings(), [col]: checked }));
+                    view.applyColSettings();
+                },
+            });
+            view.init();
         } else if (viewName === 'recurrences' && window.RecurrenceView) {
-            main.innerHTML = window.RecurrenceView.render();
+            this.mountedScreen = window.RecurrenceView.mount(main);
             window.RecurrenceView.init();
-        } else if (viewName === 'categories' && window.CategoriesView) {
-            main.innerHTML = window.CategoriesView.render();
-            window.CategoriesView.init();
+        } else if (viewName === 'categories') {
+            this.mountedScreen = window.OmniBankReact.mountCategories(main, window.categoryServices);
         } else if (viewName === 'accounts' && window.AccountsView) {
-            main.innerHTML = window.AccountsView.render();
-            window.AccountsView.init();
+            this.mountedScreen = window.AccountsView.mount(main);
         } else if (viewName === 'config' && window.ConfigView) {
             main.innerHTML = window.ConfigView.render();
+            this.mountedScreen = window.OmniBankReact.mountSettings(document.getElementById('settingsControls'), {
+                active: window.ConfigView.activeTab, t: key => window.i18n.t(key),
+                search: query => window.ConfigView.filterSettings(query), select: tab => window.ConfigView.switchTab(tab),
+                themes: window.ThemeManager?.getThemes() || [], currentTheme: window.ThemeManager?.currentThemeId || 'dark',
+                applyTheme: id => window.ThemeManager?.applyTheme(id), themeContainer: document.getElementById('settingsThemes'),
+            });
             window.ConfigView.init();
         } else if (viewName === 'chat' && window.ChatView) {
-            main.innerHTML = window.ChatView.render();
+            this.mountedScreen = window.OmniBankReact.mountChat(main, window.ChatView, key => window.i18n.t(key));
             window.ChatView.init();
-        } else if (viewName === 'all_operations' && window.AllOperationsView) {
-            main.innerHTML = window.AllOperationsView.render();
-            window.AllOperationsView.init();
         } else if (viewName === 'analytics' && window.AnalyticsView) {
-            main.innerHTML = window.AnalyticsView.render();
+            this.mountedScreen = window.OmniBankReact.mountAnalytics(main, window.AnalyticsView.screenProps());
             window.AnalyticsView.init();
         } else if (viewName === 'budgets' && window.BudgetsView) {
-            main.innerHTML = window.BudgetsView.render();
+            this.mountedScreen = window.OmniBankReact.mountBudgets(main, {
+                actions: window.BudgetsView, org: this.config?.enable_org_mode === 'true', t: key => window.i18n.t(key),
+                back: () => { const dest = window.BudgetsView.backToView || 'chat'; window.BudgetsView.backToView = null; this.loadView(dest); },
+            });
             window.BudgetsView.init();
         } else if (viewName === 'simulator' && window.SimulatorView) {
-            main.innerHTML = window.SimulatorView.render();
+            window.SimulatorView.render();
             window.SimulatorView.init();
-        } else if (viewName === 'history' && window.HistoryView) {
-            main.innerHTML = window.HistoryView.render();
-            window.HistoryView.init();
+        } else if (viewName === 'history') {
+            this.mountedScreen = window.OmniBankReact.mountHistory(main, window.historyServices);
         } else if (viewName === 'bank_sync' && window.BankSyncView) {
-            main.innerHTML = window.BankSyncView.render();
-            window.BankSyncView.init();
+            this.mountedScreen = window.BankSyncView.mount(main);
         } else if (viewName === 'autopilot' && window.AutopilotView) {
             main.innerHTML = window.AutopilotView.render();
-            window.AutopilotView.init();
+            const pilot = window.AutopilotView;
+            this.mountedScreen = window.OmniBankReact.mountAutopilot({
+                mission: document.getElementById('apMissionMount'),
+                counters: document.getElementById('apPerformanceCounters'),
+                workshop: document.getElementById('apWorkshopMount'),
+                settings: document.getElementById('apDrawerMount'),
+                feed: document.getElementById('apDecisionCard'),
+                review: document.getElementById('apReviewListContainer'),
+            }, {
+                feed: pilot.feedProps(),
+                drawer: {
+                    preview: value => API.get('/api/autopilot/threshold-preview?threshold=' + value),
+                    save: value => pilot.saveThreshold(value), apply: value => pilot.applyThresholdToExisting(value),
+                    preset: name => pilot.applyPreset(name),
+                },
+                review: {
+                    money: formatCurrency, date: formatDate,
+                    validate: id => pilot.validateReviewItem(id), edit: id => pilot.openReviewModal(id),
+                    link: (id, forecast) => pilot.linkReviewItem(id, forecast),
+                    statement: () => window.BankSyncView?.openLastStatementModal(),
+                },
+                change: (key, enabled) => pilot.toggleSubtoggle(key, enabled),
+                initiallyCollapsed: localStorage.getItem('autopilot_collapse_workshop') !== '0',
+                persist: collapsed => { try { localStorage.setItem('autopilot_collapse_workshop', collapsed ? '1' : '0'); } catch {} },
+                rules: null, t: key => window.i18n.t(key),
+            });
+            pilot.init();
             this.updateAutopilotBadge();
         } else {
             main.innerHTML = `<h2>${window.i18n.t('nav_' + viewName)}</h2><p>${window.i18n.t('label_in_construction')}</p>`;
@@ -1116,6 +1198,7 @@ if (window.AppModules) {
 }
 
 window.app = new App();
+window.SimulatorView = new window.OmniBankReact.SimulatorController(window);
 window.navigateToDiagnostics = () => window.app?.navigateToDiagnostics();
 window.handleReviewClick = function(txId, event) {
     if (event) {

@@ -1,7 +1,7 @@
 window.FormView = {
     categories: [],
     accounts: [],
-    descriptions: [],
+    descriptions: {},
     projectBudgets: [],
     currentTxId: null,
     currentTxBase: null,
@@ -109,7 +109,7 @@ window.FormView = {
     },
 
     async open() {
-        this._clearCategorySearch();
+        this._prepareEditorFields();
         this.currentTxId = null;
         this.currentTxBase = null;
         
@@ -140,8 +140,7 @@ window.FormView = {
         document.getElementById('op_to_account').value = '';
         
         document.getElementById('op_check_slip').value = '';
-        document.getElementById('op_attachments').value = '';
-        document.getElementById('op_attachments_list').innerHTML = '';
+        this.renderAttachmentsList('');
         document.getElementById('op_rec_day_1').value = '';
         document.getElementById('op_rec_day_2').value = '';
         document.getElementById('op_rec_limit').value = '';
@@ -157,8 +156,6 @@ window.FormView = {
         
         this.toggleRecurrenceFields();
         document.getElementById('op_rec_edit_hint').style.display = 'none';
-        const rawHintEl = document.getElementById('op_raw_desc_hint');
-        if (rawHintEl) { rawHintEl.style.display = 'none'; rawHintEl.innerHTML = ''; }
         this.hideNewCatInput();
         
         // Always reload fresh data (accounts, categories, descriptions)
@@ -331,7 +328,7 @@ window.FormView = {
     },
 
     async openEdit(tx, options = {}) {
-        this._clearCategorySearch();
+        this._prepareEditorFields();
         this.currentTxId = tx.id;
         this.currentTxBase = tx;
         this._pendingRecId = tx.recurrence_id || null;
@@ -399,7 +396,6 @@ window.FormView = {
         document.getElementById('op_to_account').value = tx.to_account_id || '';
         
         document.getElementById('op_check_slip').value = tx.check_slip_number || '';
-        document.getElementById('op_attachments').value = tx.attachments || '';
         this.renderAttachmentsList(tx.attachments);
         
         if (tx.is_bimonthly) {
@@ -449,24 +445,8 @@ window.FormView = {
 
         this.applyConfigVisibility();
         this.toggleRecurrenceFields();
-        const rawHintEl = document.getElementById('op_raw_desc_hint');
-        if (rawHintEl) {
-            const rawDesc = tx.raw_description;
-            if (rawDesc && rawDesc !== tx.description) {
-                const escapedRaw = (window.escapeHtml ? window.escapeHtml(rawDesc) : rawDesc).replace(/"/g, '&quot;');
-                const origLabel = window.i18n ? window.i18n.t('smart_label_orig_bank') || 'En banque :' : 'En banque :';
-                const restoreLabel = window.i18n ? window.i18n.t('smart_label_restore') || 'Restaurer' : 'Restaurer';
-                const reviewItem = (window.AutopilotView?._reviewQueue || []).find(item => item.id === tx.id);
-                const bankAmount = reviewItem && reviewItem.bank_amount != null && typeof formatCurrency === 'function'
-                    ? ` <strong class="privacy-blur" style="color:var(--text-main); font-style:normal;">${formatCurrency(reviewItem.bank_amount)}</strong>`
-                    : '';
-                rawHintEl.innerHTML = `🏦 ${origLabel} <strong style="color:var(--text-main); font-style:normal;">${escapedRaw}</strong>${bankAmount} <button type="button" onclick="document.getElementById('op_desc').value=${window.jsArg(rawDesc)}; window.FormView.onDescriptionInput();" style="background:none; border:none; color:var(--accent, #6366f1); font-size:11px; cursor:pointer; text-decoration:underline; padding:0 4px;" title="${restoreLabel}">(${restoreLabel})</button>`;
-                rawHintEl.style.display = 'block';
-            } else {
-                rawHintEl.style.display = 'none';
-                rawHintEl.innerHTML = '';
-            }
-        }
+        const reviewItem = window.AutopilotView?._reviewQueue?.find(item => item.id === tx.id);
+        this._showBankDescription(tx, reviewItem?.bank_amount);
         document.getElementById('op_rec_edit_hint').style.display = isRecurrent ? 'flex' : 'none';
         // Une opération pointée rangée par erreur dans une série peut en sortir (pas une prévision : elle se saute)
         const detachBtn = document.getElementById('op_rec_detach_btn');
@@ -502,7 +482,7 @@ window.FormView = {
     },
 
     async openDuplicate(tx) {
-        this._clearCategorySearch();
+        this._prepareEditorFields();
         const dupBtn = document.getElementById('op_dup_btn');
         if (dupBtn) dupBtn.style.display = 'none';
         // Similar to openEdit but resets transaction ID and overrides operation dates to today
@@ -536,7 +516,6 @@ window.FormView = {
         document.getElementById('op_to_account').value = tx.to_account_id || '';
         
         document.getElementById('op_check_slip').value = '';
-        document.getElementById('op_attachments').value = '';
         this.renderAttachmentsList('');
         
         this.applyConfigVisibility();
@@ -594,20 +573,7 @@ window.FormView = {
             document.getElementById('op_category').value = ghostTx.category;
         }
 
-        const rawHintEl = document.getElementById('op_raw_desc_hint');
-        if (rawHintEl) {
-            const rawDesc = ghostTx.raw_description || ghostTx.description;
-            if (rawDesc && rawDesc !== ghostTx.description) {
-                const escapedRaw = (window.escapeHtml ? window.escapeHtml(rawDesc) : rawDesc).replace(/"/g, '&quot;');
-                const origLabel = window.i18n ? window.i18n.t('smart_label_orig_bank') || 'En banque :' : 'En banque :';
-                const restoreLabel = window.i18n ? window.i18n.t('smart_label_restore') || 'Restaurer' : 'Restaurer';
-                rawHintEl.innerHTML = `🏦 ${origLabel} <strong style="color:var(--text-main); font-style:normal;">${escapedRaw}</strong> <button type="button" onclick="document.getElementById('op_desc').value=${window.jsArg(rawDesc)}; window.FormView.onDescriptionInput();" style="background:none; border:none; color:var(--accent, #6366f1); font-size:11px; cursor:pointer; text-decoration:underline; padding:0 4px;" title="${restoreLabel}">(${restoreLabel})</button>`;
-                rawHintEl.style.display = 'block';
-            } else {
-                rawHintEl.style.display = 'none';
-                rawHintEl.innerHTML = '';
-            }
-        }
+        this._showBankDescription(ghostTx);
 
         const modalTitle = document.getElementById('operationModalTitle') || document.querySelector('#operationModal h3');
         if (modalTitle) {
@@ -619,6 +585,8 @@ window.FormView = {
     },
 
     close() {
+        this._attachments?.unmount();
+        this._attachments = null;
         document.getElementById('operationModal').style.display = 'none';
         this.currentTxId = null;
         this.currentTxBase = null;
@@ -631,11 +599,6 @@ window.FormView = {
         this._selectedLinkTarget = null;
         this._applyAutopilotContextUI();
 
-        const rawHintEl = document.getElementById('op_raw_desc_hint');
-        if (rawHintEl) {
-            rawHintEl.style.display = 'none';
-            rawHintEl.innerHTML = '';
-        }
 
         const modalTitle = document.getElementById('operationModalTitle') || document.querySelector('#operationModal h3');
         if (modalTitle && modalTitle.dataset.origText) {
@@ -712,76 +675,22 @@ window.FormView = {
         }
     },
     
-    async uploadFile(input) {
-        if (!input.files || input.files.length === 0) return;
-        const file = input.files[0];
-        
-        const fd = new FormData();
-        fd.append("file", file);
-        
-        try {
-            const res = await fetch('/api/upload', { method: 'POST', body: fd });
-            const data = await res.json();
-            if (res.ok && data.path) {
-                let current = document.getElementById('op_attachments').value;
-                let paths = current ? current.split(',') : [];
-                paths.push(data.path);
-                const newVal = paths.join(',');
-                document.getElementById('op_attachments').value = newVal;
-                this.renderAttachmentsList(newVal);
-            } else {
-                showInlineMessage(window.i18n.t('title_error'), window.i18n.t('msg_upload_failed'));
-            }
-        } catch(e) {
-            console.error(e);
-            showInlineMessage(window.i18n.t('title_error'), window.i18n.t('msg_upload_network_error'));
-        }
-        input.value = '';
-    },
-    
-    renderAttachmentsList(attachmentsStr) {
-        const list = document.getElementById('op_attachments_list');
-        list.innerHTML = '';
-        if (!attachmentsStr) return;
-        
-        const paths = attachmentsStr.split(',');
-        paths.forEach((p, idx) => {
-            const name = p.split('/').pop().split('\\').pop();
-            const div = document.createElement('div');
-            div.style.display = 'flex';
-            div.style.gap = '10px';
-            div.style.alignItems = 'center';
-
-            const link = document.createElement('a');
-            link.href = API.fileUrl(p);
-            link.textContent = name;
-            link.style.cssText = 'color:var(--accent);text-decoration:none;flex:1;';
-
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                API.openFile(p);
-            });
-
-            const removeBtn = document.createElement('span');
-            removeBtn.textContent = '❌';
-            removeBtn.style.cssText = 'cursor:pointer;color:var(--color-expense);';
-            removeBtn.onclick = () => window.FormView.removeAttachment(idx);
-
-            div.appendChild(document.createTextNode('📄 '));
-            div.appendChild(link);
-            div.appendChild(removeBtn);
-            list.appendChild(div);
+    renderAttachmentsList(value) {
+        const field = document.getElementById('op_attachments');
+        field.value = value || '';
+        this._attachments?.unmount();
+        this._attachments = window.OmniBankReact.mountOperationAttachments(document.getElementById('opAttachmentsMount'), {
+            initial: field.value, t: key => window.i18n.t(key),
+            change: next => { field.value = next; },
+            url: path => API.fileUrl(path), open: path => API.openFile(path),
+            upload: async (file, signal) => {
+                const data = new FormData();
+                data.append('file', file);
+                const response = await fetch('/api/upload', { method: 'POST', body: data, signal });
+                return response.ok ? (await response.json()).path || null : null;
+            },
+            report: key => showInlineMessage(window.i18n.t('title_error'), window.i18n.t(key)),
         });
-    },
-
-    removeAttachment(idx) {
-        let current = document.getElementById('op_attachments').value;
-        if (!current) return;
-        let paths = current.split(',');
-        paths.splice(idx, 1);
-        const newVal = paths.join(',');
-        document.getElementById('op_attachments').value = newVal;
-        this.renderAttachmentsList(newVal);
     },
 
     async loadAccounts() {
@@ -794,104 +703,48 @@ window.FormView = {
     },
 
     renderAccountsDropdowns(currentFrom, currentTo) {
-        const renderAcc = (selectId, currentVal) => {
-            const select = document.getElementById(selectId);
-            if (!select) return;
-            // Mobile shows a dropdown, which needs an explicit "no account" choice
-            const blank = window.MobileOpForm && window.MobileOpForm.isMobile() ? '<option value="">—</option>' : '';
-            select.innerHTML = blank + this.accounts
-                .filter(a => !a.is_closed || a.id == currentVal)
-                .map(a => `<option value="${a.id}">${window.escapeHtml(a.name)}${a.is_closed ? (window.i18n.t('acc_closed_suffix') || ' (Fermé)') : ''}</option>`).join('');
-            select.value = currentVal || '';
-        };
-        renderAcc('op_from_account', currentFrom);
-        renderAcc('op_to_account', currentTo);
-    },
-    
-    async loadDescriptions() {
-        try {
-            this.descriptions = await API.get('/api/transactions/descriptions');
-            const dataList = document.getElementById('descList');
-            // descriptions is now a dictionary: { "Desc": {category, from_account_id, to_account_id}, ... }
-            dataList.innerHTML = Object.keys(this.descriptions).map(d => `<option value="${window.escapeHtml(d)}">`).join('');
-            this._initCustomDescSuggest();
-        } catch (e) {
-            console.error('Failed to load descriptions', e);
+        const mobile = !!window.MobileOpForm?.isMobile();
+        const suffix = window.i18n.t('acc_closed_suffix') || ' (Fermé)';
+        for (const [id, value] of [['op_from_account', currentFrom], ['op_to_account', currentTo]]) {
+            window.OmniBankReact.renderOperationAccounts(document.getElementById(id), this.accounts, String(value ?? ''), mobile, suffix);
         }
     },
 
-    // Firefox Android ne sait pas afficher <datalist> : on le remplace par une liste de suggestions maison.
-    _useCustomDescSuggest: /Android/i.test(navigator.userAgent) && /Firefox/i.test(navigator.userAgent),
-
-    _initCustomDescSuggest() {
-        if (!this._useCustomDescSuggest) return;
-        const input = document.getElementById('op_desc');
-        if (!input || input._descSuggestReady) return;
-        input._descSuggestReady = true;
-        input.removeAttribute('list');
-        const wrap = input.parentElement;
-        if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
-        const box = document.createElement('div');
-        box.id = 'descSuggestBox';
-        box.style.cssText = 'display:none; position:absolute; left:0; right:0; z-index:50; max-height:220px; overflow-y:auto; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:8px; box-shadow:var(--shadow-sm); margin-top:2px;';
-        input.insertAdjacentElement('afterend', box);
-        input.addEventListener('blur', () => { box.style.display = 'none'; });
-        input.addEventListener('keydown', (e) => { if (e.key === 'Escape') box.style.display = 'none'; });
+    _showBankDescription(tx, bankAmount) {
+        if (tx.raw_description && tx.raw_description !== tx.description) {
+            this._originalDescription = {
+                description: tx.raw_description,
+                bankAmount: bankAmount != null ? formatCurrency(bankAmount) : undefined,
+                label: window.i18n.t('smart_label_orig_bank'),
+                restore: window.i18n.t('smart_label_restore'),
+            };
+            this._renderDescription();
+        }
     },
 
-    _renderDescSuggestions() {
-        const input = document.getElementById('op_desc');
-        const box = document.getElementById('descSuggestBox');
-        if (!input || !box) return;
-        const q = input.value.trim().toLowerCase();
-        const matches = q ? Object.keys(this.descriptions || {})
-            .filter(d => d.toLowerCase().includes(q) && d.toLowerCase() !== q)
-            .sort((x, y) => (y.toLowerCase().startsWith(q) - x.toLowerCase().startsWith(q)) || x.localeCompare(y))
-            .slice(0, 8) : [];
-        box.replaceChildren();
-        if (!matches.length) { box.style.display = 'none'; return; }
-        matches.forEach(d => {
-            const item = document.createElement('div');
-            item.textContent = d;
-            item.style.cssText = 'padding:10px 12px; font-size:14px; color:var(--text-main); cursor:pointer; border-bottom:1px solid var(--border-color);';
-            // pointerdown (et non click) : se déclenche avant le blur de l'input, qui masquerait la liste
-            item.addEventListener('pointerdown', (e) => {
-                e.preventDefault();
-                input.value = d;
-                this._pickedDesc = d;
-                box.style.display = 'none';
-                this.onDescriptionInput();
-            });
-            box.appendChild(item);
-        });
-        box.style.display = 'block';
+    _renderDescription() {
+        const props = {
+            history: this.descriptions,
+            original: this._originalDescription,
+            placeholder: window.i18n.t('ph_description'),
+            customSuggestions: /Android/i.test(navigator.userAgent) && /Firefox/i.test(navigator.userAgent),
+            onMatch: data => {
+                document.getElementById('op_from_account').value = data.from_account_id ?? '';
+                document.getElementById('op_to_account').value = data.to_account_id ?? '';
+                this.updateInferredType();
+                if (data.category) document.getElementById('op_category').value = data.category;
+            },
+        };
+        if (this._description) this._description.update(props);
+        else this._description = window.OmniBankReact.mountOperationDescription(document.getElementById('operationDescriptionMount'), props);
     },
 
-    onDescriptionInput() {
-        const desc = document.getElementById('op_desc').value;
-        // Pas de nouvelle liste tant que le texte est celui qu'on vient de choisir (évite la réouverture
-        // par d'autres entrées contenant ce texte, ou par un évènement de saisie tardif du clavier).
-        if (this._useCustomDescSuggest && desc !== this._pickedDesc) this._renderDescSuggestions();
-        if (this.descriptions && this.descriptions[desc]) {
-            const data = this.descriptions[desc];
-            
-            if (data.from_account_id !== null) {
-                document.getElementById('op_from_account').value = data.from_account_id;
-            } else {
-                document.getElementById('op_from_account').value = '';
-            }
-            
-            if (data.to_account_id !== null) {
-                document.getElementById('op_to_account').value = data.to_account_id;
-            } else {
-                document.getElementById('op_to_account').value = '';
-            }
-            
-            this.updateInferredType();
-            
-            if (data.category) {
-                document.getElementById('op_category').value = data.category;
-            }
+    async loadDescriptions() {
+        try {
+            this.descriptions = await API.get('/api/transactions/descriptions');
+            this._renderDescription();
+        } catch (e) {
+            console.error('Échec du chargement des descriptions', e);
         }
     },
 
@@ -913,17 +766,8 @@ window.FormView = {
         const isCrossProfile = document.getElementById('op_cross_profile_toggle')?.checked;
         const targetAcc = document.getElementById('op_target_account')?.value;
         
-        let type = 'neutral';
-        if ((isCrossProfile && fromAcc && targetAcc) || (fromAcc && toAcc)) {
-            type = 'transfer';
-        } else if (!fromAcc && toAcc) {
-            type = 'income';
-        } else if (fromAcc && !toAcc) {
-            type = (isRecurrent && !isLimited) ? 'expense_fixed' : 'expense_var';
-        } else {
-            type = 'neutral';
-        }
-        
+        const type = window.OmniBankReact.inferOperationType(fromAcc, toAcc, isCrossProfile ? targetAcc : '', isRecurrent, isLimited);
+
         // Update hidden input and display badge
         document.getElementById('op_tx_type').value = type;
         document.getElementById('op_inferred_type_display').textContent = window.app.getTypeLabel(type);
@@ -1157,7 +1001,9 @@ window.FormView = {
     },
 
     // La recherche de catégorie d'une opération précédente ne doit pas filtrer la suivante
-    _clearCategorySearch() {
+    _prepareEditorFields() {
+        this._originalDescription = undefined;
+        this._renderDescription();
         const searchInput = document.getElementById('op_category_search');
         if (searchInput) searchInput.value = '';
     },
@@ -1173,34 +1019,8 @@ window.FormView = {
         
         const currentVal = forceCategoryName || select.value;
         
-        // Determine allowed types based on inferred type:
-        // - 'income' -> only 'income'
-        // - 'transfer' -> only 'transfer'
-        // - 'expense_fixed' -> 'expense_fixed'
-        // - 'expense_var' -> 'expense_var'
-        // - 'neutral' or empty -> all types allowed
-        const isStrictType = currentType && currentType !== 'neutral';
-        
-        // Check if currentVal is valid for currentType
-        const currentCatObj = this.categories.find(c => c.name === currentVal);
-        const isCurrentValValid = !isStrictType || (currentCatObj && currentCatObj.type === currentType);
-        const validSelectedVal = isCurrentValValid ? currentVal : '';
-
-        let html = '<option value="">-- Sans catégorie --</option>';
-        this.categories.forEach(c => {
-            if (c.is_closed && c.name !== validSelectedVal) return;
-            // Strict type matching: no more `|| isSelected` bypass!
-            const typeMatch = !isStrictType || c.type === currentType;
-            if (typeMatch) {
-                const isSelected = (c.name === validSelectedVal);
-                if (!search || window.permissiveMatch(c.name, search) || isSelected) {
-                    html += `<option value="${window.escapeHtml(c.name)}" ${isSelected ? 'selected' : ''}>${window.escapeHtml(c.name)}</option>`;
-                }
-            }
-        });
-        
-        select.innerHTML = html;
-        select.value = validSelectedVal;
+        window.OmniBankReact.renderOperationCategories(select, this.categories, currentType, currentVal,
+            window.i18n.t('opt_no_category'), name => !search || window.permissiveMatch(name, search));
     },
 
     showNewCatInput() {
@@ -1707,8 +1527,7 @@ window.FormView = {
                         document.getElementById('op_amount').value = '';
                         document.getElementById('op_category').value = '';
                         document.getElementById('op_check_slip').value = '';
-                        document.getElementById('op_attachments').value = '';
-                        document.getElementById('op_attachments_list').innerHTML = '';
+                        this.renderAttachmentsList('');
                         const budgetSel = document.getElementById('op_budget_id');
                         if (budgetSel) budgetSel.value = '';
                         this.renderCategories();

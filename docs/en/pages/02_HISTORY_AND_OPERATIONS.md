@@ -20,7 +20,7 @@ The **History & Operations** page is the primary tool for searching, filtering, 
 ## 🛠️ Components & Features
 
 ### 1. High-Performance `VirtualTable` Rendering
-Powered by `VirtualTable` (`static/js/virtual_table.js`), the history view handles tens of thousands of transactions with high-speed virtual rendering (rendering only visible rows in the viewport).
+Powered by `VirtualTable` (`frontend/transactions/VirtualTable.tsx`), the history view handles tens of thousands of transactions with high-speed virtual rendering (rendering only visible rows in the viewport).
 
 ### 2. Multi-Criteria Filter Bar
 - **Global Search**: Instantly filter by keyword (merchant name, description, note).

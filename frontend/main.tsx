@@ -1,0 +1,218 @@
+import { OperationAutomations, type OperationAutomationProps } from './transactions/OperationAutomations';
+import { OperationDescription, type DescriptionProps } from './transactions/OperationDescription';
+import { OperationOptions, accountOptions, categoryOptions } from './transactions/OperationOptions';
+export { inferOperationType } from './transactions/OperationOptions';
+import { OperationAttachments, type AttachmentProps } from './transactions/OperationAttachments';
+import { VirtualTable } from './transactions/VirtualTable';
+import { TransactionRow, type LedgerTransaction, type RowServices } from './transactions/TransactionRow';
+export { filterTransactions } from './transactions/filterTransactions';
+export { payPeriodData } from './transactions/PayPeriod';
+import { SidebarAccounts, type SidebarAccountsProps } from './accounts/SidebarAccounts';
+import { EngagementSummary } from './autopilot/EngagementSummary';
+import { ReviewQueue, type ReviewProps } from './autopilot/ReviewQueue';
+export { decisionRow } from './autopilot/decisionRowModel';
+export { decisionBatches } from './autopilot/BatchCard';
+import { RestoreOptions, type RestoreOptionsProps } from './autopilot/RestoreOptions';
+import { DecisionFeed, type DecisionFeedProps } from './autopilot/DecisionFeed';
+export { decisionParams } from './autopilot/DecisionFeed';
+import { AutonomyDrawer, type DrawerActions } from './autopilot/AutonomyDrawer';
+import { type AutomationProps } from './autopilot/AutomationSettings';
+export { automationCount, automationGroups, automationKeys } from './autopilot/AutomationSettings';
+import { RulesWorkshop, type WorkshopProps } from './autopilot/RulesWorkshop';
+import { mountUpdatingScreen } from './mountUpdatingScreen';
+export { SimulatorController } from './simulator/SimulatorController';
+export { envelopeTotals } from './budgets/envelopeTotals';
+import { PerformanceCounters, type PilotMetrics } from './autopilot/PerformanceCounters';
+import { SettingsControls, type SettingsProps } from './settings/SettingsControls';
+export { settingsTab } from './settings/SettingsControls';
+import { OverviewScreen, type OverviewProps } from './overview/OverviewScreen';
+import { BudgetsScreen, type BudgetProps } from './budgets/BudgetsScreen';
+export { transactionTotals } from './transactions/TransactionTotals';
+import { AnalyticsScreen, type AnalyticsProps } from './analytics/AnalyticsScreen';
+import { TransactionsScreen, type TransactionsProps } from './transactions/TransactionsScreen';
+export { transactionColumnSettings } from './transactions/TransactionColumns';
+export { recurrenceSummary } from './recurrences/recurrenceSummary';
+import { RecurrencesScreen, type RecurrencesProps } from './recurrences/RecurrencesScreen';
+import type { SidebarState } from './chat/ChatSidebar';
+import { createRoot, type Root } from 'react-dom/client';
+import { createRef, type ReactNode, type Ref } from 'react';
+import { flushSync } from 'react-dom';
+import { CategoriesScreen } from './categories/CategoriesScreen';
+import { HistoryPage, type HistoryServices } from './history/HistoryPage';
+import { AccountsScreen, type AccountsProps } from './accounts/AccountsScreen';
+import { BankSyncScreen, type ConnectionsProps } from './banking/BankSyncScreen';
+import { ChatScreen, type ChatActions } from './chat/ChatScreen';
+import type { CategoryServices } from './categories/types';
+export { startNavigation } from './router';
+export { accountGroup, accountColors } from './accounts/AccountDialog';
+import { LanguagePicker, type LanguagePickerProps } from './LanguagePicker';
+
+const roots = new WeakMap<HTMLElement, Root>();
+
+export function mountTransactions(container: HTMLElement, props: TransactionsProps) {
+    const screen = mountUpdatingScreen(container, props, state => <TransactionsScreen {...state} />);
+    const update = (patch: Partial<TransactionsProps>) => { props = { ...props, ...patch }; screen.update(props); };
+    let basePeriod = props.payPeriod;
+    return { updatePeriod: (payPeriod: TransactionsProps['payPeriod']) => { basePeriod = payPeriod; update({ payPeriod }); },
+        updatePeriodWindow: (start: string, oldest: string) => {
+            if (basePeriod) update({ payPeriod: { ...basePeriod, start: start || basePeriod.start, oldest } });
+        },
+        setPeriodOpen: (periodOpen: boolean) => update({ periodOpen }),
+        updateColumns: (settings: TransactionsProps['settings']) => update({ settings }),
+        updateTotals: (totals: TransactionsProps['totals']) => update({ totals }), unmount: screen.unmount };
+}
+
+export function mountRecurrences(container: HTMLElement, initial: RecurrencesProps) {
+    const screen = mountUpdatingScreen(container, initial, props => <RecurrencesScreen {...props} />);
+    return { updateRecurrences: screen.update, unmount: screen.unmount };
+}
+
+export function mountAnalytics(container: HTMLElement, initial: AnalyticsProps) {
+    const screen = mountUpdatingScreen(container, initial, props => <AnalyticsScreen {...props} />);
+    return { updateAnalytics: screen.update, unmount: screen.unmount };
+}
+
+export function mountBudgets(container: HTMLElement, props: BudgetProps) {
+    return mountUpdatingScreen(container, props, state => <BudgetsScreen {...state} />);
+}
+
+export function mountOverview(container: HTMLElement, props: OverviewProps) {
+    const screen = mountUpdatingScreen<OverviewProps['tracking']>(container, undefined, tracking => <OverviewScreen {...props} tracking={tracking} />);
+    return { updateTracking: screen.update, unmount: screen.unmount };
+}
+
+export function mountSettings(container: HTMLElement, props: SettingsProps) {
+    const screen = mountUpdatingScreen(container, props.active, active => <SettingsControls {...props} active={active} />);
+    return { updateTab: screen.update, unmount: screen.unmount };
+}
+
+export function mountAccounts(container: HTMLElement, initial: AccountsProps) {
+    return mountUpdatingScreen(container, initial, props => <AccountsScreen {...props} />);
+}
+
+export function mountBankSync(container: HTMLElement, initial: ConnectionsProps, syncAll: () => void) {
+    return mountUpdatingScreen(container, initial, services => <BankSyncScreen services={services} syncAll={syncAll} />);
+}
+
+export function mountChat(container: HTMLElement, actions: ChatActions, t: (key: string) => string) {
+    const screen = mountUpdatingScreen<SidebarState | undefined>(container, undefined, sidebar => <ChatScreen actions={actions} t={t} sidebar={sidebar} />);
+    return { updateSidebar: screen.update, unmount: screen.unmount };
+}
+
+export function mountCategories(container: HTMLElement, services: CategoryServices) {
+    return mountScreen(container, ref => <CategoriesScreen services={services} ref={ref} />);
+}
+
+export function mountHistory(container: HTMLElement, services: HistoryServices) {
+    return mountScreen(container, ref => <HistoryPage services={services} ref={ref} />);
+}
+
+function mountScreen(container: HTMLElement, screen: (ref: Ref<{ refresh: () => Promise<void> }>) => ReactNode) {
+    container.replaceChildren();
+    const root = createRoot(container);
+    const ref = createRef<{ refresh: () => Promise<void> }>();
+    flushSync(() => root.render(screen(ref)));
+    return {
+        refresh: () => ref.current?.refresh(),
+        unmount: () => root.unmount(),
+    };
+}
+
+export function renderLanguagePicker(container: HTMLElement, props: LanguagePickerProps) {
+    let root = roots.get(container);
+    if (!root) {
+        root = createRoot(container);
+        roots.set(container, root);
+    }
+    root.render(<LanguagePicker {...props} />);
+}
+
+export function mountRestoreOptions(container: HTMLElement, props: RestoreOptionsProps) {
+    return mountUpdatingScreen(container, props, state => <RestoreOptions {...state} />);
+}
+
+interface AutopilotContainers {
+    mission: HTMLElement;
+    counters: HTMLElement;
+    workshop: HTMLElement;
+    settings: HTMLElement;
+    feed: HTMLElement;
+    review: HTMLElement;
+}
+
+export function mountAutopilot(containers: AutopilotContainers, props: WorkshopProps & Pick<AutomationProps, 'change'> & {
+    drawer: DrawerActions;
+    feed: DecisionFeedProps;
+    review: Omit<ReviewProps, 't' | 'items'>;
+}) {
+    const reviewProps: ReviewProps = { ...props.review, items: null, t: props.t };
+    const review = mountUpdatingScreen(containers.review, reviewProps, state => <ReviewQueue {...state} />);
+    const feed = mountUpdatingScreen(containers.feed, props.feed, state => <DecisionFeed {...state} />);
+    const metrics = mountUpdatingScreen<PilotMetrics | null>(containers.counters, null, data => <PerformanceCounters data={data} t={props.t} />);
+    let drawerState: { status: AutomationProps['status']; open: boolean } = { status: null, open: false };
+    const setDrawer = (next: Partial<typeof drawerState>) => {
+        drawerState = { ...drawerState, ...next };
+        automations.update(drawerState);
+    };
+    const close = () => setDrawer({ open: false });
+    const automations = mountUpdatingScreen(containers.settings, drawerState, state =>
+        <AutonomyDrawer {...state} {...props.drawer} t={props.t} change={props.change} close={close} />);
+    let missionNumber = 0;
+    const dismissMission = () => mission.update(null);
+    const mission = mountUpdatingScreen<AutomationProps['status']>(containers.mission, null, status =>
+        status && <EngagementSummary key={missionNumber} status={status} t={props.t} close={dismissMission} />);
+    const rules = mountUpdatingScreen<WorkshopProps>(containers.workshop, props, state => <RulesWorkshop {...state} />);
+    return {
+        updateReview: (items: ReviewProps['items'], failed = false) => review.update({ ...reviewProps, items, failed }),
+        showMission: (status: AutomationProps['status']) => { missionNumber++; mission.update(status ?? {}); },
+        updateFeed: feed.update, updateCounters: metrics.update, updateAutomations: (status: AutomationProps['status']) => setDrawer({ status }), openSettings: () => setDrawer({ open: true }),
+        updateRules: (items: WorkshopProps['rules'], failed = false) => rules.update({ ...props, rules: items, failed }),
+        unmount: () => { review.unmount(); feed.unmount(); rules.unmount(); metrics.unmount(); automations.unmount(); mission.unmount(); },
+    };
+}
+
+export function mountSidebarAccounts(container: HTMLElement, props: SidebarAccountsProps) {
+    return mountUpdatingScreen(container, props, state => <SidebarAccounts {...state} />);
+}
+
+export function mountLedgerTable(s: RowServices) {
+    const journal = s.view === 'timeline';
+    return new VirtualTable<LedgerTransaction>({
+        tbodyId: journal ? 'timelineBody' : 'allOperationsBody',
+        empty: s.t(journal ? 'msg_no_operations_month' : 'msg_no_operations_period'),
+        render: (tx, anchor) => <TransactionRow tx={tx} anchor={anchor} s={s}/>,
+    });
+}
+
+
+export function mountOperationAttachments(container: HTMLElement, props: AttachmentProps) {
+    const root = createRoot(container);
+    flushSync(() => root.render(<OperationAttachments {...props}/>));
+    return { unmount: () => root.unmount() };
+}
+
+export function mountOperationDescription(container: HTMLElement, props: DescriptionProps) {
+    return mountUpdatingScreen(container, props, state => <OperationDescription {...state} />);
+}
+
+const optionRoots = new WeakMap<HTMLSelectElement, Root>();
+function renderOperationOptions(select: HTMLSelectElement, options: ReturnType<typeof accountOptions>, selected: string) {
+    const root = optionRoots.get(select) ?? createRoot(select);
+    optionRoots.set(select, root);
+    flushSync(() => root.render(<OperationOptions options={options}/>));
+    select.value = selected;
+}
+
+export function renderOperationAccounts(select: HTMLSelectElement, ...args: Parameters<typeof accountOptions>) {
+    renderOperationOptions(select, accountOptions(...args), args[1]);
+}
+
+export function renderOperationCategories(select: HTMLSelectElement, ...args: Parameters<typeof categoryOptions>) {
+    const [categories, type, selected] = args;
+    const valid = !type || type === 'neutral' || categories.some(c => c.name === selected && c.type === type);
+    renderOperationOptions(select, categoryOptions(...args), valid ? selected : '');
+}
+
+export function mountOperationAutomations(container: HTMLElement, props: OperationAutomationProps) {
+    return mountUpdatingScreen(container, props, state => <OperationAutomations {...state}/>);
+}

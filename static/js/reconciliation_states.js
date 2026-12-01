@@ -22,19 +22,26 @@ window.ReconciliationStates = {
      * - 'unmatched'         : Non rapprochée, aucun match bancaire
      */
 
+    state(tx) {
+        if (tx.is_skipped) return 'skipped';
+        if (tx.reconciliation_date) {
+            if (window.BankSyncView?.pendingDiscrepancies?.[tx.id]) return 'reconciled_discrepancy';
+            return tx.needs_review ? 'reconciled_needs_review' : 'reconciled';
+        }
+        const match = window.BankSyncView?.pendingMatches?.[tx.id];
+        if (match) return match.is_coming ? 'match_coming' : 'match_confirmed';
+        return tx.needs_review ? 'needs_review' : 'unmatched';
+    },
+
     resolve(tx, options = {}) {
         const view = options.view || 'timeline';
         const formatDate = options.formatDate || window.formatDate || (d => d);
         const i18n = window.i18n || { t: k => null, tp: (k, p) => null };
 
-        const isReconciled = !!tx.reconciliation_date;
-        const pendingMatches = window.BankSyncView?.pendingMatches || {};
-        const pendingDiscrepancies = window.BankSyncView?.pendingDiscrepancies || {};
-        const matchInfo = pendingMatches[tx.id];
-        const hasDiscrepancy = !!pendingDiscrepancies[tx.id];
+        const state = this.state(tx);
 
         // ── 1. Ignorée (skip) ──
-        if (tx.is_skipped) {
+        if (state === 'skipped') {
             return {
                 state: 'skipped',
                 html: `<span class="recon-badge recon-skipped">${i18n.t('rec_status_skipped') || '⏭️ Ignorée'}</span>`
@@ -42,11 +49,11 @@ window.ReconciliationStates = {
         }
 
         // ── 2. Rapprochée ──
-        if (isReconciled) {
+        if (state.startsWith('reconciled')) {
             const dateStr = formatDate(tx.reconciliation_date);
 
             // 2a. Rapprochée avec discordance d'état (en attente en ligne)
-            if (hasDiscrepancy) {
+            if (state === 'reconciled_discrepancy') {
                 const badgeTip = (i18n.t('bank_badge_discrepancy_tooltip') || "Discordance d'état : cette opération est rapprochée dans OmniBank, mais apparaît encore dans les opérations en attente (non imputées) de votre banque en ligne.").replace(/"/g, '&quot;');
                 const badgeLbl = i18n.t('bank_badge_discrepancy') || 'En attente en ligne';
                 const toggleFn = this._getToggleFn(tx.id, view);
@@ -61,7 +68,7 @@ window.ReconciliationStates = {
             }
 
             // 2b. Rapprochée avec incertitude en attente de confirmation (needs_review)
-            if (tx.needs_review) {
+            if (state === 'reconciled_needs_review') {
                 const conf = Math.round(tx.confidence_score || 0);
                 const reviewTip = (i18n.t('autopilot_review_reconciled_tip') || 'Rapprochement automatique incertain (confiance : {conf}%). Cliquer pour vérifier.').replace('{conf}', conf).replace(/"/g, '&quot;');
                 const reviewBadgeText = i18n.t('autopilot_review_reconciled_badge') || 'À confirmer';
@@ -94,9 +101,9 @@ window.ReconciliationStates = {
         }
 
         // ── 3. Non rapprochée, match bancaire détecté ──
-        if (matchInfo) {
+        if (state.startsWith('match_')) {
             // 3a. Match avec opération à venir (non encore imputée)
-            if (matchInfo.is_coming) {
+            if (state === 'match_coming') {
                 const comingTip = (i18n.t('bank_sync_coming_tooltip') || 'Opération détectée dans les opérations à venir de votre banque. Elle sera rapprochée dès son débit effectif.').replace(/"/g, '&quot;');
                 const comingBadge = i18n.t('bank_sync_coming_badge') || 'À venir';
 
@@ -129,7 +136,7 @@ window.ReconciliationStates = {
         }
 
         // ── 3.5. Non rapprochée, en attente de vérification Auto-Pilote (needs_review) ──
-        if (tx.needs_review) {
+        if (state === 'needs_review') {
             const conf = Math.round(tx.confidence_score || 0);
             const reviewTip = (i18n.t('autopilot_review_btn_tooltip') || `Opération en attente de vérification Auto-Pilote (confiance: ${conf}%). Cliquer pour vérifier ou lier.`).replace(/"/g, '&quot;');
             const reviewBadgeText = i18n.t('autopilot_review_action_btn') || 'À vérifier';

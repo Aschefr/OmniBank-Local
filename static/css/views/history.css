@@ -1,0 +1,24 @@
+.view-header-bar.history-heading { position: relative; top: 0; margin-top: 0; padding-top: 0; margin-bottom: 18px; }
+.history-table-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+.history-table-card table, .history-detail table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.history-table-card tr, .history-detail tr { border-bottom: 1px solid var(--border-color); }
+.history-table-card th { padding: 12px 15px; }
+.history-table-card td { padding: 10px 15px; }
+.history-table-card thead, .history-detail thead { background: rgba(0,0,0,.15); }
+.history-table-card th:last-child, .history-table-card td.col-history-actions { text-align: right; }
+.history-table-card .history-empty { padding: 30px; text-align: center; color: var(--text-muted); }
+.col-history-date, .col-history-user, .history-pagination span { color: var(--text-muted); }
+.col-history-action .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+.col-history-actions button { padding: 3px 8px; font-size: 11px; }
+.col-history-actions button:first-child { margin-right: 5px; padding: 4px 10px; }
+.history-pagination, .history-detail h4 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.history-pagination button { padding: 6px 12px; font-size: 12px; }
+.history-detail { z-index: 10002; }
+.history-detail .modal { max-width: 800px; width: 90%; max-height: 85vh; display: flex; flex-direction: column; padding: 24px; }
+#actionDetailContent { overflow-y: auto; font-size: 13px; }
+.history-detail-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; padding: 15px; margin-bottom: 25px; border: 1px solid var(--border-color); border-radius: 8px; }
+.history-detail td, .history-detail th { padding: 8px 10px; }
+.history-detail tbody { font-family: monospace; }
+.history-detail .unchanged-field-row { opacity: .6; }
+.history-detail tr:has(td:nth-child(3)):not(.unchanged-field-row) td:nth-child(2) { color: #ff5630; background: rgba(255,86,48,.1); }
+.history-detail tr:has(td:nth-child(3)):not(.unchanged-field-row) td:nth-child(3) { color: #10b981; background: rgba(16,185,129,.1); }

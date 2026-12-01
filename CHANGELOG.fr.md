@@ -2,6 +2,11 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [Unreleased]
+
+- La vue Comptes attend les soldes avant d’afficher les totaux.
+- Vous pouvez ajouter une vue à vos favoris et y revenir avec les boutons Précédent et Suivant du navigateur.
+
 ## [1.13.0] - 2026-11-30
 
 ### Ajouts & améliorations

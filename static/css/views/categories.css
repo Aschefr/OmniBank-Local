@@ -1,0 +1,36 @@
+.cat-page .categories-type-card, .cat-page .categories-add-card, .cat-page .category-group-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 18px;
+}
+.cat-page .categories-type-card, .cat-page .categories-add-card { margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+.category-card-heading, .categories-add-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.category-card-heading { justify-content: space-between; margin-bottom: 12px; }
+.category-type-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.category-type-fields label, .category-dialog-fields label { display: grid; gap: 4px; }
+.category-type-fields label { font-size: 12px; color: var(--text-muted); }
+.category-dialog-fields label:has(input[type=checkbox]) { display: block; }
+.categories-add-form { margin-top: 10px; }
+#cat_name { flex: 1; min-width: 150px; }
+#cat_type { width: auto; }
+#categoriesContainer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px; align-items: start; }
+.cat-page .category-group-card { min-width: 0; overflow-x: auto; padding: 15px; }
+.category-group-card h4 { color: var(--accent); margin: 0 0 15px; }
+.category-group-badge { background: var(--accent-subtle); border-radius: 6px; padding: 4px 8px; }
+.category-group-card small, .category-empty { color: var(--text-muted); font-weight: normal; }
+.cat-table { width: 100%; }
+.cat-table .cat-c-actions, .cat-table .cat-col-actions { text-align: right; white-space: nowrap; }
+.cat-table .cat-col-actions { width: 120px; }
+.cat-table .cat-c-actions { overflow: visible; }
+.cat-table .cat-row.is-closed { opacity: 0.5; }
+.cat-table .category-empty { text-align: center; padding: 15px; }
+.category-dialog { margin: auto; padding: 0; border: 0; border-radius: 16px; background: var(--bg-surface); color: var(--text-main); max-width: calc(100vw - 24px); }
+.category-dialog::backdrop { background: rgba(22, 28, 36, 0.8); }
+.phone-sheet-backdrop:has(.category-actions-sheet) { z-index: 10011; }
+.category-dialog .modal { min-width: 0; width: min(440px, calc(100vw - 24px)); padding: 0; }
+.category-dialog-fields { padding: 20px; display: grid; gap: 12px; }
+.view-header-bar.categories-heading { position: relative; top: 0; margin-top: 0; padding-top: 0; }
+.categories-heading .view-header-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.categories-heading #categoryViewSearch { width: 260px; min-width: 180px; max-width: 320px; height: 36px; padding: 0 12px; border-radius: 10px; }
+.categories-heading #btnCategoriesAutomations { height: 36px; flex-shrink: 0; white-space: nowrap; }

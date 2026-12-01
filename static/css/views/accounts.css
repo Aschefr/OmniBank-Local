@@ -575,3 +575,25 @@
         height: 44px;
     }
 }
+.account-dialog { padding: 16px; background: rgba(15,23,42,.85); backdrop-filter: blur(6px); }
+.account-dialog .modal { width: 100%; max-width: 540px; min-width: 0; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+#accInterestModal.account-dialog .modal { max-width: 460px; }
+.account-dialog-fields { display: grid; gap: 14px; padding: clamp(14px,3vw,20px) clamp(16px,3.5vw,24px); overflow-y: auto; }
+.account-dialog-fields label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+.account-dialog-fields .inline-input { width: 100%; padding: 8px; border-radius: 6px; }
+.account-dialog-fields [hidden] { display: none !important; }
+.account-dialog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.account-realign, #accEditFinancialBox { padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 12px; }
+.account-realign { border-style: dashed; }
+.account-realign > span { float: right; }
+.account-realign p, #accEditFinancialBox > strong { display: block; margin: 8px 0; }
+.sidebar-accounts-heading, .sidebar-accounts-total { display:flex; justify-content:space-between; }
+.sidebar-accounts-heading { align-items:center; margin-bottom:8px; }
+#sidebarAccountsTitle { margin:0; font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; display:flex; align-items:center; gap:6px; }
+#sidebarAccountsNav { gap:4px; align-items:center; }
+#sidebarAccountsNav button { padding:2px 8px; font-size:11.5px; height:24px; min-width:24px; line-height:1; border-radius:5px; }
+#sidebarAccModeBadge { font-size:11px; font-weight:700; color:var(--text-muted); min-width:22px; text-align:center; }
+.sidebar-accounts-total { padding-top:10px; font-size:13px; border-top:1px solid var(--border-color); margin-top:6px; }
+#sidebarTotalLabel { color:var(--text-muted); font-weight:600; }
+#valNetWorth { font-size:14px; }
+.sidebar-account-rate { font-size:10px; color:var(--text-muted); font-weight:normal; }

@@ -269,6 +269,20 @@ Access the interface at `http://localhost:8434`. The `docker-compose.yml` only l
 3. `pip install -r requirements-dev.txt`
 4. `uvicorn app.main:app --host 127.0.0.1 --port 8434 --reload`
 
+#### React, TypeScript et Storybook
+
+Le sélecteur de langue et les vues Catégories, Historique, Comptes, Synchronisation bancaire, Assistant, Récurrences, Synthèse, Journal, Historique des opérations, Cockpit, Budgets, Configuration, Simulateur et Auto-Pilote utilisent des composants React et TypeScript dans `frontend/`. Le Journal et l’historique des opérations partagent les mêmes lignes React et le même défilement virtuel. Les réglages Auto-Pilote, le résumé des comptes dans la barre latérale et les pièces jointes des opérations ont également migré. Les écrans en cours de migration conservent des contrôleurs JavaScript. TanStack Router attribue une adresse à chaque vue, par exemple `/#/categories`. Vite produit le fichier local `static/js/react/omnibank.js`, livré avec les sources pour FastAPI, Docker, Tauri et Capacitor. Après une modification, inclure le bundle régénéré avec les sources.
+
+The React components cover Categories, Action History, Accounts, bank connections, the chat composer and session list, recurrence tables and timelines, analytics filters, and the shared Journal and All Operations controls, virtualized transaction rows and filters. The sidebar balances, pay-period controls, operation attachments, and Auto-Pilot autonomy settings and mission summary also use React. React also renders the Cockpit forecast tracker, budget form, Settings tabs and themes, the Simulator and its scenario editor, and Auto-Pilot’s counters, rules, switches, audit journal, restore-point selector and review queue. Categories, Action History and Auto-Pilot share a mobile action menu. TanStack Router handles hash URLs for both React and vanilla JS screens. Opening the app without a route restores the profile’s saved view. Use Node.js 22.12+ and run `npm ci` from the repository root.
+
+| Commande / Command | Usage |
+| --- | --- |
+| `npm run dev` | Rebuild the local bundle as you edit. Open the running FastAPI app on port 8434. |
+| `npm run storybook` | Develop components with hot reload on port 6006. |
+| `npm run build` | Type-check and regenerate the production bundle. |
+| `npm run test:storybook` | Run the same Storybook interactions as the frontend CI job in Chromium. Install it with `npx playwright install chromium`, or set `PLAYWRIGHT_CHANNEL=msedge` to use installed Edge. |
+| `npm run build-storybook` | Export the component stories to `storybook-static/`. |
+
 ## 📝 Licence / License
 
 Ce projet est disponible en accès partagé (**Source-Available**) sous la licence propriétaire d'Amify Studio.

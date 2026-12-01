@@ -32,69 +32,7 @@ window.SetupWizard = {
         'enable_budget_recalibration_suggestions'
     ],
 
-    _fullKeys: [
-        'auto_reconcile_transactions',
-        'auto_commit_incoming_transactions',
-        'auto_assign_chameleon_fallback',
-        'auto_close_empty_import_sas',
-        'auto_create_missing_categories',
-        'enable_budget_creation_suggestions',
-        'enable_budget_recalibration_suggestions',
-        'bank_auto_sync_enabled',
-        'auto_promote_recurrences',
-        'auto_link_deviant_recurrences',
-        'auto_propagate_recurrence_hikes',
-        'auto_skip_unreconciled_recurrences',
-        'auto_close_unreconciled_recurrences',
-        'auto_create_budget_envelopes',
-        'auto_apply_budget_suggestions'
-    ],
-
-    _subtogglesDef: [
-        {
-            categoryKey: 'autopilot_cat_operations',
-            category: 'Opérations & Ingestion',
-            icon: 'tray',
-            items: [
-                { key: 'auto_reconcile_transactions', labelKey: 'autopilot_subtoggle_auto_reconcile_transactions', label: 'Auto-Rapprochement haute certitude', descKey: 'autopilot_subtoggle_auto_reconcile_transactions_desc', desc: 'Pointe et réconcilie automatiquement les écritures bancaires avec vos prévisions lorsque le score de confiance atteint le seuil.' },
-                { key: 'auto_commit_incoming_transactions', labelKey: 'autopilot_subtoggle_auto_commit_incoming_transactions', label: 'Enregistrement direct des écritures', descKey: 'autopilot_subtoggle_auto_commit_incoming_transactions_desc', desc: 'Intègre immédiatement les opérations confirmées en base pour garantir l\'alignement strict du solde bancaire.' },
-                { key: 'auto_assign_chameleon_fallback', labelKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback', label: 'Catégorisation repli / caméléon', descKey: 'autopilot_subtoggle_auto_assign_chameleon_fallback_desc', desc: 'Assigne une catégorie de repli temporaire sécurisée pour les marchands inconnus afin de ne bloquer aucun flux.' },
-                { key: 'auto_close_empty_import_sas', labelKey: 'autopilot_subtoggle_auto_close_empty_import_sas', label: 'Fermeture automatique du Sas d\'attente', descKey: 'autopilot_subtoggle_auto_close_empty_import_sas_desc', desc: 'Clôture automatiquement le sas d\'import dès que l\'ensemble des écritures du lot ont été traitées.' },
-                { key: 'bank_auto_sync_enabled', labelKey: 'autopilot_subtoggle_bank_auto_sync_enabled', label: 'Synchronisation bancaire en arrière-plan', descKey: 'autopilot_subtoggle_bank_auto_sync_enabled_desc', desc: 'Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé.' }
-            ]
-        },
-        {
-            categoryKey: 'autopilot_cat_merchants',
-            category: 'Marchands & Catégories',
-            icon: 'tag',
-            items: [
-                { key: 'auto_create_missing_categories', labelKey: 'autopilot_subtoggle_auto_create_missing_categories', label: 'Création autonome des catégories', descKey: 'autopilot_subtoggle_auto_create_missing_categories_desc', desc: 'Crée automatiquement les catégories détectées lors de l\'enrichissement des flux bancaires.' }
-            ]
-        },
-        {
-            categoryKey: 'autopilot_cat_recurrences',
-            category: 'Récurrences & Abonnements',
-            icon: 'repeat',
-            items: [
-                { key: 'auto_promote_recurrences', labelKey: 'autopilot_subtoggle_auto_promote_recurrences', label: 'Création automatique des récurrences', descKey: 'autopilot_subtoggle_auto_promote_recurrences_desc', desc: 'Crée les récurrences des charges fixes (prêt, assurance, box, énergie) dès leur premier prélèvement, et celles des abonnements après 3 échéances consécutives.' },
-                { key: 'auto_link_deviant_recurrences', labelKey: 'autopilot_subtoggle_auto_link_deviant_recurrences', label: 'Rapprochement déviant tolérant', descKey: 'autopilot_subtoggle_auto_link_deviant_recurrences_desc', desc: 'Rapproche les prélèvements récurrents dont le montant fluctue dans une fourchette tolérée de ±15%.' },
-                { key: 'auto_propagate_recurrence_hikes', labelKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes', label: 'Propagation automatique des hausses', descKey: 'autopilot_subtoggle_auto_propagate_recurrence_hikes_desc', desc: 'Ajuste le montant prévisionnel d\'un abonnement lorsqu\'une hausse tarifaire est constatée sur 3 échéances consécutives.' },
-                { key: 'auto_skip_unreconciled_recurrences', labelKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences', label: 'Saut d\'échéance automatique', descKey: 'autopilot_subtoggle_auto_skip_unreconciled_recurrences_desc', desc: 'Marque comme passée toute échéance récurrente non constatée à la fin du mois sans altérer le template.' },
-                { key: 'auto_close_unreconciled_recurrences', labelKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences', label: 'Clôture après échéances manquées', descKey: 'autopilot_subtoggle_auto_close_unreconciled_recurrences_desc', desc: 'Désactive automatiquement un abonnement récurrent après N échéances consécutives jamais prélevées.' }
-            ]
-        },
-        {
-            categoryKey: 'autopilot_cat_budgets',
-            category: 'Budgets & Enveloppes',
-            icon: 'chart-bar',
-            items: [
-                { key: 'enable_budget_creation_suggestions', labelKey: 'autopilot_subtoggle_enable_budget_creation_suggestions', label: 'Suggestions de nouvelles enveloppes', descKey: 'autopilot_subtoggle_enable_budget_creation_suggestions_desc', desc: 'Analyse vos dépenses réelles pour proposer la création d\'enveloppes sur vos postes récurrents.' },
-                { key: 'enable_budget_recalibration_suggestions', labelKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions', label: 'Suggestions de plafonds à revoir', descKey: 'autopilot_subtoggle_enable_budget_recalibration_suggestions_desc', desc: 'Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider.' },
-                { key: 'auto_create_budget_envelopes', labelKey: 'autopilot_subtoggle_auto_create_budget_envelopes', label: 'Création 100% autonome des enveloppes', descKey: 'autopilot_subtoggle_auto_create_budget_envelopes_desc', desc: 'Valide et crée immédiatement les enveloppes suggérées sans attendre votre approbation manuelle.' },
-                { key: 'auto_apply_budget_suggestions', labelKey: 'autopilot_subtoggle_auto_apply_budget_suggestions', label: 'Plafonds qui suivent les récurrences', descKey: 'autopilot_subtoggle_auto_apply_budget_suggestions_desc', desc: 'Applique automatiquement les nouveaux plafonds budgétaires calculés au 1er de chaque mois.' }
-            ]
-        }
-    ],
+    get _fullKeys() { return window.OmniBankReact.automationKeys; },
 
     async checkAndShow() {
         try {
@@ -730,7 +668,7 @@ window.SetupWizard = {
         }
 
         try {
-            const palette = (typeof ACCOUNT_COLORS !== 'undefined') ? ACCOUNT_COLORS : ['#3366ff','#36b37e','#ff5630','#ffab00','#00b8d9','#6554c0','#ff8a65','#e91e8a','#8bc34a','#795548'];
+            const palette = window.OmniBankReact.accountColors;
             const usedColors = this.createdAccounts.map(a => a.color).filter(Boolean);
             let color = palette.find(c => !usedColors.includes(c)) || palette[this.createdAccounts.length % palette.length];
             const created = await API.post('/api/accounts/', { name, type, initial_balance: balance, is_closed: false, color, currency });
@@ -1156,21 +1094,23 @@ window.SetupWizard = {
                             </button>
 
                             <div id="wizSubtogglesContainer" class="wizard-accordion-content" style="${this._autopilotAccordionOpen ? 'display:flex;' : 'display:none;'} margin-top: 8px;">
-                                ${this._subtogglesDef.map(cat => `
+                                ${window.OmniBankReact.automationGroups.map(cat => `
                                     <div class="wizard-subtoggle-group">
                                         <div class="wizard-subtoggle-group-title">
                                             ${window.Icon(cat.icon, 15)}
-                                            <span data-i18n="${cat.categoryKey}">${window.i18n.t(cat.categoryKey) || cat.category}</span>
+                                            <span data-i18n="autopilot_cat_${cat.category}">${window.i18n.t('autopilot_cat_' + cat.category)}</span>
                                         </div>
-                                        ${cat.items.map(item => {
-                                            const isChecked = Boolean(this._autopilotSubtoggles[item.key]);
+                                        ${cat.keys.map(key => {
+                                            const labelKey = 'autopilot_subtoggle_' + key;
+                                            const descKey = labelKey + '_desc';
+                                            const isChecked = Boolean(this._autopilotSubtoggles[key]);
                                             return `
                                                 <label class="wizard-subtoggle-item" style="cursor:pointer;">
                                                     <div class="wizard-subtoggle-item-info">
-                                                        <span class="wizard-subtoggle-item-label" data-i18n="${item.labelKey}">${window.i18n.t(item.labelKey) || item.label}</span>
-                                                        <span class="wizard-subtoggle-item-desc" data-i18n="${item.descKey}">${window.i18n.t(item.descKey) || item.desc}</span>
+                                                        <span class="wizard-subtoggle-item-label" data-i18n="${labelKey}">${window.i18n.t(labelKey)}</span>
+                                                        <span class="wizard-subtoggle-item-desc" data-i18n="${descKey}">${window.i18n.t(descKey)}</span>
                                                     </div>
-                                                    <input type="checkbox" id="wizSub_${item.key}" ${isChecked ? 'checked' : ''} style="accent-color:var(--accent); cursor:pointer;" onchange="window.SetupWizard._toggleSubtoggle('${item.key}', this.checked)">
+                                                    <input type="checkbox" id="wizSub_${key}" ${isChecked ? 'checked' : ''} style="accent-color:var(--accent); cursor:pointer;" onchange="window.SetupWizard._toggleSubtoggle('${key}', this.checked)">
                                                 </label>
                                             `;
                                         }).join('')}

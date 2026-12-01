@@ -107,3 +107,5 @@ static/preview_overview.html
 /debug_*.json
 /api_error*.txt
 data/backups/**
+
+/storybook-static/
