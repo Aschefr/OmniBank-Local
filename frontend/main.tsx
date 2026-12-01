@@ -1,3 +1,5 @@
+import {pilotOverrides} from './autopilot/overrides';
+import {pilotFeed} from './autopilot/feed';
 import {pilotStatus} from './autopilot/status';
 import {PilotShell,type PilotShellProps} from './autopilot/PilotShell';
 import {budgetSuggestions} from './budgets/suggestions';
@@ -84,7 +86,7 @@ import { EngagementSummary } from './autopilot/EngagementSummary';
 import { ReviewQueue, type ReviewProps } from './autopilot/ReviewQueue';
 export { decisionRow } from './autopilot/decisionRowModel';
 export { decisionBatches } from './autopilot/BatchCard';
-import { RestoreOptions, type RestoreOptionsProps } from './autopilot/RestoreOptions';
+export {mountRestoreOptions} from './autopilot/RestoreOptions';
 import { DecisionFeed, type DecisionFeedProps } from './autopilot/DecisionFeed';
 export { decisionParams } from './autopilot/DecisionFeed';
 import { AutonomyDrawer, type DrawerActions } from './autopilot/AutonomyDrawer';
@@ -199,10 +201,6 @@ function mountScreen(container: HTMLElement, screen: (ref: Ref<{ refresh: () => 
 
 export function renderLanguagePicker(container: HTMLElement, props: LanguagePickerProps) {
     containerRoot(container).render(<LanguagePicker {...props} />);
-}
-
-export function mountRestoreOptions(container: HTMLElement, props: RestoreOptionsProps) {
-    return mountUpdatingScreen(container, props, state => <RestoreOptions {...state} />);
 }
 
 interface AutopilotContainers {
@@ -363,7 +361,7 @@ Object.assign(window.ConfigView, organisationSettings);
 
 Object.assign(window, {ReconciliationStates: reconciliationStates, ReconciliationActions: reconciliationActions});
 
-Object.assign(window, {AutopilotView:pilotStatus});
+Object.assign(window, {AutopilotView:Object.assign(pilotStatus,pilotFeed,pilotOverrides)});
 Object.assign(window, {OverviewPoint: overviewPoint});
 
 Object.assign(window, {AiModelStudy: modelStudy});

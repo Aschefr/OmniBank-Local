@@ -1,3 +1,4 @@
+import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import { useState } from 'react';
 
 export interface RestorePoint {
@@ -86,4 +87,8 @@ export function RestoreOptions({ points, selected, t, tp, change }: RestoreOptio
             </label>
         </>
     );
+}
+
+export function mountRestoreOptions(container: HTMLElement, props: RestoreOptionsProps) {
+    return mountUpdatingScreen(container, props, state => <RestoreOptions {...state} />);
 }

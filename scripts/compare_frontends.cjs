@@ -1573,6 +1573,14 @@ async function main() {
                             }
                         }
                         if (view === 'autopilot') {
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.AutopilotView.openOverrideModal(7,'Transport test','',-12.75));
+                                await expect(page.locator('#overrideDescription')).toHaveValue('Transport test');
+                                await expect(page.locator('#overrideAmount')).toHaveValue('12.75');
+                                await expect(page.locator('#overrideLearnRule')).toBeChecked();
+                            }));
+                            await capturePair(pages,pairs,id + '-typed-correction','#apOverrideModal .ap-override-footer');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.AutopilotView.closeOverrideModal())));
                             const locks = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.AutopilotView.startNextExecCountdown({
                                     is_enabled:true,bank_auto_sync_enabled:true,vault_unlocked:false

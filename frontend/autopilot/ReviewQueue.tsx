@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 interface Forecast {
+    category?:string; date_operation?:string; date?:string;
     id: number;
     description: string;
     amount: number;

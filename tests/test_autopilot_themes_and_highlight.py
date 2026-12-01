@@ -7,7 +7,7 @@ from pathlib import Path
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 ALL_OPERATIONS_JS = os.path.join(BASE_DIR, "frontend", "transactions", "allOperations.ts")
-AUTOPILOT_VIEW_JS = os.path.join(BASE_DIR, "static", "js", "views", "autopilot_view.js")
+AUTOPILOT_OVERRIDES = os.path.join(BASE_DIR, "frontend", "autopilot", "overrides.ts")
 AUTOPILOT_CSS = os.path.join(BASE_DIR, "static", "css", "views", "autopilot.css")
 TABLES_CSS = os.path.join(BASE_DIR, "static", "css", "components", "tables.css")
 
@@ -63,7 +63,7 @@ def test_autopilot_css_collapsible_and_themes():
 
 
 def test_autopilot_view_collapsible_methods():
-    with open(AUTOPILOT_VIEW_JS, "r", encoding="utf-8") as f:
+    with open(AUTOPILOT_OVERRIDES, "r", encoding="utf-8") as f:
         content = f.read()
 
     # HTML structure elements (Cockpit Split Layout & Drawer)
@@ -79,7 +79,7 @@ def test_autopilot_view_collapsible_methods():
     status = (components / "status.ts").read_text(encoding="utf-8")
     assert "openSettingsDrawer()" in status
     assert "toggleMasterSwitch(" in status
-    assert "rollbackDecision(" in content
+    assert "rollbackDecision(" in (components / "feed.ts").read_text(encoding="utf-8")
     assert "openReviewModal(" in content
 
     # Theme cleanups (no hardcoded rgba(255,255,255,0.05) in reasons)

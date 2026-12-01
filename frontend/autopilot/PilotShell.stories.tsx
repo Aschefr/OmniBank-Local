@@ -1,3 +1,4 @@
+import {decisionTransactionId} from './feed';
 import {countdownLabel} from './status';
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn} from 'storybook/test';
@@ -27,5 +28,17 @@ export const ScheduledCountdown:StoryObj = {
         await expect(countdownLabel(61)).toBe('1m 01s');
         await expect(countdownLabel(1)).toBe('1s');
         await expect(countdownLabel(1,true)).toBe('0m 01s');
+    },
+};
+
+export const LinkedDecision:StoryObj = {
+    render:() => {
+        const id = decisionTransactionId({id:7,decision_type:'reconciliation',action:'LINKED',amount:12.75,
+            details:{bank_tx:{matched_db_id:42}}});
+        return <output>Transaction #{id}</output>;
+    },
+    play:async ({canvas}) => {
+        await expect(canvas.getByText('Transaction #42')).toBeVisible();
+        await expect(decisionTransactionId()).toBeUndefined();
     },
 };

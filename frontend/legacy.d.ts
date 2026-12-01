@@ -12,7 +12,7 @@ declare global {
         _originalFetch?: typeof fetch;
         Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
         AutopilotView?: {_status?: {is_enabled?: boolean}};
-        OverviewView?: {_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
+        OverviewView?: {_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;
@@ -20,19 +20,19 @@ declare global {
         formatDate(value: string): string;
         __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
-        TimelineView?: {pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
+        TimelineView?: {_pendingHighlightTxId?:number;pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
-        BudgetsView: {aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
+        BudgetsView: {_pendingHighlightId?:number;_pendingHighlightName?:string;aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
-        FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
+        FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction,options?:{autopilotContext:{txId?:number;isReview?:boolean;decisionId?:number;batchId?:string;label?:string;category?:string}}): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
         SetupWizard?: { _onBankChanged():void };
         ErrorReporter?: typeof import('./diagnostics/errorReporter').errorReporter;
         AccountsView?: typeof import('./accounts/controller').accountsController;
         API?: typeof API;
         AppModules: Record<string,object>;
-        RecurrenceView?: {_pendingHighlightTemplateId?:number; searchQuery?:string;_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
+        RecurrenceView?: {scrollToAndHighlightTemplate?(id?:number):void;_pendingHighlightTemplateId?:number; searchQuery?:string;_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
         AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {search?:string;budgetEnvelopeName?:string;backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         DOMPurify?: typeof DOMPurify;
@@ -117,5 +117,5 @@ declare global {
     function showUndoToast(message: string, actionId?: number | null, callback?: () => void): void;
     function showInlinePrompt(title: string, initial?: string): Promise<string | null>;
     function showInlineMessage(title: string, message: string): Promise<void>;
-    function showInlineConfirm(title: string, message: string): Promise<boolean>;
+    function showInlineConfirm(title: string, message: string | HTMLElement): Promise<boolean>;
 }
