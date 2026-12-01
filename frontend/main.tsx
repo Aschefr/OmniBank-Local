@@ -388,3 +388,5 @@ Object.assign(window, {DataCleanupModal:dataCleanup});
 export {createTimeline};
 
 export {startSetupWizard} from './onboarding/setupWizard';
+
+export {cockpitTiles} from './overview/cockpitTiles';

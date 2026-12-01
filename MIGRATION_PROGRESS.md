@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->42.53% of production frontend lines are TypeScript (22,020 TS/TSX and 29,754 JavaScript). The target is at least 80% by LOC. At the current total of 51,774 nonblank lines, 19,400 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->44.95% of production frontend lines are TypeScript (23,267 TS/TSX and 28,495 JavaScript). The target is at least 80% by LOC. At the current total of 51,762 nonblank lines, 18,143 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Personal and organisation Cockpit tiles now use strict TypeScript. Four React forecast cards share keyboard activation, formatting and simulator navigation. Four gauge arcs share their animation calculation. JavaScript fell by 1,259 lines and TypeScript increased by 1,247. All four Cockpit comparisons passed, including both account modes, negative forecast margins, detail sheets and reload parity. The strict build, three organisation Cockpit tests and all 104 Storybook cases passed. Storybook exercised 1,530 of 9,829 executable TypeScript lines (15.56%).
 
 All eight onboarding steps now use TypeScript. The personal and organisation wizards share a React progress indicator, and saving or skipping AI setup calls the same Auto-Pilot settings writer. JavaScript decreased by 1,566 lines and TypeScript increased by 1,569. Four bilingual desktop and mobile comparisons passed across all eight steps and the organisation members variant. The two builds produced identical Auto-Pilot write sequences against stubbed endpoints. The strict build and 103 stories passed. Storybook covered 1,526 of 9,323 executable TypeScript lines (16.36%). The preceding bank checkpoint passed the full 108-case browser matrix. Eight Python CSV tests also passed.
 

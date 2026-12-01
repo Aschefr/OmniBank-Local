@@ -9,7 +9,7 @@ declare global {
         _originalFetch?: typeof fetch;
         Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
         AutopilotView?: {_status?: {is_enabled?: boolean}};
-        OverviewView?: {init(): Promise<void>};
+        OverviewView?: {openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;

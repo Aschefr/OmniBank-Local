@@ -53,9 +53,9 @@ def test_i18n_cockpit_org_mode_integrity():
 
 def test_cockpit_org_mode_js_architecture():
     """Vérifie que overview.js implémente rigoureusement l'adaptation mode organisation."""
-    overview_js_path = Path("static/js/views/overview.js")
-    assert overview_js_path.exists()
-    content = overview_js_path.read_text(encoding="utf-8")
+    content = "\n".join(Path(path).read_text(encoding="utf-8") for path in (
+        "frontend/overview/cockpitTiles.ts", "frontend/overview/cockpitGauges.ts",
+    ))
 
     # 1. Vérification activation mode organisation
     assert "window.app?.config?.enable_org_mode === 'true'" in content

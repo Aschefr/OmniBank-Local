@@ -1,7 +1,7 @@
 import {controllerMethods} from '../controllerMethods';
 import type {LedgerTransaction} from '../transactions/TransactionRow';
 
-interface CockpitStats {
+export interface CockpitStats {
     recent_history?: boolean; history_months?: number; next_pay_date?: string;
     overdraft_warning?: {covered_by_income?: boolean; planned_income_before_risk?: number;
         planned_income_total?: number; date: string; projected_balance: number};
@@ -9,7 +9,7 @@ interface CockpitStats {
     main_account_id?: number; liquid_net_worth?: number; net_worth?: number;
     skip_pending_echeances?: {ids: number[]};
 }
-interface MonthlyAverages {
+export interface MonthlyAverages {
     income: number; fixed: number; variable: number; dailyIncome?: number; dailyFixed?: number;
     dailyVar?: number; dailyVarClean?: number; nbDays?: number; _serverComputed?: boolean;
 }

@@ -1292,6 +1292,30 @@ async function main() {
                         })));
                         if (view === 'autopilot') await Promise.all(pages.map(page => expect(page.locator('.app-toast')).toHaveCount(0, {timeout:15000})));
                         await capturePair(pages, pairs, id);
+                        if (view === 'overview') {
+                            for (const mode of ['personal','organisation']) {
+                                const snapshots = await Promise.all(pages.map(async page => {
+                                    await page.evaluate(mode => {
+                                        const view = window.OverviewView;
+                                        window.app.config.enable_org_mode = mode === 'organisation' ? 'true' : 'false';
+                                        view._forecastSummary = {next_month:{month_label:'Décembre',projected_income:1350.37,
+                                            fixed_charges:900.07,variable_expenses:500.03,projected_net:-49.73,
+                                            projected_end_balance:102.17,seasonal_pct:-3,period_start:'2026-12-01',period_end:'2026-12-31'}};
+                                        view._renderCockpit();
+                                    }, mode);
+                                    await expect(page.locator('.kpi-remaining .cockpit-forecast-kpi-val')).toContainText('49');
+                                    await page.locator('.kpi-remaining').click();
+                                    await expect(page.locator('#ovSheetValue')).toContainText('49');
+                                    return page.evaluate(() => ['#ovCockpitGauges','#ovCockpitCards','#ovCockpitForecast',
+                                        '#ovSheetTitle','#ovSheetValue','#ovSheetRows'].map(s => document.querySelector(s).innerText.replace(/\s+/g,' ').trim()));
+                                }));
+                                assert.deepEqual(snapshots[1],snapshots[0], id + '-' + mode);
+                                await Promise.all(pages.map(page => page.locator('#ovSheetCloseBtn').click()));
+                                await capturePair(pages,pairs,id + '-forecast-' + mode,'#ovCockpitForecast');
+                            }
+                            await Promise.all(pages.map(page => page.reload()));
+                            await Promise.all(pages.map(dismissOverlays));
+                        }
                         if (view === 'bank_sync') {
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
