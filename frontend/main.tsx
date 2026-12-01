@@ -1,3 +1,4 @@
+import {PilotShell,type PilotShellProps} from './autopilot/PilotShell';
 import {budgetSuggestions} from './budgets/suggestions';
 import {budgetAutopilot} from './budgets/autopilot';
 import {chatStream} from './chat/stream';
@@ -241,6 +242,20 @@ export function mountAutopilot(containers: AutopilotContainers, props: WorkshopP
         updateRules: (items: WorkshopProps['rules'], failed = false) => rules.update({ ...props, rules: items, failed }),
         unmount: () => { review.unmount(); feed.unmount(); rules.unmount(); metrics.unmount(); automations.unmount(); mission.unmount(); },
     };
+}
+
+export function mountAutopilotPage(container:HTMLElement, actions:PilotShellProps['actions'], props:Parameters<typeof mountAutopilot>[1]) {
+    const categoryTrigger = categoryPicker.renderTriggerHtml({id:'overrideCategory',value:'',
+        allowedTypes:['expense_var','expense_fixed'],direction:'debit',inputClass:'input-styled',
+        placeholder:props.t('cat_picker_select')});
+    const root = createRoot(container);
+    flushSync(() => root.render(<PilotShell actions={actions} statement={props.review.statement} t={props.t} categoryTrigger={categoryTrigger}/>));
+    const panels = mountAutopilot({
+        mission:container.querySelector('#apMissionMount')!, counters:container.querySelector('#apPerformanceCounters')!,
+        workshop:container.querySelector('#apWorkshopMount')!, settings:container.querySelector('#apDrawerMount')!,
+        feed:container.querySelector('#apDecisionCard')!, review:container.querySelector('#apReviewListContainer')!,
+    },props);
+    return {...panels,unmount() {panels.unmount();root.unmount();}};
 }
 
 export {mountSidebarAccounts} from './accounts/mountSidebarAccounts';

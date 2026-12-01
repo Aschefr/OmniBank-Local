@@ -12,8 +12,8 @@ export const automationCount = automationKeys.length;
 export interface AutomationStatus { preset?: 'balanced' | 'full' | 'custom'; threshold?: number; bank_auto_sync_enabled?: boolean; is_enabled?: boolean; managed_subtoggles?: Record<string, boolean> }
 export interface AutomationProps { status: AutomationStatus | null; change(key: string, enabled: boolean): void; t(key: string): string }
 
-export function Icon({ name, size }: { name: string; size: number }) {
-    return <svg className="ico" width={size} height={size} aria-hidden="true"><use href={'#ni-' + name} /></svg>;
+export function Icon({ name, size, className }: { name: string; size: number; className?:string }) {
+    return <svg className={className ? `ico ${className}` : 'ico'} width={size} height={size} aria-hidden="true"><use href={'#ni-' + name} /></svg>;
 }
 export function AutomationSettings({ status, change, t }: AutomationProps) {
     const checked = status?.managed_subtoggles ?? {};

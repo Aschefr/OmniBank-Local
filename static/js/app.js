@@ -1066,16 +1066,8 @@ class App {
         } else if (viewName === 'bank_sync' && window.BankSyncView) {
             this.mountedScreen = window.BankSyncView.mount(main);
         } else if (viewName === 'autopilot' && window.AutopilotView) {
-            main.innerHTML = window.AutopilotView.render();
             const pilot = window.AutopilotView;
-            this.mountedScreen = window.OmniBankReact.mountAutopilot({
-                mission: document.getElementById('apMissionMount'),
-                counters: document.getElementById('apPerformanceCounters'),
-                workshop: document.getElementById('apWorkshopMount'),
-                settings: document.getElementById('apDrawerMount'),
-                feed: document.getElementById('apDecisionCard'),
-                review: document.getElementById('apReviewListContainer'),
-            }, {
+            this.mountedScreen = window.OmniBankReact.mountAutopilotPage(main, pilot, {
                 feed: pilot.feedProps(),
                 drawer: {
                     preview: value => API.get('/api/autopilot/threshold-preview?threshold=' + value),

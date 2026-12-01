@@ -253,7 +253,7 @@ async function inspect(page, view, cold = false) {
         if (await page.locator('#apWorkshopSection.collapsed').count()) await header.click();
         const rows = page.locator('#apLearnedRulesList tbody tr');
         await expect(rows).toHaveCount(15);
-        await page.locator('.ap-header-btn[onclick*="openSettingsDrawer"]').click();
+        await page.locator('.ap-header-btn:has([data-i18n="autopilot_settings_short"])').click();
         const switches = page.locator('#apSubtogglesDrawerList input');
         await expect(switches).toHaveCount(15);
         const options = await switches.evaluateAll(nodes => nodes.map(input => ({
@@ -1573,7 +1573,8 @@ async function main() {
                             }
                         }
                         if (view === 'autopilot') {
-                            await Promise.all(pages.map(page => page.locator('.ap-header-btn[onclick*="openSettingsDrawer"]').click()));
+                            await capturePair(pages,pairs,id + '-react-header','.ap-header-bar');
+                            await Promise.all(pages.map(page => page.locator('.ap-header-btn:has([data-i18n="autopilot_settings_short"])').click()));
                             await capturePair(pages, pairs, id + '-drawer', '.ap-drawer-panel');
                             await Promise.all(pages.map(page => page.keyboard.press('Escape')));
                             await capturePair(pages, pairs, id + '-workshop', '#apWorkshopSection');
