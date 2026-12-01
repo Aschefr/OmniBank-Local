@@ -393,3 +393,5 @@ export {startSetupWizard} from './onboarding/setupWizard';
 export {cockpitTiles} from './overview/cockpitTiles';
 
 Object.assign(bankSync, bankConnections);
+
+export {analyticsReport} from './analytics/report';

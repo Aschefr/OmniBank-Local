@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->46.50% of production frontend lines are TypeScript (24,077 TS/TSX and 27,706 JavaScript). The target is at least 80% by LOC. At the current total of 51,783 nonblank lines, 17,350 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->48.01% of production frontend lines are TypeScript (24,871 TS/TSX and 26,928 JavaScript). The target is at least 80% by LOC. At the current total of 51,799 nonblank lines, 16,569 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The A4 preview and PDF output now share a typed report generator. The financial summary and organisation certification use the same net-result calculation. Rendering a printed table takes explicit year filters and preserves the interactive table state. JavaScript decreased by 778 lines and TypeScript increased by 794. Four browser comparisons passed for charts and A4 previews, including category cells and KPI amounts. The strict build, 106 Storybook cases, five Python export tests and the Analytics Node suite passed. Storybook exercised 1,532 of 10,475 executable TypeScript lines (14.62%).
 
 Bank setup, account discovery, mapping and account creation now use TypeScript. Banking, onboarding and Accounts decode saved mappings with the same function. Bulk linking now keeps the mapping dialog and its selections open when saving fails, so the user can retry. JavaScript fell by 789 lines and TypeScript increased by 810. Eight browser comparisons passed across bank synchronization and Accounts. Fixtures verified an existing link, matching a savings account by name and preserving the two selections after a simulated save failure without creating another account. The strict build and all 105 stories passed. Storybook covered 1,531 of 10,248 executable TypeScript lines (14.93%).
 

@@ -95,6 +95,8 @@ def test_analytics_js_methods_and_architecture():
     js_path = Path("static/js/views/analytics.js")
     content = js_path.read_text(encoding="utf-8")
 
+    content += Path("frontend/analytics/report.ts").read_text(encoding="utf-8")
+
     expected_methods = [
         "showExportModal()",
         "_initExportModalListeners(modal)",

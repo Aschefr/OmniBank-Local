@@ -4,7 +4,7 @@ import type { iconMarkup } from './icons/iconMarkup';
 declare global {
     interface Window {
         escapeHtml(value: string):string;
-        AnalyticsCharts: {_compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
+        AnalyticsCharts: {_style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
         Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
@@ -94,6 +94,7 @@ declare global {
         del<T>(url: string): Promise<T>;
         delete(url: string): Promise<unknown>;
     };
+    function formatDate(value?:string | null):string;
     function formatCurrency(value: number, currency?: string): string;
     function escapeHtml(value: string): string;
     function showToast(message: string, kind?: string, duration?: number): void;

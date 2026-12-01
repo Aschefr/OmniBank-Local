@@ -31,3 +31,10 @@ export const ChartView: StoryObj<typeof AnalyticsScreen> = {
         await expect(args.actions.setDisplayMode).toHaveBeenCalledWith('tables');
     },
 };
+
+export const OpenPdfExport: StoryObj<typeof AnalyticsScreen> = {
+    play:async ({canvas,args,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_export_pdf}));
+        await expect(args.actions.showExportModal).toHaveBeenCalledOnce();
+    },
+};

@@ -33,6 +33,7 @@ global.window = {
 };
 
 // Exécuter analytics.js et les graphiques de l'export PDF dans le contexte global
+window.OmniBankReact = {analyticsReport:require('../frontend/analytics/report.ts').analyticsReport};
 eval(analyticsCode);
 window.AnalyticsTrends = require('../frontend/analytics/trends.ts').analyticsTrends;
 window.AnalyticsPrintCharts = require('../frontend/analytics/printCharts.ts').analyticsPrintCharts;

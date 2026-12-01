@@ -1316,6 +1316,20 @@ async function main() {
                             await Promise.all(pages.map(page => page.reload()));
                             await Promise.all(pages.map(dismissOverlays));
                         }
+                        if (view === 'analytics') {
+                            const totals = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.AnalyticsView.showExportModal());
+                                if (width < 1024) await page.locator('#togglePanePreview').click();
+                                const sheets = page.locator('#exportPaperContainer .export-paper-sheet');
+                                await expect(sheets.first()).toBeVisible();
+                                await expect(page.locator('#exportPaperContainer')).toContainText('Transports');
+                                return sheets.evaluateAll(nodes => nodes.map(sheet =>
+                                    [...sheet.querySelectorAll('[data-kpi-label],td')].map(cell => cell.textContent.trim())));
+                            }));
+                            assert.deepEqual(totals[1],totals[0]);
+                            await capturePair(pages,pairs,id + '-report','#exportPaperContainer .export-paper-sheet >> nth=0');
+                            await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
+                        }
                         if (view === 'bank_sync') {
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
