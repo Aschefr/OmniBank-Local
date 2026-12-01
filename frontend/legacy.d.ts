@@ -19,7 +19,8 @@ declare global {
         formatDate(value: string): string;
         __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
-        BudgetsView: object;
+        TimelineView?: {loadData?():Promise<void>};
+        BudgetsView: {loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
         FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;

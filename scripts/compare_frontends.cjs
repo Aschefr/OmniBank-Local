@@ -879,6 +879,22 @@ async function compareSidebar(pages, pairs, id) {
         await capturePair(pages, pairs, id, '.sidebar-accounts-card');
         await capturePair(pages, pairs, id + '-accounts', '#accountsList');
         await capturePair(pages, pairs, id + '-total', '.sidebar-accounts-card #valNetWorth');
+        const candidates = await Promise.all(pages.map(async page => {
+            await page.route(url => url.pathname === '/api/stats/pay_candidates' && url.searchParams.get('period') === '2026-11', route => route.fulfill({json:{
+                period:'2026-11', candidates:[
+                    {id:17,date:'2026-11-30',description:'Paie <novembre>',amount:2150.35,is_salary:false},
+                    {id:19,date:'2026-11-28',description:'Virement',amount:300,is_salary:true},
+                ],
+            }}));
+            await page.evaluate(() => window.app.triggerSelectPaycheck('2026-11'));
+            const rows = page.locator('#payCandidatesTableBody tr');
+            await expect(rows).toHaveCount(2);
+            return rows.allInnerTexts();
+        }));
+        assert.deepEqual(candidates[1], candidates[0]);
+        await capturePair(pages, pairs, id + '-pay-candidates','#payCandidatesModal .modal');
+        await Promise.all(pages.map(page => page.locator('#payCandidatesModal .btn-secondary').click()));
+
         await Promise.all(pages.map(async page => {
             await page.reload();
             await dismissOverlays(page);

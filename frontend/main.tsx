@@ -405,3 +405,5 @@ import {overview} from './overview/controller';
 Object.assign(window, {OverviewView: overview});
 
 Object.assign(window, {ConfigSmartLabels:smartLabels});
+
+export {paySettings} from './accounts/paySettings';
