@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->55.38% of production frontend lines are TypeScript (28,723 TS/TSX and 23,145 JavaScript). The target is at least 80% by LOC. At the current total of 51,868 nonblank lines, 12,772 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->56.66% of production frontend lines are TypeScript (29,391 TS/TSX and 22,486 JavaScript). The target is at least 80% by LOC. At the current total of 51,877 nonblank lines, 12,111 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Budget cards, period groups, display preferences and savings balances now use TypeScript. Cards, total rows and the sidebar share one spent-and-planned bar renderer with the original CSS colors and hatch pattern. Organisation and period groupings share the account-key calculation. Production JavaScript decreased by 659 lines and TypeScript increased by 668. Eight budget and sidebar comparisons passed, including computed bar colors, widths, offsets and hatching. The strict build, 34 Python budget tests and 111 Storybook cases passed. Storybook exercised 1,569 of 12,831 executable TypeScript lines (12.22%).
 
 The home screen now loads account filters, dashboard statistics, bank status and forecast tracking through TypeScript. Daily and monthly detail charts share Chart.js tooltip, axis, color and privacy settings. The forecast toggle reads its saved state in one place. This checkpoint removed the last 755 lines of production Cockpit JavaScript and added 755 net TypeScript lines. The four bilingual desktop and mobile Cockpit comparisons passed. In personal and organisation mode, the forecast canvas pixels matched the baseline exactly after animation, including the negative margin colors. The strict build, static Storybook export, 110 Storybook tests and three Python organisation tests passed. Storybook covered 1,566 of 12,505 executable TypeScript lines (12.52%).
 

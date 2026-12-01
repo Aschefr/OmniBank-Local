@@ -43,6 +43,7 @@ declare global {
             _showUserPicker?(): Promise<void>; updateNavToggles?(): void;
             _accelerateSyncWatcher?(): void;
             currentUser?: string | null;
+            sidebarBudgetItems?: {key:string;label:string}[];
             profiles?: {id:string;currency?:string}[];
             mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
             payHistory: (import("./transactions/PayPeriod").Payment & {is_override?:boolean; is_placeholder?:boolean})[];

@@ -1344,6 +1344,17 @@ async function main() {
                             await Promise.all(pages.map(page => page.reload()));
                             await Promise.all(pages.map(dismissOverlays));
                         }
+                        if (view === 'budgets') {
+                            const selector = 'article.bv-env[data-budget-id="73"]';
+                            const bars = await Promise.all(pages.map(page => page.locator(selector).evaluate(card =>
+                                [...card.querySelectorAll('.bv-env-bar span')].map(el => {
+                                    const style = getComputedStyle(el);
+                                    return [el.className, el.style.width, el.style.left, style.backgroundColor, style.backgroundImage];
+                                }))));
+                            assert.deepEqual(bars[1],bars[0]);
+                            assert.equal(bars[1].length,2);
+                            await capturePair(pages,pairs,id + '-envelope-bar',selector);
+                        }
                         if (view === 'analytics') {
                             const totals = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.AnalyticsView.showExportModal());

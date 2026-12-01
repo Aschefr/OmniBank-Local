@@ -183,8 +183,7 @@ window.AppModules.sidebar = {
                     <button type="button" class="sb-env bv-tone-${tn}" onclick="${onclick}"${title ? ` title="${esc(title)}"` : ''}>
                         <span class="sb-env-name">${label}${sub ? `<span class="sb-env-sub">${sub}</span>` : ''}</span>
                         <span class="bv-env-bar">
-                            <span class="bv-env-fill" style="width:${Math.min(pct, 100)}%"></span>
-                            ${plannedPct > 0.5 && pct < 100 ? `<span class="bv-env-planned" style="left:${Math.min(pct, 100)}%;width:${Math.min(plannedPct, 100 - Math.min(pct, 100))}%"></span>` : ''}
+                            ${window.OmniBankReact.envelopeBarFill(pct, plannedPct)}
                         </span>
                         <span class="sb-env-foot">
                             <span class="privacy-blur"><strong>${formatCurrency(spent)}</strong> / ${formatCurrency(limit)}</span>

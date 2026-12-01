@@ -1,8 +1,45 @@
-// static/js/views/budgets/budgets_render.js
-// Enveloppes Budgétaires v2 — HTML Rendering & Visual Cards UI
+import {controllerMethods} from '../controllerMethods';
+import {envelopeBarFill, envelopeTotals} from './envelopeTotals';
 
-window.BudgetsView = Object.assign(window.BudgetsView || {}, {
-    _buildAccountSelect(selectId, hostedPerAccount) {
+interface Envelope {
+    id:number; name:string; budget_amount?:number; spent_to_date?:number; spent?:number; planned?:number;
+    expected_percent?:number; status?:string; is_fixed_charges?:boolean; period?:string; start_date?:string; end_date?:string;
+    is_locked?:boolean; is_closed?:boolean; is_project?:boolean; envelope_type?:string; categories?:string[]; account_ids?:number[];
+    percent_to_date?:number; percent?:number; account_names?:string[]; balance?:number; funded?:number; withdrawn?:number;
+}
+interface Gauge {pct:number; plannedPct:number; showPace?:boolean; expected?:number}
+interface TotalGroup {period:string; key:string; list:Envelope[]; withoutFixed:boolean}
+interface Host {
+    accounts: (NonNullable<Window['app']['accounts']>[number] & {is_main?:boolean})[];
+    statusData?: {budgets:Envelope[]}; yearlyYear:number; cycleOffset:number;
+    periodInfo?:{kind:string;start:string;end:string;days_elapsed:number;days_total:number;days_left:number};
+    customPeriod:{enabled:boolean;start:string|null;end:string|null};
+    _conflictsFor(query:{id:number; period:string; start?:string;end?:string; accounts:number[]}): Record<string,string[]>;
+    recentChange?(id:number): {added?:string[];kind:'created'} | {added?:string[];kind:'adjusted'|'completed';from:number;to:number}|null;
+    autopilotSuggestions?:{type:string; budget_id:number; suggested_amount:number}[];
+    _autoNoticeHtml():string; _heldBackNoticeHtml():string; renderAutopilotSuggestionsBanner?():string;
+    savingsOverflow?:{total_savings:number; overflow_amount:number}; currentGridFilter:string;
+    _envGroups:Record<string,Envelope[]>; _pendingHighlightId:number|null; _pendingHighlightName:string|null;
+    _pendingHighlightPeriod:string|null; _pendingHighlightPeriodSub:string|null;
+}
+function groupByAccounts(list:Envelope[]) {
+    const groups:Record<string,Envelope[]> = {};
+    for (const b of list) {
+        const key = b.account_ids?.length ? [...b.account_ids].sort((a,c) => a-c).join(',') : '__global__';
+        (groups[key] ??= []).push(b);
+    }
+    return groups;
+}
+function t(key:string, fallback:string) {return window.i18n?.t(key) || fallback;}
+function tp(key:string, params:Record<string,string|number>, fallback:string) {
+    let value = t(key, fallback);
+    for (const [k,v] of Object.entries(params)) value = value.split(`{${k}}`).join(String(v));
+    return value;
+}
+function esc(value:unknown) {return window.escapeHtml(String(value ?? ''));}
+
+export const budgetRender = controllerMethods<Host>()({
+    _buildAccountSelect(selectId: string, hostedPerAccount: Record<string,number>) {
         const activeAccounts = this.accounts ? this.accounts.filter(a => !a.is_closed) : [];
         const mainAccount = activeAccounts.find(a => a.type === 'Compte courant' || a.is_main) || (activeAccounts.length > 0 ? activeAccounts[0] : null);
         const secondaryAccounts = mainAccount ? activeAccounts.filter(a => a.id !== mainAccount.id) : activeAccounts;
@@ -32,24 +69,18 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // Icônes au trait (même famille que le reste de l'interface), héritent de currentColor
-    _bvIcon(name, size = 16) {
+    _bvIcon(name: string, size = 16) {
         return `<svg class="bv-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/static/img/budget-icons.svg#${name}"/></svg>`;
     },
 
     // État d'une enveloppe de dépenses : mêmes chiffres et mêmes mots sur la carte et dans sa fenêtre
-    _envGauge(b) {
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
-        const tp = (key, params, fallback) => {
-            let s = t(key, fallback);
-            for (const [k, v] of Object.entries(params || {})) s = s.split(`{${k}}`).join(v);
-            return s;
-        };
+    _envGauge(b: Envelope) {
         const isOrg = window.app?.config?.enable_org_mode === 'true';
         const isCurrentPeriod = b.period === 'yearly'
             ? this.yearlyYear === new Date().getFullYear()
             : !this.customPeriod?.enabled && (this.cycleOffset || 0) === 0;
         const todayIso = new Date().toISOString().slice(0, 10);
-        const { limit, spent, planned, pct, plannedPct } = window.OmniBankReact.envelopeTotals([b]);
+        const { limit, spent, planned, pct, plannedPct } = envelopeTotals([b]);
         const status = b.status || 'ok';
         const fixed = !isOrg && b.is_fixed_charges;
         const ended = b.period === 'custom' && b.end_date && b.end_date < todayIso;
@@ -75,30 +106,27 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // Enveloppe héritée d'une version précédente : sans catégorie, ou catégorie suivie aussi ailleurs
-    _envIssue(b) {
+    _envIssue(b: Envelope) {
         if (b.is_closed || b.is_project || (b.envelope_type || 'spending') !== 'spending') return null;
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const cats = b.categories || [];
         if (!cats.length) return t('bv_env_no_cats', 'Aucune catégorie : cette enveloppe ne suit aucune dépense.');
         const owners = this._conflictsFor({ id: b.id, period: b.period || 'monthly', start: b.start_date, end: b.end_date, accounts: b.account_ids || [] });
         const shared = cats.filter(c => owners[c]);
         if (!shared.length) return null;
-        if (shared.length > 1) return t('bv_env_shared_many', '{count} catégories sont aussi suivies ailleurs : leurs dépenses comptent deux fois.').split('{count}').join(shared.length);
+        if (shared.length > 1) return t('bv_env_shared_many', '{count} catégories sont aussi suivies ailleurs : leurs dépenses comptent deux fois.').split('{count}').join(String(shared.length));
         return t('bv_env_shared_one', '« {category} » est aussi suivie par {names} : ses dépenses comptent deux fois.')
             .split('{category}').join(esc(shared[0])).split('{names}').join(esc(owners[shared[0]].join(', ')));
     },
 
     // Une seule fois, pour les profils qui avaient déjà des enveloppes avant la nouvelle page
-    _updateNoticeHtml(isOrg) {
+    _updateNoticeHtml(isOrg: boolean) {
         if (window.app?.config?.budget_update_notice !== 'true') return '';
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
         const items = [
             isOrg ? '' : t('bv_notice_cycle', "Vos enveloppes mensuelles suivent votre cycle de paie, et non plus le mois calendaire : leurs montants peuvent différer de ce que vous aviez l'habitude de voir."),
             t('bv_notice_bars', "Les barres montrent le dépensé à ce jour et, en hachuré, ce qui est prévu d'ici la fin de la période (elles montraient les dépenses rapprochées)."),
             isOrg ? '' : t('bv_notice_fixed', "Les enveloppes de charges fixes sont regroupées dans « Charges prévues » et ne comptent plus dans les totaux. Vous pouvez les réintégrer dans Outils > Personnaliser l'affichage."),
             t('bv_notice_issues', 'Une enveloppe sans catégorie, ou dont une catégorie est aussi suivie ailleurs, est signalée sur sa carte.'),
-        ].filter(Boolean);
+        ].filter(value => !!value);
         return `
             <section class="bv-notice" role="status">
                 <div class="bv-notice-body">
@@ -109,28 +137,25 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </section>`;
     },
 
-    _envBarHtml(g) {
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
-        const fill = Math.min(g.pct, 100);
+    _envBarHtml(g: Gauge) {
         return `
-                <div class="bv-env-bar" role="img" aria-label="${t('bv_bar_label', '{pct} % utilisés').split('{pct}').join(Math.round(g.pct))}">
-                    <span class="bv-env-fill" style="width:${fill}%"></span>
-                    ${g.plannedPct > 0.5 && g.pct < 100 ? `<span class="bv-env-planned" style="left:${fill}%;width:${Math.min(g.plannedPct, 100 - fill)}%"></span>` : ''}
-                    ${g.showPace ? `<span class="bv-env-pace" style="left:${Math.min(g.expected, 100)}%" title="${t('bv_pace_marker', "Rythme attendu aujourd'hui : {pct} %").split('{pct}').join(Math.round(g.expected))}"></span>` : ''}
+                <div class="bv-env-bar" role="img" aria-label="${tp('bv_bar_label', {pct:Math.round(g.pct)}, '{pct} % utilisés')}">
+                    ${envelopeBarFill(g.pct, g.plannedPct)}
+                    ${g.showPace ? `<span class="bv-env-pace" style="left:${Math.min(g.expected ?? 0, 100)}%" title="${t('bv_pace_marker', "Rythme attendu aujourd'hui : {pct} %").split('{pct}').join(String(Math.round(g.expected ?? 0)))}"></span>` : ''}
                 </div>`;
     },
 
-    _stripEmoji(label) {
+    _stripEmoji(label: string) {
         return (label || '').replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+/u, '').trim();
     },
 
     // Préférences d'affichage (propres au profil, enregistrées côté serveur)
     _budgetPrefs() {
         const cfg = window.app?.config || {};
-        let pinned = [];
-        try { pinned = JSON.parse(cfg.budget_pinned_ids || '[]').map(Number).filter(Boolean); } catch (e) { pinned = []; }
-        let labels = {};
-        try { labels = JSON.parse(cfg.budget_sidebar_labels || '{}') || {}; } catch (e) { labels = {}; }
+        let pinned:number[] = [];
+        try { pinned = JSON.parse(String(cfg.budget_pinned_ids || '[]')).map(Number).filter(Boolean); } catch (e) { pinned = []; }
+        let labels:Record<string,string> = {};
+        try { labels = JSON.parse(String(cfg.budget_sidebar_labels || '{}')) || {}; } catch (e) { labels = {}; }
         return {
             pinned,
             labels,
@@ -139,7 +164,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         };
     },
 
-    async saveBudgetPrefs(patch, { keepNames = false } = {}) {
+    async saveBudgetPrefs(patch:Record<string,string>, { keepNames = false } = {}) {
         try {
             await API.post('/api/config/', patch);
             if (window.app) window.app.config = { ...(window.app.config || {}), ...patch };
@@ -149,11 +174,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             const names = document.getElementById('bvPrefsNames');
             if (names && !keepNames) names.innerHTML = this._prefsNamesHtml();
         } catch (e) {
-            showInlineMessage(window.i18n.t('title_error'), e.message);
+            showInlineMessage(window.i18n.t('title_error'), e instanceof Error ? e.message : String(e));
         }
     },
 
-    async setSidebarLabel(key, value) {
+    async setSidebarLabel(key:string, value:string) {
         const labels = { ...this._budgetPrefs().labels };
         const v = (value || '').trim();
         if (v) labels[key] = v; else delete labels[key];
@@ -162,8 +187,6 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
     // Noms affichés dans la barre latérale : une ligne par élément visible, dans le même ordre
     _prefsNamesHtml() {
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const items = window.app?.sidebarBudgetItems || [];
         const labels = this._budgetPrefs().labels;
         const rows = items.map(it => `
@@ -181,21 +204,20 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 : `<p class="bv-pref-hint">${t('bv_prefs_names_empty', "Rien n'est affiché dans la barre latérale pour l'instant.")}</p>`}`;
     },
 
-    isPinned(id) {
+    isPinned(id:number) {
         return this._budgetPrefs().pinned.includes(id);
     },
 
-    async togglePin(id) {
+    async togglePin(id:number) {
         const pinned = this._budgetPrefs().pinned;
         const next = pinned.includes(id) ? pinned.filter(x => x !== id) : [...pinned, id];
         await this.saveBudgetPrefs({ budget_pinned_ids: JSON.stringify(next) });
     },
 
     openDisplayPrefs() {
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
         const isOrg = window.app?.config?.enable_org_mode === 'true';
         const prefs = this._budgetPrefs();
-        const periodName = { monthly: t('period_monthly', 'Mensuel'), yearly: t('period_yearly', 'Annuel'),
+        const periodName:Record<string,string> = { monthly: t('period_monthly', 'Mensuel'), yearly: t('period_yearly', 'Annuel'),
             custom: t('budget_period_custom', 'Datée'), indefinite: t('period_undefined', 'Indéfini') };
         const envs = (this.statusData?.budgets || [])
             .filter(b => (b.envelope_type || 'spending') !== 'savings' && !b.is_closed)
@@ -246,40 +268,34 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 </div>
             </div>`;
         const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-        const onKey = (e) => { if (e.key === 'Escape') close(); };
-        overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('[data-close]')) close(); });
+        const onKey = (e:KeyboardEvent) => { if (e.key === 'Escape') close(); };
+        overlay.addEventListener('click', (e) => { if (e.target === overlay || (e.target instanceof Element && e.target.closest('[data-close]'))) close(); });
         document.addEventListener('keydown', onKey);
         document.body.appendChild(overlay);
-        overlay.querySelector('[data-close]')?.focus();
+        overlay.querySelector<HTMLElement>('[data-close]')?.focus();
     },
 
     renderStatus() {
         const container = document.getElementById('budgetStatusContainer');
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
-        const tp = (key, params, fallback) => {
-            let s = t(key, fallback);
-            for (const [k, v] of Object.entries(params || {})) s = s.split(`{${k}}`).join(v);
-            return s;
-        };
-        const lang = (window.i18n?.currentLang || window.i18n?.lang || 'fr') === 'en' ? 'en-US' : 'fr-FR';
-        const fmtDay = (iso) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short' }) : '';
-        const fmtDate = (iso) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '?';
+        const lang = (window.i18n?.lang || 'fr') === 'en' ? 'en-US' : 'fr-FR';
+        const fmtDay = (iso?:string|null) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short' }) : '';
+        const fmtDate = (iso?:string|null) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '?';
         const isOrg = window.app?.config?.enable_org_mode === 'true';
         const all = this.statusData?.budgets || [];
         const period = this.periodInfo || null;
         const isCurrentPeriod = !this.customPeriod.enabled && (this.cycleOffset || 0) === 0;
-        const isMonthly = (b) => !b.period || b.period === 'monthly';
+        const isMonthly = (b:Envelope) => !b.period || b.period === 'monthly';
 
         // ── Tri par urgence : dépassées, proches de la limite, en avance sur le rythme, puis le reste ──
-        const rank = { over: 0, near: 1, ahead: 2, ok: 3 };
+        const rank:Record<string,number> = { over: 0, near: 1, ahead: 2, ok: 3 };
         const todayIso = new Date().toISOString().slice(0, 10);
-        const isEnded = (b) => b.period === 'custom' && b.end_date && b.end_date < todayIso;
-        const byUrgency = (a, b) => (isEnded(a) - isEnded(b))
-            || (rank[a.status] ?? 3) - (rank[b.status] ?? 3)
+        const isEnded = (b:Envelope) => b.period === 'custom' && b.end_date && b.end_date < todayIso;
+        const byUrgency = (a:Envelope,b:Envelope) => (Number(!!isEnded(a)) - Number(!!isEnded(b)))
+            || (rank[a.status ?? 'ok'] ?? 3) - (rank[b.status ?? 'ok'] ?? 3)
             || (b.percent_to_date ?? b.percent ?? 0) - (a.percent_to_date ?? a.percent ?? 0);
         const spending = all.filter(b => (b.envelope_type || 'spending') !== 'savings');
         const savingsBudgets = all.filter(b => (b.envelope_type || 'spending') === 'savings');
-        const isFixed = (b) => !isOrg && b.is_fixed_charges;
+        const isFixed = (b:Envelope) => !isOrg && b.is_fixed_charges;
         const groups = {
             cycle: spending.filter(b => !b.is_project && isMonthly(b) && !isFixed(b)).sort(byUrgency),
             yearly: spending.filter(b => !b.is_project && b.period === 'yearly' && !isFixed(b)).sort(byUrgency),
@@ -338,9 +354,9 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         const isThisYear = this.yearlyYear === new Date().getFullYear();
         const watched = [...groups.cycle, ...groups.yearly, ...groups.dated.filter(b => !isEnded(b)),
                          ...groups.fixed, ...groups.projects].filter(b => b.period !== 'yearly' || isThisYear);
-        const count = (s) => watched.filter(b => b.status === s).length;
+        const count = (s:string) => watched.filter(b => b.status === s).length;
         const nOver = count('over'), nNear = count('near'), nAhead = count('ahead');
-        const plural = (n, one, many) => (n > 1 ? many : one).split('{count}').join(n);
+        const plural = (n:number,one:string,many:string) => (n > 1 ? many : one).split('{count}').join(String(n));
         const attnParts = [];
         if (nOver) attnParts.push(`<span class="bv-attn-item bv-tone-over">${plural(nOver, t('bv_attn_over_one', '{count} enveloppe dépassée'), t('bv_attn_over_many', '{count} enveloppes dépassées'))}</span>`);
         if (nNear) attnParts.push(`<span class="bv-attn-item bv-tone-near">${plural(nNear, t('bv_attn_near_one', '{count} proche de la limite'), t('bv_attn_near_many', '{count} proches de la limite'))}</span>`);
@@ -354,31 +370,27 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         // ── Totaux par période : mêmes regroupements et mêmes chiffres que la barre latérale ──
         const prefs = this._budgetPrefs();
         const excludeFixed = prefs.excludeFixed && !isOrg;
-        const totalGroups = [];
+        const totalGroups: TotalGroup[] = [];
         for (const p of ['monthly', 'yearly', 'indefinite', 'custom']) {
             const inPeriod = spending.filter(b => (b.period || 'monthly') === p);
             const list = excludeFixed ? inPeriod.filter(b => !(groups.fixed.includes(b))) : inPeriod;
             if (!list.length) continue;
             const withoutFixed = list.length < inPeriod.length;
-            const byAcc = {};
-            for (const b of list) {
-                const key = (b.account_ids && b.account_ids.length) ? [...b.account_ids].sort((a, c) => a - c).join(',') : '__global__';
-                (byAcc[key] = byAcc[key] || []).push(b);
-            }
+            const byAcc = groupByAccounts(list);
             for (const [key, sub] of Object.entries(byAcc)) totalGroups.push({ period: p, key, list: sub, withoutFixed });
         }
-        const totalLabel = (p) => p === 'monthly'
+        const totalLabel = (p:string) => p === 'monthly'
             ? (period?.kind === 'cycle' ? t('bv_total_cycle', 'Total du cycle') : t('bv_total_month', 'Total du mois'))
             : p === 'yearly' ? t('bv_total_yearly', 'Total annuel')
             : p === 'custom' ? t('bv_total_dated', 'Enveloppes datées')
             : t('bv_total_long', 'Long terme');
         // title : le total sert d'en-tête à sa section ; withAccounts : false quand la section porte déjà le nom du compte
-        const renderTotal = ({ period: p, key, list, withoutFixed }, { title = null, withAccounts = true } = {}) => {
-            const { limit, spent, planned, pct, plannedPct } = window.OmniBankReact.envelopeTotals(list);
+        const renderTotal = ({ period: p, key, list, withoutFixed }: TotalGroup, { title = null, withAccounts = true }: {title?:string|null;withAccounts?:boolean} = {}) => {
+            const { limit, spent, planned, pct, plannedPct } = envelopeTotals(list);
             const tone = pct > 100 ? 'over' : pct >= 90 ? 'near' : 'ok';
             let label = title ? `<h3>${title}</h3>` : totalLabel(p);
             if (key !== '__global__' && withAccounts) {
-                const names = key.split(',').map(id => this.accounts?.find(a => a.id === parseInt(id))).filter(Boolean)
+                const names = key.split(',').map(id => this.accounts?.find(a => a.id === parseInt(id))).filter(value => !!value)
                     .map(a => `<span class="bv-env-account" style="--acc:${a.color || 'var(--accent)'}">${window.escapeHtml(a.name)}</span>`);
                 const accHtml = names.length ? names.join(' ') : (list[0]?.account_names || []).join(' + ');
                 label = title ? `${label}${accHtml}` : `${accHtml}<span class="bv-total-period">${label}</span>`;
@@ -391,17 +403,14 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 ? tp('bv_status_over', { amount: formatCurrency(spent - limit) }, 'Dépassée de {amount}')
                 : tp('bv_status_left', { amount: formatCurrency(limit - spent) }, 'Reste {amount}');
             if (planned > 0.005) status += ` · ${tp('bv_planned', { amount: formatCurrency(planned) }, '{amount} prévus')}`;
-            const countText = (list.length > 1 ? t('bv_total_count_many', '{count} enveloppes') : t('bv_total_count_one', '{count} enveloppe')).split('{count}').join(list.length);
+            const countText = (list.length > 1 ? t('bv_total_count_many', '{count} enveloppes') : t('bv_total_count_one', '{count} enveloppe')).split('{count}').join(String(list.length));
             return `
             <${title ? 'header' : 'div'} class="bv-total${title ? ' bv-total--head' : ''} bv-tone-${tone}" data-budget-period-sub="${p}-${key}">
                 <div class="bv-total-head">
                     <span class="bv-total-label">${label}</span>
                     <span class="bv-total-figures privacy-blur"><strong>${formatCurrency(spent)}</strong><span> / ${formatCurrency(limit)}</span></span>
                 </div>
-                <div class="bv-env-bar" role="img" aria-label="${tp('bv_bar_label', { pct: Math.round(pct) }, '{pct} % utilisés')}">
-                    <span class="bv-env-fill" style="width:${Math.min(pct, 100)}%"></span>
-                    ${plannedPct > 0.5 && pct < 100 ? `<span class="bv-env-planned" style="left:${Math.min(pct, 100)}%;width:${Math.min(plannedPct, 100 - Math.min(pct, 100))}%"></span>` : ''}
-                </div>
+                ${this._envBarHtml({pct, plannedPct})}
                 <div class="bv-env-foot">
                     <span class="bv-env-status privacy-blur">${status}</span>
                     ${title ? '' : `<span class="bv-env-meta">${countText}</span>`}
@@ -409,11 +418,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </${title ? 'header' : 'div'}>`;
         };
         // Chaque total s'affiche en tête de la section qu'il résume (par compte en mode organisation)
-        const totalSection = (g) => (isOrg && g.period !== 'indefinite') ? `org-${g.key}` : g.period;
+        const totalSection = (g:TotalGroup) => (isOrg && g.period !== 'indefinite') ? `org-${g.key}` : g.period;
         const placedTotals = new Set();
 
         // ── Ligne d'enveloppe ──
-        const renderRow = (b) => {
+        const renderRow = (b:Envelope) => {
             const gauge = this._envGauge(b);
             const { limit, spent, tone, statusText } = gauge;
 
@@ -469,13 +478,13 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </article>`;
         };
 
-        const sectionTotals = (list) => {
+        const sectionTotals = (list:Envelope[]) => {
             // Un total n'a de sens que pour des enveloppes de même période (pas mensuel + annuel)
             if (new Set(list.map(b => b.period || 'monthly')).size > 1) return '';
-            const { spent, limit } = window.OmniBankReact.envelopeTotals(list);
+            const { spent, limit } = envelopeTotals(list);
             return `<span class="bv-section-total privacy-blur">${tp('bv_total_spent', { spent: formatCurrency(spent), limit: formatCurrency(limit) }, '{spent} sur {limit}')}</span>`;
         };
-        const renderSection = (key, title, list, sectionId = key) => {
+        const renderSection = (key:string,title:string,list:Envelope[],sectionId=key) => {
             if (!list.length) return '';
             const mine = totalGroups.filter(g => totalSection(g) === sectionId);
             mine.forEach(g => placedTotals.add(g));
@@ -506,15 +515,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (isOrg) {
             // Mode organisation : pas de cycle de paie ; enveloppes regroupées par compte
             const orgList = [...groups.cycle, ...groups.yearly, ...groups.dated].sort(byUrgency);
-            const byAccount = {};
-            for (const b of orgList) {
-                const key = (b.account_ids && b.account_ids.length) ? [...b.account_ids].sort((a, c) => a - c).join(',') : '__global__';
-                (byAccount[key] = byAccount[key] || []).push(b);
-            }
+            const byAccount = groupByAccounts(orgList);
             for (const [key, list] of Object.entries(byAccount)) {
                 let title = t('budget_summary_global', 'Toutes les enveloppes');
                 if (key !== '__global__') {
-                    const names = key.split(',').map(id => this.accounts?.find(a => a.id === parseInt(id))).filter(Boolean)
+                    const names = key.split(',').map(id => this.accounts?.find(a => a.id === parseInt(id))).filter(value => !!value)
                         .map(a => `<span class="bv-env-account" style="--acc:${a.color || 'var(--accent)'}">${window.escapeHtml(a.name)}</span>`);
                     title = names.length ? names.join(' ') : (list[0]?.account_names || []).join(' + ');
                 }
@@ -535,7 +540,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             const fixedBars = ['monthly', 'yearly'].map(p => {
                 const list = groups.fixed.filter(b => (b.period || 'monthly') === p);
                 if (!list.length) return null;
-                const { limit, spent, planned, pct, plannedPct } = window.OmniBankReact.envelopeTotals(list);
+                const { limit, spent, planned, pct, plannedPct } = envelopeTotals(list);
                 let status = spent > limit
                     ? tp('bv_status_over', { amount: formatCurrency(spent - limit) }, 'Dépassée de {amount}')
                     : tp('bv_status_left', { amount: formatCurrency(limit - spent) }, 'Reste {amount}');
@@ -546,9 +551,9 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     gauge: { pct, plannedPct, showPace: false },
                     tone: spent > limit + 0.005 ? 'over' : 'fixed', limit, spent, status,
                 };
-            }).filter(Boolean);
-            const figures = (f) => `<span class="bv-total-figures privacy-blur"><strong>${formatCurrency(f.spent)}</strong><span> / ${formatCurrency(f.limit)}</span></span>`;
-            const barBlock = (f) => `${this._envBarHtml(f.gauge)}
+            }).filter(value => !!value);
+            const figures = (f:(typeof fixedBars)[number]) => `<span class="bv-total-figures privacy-blur"><strong>${formatCurrency(f.spent)}</strong><span> / ${formatCurrency(f.limit)}</span></span>`;
+            const barBlock = (f:(typeof fixedBars)[number]) => `${this._envBarHtml(f.gauge)}
                     <div class="bv-env-foot"><span class="bv-env-status privacy-blur">${f.status}</span></div>`;
             const single = fixedBars.length === 1 ? fixedBars[0] : null;
             const foldTone = fixedBars.some(f => f.tone === 'over') ? 'over' : 'fixed';
@@ -615,8 +620,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
     },
 
-    _renderSavingsCard(b) {
-        const t = (key, fallback) => (window.i18n && window.i18n.t(key)) || fallback;
+    _renderSavingsCard(b:Envelope) {
         const balance = b.balance || 0;
         const goal = b.budget_amount || 0;
         const funded = b.funded || 0;
@@ -651,12 +655,12 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </article>`;
     },
 
-    _highlightByName(budgetName) {
+    _highlightByName(budgetName:string) {
         this._highlightBudget(null, budgetName);
     },
 
-    _highlightBudget(budgetId, budgetName) {
-        const cards = document.querySelectorAll('[data-budget-id]');
+    _highlightBudget(budgetId:number | null, budgetName:string | null) {
+        const cards = document.querySelectorAll<HTMLElement>('[data-budget-id]');
         for (const card of cards) {
             const bId = card.getAttribute('data-budget-id');
             const nameEl = card.querySelector('strong');
@@ -679,10 +683,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     },
 
-    _highlightSection(period, subKey) {
-        let target = subKey ? document.querySelector(`[data-budget-period-sub="${subKey}"]`) : null;
+    _highlightSection(period:string | null, subKey:string | null) {
+        let target = subKey ? document.querySelector<HTMLElement>(`[data-budget-period-sub="${subKey}"]`) : null;
         if (!target && period) {
-            target = document.querySelector(`[data-budget-period="${period}"]`);
+            target = document.querySelector<HTMLElement>(`[data-budget-period="${period}"]`);
         }
         if (target) {
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -697,7 +701,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     },
 
-    setGridFilter(filter) {
+    setGridFilter(filter:string) {
         this.currentGridFilter = filter;
         this.renderStatus();
     }

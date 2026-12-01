@@ -24,6 +24,7 @@ import {seriesDetails} from './recurrences/details';
 import {recurrenceController} from './recurrences/controller';
 import {timelineActions} from './recurrences/timelineActions';
 import {chatLifecycle} from './chat/lifecycle';
+import {budgetRender} from './budgets/render';
 import { budgetCore } from './budgets/budgetCore';
 import { aiSettings } from './settings/aiSettings';
 import { exchangeRates } from './settings/exchangeRates';
@@ -81,7 +82,7 @@ export { automationCount, automationGroups, automationKeys } from './autopilot/A
 import { RulesWorkshop, type WorkshopProps } from './autopilot/RulesWorkshop';
 import { mountUpdatingScreen } from './mountUpdatingScreen';
 export { SimulatorController } from './simulator/SimulatorController';
-export { envelopeTotals } from './budgets/envelopeTotals';
+export { envelopeTotals, envelopeBarFill } from './budgets/envelopeTotals';
 import { PerformanceCounters, type PilotMetrics } from './autopilot/PerformanceCounters';
 import { SettingsControls, type SettingsProps } from './settings/SettingsControls';
 export { settingsTab } from './settings/SettingsControls';
@@ -347,7 +348,7 @@ Object.assign(window, {AiModelPicker: modelPicker});
 
 Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
 
-Object.assign(window.BudgetsView ??= {}, budgetCore);
+Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender);
 
 Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions)});
 

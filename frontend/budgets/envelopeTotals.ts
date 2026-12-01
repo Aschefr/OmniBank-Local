@@ -17,3 +17,10 @@ export function envelopeTotals(envelopes: readonly EnvelopeAmounts[]) {
     return { limit, spent, planned, pct: limit > 0 ? spent / limit * 100 : 0,
         plannedPct: limit > 0 ? planned / limit * 100 : 0 };
 }
+
+export function envelopeBarFill(used: number, planned: number) {
+    const fill = Math.min(used, 100);
+    const preview = planned > 0.5 && used < 100
+        ? `<span class="bv-env-planned" style="left:${fill}%;width:${Math.min(planned, 100 - fill)}%"></span>` : '';
+    return `<span class="bv-env-fill" style="width:${fill}%"></span>${preview}`;
+}

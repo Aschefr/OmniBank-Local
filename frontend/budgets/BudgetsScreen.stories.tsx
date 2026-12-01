@@ -1,3 +1,4 @@
+import {envelopeBarFill} from './envelopeTotals';
 import { calendarMonth, budgetStatusUrl } from './periods';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
@@ -31,5 +32,17 @@ export const LeapYearBudget: StoryObj<typeof BudgetsScreen> = {
         const custom = {enabled:true, start:dates.firstDay, end:dates.endDay};
         await expect(budgetStatusUrl('monthly', custom, -1, 2027)).toBe('/api/budgets/status?period_filter=monthly&date_start=2028-02-01&date_end=2028-02-29');
         await expect(budgetStatusUrl('yearly', custom, -1, 2027)).toBe('/api/budgets/status?period_filter=yearly&year=2027');
+    },
+};
+
+export const PlannedSpendingBar: StoryObj = {
+    render: () => <div className="bv-tone-near"><div className="bv-env-bar" role="img" aria-label="90 %"
+        dangerouslySetInnerHTML={{__html: envelopeBarFill(90, 25)}} /></div>,
+    play: async ({canvas}) => {
+        const bar = canvas.getByRole('img', {name:'90 %'});
+        await expect(bar.querySelector<HTMLElement>('.bv-env-fill')?.style.width).toBe('90%');
+        const preview = bar.querySelector<HTMLElement>('.bv-env-planned');
+        await expect(preview?.style.left).toBe('90%');
+        await expect(preview?.style.width).toBe('10%');
     },
 };
