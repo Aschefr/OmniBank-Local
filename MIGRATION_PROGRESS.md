@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->48.01% of production frontend lines are TypeScript (24,871 TS/TSX and 26,928 JavaScript). The target is at least 80% by LOC. At the current total of 51,799 nonblank lines, 16,569 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->51.72% of production frontend lines are TypeScript (26,801 TS/TSX and 25,014 JavaScript). The target is at least 80% by LOC. At the current total of 51,815 nonblank lines, 14,651 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The Analytics table, heatmap, saved filters and export controller now run in TypeScript. Presets share a checkbox writer, heatmaps share a magnitude calculation, and exports reuse the transaction budget lookup. Production JavaScript decreased by 1,914 lines and TypeScript increased by 1,930. Four baseline comparisons passed across French and English on desktop and mobile, including report values, section selection and ordering. The strict build, five Python export tests, the Analytics Node suite and 107 Storybook cases passed. Storybook exercised 1,533 of 11,502 executable TypeScript lines (13.32%).
 
 The A4 preview and PDF output now share a typed report generator. The financial summary and organisation certification use the same net-result calculation. Rendering a printed table takes explicit year filters and preserves the interactive table state. JavaScript decreased by 778 lines and TypeScript increased by 794. Four browser comparisons passed for charts and A4 previews, including category cells and KPI amounts. The strict build, 106 Storybook cases, five Python export tests and the Analytics Node suite passed. Storybook exercised 1,532 of 10,475 executable TypeScript lines (14.62%).
 

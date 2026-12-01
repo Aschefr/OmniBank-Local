@@ -101,7 +101,7 @@ export const analyticsTrends = {
 
     // Solde : « Tous » = comptes et livrets, sans les prêts (leur solde négatif écraserait les variations de la
     // trésorerie) ; un prêt coché explicitement reste compté. Aussi utilisé par l'export PDF.
-    balanceKey(ids: number[] | undefined, accounts?:AnalyticsAccount[]) {
+    balanceKey(ids: number[] | null | undefined, accounts?:AnalyticsAccount[]) {
         if (ids && ids.length) return { key: ids.slice().sort((a, b) => a - b).join(','), noLoans: false };
         const all = accounts || [];
         const keep = all.filter(a => !a.is_loan).map(a => a.id).sort((a, b) => a - b);

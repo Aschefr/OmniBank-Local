@@ -1,3 +1,4 @@
+import {analyticsView} from './analytics/exportController';
 import {bankConnections} from './banking/connections';
 import {bankDialogs} from './banking/dialogs';
 import {renderDynamicFields} from './banking/CredentialFields';
@@ -395,3 +396,7 @@ export {cockpitTiles} from './overview/cockpitTiles';
 Object.assign(bankSync, bankConnections);
 
 export {analyticsReport} from './analytics/report';
+
+export {analyticsTable} from './analytics/table';
+
+Object.assign(window, {AnalyticsView:analyticsView});

@@ -38,3 +38,15 @@ export const OpenPdfExport: StoryObj<typeof AnalyticsScreen> = {
         await expect(args.actions.showExportModal).toHaveBeenCalledOnce();
     },
 };
+
+export const CustomDateRange: StoryObj<typeof AnalyticsScreen> = {
+    args: { custom: { enabled: true, start: '2026-01-01', end: '2026-03-31' } },
+    play: async ({ canvas, args, userEvent }) => {
+        const toggle = canvas.getByRole('checkbox', { name: fr.analytics_custom_range_toggle });
+        await expect(toggle).toBeChecked();
+        await expect(canvas.getByDisplayValue('2026-01-01')).toBeVisible();
+        await expect(canvas.getByDisplayValue('2026-03-31')).toBeVisible();
+        await userEvent.click(toggle);
+        await expect(args.actions.onCustomRangeToggle).toHaveBeenCalledWith(false);
+    },
+};

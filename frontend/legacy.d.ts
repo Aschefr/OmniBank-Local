@@ -4,7 +4,9 @@ import type { iconMarkup } from './icons/iconMarkup';
 declare global {
     interface Window {
         escapeHtml(value: string):string;
-        AnalyticsCharts: {_style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
+        FloatingHeaders: typeof import('./layout/floatingHeaders').floatingHeaders;
+        LicenseManager: typeof import('./settings/licenseManager').licenseManager;
+        AnalyticsCharts: {stop():void; render(host:HTMLElement,data:import('./analytics/report').ReportData):void; _style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
         Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
@@ -27,7 +29,7 @@ declare global {
         API?: typeof API;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
-        AllOperationsView?: {openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number}};
+        AllOperationsView?: {getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         ChatView?: {activeSessionId: number | null};
         ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
@@ -38,13 +40,14 @@ declare global {
         app: {
             _initUI?():Promise<void>; _uiInitialized?:boolean; showRecoveryCode?(code:string):Promise<void>;
             navigateToDiagnostics():void;
+            currentUser?: string | null;
             profiles?: {id:string;currency?:string}[];
             mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
             payHistory: (import("./transactions/PayPeriod").Payment & {is_override?:boolean; is_placeholder?:boolean})[];
             payPeriods?: {start:string;end:string}[]; validatedPayDate?:string; payPeriod?:string;
             isPayValidated?:boolean; nextPayAmount?:number;
             nextPayDate?:string;
-            accounts?: (import("./analytics/balancePlot").AnalyticsAccount & {name:string})[];
+            accounts?: (import("./analytics/balancePlot").AnalyticsAccount & {name:string;is_closed?:boolean;color?:string;balance:number;type:string})[];
             switchView?(view:string):void;
             activeProfileId?: string;
             currentView: string;
@@ -60,7 +63,7 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
+            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
         permissiveMatch(name: string | (string | null | undefined)[], query: string): boolean;
         cleanStringForSearch(query: string): string;

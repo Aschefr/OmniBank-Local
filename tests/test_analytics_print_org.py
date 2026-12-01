@@ -92,7 +92,7 @@ def test_i18n_keys_present_and_consistent():
 
 def test_analytics_js_methods_and_architecture():
     """Vérifie la présence et la signature des méthodes clés dans analytics.js."""
-    js_path = Path("static/js/views/analytics.js")
+    js_path = Path("frontend/analytics/exportController.ts")
     content = js_path.read_text(encoding="utf-8")
 
     content += Path("frontend/analytics/report.ts").read_text(encoding="utf-8")
@@ -134,7 +134,7 @@ def test_analytics_js_methods_and_architecture():
     assert "isOrgOnly: true" in content
 
     # Single source of truth : _buildReportHTML doit être invoqué à la fois par _renderLivePreview et executePrint
-    preview_block = content[content.index("async _renderLivePreview()"):content.index("_gatherExportOptions(modal) {")]
+    preview_block = content[content.index("async _renderLivePreview()"):content.index("    _gatherExportOptions(modal:")]
     assert "this._buildReportHTML(options)" in preview_block
 
     print_block = content[content.index("async executePrint()"):content.index("/** Bug #8 : Gestion de l'import de logo")]
@@ -190,7 +190,7 @@ def test_compte_resultat_logic():
 
 def test_personal_mode_continuity_guarantees():
     """Vérifie que le mode personnel masque bien les sections et réglages exclusifs au mode organisation."""
-    js_path = Path("static/js/views/analytics.js")
+    js_path = Path("frontend/analytics/exportController.ts")
     content = js_path.read_text(encoding="utf-8")
 
     # Vérifie que les sections org sont filtrées avec def.isOrgOnly && !isOrgMode

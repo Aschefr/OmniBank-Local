@@ -7,7 +7,7 @@ type Amounts = Record<string,number>;
 interface Category {name:string; amount:number}
 interface Slice extends Category {color:string; members?:Category[]}
 interface ExportView {
-    _exportTabMode: string; selectedYear:number; _exportAccountIds?:number[]; reconciled:string; _cachedAccounts?:AnalyticsAccount[];
+    _exportTabMode: string; selectedYear:number|null; _exportAccountIds?:number[]|null; reconciled:string; _cachedAccounts?:AnalyticsAccount[];
     _cachedPrintTrends: {history:Point[]; rhythm:Rhythm | null; noLoans:boolean; range:Range} | null;
 }
 export const analyticsPrintCharts = {

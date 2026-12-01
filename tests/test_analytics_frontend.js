@@ -5,9 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-// 1. Charger analytics.js et simuler un environnement global minimal
-const analyticsCode = fs.readFileSync(path.join(__dirname, '../static/js/views/analytics.js'), 'utf8');
-
 // Mock localStorage
 const localStorageMap = {};
 global.localStorage = {
@@ -33,8 +30,7 @@ global.window = {
 };
 
 // Exécuter analytics.js et les graphiques de l'export PDF dans le contexte global
-window.OmniBankReact = {analyticsReport:require('../frontend/analytics/report.ts').analyticsReport};
-eval(analyticsCode);
+window.AnalyticsView = require('../frontend/analytics/exportController.ts').analyticsView;
 window.AnalyticsTrends = require('../frontend/analytics/trends.ts').analyticsTrends;
 window.AnalyticsPrintCharts = require('../frontend/analytics/printCharts.ts').analyticsPrintCharts;
 const PC = global.window.AnalyticsPrintCharts;

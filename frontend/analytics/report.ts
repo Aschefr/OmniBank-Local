@@ -3,11 +3,14 @@ import type {LedgerTransaction} from '../transactions/TransactionRow';
 import type {Point, Range, Rhythm} from './balancePlot';
 import {analyticsPrintCharts} from './printCharts.ts';
 
-type Amounts = Record<string,number>;
-interface TypeData {grand_total?:number;totals_per_cat?:Amounts;totals_per_month?:Amounts}
-interface ReportData {months:string[];years:string[];by_type:Record<string,TypeData>;inactive_types?:Record<string,TypeData>;transfer_flow?:{in:Amounts;out:Amounts}}
-interface ReportAccount {id:number;name:string;is_closed?:boolean;is_loan?:boolean;balance:number;type:string;color?:string}
-interface ReportOptions {
+export type Amounts = Record<string,number>;
+export interface TypeData {
+    grand_total:number; totals_per_cat:Amounts; totals_per_month:Amounts; categories:Record<string,Amounts>;
+    annual_by_cat:Record<string,Amounts>; annual_totals_per_year:Amounts; inactive_by_cat?:Record<string,Amounts>; signed?:boolean;
+}
+export interface ReportData {months:string[];years:string[];by_type:Record<string,TypeData>;inactive_types?:Record<string,TypeData>;transfer_flow?:{in:Amounts;out:Amounts}}
+export interface ReportAccount {id:number;name:string;is_closed?:boolean;is_loan?:boolean;balance:number;type:string;color?:string}
+export interface ReportOptions {
     months?:string[]; printData?:ReportData; allTx?:LedgerTransaction[]; accountsMap?:Record<number,string>;
     budgetsMap?:Record<number,string>; categoryToBudgetMap?:Record<string,string>; accounts?:ReportAccount[];
     isOrgMode?:boolean; tabMode?:string; selectedYear?:string|null; customStart?:string|null; customEnd?:string|null;

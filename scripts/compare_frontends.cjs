@@ -1328,6 +1328,28 @@ async function main() {
                             }));
                             assert.deepEqual(totals[1],totals[0]);
                             await capturePair(pages,pairs,id + '-report','#exportPaperContainer .export-paper-sheet >> nth=0');
+                            const presets = await Promise.all(pages.map(page => page.evaluate(() => {
+                                const view = window.AnalyticsView;
+                                const years = JSON.stringify(view.selectedYears);
+                                view.applyExportPreset('personal');
+                                view.applyExportPreset('detailed');
+                                const balancesIndex = () => [...document.querySelectorAll('.export-section-card')].findIndex(card => card.dataset.sectionId === 'balances');
+                                const previousIndex = balancesIndex();
+                                view._moveSectionCard('balances', -1);
+                                const cards = [...document.querySelectorAll('.export-section-card')];
+                                return {
+                                    order: cards.map(card => card.dataset.sectionId),
+                                    checked: cards.filter(card => card.querySelector('input:checked')).map(card => card.dataset.sectionId),
+                                    movedUp: balancesIndex() === previousIndex - 1,
+                                    sameYears: JSON.stringify(view.selectedYears) === years,
+                                };
+                            })));
+                            assert.deepEqual(presets[1], presets[0]);
+                            assert.equal(presets[1].sameYears, true);
+                            assert.equal(presets[1].movedUp, true);
+                            assert.ok(presets[1].checked.includes('transactions_list'));
+                            await Promise.all(pages.map(page => expect(page.locator('#exportPaperContainer')).toContainText('Transports')));
+                            await capturePair(pages,pairs,id + '-preset','#exportPaperContainer .export-paper-sheet >> nth=0');
                             await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
                         }
                         if (view === 'bank_sync') {
