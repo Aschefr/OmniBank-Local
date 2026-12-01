@@ -16,7 +16,7 @@ declare global {
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;
-        appBaseCurrency: string;
+        appBaseCurrency: string; appDateFormat: string;
         formatDate(value: string): string;
         __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};

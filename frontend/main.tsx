@@ -1,3 +1,6 @@
+import * as commonDialogs from './common/dialogs';
+import * as commonToasts from './common/toasts';
+import * as commonFormat from './common/format';
 import {pilotOverrides} from './autopilot/overrides';
 import {pilotFeed} from './autopilot/feed';
 import {pilotStatus} from './autopilot/status';
@@ -434,3 +437,5 @@ Object.assign(window, {ConfigSmartLabels:smartLabels});
 
 import {sidebar} from './accounts/sidebar';
 Object.assign(window.AppModules, {sidebar});
+
+Object.assign(window, commonDialogs, commonToasts, commonFormat, {appBaseCurrency:'EUR', appDateFormat:'DD/MM/YYYY'});
