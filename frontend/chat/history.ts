@@ -1,6 +1,6 @@
 import type { Message } from './messageContent';
 
-interface Variant { origin?: string; summary?: string; critique?: string }
+interface Variant { content?:string; timestamp?:string; origin?: string; summary?: string; critique?: string }
 export interface HistoryMessage extends Message {
     timestamp?: string;
     variants?: Variant[];

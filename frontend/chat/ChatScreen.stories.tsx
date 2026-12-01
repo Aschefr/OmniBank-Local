@@ -1,3 +1,4 @@
+import {streamLines} from './stream';
 import {submitChatAction} from './actionControls';
 import {closestTransaction} from './actionPreviews';
 import {installAutoScrollPreference} from './messageControls';
@@ -169,5 +170,24 @@ export const ApplyReviewedCorrection: Story = {
         } finally {
             window.fetch = originalFetch;
         }
+    },
+};
+
+export const FragmentedReply: StoryObj = {
+    render: () => <output aria-label="Réponse" />,
+    play: async ({canvas}) => {
+        const wire = new TextEncoder().encode('data: {"content":"Épargne"}\r\ndata: [DONE]');
+        const reader = new ReadableStream<Uint8Array>({
+            start(controller) {
+                for (const byte of wire) controller.enqueue(Uint8Array.of(byte));
+                controller.close();
+            },
+        }).getReader();
+        const lines: string[] = [];
+        for await (const batch of streamLines(reader)) lines.push(...batch);
+        await expect(lines).toEqual(['data: {"content":"Épargne"}\r','data: [DONE]']);
+        const output = canvas.getByLabelText('Réponse');
+        output.textContent = JSON.parse(lines[0].slice(6)).content;
+        await expect(output).toHaveTextContent('Épargne');
     },
 };

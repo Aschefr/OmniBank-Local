@@ -1,3 +1,4 @@
+import {persistStoppedReply} from './stream';
 import {controllerMethods} from '../controllerMethods';
 import type {Session} from './ChatSidebar';
 import type {HistoryMessage} from './history';
@@ -142,21 +143,7 @@ export const chatMessageControls = controllerMethods<Host>()({
             }
             if (this._stopRequested) {
                 if (aiMsgIndex >= 0 && this.messages && this.messages[aiMsgIndex]) {
-                    const stopMsg = window.i18n.t('chat_generation_stopped') || 'Generation stopped';
-                    const cur = this.messages[aiMsgIndex].content || '';
-                    this.messages[aiMsgIndex].content = (cur.includes('typing-indicator') || !cur.trim() ? '' : cur + '\n\n') + '🛑 _' + stopMsg + '_';
-                    delete this.messages[aiMsgIndex].status;
-                    delete this.messages[aiMsgIndex]._isError;
-                    this._stopRequested = false;
-                    this.renderHistory();
-
-                    try {
-                        await API.post(`/api/chat/sessions/${this.activeSessionId}/system-message`, {
-                            content: this.messages[aiMsgIndex].content,
-                            role: "assistant",
-                            update_last_assistant: true
-                        });
-                    } catch (e) { console.error("Échec de l’enregistrement de l’arrêt:", e); }
+                    await persistStoppedReply(this,aiMsgIndex);
                     await this.loadMessages();
                 }
             } else {

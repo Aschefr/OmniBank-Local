@@ -59,6 +59,7 @@ declare global {
             accounts?: (import("./analytics/balancePlot").AnalyticsAccount & {name:string;is_closed?:boolean;color?:string;balance:number;type:string})[];
             switchView?(view:string):void;
             activeProfileId?: string;
+            loadNotifications?(force:boolean):void;
             currentView: string;
             updateAutopilotBadge?(): void;
             refreshAll?(): void;

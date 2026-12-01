@@ -1,5 +1,64 @@
-// static/js/views/chat/chat_stream.js — Gestion du streaming SSE, compression de contexte & saisie
-window.ChatView = Object.assign(window.ChatView || {}, {
+import {controllerMethods} from '../controllerMethods';
+import {errorMessage} from '../banking/vault';
+import type {HistoryMessage} from './history';
+import type {Snapshot} from './entities';
+
+interface Usage { used:number; limit:number; num_ctx?:number }
+interface ChatEvent {
+    error?:string; content?:string; status?:string; token_usage?:Usage; fact_update?:{key:string};
+    entity_snapshots?:Record<string,Snapshot>; clear_text?:boolean; compressing?:boolean;
+    compressed_context?:string; last_compressed_message_id?:number; bubble_after_id?:number; compression_stack?:string;
+}
+interface Host {
+    activeSessionId:number | null; messages:HistoryMessage[];
+    isStreaming:boolean; _stopRequested:boolean; _streamDetached:boolean;
+    _activeAbortController:AbortController | null; _streamReader:ReadableStreamDefaultReader<Uint8Array> | null;
+    userHasScrolledUp:boolean; autoScrollEnabled:boolean; isCompressing:boolean;
+    tokenUsage:Usage; confirmDeleteContext:boolean; editingContext:boolean; bubbleAfterMsgId:number | null;
+    compressedContext:string | null; compressionStack:string | null; lastCompressedMessageId:number | null;
+    _compressionPollTimer:number | null; pendingMessage:string | null; _messageReleased:boolean;
+    loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>; fetchFacts():void;
+    renderHistory():void; formatMessageContent(msg:HistoryMessage):string; renderMath():void;
+    updateAutoScrollUI():void; scrollToBottom():void;
+}
+
+export async function* streamLines(reader:ReadableStreamDefaultReader<Uint8Array>) {
+    const decoder = new TextDecoder();
+    let pending = '';
+    for (;;) {
+        const {value,done} = await reader.read();
+        pending += decoder.decode(value,{stream:!done});
+        const lines = pending.split('\n');
+        pending = lines.pop() ?? '';
+        if (done && pending) lines.push(pending);
+        if (lines.length) yield lines;
+        if (done) return;
+    }
+}
+
+export async function persistStoppedReply(host:Pick<Host,'messages'|'activeSessionId'|'renderHistory'|'_stopRequested'>, index:number) {
+    const message = host.messages[index];
+    const previous = message.content || '';
+    const label = window.i18n.t('chat_generation_stopped') || 'Generation stopped';
+    message.content = (previous.includes('typing-indicator') || !previous.trim() ? '' : previous + '\n\n') + '🛑 _' + label + '_';
+    delete message.status;
+    delete message._isError;
+    host._stopRequested = false;
+    host.renderHistory();
+    try {
+        await API.post(`/api/chat/sessions/${host.activeSessionId}/system-message`, {
+            content:message.content, role:'assistant', update_last_assistant:true
+        });
+    } catch (error) { console.error("Échec de l’enregistrement de l’arrêt",error); }
+}
+
+function isDisconnect(host:Host,error:unknown) {
+    return window._isPageUnloading || host._streamDetached || host._stopRequested ||
+        (error instanceof Error && error.name === 'AbortError') ||
+        /input stream|aborted|cancel|failed to fetch|networkerror|load failed/i.test(errorMessage(error));
+}
+
+export const chatStream = controllerMethods<Host>()({
     stopGeneration() {
         this.isStreaming = false;
         this._stopRequested = true;
@@ -14,9 +73,9 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             this._activeAbortController.abort();
             this._activeAbortController = null;
         }
-        const sendBtn = document.getElementById('chatSendBtn');
+        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
         if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_send'); }
-        const input = document.getElementById('chatInput');
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (input) { input.disabled = false; input.focus(); }
     },
 
@@ -46,8 +105,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             this.renderHistory();
         }
 
-        const sendBtn = document.getElementById('chatSendBtn');
-        const input = document.getElementById('chatInput');
+        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (sendBtn) { sendBtn.classList.add('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_stop'); sendBtn.disabled = false; }
         if (input) input.disabled = true;
 
@@ -66,16 +125,13 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             this._activeAbortController = null;
         } catch (e) {
             this._activeAbortController = null;
-            const isDisconnect = window._isPageUnloading || this._streamDetached || this._stopRequested ||
-                e.name === 'AbortError' ||
-                /input stream|aborted|cancel|failed to fetch|networkerror|load failed/i.test(e.message || '');
-            if (isDisconnect) {
-                console.log('[Chat] Regenerate stream disconnected or aborted:', e.message);
+            if (isDisconnect(this,e)) {
+                console.log('[Chat] Flux de régénération interrompu:', errorMessage(e));
                 return;
             }
             console.error(e);
             if (aiMsgIndex >= 0 && this.messages && this.messages[aiMsgIndex]) {
-                this.messages[aiMsgIndex].content = `*${window.i18n.t('chat_error_connection') || "Erreur de connexion"}: ${e.message}*`;
+                this.messages[aiMsgIndex].content = `*${window.i18n.t('chat_error_connection') || "Erreur de connexion"}: ${errorMessage(e)}*`;
                 this.messages[aiMsgIndex]._isError = true;
                 this.renderHistory();
             }
@@ -90,7 +146,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             if (this._streamDetached) {
                 if (window.app && typeof window.app.loadNotifications === 'function') {
                     window.app.loadNotifications(true);
-                    setTimeout(() => window.app.loadNotifications(true), 1500);
+                    setTimeout(() => window.app.loadNotifications?.(true), 1500);
                 }
                 window.dispatchEvent(new CustomEvent('notifications-updated'));
             } else {
@@ -98,21 +154,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 if (input) input.disabled = false;
                 if (this._stopRequested) {
                     if (aiMsgIndex >= 0 && this.messages && this.messages[aiMsgIndex]) {
-                        const stopMsg = window.i18n.t('chat_generation_stopped') || 'Generation stopped';
-                        const cur = this.messages[aiMsgIndex].content || '';
-                        this.messages[aiMsgIndex].content = (cur.includes('typing-indicator') || !cur.trim() ? '' : cur + '\n\n') + '🛑 _' + stopMsg + '_';
-                        this.messages[aiMsgIndex].status = null;
-                        delete this.messages[aiMsgIndex]._isError;
-                        this._stopRequested = false;
-                        this.renderHistory();
-
-                        try {
-                            await API.post(`/api/chat/sessions/${this.activeSessionId}/system-message`, {
-                                content: this.messages[aiMsgIndex].content,
-                                role: "assistant",
-                                update_last_assistant: true
-                            });
-                        } catch (e) { console.error("Failed to persist cancel:", e); }
+                        await persistStoppedReply(this,aiMsgIndex);
                         await this.loadMessages();
                     }
                 } else {
@@ -171,7 +213,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         indicator.textContent = txt
             .replace('{used}', this.tokenUsage.used.toLocaleString())
             .replace('{limit}', this.tokenUsage.limit.toLocaleString())
-            .replace('{percent}', percent);
+            .replace('{percent}', String(percent));
         indicator.title = (window.i18n.t('chat_context_tokens_hint') || '')
             .replace('{limit}', this.tokenUsage.limit.toLocaleString())
             .replace('{num_ctx}', (this.tokenUsage.num_ctx || this.tokenUsage.limit).toLocaleString());
@@ -190,17 +232,21 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 await this.loadMessages();
             }
         } catch (e) {
-            console.error("Error deleting compressed context:", e);
+            console.error("Échec de la suppression du contexte:", e);
         }
     },
 
     showRegenerateModal() {
         const modal = document.getElementById('contextRegenerateModal');
         if (!modal) return;
-        document.getElementById('contextRegenerateTitle').textContent = window.i18n.t('chat_context_regenerate_title');
-        document.getElementById('contextRegenerateInstruction').value = '';
-        document.getElementById('contextRegenerateCancelBtn').textContent = window.i18n.t('btn_cancel');
-        document.getElementById('contextRegenerateBtnLabel').textContent = window.i18n.t('chat_context_regenerate_btn');
+        const contextRegenerateTitle = document.getElementById('contextRegenerateTitle');
+        if (contextRegenerateTitle) contextRegenerateTitle.textContent = window.i18n.t('chat_context_regenerate_title');
+        const contextRegenerateInstruction = document.querySelector<HTMLTextAreaElement>('#contextRegenerateInstruction');
+        if (contextRegenerateInstruction) contextRegenerateInstruction.value = '';
+        const contextRegenerateCancelBtn = document.getElementById('contextRegenerateCancelBtn');
+        if (contextRegenerateCancelBtn) contextRegenerateCancelBtn.textContent = window.i18n.t('btn_cancel');
+        const contextRegenerateBtnLabel = document.getElementById('contextRegenerateBtnLabel');
+        if (contextRegenerateBtnLabel) contextRegenerateBtnLabel.textContent = window.i18n.t('chat_context_regenerate_btn');
         modal.style.display = 'flex';
     },
 
@@ -211,9 +257,9 @@ window.ChatView = Object.assign(window.ChatView || {}, {
 
     async submitRegenerate() {
         const modal = document.getElementById('contextRegenerateModal');
-        const submitBtn = document.getElementById('contextRegenerateSubmitBtn');
+        const submitBtn = document.querySelector<HTMLButtonElement>('#contextRegenerateSubmitBtn');
         if (!modal || !submitBtn) return;
-        const instruction = document.getElementById('contextRegenerateInstruction')?.value.trim() || '';
+        const instruction = document.querySelector<HTMLTextAreaElement>('#contextRegenerateInstruction')?.value.trim() || '';
         submitBtn.disabled = true;
         submitBtn.textContent = window.i18n.t('chat_context_regenerating');
         try {
@@ -231,7 +277,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 this.renderHistory();
             }
         } catch (e) {
-            console.error("Error regenerating context:", e);
+            console.error("Échec de la régénération du contexte:", e);
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = window.i18n.t('chat_context_regenerate_btn');
@@ -246,7 +292,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
 
     _startCompressionPolling() {
         if (this._compressionPollTimer) return;
-        this._compressionPollTimer = setInterval(async () => {
+        this._compressionPollTimer = window.setInterval(async () => {
             try {
                 const resp = await fetch(`/api/chat/sessions/${this.activeSessionId}/compression-status`);
                 if (resp.ok) {
@@ -258,7 +304,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                     }
                 }
             } catch (e) {
-                console.error("Compression polling error:", e);
+                console.error("Échec de la lecture de la compression:", e);
             }
         }, 2000);
     },
@@ -274,7 +320,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
     _updatePendingMessageUI() {
         const container = document.getElementById('pendingMessageContainer');
         const textEl = document.getElementById('pendingMessageText');
-        const input = document.getElementById('chatInput');
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (!container || !textEl || !input) return;
         if (this.pendingMessage && !this._messageReleased) {
             textEl.textContent = this.pendingMessage;
@@ -313,7 +359,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
         this.updateAutoScrollUI?.();
 
-        const input = document.getElementById('chatInput');
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
+        if (!input) return;
         const text = input.value.trim();
         if (!text) return;
 
@@ -325,11 +372,13 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         const isFirstExchange = (this.messages.length <= 2);
         this.renderHistory();
 
-        const sendBtn = document.getElementById('chatSendBtn');
-        sendBtn.classList.add('btn-stop');
-        sendBtn.textContent = window.i18n.t('chat_btn_stop');
+        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
+        if (sendBtn) {
+            sendBtn.classList.add('btn-stop');
+            sendBtn.textContent = window.i18n.t('chat_btn_stop');
 
-        sendBtn.disabled = false;
+            sendBtn.disabled = false;
+        }
         input.disabled = true;
 
         if (window.app && typeof window.app.setFastNotificationsPolling === 'function') {
@@ -355,16 +404,13 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         } catch (e) {
             this._activeAbortController = null;
             this._unmarkLastUserPending();
-            const isDisconnect = window._isPageUnloading || this._streamDetached || this._stopRequested ||
-                e.name === 'AbortError' ||
-                /input stream|aborted|cancel|failed to fetch|networkerror|load failed/i.test(e.message || '');
-            if (isDisconnect) {
-                console.log('[Chat] Stream disconnected or aborted:', e.message);
+            if (isDisconnect(this,e)) {
+                console.log('[Chat] Flux interrompu:', errorMessage(e));
                 return;
             }
             console.error(e);
             if (this.messages && this.messages[aiMsgIndex]) {
-                this.messages[aiMsgIndex].content = `*${window.i18n.t('chat_error_connection') || "Erreur de connexion"}: ${e.message}*`;
+                this.messages[aiMsgIndex].content = `*${window.i18n.t('chat_error_connection') || "Erreur de connexion"}: ${errorMessage(e)}*`;
                 this.messages[aiMsgIndex]._isError = true;
                 this.renderHistory();
             }
@@ -379,35 +425,21 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             if (this._streamDetached) {
                 if (window.app && typeof window.app.loadNotifications === 'function') {
                     window.app.loadNotifications(true);
-                    setTimeout(() => window.app.loadNotifications(true), 1500);
+                    setTimeout(() => window.app.loadNotifications?.(true), 1500);
                 }
                 window.dispatchEvent(new CustomEvent('notifications-updated'));
             } else {
                 if (this.activeSessionId) {
                     fetch(`/api/chat/sessions/${this.activeSessionId}/cancel-notify-on-complete`, { method: 'POST' }).catch(() => {});
                 }
-                const sendBtnF = document.getElementById('chatSendBtn');
-                const inputF = document.getElementById('chatInput');
+                const sendBtnF = document.querySelector<HTMLButtonElement>('#chatSendBtn');
+                const inputF = document.querySelector<HTMLTextAreaElement>('#chatInput');
                 if (sendBtnF) { sendBtnF.disabled = false; sendBtnF.classList.remove('btn-stop'); sendBtnF.textContent = window.i18n.t('chat_btn_send'); }
                 if (inputF) { inputF.disabled = false; inputF.focus(); }
-                
+
                 if (this._stopRequested) {
                     if (this.messages && this.messages[aiMsgIndex]) {
-                        const stopMsg = window.i18n.t('chat_generation_stopped') || 'Generation stopped';
-                        const cur = this.messages[aiMsgIndex].content || '';
-                        this.messages[aiMsgIndex].content = (cur.includes('typing-indicator') || !cur.trim() ? '' : cur + '\n\n') + '🛑 _' + stopMsg + '_';
-                        this.messages[aiMsgIndex].status = null;
-                        delete this.messages[aiMsgIndex]._isError;
-                        this._stopRequested = false;
-                        this.renderHistory();
-
-                        try {
-                            await API.post(`/api/chat/sessions/${this.activeSessionId}/system-message`, {
-                                content: this.messages[aiMsgIndex].content,
-                                role: "assistant",
-                                update_last_assistant: true
-                            });
-                        } catch (e) { console.error("Failed to persist cancel:", e); }
+                        await persistStoppedReply(this,aiMsgIndex);
 
                         if (isFirstExchange) {
                             await this.loadSessions(false);
@@ -432,7 +464,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
     },
 
-    async handleStreamingResponse(response, aiMsgIndex) {
+    async handleStreamingResponse(response:Response, aiMsgIndex:number) {
         if (!response.ok) {
             let errMsg = `Erreur serveur (HTTP ${response.status})`;
             try {
@@ -447,33 +479,28 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             throw new Error(errMsg);
         }
 
+        if (!response.body) throw new Error('Flux de réponse absent');
         const reader = response.body.getReader();
         this._streamReader = reader;
         this.isStreaming = true;
-        const decoder = new TextDecoder('utf-8');
 
-        let done = false;
+
         let aiText = '';
         this.userHasScrolledUp = false;
 
         try {
-        while (!done) {
-            const { value, done: readerDone } = await reader.read();
-            done = readerDone;
-            if (value) {
-                const chunk = decoder.decode(value, { stream: true });
-                const lines = chunk.split('\n');
-                
+            let complete = false;
+            for await (const lines of streamLines(reader)) {
                 for (const line of lines) {
                     if (line.startsWith('data: ')) {
                         const dataStr = line.substring(6).trim();
                         if (dataStr === '[DONE]') {
-                            done = true;
+                            complete = true;
                             break;
                         }
                         let streamError = null;
                         try {
-                            const data = JSON.parse(dataStr);
+                            const data: ChatEvent = JSON.parse(dataStr);
                             if (data.error) {
                                 streamError = data.error;
                                 aiText += `\n**Erreur:** ${data.error}`;
@@ -540,7 +567,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                                 this.renderHistory();
                             }
                         } catch (e) {
-                            console.error("Parse error on chunk:", dataStr);
+                            console.error("Événement de flux illisible", e);
                         }
                         if (streamError && !this._streamDetached) {
                             throw new Error(streamError);
@@ -548,16 +575,19 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                     }
                 }
 
-                if (this._streamDetached) continue;
+                if (this._streamDetached) {
+                    if (complete) break;
+                    continue;
+                }
 
                 if (this.messages[aiMsgIndex]) {
                     this.messages[aiMsgIndex].content = aiText;
                     this.messages[aiMsgIndex]._streaming = true;
                 }
-                
+
                 const bubble = document.getElementById(`msg-${aiMsgIndex}`);
                 if (bubble) {
-                    const prevDetails = bubble.querySelector('.ai-think-details');
+                    const prevDetails = bubble.querySelector<HTMLDetailsElement>('.ai-think-details');
                     if (prevDetails) {
                         this.messages[aiMsgIndex]._thinkOpen = prevDetails.open;
                     }
@@ -569,8 +599,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                     this.scrollToBottom();
                 }
                 this.updateTokenUsageIndicator();
+                if (complete) break;
             }
-        }
 
         // Auto-refresh sidebar and active view if a write tool was used
         if (aiText.includes('TOOLS_USED:')) {
@@ -585,17 +615,11 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 ];
                 const hasWriteTool = usedTools.some(t => writeTools.includes(t.trim()));
                 if (hasWriteTool) {
-                    console.log("[Chat] Write tool detected. Triggering UI refresh...");
+                    console.log("[Chat] Modification détectée, actualisation de la vue...");
                     if (window.app && typeof window.app.refreshSidebar === 'function') {
                         await window.app.refreshSidebar();
                     }
-                    if (window.app && window.app.currentView && typeof window.app.currentView.loadData === 'function') {
-                        try {
-                            await window.app.currentView.loadData();
-                        } catch (loadErr) {
-                            console.error("[Chat] Failed to reload current view data:", loadErr);
-                        }
-                    }
+
                 }
             }
         }
@@ -613,7 +637,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 delete this.messages[aiMsgIndex]._streaming;
                 const bubble = document.getElementById(`msg-${aiMsgIndex}`);
                 if (bubble) {
-                    const prevDetails = bubble.querySelector('.ai-think-details');
+                    const prevDetails = bubble.querySelector<HTMLDetailsElement>('.ai-think-details');
                     if (prevDetails) {
                         this.messages[aiMsgIndex]._thinkOpen = prevDetails.open;
                     }
@@ -624,4 +648,3 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
     }
 });
-

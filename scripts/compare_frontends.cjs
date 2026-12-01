@@ -1575,6 +1575,29 @@ async function main() {
                             await pages[1].reload();
                             await expect(pages[1].locator('#chatAutoScrollToggle')).not.toBeChecked();
                             await Promise.all(pages.map(page => page.evaluate(() => window.ChatView.toggleAutoScroll(true))));
+                            const streamedReplies = await Promise.all(pages.map(async (page, buildIndex) => {
+                                return page.evaluate(async fragmented => {
+                                    const chat = window.ChatView;
+                                    const index = chat.messages.push({id:904,role:'assistant',content:''}) - 1;
+                                    chat.renderHistory();
+                                    const wire = new TextEncoder().encode('data: {"status":"Calcul"}\n\ndata: {"content":"Épargne : 12,75 €"}\n\ndata: [DONE]\n\n');
+                                    const body = new ReadableStream({start(controller) {
+                                        if (fragmented) {
+                                            for (let offset=0; offset<wire.length; offset+=3) controller.enqueue(wire.slice(offset,offset+3));
+                                        } else controller.enqueue(wire);
+                                        controller.close();
+                                    }});
+                                    await chat.handleStreamingResponse(new Response(body),index);
+                                    return document.getElementById('msg-row-904').innerText;
+                                }, buildIndex === 1);
+                            }));
+                            assert.equal(streamedReplies[1],streamedReplies[0]);
+                            assert.match(streamedReplies[1],/Épargne : 12,75 €/);
+                            await capturePair(pages,pairs,id + '-streamed-reply','#msg-row-904');
+                            await Promise.all(pages.map(page => page.evaluate(() => {
+                                window.ChatView.messages.pop();
+                                window.ChatView.renderHistory();
+                            })));
                             const histories = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const chat = window.ChatView;
