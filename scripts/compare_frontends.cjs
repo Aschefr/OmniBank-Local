@@ -1566,6 +1566,24 @@ async function main() {
                             }));
                         }
                         if (view === 'chat') {
+                            const replies = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const fixture = document.createElement('div');
+                                    fixture.id = 'formattedChatComparison';
+                                    fixture.innerHTML = window.ChatView.formatMessageContent({
+                                        role:'assistant', id:903,
+                                        content:'**Transport**\n\n{"id":42,"updates":{"amount":12.75}}\n\n```suggestions\n["Voir le budget"]\n```'
+                                    });
+                                    document.getElementById('chatMessages').appendChild(fixture);
+                                });
+                                const reply = page.locator('#formattedChatComparison');
+                                await expect(reply.locator('[data-action-id="act_msg_903_0"]')).toBeVisible();
+                                await expect(reply.locator('.chat-suggestion-chip')).toHaveAttribute('data-prompt','Voir le budget');
+                                return reply.innerText();
+                            }));
+                            assert.equal(replies[1],replies[0]);
+                            await capturePair(pages,pairs,id + '-formatted-reply','#formattedChatComparison');
+                            await Promise.all(pages.map(page => page.locator('#formattedChatComparison').evaluate(el => el.remove())));
                             const entity = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const chat = window.ChatView;

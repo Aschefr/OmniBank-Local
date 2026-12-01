@@ -1,3 +1,4 @@
+import {extractActions} from './messageContent';
 import {chatEntities} from './entities';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
@@ -72,5 +73,18 @@ export const HistoricalBadges: StoryObj = {
     play: async ({canvas}) => {
         await expect(canvas.getAllByRole('button')).toHaveLength(2);
         await expect(canvas.getByRole('button',{name:/Voyage annuel/})).toHaveAttribute('data-entity-id','2');
+    },
+};
+
+export const TransactionCorrection: StoryObj = {
+    render: () => {
+        const reply = 'Correction proposée. {"id":42,"updates":{"amount":12.75,"description":"Billet {aller}"}}';
+        const {actions, content} = extractActions(reply);
+        const params = actions[0]?.params;
+        return <article><p>{content}</p><output>{String(params?.description)} · {String(params?.amount)} €</output></article>;
+    },
+    play: async ({canvas}) => {
+        await expect(canvas.getByText('Correction proposée.')).toBeVisible();
+        await expect(canvas.getByText('Billet {aller} · 12.75 €')).toBeVisible();
     },
 };

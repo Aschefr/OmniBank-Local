@@ -34,7 +34,9 @@ declare global {
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
         AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
-        ChatView?: {loadMessages?():Promise<void>;activeSessionId: number | null};
+        DOMPurify?: typeof DOMPurify;
+        marked?: typeof marked;
+        ChatView?: {isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
         ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};

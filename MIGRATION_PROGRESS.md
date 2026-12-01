@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->61.81% of production frontend lines are TypeScript (32,056 TS/TSX and 19,805 JavaScript). The target is at least 80% by LOC. At the current total of 51,861 nonblank lines, 9,433 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->62.67% of production frontend lines are TypeScript (32,518 TS/TSX and 19,373 JavaScript). The target is at least 80% by LOC. At the current total of 51,891 nonblank lines, 8,995 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Chat now uses TypeScript to format Markdown, suggested prompts, reasoning and financial action cards. Fenced and inline actions share parsing and normalization. Applied and pending recommendations reuse the same card markup across old and current message formats. JavaScript decreased by 432 nonblank lines and TypeScript increased by 462. Four French and English desktop and mobile comparisons matched the rendered reply text, transaction review button and suggestion prompt. The strict build and all 118 stories passed. Storybook exercised 1,738 of 14,346 executable production TypeScript lines (12.11%).
 
 Typed chat badges now resolve budgets, accounts, categories, recurrences and transactions. The five entity types share matching logic, currency formatting and historical date markup. Two defects surfaced during migration. A longer entity could hide an earlier shorter match, and a budget popover referenced a variable outside its scope and lost its spending detail. Both are fixed. JavaScript decreased by 802 lines and TypeScript increased by 766. Four bilingual desktop and mobile chat comparisons passed. Account snapshots matched across builds, and the candidate displayed the budget limit of 250 and spending of 85.50. The strict build, six Python entity and action tests and 117 stories passed. Storybook covered 1,690 of 14,081 executable TypeScript lines (12.00%).
 
