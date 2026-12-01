@@ -1,3 +1,4 @@
+import {variantControls, canResumeScroll} from './history';
 import {extractActions} from './messageContent';
 import {chatEntities} from './entities';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -86,5 +87,29 @@ export const TransactionCorrection: StoryObj = {
     play: async ({canvas}) => {
         await expect(canvas.getByText('Correction proposée.')).toBeVisible();
         await expect(canvas.getByText('Billet {aller} · 12.75 €')).toBeVisible();
+    },
+};
+
+export const OptimizedReply: StoryObj = {
+    beforeEach: () => {
+        const original = window.escapeHtml;
+        window.escapeHtml = text => {
+            const element = document.createElement('span');
+            element.textContent = text;
+            return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        };
+        return () => { window.escapeHtml = original; };
+    },
+    render: () => <div dangerouslySetInnerHTML={{__html:variantControls({
+        id:42, role:'assistant', content:'', active_variant_index:1,
+        variants:[{origin:'initial'}, {origin:'auto_correction', summary:'Correction', critique:'Montant vérifié'}],
+    })}}/>,
+    play: async ({canvas}) => {
+        await expect(canvas.getAllByRole('tab')).toHaveLength(2);
+        await expect(canvas.getByRole('tab', {selected:true})).toHaveAttribute('title','Correction');
+        await expect(canvas.getByText(/Montant vérifié/)).toBeVisible();
+        await expect(canResumeScroll(8,401)).toBe(true);
+        await expect(canResumeScroll(9,401)).toBe(false);
+        await expect(canResumeScroll(8,400)).toBe(false);
     },
 };

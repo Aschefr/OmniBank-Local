@@ -8,7 +8,7 @@ interface Action {
     _actionId?: string;
     _messageId?: string | number | null;
 }
-interface Message {
+export interface Message {
     role: string;
     content: string;
     id?: string | number;

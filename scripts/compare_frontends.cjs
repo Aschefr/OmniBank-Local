@@ -1566,6 +1566,23 @@ async function main() {
                             }));
                         }
                         if (view === 'chat') {
+                            const histories = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const chat = window.ChatView;
+                                    chat.messages.push({id:902,role:'assistant',content:'Montant confirmé',active_variant_index:1,
+                                        variants:[{origin:'initial'}, {origin:'auto_correction',summary:'Correction',critique:'Montant vérifié'}]});
+                                    chat.renderHistory();
+                                });
+                                const row = page.locator('#msg-row-902');
+                                await expect(row.getByRole('tab',{selected:true})).toHaveAttribute('title','Correction');
+                                return row.innerText();
+                            }));
+                            assert.equal(histories[1],histories[0]);
+                            await capturePair(pages,pairs,id + '-optimized-history','#msg-row-902');
+                            await Promise.all(pages.map(page => page.evaluate(() => {
+                                window.ChatView.messages.pop();
+                                window.ChatView.renderHistory();
+                            })));
                             const replies = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const fixture = document.createElement('div');

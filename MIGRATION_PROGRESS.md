@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->62.67% of production frontend lines are TypeScript (32,518 TS/TSX and 19,373 JavaScript). The target is at least 80% by LOC. At the current total of 51,891 nonblank lines, 8,995 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->63.38% of production frontend lines are TypeScript (32,908 TS/TSX and 19,015 JavaScript). The target is at least 80% by LOC. At the current total of 51,923 nonblank lines, 8,631 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+TypeScript now renders conversation history, historical and editable compression summaries, tool badges and reply versions. Mouse, touch, scroll and keyboard handlers share the same threshold for resuming automatic scrolling. JavaScript decreased by 358 nonblank lines and TypeScript increased by 390. Four bilingual desktop and mobile comparisons matched the optimized reply, selected tab, action card and suggested prompt against the baseline. The strict build, five Python HTML safety tests and all 119 Storybook cases passed. Storybook exercised 1,755 of 14,494 executable production TypeScript lines (12.10%).
 
 Chat now uses TypeScript to format Markdown, suggested prompts, reasoning and financial action cards. Fenced and inline actions share parsing and normalization. Applied and pending recommendations reuse the same card markup across old and current message formats. JavaScript decreased by 432 nonblank lines and TypeScript increased by 462. Four French and English desktop and mobile comparisons matched the rendered reply text, transaction review button and suggestion prompt. The strict build and all 118 stories passed. Storybook exercised 1,738 of 14,346 executable production TypeScript lines (12.11%).
 

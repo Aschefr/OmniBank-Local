@@ -1,3 +1,4 @@
+import {renderHistory} from './chat/history';
 import {formatMessageContent} from './chat/messageContent';
 import {chatEntities} from './chat/entities';
 import {smartLabels} from './settings/smartLabels';
@@ -350,7 +351,7 @@ Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
 
 Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender);
 
-Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities, {formatMessageContent})});
+Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities, {formatMessageContent, renderHistory})});
 
 Object.assign(window.RecurrenceView ??= {}, timelineActions);
 

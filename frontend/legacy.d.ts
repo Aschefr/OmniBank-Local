@@ -36,7 +36,7 @@ declare global {
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         DOMPurify?: typeof DOMPurify;
         marked?: typeof marked;
-        ChatView?: {isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
+        ChatView?: {_toolEmojiMap?:Record<string,string>;isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
         ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};
