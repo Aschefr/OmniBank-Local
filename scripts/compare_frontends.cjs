@@ -1794,6 +1794,19 @@ async function main() {
                             await Promise.all(pages.map(page => page.evaluate(() => window.AnalyticsView.setDisplayMode('tables'))));
                         }
                         if (view === 'config') {
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/profiles/?*', route => route.fulfill({json:{active_profile_id:'default',profiles:[
+                                    {id:'default',name:'Famille',color:'#6366f1',icon:'👤',has_pin:true,has_recovery_code:false},
+                                    {id:'team',name:'Association',color:'#10b981',icon:'🏢',has_pin:false},
+                                ]}}));
+                                await page.locator('#configTabsBar [data-tab="profiles"]').click();
+                                await page.evaluate(() => { window.API._invalidateInflight(); return window.ConfigView._refreshProfilesPanel(); });
+                                await expect(page.locator('.config-profile-card')).toHaveCount(2);
+                                await expect(page.locator('.config-profile-card').first()).toContainText('Aucun code de récupération');
+                                await expect(page.locator('.config-profile-card').last().getByRole('button')).toHaveCount(1);
+                            }));
+                            await capturePair(pages, pairs, id + '-profile-cards', '#profilesListContainer');
+                            await Promise.all(pages.map(page => page.unroute('**/api/profiles/?*')));
                             const labels = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/smart-labels/simulate', route => route.fulfill({json:{
                                     raw_label:'MARKET TRAM',description:'Pass tram',source:'history',confidence:0.879,category:'Transports'

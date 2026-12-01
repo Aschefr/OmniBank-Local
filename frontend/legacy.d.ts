@@ -20,7 +20,7 @@ declare global {
         formatDate(value: string): string;
         __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
-        TimelineView?: {_pendingHighlightTxId?:number;pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
+        TimelineView?: {render():string; init():void;_pendingHighlightTxId?:number;pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
         BudgetsView: {_pendingHighlightId?:number;_pendingHighlightName?:string;aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
@@ -35,7 +35,7 @@ declare global {
         AppModules: Record<string,object>;
         RecurrenceView?: {scrollToAndHighlightTemplate?(id?:number):void;_pendingHighlightTemplateId?:number; searchQuery?:string;_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
         AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {search?:string;budgetEnvelopeName?:string;backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
-        ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
+        ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'|'removeItem'>;
         DOMPurify?: typeof DOMPurify;
         marked?: typeof marked;
         ChatView?: {_toolEmojiMap?:Record<string,string>;isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
@@ -51,7 +51,8 @@ declare global {
             _accelerateSyncWatcher?(): void;
             currentUser?: string | null;
             sidebarBudgetItems?: {key:string;label:string}[];
-            profiles?: {id:string;currency?:string}[];
+            profiles?: import('./settings/profiles').Profile[];
+            _renderProfileSelector?():void; initAutoLock():void; switchProfile(id: string):void;
             mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
             payHistory: (import("./transactions/PayPeriod").Payment & {is_override?:boolean; is_placeholder?:boolean})[];
             payPeriods?: {start:string;end:string}[]; validatedPayDate?:string; payPeriod?:string;
@@ -74,7 +75,7 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: Partial<ReturnType<typeof import("./main").mountAutopilot>> & Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
+            mountedScreen?: {updateTab?(tab:ReturnType<typeof import("./settings/SettingsControls").settingsTab>):void} & Partial<ReturnType<typeof import("./main").mountAutopilot>> & Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
         permissiveMatch(name: string | (string | null | undefined)[], query: string): boolean;
         cleanStringForSearch(query: string): string;
@@ -101,7 +102,7 @@ declare global {
         isCapacitor(): boolean;
         fullUrl(path: string): string;
         withSession(url: string): Promise<string>;
-        setSessionToken(value:string):void; _getCommonHeaders?():Record<string,string>;
+        setSessionToken(value:string, profileId?:string):void; setProfileId(id:string):void; _getCommonHeaders?():Record<string,string>;
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
         get<T>(url: string, options?: RequestInit & {silent?: boolean}): Promise<T>;

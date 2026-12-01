@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->74.81% of production frontend lines are TypeScript (38,863 TS/TSX and 13,086 JavaScript). The target is at least 80% by LOC. At the current total of 51,949 nonblank lines, 2,697 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->77.41% of production frontend lines are TypeScript (40,240 TS/TSX and 11,745 JavaScript). The target is at least 80% by LOC. At the current total of 51,985 nonblank lines, 1,348 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+React now renders profile cards and exposes actions for the active profile. TypeScript owns settings navigation, search, persistence, profile editing, PIN management and theme preview. Updating or removing a PIN shares one routine for refreshing the profile selector and auto-lock. JavaScript decreased by 1,341 nonblank lines and TypeScript increased by 1,377. All 20 bilingual settings, maintenance, export, diagnostic and model selection comparisons, 131 Storybook cases, the strict build and 28 profile isolation, transfer and PIN tests passed. Storybook exercised 1,855 of 17,994 executable production TypeScript lines (10.30%).
 
 TypeScript now owns CSV import, backup status, restore and four maintenance previews. Two recurrence reviews share transaction rows and checkbox selection. React renders the protected-profile restore dialog, including credential retries and skipping individual profiles. JavaScript decreased by 843 nonblank lines and TypeScript increased by 911. All 12 settings, maintenance and export browser comparisons, 130 Storybook cases, the strict build and 20 backup, restore, CSV and maintenance Python tests passed. Storybook exercised 1,847 of 17,411 executable production TypeScript lines (10.60%).
 

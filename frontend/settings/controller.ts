@@ -1,13 +1,34 @@
-// static/js/views/config_manager.js — Point d'entrée principal de la vue Configuration
-// Assemble les sous-modules : config_ai.js, config_backups.js, config_org_users.js, config_profiles.js
+import {controllerMethods} from '../controllerMethods';
+import {modelPicker} from '../ai/modelPicker';
+import {diagnosticsPanel} from '../diagnostics/panel';
+import {settingsTab} from './SettingsControls';
+import {smartLabels} from './smartLabels';
 
-window.ConfigView = Object.assign(window.ConfigView || {}, {
+interface SettingsPanels {
+    fetchModels(silent: boolean): void;
+    loadAiPersonality(): void;
+    toggleAI(enabled: boolean): void;
+    toggleAIReports(enabled: boolean): void;
+    _refreshOrgUsersPanel(): void;
+    _refreshLicenseStatus(): void;
+    _refreshProfilesPanel(): void;
+    _refreshSharedModePanel(): void;
+    _refreshAutoBackupStatus(): void;
+    loadExchangeRates(): void;
+}
+
+function field(key: string) {
+    return document.querySelector<HTMLInputElement>('#conf_' + key)!;
+}
+
+export const settingsController = controllerMethods<SettingsPanels>()({
     activeTab: 'general',
+    configData: {} as Record<string, string>,
 
     render() {
         let saved;
         try { saved = localStorage.getItem('omnibank_config_tab'); } catch {}
-        const activeTab = window.OmniBankReact.settingsTab(saved);
+        const activeTab = settingsTab(saved ?? undefined);
         this.activeTab = activeTab;
 
         return `
@@ -147,7 +168,7 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
 
             <div class="config-tab-pane" id="configPane_categorization" style="${activeTab === 'categorization' ? '' : 'display: none;'}">
                 <!-- Smart Label Matching Rules -->
-                ${window.ConfigSmartLabels ? window.ConfigSmartLabels.render() : ''}
+                ${smartLabels.render()}
             </div>
 
             <div class="config-tab-pane" id="configPane_ai" style="${activeTab === 'ai' ? '' : 'display: none;'}">
@@ -194,8 +215,8 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                                 <div class="config-field">
                                     <label class="config-label" for="conf_ollama_temp_slider" data-i18n="config_ai_temp">Température (Créativité)</label>
                                     <div class="config-slider-row">
-                                        <input type="range" id="conf_ollama_temp_slider" min="0" max="1" step="0.1" value="0.3" oninput="document.getElementById('conf_ollama_temp').value = this.value" onchange="window.ConfigView.save()">
-                                        <input type="number" id="conf_ollama_temp" class="inline-input" min="0" max="1" step="0.1" value="0.3" oninput="document.getElementById('conf_ollama_temp_slider').value = this.value" onchange="window.ConfigView.save()">
+                                        <input type="range" id="conf_ollama_temp_slider" min="0" max="1" step="0.1" value="0.3" oninput="field('ollama_temp').value = this.value" onchange="window.ConfigView.save()">
+                                        <input type="number" id="conf_ollama_temp" class="inline-input" min="0" max="1" step="0.1" value="0.3" oninput="field('ollama_temp_slider').value = this.value" onchange="window.ConfigView.save()">
                                     </div>
                                     <p class="config-help" data-i18n="config_ai_temp_hint">${window.i18n.t('config_ai_temp_hint')}</p>
                                 </div>
@@ -203,10 +224,10 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                                     <label class="config-label" for="conf_ollama_ctx" data-i18n="config_ai_ctx">Taille du Contexte</label>
                                     <input type="number" id="conf_ollama_ctx" class="inline-input" value="32768" min="16384" step="1024" onchange="if (+this.value < 16384) this.value = '16384'; window.ConfigView.save()">
                                     <div class="config-chip-row">
-                                        <button type="button" class="btn btn-secondary config-chip" onclick="document.getElementById('conf_ollama_ctx').value='16384'; window.ConfigView.save()">16K</button>
-                                        <button type="button" class="btn btn-secondary config-chip" onclick="document.getElementById('conf_ollama_ctx').value='32768'; window.ConfigView.save()">32K</button>
-                                        <button type="button" class="btn btn-secondary config-chip" onclick="document.getElementById('conf_ollama_ctx').value='65536'; window.ConfigView.save()">64K</button>
-                                        <button type="button" class="btn btn-secondary config-chip" onclick="document.getElementById('conf_ollama_ctx').value='131072'; window.ConfigView.save()">128K</button>
+                                        <button type="button" class="btn btn-secondary config-chip" onclick="field('ollama_ctx').value='16384'; window.ConfigView.save()">16K</button>
+                                        <button type="button" class="btn btn-secondary config-chip" onclick="field('ollama_ctx').value='32768'; window.ConfigView.save()">32K</button>
+                                        <button type="button" class="btn btn-secondary config-chip" onclick="field('ollama_ctx').value='65536'; window.ConfigView.save()">64K</button>
+                                        <button type="button" class="btn btn-secondary config-chip" onclick="field('ollama_ctx').value='131072'; window.ConfigView.save()">128K</button>
                                     </div>
                                     <p class="config-help" data-i18n="config_ai_ctx_hint">${window.i18n.t('config_ai_ctx_hint')}</p>
                                 </div>
@@ -428,7 +449,7 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                 <div class="config-card" id="configCurrenciesCard" >
                     <h3><span class="config-h-icon"><svg class="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/></svg></span> <span data-i18n="config_currency_title">Devises & Taux de Change</span></h3>
                     <p style="color: var(--text-muted); font-size: 12.5px; margin-bottom: 15px;" data-i18n="config_currency_desc">Configurez la devise principale de l'application et les taux de conversion hors-ligne pour la valeur nette globale.</p>
-                    
+
                     <div style="margin-bottom: 18px; max-width: 320px;">
                         <label style="display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;" data-i18n="config_base_currency_label">Devise Principale Globale</label>
                         <select id="conf_base_currency" class="inline-input" style="border: 1px solid var(--border-color); padding: 8px 12px; width: 100%; font-size: 13.5px;" onchange="window.ConfigView.saveBaseCurrency()">
@@ -450,7 +471,7 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                         </div>
                         <button class="btn btn-secondary btn-sm" id="btnFetchOnlineRates" onclick="window.ConfigView.fetchOnlineRates()" style="font-size:12px; padding:4px 10px; display:inline-flex; align-items:center; gap:5px;" data-i18n="config_btn_fetch_online">🌐 Actualiser en ligne</button>
                     </div>
-                    
+
                     <div class="rate-add-container" style="background: var(--bg-base); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <input type="text" id="rate_from" class="inline-input" placeholder="${window.i18n ? window.i18n.t('config_rate_from_placeholder') : 'De (ex: USD)'}" style="flex: 1; min-width: 80px; text-transform: uppercase; font-size: 13px; text-align: center; font-weight: 600;">
@@ -501,32 +522,32 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
 
 
                 <!-- Diagnostics & Bug Reporting -->
-                ${window.ConfigDiagnostics ? window.ConfigDiagnostics.render() : ''}
+                ${diagnosticsPanel.render()}
             </div>
         `;
     },
 
-    switchTab(tabId) {
-        tabId = window.OmniBankReact.settingsTab(tabId);
+    switchTab(tabId: string) {
+        tabId = settingsTab(tabId);
         this.activeTab = tabId;
         try {
             localStorage.setItem('omnibank_config_tab', tabId);
         } catch (e) {}
 
-        const searchInput = document.getElementById('configSearchInput');
+        const searchInput = document.querySelector<HTMLInputElement>('#configSearchInput');
         if (searchInput && searchInput.value.trim() !== '') {
             searchInput.value = '';
         }
 
-        window.app.mountedScreen?.updateTab?.(tabId);
+        window.app.mountedScreen?.updateTab?.(settingsTab(tabId));
 
-        const panes = document.querySelectorAll('.config-tab-pane');
+        const panes = document.querySelectorAll<HTMLElement>('.config-tab-pane');
         panes.forEach(pane => {
             const isTarget = pane.id === `configPane_${tabId}`;
             pane.style.display = isTarget ? 'block' : 'none';
         });
 
-        document.querySelectorAll('.config-card').forEach(card => {
+        document.querySelectorAll<HTMLElement>('.config-card').forEach(card => {
             card.classList.remove('config-card-hidden');
         });
 
@@ -535,10 +556,10 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
         }
     },
 
-    filterSettings(query) {
+    filterSettings(query: string) {
         const q = (query || '').trim();
-        const panes = document.querySelectorAll('.config-tab-pane');
-        const cards = document.querySelectorAll('.config-card');
+        const panes = document.querySelectorAll<HTMLElement>('.config-tab-pane');
+        const cards = document.querySelectorAll<HTMLElement>('.config-card');
 
         if (!q) {
             this.switchTab(this.activeTab || 'general');
@@ -549,7 +570,7 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
             pane.style.display = 'block';
         });
 
-        const isOrg = document.getElementById('conf_enable_org_mode')?.checked;
+        const isOrg = document.querySelector<HTMLInputElement>('#conf_enable_org_mode')?.checked;
 
         cards.forEach(card => {
             if (card.id === 'configOrgUsersPanel' && !isOrg) {
@@ -569,53 +590,40 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
 
     async init() {
         await this.loadData();
-        if (window.ConfigSmartLabels && typeof window.ConfigSmartLabels.init === 'function') {
-            await window.ConfigSmartLabels.init();
-        }
+        await smartLabels.init();
         this.switchTab(this.activeTab);
     },
 
     async loadData() {
         try {
-            this.configData = await API.get('/api/config/');
-            
+            this.configData = await API.get<Record<string,string>>('/api/config/');
+
             if (this.configData.ollama_url) {
-                document.getElementById('conf_ollama_url').value = this.configData.ollama_url;
+                field('ollama_url').value = this.configData.ollama_url;
                 // If URL is present, fetch models in background without blocking local config UI
                 this.fetchModels(true);
             }
-            
+
             if (this.configData.ollama_temperature) {
-                document.getElementById('conf_ollama_temp').value = this.configData.ollama_temperature;
-                document.getElementById('conf_ollama_temp_slider').value = this.configData.ollama_temperature;
+                field('ollama_temp').value = this.configData.ollama_temperature;
+                field('ollama_temp_slider').value = this.configData.ollama_temperature;
             }
             if (this.configData.ollama_context) {
                 // Le serveur n'utilise jamais moins de 16K (consignes + outils de l'assistant)
-                document.getElementById('conf_ollama_ctx').value = Math.max(16384, parseInt(this.configData.ollama_context, 10) || 32768);
+                field('ollama_ctx').value = String(Math.max(16384, parseInt(this.configData.ollama_context, 10) || 32768));
             }
-            document.getElementById('conf_ollama_think').checked = this.configData.ollama_think !== 'false';
-            
+            field('ollama_think').checked = this.configData.ollama_think !== 'false';
+
             this.loadAiPersonality();
 
-            if (this.configData.enable_ai === 'true') {
-                document.getElementById('conf_enable_ai').checked = true;
-                this.toggleAI(true);
-            } else {
-                this.toggleAI(false);
+            for (const key of ['enable_ai', 'enable_bimonthly', 'enable_attachments', 'enable_check_slips', 'enable_org_mode']) {
+                field(key).checked = this.configData[key] === 'true';
             }
-            if (this.configData.enable_bimonthly === 'true') document.getElementById('conf_enable_bimonthly').checked = true;
-            if (this.configData.enable_attachments === 'true') document.getElementById('conf_enable_attachments').checked = true;
-            if (this.configData.enable_check_slips === 'true') document.getElementById('conf_enable_check_slips').checked = true;
-            if (this.configData.enable_org_mode === 'true') document.getElementById('conf_enable_org_mode').checked = true;
-            if (document.getElementById('conf_enable_simulator')) {
-                document.getElementById('conf_enable_simulator').checked = (this.configData.enable_simulator !== 'false');
-            }
-            if (this.configData.recurrence_generation_months) {
-                document.getElementById('conf_recurrence_months').value = this.configData.recurrence_generation_months;
-            } else {
-                document.getElementById('conf_recurrence_months').value = "12";
-            }
-            
+            this.toggleAI(field('enable_ai').checked);
+            const simulator = document.querySelector<HTMLInputElement>('#conf_enable_simulator');
+            if (simulator) simulator.checked = this.configData.enable_simulator !== 'false';
+            field('recurrence_months').value = this.configData.recurrence_generation_months || '12';
+
             // Phase 9: Show org users panel if enabled
             this._refreshOrgUsersPanel();
             // Phase 10: Show license status badge
@@ -625,96 +633,96 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
             // Improvement 03: Show shared mode status
             this._refreshSharedModePanel();
             // Improvement 05: Auto backup status
-            const autoBackupToggle = document.getElementById('conf_auto_backup_enabled');
+            const autoBackupToggle = document.querySelector<HTMLInputElement>('#conf_auto_backup_enabled');
             if (autoBackupToggle) {
                 // Default to true if key not set
                 const isEnabled = (this.configData.auto_backup_enabled || 'true') === 'true';
                 autoBackupToggle.checked = isEnabled;
                 this.toggleAutoBackup(isEnabled);
             }
-            const freqSel = document.getElementById('conf_auto_backup_frequency');
+            const freqSel = document.querySelector<HTMLInputElement>('#conf_auto_backup_frequency');
             if (freqSel && this.configData.auto_backup_frequency) {
                 freqSel.value = this.configData.auto_backup_frequency;
             }
-            const maxSel = document.getElementById('conf_auto_backup_max_count');
+            const maxSel = document.querySelector<HTMLInputElement>('#conf_auto_backup_max_count');
             if (maxSel && this.configData.auto_backup_max_count) {
                 maxSel.value = this.configData.auto_backup_max_count;
             }
             this._refreshAutoBackupStatus();
 
             // Multi-Currency
-            const baseCurrSel = document.getElementById('conf_base_currency');
+            const baseCurrSel = document.querySelector<HTMLInputElement>('#conf_base_currency');
             if (baseCurrSel && this.configData.base_currency) {
                 baseCurrSel.value = this.configData.base_currency;
             }
             this.loadExchangeRates();
 
             // Le point du Cockpit (mode personnel) ou les bilans périodiques (mode organisation)
-            const pointAi = document.getElementById('conf_home_point_ai');
+            const pointAi = document.querySelector<HTMLInputElement>('#conf_home_point_ai');
             if (pointAi) pointAi.checked = (this.configData.home_point_ai || 'true') !== 'false';
             this._syncPointCards(this.configData.enable_org_mode === 'true');
 
             // AI reports configuration loading
-            const aiReportsToggle = document.getElementById('conf_ai_reports_enabled');
+            const aiReportsToggle = document.querySelector<HTMLInputElement>('#conf_ai_reports_enabled');
             if (aiReportsToggle) {
                 const isReportsEnabled = (this.configData.ai_reports_enabled || 'false') === 'true';
                 aiReportsToggle.checked = isReportsEnabled;
                 this.toggleAIReports(isReportsEnabled);
             }
-            const aiReportsFreqSel = document.getElementById('conf_ai_reports_frequency');
+            const aiReportsFreqSel = document.querySelector<HTMLInputElement>('#conf_ai_reports_frequency');
             if (aiReportsFreqSel && this.configData.ai_reports_frequency) {
                 aiReportsFreqSel.value = this.configData.ai_reports_frequency;
             }
 
         } catch (e) {
-            console.error("Failed to load config", e);
+            console.error("Échec du chargement de la configuration", e);
         }
     },
 
     // Mode personnel : le point du Cockpit. Mode organisation : le bilan périodique en notification.
-    _syncPointCards(isOrg) {
+    _syncPointCards(isOrg: boolean) {
         const point = document.getElementById('configPointCard');
         const reports = document.getElementById('configAiReportsCard');
         if (point) point.style.display = isOrg ? 'none' : '';
         if (reports) reports.style.display = isOrg ? '' : 'none';
         // Sans l'assistant IA, « Rédiger avec l'IA » n'a pas de sens : la carte dit seulement ce que fait le point
-        const aiOn = !!document.getElementById('conf_enable_ai')?.checked;
-        const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+        const aiOn = !!document.querySelector<HTMLInputElement>('#conf_enable_ai')?.checked;
+        const show = (id: string, on: boolean) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
         show('configPointAiToggle', aiOn);
         show('configPointDescAi', aiOn);
         show('configPointDescNoAi', !aiOn);
     },
 
-    toggleAutoBackup(enabled) {
+    toggleAutoBackup(enabled: boolean) {
         const settings = document.getElementById('autoBackupSettings');
         if (settings) {
             settings.style.display = enabled ? 'block' : 'none';
         }
     },
 
-    async save(btn) {
+    async save(btn?: HTMLElement) {
         try {
             const data = {
-                ollama_url: document.getElementById('conf_ollama_url').value,
-                ollama_model: document.getElementById('conf_ollama_model').value,
-                ollama_temperature: document.getElementById('conf_ollama_temp').value,
-                ollama_context: document.getElementById('conf_ollama_ctx').value,
-                ollama_think: document.getElementById('conf_ollama_think').checked ? 'true' : 'false',
-                enable_ai: document.getElementById('conf_enable_ai').checked ? 'true' : 'false',
-                enable_bimonthly: document.getElementById('conf_enable_bimonthly').checked ? 'true' : 'false',
-                enable_attachments: document.getElementById('conf_enable_attachments').checked ? 'true' : 'false',
-                enable_check_slips: document.getElementById('conf_enable_check_slips').checked ? 'true' : 'false',
-                enable_org_mode: document.getElementById('conf_enable_org_mode').checked ? 'true' : 'false',
-                enable_simulator: document.getElementById('conf_enable_simulator') ? (document.getElementById('conf_enable_simulator').checked ? 'true' : 'false') : 'true',
-                auto_backup_enabled: document.getElementById('conf_auto_backup_enabled').checked ? 'true' : 'false',
-                auto_backup_frequency: document.getElementById('conf_auto_backup_frequency').value,
-                auto_backup_max_count: document.getElementById('conf_auto_backup_max_count').value,
-                home_point_ai: document.getElementById('conf_home_point_ai').checked ? 'true' : 'false',
-                ai_reports_enabled: document.getElementById('conf_ai_reports_enabled').checked ? 'true' : 'false',
-                ai_reports_frequency: document.getElementById('conf_ai_reports_frequency').value,
-                recurrence_generation_months: document.getElementById('conf_recurrence_months').value || "12"
+                ollama_url: field('ollama_url').value,
+                ollama_model: field('ollama_model').value,
+                ollama_temperature: field('ollama_temp').value,
+                ollama_context: field('ollama_ctx').value,
+                ollama_think: String(field('ollama_think').checked),
+                enable_ai: String(field('enable_ai').checked),
+                enable_bimonthly: String(field('enable_bimonthly').checked),
+                enable_attachments: String(field('enable_attachments').checked),
+                enable_check_slips: String(field('enable_check_slips').checked),
+                enable_org_mode: String(field('enable_org_mode').checked),
+                enable_simulator: document.querySelector<HTMLInputElement>('#conf_enable_simulator') ? (String(field('enable_simulator').checked)) : 'true',
+                auto_backup_enabled: String(field('auto_backup_enabled').checked),
+                auto_backup_frequency: field('auto_backup_frequency').value,
+                auto_backup_max_count: field('auto_backup_max_count').value,
+                home_point_ai: String(field('home_point_ai').checked),
+                ai_reports_enabled: String(field('ai_reports_enabled').checked),
+                ai_reports_frequency: field('ai_reports_frequency').value,
+                recurrence_generation_months: field('recurrence_months').value || "12"
             };
-            
+
             this._syncPointCards(data.enable_org_mode === 'true');
 
             // Sync to window.app.config immediately
@@ -723,13 +731,13 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                 if (window.app.updateNavToggles) {
                     window.app.updateNavToggles();
                 } else {
-                    const isAiEnabled = (data.enable_ai === 'true' || data.enable_ai === true);
-                    document.querySelectorAll('.nav-btn[data-view="chat"]').forEach(btn => {
+                    const isAiEnabled = (data.enable_ai === 'true');
+                    document.querySelectorAll<HTMLElement>('.nav-btn[data-view="chat"]').forEach(btn => {
                         btn.style.display = isAiEnabled ? '' : 'none';
                         btn.classList.toggle('is-hidden', !isAiEnabled);
                     });
-                    const isSimEnabled = (data.enable_simulator !== 'false' && data.enable_simulator !== false);
-                    document.querySelectorAll('.nav-btn[data-view="simulator"]').forEach(btn => {
+                    const isSimEnabled = (data.enable_simulator !== 'false');
+                    document.querySelectorAll<HTMLElement>('.nav-btn[data-view="simulator"]').forEach(btn => {
                         btn.style.display = isSimEnabled ? '' : 'none';
                         btn.classList.toggle('is-hidden', !isSimEnabled);
                     });
@@ -742,10 +750,10 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                     window.TimelineView.init();
                 }
             }
-            
+
             await API.post('/api/config/', data);
             // La vignette du modèle en service suit la température et le contexte saisis
-            if (window.AiModelPicker) window.AiModelPicker.markCurrent('configAiModelPicker', data.ollama_model);
+            modelPicker.markCurrent('configAiModelPicker', data.ollama_model);
 
             // Phase 9: Refresh org users panel + header switcher visibility
             this._refreshOrgUsersPanel();
@@ -755,10 +763,10 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
             }
             if (data.enable_org_mode === 'true') {
                 // Ensure default user exists and set it as current if none selected
-                const curUser = window.ProfileSessionStorage ? window.ProfileSessionStorage.getItem('omni_current_user') : sessionStorage.getItem('omni_current_user');
+                const curUser = (window.ProfileSessionStorage ?? sessionStorage).getItem('omni_current_user');
                 if (!curUser) {
                     try {
-                        const defaultUser = await API.post('/api/org_users/ensure_default');
+                        const defaultUser = await API.post<{name: string}>('/api/org_users/ensure_default');
                         if (defaultUser && defaultUser.name) {
                             if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('omni_current_user', defaultUser.name);
                             else sessionStorage.setItem('omni_current_user', defaultUser.name);
@@ -768,21 +776,21 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
                 }
                 // Update header label
                 const label = document.getElementById('currentUserLabel');
-                const userName = window.ProfileSessionStorage ? window.ProfileSessionStorage.getItem('omni_current_user') : sessionStorage.getItem('omni_current_user');
+                const userName = (window.ProfileSessionStorage ?? sessionStorage).getItem('omni_current_user');
                 if (label && userName) label.textContent = userName;
             } else {
                 if (window.ProfileSessionStorage) window.ProfileSessionStorage.removeItem('omni_current_user');
                 else sessionStorage.removeItem('omni_current_user');
                 if (window.app) window.app.currentUser = null;
             }
-            
+
             if (btn) {
                 const originalText = btn.textContent;
                 const originalBg = btn.style.backgroundColor;
                 btn.textContent = window.i18n.t('btn_saved');
                 btn.style.backgroundColor = "var(--color-income)";
                 btn.style.transition = "all 0.3s";
-                
+
                 setTimeout(() => {
                     btn.textContent = originalText;
                     btn.style.backgroundColor = originalBg;
@@ -795,6 +803,4 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_save_error'));
         }
     },
-
-
 });
