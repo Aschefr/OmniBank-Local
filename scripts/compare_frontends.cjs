@@ -1323,6 +1323,13 @@ async function main() {
                                         '#ovSheetTitle','#ovSheetValue','#ovSheetRows'].map(s => document.querySelector(s).innerText.replace(/\s+/g,' ').trim()));
                                 }));
                                 assert.deepEqual(snapshots[1],snapshots[0], id + '-' + mode);
+                                const chartValues = await Promise.all(pages.map(page => page.evaluate(() => {
+                                    const chart = window.OverviewView._infoSheetChart;
+                                    return { labels: chart.data.labels, series: chart.data.datasets.map(ds => ds.data) };
+                                })));
+                                assert.deepEqual(chartValues[1], chartValues[0]);
+                                assert.equal(chartValues[1].series[0].at(-1), -49.73);
+                                await capturePair(pages,pairs,id + '-sheet-chart-' + mode,'#ovSheetChartSection');
                                 await Promise.all(pages.map(page => page.locator('#ovSheetCloseBtn').click()));
                                 await capturePair(pages,pairs,id + '-forecast-' + mode,'#ovCockpitForecast');
                             }

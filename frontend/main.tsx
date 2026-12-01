@@ -402,3 +402,4 @@ export {analyticsTable} from './analytics/table';
 Object.assign(window, {AnalyticsView:analyticsView});
 
 export {cockpitAutopilot} from './overview/cockpitAutopilot';
+export {sheetCharts} from './overview/sheetCharts';

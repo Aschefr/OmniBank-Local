@@ -11,7 +11,8 @@ interface Stats extends CockpitStats {
     late_echeances?: Installments; skip_pending_echeances?: Installments & {ids:number[]};
     budget_summary?: Record<string,{target:number;reconciled_expenses?:number;expenses?:number}>;
 }
-interface ForecastMonth {
+export interface ForecastMonth {
+    month?: string; next_pay_date?: string;
     month_label?: string; period_start?: string; period_end?: string;
     base_variable?: number; base_variable_projected?: number; fixed_charges?: number;
     fixed_expense?: number; income?: number; net_savings?: number;

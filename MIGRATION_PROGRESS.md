@@ -1,18 +1,12 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->52.59% of production frontend lines are TypeScript (27,261 TS/TSX and 24,577 JavaScript). The target is at least 80% by LOC. At the current total of 51,838 nonblank lines, 14,210 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->53.92% of production frontend lines are TypeScript (27,968 TS/TSX and 23,900 JavaScript). The target is at least 80% by LOC. At the current total of 51,868 nonblank lines, 13,527 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The historical and projected detail charts now use checked Chart.js options and typed account, transaction and forecast data. Daily and monthly axes share month labels. React handles period selection for personal and organisation charts. JavaScript decreased by 677 lines and TypeScript increased by 707. Four browser comparisons passed. For both account modes they compared the six chart labels and every plotted value, including a projected deficit of 49.73. The strict build, three organisation Cockpit tests and all 109 Storybook cases passed. Storybook covered 1,562 of 12,099 executable TypeScript lines (12.91%).
 
 The Cockpit Auto-Pilot status, decision list, countdown and quick toggle now use TypeScript. The widget reuses decision and automation contracts from the control centre, and both countdown labels share the same time calculation. Production JavaScript decreased by 437 lines and TypeScript increased by 460. Four before-and-after Cockpit comparisons passed, including the open Auto-Pilot panel, forecast sheets and reload checks. The strict build, three organisation Cockpit tests and all 108 Storybook cases passed. Storybook exercised 1,558 of 11,762 executable TypeScript lines (13.24%).
 
 The Analytics table, heatmap, saved filters and export controller now run in TypeScript. Presets share a checkbox writer, heatmaps share a magnitude calculation, and exports reuse the transaction budget lookup. Production JavaScript decreased by 1,914 lines and TypeScript increased by 1,930. Four baseline comparisons passed across French and English on desktop and mobile, including report values, section selection and ordering. The strict build, five Python export tests, the Analytics Node suite and 107 Storybook cases passed. Storybook exercised 1,533 of 11,502 executable TypeScript lines (13.32%).
-
-The A4 preview and PDF output now share a typed report generator. The financial summary and organisation certification use the same net-result calculation. Rendering a printed table takes explicit year filters and preserves the interactive table state. JavaScript decreased by 778 lines and TypeScript increased by 794. Four browser comparisons passed for charts and A4 previews, including category cells and KPI amounts. The strict build, 106 Storybook cases, five Python export tests and the Analytics Node suite passed. Storybook exercised 1,532 of 10,475 executable TypeScript lines (14.62%).
-
-Bank setup, account discovery, mapping and account creation now use TypeScript. Banking, onboarding and Accounts decode saved mappings with the same function. Bulk linking now keeps the mapping dialog and its selections open when saving fails, so the user can retry. JavaScript fell by 789 lines and TypeScript increased by 810. Eight browser comparisons passed across bank synchronization and Accounts. Fixtures verified an existing link, matching a savings account by name and preserving the two selections after a simulated save failure without creating another account. The strict build and all 105 stories passed. Storybook covered 1,531 of 10,248 executable TypeScript lines (14.93%).
-
-Personal and organisation Cockpit tiles now use strict TypeScript. Four React forecast cards share keyboard activation, formatting and simulator navigation. Four gauge arcs share their animation calculation. JavaScript fell by 1,259 lines and TypeScript increased by 1,247. All four Cockpit comparisons passed, including both account modes, negative forecast margins, detail sheets and reload parity. The strict build, three organisation Cockpit tests and all 104 Storybook cases passed. Storybook exercised 1,530 of 9,829 executable TypeScript lines (15.56%).
-
-All eight onboarding steps now use TypeScript. The personal and organisation wizards share a React progress indicator, and saving or skipping AI setup calls the same Auto-Pilot settings writer. JavaScript decreased by 1,566 lines and TypeScript increased by 1,569. Four bilingual desktop and mobile comparisons passed across all eight steps and the organisation members variant. The two builds produced identical Auto-Pilot write sequences against stubbed endpoints. The strict build and 103 stories passed. Storybook covered 1,526 of 9,323 executable TypeScript lines (16.36%). The preceding bank checkpoint passed the full 108-case browser matrix. Eight Python CSV tests also passed.
 
 | Published checkpoint | TypeScript LOC share | Verification |
 | --- | ---: | --- |
@@ -21,6 +15,10 @@ All eight onboarding steps now use TypeScript. The personal and organisation wiz
 | CSV exports and shared backup downloads | 37.74% | 4 browser cases, 99 stories |
 | Chat sessions and memory | 39.11% | 4 browser cases, 100 stories |
 | Bank credential and confirmation dialogs | 39.50% | Full 108-case matrix, 101 stories |
+| Eight-step setup wizard | 42.53% | 4 browser cases, 103 stories |
+| Cockpit tiles and gauges | 44.95% | 4 browser cases, 104 stories |
+| Bank connection mapping | 46.50% | 8 browser cases, 105 stories |
+| Analytics printable reports | 48.01% | 4 browser cases, 106 stories |
 
 All 14 main views use TanStack Router hash URLs. Simulator, Categories and Action History have React pages. Accounts and All Operations now have typed controllers. The Journal shares typed ledger controls. Analytics screen and PDF charts, recurring series dialogs, the category picker, theme and language controls, diagnostics and local server settings have also moved. The operation save flow, imports, bank synchronization, chat streaming and several large screen controllers still use JavaScript.
 
