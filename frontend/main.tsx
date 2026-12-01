@@ -1,3 +1,6 @@
+import { TransferDestination, type TransferDestinationProps } from './transactions/TransferDestination';
+import { OperationEnvelope, type EnvelopeProps } from './transactions/OperationEnvelope';
+import { PendingTransfers, type PendingTransferProps } from './transactions/PendingTransfers';
 import { historyFilterChoices } from './transactions/historyFilterChoices';
 export { transactionBudgetMaps } from './transactions/historyFilterChoices';
 import { OperationAutomations, type OperationAutomationProps } from './transactions/OperationAutomations';
@@ -228,4 +231,16 @@ export function renderOperationCategories(select: HTMLSelectElement, ...args: Pa
 
 export function mountOperationAutomations(container: HTMLElement, props: OperationAutomationProps) {
     return mountUpdatingScreen(container, props, state => <OperationAutomations {...state}/>);
+}
+
+export function mountOperationEnvelope(container: HTMLElement, props: EnvelopeProps) {
+    return mountUpdatingScreen(container, props, state => <OperationEnvelope {...state}/>);
+}
+
+export function mountPendingTransfers(container: HTMLElement, props: PendingTransferProps) {
+    return mountUpdatingScreen(container, props, state => <PendingTransfers {...state}/>);
+}
+
+export function mountTransferDestination(container: HTMLElement, props: TransferDestinationProps) {
+    return mountUpdatingScreen(container, props, state => <TransferDestination {...state}/>);
 }

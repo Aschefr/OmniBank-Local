@@ -520,7 +520,7 @@ async function capturePair(pages, pairs, id, selector) {
         .screenshot({ path: path.join(output, files[i]), animations: 'disabled' })));
     pairs.push({ id, files });
     // Le journal utilise un jeu de données fixe, la même police locale et le même moteur de rendu.
-    if (['.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
+    if (['#pendingCrossList', '.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
         const fraction = await pages[0].evaluate(async encoded => {
             const [before, after] = await Promise.all(encoded.map(async png => {
                 const img = new Image();
@@ -542,6 +542,47 @@ async function capturePair(pages, pairs, id, selector) {
         }, images.map(buffer => buffer.toString('base64')));
         assert.ok(fraction < 0.001, id + ' visual difference ' + (fraction * 100).toFixed(3) + '%');
     }
+}
+
+async function comparePendingTransfers(pages, pairs, id) {
+    const read = url => url.pathname === '/api/cross-profile/pending';
+    const write = url => url.pathname.startsWith('/api/cross-profile/validate/');
+    const snapshots = await Promise.all(pages.map(async page => {
+        const tx = { description:'Voyage <été>', date_operation:'2026-12-01', amount:29.55, original_amount:30, original_currency:'USD', cross_profile_label:'Association' };
+        let remaining = ['premier', 'second'].map(link => ({...tx, cross_profile_link_id:link}));
+        const decisions = [];
+        await page.route(read, route => route.fulfill({json:remaining}));
+        await page.route(write, route => {
+            const link = new URL(route.request().url()).pathname.split('/').at(-1);
+            const {action} = route.request().postDataJSON();
+            decisions.push([link, action]);
+            remaining = remaining.filter(tx => tx.cross_profile_link_id !== link);
+            return route.fulfill({json:{action}});
+        });
+        await page.evaluate(() => API._invalidateInflight());
+        await page.evaluate(() => window.FormView.openPendingModal());
+        const list = page.locator('#pendingCrossList');
+        await expect(list.locator('button')).toHaveCount(4);
+        return {content:await list.innerText(), decisions};
+    }));
+    assert.equal(snapshots[1].content, snapshots[0].content);
+    await capturePair(pages, pairs, id, '#pendingCrossList');
+    await Promise.all(pages.map(async (page, i) => {
+        const list = page.locator('#pendingCrossList');
+        await list.locator('button.btn-primary').first().click();
+        await expect(list.locator('button')).toHaveCount(2);
+        await list.locator('button.btn-secondary').click();
+        await expect(list.locator('button')).toHaveCount(0);
+        assert.deepEqual(snapshots[i].decisions, [['premier','accept'],['second','reject']]);
+        await page.reload();
+        await dismissOverlays(page);
+        await page.evaluate(() => window.FormView.openPendingModal());
+        await expect(list).toHaveText(await page.evaluate(() => window.i18n.t('cross_profile_pending_empty')));
+        await page.locator('#pendingCrossModal button').first().click();
+        await page.unroute(read);
+        await page.unroute(write);
+    }));
+    console.log('PASS', id);
 }
 
 async function compareOperationAutomations(pages, pairs, id) {
@@ -596,9 +637,10 @@ async function compareEditorFields(pages, pairs, id) {
     const fixtures = {
         '**/api/accounts/?*': [{ id:1, name:'Courant' }, { id:2, name:'Archives', is_closed:true }],
         '**/api/categories/?*': [{ name:'Courses', type:'expense_var' }, { name:'Salaire', type:'income' }],
+        '**/api/budgets/?*': [{id:7, name:'Voyage', is_project:true}, {id:8, name:'Réserve', envelope_type:'savings'}, {id:9, name:'Fermé', is_project:true, is_closed:true}],
         '**/api/transactions/descriptions?*': { 'Marché <bio>':{ from_account_id:1, to_account_id:null, category:'Courses' } },
     };
-    const tx = { id:1001, description:'Archives', raw_description:'Marché <bio>', amount:10, date_operation:'2026-11-30', from_account_id:2, category:'Courses', type:'expense_var' };
+    const tx = { id:1001, description:'Archives', raw_description:'Marché <bio>', budget_id:7, amount:10, date_operation:'2026-11-30', from_account_id:2, category:'Courses', type:'expense_var' };
     const exercise = async page => {
         await page.evaluate(() => window.FormView.open());
         await expect(page.locator('#op_from_account option[value="2"]')).toHaveCount(0);
@@ -612,6 +654,8 @@ async function compareEditorFields(pages, pairs, id) {
             await expect(page.locator('#op_from_account')).toHaveValue('2');
             await expect(page.locator('#op_to_account option[value="2"]')).toHaveCount(0);
             await expect(page.locator('#op_desc')).toHaveValue('Archives');
+            await expect(page.locator('#op_budget_id')).toHaveValue('7');
+            await expect(page.locator('#op_budget_id optgroup option')).toHaveText(['Voyage','🏦 Réserve']);
             if (method === 'openEdit') {
                 await page.locator('#op_raw_desc_hint button').click();
                 await expect(page.locator('#op_desc')).toHaveValue('Marché <bio>');
@@ -635,6 +679,29 @@ async function compareEditorFields(pages, pairs, id) {
         await dismissOverlays(page);
         await page.evaluate(() => API._invalidateInflight());
         await exercise(page);
+        await page.evaluate(() => window.FormView.close());
+        const profiles = url => url.pathname === '/api/profiles/';
+        const remote = url => url.pathname.startsWith('/api/cross-profile/') && url.pathname.endsWith('/accounts');
+        await page.route(profiles, route => route.fulfill({json:{ active_profile_id:'local', profiles:[
+            {id:'local',name:'Local'}, {id:'family',name:'Famille'}, {id:'club',name:'Club'},
+        ]}}));
+        await page.route(remote, route => {
+            const club = new URL(route.request().url()).pathname.includes('/club/');
+            return route.fulfill({json:[{id:club ? 32 : 31, name:club ? 'Cotisations' : 'Commun', type:'Courant'}]});
+        });
+        await page.evaluate(() => API._invalidateInflight());
+        await page.evaluate(() => window.FormView.open());
+        await page.locator('#op_from_account').selectOption('1');
+        await page.locator('#op_cross_profile_toggle_wrapper').click();
+        await expect(page.locator('#op_target_account')).toHaveValue('31');
+        await page.locator('#op_target_profile').selectOption('club');
+        await expect(page.locator('#op_target_account')).toHaveValue('32');
+        await expect(page.locator('#op_cross_profile_warning')).toContainText('Club');
+        await expect(page.locator('#op_tx_type')).toHaveValue('transfer');
+        await page.locator('#op_cross_profile_toggle_wrapper').click();
+        await expect(page.locator('#op_tx_type')).toHaveValue('expense_var');
+        await page.unroute(remote);
+        await page.unroute(profiles);
         await page.evaluate(() => window.FormView.close());
         for (const url of Object.keys(fixtures)) await page.unroute(url);
     }));
@@ -892,7 +959,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review']) {
+                        if (view === 'transfer_review') {
+                            await comparePendingTransfers(pages, pairs, view + '-' + lang + '-' + width);
+                            continue;
+                        }
                         if (view === 'operation_automations') {
                             await compareOperationAutomations(pages, pairs, view + '-' + lang + '-' + width);
                             continue;

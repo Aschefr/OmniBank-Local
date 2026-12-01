@@ -2,7 +2,6 @@ window.FormView = {
     categories: [],
     accounts: [],
     descriptions: {},
-    projectBudgets: [],
     currentTxId: null,
     currentTxBase: null,
     keepOpen: false,
@@ -82,29 +81,9 @@ window.FormView = {
     async loadProjectBudgets() {
         try {
             const all = await API.get('/api/budgets/');
-            const projects = all.filter(b => b.is_project && !b.is_closed);
-            const savings = all.filter(b => (b.envelope_type || 'spending') === 'savings' && !b.is_closed);
-            this.projectBudgets = [...projects, ...savings];
-            const container = document.getElementById('op_budget_container');
-            const select = document.getElementById('op_budget_id');
-            if (!container || !select) return;
-            if (this.projectBudgets.length === 0) {
-                container.style.display = 'none';
-                return;
-            }
-            container.style.display = 'block';
-            let optionsHtml = '<option value="">-- Aucune enveloppe --</option>';
-            if (projects.length > 0) {
-                optionsHtml += `<optgroup label="${window.i18n.t('budget_optgroup_projects')}">`;
-                optionsHtml += projects.map(b => `<option value="${b.id}">${window.escapeHtml(b.name)}</option>`).join('');
-                optionsHtml += '</optgroup>';
-            }
-            if (savings.length > 0) {
-                optionsHtml += `<optgroup label="🏦 ${window.i18n.t('budget_optgroup_savings')}">`;
-                optionsHtml += savings.map(b => `<option value="${b.id}">🏦 ${window.escapeHtml(b.name)}</option>`).join('');
-                optionsHtml += '</optgroup>';
-            }
-            select.innerHTML = optionsHtml;
+            const props = { budgets: all, t: key => window.i18n.t(key) };
+            if (this._envelope) this._envelope.update(props);
+            else this._envelope = window.OmniBankReact.mountOperationEnvelope(document.getElementById('op_budget_container'), props);
         } catch(e) { /* budgets endpoint not critical */ }
     },
 
@@ -587,6 +566,11 @@ window.FormView = {
     close() {
         this._attachments?.unmount();
         this._attachments = null;
+        const crossProfile = document.getElementById('op_cross_profile_toggle');
+        if (crossProfile?.checked) {
+            crossProfile.checked = false;
+            this.toggleCrossProfile();
+        }
         document.getElementById('operationModal').style.display = 'none';
         this.currentTxId = null;
         this.currentTxBase = null;
@@ -859,14 +843,20 @@ window.FormView = {
                 wrapper.style.borderColor = 'rgba(99, 102, 241, 0.4)';
             }
 
-            const selectProf = document.getElementById('op_target_profile');
-            if (selectProf) {
-                selectProf.innerHTML = (this.profilesList || []).map(p =>
-                    `<option value="${p.id}">${window.escapeHtml(p.icon || '👤')} ${window.escapeHtml(p.name)}</option>`
-                ).join('');
-            }
-            this.onTargetProfileChange();
+            this._destination?.unmount();
+            this._destination = window.OmniBankReact.mountTransferDestination(crossBox, {
+                profiles: this.profilesList || [],
+                t: key => window.i18n.t(key),
+                accounts: id => API.get('/api/cross-profile/' + encodeURIComponent(id) + '/accounts'),
+                changed: name => {
+                    if (warning) warning.textContent = name ? window.i18n.tp('cross_profile_pending_warning', { name })
+                        : window.i18n.t('cross_profile_pending_warning_generic');
+                    this.updateInferredType();
+                },
+            });
         } else {
+            this._destination?.unmount();
+            this._destination = null;
             stdTo.style.display = '';
             crossBox.style.display = 'none';
             if (warning) warning.style.display = 'none';
@@ -880,34 +870,6 @@ window.FormView = {
         this.updateInferredType();
     },
 
-    async onTargetProfileChange() {
-        const selectProf = document.getElementById('op_target_profile');
-        const targetProfileId = selectProf?.value;
-        const selectAcc = document.getElementById('op_target_account');
-        const warning = document.getElementById('op_cross_profile_warning');
-
-        if (warning && selectProf && selectProf.selectedIndex >= 0) {
-            const rawText = selectProf.options[selectProf.selectedIndex]?.text || '';
-            const profName = rawText.replace(/^[^\w\s\u00C0-\u024F]+/u, '').trim() || rawText;
-            if (profName && window.i18n && window.i18n.tp) {
-                warning.textContent = window.i18n.tp('cross_profile_pending_warning', { name: profName });
-            }
-        }
-
-        if (!targetProfileId || !selectAcc) return;
-
-        try {
-            const accounts = await API.get(`/api/cross-profile/${targetProfileId}/accounts`);
-            selectAcc.innerHTML = (accounts || []).map(a =>
-                `<option value="${a.id}">${window.escapeHtml(a.name)} (${window.escapeHtml(a.type)})</option>`
-            ).join('');
-        } catch(e) {
-            selectAcc.innerHTML = '<option value="">-- Erreur --</option>';
-            console.error('Échec chargement comptes profil distant', e);
-        }
-        this.updateInferredType();
-    },
-
     async checkPendingCrossTransfers() {
         if (window.app && window.app.loadNotifications) {
             await window.app.loadNotifications();
@@ -916,48 +878,23 @@ window.FormView = {
 
     async openPendingModal() {
         try {
-            const list = await API.get('/api/cross-profile/pending');
-            const container = document.getElementById('pendingCrossList');
-            const modal = document.getElementById('pendingCrossModal');
-            if (!container || !modal) return;
-
-            const emptyMsg = (window.i18n && window.i18n.t('cross_profile_pending_empty')) || 'Aucun virement en attente';
-            const acceptTxt = (window.i18n && window.i18n.t('cross_profile_accept')) || 'Accepter';
-            const rejectTxt = (window.i18n && window.i18n.t('cross_profile_reject')) || 'Refuser';
-
-            if (!list || list.length === 0) {
-                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px 0;">${emptyMsg}</div>`;
-            } else {
-                container.innerHTML = list.map(tx => {
-                    const fmtAmt = typeof formatCurrency === 'function' ? formatCurrency(tx.amount) : `${tx.amount} €`;
-                    const origSub = (tx.original_amount && tx.original_currency) ? `<div style="font-size: 11px; font-weight: 500; color: var(--accent); margin-top: 2px;">🌐 ${typeof formatCurrency === 'function' ? formatCurrency(tx.original_amount, tx.original_currency) : `${tx.original_amount} ${tx.original_currency}`}</div>` : '';
-                    return `
-                    <div style="background:var(--bg-base); border:1px solid var(--border-color); border-radius:10px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <div style="font-weight:700; font-size:13px; color:var(--text-main); margin-bottom:2px;">
-                                ↔ ${window.escapeHtml(tx.cross_profile_label || 'Virement inter-profil')}
-                            </div>
-                            <div style="font-size:12px; color:var(--text-muted);">
-                                ${window.escapeHtml(tx.description)} • ${tx.date_operation}
-                            </div>
-                            <div style="font-size:14px; font-weight:800; color:#10b981; margin-top:4px;">
-                                +${fmtAmt}
-                            </div>
-                            ${origSub}
-                        </div>
-                        <div style="display:flex; gap:6px;">
-                            <button class="btn btn-primary" style="padding:6px 10px; font-size:12px;" onclick="window.FormView.validatePendingTransfer('${tx.cross_profile_link_id}', 'accept')">
-                                ${acceptTxt}
-                            </button>
-                            <button class="btn btn-secondary" style="padding:6px 10px; font-size:12px; color:#ef4444;" onclick="window.FormView.validatePendingTransfer('${tx.cross_profile_link_id}', 'reject')">
-                                ${rejectTxt}
-                            </button>
-                        </div>
-                    </div>
-                `;}).join('');
-            }
-
-            modal.style.display = 'flex';
+            const request = Symbol();
+            this._pendingTransferRequest = request;
+            const items = await API.get('/api/cross-profile/pending');
+            if (this._pendingTransferRequest !== request) return;
+            const props = {
+                items: items || [],
+                money: formatCurrency,
+                t: key => window.i18n.t(key),
+                validate: (link, action) => this.validatePendingTransfer(link, action),
+                close: () => {
+                    this._pendingTransferRequest = null;
+                    this._pendingTransfers?.unmount();
+                    this._pendingTransfers = null;
+                },
+            };
+            if (this._pendingTransfers) this._pendingTransfers.update(props);
+            else this._pendingTransfers = window.OmniBankReact.mountPendingTransfers(document.getElementById('pendingCrossMount'), props);
         } catch(e) {
             console.error('Échec ouverture modale virements en attente', e);
         }
@@ -974,7 +911,7 @@ window.FormView = {
                 if (window.OverviewView) window.OverviewView._pendingHighlightTxId = targetId;
             }
 
-            if (document.getElementById('pendingCrossModal')?.style.display === 'flex') {
+            if (this._pendingTransfers) {
                 await this.openPendingModal();
             }
             if (window.app) {
