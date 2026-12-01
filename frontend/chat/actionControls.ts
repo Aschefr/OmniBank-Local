@@ -1,6 +1,43 @@
-// static/js/views/chat/chat_actions.js — Cartes d'action interactives (création/modification proposée par l'IA)
-window.ChatView = Object.assign(window.ChatView || {}, {
-    async openActionModal(txId) {
+import type { Action } from './messageContent';
+import {controllerMethods} from '../controllerMethods';
+import {errorMessage} from '../banking/vault';
+
+type Id = string | number;
+interface Host {
+    activeSessionId: number | null;
+    pendingActions: Record<Id,Action>;
+    resolveActionCurrentState(action:Action):Promise<Record<string, unknown> | undefined>;
+    loadMessages():Promise<void>;
+}
+function showActionDetails(html: string, confirm: () => void) {
+    const details = document.getElementById('aiActionDetails');
+    const modal = document.getElementById('aiActionModal');
+    const button = document.getElementById('aiActionConfirmBtn');
+    if (!details || !modal || !button) return;
+    details.innerHTML = html;
+    modal.style.display = 'flex';
+    button.onclick = confirm;
+}
+
+export async function submitChatAction(action:Action, actionId:Id | undefined, userName:string, token?:string | null) {
+    const headers: Record<string,string> = {'Content-Type':'application/json'};
+    if (userName) headers['X-User-Name'] = encodeURIComponent(userName);
+    if (token) headers['X-OmniBank-Vault-Token'] = token;
+    const response = await fetch('/api/chat/apply-action', {
+        method: 'POST', headers,
+        body: JSON.stringify({action:action.action, params:action.params, message_id:action._messageId,
+            action_id:actionId, user_name:userName || undefined})
+    });
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || (action.action === 'trigger_bank_sync' ? 'Erreur lors de la synchronisation' : 'Erreur de validation'));
+    }
+    const result: {already_applied?:boolean} = await response.json().catch(() => ({}));
+    return result;
+}
+
+export const chatActionControls = controllerMethods<Host>()({
+    async openActionModal(txId:Id) {
         const actionObj = this.pendingActions[txId];
         if (!actionObj) return;
 
@@ -13,8 +50,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         if (typeof txId === 'string' && txId.startsWith('act_')) {
             const descEl = document.getElementById('aiActionModalDesc');
             if (descEl) descEl.textContent = window.i18n.t('chat_modal_ai_desc_generic') || "L'IA propose d'exécuter l'action suivante. Veuillez vérifier les changements avant de valider.";
-            
-            const actionNames = {
+
+            const actionNames: Record<string,string> = {
                 create_budget_envelope: window.i18n.t('tool_create_budget_envelope_title') || 'Création d\'une enveloppe de budget',
                 update_budget_envelope: window.i18n.t('tool_update_budget_envelope_title') || 'Modification d\'une enveloppe de budget',
                 delete_budget_envelope: window.i18n.t('tool_delete_budget_envelope_title') || 'Suppression d\'une enveloppe de budget',
@@ -33,8 +70,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 create_planned_transfer: window.i18n.t('tool_create_planned_transfer_title') || 'Enregistrement d\'un virement prévisionnel',
                 trigger_bank_sync: window.i18n.t('tool_trigger_bank_sync_title') || 'Lancement d\'un relevé bancaire en ligne'
             };
-            const friendlyName = actionNames[actionObj.action] || actionObj.action;
-            
+            const friendlyName = actionNames[actionObj.action ?? ''] || window.escapeHtml(actionObj.action ?? '');
+
             // Résolution de l'état actuel (partagée avec le mini-diff des cartes)
             const currentEntityState = await this.resolveActionCurrentState(actionObj);
 
@@ -56,11 +93,11 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             if (currentEntityState) {
                 const nameOrDesc = currentEntityState.name || currentEntityState.description || currentEntityState.category_name;
                 if (nameOrDesc) {
-                    subtitleHtml = ` — <span style="color: var(--accent); font-weight:600;">${window.escapeHtml(nameOrDesc)}</span>`;
+                    subtitleHtml = ` — <span style="color: var(--accent); font-weight:600;">${window.escapeHtml(String(nameOrDesc))}</span>`;
                 }
             } else if (actionObj.params && (actionObj.params.name || actionObj.params.description)) {
                 const nameOrDesc = actionObj.params.name || actionObj.params.description;
-                subtitleHtml = ` — <span style="color: var(--accent); font-weight:600;">${window.escapeHtml(nameOrDesc)}</span>`;
+                subtitleHtml = ` — <span style="color: var(--accent); font-weight:600;">${window.escapeHtml(String(nameOrDesc))}</span>`;
             }
 
             let detailsHtml = `<strong>${window.i18n.tp('chat_modal_recommended_action', { action: friendlyName })}${subtitleHtml}</strong>`;
@@ -80,7 +117,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 </tr></thead><tbody>`;
             }
 
-            const paramLabels = {
+            const paramLabels: Record<string,string> = {
                 id: window.i18n.t('field_label_id') || 'Identifiant',
                 budget_id: window.i18n.t('field_label_budget_id') || 'ID Enveloppe',
                 template_id: window.i18n.t('field_label_template_id') || 'ID Récurrence',
@@ -109,7 +146,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 date_operation: window.i18n.t('field_label_date') || 'Date de l\'opération'
             };
 
-            const valueTranslations = {
+            const valueTranslations: Record<string,string> = {
                 monthly: window.i18n.t('period_monthly') || 'Mensuel',
                 weekly: window.i18n.t('period_weekly') || 'Hebdomadaire',
                 bimonthly: window.i18n.t('period_bimonthly') || 'Bi-mensuel',
@@ -121,7 +158,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 Bimonthly: window.i18n.t('rec_bimonthly') || 'Tous les 2 mois'
             };
 
-            const translateVal = (v) => {
+            const translateVal = (v:unknown) => {
                 if (v === null || v === undefined) return '—';
                 const s = String(v);
                 if (valueTranslations[s] !== undefined) return valueTranslations[s];
@@ -134,7 +171,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 if (Array.isArray(val)) displayVal = val.join(', ');
                 else if (typeof val === 'object' && val !== null) displayVal = JSON.stringify(val);
                 displayVal = translateVal(displayVal);
-                
+
                 const label = paramLabels[key] || key;
 
                 if (showComparison) {
@@ -142,44 +179,42 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                     if (oldVal === undefined && key === 'new_limit') oldVal = currentEntityState['monthly_amount']; // Fallback limit
                     if (Array.isArray(oldVal)) oldVal = oldVal.join(', ');
                     oldVal = translateVal(oldVal);
-                    
+
                     const isIdKey = key === 'id' || key === 'budget_id' || key === 'template_id' || key === 'transaction_id';
                     const hasChanged = String(oldVal) !== String(displayVal);
                     const strikeStyle = (isIdKey || !hasChanged) ? 'none' : 'line-through';
-                    
+
                     detailsHtml += `<tr>
                         <td style="padding:6px 8px; font-weight:600; width:30%;">${window.escapeHtml(label)}</td>
-                        <td style="padding:6px 8px; color:var(--text-muted); text-decoration:${strikeStyle}; width:35%;">${window.escapeHtml(oldVal)}</td>
-                        <td style="padding:6px 8px; color:var(--accent); font-weight:600; width:35%;">${window.escapeHtml(displayVal)}</td>
+                        <td style="padding:6px 8px; color:var(--text-muted); text-decoration:${strikeStyle}; width:35%;">${window.escapeHtml(String(oldVal))}</td>
+                        <td style="padding:6px 8px; color:var(--accent); font-weight:600; width:35%;">${window.escapeHtml(String(displayVal))}</td>
                     </tr>`;
                 } else {
                     detailsHtml += `<tr>
                         <td style="padding:6px 8px; font-weight:600; width:40%;">${window.escapeHtml(label)}</td>
-                        <td style="padding:6px 8px; color:var(--accent); font-weight:600;">${window.escapeHtml(displayVal)}</td>
+                        <td style="padding:6px 8px; color:var(--accent); font-weight:600;">${window.escapeHtml(String(displayVal))}</td>
                     </tr>`;
                 }
             }
             detailsHtml += `</tbody></table>`;
 
-            document.getElementById('aiActionDetails').innerHTML = detailsHtml;
-            document.getElementById('aiActionModal').style.display = 'flex';
-            document.getElementById('aiActionConfirmBtn').onclick = () => this.applyGenericAiAction(txId, actionObj);
+            showActionDetails(detailsHtml, () => this.applyGenericAiAction(txId, actionObj));
             return;
         }
 
         const descEl = document.getElementById('aiActionModalDesc');
         if (descEl) descEl.textContent = window.i18n.t('modal_ai_desc') || "L'IA propose de modifier la transaction suivante. Veuillez vérifier les changements avant d'appliquer.";
 
-        let currentTx = null;
+        let currentTx: Record<string,unknown> | null = null;
         try {
             const resp = await fetch(`/api/transactions/${txId}`);
             if (resp.ok) currentTx = await resp.json();
         } catch(e) {}
 
-        const fieldLabels = { category: window.i18n.t('field_label_category'), description: window.i18n.t('field_label_description'), amount: window.i18n.t('field_label_amount'), date_operation: window.i18n.t('field_label_date') };
+        const fieldLabels: Record<string,string> = { category: window.i18n.t('field_label_category'), description: window.i18n.t('field_label_description'), amount: window.i18n.t('field_label_amount'), date_operation: window.i18n.t('field_label_date') };
 
-        let detailsHtml = `<strong>Transaction #${actionObj.id}</strong>`;
-        if (currentTx?.description) detailsHtml += ` — <em>${window.escapeHtml(currentTx.description)}</em>`;
+        let detailsHtml = `<strong>Transaction #${window.escapeHtml(String(actionObj.id))}</strong>`;
+        if (currentTx?.description) detailsHtml += ` — <em>${window.escapeHtml(String(currentTx.description))}</em>`;
         detailsHtml += `<table style="width:100%; margin-top:12px; border-collapse:collapse; font-size:12px;">`;
         detailsHtml += `<thead><tr>
             <th style="text-align:left; padding:4px 8px; color:var(--text-muted);" data-i18n="chat_th_field">${window.i18n.t('chat_th_field')}</th>
@@ -189,18 +224,16 @@ window.ChatView = Object.assign(window.ChatView || {}, {
 
         for (const [key, newVal] of Object.entries(actionObj.updates || {})) {
             const label = fieldLabels[key] || key;
-            const oldVal = currentTx ? (currentTx[key] != null ? window.escapeHtml(currentTx[key]) : '<em>vide</em>') : '...';
+            const oldVal = currentTx ? (currentTx[key] != null ? window.escapeHtml(String(currentTx[key])) : '<em>vide</em>') : '...';
             detailsHtml += `<tr>
                 <td style="padding:6px 8px; font-weight:600;">${window.escapeHtml(label)}</td>
                 <td style="padding:6px 8px; color:var(--text-muted); text-decoration:line-through;">${oldVal}</td>
-                <td style="padding:6px 8px; color:var(--accent); font-weight:600;">${window.escapeHtml(newVal)}</td>
+                <td style="padding:6px 8px; color:var(--accent); font-weight:600;">${window.escapeHtml(String(newVal ?? ''))}</td>
             </tr>`;
         }
         detailsHtml += `</tbody></table>`;
 
-        document.getElementById('aiActionDetails').innerHTML = detailsHtml;
-        document.getElementById('aiActionModal').style.display = 'flex';
-        document.getElementById('aiActionConfirmBtn').onclick = () => this.applyAiAction(actionObj, txId);
+        showActionDetails(detailsHtml, () => this.applyAiAction(actionObj, txId));
     },
 
     getActiveUserName() {
@@ -208,147 +241,59 @@ window.ChatView = Object.assign(window.ChatView || {}, {
     },
 
     closeActionModal() {
-        document.getElementById('aiActionModal').style.display = 'none';
+        const modal = document.getElementById('aiActionModal');
+        if (modal) modal.style.display = 'none';
     },
 
-    async applyAiAction(actionObj, actionId) {
-        const btn = document.getElementById('aiActionConfirmBtn');
-        btn.disabled = true;
-        btn.innerText = window.i18n.t('msg_applying') || 'Application...';
+    applyAiAction(action:Action, id:Id) {
+        return this.confirmAction(id || action._actionId, {
+            ...action, action:'apply_transaction_correction', params:{transaction_id:action.id,updates:action.updates}
+        }, true);
+    },
 
+    applyGenericAiAction(id:Id, action:Action) {
+        return this.confirmAction(id, action, false);
+    },
+
+    async recordFeedback(message:string) {
+        await fetch(`/api/chat/sessions/${this.activeSessionId}/system-message`, {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({content:message, lang:window.i18n.lang || 'fr'})
+        });
+        await this.loadMessages();
+        await window.app?.refreshSidebar?.();
+    },
+
+    async confirmAction(id:Id | undefined, action:Action, legacy:boolean) {
+        const button = document.querySelector<HTMLButtonElement>('#aiActionConfirmBtn');
+        if (!button) return;
+        button.disabled = true;
+        button.innerText = window.i18n.t('msg_applying') || 'Application...';
         try {
-            const actId = actionId || actionObj._actionId;
-            const userName = this.getActiveUserName();
-            const headers = { 'Content-Type': 'application/json' };
-            if (userName) headers['X-User-Name'] = encodeURIComponent(userName);
-
-            const response = await fetch('/api/chat/apply-action', {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    action: 'apply_transaction_correction',
-                    params: {
-                        transaction_id: actionObj.id,
-                        updates: actionObj.updates
-                    },
-                    message_id: actionObj._messageId,
-                    action_id: actId,
-                    user_name: userName || undefined
-                })
-            });
-
-            if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.detail || "Erreur de validation");
-            }
-
-            const result = await response.json().catch(() => ({}));
+            const result = await submitChatAction(action,id,this.getActiveUserName());
             this.closeActionModal();
             if (result.already_applied) {
                 await this.loadMessages();
                 return;
             }
-
-            // Zero F5 custom event & views refresh
-            window.dispatchEvent(new CustomEvent('omnibank:data-changed', {
-                detail: { action: 'apply_transaction_correction', entity_id: actionObj.id }
-            }));
-
-            // Add a localized feedback message in DB and reload
-            const successMsg = window.i18n.tp
-                ? window.i18n.tp('chat_action_tx_updated_feedback', { id: actionObj.id })
-                : `✅ La transaction **#${actionObj.id}** a été mise à jour avec succès dans la base de données.`;
-            await fetch(`/api/chat/sessions/${this.activeSessionId}/system-message`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ content: successMsg, lang: window.i18n.lang || 'fr' })
-            });
-            await this.loadMessages();
-
-            if (window.app && typeof window.app.refreshSidebar === 'function') {
-                await window.app.refreshSidebar();
-            }
-            if (window.app && window.app.currentView && typeof window.app.currentView.loadData === 'function') {
-                try { await window.app.currentView.loadData(); } catch(e) {}
-            }
-
+            const detail = legacy ? {action:action.action,entity_id:action.id} : {action:action.action};
+            window.dispatchEvent(new CustomEvent('omnibank:data-changed',{detail}));
+            const title = window.i18n.t(`tool_${action.action}_title`) || window.i18n.t(`tool_${action.action}`) || action.action || '';
+            const feedback = legacy
+                ? window.i18n.tp('chat_action_tx_updated_feedback',{id:action.id ?? ''})
+                : window.i18n.tp('chat_action_success_feedback',{action:title});
+            await this.recordFeedback(feedback);
         } catch (error) {
-            showInlineMessage(window.i18n.t('title_error') || 'Erreur', window.i18n.tp ? window.i18n.tp('msg_edit_error', {error: error.message}) : error.message);
+            const message = errorMessage(error);
+            showInlineMessage(window.i18n.t('title_error') || 'Erreur', legacy ? window.i18n.tp('msg_edit_error',{error:message}) : message);
         } finally {
-            btn.disabled = false;
-            btn.innerText = window.i18n.t('btn_validate_edit') || 'Valider';
+            button.disabled = false;
+            button.innerText = window.i18n.t(legacy ? 'btn_validate_edit' : 'btn_validate') || 'Valider';
         }
     },
 
-    async applyGenericAiAction(actionId, actionObj) {
-        const btn = document.getElementById('aiActionConfirmBtn');
-        btn.disabled = true;
-        btn.innerText = window.i18n.t('msg_applying') || 'Application...';
-
-        try {
-            const userName = this.getActiveUserName();
-            const headers = { 'Content-Type': 'application/json' };
-            if (userName) headers['X-User-Name'] = encodeURIComponent(userName);
-
-            const response = await fetch('/api/chat/apply-action', {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    action: actionObj.action,
-                    params: actionObj.params,
-                    message_id: actionObj._messageId,
-                    action_id: actionId,
-                    user_name: userName || undefined
-                })
-            });
-
-            if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.detail || "Erreur de validation");
-            }
-
-            const result = await response.json().catch(() => ({}));
-            this.closeActionModal();
-            if (result.already_applied) {
-                await this.loadMessages();
-                return;
-            }
-
-            // Zero F5 custom event & views refresh
-            window.dispatchEvent(new CustomEvent('omnibank:data-changed', {
-                detail: { action: actionObj.action }
-            }));
-
-            // Add a localized feedback message in DB and reload
-            const actionTitle = window.i18n.t(`tool_${actionObj.action}_title`) || window.i18n.t(`tool_${actionObj.action}`) || actionObj.action;
-            const successMsg = window.i18n.tp
-                ? window.i18n.tp('chat_action_success_feedback', { action: actionTitle })
-                : `✅ L'action **${actionTitle}** a été exécutée et validée avec succès.`;
-            await fetch(`/api/chat/sessions/${this.activeSessionId}/system-message`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ content: successMsg, lang: window.i18n.lang || 'fr' })
-            });
-            await this.loadMessages();
-
-            // Refresh sidebar/views
-            if (window.app && typeof window.app.refreshSidebar === 'function') {
-                await window.app.refreshSidebar();
-            }
-            if (window.app && window.app.currentView && typeof window.app.currentView.loadData === 'function') {
-                try { await window.app.currentView.loadData(); } catch(e) {}
-            }
-
-        } catch (error) {
-            showInlineMessage(window.i18n.t('title_error') || 'Erreur', error.message);
-        } finally {
-            btn.disabled = false;
-            btn.innerText = window.i18n.t('btn_validate') || 'Valider';
-        }
-    },
-
-    async executeDirectAction(actionId, actionObj) {
-        const btn = document.querySelector(`button[data-action-id="${actionId}"]`);
+    async executeDirectAction(actionId:Id, actionObj:Action) {
+        const btn = document.querySelector<HTMLButtonElement>(`button[data-action-id="${actionId}"]`);
         const bankSync = window.BankSyncView;
         // Relevé demandé depuis le chat : comme « Relever en ligne », cet appareil doit être déverrouillé
         if (actionObj.action === 'trigger_bank_sync' && bankSync && typeof bankSync.promptMasterPassword === 'function') {
@@ -368,31 +313,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
 
         try {
-            const userName = this.getActiveUserName();
-            const headers = { 'Content-Type': 'application/json' };
-            if (userName) headers['X-User-Name'] = encodeURIComponent(userName);
-            const vaultToken = bankSync && typeof bankSync.getVaultToken === 'function' ? bankSync.getVaultToken() : null;
-            if (vaultToken) headers['X-OmniBank-Vault-Token'] = vaultToken;
-
-            const response = await fetch('/api/chat/apply-action', {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    action: actionObj.action,
-                    params: actionObj.params || {},
-                    message_id: actionObj._messageId,
-                    action_id: actionId,
-                    user_name: userName || undefined
-                })
-            });
-
-            if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.detail || "Erreur lors de la synchronisation");
-            }
-
-
-            const result = await response.json().catch(() => ({}));
+            const token = bankSync?.getVaultToken?.();
+            const result = await submitChatAction({...actionObj, params:actionObj.params || {}},actionId,this.getActiveUserName(),token);
             if (result.already_applied) {
                 await this.loadMessages();
                 return;
@@ -414,32 +336,17 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 detail: { action: actionObj.action }
             }));
 
-            const actionTitle = window.i18n.t(`tool_${actionObj.action}_title`) || window.i18n.t(`tool_${actionObj.action}`) || actionObj.action;
+            const actionTitle = window.i18n.t(`tool_${actionObj.action}_title`) || window.i18n.t(`tool_${actionObj.action}`) || actionObj.action || '';
             const successMsg = window.i18n.tp
                 ? window.i18n.tp('chat_action_sync_success_feedback', { action: actionTitle })
                 : `✅ L'action **${actionTitle}** a été exécutée avec succès. Le relevé bancaire et le rapprochement Auto-Pilote sont en cours en arrière-plan.`;
-            await fetch(`/api/chat/sessions/${this.activeSessionId}/system-message`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ content: successMsg, lang: window.i18n.lang || 'fr' })
-            });
-
-            await this.loadMessages();
-
-            // Refresh sidebar/views
-            if (window.app && typeof window.app.refreshSidebar === 'function') {
-                await window.app.refreshSidebar();
-            }
-            if (window.app && window.app.currentView && typeof window.app.currentView.loadData === 'function') {
-                try { await window.app.currentView.loadData(); } catch(e) {}
-            }
+            await this.recordFeedback(successMsg);
         } catch (error) {
             if (btn) {
                 btn.disabled = false;
                 btn.innerHTML = `<span style="margin-right: 4px;">🏦</span>${window.i18n.t('chat_btn_sync_retry') || 'Réessayer la synchronisation'}`;
             }
-            showInlineMessage(window.i18n.t('title_error') || 'Erreur', error.message);
+            showInlineMessage(window.i18n.t('title_error') || 'Erreur', errorMessage(error));
         }
     }
-
 });

@@ -1010,6 +1010,7 @@ async function main() {
                     await page.route('**/api/autopilot/restore-points/*/restore', route => route.fulfill({json:{restored_at:'2026-12-01T12:00:00Z'}}));
                     const status = await (await page.request.get('/api/autopilot/status')).json();
                     status.is_enabled = true;
+                    status.last_execution_at = '2026-11-30T12:00:00Z';
                     const initialSwitches = {...status.managed_subtoggles};
                     await page.route('**/api/autopilot/threshold-preview?*', route => route.fulfill({json:{becoming_reliable_count:37, becoming_review_count:2}}));
                     await page.route('**/api/autopilot/threshold', route => {
@@ -1615,6 +1616,13 @@ async function main() {
                                 await expect(diff).toContainText('12.75 €');
                             }));
                             await capturePair(pages,pairs,id + '-action-diff','#formattedChatComparison .ai-action-diff');
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.ChatView.openActionModal('act_msg_903_0'));
+                                await expect(page.locator('#aiActionDetails')).toContainText('12.75');
+                                await expect(page.locator('#aiActionDetails')).toContainText('9.5');
+                            }));
+                            await capturePair(pages,pairs,id + '-review-action','#aiActionDetails');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.ChatView.closeActionModal())));
                             await Promise.all(pages.map(page => page.unroute('**/api/transactions/42')));
                             await capturePair(pages,pairs,id + '-formatted-reply','#formattedChatComparison');
                             await Promise.all(pages.map(page => page.locator('#formattedChatComparison').evaluate(el => el.remove())));

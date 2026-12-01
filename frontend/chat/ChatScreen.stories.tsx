@@ -1,3 +1,4 @@
+import {submitChatAction} from './actionControls';
 import {closestTransaction} from './actionPreviews';
 import {installAutoScrollPreference} from './messageControls';
 import {variantControls, canResumeScroll} from './history';
@@ -148,5 +149,25 @@ export const MatchedTransaction: StoryObj = {
     play: async ({canvas}) => {
         await expect(canvas.getByText('Café · 12.50 €')).toBeVisible();
         await expect(closestTransaction([{id:1,description:''}], {description:'Train'})).toBeUndefined();
+    },
+};
+
+export const ApplyReviewedCorrection: Story = {
+    play: async () => {
+        const originalFetch = window.fetch;
+        const request = fn(async () => new Response(JSON.stringify({already_applied:true})));
+        window.fetch = request;
+        try {
+            const result = await submitChatAction({action:'apply_transaction_correction',
+                params:{transaction_id:42,amount:12.75},_messageId:903},'act_msg_903_0','Marie');
+            await expect(request).toHaveBeenCalledWith('/api/chat/apply-action',{
+                method:'POST', headers:{'Content-Type':'application/json','X-User-Name':'Marie'},
+                body:JSON.stringify({action:'apply_transaction_correction',params:{transaction_id:42,amount:12.75},
+                    message_id:903,action_id:'act_msg_903_0',user_name:'Marie'}),
+            });
+            await expect(result.already_applied).toBe(true);
+        } finally {
+            window.fetch = originalFetch;
+        }
     },
 };

@@ -78,6 +78,9 @@ declare global {
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {
+            vaultStatus?: {is_unlocked?:boolean}; getVaultToken():string | null;
+            promptMasterPassword: typeof import('./banking/dialogs').bankDialogs.promptMasterPassword;
+            setButtonsState(state:string):void; _startSyncPollingTracker?():void;
             openReviewModal?():void;
             ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             renderGhostBox(host:HTMLElement):void;
