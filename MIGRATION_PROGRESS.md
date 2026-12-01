@@ -2,6 +2,8 @@
 
 <!-- migration-loc:start -->64.59% of production frontend lines are TypeScript (33,541 TS/TSX and 18,391 JavaScript). The target is at least 80% by LOC. At the current total of 51,932 nonblank lines, 8,005 more lines would need to move to TypeScript.<!-- migration-loc:end -->
 
+The report opens with a shared-scale size comparison against release v1.13.0. Both language segments and the overall size change refresh with the LOC measurement.
+
 TypeScript now resolves budgets, recurrences, transactions and paycheck settings for Chat action previews. Budget and recurrence lookup share accent-insensitive name matching. A blank description can no longer win a transaction match on text alone. JavaScript decreased by 172 nonblank lines and TypeScript increased by 171. Four French and English desktop and mobile comparisons displayed the original transaction amount of 9.50 euros and the proposed amount of 12.75 euros. The strict build, ten Python action tests and all 121 Storybook cases passed. Storybook exercised 1,780 of 14,848 executable production TypeScript lines (11.98%).
 
 The last Chat renderer script was removed. Message edits, versions, recovery, starter questions and navigation from entity popovers now use TypeScript. All four navigation actions share the popover dismissal code. The auto-scroll setting now persists across reloads. JavaScript decreased by 452 nonblank lines and TypeScript increased by 462. The strict build, 120 Storybook cases, eight Python chat tests and four French and English desktop and mobile comparisons passed. Browser checks cover the disabled toggle before and after reload. Storybook exercised 1,765 of 14,760 executable production TypeScript lines (11.95%).

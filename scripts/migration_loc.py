@@ -10,6 +10,33 @@ LOG = ROOT / "MIGRATION_PROGRESS.md"
 SPAN = re.compile(r"(<!-- migration-loc:start -->).*?(<!-- migration-loc:end -->)", re.S)
 
 
+# The release used for all before/after screenshots. Its handwritten frontend was entirely JS.
+BASELINE_JS = 55_478
+CHART = re.compile(r"(<!-- migration-chart:start -->).*?(<!-- migration-chart:end -->)", re.S)
+
+
+def size_chart(ts, js):
+    total = ts + js
+    scale = max(BASELINE_JS, total)
+    change = total - BASELINE_JS
+
+    def row(label, typed, legacy):
+        return (f'<div class="size-row"><div class="size-label"><b>{label}</b>'
+                f'<span>{typed + legacy:,} LOC</span></div>'
+                f'<div class="size-track" aria-hidden="true">'
+                f'<span class="size-js" style="width:{100 * legacy / scale:.4f}%"></span>'
+                f'<span class="size-ts" style="width:{100 * typed / scale:.4f}%"></span></div>'
+                f'<small>{legacy:,} JavaScript · {typed:,} TypeScript ({100 * typed / (typed + legacy):.2f}%)</small></div>')
+
+    direction = "fewer" if change < 0 else "more"
+    delta = (f'{abs(change):,} {direction} lines ({abs(change) / BASELINE_JS:.2%})'
+             if change else 'No change in total lines')
+    return ('<figure class="size-chart" aria-labelledby="size-title"><h2 id="size-title">Production frontend size</h2>'
+            + row('Before · v1.13.0', 0, BASELINE_JS) + row('Current', ts, js)
+            + f'<figcaption><strong>{delta}</strong> since baseline <code>b6c14402</code>. '
+              'Both bars use the same scale. Blue-grey shows JavaScript and teal shows TypeScript.</figcaption></figure>')
+
+
 def measure():
     ts = js = 0
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "frontend", "static/js"], cwd=ROOT)
@@ -51,6 +78,10 @@ def main():
         if len(SPAN.findall(old)) != 1:
             parser.error(f"Expected one LOC summary in {path.name}")
         new = SPAN.sub(lambda m: m[1] + summary + m[2], old)
+        if path == HTML:
+            if len(CHART.findall(new)) != 1:
+                parser.error("Expected one codebase size chart in the HTML report")
+            new = CHART.sub(lambda m: m[1] + size_chart(ts, js) + m[2], new)
         if new != old:
             if args.check:
                 parser.exit(1, f"Stale LOC in {path.name}. Run python scripts/migration_loc.py --update.\n")
