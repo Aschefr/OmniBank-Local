@@ -1,3 +1,8 @@
+import { I18nManager } from './locale/I18nManager';
+import { iconMarkup } from './icons/iconMarkup';
+import { gatewayHint } from './banking/gatewayHint';
+import { categoryServices } from './categories/services';
+import { historyServices } from './history/services';
 import { PropagationDialog, SeriesActions, type SeriesActionsProps } from './transactions/SeriesActions';
 import { OperationSchedule } from './transactions/OperationSchedule';
 import { initialSchedule, type Schedule } from './transactions/recurrenceFields';
@@ -269,3 +274,6 @@ export function mountSeriesActions(container: HTMLElement, props: SeriesActionsP
 export function mountPropagationDialog(container: HTMLElement, props: Parameters<typeof PropagationDialog>[0]) {
     return mountUpdatingScreen(container, props, state => <PropagationDialog {...state}/>);
 }
+
+// Les contrôleurs historiques et les attributs HTML partagent ces points d'entrée.
+Object.assign(window, { Icon: iconMarkup, i18n: new I18nManager(), GatewayHint: gatewayHint, categoryServices, historyServices });

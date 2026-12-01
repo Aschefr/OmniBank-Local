@@ -1,12 +1,15 @@
-window.historyServices = {
+import type { HistoryServices } from './HistoryPage';
+import type { References } from './HistoryDetail';
+
+export const historyServices: HistoryServices = {
     get lang() { return window.i18n.currentLang; },
     t: key => window.i18n.t(key),
     list: (offset, limit) => API.get(`/api/history?limit=${limit}&offset=${offset}`),
     async references() {
         const [accounts, budgets, recurrences] = await Promise.all([
-            API.get('/api/accounts/').catch(() => []),
-            API.get('/api/budgets/').catch(() => []),
-            API.get('/api/recurrences/?include_closed=true').catch(() => []),
+            API.get<References['accounts']>('/api/accounts/').catch(() => []),
+            API.get<References['budgets']>('/api/budgets/').catch(() => []),
+            API.get<References['recurrences']>('/api/recurrences/?include_closed=true').catch(() => []),
         ]);
         return { accounts, budgets, recurrences };
     },
@@ -14,11 +17,11 @@ window.historyServices = {
     async undo(actionId) {
         try {
             // 1. Vérification de sécurité des dépendances
-            const check = await API.get(`/api/history/${actionId}/check`);
+            const check = await API.get<{safe: boolean; reason: string}>(`/api/history/${actionId}/check`);
 
             if (!check.safe) {
                 // Construire le message de blocage
-                const reasonMessages = {
+                const reasonMessages: Record<string,string> = {
                     "already_undone": window.i18n.t('history_check_already_undone') || "Cette action a déjà été annulée.",
                     "account_has_transactions": window.i18n.t('history_check_account_has_tx') || "Impossible : des opérations existent sur ce compte.",
                     "account_has_recurrences": window.i18n.t('history_check_account_has_rec') || "Impossible : des charges récurrentes existent sur ce compte.",
@@ -48,7 +51,7 @@ window.historyServices = {
             if (!confirmed) return;
 
             // 3. Exécution de l'annulation
-            const res = await API.post(`/api/history/${actionId}/undo`);
+            const res = await API.post<{ok: boolean; warning?: string; detail?: string}>(`/api/history/${actionId}/undo`);
             if (res.ok) {
                 const successMsg = window.i18n.t('history_undo_success') || 'Action successfully undone.';
                 showToast(successMsg, 'success');
@@ -78,7 +81,7 @@ window.historyServices = {
             }
         } catch (e) {
             console.error("Échec de l’annulation", e);
-            showToast("Failed to undo: " + (e.message || e), "error");
+            showToast("Failed to undo: " + (e instanceof Error ? e.message : String(e)), "error");
         }
     },
 

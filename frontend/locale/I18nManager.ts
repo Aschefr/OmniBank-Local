@@ -1,4 +1,10 @@
-class I18nManager {
+import type { Language } from '../LanguagePicker';
+
+export class I18nManager {
+    lang: string;
+    translations: Record<string,string>;
+    availableLangs: Language[];
+    knownLangs: Language[];
     constructor() {
         this.lang = localStorage.getItem('omni_lang') || 'fr';
         this.translations = {};
@@ -34,8 +40,7 @@ class I18nManager {
         }
         if (found.length === 0) {
             // Safety fallback for offline/isolated environments
-            found.push({ code: 'fr', flag: 'fr', label: 'Français' });
-            found.push({ code: 'en', flag: 'gb', label: 'English' });
+            found.push(...this.knownLangs);
         }
         this.availableLangs = found;
         return this.availableLangs;
@@ -58,17 +63,17 @@ class I18nManager {
                 document.documentElement.lang = this.lang;
                 this.translateDOM();
             } else {
-                console.error("Failed to load translations for language: " + this.lang);
+                console.error("Chargement des traductions impossible pour la langue " + this.lang);
             }
         } catch (e) {
-            console.error("Error loading i18n", e);
+            console.error("Erreur de chargement des traductions", e);
         }
     }
 
-    translateDOM(root = document) {
+    translateDOM(root: ParentNode = document) {
         root.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
-            if (this.translations[key]) {
+            if (key && this.translations[key]) {
                 if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
                     el.setAttribute('placeholder', this.translations[key]);
                 } else {
@@ -78,37 +83,35 @@ class I18nManager {
         });
         root.querySelectorAll('[data-i18n-title]').forEach(el => {
             const key = el.getAttribute('data-i18n-title');
-            if (this.translations[key]) el.setAttribute('title', this.translations[key]);
+            if (key && this.translations[key]) el.setAttribute('title', this.translations[key]);
         });
         root.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
             const key = el.getAttribute('data-i18n-placeholder');
-            if (this.translations[key]) el.setAttribute('placeholder', this.translations[key]);
+            if (key && this.translations[key]) el.setAttribute('placeholder', this.translations[key]);
         });
     }
 
-    t(key, fallback = null) {
+    t(key: string, fallback: string | null = null) {
         if (this.translations[key] !== undefined && this.translations[key] !== null) {
             return this.translations[key];
         }
         return fallback !== null ? fallback : key;
     }
 
-    tp(key, params = {}, fallback = null) {
+    tp(key: string, params: Record<string,string | number> = {}, fallback: string | null = null) {
         let str = this.translations[key];
         if (str === undefined || str === null) {
             str = fallback !== null ? fallback : key;
         }
         for (const [k, v] of Object.entries(params)) {
-            str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), v);
+            str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
         }
         return str;
     }
 
-    async setLang(lang) {
+    async setLang(lang: string) {
         this.lang = lang;
         localStorage.setItem('omni_lang', lang);
         await this.init();
     }
 }
-
-window.i18n = new I18nManager();

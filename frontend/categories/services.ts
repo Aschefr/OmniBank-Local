@@ -1,5 +1,7 @@
+import type { CategoryServices } from './types';
+
 // Services partagés avec le reste de l’application. React possède toute la vue Catégories.
-window.categoryServices = {
+export const categoryServices: CategoryServices = {
     t: key => window.i18n.t(key),
     typeLabel: type => window.app.getTypeLabel(type),
     matches: (name, query) => window.permissiveMatch(name, window.cleanStringForSearch(query)),
