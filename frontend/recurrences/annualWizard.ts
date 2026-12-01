@@ -1,13 +1,17 @@
+import {requiredElement} from '../layout/requiredElement';
+import {controllerMethods} from '../controllerMethods';
+import type {SeriesEditorHost, Series, Occurrence} from './series';
+import type {Category} from '../categories/types';
 // [DEPRECATED / NON UTILISÉ] A supprimer - Le nouveau moteur prolonge désormais automatiquement les récurrences (paramétrable dans les réglages). Ne pas modifier pour éviter toute régression.
 // static/js/views/recurrences/recurrences_wizard.js — Assistant annuel de renouvellement et génération en masse (Obsolète)
-window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
+export const annualWizard = controllerMethods<SeriesEditorHost>()({
     async showWizard() {
         const targetYear = this.selectedYear + 1;
-        const currentTemplates = JSON.parse(JSON.stringify(this.templates));
+        const currentTemplates = structuredClone(this.templates);
         
-        let categories = [];
+        let categories: Category[] = [];
         try {
-            categories = await API.get('/api/categories/');
+            categories = await API.get<Category[]>('/api/categories/');
             this.categories = categories; // Cache for addWizardRow()
         } catch (e) {
             console.error("Failed to load categories for wizard", e);
@@ -30,7 +34,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                 <div class="modal" style="width: 95%; max-width: 1200px; height: 90vh; display: flex; flex-direction: column; overflow: hidden; padding: 0; border-radius: 14px; box-shadow: 0 25px 60px -12px rgba(0,0,0,0.6);">
                     <div style="padding: 20px; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;">
                         <h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.5px;">${window.i18n.t('wizard_title_prep')} <input type="number" id="wizardTargetYear" value="${targetYear}" style="background:transparent; border:none; color:inherit; font-size:inherit; font-weight:inherit; width:80px; border-bottom: 2px solid var(--primary-color); outline:none;" oninput="window.RecurrenceView.onTargetYearInput()"></h2>
-                        <button class="btn btn-secondary" onclick="document.getElementById('recWizardModal').remove()">❌ ${window.i18n.t('btn_close')}</button>
+                        <button class="btn btn-secondary" onclick="document.getElementById('recWizardModal')?.remove()">❌ ${window.i18n.t('btn_close')}</button>
                     </div>
                     <div style="padding: 15px 20px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border-color); display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: space-between; flex-shrink: 0;">
                         <div style="display: flex; align-items: center; gap: 10px;">
@@ -78,7 +82,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                     <td style="padding: 10px; text-align: center;">
                         <input type="checkbox" id="wiz_renew_${t.id}" ${t.is_closed ? '' : 'checked'} style="width: 20px; height: 20px; cursor: pointer;" onchange="window.RecurrenceView.onRowRenewChange(this, '${t.id}')">
                     </td>
-                    <td style="padding: 10px; font-weight: bold; font-size: 14px;">${window.escapeHtml(t.description)}</td>
+                    <td style="padding: 10px; font-weight: bold; font-size: 14px;">${escapeHtml(t.description)}</td>
                     <td style="padding: 10px;">
                         <select id="wiz_freq_${t.id}" class="inline-input" style="width:100%; font-size: 13px;">
                             ${freqOptions}
@@ -87,7 +91,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                     <td style="padding: 10px;">
                         <select id="wiz_cat_${t.id}" class="inline-input" style="width:100%; font-size: 13px;" onchange="window.RecurrenceView.onWizardCategoryChange(this, '${t.id}')">
                             <option value="">${window.i18n.t('wizard_opt_no_category')}</option>
-                            ${categories.filter(c => c.type === 'expense_fixed' || c.name === t.category).map(c => `<option value="${window.escapeHtml(c.name)}" ${t.category === c.name ? 'selected' : ''}>${window.escapeHtml(c.name)}</option>`).join('')}
+                            ${categories.filter(c => c.type === 'expense_fixed' || c.name === t.category).map(c => `<option value="${escapeHtml(c.name)}" ${t.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                             <option value="__new__" style="color: var(--primary-color); font-weight: bold;">+ ${window.i18n.t('wizard_opt_new_category') || 'New category...'}</option>
                         </select>
                     </td>
@@ -121,19 +125,19 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
     
     onTargetYearInput() {
-        const input = document.getElementById('wizardTargetYear');
-        const refSelect = document.getElementById('wizardRefYearSelect');
+        const input = document.querySelector<HTMLInputElement>('#wizardTargetYear');
+        const refSelect = document.querySelector<HTMLSelectElement>('#wizardRefYearSelect');
         if (input && refSelect) {
             const targetYear = parseInt(input.value);
             if (targetYear && targetYear >= 2000) {
-                refSelect.value = targetYear - 1;
+                refSelect.value = String(targetYear - 1);
                 this.filterWizardTemplates();
             }
         }
     },
     
     filterWizardTemplates() {
-        const refSelect = document.getElementById('wizardRefYearSelect');
+        const refSelect = document.querySelector<HTMLSelectElement>('#wizardRefYearSelect');
         if (!refSelect) return;
         const refYear = parseInt(refSelect.value);
         if (!refYear) return;
@@ -146,7 +150,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         );
         
         this.templates.forEach(t => {
-            const row = document.getElementById(`wizard_row_${t.id}`);
+            const row = document.querySelector<HTMLTableRowElement>(`#wizard_row_${t.id}`);
             if (row) {
                 if (activeTemplateIds.has(t.id)) {
                     row.style.display = '';
@@ -158,11 +162,11 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         this.updateMasterCheckbox();
     },
     
-    toggleSelectAll(checked) {
-        const rows = document.querySelectorAll('#wizardTemplatesBody tr');
+    toggleSelectAll(checked: boolean) {
+        const rows = document.querySelectorAll<HTMLTableRowElement>('#wizardTemplatesBody tr');
         rows.forEach(row => {
             if (row.style.display !== 'none') {
-                const checkbox = row.querySelector('input[type="checkbox"][id^="wiz_renew_"]');
+                const checkbox = row.querySelector<HTMLInputElement>('input[type="checkbox"][id^="wiz_renew_"]');
                 if (checkbox) {
                     checkbox.checked = checked;
                     row.style.opacity = checked ? '1' : '0.4';
@@ -171,8 +175,8 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         });
     },
     
-    onRowRenewChange(checkbox, id) {
-        const row = document.getElementById(`wizard_row_${id}`);
+    onRowRenewChange(checkbox: HTMLInputElement, id: string | number) {
+        const row = document.querySelector<HTMLTableRowElement>(`#wizard_row_${id}`);
         if (row) {
             row.style.opacity = checkbox.checked ? '1' : '0.4';
         }
@@ -180,17 +184,17 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
     
     updateMasterCheckbox() {
-        const master = document.getElementById('wizardSelectAll');
+        const master = document.querySelector<HTMLInputElement>('#wizardSelectAll');
         if (!master) return;
         
-        const rows = document.querySelectorAll('#wizardTemplatesBody tr');
+        const rows = document.querySelectorAll<HTMLTableRowElement>('#wizardTemplatesBody tr');
         let allChecked = true;
         let anyChecked = false;
         let visibleCount = 0;
         
         rows.forEach(row => {
             if (row.style.display !== 'none') {
-                const checkbox = row.querySelector('input[type="checkbox"][id^="wiz_renew_"]');
+                const checkbox = row.querySelector<HTMLInputElement>('input[type="checkbox"][id^="wiz_renew_"]');
                 if (checkbox) {
                     visibleCount++;
                     if (checkbox.checked) {
@@ -218,7 +222,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
     
     resetFromReferenceYear() {
-        const refSelect = document.getElementById('wizardRefYearSelect');
+        const refSelect = document.querySelector<HTMLSelectElement>('#wizardRefYearSelect');
         if (!refSelect) return;
         const refYear = parseInt(refSelect.value);
         if (!refYear) return;
@@ -234,8 +238,8 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             let targetCat = t.category || "";
             let targetDay = t.day_of_month || 1;
             
-            const renewCheckbox = document.getElementById(`wiz_renew_${t.id}`);
-            const row = document.getElementById(`wizard_row_${t.id}`);
+            const renewCheckbox = document.querySelector<HTMLInputElement>(`#wiz_renew_${t.id}`);
+            const row = document.querySelector<HTMLTableRowElement>(`#wizard_row_${t.id}`);
             
             if (refTx.length > 0) {
                 // Sort descending to get the most recent transaction (lexicographical sort is timezone-independent)
@@ -252,22 +256,23 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                 if (row) row.style.opacity = '0.4';
             }
             
-            const amtInput = document.getElementById(`wiz_amount_${t.id}`);
-            if (amtInput) amtInput.value = targetAmt;
-            const catSelect = document.getElementById(`wiz_cat_${t.id}`);
+            const amtInput = document.querySelector<HTMLInputElement>(`#wiz_amount_${t.id}`);
+            if (amtInput) amtInput.value = String(targetAmt);
+            const catSelect = document.querySelector<HTMLSelectElement>(`#wiz_cat_${t.id}`);
             if (catSelect) catSelect.value = targetCat;
-            const dayInput = document.getElementById(`wiz_day_${t.id}`);
-            if (dayInput) dayInput.value = targetDay;
+            const dayInput = document.querySelector<HTMLInputElement>(`#wiz_day_${t.id}`);
+            if (dayInput) dayInput.value = String(targetDay);
         });
         this.updateMasterCheckbox();
     },
     
     addWizardRow() {
         const body = document.getElementById('wizardTemplatesBody');
+        if (!body) return;
         const categories = this.categories || [];
         // Filter categories of type expense_fixed
         const fixedCats = categories.filter(c => c.type === 'expense_fixed');
-        const catOptions = fixedCats.map(c => `<option value="${window.escapeHtml(c.name)}">${window.escapeHtml(c.name)}</option>`).join('');
+        const catOptions = fixedCats.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
         const newId = 'new_' + Date.now();
         
         const cfg = window.app.config || {};
@@ -317,30 +322,30 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         body.insertAdjacentHTML('beforeend', row);
     },
     
-    async onWizardCategoryChange(select, id) {
+    async onWizardCategoryChange(select: HTMLSelectElement, id: string | number) {
         if (select.value === '__new__') {
             const title = window.i18n.t('wizard_prompt_new_category_title') || 'Name of the new fixed expense category:';
             const name = await showInlinePrompt(title);
             if (name && name.trim()) {
                 try {
-                    const newCat = await API.post('/api/categories/', { name: name.trim(), type: 'expense_fixed' });
+                    const newCat = await API.post<{name: string}>('/api/categories/', { name: name.trim(), type: 'expense_fixed' });
                     
-                    const categories = await API.get('/api/categories/');
+                    const categories = await API.get<Category[]>('/api/categories/');
                     this.categories = categories;
                     
                     const fixedCategories = categories.filter(c => c.type === 'expense_fixed');
                     
                     this.templates.forEach(tpl => {
-                        const sel = document.getElementById(`wiz_cat_${tpl.id}`);
+                        const sel = document.querySelector<HTMLSelectElement>(`#wiz_cat_${tpl.id}`);
                         if (sel) {
                             const val = (tpl.id == id) ? newCat.name : sel.value;
                             this.updateWizardCategorySelectOptions(sel, fixedCategories, val, tpl.category);
                         }
                     });
                     
-                    document.querySelectorAll('.wizard-new-row').forEach(row => {
+                    document.querySelectorAll<HTMLElement>('.wizard-new-row').forEach(row => {
                         const rowId = row.getAttribute('data-id');
-                        const sel = document.getElementById(`wiz_cat_${rowId}`);
+                        const sel = document.querySelector<HTMLSelectElement>(`#wiz_cat_${rowId}`);
                         if (sel) {
                             const val = (rowId == id) ? newCat.name : sel.value;
                             this.updateWizardCategorySelectOptions(sel, fixedCategories, val);
@@ -359,17 +364,17 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
     
-    updateWizardCategorySelectOptions(selectElement, fixedCategories, currentValue, originalCategoryValue = null) {
+    updateWizardCategorySelectOptions(selectElement: HTMLSelectElement, fixedCategories: Pick<Category,"name" | "type">[], currentValue: string, originalCategoryValue: string | null = null) {
         const noCatLabel = window.i18n.t('wizard_opt_no_category') || '-- Category --';
         const newCatLabel = window.i18n.t('wizard_opt_new_category') || 'New category...';
         
-        const displayCategories = [...fixedCategories];
+        const displayCategories: {name: string; type: string}[] = [...fixedCategories];
         if (originalCategoryValue && !displayCategories.some(c => c.name === originalCategoryValue)) {
             displayCategories.push({ name: originalCategoryValue, type: 'other' });
         }
         
         let html = `<option value="">${noCatLabel}</option>`;
-        html += displayCategories.map(c => `<option value="${window.escapeHtml(c.name)}">${window.escapeHtml(c.name)}</option>`).join('');
+        html += displayCategories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
         html += `<option value="__new__" style="color: var(--primary-color); font-weight: bold;">+ ${newCatLabel}</option>`;
         
         selectElement.innerHTML = html;
@@ -377,23 +382,23 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
     
     async submitWizard(generateInstances = true) {
-        const targetYear = parseInt(document.getElementById('wizardTargetYear').value);
+        const targetYear = parseInt(requiredElement<HTMLInputElement>('#wizardTargetYear').value);
         if (!targetYear || targetYear < 2000) return;
         
-        const updates = [];
+        const updates: {id:number; renew:boolean; amount:number; day_of_month?:number; category?:string | null; frequency:string}[] = [];
         this.templates.forEach(t => {
-            const row = document.getElementById(`wizard_row_${t.id}`);
+            const row = document.querySelector<HTMLTableRowElement>(`#wizard_row_${t.id}`);
             const isVisible = row && row.style.display !== 'none';
             
-            const renewVal = isVisible && (document.getElementById(`wiz_renew_${t.id}`)?.checked || false);
-            const amountEl = document.getElementById(`wiz_amount_${t.id}`);
-            const dayEl = document.getElementById(`wiz_day_${t.id}`);
-            const catEl = document.getElementById(`wiz_cat_${t.id}`);
-            const freqEl = document.getElementById(`wiz_freq_${t.id}`);
+            const renewVal = isVisible && (document.querySelector<HTMLInputElement>(`#wiz_renew_${t.id}`)?.checked || false);
+            const amountEl = document.querySelector<HTMLInputElement>(`#wiz_amount_${t.id}`);
+            const dayEl = document.querySelector<HTMLInputElement>(`#wiz_day_${t.id}`);
+            const catEl = document.querySelector<HTMLSelectElement>(`#wiz_cat_${t.id}`);
+            const freqEl = document.querySelector<HTMLSelectElement>(`#wiz_freq_${t.id}`);
             
             updates.push({
                 id: t.id,
-                renew: renewVal,
+                renew: !!renewVal,
                 amount: amountEl ? (parseFloat(amountEl.value) || 0) : t.amount,
                 day_of_month: dayEl ? (parseInt(dayEl.value) || 1) : t.day_of_month,
                 category: catEl ? (catEl.value || null) : t.category,
@@ -401,24 +406,24 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             });
         });
         
-        const newTemplates = [];
-        document.querySelectorAll('.wizard-new-row').forEach(row => {
+        const newTemplates: {description:string; amount:number; type:string; category:string | null; frequency:string; day_of_month:number}[] = [];
+        document.querySelectorAll<HTMLElement>('.wizard-new-row').forEach(row => {
             const newId = row.getAttribute('data-id');
-            const desc = document.getElementById(`wiz_desc_${newId}`).value.trim();
+            const desc = requiredElement<HTMLInputElement>(`#wiz_desc_${newId}`).value.trim();
             if (desc) {
                 newTemplates.push({
                     description: desc,
-                    amount: parseFloat(document.getElementById(`wiz_amount_${newId}`).value) || 0,
+                    amount: parseFloat(requiredElement<HTMLInputElement>(`#wiz_amount_${newId}`).value) || 0,
                     type: "expense_fixed", // par défaut
-                    category: document.getElementById(`wiz_cat_${newId}`).value || null,
-                    frequency: document.getElementById(`wiz_freq_${newId}`).value,
-                    day_of_month: parseInt(document.getElementById(`wiz_day_${newId}`).value) || 1
+                    category: requiredElement<HTMLSelectElement>(`#wiz_cat_${newId}`).value || null,
+                    frequency: requiredElement<HTMLSelectElement>(`#wiz_freq_${newId}`).value,
+                    day_of_month: parseInt(requiredElement<HTMLInputElement>(`#wiz_day_${newId}`).value) || 1
                 });
             }
         });
         
         try {
-            const btn = document.querySelector('#recWizardModal .btn-primary');
+            const btn = document.querySelector<HTMLButtonElement>('#recWizardModal .btn-primary');
             if (btn) {
                 btn.disabled = true;
                 btn.textContent = '⏳ Génération...';
@@ -433,12 +438,12 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             if (generateInstances) {
                 await showInlineMessage(window.i18n.t('title_success'), window.i18n.t('wizard_msg_success'));
             }
-            document.getElementById('recWizardModal').remove();
+            document.getElementById('recWizardModal')?.remove();
             
             if (generateInstances) {
                 this.selectedYear = targetYear;
                 const display = document.getElementById('recYearDisplay');
-                if (display) display.textContent = this.selectedYear;
+                if (display) display.textContent = String(this.selectedYear);
             }
             window.app.refreshSidebar();
             await this.loadData();
@@ -446,7 +451,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         } catch (e) {
             console.error(e);
             await showInlineMessage(window.i18n.t('error_title') || "Erreur", window.i18n.t('rec_generate_error') || "Une erreur s'est produite lors de la génération.");
-            const btn = document.querySelector('#recWizardModal .btn-primary');
+            const btn = document.querySelector<HTMLButtonElement>('#recWizardModal .btn-primary');
             if (btn) {
                 btn.disabled = false;
                 btn.textContent = window.i18n.t('wizard_btn_validate');

@@ -1018,7 +1018,46 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs']) {
+                        if (view === 'series_dialogs') {
+                            const results = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.app.loadView('recurrences'));
+                                await expect(page.locator('#recurrencesTableContainer')).toContainText('Abonnement');
+                                const result = await page.evaluate(async () => {
+                                    const view = window.RecurrenceView;
+                                    const id = view.templates[0].id;
+                                    await view.openEditModal(id);
+                                    const freq = document.getElementById('edit_freq');
+                                    freq.value = 'Yearly';
+                                    freq.dispatchEvent(new Event('change', {bubbles:true}));
+                                    const monthEnabled = !document.getElementById('edit_month').disabled;
+                                    const preview = document.getElementById('edit_preview_dates_list').textContent.trim();
+                                    document.getElementById('editRecurrenceModal').remove();
+                                    await view.showWizard();
+                                    view.addWizardRow();
+                                    const count = document.querySelectorAll('.wizard-new-row').length;
+                                    document.getElementById('recWizardModal').remove();
+                                    const host = document.createElement('div');
+                                    document.body.appendChild(host);
+                                    const cats = window.app.categoriesList;
+                                    try {
+                                        window.app.categoriesList = [{id:1,name:'Fixture',type:'expense_var',is_closed:false}];
+                                        host.innerHTML = window.CategoryPicker.renderTriggerHtml({id:'parityCategory'});
+                                        host.querySelector('[role=combobox]').click();
+                                        document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
+                                        document.querySelector('.cat-picker-search-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
+                                        return {monthEnabled, preview, count, selected:document.getElementById('parityCategory').value};
+                                    } finally {window.CategoryPicker.close(); host.remove(); window.app.categoriesList = cats;}
+                                });
+                                return result;
+                            }));
+                            assert.deepEqual(results[1], results[0]);
+                            assert.equal(results[0].selected, 'Fixture');
+                            assert.equal(results[0].count, 1);
+                            assert.equal(results[0].monthEnabled, true);
+                            console.log('PASS', view + '-' + lang + '-' + width);
+                            continue;
+                        }
                         if (view === 'model_selection') {
                             const results = await Promise.all(pages.map(async page => {
                                 const preset = {name:'fixture', tier:'recommended', installed:true, temperature:0.2, num_ctx:32768,

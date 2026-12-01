@@ -31,6 +31,7 @@ declare global {
             _activeThemeColor?: string;
             applyProfileTheme(color: string): void;
             showToast(message: string, kind: string): void;
+            categoriesList?: import('./categories/types').Category[];
             config: Record<string, unknown>;
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
@@ -41,6 +42,7 @@ declare global {
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {
+            refreshActiveViews?(): void;
             ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;
             loadLocalAccounts(): Promise<void>; loadVaultStatus(): Promise<void>; openAddModal(): void;
             chooseAddMethod(method: string): void; openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): void;

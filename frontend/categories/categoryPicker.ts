@@ -1,13 +1,28 @@
+import {renderPickerResults} from './PickerResults';
+import type {Category} from './types';
+interface TriggerOptions {
+    id?: string; value?: string; placeholder?: string; inputClass?: string; allowedTypes?: string[] | string;
+    direction?: string; disabled?: boolean; extraDataAttrs?: string; onChangeName?: string;
+}
+interface PickerOptions {
+    targetId?: string; allowedTypes?: string[]; currentValue?: string; direction?: string;
+    onChange?(name: string, category: Category | null): void;
+}
+interface PickerSession {
+    triggerEl: HTMLElement; opts: PickerOptions; categories: Category[]; allCats: Category[]; allowedTypes: string[] | null;
+    direction: string; targetId?: string; currentVal: string; activeTab: string; searchQuery: string; highlightIndex: number;
+    onChange: PickerOptions['onChange'] | null; visibleItems?: Category[];
+}
 // category_picker.js — Reusable, searchable category picker with type restriction & direction awareness
 
-window.CategoryPicker = {
+export const categoryPicker = {
     // Current open session state
-    _current: null,
+    _current: null as PickerSession | null,
 
     /**
      * Find category object by name from window.app.categoriesList
      */
-    _findCategory(name) {
+    _findCategory(name: string) {
         if (!name) return null;
         const cats = window.app?.categoriesList || [];
         return cats.find(c => (c.name || '').toLowerCase() === name.toLowerCase()) || null;
@@ -26,46 +41,46 @@ window.CategoryPicker = {
 
             // Close when clicking outside
             document.addEventListener('click', (e) => {
-                if (!window.CategoryPicker._current) return;
+                if (!categoryPicker._current) return;
                 const pop = document.getElementById('categoryPickerPopover');
-                const trigger = window.CategoryPicker._current.triggerEl;
-                if (pop && !pop.contains(e.target) && trigger && !trigger.contains(e.target)) {
-                    window.CategoryPicker.close();
+                const trigger = categoryPicker._current.triggerEl;
+                if (e.target instanceof Node && pop && !pop.contains(e.target) && trigger && !trigger.contains(e.target)) {
+                    categoryPicker.close();
                 }
             });
 
             // Keyboard navigation
             document.addEventListener('keydown', (e) => {
-                if (!window.CategoryPicker._current) return;
+                if (!categoryPicker._current) return;
                 if (e.key === 'Escape') {
                     e.preventDefault();
-                    window.CategoryPicker.close();
+                    categoryPicker.close();
                 } else if (e.key === 'ArrowDown') {
                     e.preventDefault();
-                    window.CategoryPicker._navigateHighlight(1);
+                    categoryPicker._navigateHighlight(1);
                 } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
-                    window.CategoryPicker._navigateHighlight(-1);
+                    categoryPicker._navigateHighlight(-1);
                 } else if (e.key === 'Enter') {
                     const pop = document.getElementById('categoryPickerPopover');
-                    const searchInput = pop?.querySelector('.cat-picker-search-input');
+                    const searchInput = pop?.querySelector<HTMLInputElement>('.cat-picker-search-input');
                     // Only intercept enter if popover is active
                     if (document.activeElement === searchInput || pop?.contains(document.activeElement)) {
                         e.preventDefault();
-                        window.CategoryPicker._selectHighlighted();
+                        categoryPicker._selectHighlighted();
                     }
                 }
             });
 
             // Reposition or close on window scroll / resize
             window.addEventListener('resize', () => {
-                if (window.CategoryPicker._current) {
-                    window.CategoryPicker._updatePosition();
+                if (categoryPicker._current) {
+                    categoryPicker._updatePosition();
                 }
             });
             window.addEventListener('scroll', () => {
-                if (window.CategoryPicker._current) {
-                    window.CategoryPicker._updatePosition();
+                if (categoryPicker._current) {
+                    categoryPicker._updatePosition();
                 }
             }, true);
         }
@@ -85,7 +100,7 @@ window.CategoryPicker = {
      *   onChangeName: string (e.g. "window.BankSyncView.updateTxCat")
      *   extraDataAttrs: string (e.g. "data-csv-id='123'")
      */
-    renderTriggerHtml(opts = {}) {
+    renderTriggerHtml(opts: TriggerOptions = {}) {
         const id = opts.id || ('cp_' + Math.random().toString(36).substring(2, 9));
         const val = opts.value || '';
         const placeholder = opts.placeholder || (window.i18n ? window.i18n.t('cat_picker_select') || '-- Catégorie --' : '-- Catégorie --');
@@ -97,7 +112,7 @@ window.CategoryPicker = {
         const typeClass = catObj ? `type-${catObj.type}` : '';
 
         const escapedVal = (val || '').replace(/"/g, '&quot;');
-        const labelText = val ? (window.escapeHtml ? window.escapeHtml(val) : val) : placeholder;
+        const labelText = val ? (escapeHtml ? escapeHtml(val) : val) : placeholder;
         const emptyClass = val ? '' : 'is-empty';
 
         return `
@@ -127,7 +142,7 @@ window.CategoryPicker = {
     /**
      * Open the picker popover attached to triggerEl
      */
-    open(triggerEl, opts = {}) {
+    open(triggerEl: HTMLElement, opts: PickerOptions = {}) {
         if (!triggerEl) return;
 
         // If already open on the same trigger, close it
@@ -156,7 +171,7 @@ window.CategoryPicker = {
             filteredCats = filteredCats.filter(c => allowedTypes.includes(c.type));
         }
 
-        const currentVal = opts.currentValue || (opts.targetId ? document.getElementById(opts.targetId)?.value : '') || '';
+        const currentVal = opts.currentValue || (opts.targetId ? (document.getElementById(opts.targetId) as HTMLInputElement | null)?.value : '') || '';
 
         // If currentVal is not in filteredCats, only include it if compatible with allowedTypes
         if (currentVal && !filteredCats.some(c => c.name.toLowerCase() === currentVal.toLowerCase())) {
@@ -186,7 +201,7 @@ window.CategoryPicker = {
         popover.style.display = 'flex';
 
         // Focus search input
-        const searchInput = popover.querySelector('.cat-picker-search-input');
+        const searchInput = popover.querySelector<HTMLInputElement>('.cat-picker-search-input');
         if (searchInput) {
             searchInput.value = '';
             searchInput.focus();
@@ -211,7 +226,7 @@ window.CategoryPicker = {
     /**
      * Programmatically update value of a picker trigger
      */
-    setValue(targetIdOrTrigger, value, triggerChange = true) {
+    setValue(targetIdOrTrigger: string | HTMLElement, value: string, triggerChange = true) {
         let triggerEl, hiddenInput;
         if (typeof targetIdOrTrigger === 'string') {
             hiddenInput = document.getElementById(targetIdOrTrigger);
@@ -222,7 +237,7 @@ window.CategoryPicker = {
         }
 
         if (triggerEl && value) {
-            const allowedTypesStr = triggerEl.dataset?.allowedTypes;
+            const allowedTypesStr = (triggerEl as HTMLElement).dataset?.allowedTypes;
             if (allowedTypesStr) {
                 const allowedTypes = allowedTypesStr.split(',').filter(Boolean);
                 if (allowedTypes.length > 0) {
@@ -235,14 +250,14 @@ window.CategoryPicker = {
             }
         }
 
-        if (hiddenInput) {
+        if (hiddenInput instanceof HTMLInputElement) {
             hiddenInput.value = value || '';
             hiddenInput.setAttribute('data-cat-name', value || '');
         }
 
         if (triggerEl) {
-            const labelEl = triggerEl.querySelector('.cat-picker-label');
-            const dotEl = triggerEl.querySelector('.cat-picker-color-dot');
+            const labelEl = triggerEl.querySelector<HTMLElement>('.cat-picker-label');
+            const dotEl = triggerEl.querySelector<HTMLElement>('.cat-picker-color-dot');
             const catObj = this._findCategory(value);
 
             if (labelEl) {
@@ -268,7 +283,7 @@ window.CategoryPicker = {
     /**
      * Select a category and close
      */
-    select(catName) {
+    select(catName: string) {
         if (!this._current) return;
         const { targetId, triggerEl, onChange } = this._current;
 
@@ -319,10 +334,9 @@ window.CategoryPicker = {
 
         if (name && name.trim()) {
             try {
-                const newCat = await API.post('/api/categories/', { name: name.trim(), type: targetType });
+                const newCat = await API.post<Category>('/api/categories/', { name: name.trim(), type: targetType });
                 // Refresh categories in app
-                const categories = await API.get('/api/categories/');
-                window.app = window.app || {};
+                const categories = await API.get<Category[]>('/api/categories/');
                 window.app.categoriesList = categories;
 
                 if (typeof showToast === 'function') {
@@ -334,9 +348,9 @@ window.CategoryPicker = {
             } catch (e) {
                 console.error("Erreur création catégorie", e);
                 if (typeof showInlineMessage === 'function') {
-                    showInlineMessage('Erreur', e.message || 'Impossible de créer la catégorie');
+                    showInlineMessage('Erreur', e instanceof Error ? e.message : 'Impossible de créer la catégorie');
                 } else {
-                    alert(e.message || 'Impossible de créer la catégorie');
+                    alert(e instanceof Error ? e.message : 'Impossible de créer la catégorie');
                 }
             }
         }
@@ -437,26 +451,26 @@ window.CategoryPicker = {
         this._filterAndRenderItems();
     },
 
-    _setTab(tab) {
+    _setTab(tab: string) {
         if (!this._current) return;
         this._current.activeTab = tab;
         this._current.highlightIndex = -1;
 
         const popover = document.getElementById('categoryPickerPopover');
-        popover?.querySelectorAll('.cat-picker-tab-btn').forEach(btn => {
+        popover?.querySelectorAll<HTMLElement>('.cat-picker-tab-btn').forEach(btn => {
             btn.classList.toggle('active', btn.getAttribute('onclick')?.includes(`'${tab}'`));
         });
 
         this._filterAndRenderItems();
     },
 
-    _onSearch(query) {
+    _onSearch(query: string) {
         if (!this._current) return;
         this._current.searchQuery = query || '';
         this._current.highlightIndex = -1;
 
         const popover = document.getElementById('categoryPickerPopover');
-        const clearBtn = popover?.querySelector('.cat-picker-search-clear');
+        const clearBtn = popover?.querySelector<HTMLElement>('.cat-picker-search-clear');
         if (clearBtn) {
             clearBtn.style.display = query ? 'block' : 'none';
         }
@@ -466,7 +480,7 @@ window.CategoryPicker = {
 
     _clearSearch() {
         const popover = document.getElementById('categoryPickerPopover');
-        const searchInput = popover?.querySelector('.cat-picker-search-input');
+        const searchInput = popover?.querySelector<HTMLInputElement>('.cat-picker-search-input');
         if (searchInput) {
             searchInput.value = '';
             searchInput.focus();
@@ -498,43 +512,11 @@ window.CategoryPicker = {
             });
         }
 
-        if (visible.length === 0) {
-            const emptyText = window.i18n ? window.i18n.t('cat_picker_no_results') || 'Aucune catégorie trouvée' : 'Aucune catégorie trouvée';
-            listEl.innerHTML = `<div class="cat-picker-empty-state">${emptyText}</div>`;
-            this._current.visibleItems = [];
-            return;
-        }
-
         this._current.visibleItems = visible;
-
-        const typeLabels = {
-            'expense_var': window.i18n ? window.i18n.t('cat_picker_variable') || 'Variable' : 'Variable',
-            'expense_fixed': window.i18n ? window.i18n.t('cat_picker_fixed') || 'Fixe' : 'Fixe',
-            'income': window.i18n ? window.i18n.t('cat_picker_income') || 'Recette' : 'Recette',
-            'transfer': window.i18n ? window.i18n.t('cat_picker_transfer') || 'Virement' : 'Virement'
-        };
-
-        listEl.innerHTML = visible.map((c, idx) => {
-            const isSelected = (c.name || '').toLowerCase() === (currentVal || '').toLowerCase();
-            const typeLabel = typeLabels[c.type] || c.type;
-            const escapedName = (c.name || '').replace(/"/g, '&quot;');
-            const safeName = window.escapeHtml ? window.escapeHtml(c.name) : c.name;
-
-            return `
-                <div class="cat-picker-item ${isSelected ? 'is-selected' : ''}" 
-                     data-index="${idx}"
-                     data-name="${escapedName}"
-                     onclick="window.CategoryPicker.select(${window.jsArg(c.name || '')})">
-                    <span class="cat-picker-color-dot type-${c.type}"></span>
-                    <span class="cat-picker-item-name">${safeName}</span>
-                    <span class="cat-picker-item-type-badge type-${c.type}">${typeLabel}</span>
-                    ${isSelected ? '<span class="cat-picker-item-check">✓</span>' : ''}
-                </div>
-            `;
-        }).join('');
+        renderPickerResults(listEl, {items:visible, current:currentVal, t:key => window.i18n.t(key), select:name => this.select(name)});
     },
 
-    _navigateHighlight(direction) {
+    _navigateHighlight(direction: number) {
         if (!this._current || !this._current.visibleItems || this._current.visibleItems.length === 0) return;
         const total = this._current.visibleItems.length;
         let nextIndex = this._current.highlightIndex + direction;
@@ -547,7 +529,7 @@ window.CategoryPicker = {
         const listEl = document.getElementById('categoryPickerList');
         if (!listEl) return;
 
-        const items = listEl.querySelectorAll('.cat-picker-item');
+        const items = listEl.querySelectorAll<HTMLElement>('.cat-picker-item');
         items.forEach((it, idx) => {
             if (idx === nextIndex) {
                 it.classList.add('is-highlighted');

@@ -1,3 +1,6 @@
+import {categoryPicker} from './categories/categoryPicker';
+import {seriesDialogs} from './recurrences/seriesDialogs';
+import {annualWizard} from './recurrences/annualWizard';
 import {seriesDetails} from './recurrences/details';
 import {recurrenceController} from './recurrences/controller';
 import {timelineActions} from './recurrences/timelineActions';
@@ -340,3 +343,9 @@ Object.assign(window.RecurrenceView, recurrenceController);
 Object.assign(window, {RecurrenceManager: window.RecurrenceView});
 
 Object.assign(window.RecurrenceView, seriesDetails);
+
+Object.assign(window.RecurrenceView, annualWizard);
+
+Object.assign(window.RecurrenceView, seriesDialogs);
+
+Object.assign(window, {CategoryPicker: categoryPicker});

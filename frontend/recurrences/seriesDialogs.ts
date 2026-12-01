@@ -1,6 +1,10 @@
+import {requiredElement} from '../layout/requiredElement';
+import {controllerMethods} from '../controllerMethods';
+import type {SeriesEditorHost, Series, Occurrence} from './series';
+import type {Category} from '../categories/types';
 // static/js/views/recurrences/recurrences_modals.js — Modales d'ajout, édition, clôture mid-year et réouverture
-window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
-    async showCloseModal(templateId) {
+export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
+    async showCloseModal(templateId: number) {
         const tpl = this.lastDisplayTemplates?.find(t => t.id === templateId) ?? this.templates?.find(t => t.id === templateId);
         if (!tpl) {
             showToast("Récurrence introuvable", "error");
@@ -23,7 +27,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             if (e.target === modal) modal.remove();
         };
 
-        const escHandler = (e) => {
+        const escHandler = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 modal.remove();
                 document.removeEventListener('keydown', escHandler);
@@ -48,7 +52,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                         </div>
                         <div class="modal-header-info">
                             <h3 class="modal-header-title">${title}</h3>
-                            <div class="modal-header-desc">${window.escapeHtml(tpl.description)} (${formatCurrency(tpl.displayAmount || tpl.amount)})</div>
+                            <div class="modal-header-desc">${escapeHtml(tpl.description)} (${formatCurrency(tpl.displayAmount || tpl.amount)})</div>
                         </div>
                     </div>
                     <button type="button" class="modal-close-btn" onclick="document.getElementById('closeSubscriptionModal')?.remove()" aria-label="${window.i18n?.t('btn_close') || 'Fermer'}" title="${window.i18n?.t('btn_close') || 'Fermer'}">✕</button>
@@ -93,15 +97,15 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         document.body.appendChild(modal);
     },
 
-    toggleCloseCustomDate(showCustom) {
+    toggleCloseCustomDate(showCustom: boolean) {
         const container = document.getElementById('close_custom_date_container');
         if (container) {
             container.style.display = showCustom ? 'block' : 'none';
         }
     },
 
-    async submitCloseModal(templateId) {
-        const selectedType = document.querySelector('input[name="close_date_type"]:checked')?.value || 'today';
+    async submitCloseModal(templateId: number) {
+        const selectedType = document.querySelector<HTMLInputElement>('input[name="close_date_type"]:checked')?.value || 'today';
         const now = new Date();
         const y = now.getFullYear();
         const m = now.getMonth();
@@ -111,10 +115,10 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             const lastDayNum = new Date(y, m + 1, 0).getDate();
             closureDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(lastDayNum).padStart(2, '0')}`;
         } else if (selectedType === 'custom') {
-            closureDate = document.getElementById('close_custom_date_input')?.value || closureDate;
+            closureDate = document.querySelector<HTMLInputElement>('#close_custom_date_input')?.value || closureDate;
         }
 
-        const formBtn = document.querySelector('#closeSubscriptionForm button[type="submit"]');
+        const formBtn = document.querySelector<HTMLButtonElement>('#closeSubscriptionForm button[type="submit"]');
         const originalText = formBtn ? formBtn.textContent : '';
 
         try {
@@ -123,7 +127,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                 formBtn.textContent = '⏳ ...';
             }
 
-            const res = await API.post(`/api/recurrences/${templateId}/close`, { closure_date: closureDate });
+            const res = await API.post<{action_id?: number; deleted_count?: number}>(`/api/recurrences/${templateId}/close`, { closure_date: closureDate });
             
             document.getElementById('closeSubscriptionModal')?.remove();
 
@@ -140,7 +144,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
     },
 
-    async reopenTemplate(templateId) {
+    async reopenTemplate(templateId: number) {
         const confirmed = await showInlineConfirm(
             window.i18n.t('rec_reopen_confirm_title') || "Rouvrir l'abonnement",
             window.i18n.t('rec_reopen_confirm_msg') || "Voulez-vous rouvrir cet abonnement ? Les échéances futures récurrentes seront régénérées."
@@ -148,7 +152,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         if (!confirmed) return;
 
         try {
-            const res = await API.post(`/api/recurrences/${templateId}/reopen`);
+            const res = await API.post<{action_id?: number; deleted_count?: number}>(`/api/recurrences/${templateId}/reopen`);
             await window.app.refreshSidebar();
             await this.loadData();
             showUndoToast(window.i18n.t('rec_reopened_success') || 'Abonnement rouvert avec succès !', res.action_id, () => this.loadData());
@@ -159,12 +163,12 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
     
 
-    async openEditModal(templateId, forceIsClosedState = undefined) {
+    async openEditModal(templateId: number, forceIsClosedState?: boolean) {
         if (!this.templates || this.templates.length === 0 || !this.allTransactions || this.allTransactions.length === 0) {
             try {
-                this.templates = await API.get('/api/recurrences/?include_closed=true');
-                this.categories = await API.get('/api/categories/');
-                this.allTransactions = await API.get('/api/transactions/?has_recurrence=true&limit=5000');
+                this.templates = await API.get<Series[]>('/api/recurrences/?include_closed=true');
+                this.categories = await API.get<Category[]>('/api/categories/');
+                this.allTransactions = await API.get<Occurrence[]>('/api/transactions/?has_recurrence=true&limit=5000');
             } catch (e) {
                 console.error("Failed to load dependency data for edit modal", e);
             }
@@ -190,7 +194,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         }
 
         // Fetch accounts
-        let accounts = [];
+        let accounts: {id:number; name:string}[] = [];
         try {
             accounts = await API.get('/api/accounts/');
         } catch (e) {
@@ -207,7 +211,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             if (e.target === modal) modal.remove();
         };
 
-        const escHandler = (e) => {
+        const escHandler = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 modal.remove();
                 document.removeEventListener('keydown', escHandler);
@@ -217,7 +221,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
 
         const categoryOptions = (this.categories || [])
             .filter(c => (!c.is_closed || c.name === tpl.category) && (!tpl.type || c.type === tpl.type))
-            .map(c => `<option value="${window.escapeHtml(c.name)}" ${tpl.category === c.name ? 'selected' : ''}>${window.escapeHtml(c.name)}</option>`)
+            .map(c => `<option value="${escapeHtml(c.name)}" ${tpl.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`)
             .join('');
 
         const freqOptions = [
@@ -230,8 +234,8 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             ['Bi-Monthly', 'rec_bimonthly', 'Tous les 2 mois']
         ].map(([val, key, fallback]) => `<option value="${val}" ${tpl.frequency === val ? 'selected' : ''}>${window.i18n.t(key) || fallback}</option>`).join('');
 
-        const fromAccOptions = `<option value="">-- Aucun --</option>` + accounts.map(a => `<option value="${a.id}" ${tpl.from_account_id === a.id ? 'selected' : ''}>${window.escapeHtml(a.name)}</option>`).join('');
-        const toAccOptions = `<option value="">-- Aucun --</option>` + accounts.map(a => `<option value="${a.id}" ${tpl.to_account_id === a.id ? 'selected' : ''}>${window.escapeHtml(a.name)}</option>`).join('');
+        const fromAccOptions = `<option value="">-- Aucun --</option>` + accounts.map(a => `<option value="${a.id}" ${tpl.from_account_id === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
+        const toAccOptions = `<option value="">-- Aucun --</option>` + accounts.map(a => `<option value="${a.id}" ${tpl.to_account_id === a.id ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('');
 
         const monthOptions = Array.from({length: 12}, (_, i) => i + 1)
             .map(m => `<option value="${m}" ${tpl.month_of_year == m ? 'selected' : ''}>${new Date(2000, m - 1, 1).toLocaleDateString('fr-FR', {month: 'long'})}</option>`)
@@ -246,7 +250,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                         </div>
                         <div class="modal-header-info">
                             <h3 class="modal-header-title">${window.i18n.t('edit_recurrence_title') || 'Modifier la récurrence'}</h3>
-                            <div class="modal-header-desc">${window.escapeHtml(tpl.description)} (${formatCurrency(tpl.displayAmount || tpl.amount)})</div>
+                            <div class="modal-header-desc">${escapeHtml(tpl.description)} (${formatCurrency(tpl.displayAmount || tpl.amount)})</div>
                         </div>
                     </div>
                     <button type="button" class="modal-close-btn" onclick="document.getElementById('editRecurrenceModal')?.remove()" aria-label="${window.i18n?.t('btn_close') || 'Fermer'}" title="${window.i18n?.t('btn_close') || 'Fermer'}">✕</button>
@@ -257,7 +261,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                     <div class="op-form-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                         <div style="display: flex; flex-direction: column; gap: 5px;">
                             <label style="font-size: 13px; font-weight: 600; color: var(--text-muted);">${window.i18n.t('col_description')}</label>
-                            <input type="text" id="edit_desc" class="inline-input" value="${window.escapeHtml(tpl.description || '')}" required style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base); color: inherit;">
+                            <input type="text" id="edit_desc" class="inline-input" value="${escapeHtml(tpl.description || '')}" required style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base); color: inherit;">
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 5px;">
                             <label style="font-size: 13px; font-weight: 600; color: var(--text-muted);">${window.i18n.t('col_amount')}</label>
@@ -357,34 +361,35 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         `;
 
         document.body.appendChild(modal);
-        window.RecurrenceView.onEditTypeChange(); // align accounts field on start
+        this.onEditTypeChange(); // align accounts field on start
 
         // Bind preview listeners
-        document.getElementById('edit_freq').addEventListener('change', () => {
-            window.RecurrenceView.onEditFreqChange();
-            window.RecurrenceView.updateEditPreviewDates();
+        document.querySelector<HTMLSelectElement>('#edit_freq')?.addEventListener('change', () => {
+            this.onEditFreqChange();
+            this.updateEditPreviewDates();
         });
-        document.getElementById('edit_day').addEventListener('input', () => window.RecurrenceView.updateEditPreviewDates());
-        document.getElementById('edit_month').addEventListener('change', () => window.RecurrenceView.updateEditPreviewDates());
-        document.getElementById('edit_amount').addEventListener('input', () => window.RecurrenceView.updateEditPreviewDates());
-        document.getElementById('edit_max_occurrences')?.addEventListener('input', () => window.RecurrenceView.updateEditPreviewDates());
-        document.getElementById('edit_is_closed').addEventListener('change', (e) => {
+        document.querySelector<HTMLInputElement>('#edit_day')?.addEventListener('input', () => this.updateEditPreviewDates());
+        document.querySelector<HTMLSelectElement>('#edit_month')?.addEventListener('change', () => this.updateEditPreviewDates());
+        document.querySelector<HTMLInputElement>('#edit_amount')?.addEventListener('input', () => this.updateEditPreviewDates());
+        document.querySelector<HTMLInputElement>('#edit_max_occurrences')?.addEventListener('input', () => this.updateEditPreviewDates());
+        document.querySelector<HTMLInputElement>('#edit_is_closed')?.addEventListener('change', (e) => {
             const container = document.getElementById('edit_preview_dates_container');
             if (container) {
-                container.style.display = e.target.checked ? 'none' : 'flex';
+                container.style.display = (e.target as HTMLInputElement).checked ? 'none' : 'flex';
             }
         });
 
-        const isClosed = document.getElementById('edit_is_closed').checked;
-        document.getElementById('edit_preview_dates_container').style.display = isClosed ? 'none' : 'flex';
+        const isClosed = requiredElement<HTMLInputElement>('#edit_is_closed').checked;
+        requiredElement<HTMLElement>('#edit_preview_dates_container').style.display = isClosed ? 'none' : 'flex';
 
-        window.RecurrenceView.updateEditPreviewDates(); // initial preview draw
+        this.updateEditPreviewDates(); // initial preview draw
     },
 
     onEditFreqChange() {
-        const freq = document.getElementById('edit_freq').value;
+        const freq = requiredElement<HTMLSelectElement>('#edit_freq').value;
         const monthContainer = document.getElementById('edit_month_container');
-        const monthSelect = document.getElementById('edit_month');
+        const monthSelect = document.querySelector<HTMLSelectElement>('#edit_month');
+        if (!monthContainer || !monthSelect) return;
         if (['Yearly', 'Semi-Annually'].includes(freq)) {
             monthContainer.style.opacity = '1';
             monthSelect.disabled = false;
@@ -396,8 +401,8 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
 
     onEditTypeChange() {
-        const type = document.getElementById('edit_type')?.value;
-        const catSelect = document.getElementById('edit_category');
+        const type = document.querySelector<HTMLSelectElement>('#edit_type')?.value;
+        const catSelect = document.querySelector<HTMLSelectElement>('#edit_category');
         if (!catSelect || !type) return;
 
         const currentCat = catSelect.value;
@@ -406,29 +411,29 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
 
         const noCatText = window.i18n.t('edit_category_option_none') || '-- Sans catégorie --';
         catSelect.innerHTML = `<option value="">${noCatText}</option>` +
-            matchingCats.map(c => `<option value="${window.escapeHtml(c.name)}" ${c.name === currentCat ? 'selected' : ''}>${window.escapeHtml(c.name)}</option>`).join('');
+            matchingCats.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === currentCat ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
 
         if (!isCurrentValid) {
             catSelect.value = '';
         }
     },
 
-    async saveEditModal(templateId) {
-        const desc = document.getElementById('edit_desc').value.trim();
-        const amount = parseFloat(document.getElementById('edit_amount').value) || 0;
-        const type = document.getElementById('edit_type').value;
-        const category = document.getElementById('edit_category').value || null;
-        const frequency = document.getElementById('edit_freq').value;
-        const day_of_month = parseInt(document.getElementById('edit_day').value) || 1;
-        const month_val = document.getElementById('edit_month').value;
+    async saveEditModal(templateId: number) {
+        const desc = requiredElement<HTMLInputElement>('#edit_desc').value.trim();
+        const amount = parseFloat(requiredElement<HTMLInputElement>('#edit_amount').value) || 0;
+        const type = requiredElement<HTMLSelectElement>('#edit_type').value;
+        const category = requiredElement<HTMLSelectElement>('#edit_category').value || null;
+        const frequency = requiredElement<HTMLSelectElement>('#edit_freq').value;
+        const day_of_month = parseInt(requiredElement<HTMLInputElement>('#edit_day').value) || 1;
+        const month_val = requiredElement<HTMLSelectElement>('#edit_month').value;
         const month_of_year = month_val ? parseInt(month_val) : null;
-        const max_occ_val = document.getElementById('edit_max_occurrences').value;
+        const max_occ_val = requiredElement<HTMLInputElement>('#edit_max_occurrences').value;
         const max_occurrences = max_occ_val ? parseInt(max_occ_val) : null;
-        const from_acc_val = document.getElementById('edit_from_acc').value;
+        const from_acc_val = requiredElement<HTMLSelectElement>('#edit_from_acc').value;
         const from_account_id = from_acc_val ? parseInt(from_acc_val) : null;
-        const to_acc_val = document.getElementById('edit_to_acc').value;
+        const to_acc_val = requiredElement<HTMLSelectElement>('#edit_to_acc').value;
         const to_account_id = to_acc_val ? parseInt(to_acc_val) : null;
-        const is_closed = document.getElementById('edit_is_closed').checked;
+        const is_closed = requiredElement<HTMLInputElement>('#edit_is_closed').checked;
 
         const payload = {
             description: desc,
@@ -444,7 +449,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             is_closed: is_closed
         };
 
-        const formBtn = document.querySelector('#editRecurrenceForm button[type="submit"]');
+        const formBtn = document.querySelector<HTMLButtonElement>('#editRecurrenceForm button[type="submit"]');
         const originalText = formBtn ? formBtn.textContent : '';
 
         try {
@@ -454,13 +459,13 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             }
 
             // 1. Put updates to DB
-            const res = await API.put(`/api/recurrences/${templateId}`, payload);
+            const res = await API.put<{action_id?: number}>(`/api/recurrences/${templateId}`, payload);
 
             // 2. Trigger automatic recurrence generation to regenerate future instances
             await API.post('/api/recurrences/generate_to_end_of_year');
 
             // Remove modal
-            document.getElementById('editRecurrenceModal').remove();
+            document.getElementById('editRecurrenceModal')?.remove();
 
             // Refresh UI
             window.app.refreshSidebar();
@@ -494,11 +499,11 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
 
     updateEditPreviewDates() {
-        const freq = document.getElementById('edit_freq').value;
-        const day = parseInt(document.getElementById('edit_day').value) || 1;
-        const monthVal = document.getElementById('edit_month').value;
+        const freq = requiredElement<HTMLSelectElement>('#edit_freq').value;
+        const day = parseInt(requiredElement<HTMLInputElement>('#edit_day').value) || 1;
+        const monthVal = requiredElement<HTMLSelectElement>('#edit_month').value;
         const month = monthVal ? parseInt(monthVal) - 1 : null;
-        const maxOccVal = document.getElementById('edit_max_occurrences')?.value;
+        const maxOccVal = document.querySelector<HTMLInputElement>('#edit_max_occurrences')?.value;
         const maxOcc = (maxOccVal && parseInt(maxOccVal, 10) > 0) ? parseInt(maxOccVal, 10) : null;
         const limit = maxOcc ? Math.min(maxOcc, 6) : 6;
         
@@ -506,13 +511,13 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         if (!list) return;
 
         // Show active amount in the preview header
-        const amountEl = document.getElementById('edit_amount');
+        const amountEl = document.querySelector<HTMLInputElement>('#edit_amount');
         const amountVal = amountEl ? parseFloat(amountEl.value) || 0 : 0;
         const titleEl = document.getElementById('edit_preview_dates_title');
         if (titleEl) {
             const formattedAmt = `<span style="color: var(--accent, #6366f1); font-weight: 700;">${amountVal.toFixed(2).replace('.', ',')} €</span>`;
             const baseTitle = window.i18n.t('edit_preview_title') || 'Aperçu des 6 prochaines échéances (Montant : {amount}) :';
-            titleEl.innerHTML = baseTitle.replace('6', limit).replace('{amount}', formattedAmt);
+            titleEl.innerHTML = baseTitle.replace('6', String(limit)).replace('{amount}', formattedAmt);
         }
         
         const dates = [];
@@ -569,7 +574,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
                 const compDate = new Date(base.getFullYear(), base.getMonth(), base.getDate());
                 return d >= compDate;
             });
-            future.sort((a, b) => a - b);
+            future.sort((a, b) => a.getTime() - b.getTime());
             for (let i = 0; i < limit; i++) {
                 if (future[i]) dates.push(future[i]);
             }
@@ -601,9 +606,9 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         const existing = document.getElementById('recurrenceAutomationsModal');
         if (existing) existing.remove();
 
-        let cfg = {};
+        let cfg: Record<string,string> = {};
         try {
-            cfg = await API.get('/api/config/');
+            cfg = await API.get<Record<string,string>>('/api/config/');
         } catch (err) {
             console.error('Erreur chargement config automatismes:', err);
         }
@@ -642,7 +647,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             if (e.target === modal) modal.remove();
         };
 
-        const escHandler = (e) => {
+        const escHandler = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
                 modal.remove();
                 document.removeEventListener('keydown', escHandler);
@@ -790,12 +795,12 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
         `;
 
         document.body.appendChild(modal);
-        window.RecurrenceView.updateAutomationsDependencies();
+        this.updateAutomationsDependencies();
     },
 
     updateAutomationsDependencies() {
-        const promoteChk = document.getElementById('cfg_auto_promote_recurrences');
-        const sinceInput = document.getElementById('cfg_auto_promote_recurrences_since');
+        const promoteChk = document.querySelector<HTMLInputElement>('#cfg_auto_promote_recurrences');
+        const sinceInput = document.querySelector<HTMLInputElement>('#cfg_auto_promote_recurrences_since');
         const sinceHint = document.getElementById('cfg_auto_promote_since_hint');
         if (promoteChk && sinceInput) {
             const isPromoteActive = !!promoteChk.checked;
@@ -809,10 +814,10 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             }
         }
 
-        const linkChk = document.getElementById('cfg_auto_link_deviant_recurrences');
-        const hikeChk = document.getElementById('cfg_auto_propagate_recurrence_hikes');
-        const skipChk = document.getElementById('cfg_auto_skip_unreconciled_recurrences');
-        const closeChk = document.getElementById('cfg_auto_close_unreconciled_recurrences');
+        const linkChk = document.querySelector<HTMLInputElement>('#cfg_auto_link_deviant_recurrences');
+        const hikeChk = document.querySelector<HTMLInputElement>('#cfg_auto_propagate_recurrence_hikes');
+        const skipChk = document.querySelector<HTMLInputElement>('#cfg_auto_skip_unreconciled_recurrences');
+        const closeChk = document.querySelector<HTMLInputElement>('#cfg_auto_close_unreconciled_recurrences');
 
         const branch = document.getElementById('subAutomationsBranch');
         const hikeBox = document.getElementById('box_auto_propagate_recurrence_hikes');
@@ -849,22 +854,22 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
     },
 
     async saveAutomationsConfig() {
-        const promoteChk = document.getElementById('cfg_auto_promote_recurrences');
+        const promoteChk = document.querySelector<HTMLInputElement>('#cfg_auto_promote_recurrences');
         const isPromoteActive = !!(promoteChk && promoteChk.checked);
-        const sinceInput = document.getElementById('cfg_auto_promote_recurrences_since');
+        const sinceInput = document.querySelector<HTMLInputElement>('#cfg_auto_promote_recurrences_since');
         const promoteSinceVal = sinceInput?.value || '';
 
-        const linkChk = document.getElementById('cfg_auto_link_deviant_recurrences');
+        const linkChk = document.querySelector<HTMLInputElement>('#cfg_auto_link_deviant_recurrences');
         const isLinkActive = !!(linkChk && linkChk.checked);
 
-        const skipChk = document.getElementById('cfg_auto_skip_unreconciled_recurrences');
+        const skipChk = document.querySelector<HTMLInputElement>('#cfg_auto_skip_unreconciled_recurrences');
         const isSkipActive = isLinkActive && !!(skipChk && skipChk.checked);
 
         const promote = isPromoteActive ? 'true' : 'false';
         const deviant = isLinkActive ? 'true' : 'false';
-        const hike = (isLinkActive && document.getElementById('cfg_auto_propagate_recurrence_hikes')?.checked) ? 'true' : 'false';
+        const hike = (isLinkActive && document.querySelector<HTMLInputElement>('#cfg_auto_propagate_recurrence_hikes')?.checked) ? 'true' : 'false';
         const skip = isSkipActive ? 'true' : 'false';
-        const close = (isSkipActive && document.getElementById('cfg_auto_close_unreconciled_recurrences')?.checked) ? 'true' : 'false';
+        const close = (isSkipActive && document.querySelector<HTMLInputElement>('#cfg_auto_close_unreconciled_recurrences')?.checked) ? 'true' : 'false';
 
         try {
             await API.post('/api/config/', {
@@ -880,7 +885,7 @@ window.RecurrenceView = Object.assign(window.RecurrenceView || {}, {
             showToast(window.i18n.t('rec_toast_automations_saved', 'Paramètres des automatismes enregistrés avec succès'), 'success');
         } catch (err) {
             console.error('Erreur sauvegarde config automatismes:', err);
-            showToast(window.i18n.t('rec_toast_automations_error', err.message || 'Erreur de sauvegarde'), 'error');
+            showToast(window.i18n.t('rec_toast_automations_error', (err instanceof Error ? err.message : String(err)) || 'Erreur de sauvegarde'), 'error');
         }
     }
 });
