@@ -1,3 +1,4 @@
+import {closestTransaction} from './actionPreviews';
 import {installAutoScrollPreference} from './messageControls';
 import {variantControls, canResumeScroll} from './history';
 import {extractActions} from './messageContent';
@@ -132,5 +133,20 @@ export const AutoScrollPreference: Story = {
             if (previous === null) localStorage.removeItem('chat_autoscroll_enabled');
             else localStorage.setItem('chat_autoscroll_enabled', previous);
         }
+    },
+};
+
+export const MatchedTransaction: StoryObj = {
+    render: () => {
+        const transactions = [
+            {id:2, description:'Train', amount:12.50},
+            {id:3, description:'Café', amount:12.50},
+        ];
+        const match = closestTransaction(transactions, {description:'cafe',amount:'12.50'});
+        return <p>{match?.description} · {match?.amount?.toFixed(2)} €</p>;
+    },
+    play: async ({canvas}) => {
+        await expect(canvas.getByText('Café · 12.50 €')).toBeVisible();
+        await expect(closestTransaction([{id:1,description:''}], {description:'Train'})).toBeUndefined();
     },
 };

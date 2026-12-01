@@ -1607,6 +1607,15 @@ async function main() {
                                 return reply.innerText();
                             }));
                             assert.equal(replies[1],replies[0]);
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/transactions/42', route => route.fulfill({json:{id:42,amount:9.50}}));
+                                await page.evaluate(() => window.ChatView.hydrateActionDiffs());
+                                const diff = page.locator('#formattedChatComparison .ai-action-diff');
+                                await expect(diff).toContainText('9.50 €');
+                                await expect(diff).toContainText('12.75 €');
+                            }));
+                            await capturePair(pages,pairs,id + '-action-diff','#formattedChatComparison .ai-action-diff');
+                            await Promise.all(pages.map(page => page.unroute('**/api/transactions/42')));
                             await capturePair(pages,pairs,id + '-formatted-reply','#formattedChatComparison');
                             await Promise.all(pages.map(page => page.locator('#formattedChatComparison').evaluate(el => el.remove())));
                             const entity = await Promise.all(pages.map(async page => {

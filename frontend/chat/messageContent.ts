@@ -1,6 +1,6 @@
 import type { Snapshot } from './entities';
 
-interface Action {
+export interface Action {
     id?: string | number;
     action?: string;
     params?: Record<string, unknown>;
