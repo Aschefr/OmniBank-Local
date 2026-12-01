@@ -1,3 +1,4 @@
+import {chatMessageControls, installAutoScrollPreference} from './chat/messageControls';
 import {renderHistory} from './chat/history';
 import {formatMessageContent} from './chat/messageContent';
 import {chatEntities} from './chat/entities';
@@ -351,7 +352,8 @@ Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
 
 Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender);
 
-Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities, {formatMessageContent, renderHistory})});
+Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities, chatMessageControls, {formatMessageContent, renderHistory})});
+installAutoScrollPreference(window.ChatView!);
 
 Object.assign(window.RecurrenceView ??= {}, timelineActions);
 

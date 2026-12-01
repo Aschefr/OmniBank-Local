@@ -1,11 +1,12 @@
 import type { Message } from './messageContent';
 
 interface Variant { origin?: string; summary?: string; critique?: string }
-interface HistoryMessage extends Message {
+export interface HistoryMessage extends Message {
     timestamp?: string;
     variants?: Variant[];
     active_variant_index?: number;
     _pending?: boolean;
+    _isError?: boolean;
 }
 interface Host {
     messages: HistoryMessage[];

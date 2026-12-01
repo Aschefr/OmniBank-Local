@@ -3,6 +3,7 @@ import type { iconMarkup } from './icons/iconMarkup';
 
 declare global {
     interface Window {
+        renderMathInElement?(element:HTMLElement | null, options:{delimiters:{left:string;right:string;display:boolean}[]}):void;
         escapeHtml(value: string):string;
         FloatingHeaders: typeof import('./layout/floatingHeaders').floatingHeaders;
         LicenseManager: typeof import('./settings/licenseManager').licenseManager;
@@ -22,7 +23,7 @@ declare global {
         TimelineView?: {pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
-        BudgetsView: {statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
+        BudgetsView: {backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
         FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
@@ -31,8 +32,8 @@ declare global {
         AccountsView?: typeof import('./accounts/controller').accountsController;
         API?: typeof API;
         AppModules: Record<string,object>;
-        RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
-        AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
+        RecurrenceView?: {_pendingHighlightTemplateId?:number; searchQuery?:string;_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
+        AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {search?:string;budgetEnvelopeName?:string;backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         DOMPurify?: typeof DOMPurify;
         marked?: typeof marked;

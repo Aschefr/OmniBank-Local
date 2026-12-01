@@ -1566,6 +1566,14 @@ async function main() {
                             }));
                         }
                         if (view === 'chat') {
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.ChatView.toggleAutoScroll(false));
+                                await expect(page.locator('#chatAutoScrollToggle')).not.toBeChecked();
+                            }));
+                            await capturePair(pages,pairs,id + '-autoscroll-disabled','#chatAutoScrollContainer');
+                            await pages[1].reload();
+                            await expect(pages[1].locator('#chatAutoScrollToggle')).not.toBeChecked();
+                            await Promise.all(pages.map(page => page.evaluate(() => window.ChatView.toggleAutoScroll(true))));
                             const histories = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const chat = window.ChatView;

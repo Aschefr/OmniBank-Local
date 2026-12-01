@@ -1,6 +1,55 @@
-// static/js/views/chat/chat_renderer.js — Moteur de rendu des messages (Markdown, KaTeX, Bulles & Historique)
-window.ChatView = Object.assign(window.ChatView || {}, {
-    startEditMessage(msgId) {
+import {controllerMethods} from '../controllerMethods';
+import type {Session} from './ChatSidebar';
+import type {HistoryMessage} from './history';
+import type {Snapshot} from './entities';
+import {errorMessage} from '../banking/vault';
+
+interface Host {
+    messages: HistoryMessage[];
+    sessions: Session[];
+    activeSessionId: number | null;
+    editingMsgId: number | null;
+    confirmDeleteMsgId: number | null;
+    _activeAbortController: AbortController | null;
+    _stopRequested: boolean;
+    _streamReader?: unknown;
+    isStreaming?: boolean;
+    autoScrollEnabled: boolean;
+    userHasScrolledUp: boolean;
+    _lastUserScrollUpTime?: number;
+    _ignoreScrollUntil?: number;
+    _isProgrammaticScroll: boolean;
+    _programmaticScrollTimer?: number;
+    _entityCache?: {budgets?: {name:string}[]};
+    renderHistory(): void;
+    loadMessages(): Promise<void>;
+    handleStreamingResponse(response: Response, index: number): Promise<void>;
+    hydrateActionDiffs?(): void;
+    sendMessage(): void;
+}
+const roles = ['advisor','simulator','alerts','optimizer','budget_planner','forecaster','auditor'];
+function closeEntityPopover() {
+    const popover = document.getElementById('aiEntityPopover');
+    if (popover) {
+        popover.style.display = 'none';
+        popover.classList.remove('visible');
+    }
+}
+
+export function installAutoScrollPreference(view: object) {
+    let enabled = true;
+    try { enabled = localStorage.getItem('chat_autoscroll_enabled') !== 'false'; } catch {}
+    Object.defineProperty(view, 'autoScrollEnabled', {
+        configurable: true, enumerable: true,
+        get: () => enabled,
+        set(value: boolean) {
+            enabled = Boolean(value);
+            try { localStorage.setItem('chat_autoscroll_enabled', String(enabled)); } catch {}
+        }
+    });
+}
+export const chatMessageControls = controllerMethods<Host>()({
+    startEditMessage(msgId: number) {
         // Find bubble element and record its width to lock it
         const bubbleIndex = this.messages.findIndex(m => m.id === msgId);
         const bubbleEl = document.getElementById(`msg-${bubbleIndex}`);
@@ -24,28 +73,28 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         textarea?.focus();
     },
 
-    async saveEditedMessage(msgId) {
+    async saveEditedMessage(msgId: number) {
         const textarea = document.getElementById(`editMsgTextarea-${msgId}`);
         if (!textarea) return;
 
-        const newContent = textarea.value.trim();
+        const newContent = (textarea as HTMLTextAreaElement).value.trim();
         if (!newContent) return;
 
         this.editingMsgId = null;
-        
+
         // Truncate messages starting from the edited message index to match backend logic
         const msgIndex = this.messages.findIndex(m => m.id === msgId);
         if (msgIndex !== -1) {
             this.messages = this.messages.slice(0, msgIndex);
         }
-        
+
         this.messages.push({ role: 'user', content: newContent });
         this.messages.push({ role: 'assistant', content: '<div class="typing-indicator"><span></span><span></span><span></span></div>' });
         const aiMsgIndex = this.messages.length - 1;
         this.renderHistory();
 
-        const sendBtn = document.getElementById('chatSendBtn');
-        const input = document.getElementById('chatInput');
+        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (sendBtn) {
             sendBtn.classList.add('btn-stop');
             sendBtn.textContent = window.i18n.t('chat_btn_stop');
@@ -69,12 +118,12 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             this._activeAbortController = null;
         } catch (e) {
             this._activeAbortController = null;
-            if (this._stopRequested || e.name === 'AbortError' || (e.message && (e.message.includes('aborted') || e.message.includes('cancel')))) {
-                console.log('[Chat] Edit response aborted by user');
+            if (this._stopRequested || (e instanceof Error && e.name === 'AbortError') || (errorMessage(e) && (errorMessage(e).includes('aborted') || errorMessage(e).includes('cancel')))) {
+                console.log('[Chat] Réponse interrompue par l’utilisateur');
                 return;
             }
             console.error(e);
-            this.messages[aiMsgIndex].content = `*${window.i18n.t('chat_error_connection') || "Erreur de connexion"}: ${e.message}*`;
+            this.messages[aiMsgIndex].content = `*${window.i18n.t('chat_error_connection') || "Erreur de connexion"}: ${errorMessage(e)}*`;
             this.messages[aiMsgIndex]._isError = true;
             this.renderHistory();
         } finally {
@@ -96,7 +145,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                     const stopMsg = window.i18n.t('chat_generation_stopped') || 'Generation stopped';
                     const cur = this.messages[aiMsgIndex].content || '';
                     this.messages[aiMsgIndex].content = (cur.includes('typing-indicator') || !cur.trim() ? '' : cur + '\n\n') + '🛑 _' + stopMsg + '_';
-                    this.messages[aiMsgIndex].status = null;
+                    delete this.messages[aiMsgIndex].status;
                     delete this.messages[aiMsgIndex]._isError;
                     this._stopRequested = false;
                     this.renderHistory();
@@ -107,11 +156,11 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                             role: "assistant",
                             update_last_assistant: true
                         });
-                    } catch (e) { console.error("Failed to persist cancel:", e); }
+                    } catch (e) { console.error("Échec de l’enregistrement de l’arrêt:", e); }
                     await this.loadMessages();
                 }
             } else {
-                const hasError = !!this.messages[aiMsgIndex]._isError;
+                const hasError = !!this.messages[aiMsgIndex]?._isError;
                 if (hasError) {
                     // Persist error message to DB so it survives F5
                     try {
@@ -119,19 +168,19 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                             content: this.messages[aiMsgIndex].content,
                             role: "assistant"
                         });
-                    } catch (e) { console.error("Failed to persist error:", e); }
+                    } catch (e) { console.error("Échec de l’enregistrement de l’erreur:", e); }
                 }
                 await this.loadMessages();
             }
         }
     },
 
-    deleteMessage(msgId) {
+    deleteMessage(msgId: number) {
         this.confirmDeleteMsgId = msgId;
         this.renderHistory();
     },
 
-    async executeDeleteMessage(msgId) {
+    async executeDeleteMessage(msgId: number) {
         this.confirmDeleteMsgId = null;
         try {
             const resp = await fetch(`/api/chat/messages/${msgId}`, {
@@ -141,7 +190,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 await this.loadMessages();
             }
         } catch (e) {
-            console.error("Error deleting message:", e);
+            console.error("Échec de la suppression du message:", e);
         }
     },
 
@@ -150,7 +199,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         this.renderHistory();
     },
 
-    async switchMessageVariant(msgId, variantIndex) {
+    async switchMessageVariant(msgId: number, variantIndex: number) {
         const msg = this.messages ? this.messages.find(m => m.id === msgId) : null;
         if (!msg || !msg.variants || variantIndex === msg.active_variant_index) return;
 
@@ -161,17 +210,17 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 body: JSON.stringify({ variant_index: variantIndex })
             });
             if (resp.ok) {
-                const data = await resp.json();
+                const data: {active_variant_index:number; content:string} = await resp.json();
                 msg.active_variant_index = data.active_variant_index;
                 msg.content = data.content;
                 this.renderHistory();
             }
         } catch (e) {
-            console.error('[Chat] Failed to switch variant:', e);
+            console.error('[Chat] Échec du changement de version:', e);
         }
     },
 
-    async deleteMessageVariant(msgId, variantIndex) {
+    async deleteMessageVariant(msgId: number, variantIndex: number) {
         const msg = this.messages ? this.messages.find(m => m.id === msgId) : null;
         if (!msg || !msg.variants || msg.variants.length <= 1) return;
 
@@ -183,14 +232,14 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 method: 'DELETE'
             });
             if (resp.ok) {
-                const data = await resp.json();
+                const data: {active_variant_index:number; content:string} = await resp.json();
                 msg.variants.splice(variantIndex, 1);
                 msg.active_variant_index = data.active_variant_index;
                 msg.content = data.content;
                 this.renderHistory();
             }
         } catch (e) {
-            console.error('[Chat] Failed to delete variant:', e);
+            console.error('[Chat] Échec de la suppression de la version:', e);
         }
     },
 
@@ -199,7 +248,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         // Point d'entrée post-rendu commun (historique + streaming) : hydrate aussi les mini-diffs des cartes d'action
         if (typeof this.hydrateActionDiffs === 'function') this.hydrateActionDiffs();
         if (window.renderMathInElement) {
-            renderMathInElement(document.getElementById('chatMessages'), {
+            window.renderMathInElement(document.getElementById('chatMessages'), {
                 delimiters: [
                     {left: "$$", right: "$$", display: true},
                     {left: "\\[", right: "\\]", display: true},
@@ -210,28 +259,9 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
     },
 
-    get autoScrollEnabled() {
-        if (this._autoScrollEnabled === undefined) {
-            try {
-                const stored = localStorage.getItem('chat_autoscroll_enabled');
-                this._autoScrollEnabled = stored !== 'false';
-            } catch (_) {
-                this._autoScrollEnabled = true;
-            }
-        }
-        return this._autoScrollEnabled;
-    },
-
-    set autoScrollEnabled(val) {
-        this._autoScrollEnabled = !!val;
-        try {
-            localStorage.setItem('chat_autoscroll_enabled', this._autoScrollEnabled ? 'true' : 'false');
-        } catch (_) {}
-    },
-
     updateAutoScrollUI() {
         const container = document.getElementById('chatAutoScrollContainer');
-        const toggle = document.getElementById('chatAutoScrollToggle');
+        const toggle = document.querySelector<HTMLInputElement>('#chatAutoScrollToggle');
         const text = document.getElementById('chatAutoScrollText');
         if (!container || !toggle || !text) return;
 
@@ -254,7 +284,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
     },
 
-    toggleAutoScroll(enabled) {
+    toggleAutoScroll(enabled: boolean) {
         this.autoScrollEnabled = !!enabled;
         if (this.autoScrollEnabled) {
             this.userHasScrolledUp = false;
@@ -263,7 +293,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         this.updateAutoScrollUI();
     },
 
-    onAutoScrollTextClick(e) {
+    onAutoScrollTextClick(e?: Event) {
         if (this.autoScrollEnabled && this.userHasScrolledUp) {
             if (e) {
                 e.preventDefault();
@@ -300,7 +330,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             this._isProgrammaticScroll = true;
             container.scrollTop = container.scrollHeight;
             clearTimeout(this._programmaticScrollTimer);
-            this._programmaticScrollTimer = setTimeout(() => {
+            this._programmaticScrollTimer = window.setTimeout(() => {
                 this._isProgrammaticScroll = false;
             }, 60);
         }
@@ -309,31 +339,15 @@ window.ChatView = Object.assign(window.ChatView || {}, {
     askDefaultQuestion() {
         const session = this.sessions.find(s => s.id === this.activeSessionId);
         const role = session ? session.role : 'advisor';
-        const input = document.getElementById('chatInput');
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (!input) return;
-        
-        if (role === 'advisor') {
-            input.value = window.i18n.t('chat_report_advisor');
-        } else if (role === 'simulator') {
-            input.value = window.i18n.t('chat_report_simulator');
-        } else if (role === 'alerts') {
-            input.value = window.i18n.t('chat_report_alerts');
-        } else if (role === 'optimizer') {
-            input.value = window.i18n.t('chat_report_optimizer');
-        } else if (role === 'budget_planner') {
-            input.value = window.i18n.t('chat_report_budget_planner');
-        } else if (role === 'forecaster') {
-            input.value = window.i18n.t('chat_report_forecaster');
-        } else if (role === 'auditor') {
-            input.value = window.i18n.t('chat_report_auditor');
-        }
-        
+
+        if (roles.includes(role)) input.value = window.i18n.t(`chat_report_${role}`);
         this.sendMessage();
     },
 
-    navigateToRecurrences(recId, recName) {
-        const popover = document.getElementById('aiEntityPopover');
-        if (popover) { popover.style.display = 'none'; popover.classList.remove('visible'); }
+    navigateToRecurrences(recId: number, recName: string) {
+        closeEntityPopover();
         if (window.app) {
             if (window.RecurrenceView) {
                 if (recId) window.RecurrenceView._pendingHighlightTemplateId = recId;
@@ -343,12 +357,11 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
     },
 
-    navigateToTransaction(txId, txDescription, dateOperation = null) {
-        const popover = document.getElementById('aiEntityPopover');
-        if (popover) { popover.style.display = 'none'; popover.classList.remove('visible'); }
+    navigateToTransaction(txId: number, txDescription: string, dateOperation: string | null = null) {
+        closeEntityPopover();
         if (window.app) {
             if (window.AllOperationsView) {
-                const pending = { search: txDescription || '', backToView: 'chat' };
+                const pending: NonNullable<NonNullable<Window['AllOperationsView']>['pendingFilter']> = { search: txDescription || '', backToView: 'chat' };
                 if (dateOperation) {
                     pending.monthKey = dateOperation.substring(0, 7);
                 }
@@ -361,14 +374,14 @@ window.ChatView = Object.assign(window.ChatView || {}, {
     // Même règle que le serveur (announces_prepared_action) : le texte affirme avoir préparé une action
     _PROMISE_RE: /\bj['’]ai (?:également |aussi )?prépar[ée]|\bje (?:vous )?(?:ai |viens d['’])?prépar[ée]|valider ci-dessous|\bi(?: have|'ve) (?:also )?prepared\b|validate (?:it |them )?below|review and (?:validate|confirm)/i,
 
-    _hasPromisedAction(rawContent) {
+    _hasPromisedAction(rawContent: string) {
         if (!rawContent || typeof rawContent !== 'string') return false;
         if (rawContent.includes('🛑')) return false;
         // « Souhaitez-vous que je prépare… ? » propose une action, elle ne l'annonce pas
         return this._PROMISE_RE.test(rawContent.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\bque je (?:vous )?prépare\b/gi, ''));
     },
 
-    async recoverActionsForMessage(msgId, btnElement = null) {
+    async recoverActionsForMessage(msgId: number, btnElement: HTMLButtonElement | null = null) {
         if (!msgId) return;
         if (btnElement) {
             btnElement.disabled = true;
@@ -376,7 +389,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
 
         try {
-            const res = await API.post(`/api/chat/messages/${msgId}/recover-actions?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`);
+            const res = await API.post<{ok:boolean;actions:unknown[];new_content:string}>(`/api/chat/messages/${msgId}/recover-actions?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`);
             if (res && res.ok && res.actions && res.actions.length > 0) {
                 // Update message in memory
                 const msg = (this.messages || []).find(m => m.id === msgId);
@@ -396,8 +409,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
                 }
             }
         } catch (e) {
-            console.error('[Chat] Error recovering actions:', e);
-            if (window.showToast) window.showToast(e.message || "Erreur lors de la récupération des actions", "error");
+            console.error('[Chat] Échec de la récupération des actions:', e);
+            if (window.showToast) window.showToast(errorMessage(e) || "Erreur lors de la récupération des actions", "error");
             if (btnElement) {
                 btnElement.disabled = false;
                 btnElement.innerHTML = `<span>🪄</span> <span>${window.i18n ? window.i18n.t('chat_btn_recover_action') : "Générer les cartes d'actions"}</span>`;
@@ -405,9 +418,8 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
     },
 
-    navigateToBudget(budgetId, budgetName, year, month) {
-        const popover = document.getElementById('aiEntityPopover');
-        if (popover) { popover.style.display = 'none'; popover.classList.remove('visible'); }
+    navigateToBudget(budgetId: number, budgetName: string, year?: number, month?: number) {
+        closeEntityPopover();
         if (window.app) {
             if (window.BudgetsView) {
                 window.BudgetsView.backToView = 'chat';
@@ -433,13 +445,12 @@ window.ChatView = Object.assign(window.ChatView || {}, {
         }
     },
 
-    navigateToHistory(searchTerm, snapshotContext = null) {
-        const popover = document.getElementById('aiEntityPopover');
-        if (popover) { popover.style.display = 'none'; popover.classList.remove('visible'); }
+    navigateToHistory(searchTerm: string, snapshotContext: (Snapshot & {is_yearly?: boolean}) | null = null) {
+        closeEntityPopover();
         if (window.app) {
             if (window.AllOperationsView) {
                 const isBudget = this._entityCache?.budgets?.some(b => b.name.toLowerCase() === searchTerm.toLowerCase());
-                const pending = isBudget
+                const pending: NonNullable<NonNullable<Window['AllOperationsView']>['pendingFilter']> = isBudget
                     ? { budgetEnvelopeName: searchTerm, backToView: 'chat' }
                     : { search: searchTerm, category: searchTerm, backToView: 'chat' };
 
@@ -463,8 +474,7 @@ window.ChatView = Object.assign(window.ChatView || {}, {
     // Starter questions shown on an empty conversation, adapted to its role (click = send)
     _renderStarterQuestions() {
         const session = (this.sessions || []).find(s => s.id === this.activeSessionId);
-        const roles = ['advisor', 'simulator', 'alerts', 'optimizer', 'budget_planner', 'forecaster', 'auditor'];
-        const role = roles.includes(session && session.role) ? session.role : 'advisor';
+        const role = session && roles.includes(session.role) ? session.role : 'advisor';
         const chips = [1, 2, 3, 4].map(n => {
             const key = `chat_starter_${role}_${n}`;
             const text = window.i18n.t(key);
@@ -481,24 +491,18 @@ window.ChatView = Object.assign(window.ChatView || {}, {
             </div>`;
     },
 
-    _formatToolFallback(t) {
+    _formatToolFallback(t: string) {
         if (!t) return 'Outil';
         let clean = t.startsWith('tool_') ? t.substring(5) : t;
         return clean.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     },
 
-    sendQuickSuggestion(promptText) {
+    sendQuickSuggestion(promptText: string) {
         if (!promptText) return;
         if (this.isStreaming || this._streamReader || window.ChatView?.isStreaming || window.ChatView?._streamReader) return;
-        const input = document.getElementById('chatInput');
+        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (!input) return;
         input.value = promptText;
-        if (typeof this.sendMessage === 'function') {
-            this.sendMessage();
-        } else if (window.ChatView && typeof window.ChatView.sendMessage === 'function') {
-            window.ChatView.sendMessage();
-        }
+        this.sendMessage();
     }
 });
-
-

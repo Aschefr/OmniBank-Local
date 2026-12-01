@@ -1,3 +1,4 @@
+import {installAutoScrollPreference} from './messageControls';
 import {variantControls, canResumeScroll} from './history';
 import {extractActions} from './messageContent';
 import {chatEntities} from './entities';
@@ -111,5 +112,25 @@ export const OptimizedReply: StoryObj = {
         await expect(canResumeScroll(8,401)).toBe(true);
         await expect(canResumeScroll(9,401)).toBe(false);
         await expect(canResumeScroll(8,400)).toBe(false);
+    },
+};
+
+export const AutoScrollPreference: Story = {
+    play: async ({canvasElement}) => {
+        const previous = localStorage.getItem('chat_autoscroll_enabled');
+        try {
+            const first = {autoScrollEnabled:true};
+            installAutoScrollPreference(first);
+            first.autoScrollEnabled = false;
+            const reopened = {autoScrollEnabled:true};
+            installAutoScrollPreference(reopened);
+            await expect(reopened.autoScrollEnabled).toBe(false);
+            reopened.autoScrollEnabled = true;
+            await expect(localStorage.getItem('chat_autoscroll_enabled')).toBe('true');
+            await expect(canvasElement.querySelector('#chatAutoScrollToggle')).toBeInTheDocument();
+        } finally {
+            if (previous === null) localStorage.removeItem('chat_autoscroll_enabled');
+            else localStorage.setItem('chat_autoscroll_enabled', previous);
+        }
     },
 };
