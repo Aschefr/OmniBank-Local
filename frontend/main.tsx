@@ -1,3 +1,4 @@
+import { PropagationDialog, SeriesActions, type SeriesActionsProps } from './transactions/SeriesActions';
 import { OperationSchedule } from './transactions/OperationSchedule';
 import { initialSchedule, type Schedule } from './transactions/recurrenceFields';
 export { recurrenceFields, occurrenceLimit } from './transactions/recurrenceFields';
@@ -259,4 +260,12 @@ export function mountOperationSchedule(container: HTMLElement, daysContainer: HT
     const screen = mountUpdatingScreen(container, value, state =>
         <OperationSchedule value={state} change={change} daysContainer={daysContainer} t={t} bimonthly={bimonthly}/>);
     return { get value() { return value; }, change, unmount:screen.unmount };
+}
+
+export function mountSeriesActions(container: HTMLElement, props: SeriesActionsProps) {
+    return mountUpdatingScreen(container, props, state => <SeriesActions {...state}/>);
+}
+
+export function mountPropagationDialog(container: HTMLElement, props: Parameters<typeof PropagationDialog>[0]) {
+    return mountUpdatingScreen(container, props, state => <PropagationDialog {...state}/>);
 }

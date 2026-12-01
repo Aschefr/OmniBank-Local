@@ -585,13 +585,8 @@
 
                 <!-- Annex: Recurrence Toggle -->
                 <div id="opScheduleMount" class="op-m-adv" style="background: var(--bg-input); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;"></div>
-                <div id="op_rec_edit_hint" class="op-m-adv" style="display: none; align-items: center; gap: 8px; margin: -8px 0 0 0; padding: 6px 14px;">
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.3; flex: 1;" data-i18n="hint_recurrence_edit">Pour supprimer ou gérer cette récurrence, utilisez la page Récurrences.</p>
-                    <button type="button" onclick="window.FormView.close(); window.RecurrenceView.openEditModal(window.FormView._pendingRecId);" style="white-space: nowrap; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--primary-color, #6366f1); background: var(--primary-color, #6366f1); color: white; cursor: pointer; font-weight: 600;" data-i18n="btn_edit_recurrence">✏️ Modifier</button>
-                    <button type="button" onclick="window.FormView.close(); window.app.loadView('recurrences'); setTimeout(() => { if (window.RecurrenceView && window.RecurrenceView.scrollToAndHighlightTemplate) { window.RecurrenceView.scrollToAndHighlightTemplate(window.FormView._pendingRecId); } }, 350);" style="white-space: nowrap; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; font-weight: 600;" data-i18n="btn_go_recurrences">🔄 Récurrences</button>
-                    <button type="button" id="op_rec_detach_btn" onclick="window.FormView.detachFromRecurrence()" style="display: none; white-space: nowrap; font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-muted); cursor: pointer; font-weight: 600;" data-i18n="form_detach_recurrence_btn" data-i18n-title="form_detach_recurrence_title" title="Cette opération n'est pas une échéance de la série : elle en sort et redevient une opération à part. Les autres échéances ne changent pas.">Retirer de la série</button>
-                </div>
-                
+                <div id="op_rec_edit_hint" class="op-m-adv" style="display: flex; align-items: center; gap: 8px; margin: -8px 0 0 0; padding: 6px 14px;"></div>
+
                 <!-- Bimonthly Day Inputs -->
                 <div id="op_bimonthly_days_container" class="op-m-adv" style="background: var(--bg-sidebar); padding: 15px; border-radius: 12px; margin-top: -10px;"></div>
 
@@ -781,18 +776,7 @@
     </div>
 
     <!-- Propagate Confirmation Modal -->
-    <div id="propagateConfirmModal" class="modal-overlay" style="display: none; z-index: 10001;">
-        <div class="modal">
-            <h3 data-i18n="modal_edit_recurrence_title">Modifier une opération récurrente</h3>
-            <p style="margin: 15px 0;" data-i18n="modal_edit_recurrence_desc">Cette opération fait partie d'une série récurrente.<br>Voulez-vous modifier uniquement cette occurrence, ou appliquer les changements (Montant, Catégorie, etc.) aux occurrences futures de cette série ?</p>
-            <div class="modal-actions" style="display: flex; flex-direction: column; gap: 10px;">
-                <button id="btnPropagateAll" class="btn btn-primary" style="width:100%" onclick="window.FormView.confirmPropagate(true)" data-i18n="btn_propagate_all">Toutes les futures (et le modèle)</button>
-                <button id="btnPropagateSingle" class="btn btn-secondary" style="width:100%" onclick="window.FormView.confirmPropagate(false)" data-i18n="btn_propagate_single">Seulement celle-ci</button>
-                <button id="btnPropagateNewSeries" class="btn btn-secondary" style="width:100%" onclick="window.FormView.confirmNewSeries()" data-i18n="btn_propagate_new_series" data-i18n-title="btn_propagate_new_series_hint" title="Celle-ci quitte sa série et en démarre une nouvelle, avec la même fréquence et la même durée. L'ancienne série et ses occurrences restent telles quelles.">Créer une nouvelle série</button>
-                <button class="btn btn-danger" style="width:100%" onclick="document.getElementById('propagateConfirmModal').style.display='none'" data-i18n="btn_cancel">Annuler</button>
-            </div>
-        </div>
-    </div>
+    <div id="opPropagationMount"></div>
 
     <!-- Export CSV Config Modal -->
     <input type="file" id="globalCsvFileInput" accept=".csv,.xlsx" style="display: none;" onchange="window.ImportWizard.onFileSelected(event)">
@@ -923,7 +907,7 @@
     <script src="/static/js/views/chat.js?v=152"></script>
 
 
-    <script src="/static/js/views/form.js?v=14"></script>
+    <script src="/static/js/views/form.js?v=15"></script>
     <script src="/static/js/views/import_wizard.js?v=6"></script>
     <script src="/static/js/floating_header.js?v=2"></script>
     <script src="/static/js/views/analytics_charts.js?v=8"></script>
@@ -1320,7 +1304,7 @@
     <script src="/static/js/app/nav_overflow.js?v=2"></script>
     <script src="/static/js/app/profiles.js?v=3"></script>
     <script src="/static/js/app/changelog.js?v=1"></script>
-    <script src="/static/js/react/omnibank.js?v=3"></script>
+    <script src="/static/js/react/omnibank.js?v=4"></script>
     <script src="/static/js/app/i18n_picker.js?v=2"></script>
     <script src="/static/js/app.js?v=31"></script>
 

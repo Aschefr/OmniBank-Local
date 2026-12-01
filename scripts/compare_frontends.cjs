@@ -520,7 +520,7 @@ async function capturePair(pages, pairs, id, selector) {
         .screenshot({ path: path.join(output, files[i]), animations: 'disabled' })));
     pairs.push({ id, files });
     // Le journal utilise un jeu de données fixe, la même police locale et le même moteur de rendu.
-    if (['#op_rec_options', '#pendingCrossList', '.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
+    if (['#propagateConfirmModal .modal', '#op_rec_options', '#pendingCrossList', '.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
         const fraction = await pages[0].evaluate(async encoded => {
             const [before, after] = await Promise.all(encoded.map(async png => {
                 const img = new Image();
@@ -656,6 +656,9 @@ async function compareOperationSchedule(pages, pairs, id) {
     }
     await Promise.all(pages.map(async page => {
         await page.route(templates, route => route.fulfill({json:[{id:92, max_occurrences:3}]}));
+        // L'ancienne option bi-mensuelle conserve sa langue de création. Partir du même état traduit.
+        await page.reload();
+        await dismissOverlays(page);
         await exercise(page);
     }));
     await capturePair(pages, pairs, id, '#op_rec_options');
@@ -669,6 +672,17 @@ async function compareOperationSchedule(pages, pairs, id) {
         await expect(page.locator('#op_is_recurrent')).toBeDisabled();
         await expect(page.locator('#op_rec_freq')).toHaveValue('Yearly');
         await expect(page.locator('#op_rec_limit')).toHaveValue('3');
+        await expect(page.locator('#op_rec_edit_hint button:visible')).toHaveCount(2);
+        await page.locator('#op_save_btn').click();
+        await expect(page.locator('#btnPropagateAll')).toBeVisible();
+        await expect(page.locator('#btnPropagateSingle')).toBeVisible();
+        await expect(page.locator('#btnPropagateNewSeries')).toBeVisible();
+    }));
+    await capturePair(pages, pairs, id + '-propagation', '#propagateConfirmModal .modal');
+    await Promise.all(pages.map(async page => {
+        await page.locator('#propagateConfirmModal .btn-danger').click();
+        await expect(page.locator('#propagateConfirmModal')).toBeHidden();
+        await expect(page.locator('#operationModal')).toBeVisible();
         await page.evaluate(() => window.FormView.close());
         await page.evaluate(tx => window.FormView.openDuplicate(tx), tx);
         await expect(page.locator('#op_is_recurrent')).not.toBeChecked();

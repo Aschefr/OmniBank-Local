@@ -129,7 +129,6 @@ window.FormView = {
         this.applyConfigVisibility();
         
         this.updateInferredType();
-        document.getElementById('op_rec_edit_hint').style.display = 'none';
         this.hideNewCatInput();
         
         // Always reload fresh data (accounts, categories, descriptions)
@@ -305,7 +304,6 @@ window.FormView = {
         this._prepareEditorFields(tx);
         this.currentTxId = tx.id;
         this.currentTxBase = tx;
-        this._pendingRecId = tx.recurrence_id || null;
         this.autopilotContext = options?.autopilotContext || null;
         this._selectedLinkTarget = null;
 
@@ -355,9 +353,6 @@ window.FormView = {
             isSalaryCheckbox.checked = tx.is_salary === true;
         }
         
-        // Determine if recurrent
-        // Seule une récurrence existante compte : une marque « mensuelle » restée sans récurrence ne mène nulle part
-        const isRecurrent = !!tx.recurrence_id;
         
         await this.init();
         
@@ -404,10 +399,6 @@ window.FormView = {
         this.updateInferredType();
         const reviewItem = window.AutopilotView?._reviewQueue?.find(item => item.id === tx.id);
         this._showBankDescription(tx, reviewItem?.bank_amount);
-        document.getElementById('op_rec_edit_hint').style.display = isRecurrent ? 'flex' : 'none';
-        // Une opération pointée rangée par erreur dans une série peut en sortir (pas une prévision : elle se saute)
-        const detachBtn = document.getElementById('op_rec_detach_btn');
-        if (detachBtn) detachBtn.style.display = (isRecurrent && tx.reconciliation_date) ? '' : 'none';
         this.hideNewCatInput();
         
         // This will update the type listbox and filter categories
@@ -445,7 +436,6 @@ window.FormView = {
         // Similar to openEdit but resets transaction ID and overrides operation dates to today
         this.currentTxId = null;
         this.currentTxBase = null;
-        this._pendingRecId = null;
         
         document.getElementById('op_desc').value = tx.description;
         document.getElementById('op_amount').value = tx.amount;
@@ -475,7 +465,6 @@ window.FormView = {
         
         this.applyConfigVisibility();
         this.updateInferredType();
-        document.getElementById('op_rec_edit_hint').style.display = 'none';
         this.hideNewCatInput();
         
         this.updateInferredType();
@@ -540,6 +529,7 @@ window.FormView = {
     },
 
     close() {
+        this._dismissPropagation();
         this._attachments?.unmount();
         this._attachments = null;
         const crossProfile = document.getElementById('op_cross_profile_toggle');
@@ -850,6 +840,22 @@ window.FormView = {
 
     // La recherche de catégorie d'une opération précédente ne doit pas filtrer la suivante
     _prepareEditorFields(tx) {
+        this._dismissPropagation();
+        this._seriesActions?.unmount();
+        this._seriesActions = null;
+        if (tx?.recurrence_id) {
+            const id = tx.recurrence_id;
+            this._seriesActions = window.OmniBankReact.mountSeriesActions(document.getElementById('op_rec_edit_hint'), {
+                reconciled: !!tx.reconciliation_date, t: key => window.i18n.t(key),
+                edit: () => { this.close(); window.RecurrenceView.openEditModal(id); },
+                locate: () => {
+                    this.close();
+                    window.app.loadView('recurrences');
+                    setTimeout(() => window.RecurrenceView?.scrollToAndHighlightTemplate?.(id), 350);
+                },
+                detach: () => this.detachFromRecurrence(),
+            });
+        }
         const previous = this._schedule?.value.frequency;
         this._schedule?.unmount();
         const enabled = window.app.config?.enable_bimonthly;
@@ -1091,11 +1097,15 @@ window.FormView = {
                 };
                 this.executeSave(false);
             } else if (isRecurrent || (this.currentTxBase && this.currentTxBase.recurrence_id)) {
-                // Show propagate modal
-                const newSeriesBtn = document.getElementById('btnPropagateNewSeries');
-                if (newSeriesBtn) newSeriesBtn.style.display = this.currentTxBase?.recurrence_id ? '' : 'none';
-                document.getElementById('propagateConfirmModal').style.display = 'flex';
-                return; // Pauses save until confirmation
+                if (this._propagation) return;
+                this._propagation = window.OmniBankReact.mountPropagationDialog(document.getElementById('opPropagationMount'), {
+                    t: key => window.i18n.t(key),
+                    canStartSeries: !!this.currentTxBase?.recurrence_id,
+                    choose: choice => {
+                        this._dismissPropagation();
+                        if (choice !== 'cancel') this.executeSave(choice === 'future', { newSeries: choice === 'new-series' });
+                    },
+                });
             } else {
                 this.executeSave(false);
             }
@@ -1114,15 +1124,9 @@ window.FormView = {
         await API.post(`/api/recurrences/from-transaction/${this.currentTxId}`, req);
     },
 
-    confirmPropagate(propagate) {
-        document.getElementById('propagateConfirmModal').style.display = 'none';
-        this.executeSave(propagate);
-    },
-
-    /** L'opération quitte sa série et en démarre une nouvelle ; l'ancienne série et ses occurrences restent telles quelles. */
-    confirmNewSeries() {
-        document.getElementById('propagateConfirmModal').style.display = 'none';
-        this.executeSave(false, { newSeries: true });
+    _dismissPropagation() {
+        this._propagation?.unmount();
+        this._propagation = null;
     },
 
     async executeSave(propagate, { newSeries = false } = {}) {

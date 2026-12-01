@@ -2577,3 +2577,5 @@ body.theme-titanium-light .data-table th {
 
 #op_bimonthly_days_container:empty,
 #op_budget_container:empty { display: none; }
+
+#op_rec_edit_hint:empty { display: none !important; }
