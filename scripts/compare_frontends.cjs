@@ -1573,6 +1573,20 @@ async function main() {
                             }
                         }
                         if (view === 'autopilot') {
+                            const locks = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.AutopilotView.startNextExecCountdown({
+                                    is_enabled:true,bank_auto_sync_enabled:true,vault_unlocked:false
+                                }));
+                                const locked = page.locator('#apHeroCountdownTime span');
+                                await expect(locked).toBeVisible();
+                                return locked.innerText();
+                            }));
+                            assert.equal(locks[1],locks[0]);
+                            await capturePair(pages,pairs,id + '-vault-countdown','#apHeroCylonScanner');
+                            await Promise.all(pages.map(page => page.evaluate(() => {
+                                const pilot = window.AutopilotView;
+                                pilot.startNextExecCountdown(pilot._status);
+                            })));
                             await capturePair(pages,pairs,id + '-react-header','.ap-header-bar');
                             await Promise.all(pages.map(page => page.locator('.ap-header-btn:has([data-i18n="autopilot_settings_short"])').click()));
                             await capturePair(pages, pairs, id + '-drawer', '.ap-drawer-panel');

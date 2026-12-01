@@ -1,3 +1,4 @@
+import {pilotStatus} from './autopilot/status';
 import {PilotShell,type PilotShellProps} from './autopilot/PilotShell';
 import {budgetSuggestions} from './budgets/suggestions';
 import {budgetAutopilot} from './budgets/autopilot';
@@ -362,6 +363,7 @@ Object.assign(window.ConfigView, organisationSettings);
 
 Object.assign(window, {ReconciliationStates: reconciliationStates, ReconciliationActions: reconciliationActions});
 
+Object.assign(window, {AutopilotView:pilotStatus});
 Object.assign(window, {OverviewPoint: overviewPoint});
 
 Object.assign(window, {AiModelStudy: modelStudy});

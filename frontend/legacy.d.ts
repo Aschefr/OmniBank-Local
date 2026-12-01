@@ -73,7 +73,7 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
+            mountedScreen?: Partial<ReturnType<typeof import("./main").mountAutopilot>> & Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
         permissiveMatch(name: string | (string | null | undefined)[], query: string): boolean;
         cleanStringForSearch(query: string): string;
@@ -90,7 +90,7 @@ declare global {
             refreshActiveViews?(): void;
             ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;
             loadLocalAccounts(): Promise<void>; loadVaultStatus(): Promise<void>; openAddModal(): void;
-            chooseAddMethod(method: string): void; openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): void;
+            chooseAddMethod(method: string): void; openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): Promise<boolean | undefined>; renderVaultStatusBar?():void; loadAutoSyncSettings?():Promise<void>;
             pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(): Promise<void>};
     }
     const DOMPurify: {sanitize(html: string): string};
@@ -104,7 +104,7 @@ declare global {
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
         get<T>(url: string, options?: RequestInit & {silent?: boolean}): Promise<T>;
-        post<T>(url: string, body?: unknown, options?: RequestInit): Promise<T>;
+        post<T>(url: string, body?: unknown, options?: RequestInit & {silent?:boolean}): Promise<T>;
         patch<T>(url: string, body: unknown): Promise<T>;
         put<T>(url: string, body: unknown): Promise<T>;
         del<T>(url: string): Promise<T>;

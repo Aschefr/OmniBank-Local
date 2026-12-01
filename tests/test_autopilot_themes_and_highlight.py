@@ -67,16 +67,18 @@ def test_autopilot_view_collapsible_methods():
         content = f.read()
 
     # HTML structure elements (Cockpit Split Layout & Drawer)
-    assert 'id="apMasterSwitch"' in content
-    assert 'id="apActiveBriquesBadge"' in content
     components = Path(BASE_DIR) / "frontend" / "autopilot"
+    shell = (components / "PilotShell.tsx").read_text(encoding="utf-8")
+    assert 'id="apMasterSwitch"' in shell
+    assert 'id="apActiveBriquesBadge"' in shell
     counters = (components / "PerformanceCounters.tsx").read_text(encoding="utf-8")
     for counter in ("kpiAccuracy", "kpiHoursSaved", "kpiReconciled", "kpiCommitted"):
         assert counter in counters
     drawer = (components / "AutonomyDrawer.tsx").read_text(encoding="utf-8")
     assert 'id="apSettingsDrawer"' in drawer
-    assert "openSettingsDrawer()" in content
-    assert "toggleMasterSwitch(" in content
+    status = (components / "status.ts").read_text(encoding="utf-8")
+    assert "openSettingsDrawer()" in status
+    assert "toggleMasterSwitch(" in status
     assert "rollbackDecision(" in content
     assert "openReviewModal(" in content
 

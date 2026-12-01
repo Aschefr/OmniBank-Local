@@ -1,8 +1,9 @@
+import {countdownLabel} from '../autopilot/status';
 import {controllerMethods} from '../controllerMethods';
 import type {AutomationStatus} from '../autopilot/AutomationSettings';
 import type {AuditDecision} from '../autopilot/DecisionDetails';
 
-interface WidgetStatus extends AutomationStatus {
+export interface WidgetStatus extends AutomationStatus {
     unseen_decisions_count?: number;
     unseen_review_count?: number;
     review_queue_count?: number;
@@ -371,12 +372,7 @@ export const cockpitAutopilot = controllerMethods<{_refreshCockpitAutopilotTile(
 
     _formatCountdown(seconds: number) {
         if (seconds <= 0) return window.i18n.t('overview_autopilot_next_exec_imminent') || 'Imminente...';
-        const {hrs, mins} = countdownParts(seconds);
-        const secs = Math.floor(seconds % 60);
-        if (hrs > 0) {
-            return `${hrs}h ${mins.toString().padStart(2, '0')}m ${secs.toString().padStart(2, '0')}s`;
-        }
-        return `${mins}m ${secs.toString().padStart(2, '0')}s`;
+        return countdownLabel(seconds,true);
     },
 
     _formatCountdownShort(seconds: number) {

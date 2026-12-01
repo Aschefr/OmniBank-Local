@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->70.57% of production frontend lines are TypeScript (36,642 TS/TSX and 15,280 JavaScript). The target is at least 80% by LOC. At the current total of 51,922 nonblank lines, 4,896 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->71.59% of production frontend lines are TypeScript (37,166 TS/TSX and 14,746 JavaScript). The target is at least 80% by LOC. At the current total of 51,912 nonblank lines, 4,364 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+TypeScript now manages sync polling, vault state, scheduled runs, engagement, thresholds, presets and automation switches. The control center and Cockpit share positive countdown formatting and retain their distinct labels below one minute. JavaScript decreased by 534 nonblank lines and TypeScript increased by 524. Eight control-center and Cockpit comparisons passed in both languages and widths, including the locked vault, drawer changes and dashboard reload. The strict build, four Python theme and highlight checks and 127 Storybook cases passed. Storybook exercised 1,823 of 16,564 executable production TypeScript lines (11.00%).
 
 React now renders the Auto-Pilot page shell, header controls, review section and override form. The six existing React panels keep their update and unmount behavior, and the shell shares the automation icon component. JavaScript decreased by 305 nonblank lines and TypeScript increased by 316. All four bilingual desktop and mobile header captures were pixel-identical. The comparison harness exercised the drawer, threshold slider, rule workshop, review and restore dialogs and navigation after reload. The strict build and 126 Storybook cases passed. Storybook exercised 1,818 of 16,234 executable production TypeScript lines (11.19%).
 
