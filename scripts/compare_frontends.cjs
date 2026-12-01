@@ -1566,6 +1566,33 @@ async function main() {
                             }));
                         }
                         if (view === 'chat') {
+                            const entity = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const chat = window.ChatView;
+                                    chat.initEntityPopover();
+                                    const fixture = document.createElement('p');
+                                    fixture.id = 'entityComparison';
+                                    fixture.innerHTML = chat.enrichWithEntityBadges('<span>Compte voyage</span> et <span>Transport test</span>', {
+                                        'account:Compte voyage':{id:31,balance_reconciled:125.25,balance_projected:250.50,snapshot_date:'2026-11-30'},
+                                        'budget:Transport test':{id:21,limit:250,spent:85.50,balance:164.5,period:'yearly',snapshot_year:2026},
+                                    });
+                                    document.getElementById('chatMessages').appendChild(fixture);
+                                    fixture.querySelector('[data-entity-type="account"]').click();
+                                });
+                                const pop = page.locator('#aiEntityPopover');
+                                await expect(pop).toContainText('125');
+                                return pop.innerText();
+                            }));
+                            assert.deepEqual(entity[1],entity[0]);
+                            await capturePair(pages,pairs,id + '-account-popover','#aiEntityPopover');
+                            await Promise.all(pages.map(page => page.locator('#entityComparison [data-entity-type="budget"]').evaluate(el => el.click())));
+                            await expect(pages[1].locator('#aiEntityPopover')).toContainText('250');
+                            await expect(pages[1].locator('#aiEntityPopover')).toContainText('85');
+                            await capturePair(pages,pairs,id + '-budget-popover','#aiEntityPopover');
+                            await Promise.all(pages.map(page => page.evaluate(() => {
+                                document.getElementById('entityComparison').remove();
+                                document.body.click();
+                            })));
                             await Promise.all(pages.map(async page => {
                                 await page.route('**/api/chat/facts*', route => route.fulfill({json:[
                                     {id:17, session_id:73, fact_key:'Budget', fact_value:'200 EUR'},

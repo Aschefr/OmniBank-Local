@@ -1,3 +1,4 @@
+import {chatEntities} from './chat/entities';
 import {smartLabels} from './settings/smartLabels';
 import {analyticsView} from './analytics/exportController';
 import {bankConnections} from './banking/connections';
@@ -348,7 +349,7 @@ Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
 
 Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender);
 
-Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions)});
+Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities)});
 
 Object.assign(window.RecurrenceView ??= {}, timelineActions);
 

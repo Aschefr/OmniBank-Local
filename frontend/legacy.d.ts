@@ -20,7 +20,9 @@ declare global {
         __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         TimelineView?: {pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
-        BudgetsView: {loadStatus?():Promise<void>};
+        accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
+        _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
+        BudgetsView: {statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
         FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
@@ -32,7 +34,7 @@ declare global {
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
         AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
-        ChatView?: {activeSessionId: number | null};
+        ChatView?: {loadMessages?():Promise<void>;activeSessionId: number | null};
         ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};

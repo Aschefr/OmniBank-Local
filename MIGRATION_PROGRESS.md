@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->60.29% of production frontend lines are TypeScript (31,290 TS/TSX and 20,607 JavaScript). The target is at least 80% by LOC. At the current total of 51,897 nonblank lines, 10,228 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->61.81% of production frontend lines are TypeScript (32,056 TS/TSX and 19,805 JavaScript). The target is at least 80% by LOC. At the current total of 51,861 nonblank lines, 9,433 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Typed chat badges now resolve budgets, accounts, categories, recurrences and transactions. The five entity types share matching logic, currency formatting and historical date markup. Two defects surfaced during migration. A longer entity could hide an earlier shorter match, and a budget popover referenced a variable outside its scope and lost its spending detail. Both are fixed. JavaScript decreased by 802 lines and TypeScript increased by 766. Four bilingual desktop and mobile chat comparisons passed. Account snapshots matched across builds, and the candidate displayed the budget limit of 250 and spending of 85.50. The strict build, six Python entity and action tests and 117 stories passed. Storybook covered 1,690 of 14,081 executable TypeScript lines (12.00%).
 
 The sidebar now loads account balances, salary projections, budget totals and overdraft warnings in TypeScript. Sidebar gauges and budget cards share the calculation for savings provisionally used to cover a shortfall. JavaScript decreased by 361 lines and TypeScript increased by 390. Eight sidebar and budget comparisons passed, including a savings balance of 152 after 48 was provisionally withdrawn, both gauge widths and colors, and account totals after reload. The strict build and 116 stories passed. Storybook covered 1,596 of 13,710 executable TypeScript lines (11.64%).
 
