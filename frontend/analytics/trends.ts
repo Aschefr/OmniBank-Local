@@ -1,6 +1,6 @@
 // analytics_trends.js — Synthèse en graphiques, ce qui venait de la page Tendances : évolution du solde (avec les
 // années précédentes en comparaison) et moyennes et rythme. Suit la période et les comptes choisis en haut de la page.
-import {sampledBalance, type Point, type Range, type AnalyticsAccount, type Rhythm, type BalanceSeries} from './balancePlot.ts';
+import {balancePath, plotScale, sampledBalance, type Point, type Range, type AnalyticsAccount, type Rhythm, type BalanceSeries} from './balancePlot.ts';
 export const analyticsTrends = {
     MAX_POINTS: 400,         // au-delà, un point par semaine ou plus pour garder la courbe légère
     _history: null as Point[] | null,          // solde jour par jour, tout l'historique, pour les comptes affichés
@@ -217,8 +217,8 @@ export const analyticsTrends = {
         const padR = 6, padT = 8, padB = 24;
         const plotW = W - padL - padR, plotH = H - padT - padB;
         const y0 = ticks[0], y1 = ticks[ticks.length - 1];
-        const x = (j: number) => padL + (idx.length === 1 ? plotW / 2 : (j / (idx.length - 1)) * plotW);
-        const y = (v: number) => padT + plotH - ((v - y0) / (y1 - y0)) * plotH;
+        const x = plotScale(0, idx.length - 1, padL, padL + plotW);
+        const y = plotScale(y0, y1, padT + plotH, padT);
 
         const grid = ticks.map((v, i) => `
             <line class="an-grid" x1="${padL}" x2="${W - padR}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line>
@@ -240,13 +240,7 @@ export const analyticsTrends = {
 
         // Dernière série en premier : la période choisie se dessine par-dessus
         const lines = list.slice().reverse().map(s => {
-            let d = '', pen = false;
-            idx.forEach((i, j) => {
-                const p = s.points[i];
-                if (!p || p.balance === null) { pen = false; return; }
-                d += `${pen ? 'L' : 'M'} ${x(j).toFixed(1)} ${y(p.balance).toFixed(1)} `;
-                pen = true;
-            });
+            const d = balancePath(s.points, idx, x, y);
             return d ? `<path class="an-line ${s.cls}" style="stroke:${s.color}" d="${d}"></path>` : '';
         }).join('');
 

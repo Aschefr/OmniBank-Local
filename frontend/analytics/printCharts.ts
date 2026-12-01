@@ -1,7 +1,7 @@
 // analytics_print_charts.js — Graphiques de l'export PDF de la Synthèse : répartition des dépenses (barres ou anneau,
 // comme à l'écran), recettes et dépenses par mois (avec les transferts d'un compte filtré), évolution du solde et
 // moyennes. Couleurs fixes pour le papier (fond blanc), mêmes 12 couleurs que les graphiques de la page.
-import {sampledBalance, type AnalyticsAccount, type Point, type Range, type Rhythm} from './balancePlot.ts';
+import {balancePath, plotScale, sampledBalance, type AnalyticsAccount, type Point, type Range, type Rhythm} from './balancePlot.ts';
 import {analyticsTrends} from './trends.ts';
 type Amounts = Record<string,number>;
 interface Category {name:string; amount:number}
@@ -126,7 +126,7 @@ export const analyticsPrintCharts = {
         const plotW = W - padL - padR, plotH = H - padT - padB;
         const slot = plotW / months.length;
         const bw = Math.max(3, Math.min(16, (slot - 6) / 2));
-        const y = (v:number) => padT + plotH - (v / max) * plotH;
+        const y = plotScale(0, max, padT + plotH, padT);
         const every = Math.max(1, Math.ceil(44 / slot));
         const col = (x:number, v:number, t:number, base:string, top:string) => {
             let out = '';
@@ -171,8 +171,8 @@ export const analyticsPrintCharts = {
         const W = 580, H = 190, padL = 56, padR = 8, padT = 8, padB = 22;
         const plotW = W - padL - padR, plotH = H - padT - padB;
         const y0 = ticks[0], y1 = ticks[ticks.length - 1];
-        const x = (j:number) => padL + (idx.length === 1 ? plotW / 2 : j / (idx.length - 1) * plotW);
-        const y = (v:number) => padT + plotH - (v - y0) / (y1 - y0) * plotH;
+        const x = plotScale(0, idx.length - 1, padL, padL + plotW);
+        const y = plotScale(y0, y1, padT + plotH, padT);
         const C = window.AnalyticsCharts;
         const compact = (v:number) => (v < 0 ? '−' : '') + (C ? C._compact(Math.abs(v)) : String(Math.round(Math.abs(v))));
         const grid = ticks.map(v => `
@@ -189,13 +189,7 @@ export const analyticsPrintCharts = {
             return `<text x="${x(j).toFixed(1)}" y="${H - 6}" font-size="10" fill="#64748b" text-anchor="middle">${this._month(mk)}</text>`;
         }).join('');
         const lines = list.slice().reverse().map(s => {
-            let d = '', pen = false;
-            idx.forEach((i, j) => {
-                const p = s.points[i];
-                if (!p || p.balance === null) { pen = false; return; }
-                d += `${pen ? 'L' : 'M'} ${x(j).toFixed(1)} ${y(p.balance).toFixed(1)} `;
-                pen = true;
-            });
+            const d = balancePath(s.points, idx, x, y);
             return d ? `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.8" stroke-linejoin="round" ${s.k ? 'stroke-dasharray="5 4"' : ''}></path>` : '';
         }).join('');
         const legend = list.length > 1 ? list.map(s => this._swatch(s.color, this._esc(s.label), s.k > 0)).join('') : '';

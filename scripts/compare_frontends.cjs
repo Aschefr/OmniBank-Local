@@ -516,8 +516,17 @@ async function capturePair(pages, pairs, id, selector) {
         const transitions = node.getAnimations({subtree:true}).filter(animation => animation instanceof CSSTransition);
         await Promise.allSettled(transitions.map(animation => animation.finished));
     })));
-    const images = await Promise.all(pages.map((page, i) => (selector ? page.locator(selector) : page)
-        .screenshot({ path: path.join(output, files[i]), animations: 'disabled' })));
+    const images = await Promise.all(pages.map(async (page, i) => {
+        const target = selector ? page.locator(selector) : page;
+        const options = {path:path.join(output, files[i]), animations:'disabled'};
+        try {
+            return await target.screenshot(options);
+        } catch (error) {
+            // L’aperçu PDF remplace ses feuilles à la réception des données.
+            if (!selector || !String(error).includes('Element is not attached')) throw error;
+            return target.screenshot(options);
+        }
+    }));
     pairs.push({ id, files });
     // Le journal utilise un jeu de données fixe, la même police locale et le même moteur de rendu.
     if (['#propagateConfirmModal .modal', '#op_rec_options', '#pendingCrossList', '.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
@@ -1553,10 +1562,14 @@ async function main() {
                                 const values = await page.locator('.an-legend, #anRhythmIncome, #anRhythmNet').allTextContents();
                                 await page.locator('[data-gran="month"]').click();
                                 await page.locator('[data-style="bars"]').click();
-                                await page.evaluate(() => window.AnalyticsView.setDisplayMode('tables'));
-                                return values;
+                                const paths = await page.locator('#anBarsWrap .an-month path').evaluateAll(nodes =>
+                                    nodes.map(node => [node.getAttribute('d'), getComputedStyle(node).fill]));
+                                assert.ok(paths.length, 'expected plotted income or expense');
+                                return {values, paths};
                             }));
                             assert.deepEqual(charts[1], charts[0], id + ' chart amounts');
+                            await capturePair(pages,pairs,id + '-tanstack-scales','#anBarsWrap');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.AnalyticsView.setDisplayMode('tables'))));
                         }
                         if (view === 'config') {
                             const labels = await Promise.all(pages.map(async page => {

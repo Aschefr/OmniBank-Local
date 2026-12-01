@@ -1,3 +1,4 @@
+import {scaleLinear} from '@tanstack/charts/scales/linear';
 export interface Point {date: string; balance: number | null}
 export interface BalanceSeries {points: Point[]; color: string; label: string; k: number; cls: string}
 export type Range = {start: string | null; end: string} & ({kind: 'year'; year: number} | {kind: 'custom' | 'all' | 'rolling'});
@@ -14,4 +15,21 @@ export function sampledBalance(list: BalanceSeries[], limit: number) {
     let lo = Math.min(...values), hi = Math.max(...values);
     if (lo === hi) { lo -= 1; hi += 1; }
     return {idx, lo, hi};
+}
+
+export function plotScale(low: number, high: number, start: number, end: number) {
+    const scale = scaleLinear([low, high], [start, end]);
+    return (value: number) => scale(value) ?? NaN;
+}
+
+export function balancePath(points: Point[], indices: number[], x: (index: number) => number, y: (balance: number) => number) {
+    let path = '';
+    let connected = false;
+    indices.forEach((index, column) => {
+        const balance = points[index]?.balance;
+        if (balance == null) { connected = false; return; }
+        path += `${connected ? 'L' : 'M'} ${x(column).toFixed(1)} ${y(balance).toFixed(1)} `;
+        connected = true;
+    });
+    return path;
 }

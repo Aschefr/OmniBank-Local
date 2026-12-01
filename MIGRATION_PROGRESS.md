@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->58.90% of production frontend lines are TypeScript (30,558 TS/TSX and 21,320 JavaScript). The target is at least 80% by LOC. At the current total of 51,878 nonblank lines, 10,945 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->58.91% of production frontend lines are TypeScript (30,563 TS/TSX and 21,320 JavaScript). The target is at least 80% by LOC. At the current total of 51,883 nonblank lines, 10,944 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The interactive and printed Analytics charts now use the linear scale from TanStack Charts for monthly bars and balance history. Both balance views also share SVG line construction, including breaks for missing balances. The offline frontend bundle increased by 0.93 kB compressed. Four French and English desktop and mobile comparisons matched the original bar paths, fill colors and chart values. The strict build, Analytics Node suite, five Python print tests and 114 Storybook cases passed. Storybook covered 1,588 of 13,289 executable TypeScript lines (11.94%). The frozen budget checkpoint af98db7 also passed all 112 browser workflows.
 
 Smart Label mapping, filtering, editing, undo, simulation and automation settings now use TypeScript. React renders the diagnostic source badge from a shared color palette and the controller reuses the existing API error formatter. JavaScript decreased by 1,166 lines and TypeScript increased by 1,167. Eight Settings and Categories comparisons passed, including simulated history-based categorisation, displayed confidence and badge colors. The strict build, all 39 Python Smart Label tests and 113 Storybook cases passed. Storybook covered 1,578 of 13,289 executable TypeScript lines (11.87%).
 

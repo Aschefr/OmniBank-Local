@@ -1,3 +1,4 @@
+import {plotScale, balancePath} from './balancePlot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
@@ -48,5 +49,19 @@ export const CustomDateRange: StoryObj<typeof AnalyticsScreen> = {
         await expect(canvas.getByDisplayValue('2026-03-31')).toBeVisible();
         await userEvent.click(toggle);
         await expect(args.actions.onCustomRangeToggle).toHaveBeenCalledWith(false);
+    },
+};
+
+export const BalanceGaps: StoryObj<typeof AnalyticsScreen> = {
+    render: () => {
+        const points = [10, null, -5, 0].map((balance, i) => ({date:`2026-01-0${i+1}`,balance}));
+        const path = balancePath(points,[0,1,2,3],plotScale(0,3,0,90),plotScale(-10,10,80,0));
+        return <svg viewBox="0 0 90 80" role="img" aria-label="Solde" width="180">
+            <path d={path} stroke="currentColor" fill="none" /></svg>;
+    },
+    play: async ({canvas}) => {
+        const line = canvas.getByRole('img',{name:'Solde'}).querySelector('path');
+        await expect(line).toHaveAttribute('d','M 0.0 0.0 M 60.0 60.0 L 90.0 40.0 ');
+        await expect(plotScale(0,0,10,90)(0)).toBe(50);
     },
 };

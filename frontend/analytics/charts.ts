@@ -1,3 +1,4 @@
+import {plotScale} from './balancePlot.ts';
 // analytics_charts.js — Synthèse en graphiques : répartition des dépenses (barres classées ou anneau) et recettes/dépenses
 // par mois (avec les transferts reçus et envoyés quand un compte est filtré), puis l'évolution du solde et les moyennes
 // (analytics_trends.js, ex-page Tendances).
@@ -354,7 +355,7 @@ export const analyticsCharts = {
         const n = series.length;
         const slot = plotW / n;
         const barW = Math.max(3, Math.min(24, (slot - 6) / 2));
-        const y = (v:number) => padT + plotH - (v / top) * plotH;
+        const y = plotScale(0, top, padT + plotH, padT);
 
         // Un libellé de mois sur k, pour qu'ils ne se chevauchent pas
         const labelW = window.AnalyticsView._measureText(window.AnalyticsView.formatShortMonth(series[0].mk), 11) + 8;
