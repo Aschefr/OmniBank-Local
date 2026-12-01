@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->51.72% of production frontend lines are TypeScript (26,801 TS/TSX and 25,014 JavaScript). The target is at least 80% by LOC. At the current total of 51,815 nonblank lines, 14,651 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->52.59% of production frontend lines are TypeScript (27,261 TS/TSX and 24,577 JavaScript). The target is at least 80% by LOC. At the current total of 51,838 nonblank lines, 14,210 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The Cockpit Auto-Pilot status, decision list, countdown and quick toggle now use TypeScript. The widget reuses decision and automation contracts from the control centre, and both countdown labels share the same time calculation. Production JavaScript decreased by 437 lines and TypeScript increased by 460. Four before-and-after Cockpit comparisons passed, including the open Auto-Pilot panel, forecast sheets and reload checks. The strict build, three organisation Cockpit tests and all 108 Storybook cases passed. Storybook exercised 1,558 of 11,762 executable TypeScript lines (13.24%).
 
 The Analytics table, heatmap, saved filters and export controller now run in TypeScript. Presets share a checkbox writer, heatmaps share a magnitude calculation, and exports reuse the transaction budget lookup. Production JavaScript decreased by 1,914 lines and TypeScript increased by 1,930. Four baseline comparisons passed across French and English on desktop and mobile, including report values, section selection and ordering. The strict build, five Python export tests, the Analytics Node suite and 107 Storybook cases passed. Storybook exercised 1,533 of 11,502 executable TypeScript lines (13.32%).
 

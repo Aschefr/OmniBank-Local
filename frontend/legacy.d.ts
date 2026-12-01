@@ -40,6 +40,7 @@ declare global {
         app: {
             _initUI?():Promise<void>; _uiInitialized?:boolean; showRecoveryCode?(code:string):Promise<void>;
             navigateToDiagnostics():void;
+            _accelerateSyncWatcher?(): void;
             currentUser?: string | null;
             profiles?: {id:string;currency?:string}[];
             mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
@@ -90,7 +91,7 @@ declare global {
         setSessionToken(value:string):void; _getCommonHeaders?():Record<string,string>;
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
-        get<T>(url: string, options?: RequestInit): Promise<T>;
+        get<T>(url: string, options?: RequestInit & {silent?: boolean}): Promise<T>;
         post<T>(url: string, body?: unknown, options?: RequestInit): Promise<T>;
         patch<T>(url: string, body: unknown): Promise<T>;
         put<T>(url: string, body: unknown): Promise<T>;

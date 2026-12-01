@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
+import { cockpitAutopilot } from './cockpitAutopilot';
 import fr from '../../static/i18n/fr.json';
 import { OverviewScreen } from './OverviewScreen';
 
@@ -18,5 +19,19 @@ export const Forecast: StoryObj<typeof OverviewScreen> = {
         await expect(args.actions.toggleForecastTracking).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByRole('button', { name: 'Détails du calcul' }));
         await expect(args.actions.toggleForecastTrackingHint).toHaveBeenCalledOnce();
+    },
+};
+
+export const AutopilotPopover: StoryObj<typeof OverviewScreen> = {
+    play: async ({ canvas }) => {
+        const button = canvas.getByRole('button', { name: /Auto-Pilote/i });
+        try {
+            cockpitAutopilot.showAutopilotPopover();
+            await expect(button).toHaveAttribute('aria-expanded', 'true');
+            await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible());
+        } finally {
+            cockpitAutopilot.closeAutopilotPopover();
+        }
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
     },
 };

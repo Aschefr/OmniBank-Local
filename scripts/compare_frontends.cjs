@@ -1293,6 +1293,19 @@ async function main() {
                         if (view === 'autopilot') await Promise.all(pages.map(page => expect(page.locator('.app-toast')).toHaveCount(0, {timeout:15000})));
                         await capturePair(pages, pairs, id);
                         if (view === 'overview') {
+                            const widgetStates = await Promise.all(pages.map(async page => {
+                                await page.evaluate(async () => {
+                                    await window.OverviewView._renderAutopilotWidget();
+                                    window.OverviewView.showAutopilotPopover();
+                                });
+                                const panel = page.locator('#ovAutopilotPopover');
+                                await expect(panel).toBeVisible();
+                                return panel.innerText();
+                            }));
+                            assert.deepEqual(widgetStates[1],widgetStates[0]);
+                            await capturePair(pages,pairs,id + '-autopilot-panel','#ovAutopilotPopover');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.OverviewView.closeAutopilotPopover())));
+
                             for (const mode of ['personal','organisation']) {
                                 const snapshots = await Promise.all(pages.map(async page => {
                                     await page.evaluate(mode => {
