@@ -10,7 +10,7 @@ interface BankHost {
     promptMasterPassword(title:null, message:null, force:boolean):Promise<string | null>;
     confirmAction(title:string, message:string):Promise<boolean>;
 }
-function errorMessage(error:unknown) {
+export function errorMessage(error:unknown) {
     if (error && typeof error === 'object' && 'detail' in error && error.detail) return String(error.detail);
     return error instanceof Error ? error.message : String(error);
 }

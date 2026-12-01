@@ -1,11 +1,35 @@
-// static/js/views/bank_sync_connections.js — Gestion des connexions bancaires
-// Enrichit window.BankSyncView via Object.assign()
+import {controllerMethods} from '../controllerMethods';
+import {accountMapping} from '../accounts/accountMapping';
+import type {Connection, ConnectionsProps} from './BankSyncScreen';
+import type {CredentialField} from './CredentialFields';
+import type {bankDialogs} from './dialogs';
+import {errorMessage, type bankVault, type VaultState} from './vault';
 
-Object.assign(window.BankSyncView, {
+interface BankConnection extends Connection {account_mapping?:Record<string,number|string>|string}
+interface Backend {name:string;uuid?:string;id?:string;description?:string;fields?:CredentialField[]}
+interface LocalAccount {id:number;name:string;type:string;is_closed?:boolean}
+interface RemoteAccount {id:string;label:string;balance:number;type?:string;number?:string;currency?:string}
+type Mapping = Record<string,number|string>;
+interface ConnectionHost {
+    connections:BankConnection[]; _connectionsLoaded:boolean; vaultStatus:VaultState;
+    backends:Backend[]; localAccounts:LocalAccount[]; selectedBackend:Backend|null;
+    screen:{update(props:ConnectionsProps):void}|null; activeConnId:number|null; activeSessionId:string|null;
+    mappingEventSource:EventSource|null; currentConnection:BankConnection|null; currentRemoteAccounts:RemoteAccount[];
+    _justLinked:{remoteId:string;name:string}|null;
+    updateSyncButtonsVisibility?():void; promptAndSync(id:number):void; openLastStatementModal(id:number):void;
+    renderDynamicFields(fields:CredentialField[]):void; show2FAModal(type:string, message:string):void;
+    showToast(message:string, kind:string):void; getCachedRemoteAccounts(conn:BankConnection):RemoteAccount[]|null;
+    saveCachedRemoteAccounts(conn:BankConnection, accounts:RemoteAccount[]):void; clearCachedRemoteAccounts(conn:BankConnection|number):void;
+}
+function t(key:string, fallback:string) {
+    return (window.i18n && window.i18n.t(key)) || fallback;
+}
+export const bankConnections = controllerMethods<ConnectionHost & typeof bankDialogs & typeof bankVault>()({
+
 
     async loadConnections() {
         try {
-            const conns = await API.get('/api/bank-sync/connections');
+            const conns = await API.get<BankConnection[]>('/api/bank-sync/connections');
             this.connections = conns || [];
             this._connectionsLoaded = true;
             if (typeof this.updateSyncButtonsVisibility === 'function') {
@@ -25,7 +49,7 @@ Object.assign(window.BankSyncView, {
     async loadBackends() {
         if (this.backends && this.backends.length > 0) return;
         try {
-            const data = await API.get('/api/bank-sync/backends');
+            const data = await API.get<Backend[]>('/api/bank-sync/backends');
             this.backends = data || [];
         } catch (err) {
             console.error('Erreur chargement backends:', err);
@@ -39,14 +63,14 @@ Object.assign(window.BankSyncView, {
             // disparaissait de la fenêtre d'association, sa ligne s'affichait vide, et un second clic tentait de le
             // recréer. La requête est partagée avec celle que la page Comptes vient de faire (API.get), et ce cache
             // est vidé après chaque écriture.
-            const accs = await API.get('/api/accounts/');
+            const accs = await API.get<LocalAccount[]>('/api/accounts/');
             this.localAccounts = (accs || []).filter(a => !a.is_closed);
         } catch (err) {
             console.error('Erreur chargement comptes locaux:', err);
         }
     },
 
-    connectionProps() {
+    connectionProps(): ConnectionsProps {
         return {
             connections: this._connectionsLoaded || this.connections.length ? this.connections : null,
             unlocked: !!this.vaultStatus?.is_unlocked,
@@ -73,7 +97,7 @@ Object.assign(window.BankSyncView, {
         const stepMethod = document.getElementById('stepChooseMethod');
         const stepBank = document.getElementById('stepSelectBank');
         const stepCreds = document.getElementById('stepCredentials');
-        const btnSave = document.getElementById('btnSaveConnection');
+        const btnSave = document.querySelector<HTMLButtonElement>('#btnSaveConnection');
 
         if (stepMethod) stepMethod.style.display = 'block';
         if (stepBank) stepBank.style.display = 'none';
@@ -83,13 +107,13 @@ Object.assign(window.BankSyncView, {
         this.renderBackendsGrid(this.backends);
     },
 
-    chooseAddMethod(method) {
+    chooseAddMethod(method: string) {
         if (method === 'online') {
             const stepMethod = document.getElementById('stepChooseMethod');
             const stepBank = document.getElementById('stepSelectBank');
             if (stepMethod) stepMethod.style.display = 'none';
             if (stepBank) stepBank.style.display = 'block';
-            const searchInput = document.getElementById('bankSearchInput');
+            const searchInput = document.querySelector<HTMLInputElement>('#bankSearchInput');
             if (searchInput) {
                 searchInput.value = '';
                 this.renderBackendsGrid(this.backends);
@@ -107,7 +131,7 @@ Object.assign(window.BankSyncView, {
         const stepMethod = document.getElementById('stepChooseMethod');
         const stepBank = document.getElementById('stepSelectBank');
         const stepCreds = document.getElementById('stepCredentials');
-        const btnSave = document.getElementById('btnSaveConnection');
+        const btnSave = document.querySelector<HTMLButtonElement>('#btnSaveConnection');
 
         if (stepMethod) stepMethod.style.display = 'block';
         if (stepBank) stepBank.style.display = 'none';
@@ -116,18 +140,18 @@ Object.assign(window.BankSyncView, {
     },
 
     closeAddModal() {
-        document.getElementById('addBankModal').style.display = 'none';
+        document.getElementById('addBankModal')!.style.display = 'none';
     },
 
-    filterBackends(query) {
+    filterBackends(query: string) {
         const q = query || '';
-        const filtered = this.backends.filter(b => 
+        const filtered = this.backends.filter(b =>
             window.permissiveMatch([b.name, b.description, b.uuid, b.id], q)
         );
         this.renderBackendsGrid(filtered);
     },
 
-    renderBackendsGrid(backendsList) {
+    renderBackendsGrid(backendsList: Backend[]) {
         const grid = document.getElementById('backendsGrid');
         if (!grid) return;
 
@@ -137,7 +161,7 @@ Object.assign(window.BankSyncView, {
         }
 
         grid.innerHTML = backendsList.map(b => `
-            <div class="backend-card" onclick="window.BankSyncView.selectBackend(${window.jsArg(b.name)})" 
+            <div class="backend-card" onclick="window.BankSyncView.selectBackend(${window.jsArg(b.name)})"
                  style="padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 16px;">🏦</span>
                 <div style="font-size: 12px; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
@@ -147,25 +171,25 @@ Object.assign(window.BankSyncView, {
         `).join('');
     },
 
-    selectBackend(backendName) {
+    selectBackend(backendName: string) {
         const backend = this.backends.find(b => b.name === backendName);
         if (!backend) return;
 
         this.selectedBackend = backend;
-        document.getElementById('stepSelectBank').style.display = 'none';
-        document.getElementById('stepCredentials').style.display = 'block';
-        document.getElementById('btnSaveConnection').style.display = 'inline-block';
+        document.getElementById('stepSelectBank')!.style.display = 'none';
+        document.getElementById('stepCredentials')!.style.display = 'block';
+        document.querySelector<HTMLButtonElement>('#btnSaveConnection')!.style.display = 'inline-block';
 
-        document.getElementById('selectedBankBanner').innerHTML = `
+        document.getElementById('selectedBankBanner')!.innerHTML = `
             🏦 <strong>${backend.description || backend.name}</strong> (${window.escapeHtml(backend.name)})
         `;
-        document.getElementById('connLabelInput').value = backend.description || backend.name;
+        document.querySelector<HTMLInputElement>('#connLabelInput')!.value = backend.description || backend.name;
 
         // Configuration dynamique du step 3 mot de passe maître
         const isUnlocked = this.vaultStatus?.is_unlocked;
         const hasConnections = this.connections && this.connections.length > 0;
         const masterPwContainer = document.getElementById('masterPwSection');
-        
+
         if (masterPwContainer) {
             if (isUnlocked) {
                 masterPwContainer.innerHTML = `
@@ -205,19 +229,20 @@ Object.assign(window.BankSyncView, {
     },
 
     backToBankSelection() {
-        document.getElementById('stepSelectBank').style.display = 'block';
-        document.getElementById('stepCredentials').style.display = 'none';
-        document.getElementById('btnSaveConnection').style.display = 'none';
+        document.getElementById('stepSelectBank')!.style.display = 'block';
+        document.getElementById('stepCredentials')!.style.display = 'none';
+        document.querySelector<HTMLButtonElement>('#btnSaveConnection')!.style.display = 'none';
     },
 
     async saveConnection() {
         if (!this.selectedBackend) return;
 
-        const label = document.getElementById('connLabelInput').value.trim();
-        const masterPw = document.getElementById('connMasterPwInput')?.value;
+        const label = document.querySelector<HTMLInputElement>('#connLabelInput')!.value.trim();
+        const masterPw = document.querySelector<HTMLInputElement>('#connMasterPwInput')?.value;
         const isUnlocked = this.vaultStatus?.is_unlocked;
         const token = this.getVaultToken();
         const errDiv = document.getElementById('addBankErrorMsg');
+        if (!errDiv) return;
         errDiv.style.display = 'none';
 
         if (!label) {
@@ -231,21 +256,22 @@ Object.assign(window.BankSyncView, {
             return;
         }
 
-        const credentials = {};
+        const credentials:Record<string,string|boolean|undefined> = {};
         const fields = this.selectedBackend.fields || [];
         if (fields.length === 0) {
-            credentials.login = document.getElementById('cred_login')?.value?.trim();
-            credentials.password = document.getElementById('cred_password')?.value;
+            credentials.login = document.querySelector<HTMLInputElement>('#cred_login')?.value?.trim();
+            credentials.password = document.querySelector<HTMLInputElement>('#cred_password')?.value;
         } else {
             fields.forEach(f => {
                 const el = document.getElementById(`cred_${f.id}`);
-                if (el) {
-                    credentials[f.id] = f.type === 'checkbox' ? el.checked : el.value.trim();
+                if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
+                    credentials[f.id] = el instanceof HTMLInputElement && f.type === 'checkbox' ? el.checked : el.value.trim();
                 }
             });
         }
 
-        const btn = document.getElementById('btnSaveConnection');
+        const btn = document.querySelector<HTMLButtonElement>('#btnSaveConnection');
+        if (!btn) return;
         btn.disabled = true;
         btn.innerText = window.i18n ? window.i18n.t('bank_sync_save_btn') || 'Chiffrement & Sauvegarde...' : 'Chiffrement & Sauvegarde...';
 
@@ -257,12 +283,12 @@ Object.assign(window.BankSyncView, {
                 vault_token: token || null,
                 credentials: credentials
             };
-            const newConn = await API.post('/api/bank-sync/connections', payload);
-            
+            const newConn = await API.post<BankConnection>('/api/bank-sync/connections', payload);
+
             // Stocker automatiquement le mot de passe maître en session si saisi
             if (masterPw) {
                 try {
-                    const unlockRes = await API.post('/api/bank-sync/vault/unlock', {
+                    const unlockRes = await API.post<VaultState>('/api/bank-sync/vault/unlock', {
                         master_password: masterPw,
                         remember_days: 7
                     });
@@ -283,7 +309,7 @@ Object.assign(window.BankSyncView, {
             setTimeout(() => this.openMappingModal(newConn.id, true), 400);
 
         } catch (err) {
-            const rawMsg = err.detail || err.message || 'Erreur lors de la création de la connexion.';
+            const rawMsg = errorMessage(err) || 'Erreur lors de la création de la connexion.';
             errDiv.innerHTML = `
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
                     <span style="font-weight: 700; color: #ef4444;">⚠️ Erreur :</span>
@@ -309,7 +335,7 @@ Object.assign(window.BankSyncView, {
     },
 
     // ── MAPPING DES COMPTES ──────────────────────────────────────────
-    async openMappingModal(connId, forceRefresh = false) {
+    async openMappingModal(connId: number, forceRefresh = false) {
         this._justLinked = null;
         this.activeConnId = connId;
         const conn = this.connections.find(c => c.id === connId);
@@ -317,6 +343,7 @@ Object.assign(window.BankSyncView, {
 
         const modal = document.getElementById('mappingModal');
         const container = document.getElementById('mappingRowsContainer');
+        if (!modal || !container) return;
         modal.style.display = 'flex';
 
         // 1. Vérifier si les comptes distants sont déjà en cache pour cette connexion exacte
@@ -413,7 +440,7 @@ Object.assign(window.BankSyncView, {
             const twoFAModal = document.getElementById('twoFAModal');
             if (twoFAModal) twoFAModal.style.display = 'none';
             try {
-                if (e.data) {
+                if (e instanceof MessageEvent && e.data) {
                     const d = JSON.parse(e.data);
                     if (d.message) errorMsg = d.message;
                 }
@@ -464,10 +491,10 @@ Object.assign(window.BankSyncView, {
             this.mappingEventSource.close();
             this.mappingEventSource = null;
         }
-        document.getElementById('mappingModal').style.display = 'none';
+        document.getElementById('mappingModal')!.style.display = 'none';
     },
 
-    renderMappingRows(connection, remoteAccounts) {
+    renderMappingRows(connection: Pick<BankConnection,"account_mapping"> | undefined, remoteAccounts: RemoteAccount[]) {
         const container = document.getElementById('mappingRowsContainer');
         if (!container) return;
 
@@ -476,22 +503,13 @@ Object.assign(window.BankSyncView, {
             return;
         }
 
-        let currentMapping = {};
-        if (connection.account_mapping) {
-            try {
-                currentMapping = typeof connection.account_mapping === 'string' 
-                    ? JSON.parse(connection.account_mapping) 
-                    : connection.account_mapping;
-            } catch (_) {
-                currentMapping = {};
-            }
-        }
+        const currentMapping = accountMapping(connection?.account_mapping);
 
         const doNotSyncText = window.i18n ? window.i18n.t('bank_sync_do_not_sync') || 'Ne pas synchroniser' : 'Ne pas synchroniser';
-        const localAccOptions = `<option value="">-- ${doNotSyncText} --</option>` + 
+        const localAccOptions = `<option value="">-- ${doNotSyncText} --</option>` +
             this.localAccounts.map(a => `<option value="${a.id}">${window.escapeHtml(a.name)} (${a.type})</option>`).join('');
 
-        const detectType = (r) => this._detectRemoteType(r);
+        const detectType = (r:RemoteAccount) => this._detectRemoteType(r);
 
         const lblType = window.i18n ? window.i18n.t('bank_sync_lbl_type') || 'Type' : 'Type';
         const lblNumber = window.i18n ? window.i18n.t('bank_sync_lbl_number') || 'N°' : 'N°';
@@ -577,16 +595,16 @@ Object.assign(window.BankSyncView, {
         }).join('');
 
         // Pré-sélectionner les options
-        container.querySelectorAll('.mapping-select').forEach(sel => {
+        container.querySelectorAll<HTMLSelectElement>('.mapping-select').forEach(sel => {
             const remId = sel.getAttribute('data-remote-id');
-            if (currentMapping[remId]) {
-                sel.value = currentMapping[remId];
+            if (remId && currentMapping[remId]) {
+                sel.value = String(currentMapping[remId]);
             }
         });
         this._updateBulkButton();
     },
 
-    _detectRemoteType(r) {
+    _detectRemoteType(r: RemoteAccount) {
         const rawLower = (r.type || '').toLowerCase();
         const nameLower = (r.label || '').toLowerCase();
         if (rawLower.includes('prêt') || rawLower.includes('pret') || rawLower.includes('emprunt') || rawLower.includes('loan') || rawLower.includes('crédit') || rawLower.includes('credit') || nameLower.includes('prêt') || nameLower.includes('pret') || nameLower.includes('emprunt')) {
@@ -608,16 +626,15 @@ Object.assign(window.BankSyncView, {
     },
 
     // Comptes distants pas encore associés : une liste à cocher (tout coché) et un seul bouton qui crée et associe
-    _unlinkedRemote(remoteAccounts, mapping) {
+    _unlinkedRemote(remoteAccounts: RemoteAccount[], mapping: Mapping) {
         const localIds = new Set(this.localAccounts.map(a => String(a.id)));
         return remoteAccounts.filter(r => !(mapping[r.id] && localIds.has(String(mapping[r.id]))));
     },
 
-    _bulkCreateHtml(remoteAccounts, mapping) {
+    _bulkCreateHtml(remoteAccounts: RemoteAccount[], mapping: Mapping) {
         const unlinked = this._unlinkedRemote(remoteAccounts, mapping);
         if (!unlinked.length) return '';
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        const esc = (s:unknown) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
         const typeKey = { 'Compte courant': 'wizard_type_checking', 'Livret': 'wizard_type_savings', 'PEA': 'wizard_type_pea',
             'Assurance Vie': 'wizard_type_life_ins', 'PER': 'wizard_type_per', 'Prêt / Emprunt': 'wizard_type_loan' };
         // Des comptes OmniBank existent déjà sans être associés (saisis à la main avant la banque) : tout cocher
@@ -651,14 +668,14 @@ Object.assign(window.BankSyncView, {
         }).join('');
         const title = (unlinked.length > 1
             ? t('bank_sync_bulk_title_many', '{n} comptes de votre banque ne sont pas encore dans OmniBank')
-            : t('bank_sync_bulk_title_one', '1 compte de votre banque n\'est pas encore dans OmniBank')).replace('{n}', unlinked.length);
+            : t('bank_sync_bulk_title_one', '1 compte de votre banque n\'est pas encore dans OmniBank')).replace('{n}', String(unlinked.length));
         return `
             <div id="mappingBulkBox" style="background: var(--bg-card); border: 1px solid var(--accent-border, var(--border-color)); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;">
                 <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">${esc(title)}</div>
                 <div style="font-size: 12.5px; color: var(--text-muted); line-height: 1.4;">${esc(t('bank_sync_bulk_desc', 'Décochez ceux que vous ne voulez pas suivre. Les autres sont créés avec leur nom, leur type et leur solde actuel, puis associés.'))}</div>
                 ${free.length ? `<div style="font-size: 12.5px; color: var(--warning, #f59e0b); line-height: 1.4;">${esc((free.length > 1
                     ? t('bank_sync_bulk_free_many', 'Vous avez déjà {n} comptes OmniBank non associés : reliez-les avec les fiches ci-dessous, puis cochez seulement les comptes à créer.')
-                    : t('bank_sync_bulk_free_one', 'Vous avez déjà 1 compte OmniBank non associé : reliez-le avec sa fiche ci-dessous, puis cochez seulement les comptes à créer.')).replace('{n}', free.length))}</div>` : ''}
+                    : t('bank_sync_bulk_free_one', 'Vous avez déjà 1 compte OmniBank non associé : reliez-le avec sa fiche ci-dessous, puis cochez seulement les comptes à créer.')).replace('{n}', String(free.length)))}</div>` : ''}
                 <div style="display: flex; flex-direction: column; gap: 2px;">${rows}</div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 4px;">
                     <button id="mappingBulkBtn" class="btn btn-primary" onclick="window.BankSyncView.submitBulkCreate()" style="font-size: 13px; padding: 8px 14px; border-radius: 8px; font-weight: 700;"></button>
@@ -668,19 +685,17 @@ Object.assign(window.BankSyncView, {
     },
 
     _updateBulkButton() {
-        const btn = document.getElementById('mappingBulkBtn');
+        const btn = document.querySelector<HTMLButtonElement>('#mappingBulkBtn');
         if (!btn) return;
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
         const n = document.querySelectorAll('.mapping-bulk-cb:checked').length;
         btn.disabled = n === 0;
         btn.textContent = n === 0 ? t('bank_sync_bulk_btn_none', 'Aucun compte coché')
             : n === 1 ? t('bank_sync_bulk_btn_one', 'Créer et associer 1 compte')
-            : t('bank_sync_bulk_btn_many', 'Créer et associer {n} comptes').replace('{n}', n);
+            : t('bank_sync_bulk_btn_many', 'Créer et associer {n} comptes').replace('{n}', String(n));
     },
 
     async submitBulkCreate() {
-        const btn = document.getElementById('mappingBulkBtn');
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
+        const btn = document.querySelector<HTMLButtonElement>('#mappingBulkBtn');
         const remote = this.currentRemoteAccounts || [];
         // Noms et comptes existants décidés à l'affichage : on crée exactement ce que la liste annonçait
         const checked = [...document.querySelectorAll('.mapping-bulk-cb:checked')].map(cb => ({
@@ -697,7 +712,7 @@ Object.assign(window.BankSyncView, {
         for (const { rid, name, existing } of checked) {
             const r = remote.find(x => String(x.id) === rid);
             // Relié entre-temps à la main dans sa fiche : ce choix l'emporte
-            if (!r || mapping[rid]) continue;
+            if (!rid || !r || mapping[rid]) continue;
             // Un compte OmniBank du même nom, encore libre : on l'associe au lieu d'en créer un second
             if (existing && !linkedIds.has(existing)) {
                 mapping[rid] = Number(existing);
@@ -706,22 +721,24 @@ Object.assign(window.BankSyncView, {
                 continue;
             }
             try {
-                const acc = await API.post('/api/accounts/', {
+                const acc = await API.post<LocalAccount>('/api/accounts/', {
                     name, type: this._detectRemoteType(r), initial_balance: Number(r.balance || 0), currency: r.currency || 'EUR'
                 });
                 mapping[rid] = acc.id;
                 linkedIds.add(String(acc.id));
                 done++;
             } catch (err) {
-                failed.push(`${name} : ${err.detail || err.message}`);
+                failed.push(`${name} : ${errorMessage(err)}`);
             }
         }
 
+        let mappingSaved = false;
         try {
             await API.put(`/api/bank-sync/connections/${connId}`, { account_mapping: mapping });
+            mappingSaved = true;
         } catch (err) {
             this.showToast(t('bank_sync_bulk_save_failed', 'Comptes créés, mais l\'association n\'a pas pu être enregistrée : {err}. Cliquez sur « Enregistrer l\'association ».')
-                .replace('{err}', err.detail || err.message), 'warning');
+                .replace('{err}', errorMessage(err)), 'warning');
         }
         await this.loadLocalAccounts();
         if (window.app && window.app.refreshSidebar) window.app.refreshSidebar();
@@ -730,7 +747,11 @@ Object.assign(window.BankSyncView, {
         const conn = this.connections.find(c => c.id === connId);
         if (conn) conn.account_mapping = JSON.stringify(mapping);
 
-        const summary = (done > 1 ? t('bank_sync_bulk_done_many', '{n} comptes créés ou associés.') : t('bank_sync_bulk_done_one', '1 compte créé ou associé.')).replace('{n}', done);
+        if (!mappingSaved) {
+            this.renderMappingRows({account_mapping:mapping}, remote);
+            return;
+        }
+        const summary = (done > 1 ? t('bank_sync_bulk_done_many', '{n} comptes créés ou associés.') : t('bank_sync_bulk_done_one', '1 compte créé ou associé.')).replace('{n}', String(done));
         if (failed.length) {
             this.showToast(summary + ' ' + t('bank_sync_bulk_failed', 'Non créés : {list}').replace('{list}', failed.join(' ; ')), 'warning');
         } else {
@@ -743,21 +764,21 @@ Object.assign(window.BankSyncView, {
         this.renderMappingRows(conn || { account_mapping: mapping }, remote);
     },
 
-    toggleQuickCreateForm(remoteId) {
+    toggleQuickCreateForm(remoteId: string) {
         const box = document.getElementById(`qcBox_${remoteId}`);
         if (!box) return;
         const isHidden = box.style.display === 'none';
         box.style.display = isHidden ? 'block' : 'none';
         if (isHidden) {
-            const nameInput = document.getElementById(`qcName_${remoteId}`);
+            const nameInput = document.getElementById(`qcName_${remoteId}`) as HTMLInputElement | null;
             if (nameInput) nameInput.focus();
         }
     },
 
-    async submitQuickCreate(remoteId, currency = 'EUR') {
-        const nameInput = document.getElementById(`qcName_${remoteId}`);
-        const typeSelect = document.getElementById(`qcType_${remoteId}`);
-        const balInput = document.getElementById(`qcBal_${remoteId}`);
+    async submitQuickCreate(remoteId: string, currency = 'EUR') {
+        const nameInput = document.getElementById(`qcName_${remoteId}`) as HTMLInputElement | null;
+        const typeSelect = document.getElementById(`qcType_${remoteId}`) as HTMLSelectElement | null;
+        const balInput = document.getElementById(`qcBal_${remoteId}`) as HTMLInputElement | null;
 
         const finalName = nameInput ? nameInput.value.trim() : '';
         const finalType = typeSelect ? typeSelect.value : 'Compte courant';
@@ -769,7 +790,7 @@ Object.assign(window.BankSyncView, {
         }
 
         try {
-            const newAcc = await API.post('/api/accounts/', {
+            const newAcc = await API.post<LocalAccount>('/api/accounts/', {
                 name: finalName,
                 type: finalType,
                 initial_balance: finalBal,
@@ -797,15 +818,14 @@ Object.assign(window.BankSyncView, {
                 const c = this.connections.find(x => x.id === connId);
                 if (c) c.account_mapping = JSON.stringify(mapping);
                 this.renderMappingRows(c, this.currentRemoteAccounts || []);
-                this.showToast(`Compte « ${newAcc.name} » créé, mais l'association n'a pas pu être enregistrée : ${linkErr.detail || linkErr.message}. Cliquez sur « Enregistrer » pour réessayer.`, 'warning');
+                this.showToast(`Compte « ${newAcc.name} » créé, mais l'association n'a pas pu être enregistrée : ${errorMessage(linkErr)}. Cliquez sur « Enregistrer » pour réessayer.`, 'warning');
                 return;
             }
             await this.loadConnections();
             const conn = this.connections.find(c => c.id === connId);
             if (conn) conn.account_mapping = JSON.stringify(mapping);
 
-            const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-            const remote = this.currentRemoteAccounts || [];
+                const remote = this.currentRemoteAccounts || [];
             const remaining = remote.filter(r => !mapping[r.id]).length;
             const done = t('bank_sync_qc_done', 'Compte « {name} » créé et associé.').replace('{name}', newAcc.name);
             if (!remaining) {
@@ -817,16 +837,16 @@ Object.assign(window.BankSyncView, {
             this._justLinked = { remoteId: String(remoteId), name: newAcc.name };
             this.renderMappingRows(conn, remote);
             this.showToast(done + ' ' + (remaining > 1
-                ? t('bank_sync_qc_remaining_many', '{n} autres comptes de cette banque restent à associer ou à laisser hors synchronisation.').replace('{n}', remaining)
+                ? t('bank_sync_qc_remaining_many', '{n} autres comptes de cette banque restent à associer ou à laisser hors synchronisation.').replace('{n}', String(remaining))
                 : t('bank_sync_qc_remaining_one', 'Un autre compte de cette banque reste à associer ou à laisser hors synchronisation.')), 'success');
         } catch (err) {
-            this.showToast('Erreur création compte : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur création compte : ' + (errorMessage(err)), 'error');
         }
     },
 
     _readMappingFromDom() {
-        const mapping = {};
-        document.querySelectorAll('.mapping-select').forEach(sel => {
+        const mapping:Record<string,number> = {};
+        document.querySelectorAll<HTMLSelectElement>('.mapping-select').forEach(sel => {
             const remoteId = sel.getAttribute('data-remote-id');
             const localId = parseInt(sel.value);
             if (remoteId && localId) {
@@ -850,12 +870,12 @@ Object.assign(window.BankSyncView, {
             await this.loadConnections();
             this.showToast('Association des comptes enregistrée !', 'success');
         } catch (err) {
-            this.showToast('Erreur : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur : ' + (errorMessage(err)), 'error');
         }
     },
 
     // ── GESTION ANTI-SPAM & COOLDOWN ─────────────────────────────────
-    async deleteConnection(connId) {
+    async deleteConnection(connId: number) {
         const title = window.i18n ? window.i18n.t('bank_sync_delete_title') : 'Supprimer la connexion';
         const msg = window.i18n ? window.i18n.t('bank_sync_delete_confirm_msg') : 'Voulez-vous vraiment supprimer cette connexion bancaire et ses identifiants chiffrés ?';
         const confirmed = await this.confirmAction(title, msg);
@@ -867,7 +887,7 @@ Object.assign(window.BankSyncView, {
             await this.loadConnections();
             this.showToast(window.i18n ? (window.i18n.t('bank_sync_delete_success') || 'Connexion bancaire supprimée.') : 'Connexion bancaire supprimée.', 'info');
         } catch (err) {
-            this.showToast('Erreur suppression : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur suppression : ' + (errorMessage(err)), 'error');
         }
     }
 

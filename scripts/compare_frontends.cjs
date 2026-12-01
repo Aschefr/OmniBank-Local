@@ -1349,6 +1349,48 @@ async function main() {
                                 });
                                 assert.deepEqual(results, [null, null]);
                             }
+                            const mapping = await Promise.all(pages.map(async page => {
+                                await page.evaluate(async () => {
+                                    const bank = window.BankSyncView;
+                                    const conn = {id:9832,backend:'demo',label:'Compte test',account_mapping:'{"a":5}'};
+                                    bank.connections.push(conn);
+                                    bank.localAccounts = [{id:5,name:'Courant',type:'Compte courant'},
+                                        {id:6,name:'Livret',type:'Livret'}];
+                                    bank.saveCachedRemoteAccounts(conn,[
+                                        {id:'a',label:'Courant',type:'checking',balance:70.25,currency:'EUR'},
+                                        {id:'b',label:'Livret',type:'savings',balance:-7.13,currency:'EUR'},
+                                    ]);
+                                    await bank.openMappingModal(conn.id);
+                                });
+                                await expect(page.locator('.mapping-select[data-remote-id="a"]')).toHaveValue('5');
+                                await expect(page.locator('.mapping-bulk-cb[data-remote-id="b"]')).toBeChecked();
+                                return page.locator('#mappingRowsContainer').innerText();
+                            }));
+                            assert.deepEqual(mapping[0],mapping[1]);
+                            await capturePair(pages,pairs,id + '-mapping','#mappingRowsContainer');
+                            const retry = await pages[1].evaluate(async () => {
+                                const {put,post} = API;
+                                const bank = window.BankSyncView;
+                                const {loadLocalAccounts,loadConnections} = bank;
+                                let attempts = 0;
+                                let creates = 0;
+                                try {
+                                    API.put = async () => {attempts++; throw new Error('fixture');};
+                                    API.post = async () => {creates++;};
+                                    bank.loadConnections = bank.loadLocalAccounts = async () => {};
+                                    await bank.submitBulkCreate();
+                                    return {attempts,creates,visible:document.getElementById('mappingModal').style.display,
+                                        mapping:bank._readMappingFromDom()};
+                                } finally {
+                                    Object.assign(API,{put,post});
+                                    Object.assign(bank,{loadLocalAccounts,loadConnections});
+                                }
+                            });
+                            assert.deepEqual(retry,{attempts:1,creates:0,visible:'flex',mapping:{a:5,b:6}});
+                            await Promise.all(pages.map(page => page.evaluate(() => {
+                                window.BankSyncView.closeMappingModal();
+                                window.BankSyncView.clearCachedRemoteAccounts(9832);
+                            })));
                         }
                         if (view === 'dashboard' || view === 'all_operations') {
                             await Promise.all(pages.map(async page => {

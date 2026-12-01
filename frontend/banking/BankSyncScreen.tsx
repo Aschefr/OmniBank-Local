@@ -1,4 +1,4 @@
-interface Connection {
+export interface Connection {
     id: number; label: string; backend: string;
     last_sync_at?: string; last_sync_status?: string; last_error?: string; last_sync_count?: number;
 }

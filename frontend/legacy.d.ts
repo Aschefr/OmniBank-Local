@@ -21,6 +21,10 @@ declare global {
         _isPageUnloading?: boolean;
         FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
+        SetupWizard?: { _onBankChanged():void };
+        ErrorReporter?: typeof import('./diagnostics/errorReporter').errorReporter;
+        AccountsView?: typeof import('./accounts/controller').accountsController;
+        API?: typeof API;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
         AllOperationsView?: {openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number}};
@@ -33,6 +37,7 @@ declare global {
         Icon: typeof iconMarkup;
         app: {
             _initUI?():Promise<void>; _uiInitialized?:boolean; showRecoveryCode?(code:string):Promise<void>;
+            navigateToDiagnostics():void;
             profiles?: {id:string;currency?:string}[];
             mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
             payHistory: (import("./transactions/PayPeriod").Payment & {is_override?:boolean; is_placeholder?:boolean})[];

@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->44.95% of production frontend lines are TypeScript (23,267 TS/TSX and 28,495 JavaScript). The target is at least 80% by LOC. At the current total of 51,762 nonblank lines, 18,143 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->46.50% of production frontend lines are TypeScript (24,077 TS/TSX and 27,706 JavaScript). The target is at least 80% by LOC. At the current total of 51,783 nonblank lines, 17,350 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Bank setup, account discovery, mapping and account creation now use TypeScript. Banking, onboarding and Accounts decode saved mappings with the same function. Bulk linking now keeps the mapping dialog and its selections open when saving fails, so the user can retry. JavaScript fell by 789 lines and TypeScript increased by 810. Eight browser comparisons passed across bank synchronization and Accounts. Fixtures verified an existing link, matching a savings account by name and preserving the two selections after a simulated save failure without creating another account. The strict build and all 105 stories passed. Storybook covered 1,531 of 10,248 executable TypeScript lines (14.93%).
 
 Personal and organisation Cockpit tiles now use strict TypeScript. Four React forecast cards share keyboard activation, formatting and simulator navigation. Four gauge arcs share their animation calculation. JavaScript fell by 1,259 lines and TypeScript increased by 1,247. All four Cockpit comparisons passed, including both account modes, negative forecast margins, detail sheets and reload parity. The strict build, three organisation Cockpit tests and all 104 Storybook cases passed. Storybook exercised 1,530 of 9,829 executable TypeScript lines (15.56%).
 

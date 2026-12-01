@@ -1,3 +1,4 @@
+import {bankConnections} from './banking/connections';
 import {bankDialogs} from './banking/dialogs';
 import {renderDynamicFields} from './banking/CredentialFields';
 import {chatSessions} from './chat/sessions';
@@ -390,3 +391,5 @@ export {createTimeline};
 export {startSetupWizard} from './onboarding/setupWizard';
 
 export {cockpitTiles} from './overview/cockpitTiles';
+
+Object.assign(bankSync, bankConnections);

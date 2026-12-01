@@ -30,3 +30,11 @@ export const ConnectionStates: Story = {
         await expect(args.services.sync).toHaveBeenCalledWith(2);
     },
 };
+
+export const OpenMapping: Story = {
+    args:{services:{...services,connections:[{id:7,backend:'demo',label:'Épargne'}]}},
+    play:async ({canvas,args,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button',{name:fr.bank_sync_mapping_btn}));
+        await expect(args.services.mapping).toHaveBeenCalledWith(7);
+    },
+};

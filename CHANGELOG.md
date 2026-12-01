@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Bulk bank account linking keeps your selections available to retry if saving fails.
 - Recurring expenses keep the selected calendar day in time zones west of UTC.
 - Opening Accounts now waits for the account balances before displaying totals.
 - Bookmark a screen or return to it using the browser’s Back and Forward buttons.
