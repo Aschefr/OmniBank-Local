@@ -6,22 +6,22 @@
     <title data-i18n="app_title">OmniBank Local</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
     <link rel="apple-touch-icon" href="/static/img/logo.png">
-    
+
     <!-- Local Vendor: Inter Font -->
     <link rel="stylesheet" href="/static/vendor/inter/inter.css">
-    
+
     <!-- Local Vendor: Flag Icons for i18n -->
     <link rel="stylesheet" href="/static/vendor/flag-icons/css/flag-icons.min.css"/>
-    
+
     <!-- Local Vendor: Marked.js & DOMPurify for Markdown parsing -->
     <script src="/static/vendor/marked/marked.min.js"></script>
     <script src="/static/vendor/dompurify/purify.min.js"></script>
-    
+
     <!-- Local Vendor: KaTeX for LaTeX Math rendering -->
     <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
     <script defer src="/static/vendor/katex/katex.min.js"></script>
     <script defer src="/static/vendor/katex/contrib/auto-render.min.js"></script>
-    
+
     <link rel="stylesheet" href="/static/css/style.css?v=198">
 
     <!-- Local Vendor: Chart.js & Zoom plugins -->
@@ -226,7 +226,7 @@
                     </button>
                     <button data-view="history" class="nav-btn" style="text-align: left;"><svg class="nav-ico" aria-hidden="true"><use href="#ni-clock-counter-clockwise"/></svg><span data-i18n="nav_history_actions">Actions</span></button>
                     <button data-view="config" class="nav-btn" style="text-align: left;"><svg class="nav-ico" aria-hidden="true"><use href="#ni-gear-six"/></svg><span data-i18n="nav_configuration">Configuration</span></button>
-                    
+
                     <div class="mobile-quick-actions-grid">
                         <button id="mobileThemeBtn" onclick="window.ThemeManager.cycleTheme()" class="btn btn-secondary mobile-quick-btn" title="Changer le thème">🌓 <span data-i18n="mobile_action_theme">Thème</span></button>
                         <button onclick="document.getElementById('compactToggle').click()" class="btn btn-secondary mobile-quick-btn" title="Affichage compact">📐 <span data-i18n="mobile_action_compact">Compact</span></button>
@@ -284,7 +284,7 @@
                         <div id="valOverdraftExplanation" class="privacy-blur" style="font-size: 11.5px; color: var(--text-muted); margin-top: 8px; line-height: 1.35; border-top: 1px dashed rgba(255, 86, 48, 0.3); padding-top: 6px;">
                         </div>
                     </div>
-                    
+
                     <div id="sidebarBudgetBars"><!-- dynamically rendered by app.js --></div>
                 </div>
 
@@ -400,7 +400,7 @@
         <div class="modal pay-modal-card" style="width: min(440px, calc(100vw - 24px)); max-width: 95vw; padding: 22px; border-radius: 14px;">
             <h3 style="margin-bottom: 15px;" data-i18n="modal_pay_override_title">Corriger la prochaine paie</h3>
             <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;" data-i18n="modal_pay_override_desc">Ajustez l'estimation pour le cycle en cours.</p>
-            
+
             <div style="margin-bottom: 15px;">
                 <label class="input-label" style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;" data-i18n="label_planned_date">Date prévue</label>
                 <input type="date" id="overridePayDate" class="inline-input" style="width: 100%;">
@@ -409,7 +409,7 @@
                 <label class="input-label" style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;" data-i18n="label_estimated_amount">Montant estimé (€)</label>
                 <input type="number" step="0.01" id="overridePayAmount" class="inline-input" style="width: 100%;">
             </div>
-            
+
             <div class="modal-actions" style="margin-top:0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;">
                 <button class="btn btn-secondary" onclick="window.app.deletePayOverride()" data-i18n="btn_restore_default">Restaurer</button>
                 <button class="btn btn-secondary" onclick="document.getElementById('payOverrideModal').style.display='none'" data-i18n="btn_cancel">Annuler</button>
@@ -423,7 +423,7 @@
         <div class="modal pay-modal-card" style="width: min(560px, calc(100vw - 24px)); max-width: 95vw; padding: 22px; border-radius: 14px;">
             <h3 style="margin-bottom: 10px;" data-i18n="pay_history_title">Historique des paies détectées</h3>
             <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;" data-i18n="pay_history_desc">L'algorithme s'est basé sur ces opérations (des 12 derniers mois) pour prédire ta prochaine paie estimée.</p>
-            
+
             <div style="max-height: 320px; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--bg-body); border-radius: 8px; border: 1px solid var(--border-color); padding: 10px;">
                 <table style="width: 100%; min-width: 320px; font-size: 13px; text-align: left; border-collapse: collapse;">
                     <thead>
@@ -439,7 +439,7 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div class="modal-actions" style="margin-top:20px; display: flex; justify-content: flex-end;">
                 <button class="btn btn-primary" onclick="document.getElementById('payHistoryModal').style.display='none'" data-i18n="btn_close">Fermer</button>
             </div>
@@ -451,7 +451,7 @@
         <div class="modal pay-modal-card" style="width: min(560px, calc(100vw - 24px)); max-width: 95vw; padding: 22px; border-radius: 14px;">
             <h3 style="margin-bottom: 10px;" id="payCandidatesTitle" data-i18n="pay_candidates_title">Correction de la paie</h3>
             <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;" id="payCandidatesDesc" data-i18n="pay_candidates_desc">Tu as rejeté cette paie. Y a-t-il une autre transaction ce mois-ci qui correspond à ton salaire ?</p>
-            
+
             <div id="payCandidatesListContainer" style="max-height: 280px; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--bg-body); border-radius: 8px; border: 1px solid var(--border-color); padding: 10px; margin-bottom: 15px; display: none;">
                 <table style="width: 100%; min-width: 320px; font-size: 13px; text-align: left; border-collapse: collapse;">
                     <thead>
@@ -467,11 +467,11 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div id="noPayCandidatesMsg" style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px; background: var(--bg-body); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 15px;" data-i18n="no_pay_candidates_msg">
                 Aucune autre recette trouvée sur cette période.
             </div>
-            
+
             <div class="modal-actions pay-candidates-actions" style="margin-top:20px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                 <button class="btn btn-secondary" onclick="document.getElementById('payCandidatesModal').style.display='none'" data-i18n="btn_close">Fermer</button>
                 <div class="pay-candidates-right-btns" style="display: flex; gap: 10px;">
@@ -502,11 +502,11 @@
                     <div id="op_m_menu" class="op-m-menu" hidden></div>
                 </div>
             </div>
-            
+
             <!-- Body -->
             <div style="padding: 20px 24px; overflow-y: auto; flex: 1;">
             <div class="op-modal-grid" style="display: flex; flex-direction: column; gap: 16px;">
-                
+
                 <!-- 1. Description + Amount -->
                 <div class="op-form-grid-2 op-m-main" style="display: grid; grid-template-columns: 1fr 140px; gap: 12px;">
                     <div>
@@ -785,39 +785,39 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h3 style="margin: 0;">📥 <span data-i18n="modal_import_title">Vérification de l'Import</span></h3>
             </div>
-            
+
             <div style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px; background: var(--bg-body); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); flex-wrap: wrap;">
                 <label style="font-size: 13px; font-weight: 600;" data-i18n="label_link_account">Lier au compte :</label>
                 <select id="importAccountSelect" class="inline-input" style="padding: 6px; border-radius: 6px; font-size: 13px; min-width: 200px; flex: 1;" onchange="window.ImportWizard.updateBalanceVerification()">
                     <option value="" data-i18n="opt_no_account">-- Aucun compte sélectionné --</option>
                 </select>
             </div>
-            
+
             <div id="importSectionContainer" style="display: none; margin-bottom: 15px; align-items: center; gap: 10px; background: var(--bg-body); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); flex-wrap: wrap;">
                 <label style="font-size: 13px; font-weight: 600;" data-i18n="import_select_section_label">Section du relevé :</label>
                 <select id="importSectionSelect" class="inline-input" style="padding: 6px; border-radius: 6px; font-size: 13px; min-width: 200px; flex: 1;" onchange="window.ImportWizard.onSectionChanged()">
                 </select>
             </div>
-            
+
             <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 15px;" id="importDataDesc" data-i18n="import_select_method">Veuillez sélectionner une méthode d'analyse pour votre fichier.</p>
-            
+
             <datalist id="importDescList"></datalist>
-            
+
             <div id="balanceVerificationBox" style="display: none; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; border: 1px solid var(--border-color);">
                 <!-- Balance verification info injected here -->
             </div>
-            
+
             <div id="importAlertBox" style="display: none; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; border: 1px solid rgba(230, 126, 34, 0.5); background-color: rgba(230, 126, 34, 0.1); color: var(--text-color);">
                 <!-- Import warning alerts injected here -->
             </div>
-            
+
             <div id="importFiltersContainer" style="display: none; gap: 8px; margin-bottom: 10px; align-items: center; background: var(--bg-body); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 13px; flex-wrap: wrap;">
                 <span style="font-weight: 600; color: var(--text-muted);" data-i18n="import_filter_label">Filtrer les opérations :</span>
                 <button class="btn btn-sm" id="btnFilterAll" onclick="window.ImportWizard.setFilter('all')" data-i18n="import_filter_all" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: white; cursor: pointer; transition: all 0.2s;">Toutes</button>
                 <button class="btn btn-sm" id="btnFilterAdd" onclick="window.ImportWizard.setFilter('add')" data-i18n="import_filter_add" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s;">À ajouter</button>
                 <button class="btn btn-sm" id="btnFilterReconcile" onclick="window.ImportWizard.setFilter('reconcile')" data-i18n="import_filter_reconcile" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s;">À rapprocher</button>
             </div>
-            
+
             <div id="importTableContainer" style="overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; flex: 1; border: 1px solid var(--border-color); border-radius: 8px;">
                 <table class="data-table" id="importDataTable" style="width: 100%; min-width: 500px; display: none;">
                     <thead>
@@ -835,7 +835,7 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div id="importSummaryText" style="display: none; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 13px; color: var(--text-main);">
             </div>
 
@@ -863,11 +863,11 @@
                 ⚙️ <span data-i18n="modal_export_title">Options d'exportation</span>
             </h3>
             <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 15px;" data-i18n="modal_export_desc">Sélectionnez les colonnes à inclure dans le fichier CSV :</p>
-            
+
             <div id="exportColumnsContainer" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; font-size: 14px;">
                 <!-- Filled via JS -->
             </div>
-            
+
             <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
                 <button class="btn btn-secondary" onclick="document.getElementById('exportConfigModal').style.display='none'" data-i18n="btn_cancel">Annuler</button>
                 <button class="btn btn-primary" onclick="window.ConfigView.confirmExportCSV()" data-i18n="btn_export">📥 Exporter</button>
@@ -877,9 +877,8 @@
 
     <script src="/static/js/react/omnibank.js?v=5"></script>
     <script src="/static/js/common.js?v=20"></script>
-    <script src="/static/js/views/timeline.js?v=10"></script>
+    <script>window.TimelineView = window.OmniBankReact.createTimeline();</script>
     <script src="/static/js/views/config/config_backups.js?v=4"></script>
-    <script src="/static/js/views/config/data_cleanup_modal.js?v=1"></script>
     <script src="/static/js/views/config/config_profiles.js?v=2"></script>
     <script src="/static/js/views/config/config_smart_labels.js?v=4"></script>
     <script src="/static/js/views/config_manager.js?v=15"></script>
@@ -993,7 +992,7 @@
             <div id="masterProfileModalIntro" style="font-size:12px; color:var(--text-muted); line-height:1.5; background:var(--accent-subtle); border:1px solid var(--accent-border); padding:10px 12px; border-radius:8px; margin-bottom:16px;" data-i18n="profiles_modal_intro">
                 💡 Un profil maître est un espace de comptes indépendant. Il possède sa propre base de données locale, ses catégories et ses pièces jointes isolées sur cet appareil.
             </div>
-            
+
             <div style="margin-bottom:16px;">
                 <label style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:6px;" data-i18n="profiles_name_label">Nom du profil</label>
                 <input type="text" id="masterProfileNameInput" placeholder="ex: Personnel, Association, Pro..." style="width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-base); color:var(--text-main); font-size:14px; outline:none;" onkeydown="if(event.key === 'Enter') window.ConfigView.submitMasterProfileModal()" />
@@ -1010,7 +1009,7 @@
                     <button type="button" class="profile-icon-swatch" data-icon="✈️" style="font-size:16px; width:32px; height:32px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-base); cursor:pointer;">✈️</button>
                     <button type="button" class="profile-icon-swatch" data-icon="💼" style="font-size:16px; width:32px; height:32px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-base); cursor:pointer;">💼</button>
                     <button type="button" class="profile-icon-swatch" data-icon="💳" style="font-size:16px; width:32px; height:32px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-base); cursor:pointer;">💳</button>
-                    
+
                     <div style="position:relative; display:flex; align-items:center; gap:4px;">
                         <input type="text" id="masterProfileCustomIconInput" maxlength="4" placeholder="Emoji..." style="width:64px; text-align:center; padding:6px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-base); color:var(--text-main); font-size:14px;" />
                         <button type="button" id="masterProfileEmojiPickerToggleBtn" title="Ouvrir le sélecteur d'emojis (ou utiliser Win + .)" style="font-size:15px; width:32px; height:32px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-base); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.15s;">😊</button>
@@ -1218,7 +1217,7 @@
             <div id="lockScreenIcon" style="font-size:42px; margin-bottom:12px;">🔒</div>
             <h2 style="font-size:24px; font-weight:800; color:var(--text-main); margin:0 0 6px 0;">OmniBank</h2>
             <p id="lockScreenHint" style="font-size:13px; color:var(--text-muted); margin:0 0 24px 0;">Choisissez un profil maître et déverrouillez l'application</p>
-            
+
             <div id="lockScreenProfilesList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px; max-height:300px; overflow-y:auto; text-align:left;">
                 <!-- Profile selector cards injected dynamically -->
             </div>

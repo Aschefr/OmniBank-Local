@@ -1,6 +1,6 @@
 export type PeriodDirection = 'prev' | 'next' | 'current';
 type PeriodKind = 'active' | 'skipped' | 'history';
-interface Payment { date: string; amount: number; validated_pay_date?: string; logical_period?: string }
+export interface Payment { date: string; amount: number; validated_pay_date?: string; logical_period?: string }
 interface PeriodSource {
     history: boolean;
     skipped: boolean;
@@ -24,7 +24,7 @@ export interface PayPeriodData {
     next: boolean;
 }
 
-function fallbackStart(validated?: string, logicalPeriod?: string) {
+export function fallbackStart(validated?: string, logicalPeriod?: string) {
     if (validated) {
         const date = new Date(validated);
         date.setDate(date.getDate() + 1);

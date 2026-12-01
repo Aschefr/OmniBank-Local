@@ -18,14 +18,14 @@ declare global {
         __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         BudgetsView: object;
         _isPageUnloading?: boolean;
-        FormView?: {openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
+        FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
         AppModules: Record<string,object>;
         RecurrenceView?: {_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
-        AllOperationsView?: {pendingFilter?: {backToView: string; accountId?: number}};
+        AllOperationsView?: {openAutomationsModal():void; pendingFilter?: {backToView: string; accountId?: number}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         ChatView?: {activeSessionId: number | null};
-        ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean): void};
+        ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};
         i18n: I18nManager;
@@ -33,6 +33,9 @@ declare global {
         app: {
             profiles?: {id:string;currency?:string}[];
             mountLedgerTable(view:string, controller:object): ReturnType<typeof import("./main").mountLedgerTable>;
+            payHistory: (import("./transactions/PayPeriod").Payment & {is_override?:boolean; is_placeholder?:boolean})[];
+            payPeriods?: {start:string;end:string}[]; validatedPayDate?:string; payPeriod?:string;
+            isPayValidated?:boolean; nextPayAmount?:number;
             nextPayDate?:string;
             accounts?: (import("./analytics/balancePlot").AnalyticsAccount & {name:string})[];
             switchView?(view:string):void;
@@ -57,6 +60,7 @@ declare global {
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {
             ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
+            renderGhostBox(host:HTMLElement):void;
             ensureSyncButtonsVisibility():void;
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;

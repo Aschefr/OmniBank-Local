@@ -1018,7 +1018,33 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance']) {
+                        if (view === 'maintenance') {
+                            const values = await Promise.all(pages.map(async page => {
+                                await page.route('**/api/maintenance/overview', r => r.fulfill({json:{tools:{}, total_anomalies:0}}));
+                                await page.route('**/api/maintenance/*/preview', r => r.fulfill({json:{count:0, total_tx_mismatches:0}}));
+                                await page.evaluate(() => window.DataCleanupModal.open());
+                                await expect(page.locator('#cleanupStatusBanner')).toHaveClass(/status-ok/);
+                                const descriptions = [];
+                                for (const card of await page.locator('.cleanup-tool-card').all()) {
+                                    await card.click();
+                                    await expect(card).toHaveClass(/active/);
+                                    await expect(page.locator('#cleanupDetailPanel h4')).toBeVisible();
+                                    descriptions.push(await page.locator('#cleanupDetailPanel').innerText());
+                                }
+                                return descriptions;
+                            }));
+                            assert.deepEqual(values[1], values[0]);
+                            const id = view + '-' + lang + '-' + width;
+                            await capturePair(pages, pairs, id, '.cleanup-modal-container');
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.DataCleanupModal.close());
+                                await page.unroute('**/api/maintenance/overview');
+                                await page.unroute('**/api/maintenance/*/preview');
+                            }));
+                            console.log('PASS', id);
+                            continue;
+                        }
                         if (view === 'series_dialogs') {
                             const results = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.app.loadView('recurrences'));

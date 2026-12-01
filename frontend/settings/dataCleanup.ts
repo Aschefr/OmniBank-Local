@@ -1,6 +1,17 @@
+import {cleanupTools, mountCleanupTools, type CleanupTool} from './CleanupTools';
 // static/js/views/config/data_cleanup_modal.js — Boîte à Outils d'Assainissement & Santé des Données
-window.DataCleanupModal = {
-    overviewData: null,
+interface Overview {tools: Record<string,{count:number}>; total_anomalies:number}
+interface Operation {id:number; amount:number; description:string; date_operation:string; category?:string}
+interface Template {id:number; amount:number; description:string; reason:string; frequency:string; unpointed_count:number;
+    suspicious_ops:Operation[]; phantom_ops:Operation[]; recent_confirmed_sample:Operation[]}
+interface Group {template_description:string; transactions:Operation[]; fallback_amount:number; is_closed:boolean}
+interface MisplacedCategory {name:string; current_type:string; suggested_type:string; templates_count:number; total_txs:number; reason:string}
+interface Mismatch {kind:string; action_label:string; date:string; amount:number; description:string; category:string; current_type:string; category_type:string; is_safe:boolean}
+function notifyChanges(...events: string[]) {
+    for (const event of events) window.dispatchEvent(new CustomEvent(event));
+}
+export const dataCleanup = {
+    overviewData: null as Overview | null,
     selectedToolId: 'abandoned_recurrences',
     isLoadingDetail: false,
 
@@ -44,73 +55,7 @@ window.DataCleanupModal = {
                         <span id="cleanupStatusBannerBadge" class="cleanup-badge cleanup-badge-scanning">Scan en cours</span>
                     </div>
 
-                    <!-- 5 Tools Grid -->
-                    <div class="cleanup-tools-grid" id="cleanupToolsGrid">
-                        <!-- Tool 1: Abandoned Recurrences -->
-                        <div class="cleanup-tool-card" id="cleanupCard_abandoned_recurrences" onclick="window.DataCleanupModal.selectTool('abandoned_recurrences')">
-                            <div class="cleanup-tool-card-head">
-                                <div class="cleanup-tool-card-title">
-                                    <span>🛑</span> <span data-i18n="cleanup_tool_abandoned_title">Récurrences abandonnées</span>
-                                </div>
-                                <span class="cleanup-badge cleanup-badge-scanning" id="cleanupBadge_abandoned_recurrences">⏳ Scan</span>
-                            </div>
-                            <p class="cleanup-tool-card-desc" data-i18n="cleanup_tool_abandoned_desc">
-                                Clôture les modèles inactifs ou à 0 € et purge leurs opérations prévisionnelles fantômes.
-                            </p>
-                        </div>
-
-                        <!-- Tool 2: Orphan Recurrences -->
-                        <div class="cleanup-tool-card" id="cleanupCard_orphan_recurrences" onclick="window.DataCleanupModal.selectTool('orphan_recurrences')">
-                            <div class="cleanup-tool-card-head">
-                                <div class="cleanup-tool-card-title">
-                                    <span>🧹</span> <span data-i18n="cleanup_tool_orphan_title">Opérations orphelines</span>
-                                </div>
-                                <span class="cleanup-badge cleanup-badge-scanning" id="cleanupBadge_orphan_recurrences">⏳ Scan</span>
-                            </div>
-                            <p class="cleanup-tool-card-desc" data-i18n="cleanup_tool_orphan_desc">
-                                Supprime les échéances non pointées sur des années sans activité réelle ou modèles clos.
-                            </p>
-                        </div>
-
-                        <!-- Tool 3: Misplaced Categories -->
-                        <div class="cleanup-tool-card" id="cleanupCard_misplaced_categories" onclick="window.DataCleanupModal.selectTool('misplaced_categories')">
-                            <div class="cleanup-tool-card-head">
-                                <div class="cleanup-tool-card-title">
-                                    <span>🏷️</span> <span data-i18n="cleanup_tool_cats_title">Catégories mal classées</span>
-                                </div>
-                                <span class="cleanup-badge cleanup-badge-scanning" id="cleanupBadge_misplaced_categories">⏳ Scan</span>
-                            </div>
-                            <p class="cleanup-tool-card-desc" data-i18n="cleanup_tool_cats_desc">
-                                Détecte les catégories en contradiction avec les flux réels (virements, dépenses, recettes).
-                            </p>
-                        </div>
-
-                        <!-- Tool 4: Inconsistent Types -->
-                        <div class="cleanup-tool-card" id="cleanupCard_fix_type_mismatch" onclick="window.DataCleanupModal.selectTool('fix_type_mismatch')">
-                            <div class="cleanup-tool-card-head">
-                                <div class="cleanup-tool-card-title">
-                                    <span>🔧</span> <span data-i18n="cleanup_tool_types_title">Types incohérents</span>
-                                </div>
-                                <span class="cleanup-badge cleanup-badge-scanning" id="cleanupBadge_fix_type_mismatch">⏳ Scan</span>
-                            </div>
-                            <p class="cleanup-tool-card-desc" data-i18n="cleanup_tool_types_desc">
-                                Reclasse les dépenses variables avec récurrence en charges fixes légitimes.
-                            </p>
-                        </div>
-
-                        <!-- Tool 5: Suspended Zeroed Recurrences -->
-                        <div class="cleanup-tool-card" id="cleanupCard_convert_zeroed_to_skipped" onclick="window.DataCleanupModal.selectTool('convert_zeroed_to_skipped')">
-                            <div class="cleanup-tool-card-head">
-                                <div class="cleanup-tool-card-title">
-                                    <span>🔄</span> <span data-i18n="cleanup_tool_zeroed_title">Récurrences à 0 €</span>
-                                </div>
-                                <span class="cleanup-badge cleanup-badge-scanning" id="cleanupBadge_convert_zeroed_to_skipped">⏳ Scan</span>
-                            </div>
-                            <p class="cleanup-tool-card-desc" data-i18n="cleanup_tool_zeroed_desc">
-                                Convertit les échéances à 0 € en statuts « Ignorées » pour réactiver la génération.
-                            </p>
-                        </div>
-                    </div>
+                    <div class="cleanup-tools-grid" id="cleanupToolsGrid"></div>
 
                     <!-- Detail & Validation Panel -->
                     <div class="cleanup-detail-panel" id="cleanupDetailPanel">
@@ -127,6 +72,8 @@ window.DataCleanupModal = {
         `;
 
         document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const grid = document.getElementById('cleanupToolsGrid');
+        if (grid) mountCleanupTools(grid, id => this.selectTool(id));
     },
 
     open() {
@@ -151,13 +98,7 @@ window.DataCleanupModal = {
         const bannerBadge = document.getElementById('cleanupStatusBannerBadge');
 
         // Reset cards to animated scanning state
-        const toolIds = [
-            'abandoned_recurrences',
-            'orphan_recurrences',
-            'misplaced_categories',
-            'fix_type_mismatch',
-            'convert_zeroed_to_skipped'
-        ];
+        const toolIds = cleanupTools.map(tool => tool.id);
 
         toolIds.forEach(id => {
             const badge = document.getElementById(`cleanupBadge_${id}`);
@@ -178,11 +119,11 @@ window.DataCleanupModal = {
         }
 
         try {
-            const data = await API.get('/api/maintenance/overview');
+            const data = await API.get<Overview>('/api/maintenance/overview');
             this.overviewData = data;
 
             // Render badges with count / conforme
-            let firstWarningTool = null;
+            let firstWarningTool: CleanupTool | null = null;
 
             toolIds.forEach(id => {
                 const toolInfo = data.tools[id];
@@ -243,12 +184,12 @@ window.DataCleanupModal = {
 
         } catch (e) {
             console.error('[DataCleanupModal] Erreur scan overview:', e);
-            if (bannerText) bannerText.textContent = "Erreur lors de l'analyse : " + e.message;
+            if (bannerText) bannerText.textContent = "Erreur lors de l'analyse : " + (e instanceof Error ? e.message : String(e));
             if (banner) banner.className = 'cleanup-status-banner status-warning';
         }
     },
 
-    selectTool(toolId) {
+    selectTool(toolId:string) {
         this.selectedToolId = toolId;
 
         // Update active class
@@ -262,7 +203,7 @@ window.DataCleanupModal = {
         this.renderToolDetail(toolId);
     },
 
-    async renderToolDetail(toolId) {
+    async renderToolDetail(toolId:string) {
         const container = document.getElementById('cleanupDetailPanel');
         if (!container) return;
 
@@ -294,7 +235,7 @@ window.DataCleanupModal = {
             console.error(`[DataCleanupModal] Erreur chargement détail ${toolId}:`, e);
             container.innerHTML = `
                 <div style="padding:20px; color:#ef4444; background:rgba(239,68,68,0.1); border-radius:10px; border:1px solid rgba(239,68,68,0.25);">
-                    <strong>Erreur de chargement :</strong> ${window.escapeHtml(e.message)}
+                    <strong>Erreur de chargement :</strong> ${window.escapeHtml((e instanceof Error ? e.message : String(e)))}
                 </div>
             `;
         }
@@ -303,8 +244,8 @@ window.DataCleanupModal = {
     // ──────────────────────────────────────────────────────────────────────────
     // 1. Tool: Abandoned Recurrences
     // ──────────────────────────────────────────────────────────────────────────
-    async _renderAbandonedRecurrences(container) {
-        const preview = await API.get('/api/maintenance/abandoned_recurrences/preview');
+    async _renderAbandonedRecurrences(container:HTMLElement) {
+        const preview = await API.get<{count:number; templates:Template[]}>('/api/maintenance/abandoned_recurrences/preview');
 
         if (preview.count === 0) {
             container.innerHTML = `
@@ -521,12 +462,12 @@ window.DataCleanupModal = {
         `;
 
         // Attach change listeners to update count
-        document.querySelectorAll('.cleanup-abandoned-cb').forEach(cb => {
+        document.querySelectorAll<HTMLInputElement>('.cleanup-abandoned-cb').forEach(cb => {
             cb.addEventListener('change', () => this._updateAbandonedCount());
         });
     },
 
-    toggleInspect(tplId) {
+    toggleInspect(tplId:number) {
         const box = document.getElementById(`cleanupInspectBox_${tplId}`);
         const btn = document.getElementById(`cleanupInspectBtn_${tplId}`);
         if (!box) return;
@@ -545,15 +486,15 @@ window.DataCleanupModal = {
     },
 
     _updateAbandonedCount() {
-        const checked = document.querySelectorAll('.cleanup-abandoned-cb:checked').length;
-        const btnText = document.getElementById('btnApplyAbandonedText');
-        const btn = document.getElementById('btnApplyAbandoned');
+        const checked = document.querySelectorAll<HTMLInputElement>('.cleanup-abandoned-cb:checked').length;
+        const btnText = document.querySelector<HTMLButtonElement>('#btnApplyAbandonedText');
+        const btn = document.querySelector<HTMLButtonElement>('#btnApplyAbandoned');
         if (btnText) btnText.textContent = `Clôturer et purger la sélection (${checked})`;
         if (btn) btn.disabled = checked === 0;
     },
 
     async applyAbandonedFix() {
-        const checkboxes = document.querySelectorAll('.cleanup-abandoned-cb:checked');
+        const checkboxes = document.querySelectorAll<HTMLInputElement>('.cleanup-abandoned-cb:checked');
         const selectedIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
 
         if (selectedIds.length === 0) {
@@ -561,15 +502,15 @@ window.DataCleanupModal = {
             return;
         }
 
-        const unlinkMismatched = document.getElementById('cleanupUnlinkMismatched')?.checked ?? true;
-        const btn = document.getElementById('btnApplyAbandoned');
+        const unlinkMismatched = document.querySelector<HTMLInputElement>('#cleanupUnlinkMismatched')?.checked ?? true;
+        const btn = document.querySelector<HTMLButtonElement>('#btnApplyAbandoned');
         if (btn) {
             btn.disabled = true;
             btn.innerHTML = '⏳ Clôture & purge en cours...';
         }
 
         try {
-            const res = await API.post('/api/maintenance/abandoned_recurrences/apply', {
+            const res = await API.post<{message:string}>('/api/maintenance/abandoned_recurrences/apply', {
                 template_ids: selectedIds,
                 purge_unreconciled: true,
                 unlink_mismatched: unlinkMismatched
@@ -578,10 +519,7 @@ window.DataCleanupModal = {
             showToast(res.message || "Assainissement terminé avec succès !", "success", 4500);
 
             // Reactive Zero F5 dispatch
-            window.dispatchEvent(new CustomEvent('recurrences-changed'));
-            window.dispatchEvent(new CustomEvent('transactions-changed'));
-            window.dispatchEvent(new CustomEvent('stats-changed'));
-            window.dispatchEvent(new CustomEvent('app:data-changed'));
+            notifyChanges('recurrences-changed', 'transactions-changed', 'stats-changed', 'app:data-changed');
             if (window.app && window.app.refreshSidebar) window.app.refreshSidebar();
 
             // Re-run overview analysis automatically
@@ -589,7 +527,7 @@ window.DataCleanupModal = {
 
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyAbandonedFix:', e);
-            showToast("Erreur : " + e.message, "danger");
+            showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
             if (btn) {
                 btn.disabled = false;
                 btn.innerHTML = '🗑️ Réessayer';
@@ -600,8 +538,8 @@ window.DataCleanupModal = {
     // ──────────────────────────────────────────────────────────────────────────
     // 2. Tool: Orphan Recurrences
     // ──────────────────────────────────────────────────────────────────────────
-    async _renderOrphanRecurrences(container) {
-        const preview = await API.get('/api/maintenance/orphan_recurrences/preview');
+    async _renderOrphanRecurrences(container:HTMLElement) {
+        const preview = await API.get<{count:number; groups:Group[]}>('/api/maintenance/orphan_recurrences/preview');
 
         if (preview.count === 0) {
             container.innerHTML = `
@@ -681,42 +619,40 @@ window.DataCleanupModal = {
             </div>
         `;
 
-        document.querySelectorAll('.cleanup-orphan-cb').forEach(cb => {
+        document.querySelectorAll<HTMLInputElement>('.cleanup-orphan-cb').forEach(cb => {
             cb.addEventListener('change', () => this._updateOrphanCount());
         });
     },
 
     _updateOrphanCount() {
-        const checked = document.querySelectorAll('.cleanup-orphan-cb:checked').length;
-        const btnText = document.getElementById('btnApplyOrphansText');
-        const btn = document.getElementById('btnApplyOrphans');
+        const checked = document.querySelectorAll<HTMLInputElement>('.cleanup-orphan-cb:checked').length;
+        const btnText = document.querySelector<HTMLButtonElement>('#btnApplyOrphansText');
+        const btn = document.querySelector<HTMLButtonElement>('#btnApplyOrphans');
         if (btnText) btnText.textContent = `Supprimer la sélection (${checked})`;
         if (btn) btn.disabled = checked === 0;
     },
 
     async applyOrphanFix() {
-        const selectedIds = Array.from(document.querySelectorAll('.cleanup-orphan-cb:checked')).map(cb => parseInt(cb.value));
+        const selectedIds = Array.from(document.querySelectorAll<HTMLInputElement>('.cleanup-orphan-cb:checked')).map(cb => parseInt(cb.value));
         if (selectedIds.length === 0) {
             showToast("Aucune opération sélectionnée.", "info");
             return;
         }
 
-        const btn = document.getElementById('btnApplyOrphans');
+        const btn = document.querySelector<HTMLButtonElement>('#btnApplyOrphans');
         if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Suppression en cours...'; }
 
         try {
-            const res = await API.post('/api/maintenance/orphan_recurrences/cleanup', selectedIds);
+            const res = await API.post<{deleted:number}>('/api/maintenance/orphan_recurrences/cleanup', selectedIds);
             showToast(`${res.deleted} opération(s) orpheline(s) supprimée(s).`, "success");
 
-            window.dispatchEvent(new CustomEvent('transactions-changed'));
-            window.dispatchEvent(new CustomEvent('stats-changed'));
-            window.dispatchEvent(new CustomEvent('app:data-changed'));
+            notifyChanges('transactions-changed', 'stats-changed', 'app:data-changed');
             if (window.app && window.app.refreshSidebar) window.app.refreshSidebar();
 
             await this.runOverviewAnalysis();
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyOrphanFix:', e);
-            showToast("Erreur : " + e.message, "danger");
+            showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
             if (btn) { btn.disabled = false; btn.innerHTML = '🗑️ Réessayer'; }
         }
     },
@@ -724,8 +660,8 @@ window.DataCleanupModal = {
     // ──────────────────────────────────────────────────────────────────────────
     // 3. Tool: Misplaced Categories
     // ──────────────────────────────────────────────────────────────────────────
-    async _renderMisplacedCategories(container) {
-        const preview = await API.get('/api/maintenance/misplaced_categories/preview');
+    async _renderMisplacedCategories(container:HTMLElement) {
+        const preview = await API.get<{count:number; total_tx_mismatches:number; categories:MisplacedCategory[]; mismatches:Mismatch[]}>('/api/maintenance/misplaced_categories/preview');
 
         if (preview.count === 0 && (!preview.total_tx_mismatches || preview.total_tx_mismatches === 0)) {
             container.innerHTML = `
@@ -742,7 +678,7 @@ window.DataCleanupModal = {
             return;
         }
 
-        const typeLabels = {
+        const typeLabels: Record<string,string> = {
             'expense_var': 'Dépense variable',
             'expense_fixed': 'Charge fixe',
             'income': 'Recette',
@@ -786,7 +722,7 @@ window.DataCleanupModal = {
         const mismatchesRowsHtml = mismatches.map(m => {
             const curTypeLabel = typeLabels[m.current_type] || m.current_type;
             const catTypeLabel = typeLabels[m.category_type] || m.category_type;
-            const amountStr = typeof window.formatCurrency === 'function' ? window.formatCurrency(m.amount) : `${m.amount.toFixed(2)} €`;
+            const amountStr = typeof formatCurrency === 'function' ? formatCurrency(m.amount) : `${m.amount.toFixed(2)} €`;
             const badgeStyle = m.is_safe
                 ? 'background:rgba(99,102,241,0.12); color:#6366f1; border:1px solid rgba(99,102,241,0.25);'
                 : 'background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.25);';
@@ -867,8 +803,8 @@ window.DataCleanupModal = {
                         <span>🏷️</span> <span>Diagnostic & Reclassement des Catégories</span>
                     </h4>
                     <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.4;">
-                        ${preview.count > 0 
-                            ? `${preview.count} anomalie(s) détectée(s) : le type déclaré de la catégorie est en contradiction avec la direction réelle des flux.` 
+                        ${preview.count > 0
+                            ? `${preview.count} anomalie(s) détectée(s) : le type déclaré de la catégorie est en contradiction avec la direction réelle des flux.`
                             : 'Vos catégories principales sont en conformité avec vos flux.'}
                     </p>
                 </div>
@@ -906,10 +842,10 @@ window.DataCleanupModal = {
         }
     },
 
-    async applyMisplacedFix(totalCategories) {
+    async applyMisplacedFix(totalCategories:number) {
         const fixes = [];
         for (let idx = 0; idx < totalCategories; idx++) {
-            const radio = document.querySelector(`input[name="cleanup_misplaced_${idx}"]:checked`);
+            const radio = document.querySelector<HTMLInputElement>(`input[name="cleanup_misplaced_${idx}"]:checked`);
             if (radio) {
                 fixes.push({
                     category: radio.dataset.cat,
@@ -918,27 +854,24 @@ window.DataCleanupModal = {
             }
         }
 
-        const syncAll = document.getElementById('cleanupMisplacedSyncTx')?.checked ?? true;
-        const btn = document.getElementById('btnApplyMisplaced');
+        const syncAll = document.querySelector<HTMLInputElement>('#cleanupMisplacedSyncTx')?.checked ?? true;
+        const btn = document.querySelector<HTMLButtonElement>('#btnApplyMisplaced');
         if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Reclassement en cours...'; }
 
         try {
-            const res = await API.post('/api/maintenance/misplaced_categories/apply', {
+            const res = await API.post<{message:string}>('/api/maintenance/misplaced_categories/apply', {
                 fixes: fixes,
                 sync_all_tx_types: syncAll
             });
 
             showToast(res.message || "Reclassement des catégories appliqué avec succès !", "success");
 
-            window.dispatchEvent(new CustomEvent('categories-changed'));
-            window.dispatchEvent(new CustomEvent('transactions-changed'));
-            window.dispatchEvent(new CustomEvent('stats-changed'));
-            window.dispatchEvent(new CustomEvent('app:data-changed'));
+            notifyChanges('categories-changed', 'transactions-changed', 'stats-changed', 'app:data-changed');
 
             await this.runOverviewAnalysis();
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyMisplacedFix:', e);
-            showToast("Erreur : " + e.message, "danger");
+            showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
             if (btn) { btn.disabled = false; btn.innerHTML = '✨ Réessayer'; }
         }
     },
@@ -946,8 +879,8 @@ window.DataCleanupModal = {
     // ──────────────────────────────────────────────────────────────────────────
     // 4. Tool: Fix Type Mismatch
     // ──────────────────────────────────────────────────────────────────────────
-    async _renderFixTypeMismatch(container) {
-        const preview = await API.get('/api/maintenance/fix_type_mismatch/preview');
+    async _renderFixTypeMismatch(container:HTMLElement) {
+        const preview = await API.get<{count:number; affected_categories:{name:string; shared:boolean}[]}>('/api/maintenance/fix_type_mismatch/preview');
 
         if (preview.count === 0) {
             container.innerHTML = `
@@ -994,22 +927,19 @@ window.DataCleanupModal = {
     },
 
     async applyTypeMismatchFix() {
-        const btn = document.getElementById('btnApplyTypeMismatch');
+        const btn = document.querySelector<HTMLButtonElement>('#btnApplyTypeMismatch');
         if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Correction en cours...'; }
 
         try {
-            const res = await API.post('/api/maintenance/fix_type_mismatch/apply');
+            const res = await API.post<{message:string}>('/api/maintenance/fix_type_mismatch/apply');
             showToast(res.message || "Types corrigés avec succès !", "success");
 
-            window.dispatchEvent(new CustomEvent('transactions-changed'));
-            window.dispatchEvent(new CustomEvent('categories-changed'));
-            window.dispatchEvent(new CustomEvent('stats-changed'));
-            window.dispatchEvent(new CustomEvent('app:data-changed'));
+            notifyChanges('transactions-changed', 'categories-changed', 'stats-changed', 'app:data-changed');
 
             await this.runOverviewAnalysis();
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyTypeMismatchFix:', e);
-            showToast("Erreur : " + e.message, "danger");
+            showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
             if (btn) { btn.disabled = false; btn.innerHTML = '🔧 Réessayer'; }
         }
     },
@@ -1017,8 +947,8 @@ window.DataCleanupModal = {
     // ──────────────────────────────────────────────────────────────────────────
     // 5. Tool: Convert Zeroed to Skipped
     // ──────────────────────────────────────────────────────────────────────────
-    async _renderConvertZeroed(container) {
-        const preview = await API.get('/api/maintenance/convert_zeroed_to_skipped/preview');
+    async _renderConvertZeroed(container:HTMLElement) {
+        const preview = await API.get<{count:number; groups:Group[]}>('/api/maintenance/convert_zeroed_to_skipped/preview');
 
         if (preview.count === 0) {
             container.innerHTML = `
@@ -1082,27 +1012,25 @@ window.DataCleanupModal = {
     },
 
     async applyZeroedFix() {
-        const selectedIds = Array.from(document.querySelectorAll('.cleanup-zeroed-cb:checked')).map(cb => parseInt(cb.value));
+        const selectedIds = Array.from(document.querySelectorAll<HTMLInputElement>('.cleanup-zeroed-cb:checked')).map(cb => parseInt(cb.value));
         if (selectedIds.length === 0) {
             showToast("Aucune opération sélectionnée.", "info");
             return;
         }
 
-        const btn = document.getElementById('btnApplyZeroed');
+        const btn = document.querySelector<HTMLButtonElement>('#btnApplyZeroed');
         if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Conversion en cours...'; }
 
         try {
-            const res = await API.post('/api/maintenance/convert_zeroed_to_skipped/apply', selectedIds);
+            const res = await API.post<{converted:number}>('/api/maintenance/convert_zeroed_to_skipped/apply', selectedIds);
             showToast(`${res.converted} transaction(s) convertie(s) en ignorées.`, "success");
 
-            window.dispatchEvent(new CustomEvent('recurrences-changed'));
-            window.dispatchEvent(new CustomEvent('transactions-changed'));
-            window.dispatchEvent(new CustomEvent('app:data-changed'));
+            notifyChanges('recurrences-changed', 'transactions-changed', 'app:data-changed');
 
             await this.runOverviewAnalysis();
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyZeroedFix:', e);
-            showToast("Erreur : " + e.message, "danger");
+            showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
             if (btn) { btn.disabled = false; btn.innerHTML = '🔄 Réessayer'; }
         }
     }

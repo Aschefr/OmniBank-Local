@@ -1,21 +1,33 @@
-window.TimelineView = {
-    ...window.OmniBankReact.ledgerControls('timeline'),
-    _vt: null,
-    currentPeriodIndex: parseInt(ProfileStorage.get('timeline_period_index')) || 0,
+import {ledgerControls} from './ledgerControls';
+import {payPeriodData, fallbackStart, type PeriodDirection} from './PayPeriod';
+import {reconciliationActions} from './reconciliation';
+import {transactionBudgetMaps} from './historyFilterChoices';
+import {filterTransactions} from './filterTransactions';
+import type {LedgerTransaction} from './TransactionRow';
+import {mobileHeader} from '../layout/mobileHeader';
+import type {VirtualTable} from './VirtualTable';
+
+interface Stats {next_pay_date?:string; next_pay_amount?:number; is_pay_validated?:boolean; logical_period?:string}
+export const createTimeline = () => ({
+    pendingFilter: null as {unreconciledBeforeDate?:string} | null,
+    _pendingHighlightTxId: null as number | null,
+    ...ledgerControls('timeline'),
+    _vt: null as VirtualTable<LedgerTransaction> | null,
+    currentPeriodIndex: parseInt(ProfileStorage.get('timeline_period_index') ?? '') || 0,
     _isFullLoaded: false,
 
-    transactions: [],
+    transactions: [] as LedgerTransaction[],
     budgetsMap: {}, // id -> name, for budget column display
     categoryToBudgetMap: {},
-    categories: [],
-    _stats: null,
+    categories: [] as string[],
+    _stats: null as Stats | null,
 
     _applyPendingFilter() {
         if (this.pendingFilter) {
             const pf = this.pendingFilter;
             this.pendingFilter = null;
             if (pf.unreconciledBeforeDate) {
-                const check = document.getElementById('timelineUnreconciledFilter');
+                const check = document.querySelector<HTMLInputElement>('#timelineUnreconciledFilter');
                 if (check) check.checked = true;
             }
         }
@@ -30,12 +42,12 @@ window.TimelineView = {
 
     async init() {
         this.applyColSettings();
-        if (window.MobileHeader) window.MobileHeader.bindFilterCount('timelineFilterBar');
+        mobileHeader.bindFilterCount('timelineFilterBar');
 
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
 
-        const periodSelect = document.getElementById('timelineReconciledPeriod');
+        const periodSelect = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
         const dateRange = document.getElementById('timelineDateRange');
 
         if (isOrgMode) {
@@ -44,12 +56,12 @@ window.TimelineView = {
 
             const savedStart = ProfileStorage.get('timeline_start_date');
             const savedEnd = ProfileStorage.get('timeline_end_date');
-            const startInput = document.getElementById('timelineStartDate');
-            const endInput = document.getElementById('timelineEndDate');
+            const startInput = document.querySelector<HTMLInputElement>('#timelineStartDate');
+            const endInput = document.querySelector<HTMLInputElement>('#timelineEndDate');
 
             const now = new Date();
             const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-            const pad = (n) => n < 10 ? '0'+n : n;
+            const pad = (n:number) => n < 10 ? '0'+n : n;
             const fmtStart = `${startOfMonth.getFullYear()}-${pad(startOfMonth.getMonth()+1)}-${pad(startOfMonth.getDate())}`;
 
             if (startInput) startInput.value = savedStart || fmtStart;
@@ -97,7 +109,7 @@ window.TimelineView = {
         window.app.mountedScreen?.setPeriodOpen?.(open);
     },
 
-    renderPaycheckWidget(stats) {
+    renderPaycheckWidget(stats:Stats) {
         const app = window.app;
         const screen = app.mountedScreen;
         if (!screen?.updatePeriod) return;
@@ -111,9 +123,9 @@ window.TimelineView = {
             ProfileStorage.set('timeline_period_index', 0);
         }
         const index = this.currentPeriodIndex;
-        screen.updatePeriod(window.OmniBankReact.payPeriodData({
-            history: index > 0, skipped: app.isPayValidated || stats.is_pay_validated,
-            nextDate: app.nextPayDate || stats.next_pay_date, nextAmount: app.nextPayAmount ?? stats.next_pay_amount,
+        screen.updatePeriod(payPeriodData({
+            history: index > 0, skipped: !!(app.isPayValidated || stats.is_pay_validated),
+            nextDate: app.nextPayDate || stats.next_pay_date, nextAmount: app.nextPayAmount ?? stats.next_pay_amount ?? 0,
             validatedDate: app.validatedPayDate, logicalPeriod: stats.logical_period,
             bounds: this._periodBounds(index), historicalPay: app.payHistory?.[index - 1],
             previous: index < max, next: index > 0,
@@ -125,12 +137,12 @@ window.TimelineView = {
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
 
         if (isOrgMode) {
-            const startInput = document.getElementById('timelineStartDate');
-            const endInput = document.getElementById('timelineEndDate');
+            const startInput = document.querySelector<HTMLInputElement>('#timelineStartDate');
+            const endInput = document.querySelector<HTMLInputElement>('#timelineEndDate');
             if (startInput) ProfileStorage.set('timeline_start_date', startInput.value);
             if (endInput) ProfileStorage.set('timeline_end_date', endInput.value);
         } else {
-            const select = document.getElementById('timelineReconciledPeriod');
+            const select = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
             if (select) {
                 ProfileStorage.set('timeline_period_filter', select.value);
                 if (select.value === 'current') {
@@ -144,7 +156,7 @@ window.TimelineView = {
     // La période du Journal est celle du serveur, comme le Cockpit et les Budgets : du jour de paie à la veille de
     // la suivante (index 0 = en cours). Après une clôture manuelle, la période en cours part du lendemain de la
     // clôture : null, et l'ancien calcul s'applique.
-    _periodBounds(index) {
+    _periodBounds(index:number) {
         const app = window.app || {};
         const sp = (app.payPeriods || [])[index];
         if (!sp || (index === 0 && app.isPayValidated && app.validatedPayDate)) return null;
@@ -158,7 +170,7 @@ window.TimelineView = {
         return app.payHistory ? app.payHistory.length : 0;
     },
 
-    navigatePeriod(direction) {
+    navigatePeriod(direction:PeriodDirection) {
         if (direction === 'current') {
             this.currentPeriodIndex = 0;
         } else if (direction === 'prev') {
@@ -184,7 +196,7 @@ window.TimelineView = {
             // Determine if windowed query (timeline_window=true: unreconciled + last 120 days) is sufficient
             const cfg = window.app && window.app.config ? window.app.config : {};
             const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
-            const periodSelect = document.getElementById('timelineReconciledPeriod');
+            const periodSelect = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
             const periodVal = periodSelect ? periodSelect.value : (ProfileStorage.get('timeline_period_filter') || 'current');
 
             const canUseWindow = !forceFull && !isOrgMode && periodVal !== 'all' && (this.currentPeriodIndex || 0) <= 1;
@@ -196,14 +208,14 @@ window.TimelineView = {
             // PERF: Fetch transactions, budgets, dashboard stats, and categories in parallel
             // Pending bank sync is kicked off concurrently without blocking the main table render
             const pendingSyncPromise = (window.BankSyncView && typeof window.BankSyncView.loadPendingSync === 'function')
-                ? window.BankSyncView.loadPendingSync().catch(e => { console.warn('Failed to load pending bank sync', e); return null; })
+                ? window.BankSyncView.loadPendingSync().catch(e => { console.warn('Impossible de charger les opérations en attente', e); return null; })
                 : Promise.resolve(null);
 
             const [allTransactions, budgets, stats, categoriesList] = await Promise.all([
-                API.get(txUrl),
-                API.get('/api/budgets/').catch(e => { console.error('Failed to load budgets', e); return []; }),
-                API.get('/api/stats/dashboard').catch(e => { console.error('Failed to load paycheck stats', e); return null; }),
-                API.get('/api/categories/').catch(e => { return []; })
+                API.get<LedgerTransaction[]>(txUrl),
+                API.get<Parameters<typeof transactionBudgetMaps>[0]>('/api/budgets/').catch(e => { console.error('Impossible de charger les enveloppes', e); return []; }),
+                API.get<Stats>('/api/stats/dashboard').catch(e => { console.error('Impossible de charger la période de paie', e); return null; }),
+                API.get<(string | {name:string})[]>('/api/categories/').catch(e => { return []; })
             ]);
 
             // Keep all transactions, filtering will be done in renderTable
@@ -213,7 +225,7 @@ window.TimelineView = {
             const categories = [...new Set([
                 ...(categoriesList || []).map(c => typeof c === 'string' ? c : c.name),
                 ...this.transactions.map(t => t.category)
-            ].filter(Boolean))].sort();
+            ].filter((c):c is string => !!c))].sort();
             this.categories = categories;
 
             if (document.getElementById('timelineFilterBar')) window.app.mountedScreen?.updateCategories?.(categories);
@@ -221,7 +233,7 @@ window.TimelineView = {
             this._applyPendingFilter();
 
             // Process budgets map for the budget column
-            Object.assign(this, window.OmniBankReact.transactionBudgetMaps(budgets));
+            Object.assign(this, transactionBudgetMaps(budgets));
 
             // Render paycheck widget from dashboard stats
             if (stats) {
@@ -246,7 +258,7 @@ window.TimelineView = {
                 requestAnimationFrame(() => this.highlightRow(txId));
             }
         } catch (e) {
-            console.error("Failed to load timeline", e);
+            console.error("Impossible de charger le journal", e);
             const tbody = document.getElementById('timelineBody');
             if (tbody) {
                 const msg = (window.i18n && (window.i18n.t('error_loading') || window.i18n.t('msg_error_generic'))) || 'Erreur de chargement';
@@ -256,7 +268,7 @@ window.TimelineView = {
     },
 
     async applyFilters() {
-        const periodSelect = document.getElementById('timelineReconciledPeriod');
+        const periodSelect = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
         const periodVal = periodSelect ? periodSelect.value : 'current';
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
@@ -273,9 +285,9 @@ window.TimelineView = {
         if (!tbody) return;
 
         // Read filters
-        const searchInput = document.getElementById('timelineSearch');
-        const typeFilter = document.getElementById('timelineTypeFilter');
-        const attachFilter = document.getElementById('timelineAttachmentFilter');
+        const searchInput = document.querySelector<HTMLInputElement>('#timelineSearch');
+        const typeFilter = document.querySelector<HTMLSelectElement>('#timelineTypeFilter');
+        const attachFilter = document.querySelector<HTMLInputElement>('#timelineAttachmentFilter');
 
         const q = searchInput ? window.cleanStringForSearch(searchInput.value) : '';
         const tType = typeFilter ? typeFilter.value : '';
@@ -291,12 +303,12 @@ window.TimelineView = {
         }
 
         const accountNames = q ? Object.fromEntries((window.app.accounts || []).map(a => [a.id, a.name])) : {};
-        let filtered = window.OmniBankReact.filterTransactions(this.transactions, {
+        let filtered = filterTransactions(this.transactions, {
             view: 'timeline', query: q, type: tType, categories: selectedCats, withAttachments: tAttach,
             accounts: accountNames, budgets: this.budgetsMap || {}, match: window.permissiveMatch,
         });
 
-        const unrecFilter = document.getElementById('timelineUnreconciledFilter');
+        const unrecFilter = document.querySelector<HTMLInputElement>('#timelineUnreconciledFilter');
         const unrecChecked = unrecFilter ? unrecFilter.checked : false;
 
         const cfg = window.app && window.app.config ? window.app.config : {};
@@ -306,12 +318,12 @@ window.TimelineView = {
         let endDateStr = '';
 
         if (isOrgMode) {
-            const startInput = document.getElementById('timelineStartDate');
-            const endInput = document.getElementById('timelineEndDate');
+            const startInput = document.querySelector<HTMLInputElement>('#timelineStartDate');
+            const endInput = document.querySelector<HTMLInputElement>('#timelineEndDate');
             startDateStr = startInput ? startInput.value : '';
             endDateStr = endInput ? endInput.value : '';
         } else {
-            const periodFilter = document.getElementById('timelineReconciledPeriod');
+            const periodFilter = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
             const periodValue = periodFilter ? periodFilter.value : 'current';
 
             let baseStartDateStr = '';
@@ -326,35 +338,21 @@ window.TimelineView = {
                 const historyItem = window.app.payHistory[hIndex];
                 endDateStr = historyItem.date;
 
-                if (historyItem.validated_pay_date) {
-                    const d = new Date(historyItem.validated_pay_date);
-                    d.setDate(d.getDate() + 1);
-                    baseStartDateStr = d.toISOString().split('T')[0];
-                } else if (historyItem.logical_period) {
-                    const parts = historyItem.logical_period.split('-');
-                    const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
-                    baseStartDateStr = d.toISOString().split('T')[0];
-                }
+                baseStartDateStr = fallbackStart(historyItem.validated_pay_date, historyItem.logical_period);
             } else {
                 if (window.app.isPayValidated && window.app.validatedPayDate) {
-                    const d = new Date(window.app.validatedPayDate);
-                    d.setDate(d.getDate() + 1);
-                    baseStartDateStr = d.toISOString().split('T')[0];
+                    baseStartDateStr = fallbackStart(window.app.validatedPayDate);
                 } else if (window.app.payHistory && window.app.payHistory.length > 0) {
                     const detectedHistory = window.app.payHistory.filter(h => !h.is_override && !h.is_placeholder);
-                    const sortedHistory = [...detectedHistory].sort((a, b) => new Date(b.date) - new Date(a.date));
+                    const sortedHistory = [...detectedHistory].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
                     if (sortedHistory.length > 0) {
-                        const d = new Date(sortedHistory[0].date);
-                        d.setDate(d.getDate() + 1);
-                        baseStartDateStr = d.toISOString().split('T')[0];
+                        baseStartDateStr = fallbackStart(sortedHistory[0].date);
                     }
                 }
 
                 if (!baseStartDateStr) {
                     if (window.app.validatedPayDate) {
-                        const d = new Date(window.app.validatedPayDate);
-                        d.setDate(d.getDate() + 1);
-                        baseStartDateStr = d.toISOString().split('T')[0];
+                        baseStartDateStr = fallbackStart(window.app.validatedPayDate);
                     } else if (window.app.payPeriod) {
                         const parts = window.app.payPeriod.split('-');
                         if (parts.length === 2) {
@@ -366,7 +364,7 @@ window.TimelineView = {
 
             if (!baseStartDateStr) {
                 const now = new Date();
-                const pad = (n) => n < 10 ? '0'+n : n;
+                const pad = (n:number) => n < 10 ? '0'+n : n;
                 baseStartDateStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-01`;
             }
 
@@ -379,7 +377,7 @@ window.TimelineView = {
                 } else if (periodValue === 'plus_30') {
                     baseDateObj.setDate(baseDateObj.getDate() - 30);
                 }
-                const pad = (n) => n < 10 ? '0'+n : n;
+                const pad = (n:number) => n < 10 ? '0'+n : n;
                 startDateStr = `${baseDateObj.getFullYear()}-${pad(baseDateObj.getMonth()+1)}-${pad(baseDateObj.getDate())}`;
             }
         }
@@ -395,7 +393,7 @@ window.TimelineView = {
                     return date < min && date <= payDate ? date : min;
                 }, limit);
                 if (earliest < limit) {
-                    const pad = n => String(n).padStart(2, '0');
+                    const pad = (n:number) => String(n).padStart(2, '0');
                     oldest = `${earliest.getFullYear()}-${pad(earliest.getMonth()+1)}-${pad(earliest.getDate())}`;
                 }
             }
@@ -447,14 +445,14 @@ window.TimelineView = {
         });
 
         // Sort Unreconciled: furthest future to closest (descending date)
-        unreconciled.sort((a, b) => new Date(b.date_operation) - new Date(a.date_operation));
+        unreconciled.sort((a, b) => Date.parse(b.date_operation) - Date.parse(a.date_operation));
 
         // Sort Reconciled: most recent to oldest (descending date)
-        reconciled.sort((a, b) => new Date(b.date_operation) - new Date(a.date_operation));
+        reconciled.sort((a, b) => Date.parse(b.date_operation) - Date.parse(a.date_operation));
 
         const rows = [...unreconciled, ...reconciled];
-        const anchors = {};
-        if (unreconciled.length) anchors[unreconciled.at(-1).id] = 'oldest-unreconciled';
+        const anchors: Record<number,string> = {};
+        if (unreconciled.length) anchors[unreconciled.at(-1)!.id] = 'oldest-unreconciled';
         if (reconciled.length) anchors[reconciled[0].id] = 'first-reconciled';
         this._ensureVT().setData(rows, { anchors, scrollToIndex: autoScroll ? Math.max(0, unreconciled.length - 1) : undefined });
 
@@ -462,12 +460,12 @@ window.TimelineView = {
         this._initStickyObserver();
     },
 
-    async toggleSkip(id) {
+    async toggleSkip(id:number) {
         // PERF: UI Optimiste — feedback visuel immédiat avant la réponse API
-        const row = document.querySelector(`tr[data-tx-id="${id}"]`);
+        const row = document.querySelector<HTMLElement>(`tr[data-tx-id="${id}"]`);
         if (row) row.style.opacity = '0.5';
         try {
-            const res = await API.post(`/api/transactions/${id}/toggle_skip`);
+            const res = await API.post<{action_id:number}>(`/api/transactions/${id}/toggle_skip`);
             if (row) row.style.opacity = '';
             this._pendingHighlightTxId = id;
             showUndoToast(window.i18n.t('toast_tx_updated') || "Opération modifiée", res.action_id, () => this.loadData());
@@ -480,25 +478,25 @@ window.TimelineView = {
         }
     },
 
-    async toggleReconciliation(id) {
+    async toggleReconciliation(id:number) {
         this._pendingHighlightTxId = id;
-        await window.ReconciliationActions.toggle(id, {
+        await reconciliationActions.toggle(id, {
             rowSelector: `tr[data-tx-id="${id}"]`,
             refreshView: () => this.loadData()
         });
     },
 
-    async delete(id) {
+    async delete(id:number) {
         if (await showInlineConfirm(window.i18n.t('title_confirmation'), window.i18n.t('confirm_delete_operation'))) {
             // PERF: UI Optimiste — masquer la ligne immédiatement
-            const row = document.querySelector(`tr[data-tx-id="${id}"]`);
+            const row = document.querySelector<HTMLElement>(`tr[data-tx-id="${id}"]`);
             if (row) {
                 row.style.transition = 'opacity 0.2s, transform 0.2s';
                 row.style.opacity = '0';
                 row.style.transform = 'translateX(-20px)';
             }
             try {
-                const res = await API.del(`/api/transactions/${id}`);
+                const res = await API.del<{action_id:number}>(`/api/transactions/${id}`);
                 showUndoToast(window.i18n.t('toast_tx_deleted') || "Opération supprimée", res.action_id, () => this.loadData());
                 // PERF: Refresh en arrière-plan, non-bloquant
                 Promise.all([window.app.refreshSidebar(), this.loadData()]).catch(e => console.error('[Timeline] Erreur refresh arrière-plan:', e));
@@ -515,12 +513,12 @@ window.TimelineView = {
         if (window.FormView) window.FormView.open();
     },
 
-    scrollToAndHighlight(txId) {
+    scrollToAndHighlight(txId:number) {
         // Legacy entry point — just delegates
         this.highlightRow(txId);
     },
 
-    highlightRow(txId) {
+    highlightRow(txId:number) {
         this._vt?.reveal(txId, 'timeline');
     },
 
@@ -530,4 +528,4 @@ window.TimelineView = {
             window.AllOperationsView.openAutomationsModal();
         }
     }
-};
+});

@@ -1,3 +1,5 @@
+import {createTimeline} from './transactions/timeline';
+import {dataCleanup} from './settings/dataCleanup';
 import {bankVault} from './banking/vault';
 import {bankSync} from './banking/controller';
 export {cockpitFinances} from './overview/cockpitFinances';
@@ -376,3 +378,7 @@ Object.assign(window, {AllOperationsView: allOperations});
 Object.assign(window, {BankSyncView: bankSync});
 
 Object.assign(bankSync, bankVault);
+
+Object.assign(window, {DataCleanupModal:dataCleanup});
+
+export {createTimeline};

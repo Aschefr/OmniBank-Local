@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->34.75% of production frontend lines are TypeScript (18,015 TS/TSX and 33,831 JavaScript). The target is at least 80% by LOC. At the current total of 51,846 nonblank lines, 23,462 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->37.48% of production frontend lines are TypeScript (19,418 TS/TSX and 32,386 JavaScript). The target is at least 80% by LOC. At the current total of 51,804 nonblank lines, 22,026 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The Journal and Settings maintenance tools now use strict TypeScript. Five tool cards share a keyboard-accessible React component, and the Journal uses the same fallback pay-period date as the React pay-period control. All 16 comparisons against the original build passed for the Journal, transaction scrolling, Settings and maintenance previews in French and English at 390 and 1,440 pixels. The maintenance comparisons open all five previews on matching fixtures. TypeScript grew by 1,403 nonblank lines and JavaScript fell by 1,445, reducing the combined source by 42 lines. The strict production build and all 98 Storybook cases passed. Storybook exercised 1,510 of 8,244 executable TypeScript lines (18.31%).
 
 The Cockpit finance calculations, gauges, bank synchronization controller and vault now use strict TypeScript. This checkpoint passed 16 focused browser comparisons and all 97 Storybook cases. Storybook exercised 19.66% of executable TypeScript lines.
 
