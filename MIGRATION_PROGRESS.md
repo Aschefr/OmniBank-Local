@@ -1,5 +1,7 @@
 # Frontend migration progress
 
+[Read the migration report, coverage measurements and complete file inventory.](docs/frontend-migration-report.html)
+
 The frontend is moving incrementally to React and strict TypeScript with Vite. All 14 main views have TanStack Router hash routes. TypeScript accounts for 14.0% of nonblank frontend source lines, excluding stories, vendor code and the generated bundle. A routed view can still use a legacy controller.
 
 | Area | Current coverage |
