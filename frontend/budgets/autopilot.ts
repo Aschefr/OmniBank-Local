@@ -20,7 +20,7 @@ interface Host {
     loadBudgets():Promise<void>; loadAllStatuses():Promise<void>;
 }
 
-function aiEnabled(config:Config = {}) {
+export function aiEnabled(config:Config = {}) {
     const flags = [config.enable_ai,window.app?.config?.enable_ai,window.BudgetsView?.aiEnabled];
     return flags.some(value => value === true || value === 'true');
 }

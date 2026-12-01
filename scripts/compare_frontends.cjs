@@ -1393,6 +1393,26 @@ async function main() {
                             assert.deepEqual(bars[1],bars[0]);
                             assert.equal(bars[1].length,2);
                             await capturePair(pages,pairs,id + '-envelope-bar',selector);
+                            const panels = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const view = window.BudgetsView;
+                                    return view.openSuggestions([view._sgNormalize({name:'Voyage',categories:['Train'],
+                                        cat_amounts:{Train:147.75},suggested_period:'yearly',suggested_amount:147.75})]);
+                                });
+                                const panel = page.locator('#sgPanel');
+                                const amount = panel.locator('input[type="number"]');
+                                await expect(amount).toHaveValue('147.75');
+                                await amount.fill('150');
+                                await amount.dispatchEvent('change');
+                                await expect(panel.locator('.sg-summary')).toContainText(/12[,.]50/);
+                                await panel.locator('.sg-check').uncheck();
+                                await expect(panel.locator('#sgApply')).toBeDisabled();
+                                await panel.locator('.sg-check').check();
+                                return panel.locator('.sg-summary').innerText();
+                            }));
+                            assert.equal(panels[1],panels[0]);
+                            await capturePair(pages,pairs,id + '-edited-proposal','#sgPanel');
+                            await Promise.all(pages.map(page => page.keyboard.press('Escape')));
                             const impact = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const view = window.BudgetsView;

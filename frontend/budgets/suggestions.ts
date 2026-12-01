@@ -1,37 +1,62 @@
-// static/js/views/budgets/budgets_suggest.js
-// Suggestions d'enveloppes : un seul panneau latéral pour décider. Le moteur intégré répond tout de suite,
-// l'IA peut affiner ensuite ; chaque proposition se crée, complète une enveloppe existante ou s'écarte.
+import {controllerMethods} from '../controllerMethods';
+import {errorMessage} from '../banking/vault';
+import {aiEnabled} from './autopilot';
 
-window.BudgetsView = Object.assign(window.BudgetsView || {}, {
-    sg: null,
+interface Detail {top_descs?:string[]}
+interface Raw {
+    name?:string; type?:string; category?:string; categories?:string[]; cat_amounts?:Record<string,number>; cat_details?:Record<string,Detail>;
+    target_budget_id?: number; target_budget_name?:string; current_amount?:number; suggested_amount?:number; suggested_period?:string;
+    period?:string; is_exceptional?:boolean; justification?:string; decision_id?:number; budget_id?:number; entity_id?:number;
+    avg_spending?:number; budget_name?:string; observed_months?:number; additional_amount?:number;
+}
+interface Category extends Detail {name:string; avg?:number;total_year?:number;suggested_period?:string}
+interface ResponseData {
+    fixed_categories?:{name:string}[];
+    effective_window_months?:number;engine?:string;proposals?:Raw[];unclassified_categories?:(Category|string)[];
+    is_fallback?:boolean; regular_salary?:number;already_engaged_monthly?:number;
+}
+interface Proposal {
+    raw:Raw;name:string;targetId?:number|null;targetName?:string|null;currentAmount:number;categories:string[];
+    catAmounts:Record<string,number>;catDetails:Record<string,Detail>;amount:number;original:number;period:string;
+    exceptional:boolean;reason:string;decisionId?:number|null;kind:string;selected:boolean;edited:boolean;applied?:boolean;
+}
+interface Panel {
+    source:'autopilot'|'analysis';windowMonths:number;sensitivity:number;proposals:Proposal[];unclassified:Category[];
+    meta:ResponseData|null;engine:string;loading?:string|null;error?:string|null;notice?:string|null;aiStart?:number;empty?:string;
+}
+interface Change {id:number;kind:string;added?:string[];from?:number;to?:number}
+interface Host {
+    budgets:{id:number;monthly_amount?:number;categories?:string[]}[];autopilotSuggestions:Raw[];
+    _sgOpener:Element|null;_sgKey:((event:KeyboardEvent)=>void)|null;_sgChanges:{until:number;byId:Record<number,Change>}|null;
+    _sgTimer:number|null;_sgAbort:AbortController|null;_sgMarginOpen:boolean;
+    _bvIcon(name:string,size:number):string;loadBudgets():Promise<void>;loadStatus():Promise<void>;renderStatus():void;loadAutopilotSuggestions():Promise<unknown>;
+}
+type Params = Record<string,string|number>;
+const cents = (value:number) => Math.round(value * 100) / 100;
+export const budgetSuggestions = controllerMethods<Host>()({
+    sg: null as Panel | null,
 
-    _sgT(key, fallback, params) {
+    _sgT(key:string, fallback:string, params?:Params) {
         let s = (window.i18n && window.i18n.t(key)) || fallback;
-        for (const [k, v] of Object.entries(params || {})) s = s.split(`{${k}}`).join(v);
+        for (const [k, v] of Object.entries(params || {})) s = s.split(`{${k}}`).join(String(v));
         return s;
     },
 
-    _sgEsc(s) {
-        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    },
+    _sgEsc(value:unknown) {return window.escapeHtml(String(value ?? ''));},
+    _sgAiEnabled:aiEnabled,
 
-    _sgAiEnabled() {
-        const cfg = window.app?.config || {};
-        return cfg.enable_ai === 'true' || cfg.enable_ai === true || this.aiEnabled === true;
-    },
-
-    _sgMonthly(p) {
-        let amount = parseFloat(p.amount) || 0;
+    _sgMonthly(p:Proposal) {
+        let amount = p.amount || 0;
         if (p.kind === 'recalibration') amount -= p.currentAmount || 0;
         return p.period === 'yearly' ? amount / 12 : amount;
     },
 
-    _sgKeep(p) {
+    _sgKeep(p:Proposal) {
         return p.selected && (p.categories.length || p.kind === 'recalibration');
     },
 
     // Proposition du serveur → état local (le brut est gardé pour le recalcul des montants)
-    _sgNormalize(raw) {
+    _sgNormalize(raw:Raw):Proposal {
         return {
             raw,
             name: raw.name || (raw.categories || [])[0] || '',
@@ -41,8 +66,8 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             categories: [...(raw.categories || [])],
             catAmounts: { ...(raw.cat_amounts || {}) },
             catDetails: raw.cat_details || {},
-            amount: Math.round((raw.suggested_amount || 0) * 100) / 100,
-            original: Math.round((raw.suggested_amount || 0) * 100) / 100,
+            amount: cents(raw.suggested_amount || 0),
+            original: cents(raw.suggested_amount || 0),
             period: raw.suggested_period || raw.period || 'monthly',
             exceptional: !!raw.is_exceptional,
             reason: raw.justification || '',
@@ -57,7 +82,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     async openAutopilotSuggestions() {
         if (this.loadAutopilotSuggestions) await this.loadAutopilotSuggestions();
         const items = this.autopilotSuggestions || [];
-        const t = (k, fb, params) => this._sgT(k, fb, params);
+        const t = (k:string, fb:string, params?:Params) => this._sgT(k, fb, params);
         const proposals = items.map(s => {
             if (s.type === 'recalibration') {
                 const up = (s.suggested_amount || 0) > (s.current_amount || 0);
@@ -66,7 +91,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     raw: s, kind: 'recalibration', name: s.budget_name || s.name || '',
                     targetId: s.budget_id || s.entity_id, targetName: s.budget_name || s.name || '',
                     currentAmount: s.current_amount || 0, categories: [], catAmounts: {}, catDetails: {},
-                    amount: Math.round((s.suggested_amount || 0) * 100) / 100, original: Math.round((s.suggested_amount || 0) * 100) / 100,
+                    amount: cents(s.suggested_amount || 0), original: cents(s.suggested_amount || 0),
                     period: s.period || 'monthly', exceptional: false,
                     reason: up
                         ? t('sg_recalib_up', 'Dépassée {n} périodes de suite : vous dépensez en moyenne {avg}.', { n: s.observed_months || 3, avg })
@@ -85,7 +110,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     justification: '', decision_id: s.decision_id,
                 });
             }
-            const catAmounts = s.cat_amounts ? { ...s.cat_amounts } : Object.fromEntries(cats.map(c => [c, Math.round((s.suggested_amount / cats.length) * 100) / 100]));
+            const catAmounts = s.cat_amounts ? { ...s.cat_amounts } : Object.fromEntries(cats.map(c => [c, Math.round(((s.suggested_amount || 0) / cats.length) * 100) / 100]));
             return this._sgNormalize({
                 name: (s.name || s.category || cats[0] || '').trim(), categories: cats, cat_amounts: catAmounts,
                 cat_details: s.cat_details || {}, suggested_amount: s.suggested_amount,
@@ -96,23 +121,23 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // « Écarter » : l'Auto-Pilote ne la propose plus (mêmes règles que le bandeau)
-    async dismissSuggestion(i) {
+    async dismissSuggestion(i:number) {
         const p = this.sg?.proposals[i];
         if (!p || !p.decisionId) return;
         try {
             await API.post(`/api/budgets/autopilot/suggestions/${p.decisionId}/dismiss`);
-            this.sg.proposals.splice(i, 1);
+            this.sg?.proposals.splice(i, 1);
             this._sgRender();
             if (this.loadAutopilotSuggestions) await this.loadAutopilotSuggestions();
             this.renderStatus();
         } catch (e) {
-            showToast((typeof e.detail === 'string' && e.detail) || e.message || 'Erreur', 'error');
+            showToast(errorMessage(e) || 'Erreur', 'error');
         }
     },
 
     // ── Ouverture et fermeture ──
 
-    async openSuggestions(preset = null) {
+    async openSuggestions(preset:Proposal[] | null = null) {
         const menu = document.getElementById('bvToolsMenu');
         if (menu) menu.setAttribute('hidden', '');
         this._sgOpener = document.activeElement;
@@ -133,7 +158,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
     _sgMount() {
         if (document.getElementById('sgPanel')) return;
-        const t = (k, fb) => this._sgT(k, fb);
+        const t = (k:string, fb:string) => this._sgT(k, fb);
         const overlay = document.createElement('div');
         overlay.id = 'sgOverlay';
         overlay.className = 'sg-overlay';
@@ -154,14 +179,14 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </header>
             <div class="sg-body" id="sgBody"></div>
             <footer class="sg-foot" id="sgFoot"></footer>`;
-        panel.addEventListener('click', (e) => { if (e.target.closest('[data-sg-close]')) this.closeSuggestions(); });
+        panel.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('[data-sg-close]')) this.closeSuggestions(); });
         this._sgKey = (e) => { if (e.key === 'Escape') this.closeSuggestions(); };
         document.addEventListener('keydown', this._sgKey);
         document.body.append(overlay, panel);
         requestAnimationFrame(() => {
             overlay.classList.add('is-open');
             panel.classList.add('is-open');
-            panel.querySelector('[data-sg-close]')?.focus();
+            panel.querySelector<HTMLElement>('[data-sg-close]')?.focus();
         });
     },
 
@@ -171,7 +196,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         document.getElementById('sgPanel')?.remove();
         if (this._sgKey) document.removeEventListener('keydown', this._sgKey);
         this._sgKey = null;
-        if (this._sgOpener && document.contains(this._sgOpener)) this._sgOpener.focus();
+        if (this._sgOpener instanceof HTMLElement && document.contains(this._sgOpener)) this._sgOpener.focus();
         else document.getElementById('bvToolsBtn')?.focus();
     },
 
@@ -184,7 +209,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
     // ── Calcul des propositions ──
 
-    async _sgRun(engine) {
+    async _sgRun(engine:string) {
         const sg = this.sg;
         if (!sg) return;
         sg.loading = engine;
@@ -193,30 +218,31 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         sg.aiStart = Date.now();
         this._sgRender();
         if (engine === 'ai') {
-            this._sgTimer = setInterval(() => {
+            this._sgTimer = window.setInterval(() => {
                 const el = document.getElementById('sgElapsed');
-                if (el) el.textContent = this._sgT('sg_ai_elapsed', '{s} s', { s: Math.round((Date.now() - sg.aiStart) / 1000) });
+                if (el) el.textContent = this._sgT('sg_ai_elapsed', '{s} s', { s: Math.round((Date.now() - (sg.aiStart ?? Date.now())) / 1000) });
             }, 1000);
         }
-        this._sgAbort = new AbortController();
+        const request = new AbortController();
+        this._sgAbort = request;
         const lang = (window.i18n?.currentLang || window.i18n?.lang || 'fr') === 'en' ? 'en' : 'fr';
         try {
-            const res = await API.post('/api/budgets/ai_suggest', {
+            const res = await API.post<ResponseData>('/api/budgets/ai_suggest', {
                 window_months: sg.windowMonths, lang, outlier_sensitivity: sg.sensitivity, engine,
-            }, { signal: this._sgAbort.signal });
-            if (this.sg !== sg) return;
+            }, { signal: request.signal });
+            if (this.sg !== sg || request.signal.aborted) return;
             sg.meta = res;
             sg.engine = res.engine || engine;
             sg.windowMonths = res.effective_window_months || sg.windowMonths;
             sg.proposals = (res.proposals || []).map(p => this._sgNormalize(p));
-            sg.unclassified = res.unclassified_categories || [];
+            sg.unclassified = (res.unclassified_categories || []).map(value => typeof value === 'string' ? {name:value} : value);
             if (engine === 'ai' && res.is_fallback) {
                 sg.engine = 'deterministic';
                 sg.notice = this._sgT('sg_ai_fallback', "L'IA n'a pas répondu de façon exploitable : les propositions viennent du moteur intégré.");
             }
         } catch (e) {
-            if (this.sg !== sg || e.name === 'AbortError') return;
-            const msg = (typeof e.detail === 'string' && e.detail) || e.message || '';
+            if (this.sg !== sg || request.signal.aborted || (e instanceof Error && e.name === 'AbortError')) return;
+            const msg = errorMessage(e) || '';
             if (/déjà suivies|already tracked|déjà couvertes/i.test(msg)) {
                 sg.proposals = [];
                 sg.unclassified = [];
@@ -225,6 +251,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 sg.error = msg || this._sgT('sg_error', 'Le calcul des propositions a échoué.');
             }
         } finally {
+            if (this._sgAbort !== request) return;
             if (this._sgTimer) clearInterval(this._sgTimer);
             this._sgTimer = null;
             this._sgAbort = null;
@@ -253,21 +280,21 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         this._sgCancelAi(false);
     },
 
-    setSuggestionWindow(months) {
+    setSuggestionWindow(months:string | number) {
         if (!this.sg || this.sg.loading) return;
-        this.sg.windowMonths = parseInt(months, 10) || 3;
+        this.sg.windowMonths = parseInt(String(months), 10) || 3;
         this._sgRun(this.sg.engine === 'ai' ? 'ai' : 'deterministic');
     },
 
     // Marge des montants : même calcul côté serveur, sur les propositions telles qu'elles sont
-    async setSuggestionMargin(level) {
+    async setSuggestionMargin(level:number) {
         const sg = this.sg;
         if (!sg || sg.loading || !sg.proposals.length) return;
         sg.sensitivity = level;
         sg.loading = 'amounts';
         this._sgRender();
         try {
-            const res = await API.post('/api/budgets/ai_suggest/recalculate', {
+            const res = await API.post<ResponseData>('/api/budgets/ai_suggest/recalculate', {
                 window_months: sg.windowMonths,
                 outlier_sensitivity: level,
                 existing_proposals: sg.proposals.map(p => ({ ...p.raw, categories: p.categories, cat_amounts: p.catAmounts, suggested_period: p.period })),
@@ -278,11 +305,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 if (!p) return;
                 p.raw = { ...p.raw, ...raw };
                 p.catAmounts = { ...(raw.cat_amounts || p.catAmounts) };
-                p.original = Math.round((raw.suggested_amount || 0) * 100) / 100;
+                p.original = cents(raw.suggested_amount || 0);
                 if (!p.edited) p.amount = p.original;
             });
         } catch (e) {
-            sg.error = (typeof e.detail === 'string' && e.detail) || e.message || this._sgT('sg_error', 'Le calcul des propositions a échoué.');
+            sg.error = errorMessage(e) || this._sgT('sg_error', 'Le calcul des propositions a échoué.');
         } finally {
             sg.loading = null;
             this._sgRender();
@@ -297,32 +324,33 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
 
     // ── Modifications d'une proposition ──
 
-    toggleSuggestion(i, on) {
+    toggleSuggestion(i:number, on:boolean) {
         const p = this.sg?.proposals[i];
         if (!p) return;
         p.selected = !!on;
         this._sgRender();
     },
 
-    renameSuggestion(i, value) {
+    renameSuggestion(i:number, value:string) {
         const p = this.sg?.proposals[i];
         if (p && value.trim()) p.name = value.trim();
     },
 
-    setSuggestionAmount(i, value) {
+    setSuggestionAmount(i:number, value:string) {
         const p = this.sg?.proposals[i];
         if (!p) return;
         const v = Math.max(0, parseFloat(String(value).replace(',', '.')) || 0);
-        p.amount = Math.round(v * 100) / 100;
+        p.amount = cents(v);
         p.edited = p.amount !== p.original;
         this._sgRender();
     },
 
-    removeSuggestionCategory(i, cat) {
+    removeSuggestionCategory(i:number, cat:string) {
         const sg = this.sg;
-        const p = sg?.proposals[i];
+        if (!sg) return;
+        const p = sg.proposals[i];
         if (!p) return;
-        const share = parseFloat(p.catAmounts[cat]) || 0;
+        const share = p.catAmounts[cat] || 0;
         p.categories = p.categories.filter(c => c !== cat);
         p.amount = Math.max(0, Math.round((p.amount - share) * 100) / 100);
         p.original = Math.max(0, Math.round((p.original - share) * 100) / 100);
@@ -339,10 +367,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         this._sgRender();
     },
 
-    assignSuggestionCategory(cat, i) {
+    assignSuggestionCategory(cat:string, i:string) {
         const sg = this.sg;
-        const p = sg?.proposals[parseInt(i, 10)];
-        const idx = sg?.unclassified.findIndex(u => (u.name || u) === cat);
+        if (!sg) return;
+        const p = sg.proposals[parseInt(i, 10)];
+        const idx = sg.unclassified.findIndex(u => u.name === cat);
         if (!p || idx < 0) return;
         const u = sg.unclassified[idx];
         const yearly = (u.total_year || 0) || (u.avg || 0) * 12;
@@ -365,7 +394,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         const foot = document.getElementById('sgFoot');
         const sub = document.getElementById('sgSub');
         if (!sg || !body || !foot) return;
-        const t = (k, fb, params) => this._sgT(k, fb, params);
+        const t = (k:string, fb:string, params?:Params) => this._sgT(k, fb, params);
         const isOrg = window.app?.config?.enable_org_mode === 'true';
         const busy = !!sg.loading;
 
@@ -387,7 +416,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         } else if (sg.loading === 'ai') {
             html += `<div class="sg-status sg-status--ai" role="status">
                 <span class="sg-spinner" aria-hidden="true"></span>
-                <span>${t('sg_ai_running', "L'IA regroupe vos catégories…")} <span id="sgElapsed" class="sg-elapsed">${t('sg_ai_elapsed', '{s} s', { s: Math.round((Date.now() - sg.aiStart) / 1000) })}</span></span>
+                <span>${t('sg_ai_running', "L'IA regroupe vos catégories…")} <span id="sgElapsed" class="sg-elapsed">${t('sg_ai_elapsed', '{s} s', { s: Math.round((Date.now() - (sg.aiStart ?? Date.now())) / 1000) })}</span></span>
                 <button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.cancelSuggestionsAi()">${t('btn_cancel', 'Annuler')}</button>
             </div>`;
         }
@@ -437,10 +466,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 </details>` : ''}
             </div>`;
 
-            const row = (p, i) => {
+            const row = (p:Proposal, i:number) => {
                 const unit = p.period === 'yearly' ? t('sg_unit_year', '€/an') : t('sg_unit_month', '€/mois');
                 const cats = p.categories.map(c => {
-                    const share = parseFloat(p.catAmounts[c]) || 0;
+                    const share = p.catAmounts[c] || 0;
                     return `<li class="sg-cat"><span>${this._sgEsc(c)}</span><span class="sg-cat-amt privacy-blur">${formatCurrency(share)}</span>
                         ${p.decisionId ? '' : `<button type="button" class="sg-cat-x" aria-label="${this._sgEsc(t('sg_remove_cat', 'Retirer {cat}', { cat: c }))}" onclick="window.BudgetsView.removeSuggestionCategory(${i}, ${this._sgEsc(JSON.stringify(c))})">${this._bvIcon('close', 12)}</button>`}</li>`;
                 }).join('');
@@ -450,10 +479,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 let meta;
                 if (p.kind === 'recalibration') {
                     meta = t('sg_meta_recalib', 'Plafond actuel {from} → {to}', {
-                        from: formatCurrency(p.currentAmount), to: formatCurrency(parseFloat(p.amount) || 0) });
+                        from: formatCurrency(p.currentAmount), to: formatCurrency(p.amount || 0) });
                 } else if (p.targetId) {
                     meta = t('sg_meta_addition', 'Enveloppe existante · plafond {from} → {to}', {
-                        from: formatCurrency(p.currentAmount), to: formatCurrency(p.currentAmount + (parseFloat(p.amount) || 0)) });
+                        from: formatCurrency(p.currentAmount), to: formatCurrency(p.currentAmount + (p.amount || 0)) });
                 } else {
                     meta = p.period === 'yearly'
                         ? t('sg_meta_yearly', 'Enveloppe annuelle · environ {amount} par mois', { amount: formatCurrency(this._sgMonthly(p)) })
@@ -484,21 +513,17 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     </div>
                 </li>`;
             };
-            const indexed = props.map((p, i) => [p, i]);
-            const additions = indexed.filter(([p]) => p.kind === 'addition');
-            const recalibs = indexed.filter(([p]) => p.kind === 'recalibration');
-            const creations = indexed.filter(([p]) => p.kind === 'creation');
-            if (additions.length) {
-                html += `<section class="sg-group"><h4>${t('sg_group_additions', 'À ajouter à vos enveloppes')}</h4>
-                    <ul class="sg-list">${additions.map(([p, i]) => row(p, i)).join('')}</ul></section>`;
-            }
-            if (recalibs.length) {
-                html += `<section class="sg-group"><h4>${t('sg_group_recalibs', 'Plafonds à revoir')}</h4>
-                    <ul class="sg-list">${recalibs.map(([p, i]) => row(p, i)).join('')}</ul></section>`;
-            }
-            if (creations.length) {
-                html += `<section class="sg-group"><h4>${t('sg_group_creations', 'Nouvelles enveloppes')}</h4>
-                    <ul class="sg-list">${creations.map(([p, i]) => row(p, i)).join('')}</ul></section>`;
+            const indexed = props.map((p, index) => ({p,index}));
+            const groups = [
+                ['addition','sg_group_additions','À ajouter à vos enveloppes'],
+                ['recalibration','sg_group_recalibs','Plafonds à revoir'],
+                ['creation','sg_group_creations','Nouvelles enveloppes'],
+            ];
+            for (const [kind,key,label] of groups) {
+                const items = indexed.filter(({p}) => p.kind === kind);
+                if (!items.length) continue;
+                html += `<section class="sg-group"><h4>${t(key,label)}</h4>
+                    <ul class="sg-list">${items.map(({p,index}) => row(p,index)).join('')}</ul></section>`;
             }
         }
 
@@ -508,7 +533,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             html += `<section class="sg-group"><h4>${t('sg_group_unclassified', 'Sans proposition')}</h4>
                 <p class="sg-hint">${t('sg_unclassified_hint', 'Catégories sans enveloppe proposée, souvent des dépenses ponctuelles. Vous pouvez les rattacher à une proposition.')}</p>
                 <ul class="sg-loose">${sg.unclassified.map(u => {
-                    const name = u.name || u;
+                    const name = u.name;
                     return `<li><span>${this._sgEsc(name)}</span>${props.length ? `<select aria-label="${this._sgEsc(t('sg_assign', 'Rattacher {cat} à', { cat: name }))}" onchange="if(this.value!==''){window.BudgetsView.assignSuggestionCategory(${this._sgEsc(JSON.stringify(name))}, this.value)}">
                         <option value="">${t('sg_assign_to', 'Rattacher à…')}</option>${options}</select>` : ''}</li>`;
                 }).join('')}</ul></section>`;
@@ -544,52 +569,52 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (!sg || sg.loading) return;
         const chosen = sg.proposals.filter(p => this._sgKeep(p));
         if (!chosen.length) return;
-        const btn = document.getElementById('sgApply');
+        const btn = document.querySelector<HTMLButtonElement>('#sgApply');
         if (btn) btn.disabled = true;
         let created = 0, completed = 0, adjusted = 0;
         const failed = [];
         const beforeIds = new Set((this.budgets || []).map(b => b.id));
-        const changes = [];
+        const changes:Change[] = [];
         for (const p of chosen) {
             try {
                 if (p.decisionId && p.kind !== 'creation') {
                     const b = (this.budgets || []).find(x => x.id === p.targetId);
                     const from = b ? (b.monthly_amount || 0) : p.currentAmount;
                     const to = p.kind === 'recalibration'
-                        ? Math.round((parseFloat(p.amount) || 0) * 100) / 100
-                        : Math.round((from + (parseFloat(p.amount) || 0)) * 100) / 100;
+                        ? Math.round((p.amount || 0) * 100) / 100
+                        : Math.round((from + (p.amount || 0)) * 100) / 100;
                     await API.post(`/api/budgets/autopilot/suggestions/${p.decisionId}/approve`, { custom_amount: to });
-                    changes.push({ id: p.targetId, kind: p.kind === 'recalibration' ? 'adjusted' : 'completed', added: p.kind === 'addition' ? p.categories : [], from, to });
+                    if (p.targetId != null) changes.push({ id: p.targetId, kind: p.kind === 'recalibration' ? 'adjusted' : 'completed', added: p.kind === 'addition' ? p.categories : [], from, to });
                     if (p.kind === 'recalibration') adjusted++; else completed++;
                 } else if (p.decisionId) {
-                    const res = await API.post(`/api/budgets/autopilot/suggestions/${p.decisionId}/approve`, { custom_amount: parseFloat(p.amount) || null });
+                    const res = await API.post<{budget_id:number;name:string}>(`/api/budgets/autopilot/suggestions/${p.decisionId}/approve`, { custom_amount: p.amount || null });
                     if (res && res.budget_id && p.name && p.name !== res.name) await API.put(`/api/budgets/${res.budget_id}`, { name: p.name });
                     created++;
                 } else if (p.targetId) {
                     const b = (this.budgets || []).find(x => x.id === p.targetId);
                     if (!b) throw new Error(this._sgT('bv_ai_target_missing', "L'enveloppe visée n'existe plus."));
                     const categories = [...new Set([...(b.categories || []), ...p.categories])];
-                    const amount = Math.round(((b.monthly_amount || 0) + (parseFloat(p.amount) || 0)) * 100) / 100;
+                    const amount = Math.round(((b.monthly_amount || 0) + (p.amount || 0)) * 100) / 100;
                     await API.put(`/api/budgets/${b.id}`, { categories, monthly_amount: amount });
                     changes.push({ id: b.id, kind: 'completed', added: p.categories.filter(c => !(b.categories || []).includes(c)), from: b.monthly_amount || 0, to: amount });
                     completed++;
                 } else {
                     await API.post('/api/budgets/', {
-                        name: p.name, monthly_amount: parseFloat(p.amount) || 0, period: p.period,
+                        name: p.name, monthly_amount: p.amount || 0, period: p.period,
                         is_project: false, categories: p.categories,
                     });
                     created++;
                 }
                 p.applied = true;
             } catch (e) {
-                failed.push(`${p.targetName || p.name} : ${(typeof e.detail === 'string' && e.detail) || e.message || ''}`);
+                failed.push(`${p.targetName || p.name} : ${errorMessage(e) || ''}`);
             }
         }
         sg.proposals = sg.proposals.filter(p => !p.applied);
         await this.loadBudgets();
         (this.budgets || []).filter(b => !beforeIds.has(b.id)).forEach(b => changes.push({ id: b.id, kind: 'created' }));
         // Une enveloppe complétée deux fois garde un seul repère : du plafond de départ au dernier
-        const merged = {};
+        const merged:Record<number,Change> = {};
         changes.forEach(c => {
             const m = merged[c.id];
             merged[c.id] = m ? { ...m, to: c.to, added: [...(m.added || []), ...(c.added || [])] } : c;
@@ -616,19 +641,19 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // Changements appliqués : repérés sur la page pendant deux minutes, le temps de les vérifier
-    _rememberChanges(changes) {
+    _rememberChanges(changes:Change[]) {
         this._sgChanges = changes.length
             ? { until: Date.now() + 120000, byId: Object.fromEntries(changes.map(c => [c.id, c])) }
             : null;
     },
 
-    recentChange(id) {
+    recentChange(id:number) {
         const c = this._sgChanges;
         return c && Date.now() < c.until ? c.byId[id] || null : null;
     },
 
-    _flashChanges(ids) {
-        const rows = ids.map(id => document.querySelector(`.bv-env[data-budget-id="${id}"]`)).filter(Boolean);
+    _flashChanges(ids:number[]) {
+        const rows = ids.map(id => document.querySelector(`.bv-env[data-budget-id="${id}"]`)).filter((el): el is Element => el !== null);
         rows.forEach(row => {
             const fold = row.closest('details');
             if (fold && !fold.open) fold.open = true;

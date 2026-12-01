@@ -1,3 +1,4 @@
+import {budgetSuggestions} from './suggestions';
 import {suggestionImpact} from './autopilot';
 import {envelopeBarFill} from './envelopeTotals';
 import { calendarMonth, budgetStatusUrl } from './periods';
@@ -62,5 +63,15 @@ export const RecommendationImpact: StoryObj = {
         await expect(canvas.getByText('24.75 €')).toBeVisible();
         await expect(canvas.getByText('-24.50 €')).toBeVisible();
         await expect(canvas.getByText('0.25 €')).toBeVisible();
+    },
+};
+
+export const AnnualProposal: StoryObj = {
+    render: () => {
+        const p = budgetSuggestions._sgNormalize({categories:['Voyage'],suggested_period:'yearly',suggested_amount:147.75});
+        return <p>{p.name} · {p.amount} € / an · {budgetSuggestions._sgMonthly(p).toFixed(2)} € / mois</p>;
+    },
+    play: async ({canvas}) => {
+        await expect(canvas.getByText('Voyage · 147.75 € / an · 12.31 € / mois')).toBeVisible();
     },
 };

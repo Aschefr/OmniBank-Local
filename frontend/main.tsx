@@ -1,3 +1,4 @@
+import {budgetSuggestions} from './budgets/suggestions';
 import {budgetAutopilot} from './budgets/autopilot';
 import {chatStream} from './chat/stream';
 import {chatActionControls} from './chat/actionControls';
@@ -354,7 +355,7 @@ Object.assign(window, {AiModelPicker: modelPicker});
 
 Object.assign(window.ConfigView, aiSettings, exchangeRates, backupDownloads);
 
-Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender, budgetAutopilot);
+Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender, budgetAutopilot, budgetSuggestions);
 
 Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities, chatMessageControls, chatActionPreviews, chatActionControls, chatStream, {formatMessageContent, renderHistory})});
 installAutoScrollPreference(window.ChatView!);
