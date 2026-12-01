@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Les dépenses récurrentes conservent le jour choisi dans les fuseaux horaires à l’ouest du méridien de Greenwich.
 - La vue Comptes attend les soldes avant d’afficher les totaux.
 - Vous pouvez ajouter une vue à vos favoris et y revenir avec les boutons Précédent et Suivant du navigateur.
 

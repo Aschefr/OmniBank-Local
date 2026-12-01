@@ -2575,4 +2575,5 @@ body.theme-titanium-light .data-table th {
 #op_attachments_list a { color:var(--accent); text-decoration:none; flex:1; }
 #op_attachments_list button { cursor:pointer; color:var(--color-expense); background:transparent; border:0; padding:0; font:inherit; }
 
+#op_bimonthly_days_container:empty,
 #op_budget_container:empty { display: none; }

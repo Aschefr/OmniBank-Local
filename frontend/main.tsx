@@ -1,3 +1,6 @@
+import { OperationSchedule } from './transactions/OperationSchedule';
+import { initialSchedule, type Schedule } from './transactions/recurrenceFields';
+export { recurrenceFields, occurrenceLimit } from './transactions/recurrenceFields';
 import { TransferDestination, type TransferDestinationProps } from './transactions/TransferDestination';
 import { OperationEnvelope, type EnvelopeProps } from './transactions/OperationEnvelope';
 import { PendingTransfers, type PendingTransferProps } from './transactions/PendingTransfers';
@@ -243,4 +246,17 @@ export function mountPendingTransfers(container: HTMLElement, props: PendingTran
 
 export function mountTransferDestination(container: HTMLElement, props: TransferDestinationProps) {
     return mountUpdatingScreen(container, props, state => <TransferDestination {...state}/>);
+}
+
+export function mountOperationSchedule(container: HTMLElement, daysContainer: HTMLElement, t: (key: string) => string,
+    inferredTypeChanged: () => void, tx: Parameters<typeof initialSchedule>[0], previous: Schedule['frequency'] | undefined, bimonthly: boolean) {
+    let value = initialSchedule(tx, previous, bimonthly);
+    const change = (patch: Partial<Schedule>) => {
+        value = { ...value, ...patch };
+        screen.update(value);
+        if ('enabled' in patch || 'limit' in patch) inferredTypeChanged();
+    };
+    const screen = mountUpdatingScreen(container, value, state =>
+        <OperationSchedule value={state} change={change} daysContainer={daysContainer} t={t} bimonthly={bimonthly}/>);
+    return { get value() { return value; }, change, unmount:screen.unmount };
 }

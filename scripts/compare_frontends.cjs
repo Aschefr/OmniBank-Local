@@ -520,7 +520,7 @@ async function capturePair(pages, pairs, id, selector) {
         .screenshot({ path: path.join(output, files[i]), animations: 'disabled' })));
     pairs.push({ id, files });
     // Le journal utilise un jeu de données fixe, la même police locale et le même moteur de rendu.
-    if (['#pendingCrossList', '.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
+    if (['#op_rec_options', '#pendingCrossList', '.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
         const fraction = await pages[0].evaluate(async encoded => {
             const [before, after] = await Promise.all(encoded.map(async png => {
                 const img = new Image();
@@ -629,6 +629,51 @@ async function compareOperationAutomations(pages, pairs, id) {
         await page.keyboard.press('Escape');
         await page.unroute(configUrl);
         await page.unroute(historyUrl);
+    }));
+    console.log('PASS', id);
+}
+
+async function compareOperationSchedule(pages, pairs, id) {
+    const templates = url => url.pathname === '/api/recurrences/' && !url.searchParams.has('include_closed');
+    const tx = { id:1001, recurrence_id:92, is_yearly:true, from_account_id:1, description:'Cotisation annuelle',
+        type:'expense_fixed', amount:15, date_operation:'2026-12-01' };
+    async function exercise(page) {
+        await page.evaluate(async () => {
+            window.app.config.enable_bimonthly = true;
+            await window.FormView.open();
+        });
+        await page.locator('#op_from_account').selectOption('1');
+        const toggle = page.locator('label:has(#op_is_recurrent)');
+        if (!await toggle.isVisible()) await page.locator('#op_m_adv_toggle').click();
+        await toggle.click();
+        await expect(page.locator('#op_tx_type')).toHaveValue('expense_fixed');
+        await page.locator('#op_rec_freq').selectOption('Bi-Monthly');
+        await page.locator('#op_rec_day_1').fill('31');
+        await expect(page.locator('#op_rec_day_2')).toHaveValue('16');
+        await page.locator('#op_rec_limit').fill('4');
+        await expect(page.locator('#op_rec_limit_badge')).toHaveAttribute('data-i18n','rec_limit_limited');
+        await expect(page.locator('#op_tx_type')).toHaveValue('expense_var');
+    }
+    await Promise.all(pages.map(async page => {
+        await page.route(templates, route => route.fulfill({json:[{id:92, max_occurrences:3}]}));
+        await exercise(page);
+    }));
+    await capturePair(pages, pairs, id, '#op_rec_options');
+    await Promise.all(pages.map(async page => {
+        await page.evaluate(() => window.FormView.close());
+        await page.reload();
+        await dismissOverlays(page);
+        await exercise(page);
+        await page.evaluate(() => window.FormView.close());
+        await page.evaluate(tx => window.FormView.openEdit(tx), tx);
+        await expect(page.locator('#op_is_recurrent')).toBeDisabled();
+        await expect(page.locator('#op_rec_freq')).toHaveValue('Yearly');
+        await expect(page.locator('#op_rec_limit')).toHaveValue('3');
+        await page.evaluate(() => window.FormView.close());
+        await page.evaluate(tx => window.FormView.openDuplicate(tx), tx);
+        await expect(page.locator('#op_is_recurrent')).not.toBeChecked();
+        await page.evaluate(() => window.FormView.close());
+        await page.unroute(templates);
     }));
     console.log('PASS', id);
 }
@@ -959,7 +1004,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule']) {
+                        if (view === 'operation_schedule') {
+                            await compareOperationSchedule(pages, pairs, view + '-' + lang + '-' + width);
+                            continue;
+                        }
                         if (view === 'transfer_review') {
                             await comparePendingTransfers(pages, pairs, view + '-' + lang + '-' + width);
                             continue;

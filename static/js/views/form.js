@@ -112,17 +112,12 @@ window.FormView = {
         const dupBtn = document.getElementById('op_dup_btn');
         if (dupBtn) dupBtn.style.display = 'none';
         
-        document.getElementById('op_is_recurrent').checked = false;
-        document.getElementById('op_is_recurrent').disabled = false;
         
         document.getElementById('op_from_account').value = '';
         document.getElementById('op_to_account').value = '';
         
         document.getElementById('op_check_slip').value = '';
         this.renderAttachmentsList('');
-        document.getElementById('op_rec_day_1').value = '';
-        document.getElementById('op_rec_day_2').value = '';
-        document.getElementById('op_rec_limit').value = '';
         const budgetSel = document.getElementById('op_budget_id');
         if (budgetSel) budgetSel.value = '';
         
@@ -133,7 +128,7 @@ window.FormView = {
 
         this.applyConfigVisibility();
         
-        this.toggleRecurrenceFields();
+        this.updateInferredType();
         document.getElementById('op_rec_edit_hint').style.display = 'none';
         this.hideNewCatInput();
         
@@ -307,7 +302,7 @@ window.FormView = {
     },
 
     async openEdit(tx, options = {}) {
-        this._prepareEditorFields();
+        this._prepareEditorFields(tx);
         this.currentTxId = tx.id;
         this.currentTxBase = tx;
         this._pendingRecId = tx.recurrence_id || null;
@@ -363,9 +358,6 @@ window.FormView = {
         // Determine if recurrent
         // Seule une récurrence existante compte : une marque « mensuelle » restée sans récurrence ne mène nulle part
         const isRecurrent = !!tx.recurrence_id;
-        document.getElementById('op_is_recurrent').checked = isRecurrent;
-        // Déjà dans une série : on la gère depuis Récurrences ; sinon l'interrupteur crée la série à partir d'elle
-        document.getElementById('op_is_recurrent').disabled = isRecurrent;
         
         await this.init();
         
@@ -377,26 +369,12 @@ window.FormView = {
         document.getElementById('op_check_slip').value = tx.check_slip_number || '';
         this.renderAttachmentsList(tx.attachments);
         
-        if (tx.is_bimonthly) {
-            document.getElementById('op_rec_freq').value = 'Bi-Monthly';
-            document.getElementById('op_rec_day_1').value = tx.recurrence_day_1 || '';
-            document.getElementById('op_rec_day_2').value = tx.recurrence_day_2 || '';
-        } else if (tx.is_monthly) {
-            document.getElementById('op_rec_freq').value = 'Monthly';
-        } else if (tx.is_yearly) {
-            document.getElementById('op_rec_freq').value = 'Yearly';
-        } else if (!isRecurrent) {
-            document.getElementById('op_rec_freq').value = 'Monthly'; // valeur proposée si l'utilisateur la rend récurrente
-        }
-
-        // Reset limit field — fetch from template if exists
-        document.getElementById('op_rec_limit').value = '';
         if (tx.recurrence_id) {
             try {
                 const templates = await API.get('/api/recurrences/');
                 const tpl = templates.find(t => t.id === tx.recurrence_id);
-                if (tpl && tpl.max_occurrences) {
-                    document.getElementById('op_rec_limit').value = tpl.max_occurrences;
+                if (tpl?.max_occurrences && this.currentTxBase === tx) {
+                    this._schedule.change({ limit: String(tpl.max_occurrences) });
                 }
             } catch(e) { /* non-critical */ }
         }
@@ -423,7 +401,7 @@ window.FormView = {
         this._updateSkipBtnUI();
 
         this.applyConfigVisibility();
-        this.toggleRecurrenceFields();
+        this.updateInferredType();
         const reviewItem = window.AutopilotView?._reviewQueue?.find(item => item.id === tx.id);
         this._showBankDescription(tx, reviewItem?.bank_amount);
         document.getElementById('op_rec_edit_hint').style.display = isRecurrent ? 'flex' : 'none';
@@ -484,8 +462,6 @@ window.FormView = {
         }
         
         // Duplicating disables recurrence copy to prevent duplicate schedules by accident
-        document.getElementById('op_is_recurrent').checked = false;
-        document.getElementById('op_is_recurrent').disabled = false;
         
         await this.init();
         
@@ -498,7 +474,7 @@ window.FormView = {
         this.renderAttachmentsList('');
         
         this.applyConfigVisibility();
-        this.toggleRecurrenceFields();
+        this.updateInferredType();
         document.getElementById('op_rec_edit_hint').style.display = 'none';
         this.hideNewCatInput();
         
@@ -596,49 +572,8 @@ window.FormView = {
     },
 
 
-    toggleRecurrenceFields() {
-        const isRecurrent = document.getElementById('op_is_recurrent').checked;
-        document.getElementById('op_rec_options').style.display = isRecurrent ? 'flex' : 'none';
-        this.onFreqChange();
-        this.updateInferredType();
-    },
-
-    onFreqChange() {
-        const isRecurrent = document.getElementById('op_is_recurrent').checked;
-        const freq = document.getElementById('op_rec_freq').value;
-        const showDays = isRecurrent && freq === 'Bi-Monthly';
-        document.getElementById('op_bimonthly_days_container').style.display = showDays ? 'block' : 'none';
-    },
-
-    calculateDay2() {
-        const day1 = parseInt(document.getElementById('op_rec_day_1').value);
-        if (!isNaN(day1) && day1 >= 1 && day1 <= 31) {
-            let day2 = day1 + 15;
-            if (day2 > 30) day2 = day2 - 30;
-            document.getElementById('op_rec_day_2').value = day2;
-        }
-    },
-
     applyConfigVisibility() {
         const cfg = window.app.config || {};
-        
-        // Dynamically add/remove Bi-Monthly option
-        const selectFreq = document.getElementById('op_rec_freq');
-        let optBimonthly = Array.from(selectFreq.options).find(o => o.value === 'Bi-Monthly');
-        
-        if (cfg.enable_bimonthly === 'true' || cfg.enable_bimonthly === true) {
-            if (!optBimonthly) {
-                optBimonthly = document.createElement('option');
-                optBimonthly.value = 'Bi-Monthly';
-                optBimonthly.textContent = window.i18n.t('opt_freq_bimonthly');
-                selectFreq.insertBefore(optBimonthly, selectFreq.firstChild);
-            }
-        } else {
-            if (optBimonthly) {
-                if (selectFreq.value === 'Bi-Monthly') selectFreq.value = 'Monthly';
-                optBimonthly.remove();
-            }
-        }
         
         if (cfg.enable_check_slips === 'true' || cfg.enable_check_slips === true) {
             document.getElementById('op_check_slip_container').style.display = 'block';
@@ -744,9 +679,8 @@ window.FormView = {
     updateInferredType() {
         const fromAcc = document.getElementById('op_from_account').value;
         const toAcc = document.getElementById('op_to_account').value;
-        const isRecurrent = document.getElementById('op_is_recurrent').checked;
-        const limitStr = document.getElementById('op_rec_limit').value;
-        const isLimited = limitStr && parseInt(limitStr) > 0;
+        const isRecurrent = this._schedule.value.enabled;
+        const isLimited = window.OmniBankReact.occurrenceLimit(this._schedule.value.limit) !== null;
         const isCrossProfile = document.getElementById('op_cross_profile_toggle')?.checked;
         const targetAcc = document.getElementById('op_target_account')?.value;
         
@@ -777,29 +711,6 @@ window.FormView = {
                 isSalaryContainer.style.display = 'flex';
             } else {
                 isSalaryContainer.style.display = 'none';
-            }
-        }
-        
-        // Update recurrence limit badge
-        const badgeEl = document.getElementById('op_rec_limit_badge');
-        if (badgeEl) {
-            if (isRecurrent) {
-                badgeEl.style.display = 'inline-block';
-                if (isLimited) {
-                    badgeEl.setAttribute('data-i18n', 'rec_limit_limited');
-                    badgeEl.textContent = window.i18n.t('rec_limit_limited') || 'Limited in time';
-                    badgeEl.style.backgroundColor = 'rgba(245,158,11,0.15)';
-                    badgeEl.style.color = '#f59e0b';
-                    badgeEl.style.borderColor = 'rgba(245,158,11,0.25)';
-                } else {
-                    badgeEl.setAttribute('data-i18n', 'rec_limit_unlimited');
-                    badgeEl.textContent = window.i18n.t('rec_limit_unlimited') || 'Unlimited in time';
-                    badgeEl.style.backgroundColor = 'rgba(16,185,129,0.15)';
-                    badgeEl.style.color = '#10b981';
-                    badgeEl.style.borderColor = 'rgba(16,185,129,0.25)';
-                }
-            } else {
-                badgeEl.style.display = 'none';
             }
         }
         
@@ -938,7 +849,13 @@ window.FormView = {
     },
 
     // La recherche de catégorie d'une opération précédente ne doit pas filtrer la suivante
-    _prepareEditorFields() {
+    _prepareEditorFields(tx) {
+        const previous = this._schedule?.value.frequency;
+        this._schedule?.unmount();
+        const enabled = window.app.config?.enable_bimonthly;
+        this._schedule = window.OmniBankReact.mountOperationSchedule(document.getElementById('opScheduleMount'),
+            document.getElementById('op_bimonthly_days_container'), key => window.i18n.t(key),
+            () => this.updateInferredType(), tx, previous, enabled === true || enabled === 'true');
         this._originalDescription = undefined;
         this._renderDescription();
         const searchInput = document.getElementById('op_category_search');
@@ -1112,7 +1029,7 @@ window.FormView = {
         const fromAcc = document.getElementById('op_from_account').value;
         const toAcc = document.getElementById('op_to_account').value;
         
-        const isRecurrent = document.getElementById('op_is_recurrent').checked;
+        const isRecurrent = this._schedule.value.enabled;
 
         if (!desc || !dateOp) return await showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_desc_date_required'));
 
@@ -1165,12 +1082,11 @@ window.FormView = {
         this._newRecurrence = null;
         if (this.currentTxId) {
             // Edit Mode
-            if (isRecurrent && !document.getElementById('op_is_recurrent').disabled) {
+            if (isRecurrent && !this._schedule.value.locked) {
                 // Opération existante rendue récurrente : la série est créée après l'enregistrement
-                const limitVal = parseInt(document.getElementById('op_rec_limit').value);
                 this._newRecurrence = {
-                    frequency: document.getElementById('op_rec_freq').value,
-                    max_occurrences: limitVal > 0 ? limitVal : null,
+                    frequency: this._schedule.value.frequency,
+                    max_occurrences: window.OmniBankReact.occurrenceLimit(this._schedule.value.limit),
                     type: type
                 };
                 this.executeSave(false);
@@ -1185,30 +1101,7 @@ window.FormView = {
             }
         } else {
             // Create Mode
-            if (isRecurrent) {
-                const freq = document.getElementById('op_rec_freq').value;
-                const dateObj = new Date(dateOp);
-                this.pendingSaveData.frequency = freq;
-                this.pendingSaveData.is_monthly = (freq === 'Monthly');
-                this.pendingSaveData.is_yearly = (freq === 'Yearly');
-                this.pendingSaveData.is_bimonthly = (freq === 'Bi-Monthly');
-                
-                const limitStr = document.getElementById('op_rec_limit').value;
-                if (limitStr) {
-                    const limitVal = parseInt(limitStr);
-                    if (!isNaN(limitVal) && limitVal > 0) {
-                        this.pendingSaveData.max_occurrences = limitVal;
-                    }
-                }
-                
-                if (freq === 'Bi-Monthly') {
-                    this.pendingSaveData.recurrence_day_1 = parseInt(document.getElementById('op_rec_day_1').value) || dateObj.getDate();
-                    this.pendingSaveData.recurrence_day_2 = parseInt(document.getElementById('op_rec_day_2').value) || null;
-                    this.pendingSaveData.day_of_month = this.pendingSaveData.recurrence_day_1;
-                } else {
-                    this.pendingSaveData.day_of_month = dateObj.getDate();
-                }
-            }
+            Object.assign(this.pendingSaveData, window.OmniBankReact.recurrenceFields(this._schedule.value, dateOp));
             this.executeSave(false);
         }
     },
@@ -1359,9 +1252,8 @@ window.FormView = {
                 
                 // If propagating and recurrence limit changed, update template and regenerate
                 if (propagate && this.currentTxBase && this.currentTxBase.recurrence_id) {
-                    const limitStr = document.getElementById('op_rec_limit').value;
-                    const newLimit = limitStr ? parseInt(limitStr) : null;
-                    if (!isNaN(newLimit) && newLimit > 0) {
+                    const newLimit = window.OmniBankReact.occurrenceLimit(this._schedule.value.limit);
+                    if (newLimit !== null) {
                         // Update template max_occurrences via PATCH-like PUT
                         const templates = await API.get('/api/recurrences/');
                         const tpl = templates.find(t => t.id === this.currentTxBase.recurrence_id);
@@ -1400,7 +1292,7 @@ window.FormView = {
                 actionId = newTx.action_id;
                 this._recentlyCreatedId = (newTx && newTx.id) ? newTx.id : null;
             } else {
-                if (document.getElementById('op_is_recurrent').checked) {
+                if (this._schedule.value.enabled) {
                     const tplData = {
                         description: this.pendingSaveData.description,
                         amount: this.pendingSaveData.amount,
