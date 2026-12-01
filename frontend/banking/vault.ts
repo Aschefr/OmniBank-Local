@@ -1,7 +1,22 @@
 // static/js/views/bank_sync_vault.js — Gestion du coffre-fort & relevé automatique
 // Enrichit window.BankSyncView via Object.assign()
 
-Object.assign(window.BankSyncView, {
+import {controllerMethods} from '../controllerMethods';
+interface VaultState {is_unlocked: boolean; remaining_days: number; remaining_seconds: number; server_unlocked?: boolean; vault_token?: string}
+interface SyncSettings {enabled:boolean; interval_hours:number}
+interface BankHost {
+    vaultStatus: VaultState; autoSyncSettings: SyncSettings; connections: unknown[];
+    showToast(message:string, type:string): void; loadPendingSync():Promise<void>; loadConnections():Promise<void>;
+    promptMasterPassword(title:null, message:null, force:boolean):Promise<string | null>;
+    confirmAction(title:string, message:string):Promise<boolean>;
+}
+function errorMessage(error:unknown) {
+    if (error && typeof error === 'object' && 'detail' in error && error.detail) return String(error.detail);
+    return error instanceof Error ? error.message : String(error);
+}
+export const bankVault = controllerMethods<BankHost>()({
+    _vaultCountdownInterval: null as number | null,
+    _vaultUnlockToastShown: false,
 
     // ── GESTION DU TOKEN DE SESSION COFFRE (RAM TTL BACKEND) ────────
     getVaultToken() {
@@ -11,7 +26,7 @@ Object.assign(window.BankSyncView, {
         return null;
     },
 
-    setVaultToken(token) {
+    setVaultToken(token: string | null) {
         if (window.ProfileStorage) {
             if (token) {
                 window.ProfileStorage.set('vault_token', token);
@@ -24,14 +39,11 @@ Object.assign(window.BankSyncView, {
     },
 
     clearVaultToken() {
-        if (window.ProfileStorage) {
-            window.ProfileStorage.remove('vault_token');
-        }
-        try { localStorage.removeItem('omnibank_vault_token'); } catch (_) {}
+        this.setVaultToken(null);
     },
 
     // ── GESTION DU COFFRE & DÉVERROUILLAGE SÉCURISÉ ──────────────────
-    formatVaultRemaining(sec) {
+    formatVaultRemaining(sec: number) {
         if (!sec || sec <= 0) return '0s';
         const d = Math.floor(sec / 86400);
         const h = Math.floor((sec % 86400) / 3600);
@@ -48,7 +60,7 @@ Object.assign(window.BankSyncView, {
         this.stopVaultCountdown();
         if (!this.vaultStatus?.is_unlocked || !this.vaultStatus?.remaining_seconds) return;
 
-        this._vaultCountdownInterval = setInterval(() => {
+        this._vaultCountdownInterval = window.setInterval(() => {
             if (!this.vaultStatus || !this.vaultStatus.is_unlocked) {
                 this.stopVaultCountdown();
                 return;
@@ -70,9 +82,9 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    getIntervalOptionsHtml(currentInterval) {
+    getIntervalOptionsHtml(currentInterval: number | string) {
         const standard = [3, 5, 8, 12, 24, 36, 48];
-        const val = parseInt(currentInterval) || 24;
+        const val = parseInt(String(currentInterval)) || 24;
         const list = standard.includes(val) ? standard : [...standard, val].sort((a, b) => a - b);
         return list.map(h => `<option value="${h}" ${val === h ? 'selected' : ''}>${h}h</option>`).join('');
     },
@@ -91,10 +103,10 @@ Object.assign(window.BankSyncView, {
             : (window.i18n ? window.i18n.t('bank_sync_vault_unlocked_remote_tooltip') : 'Le coffre-fort est déverrouillé sur le serveur (relevés automatiques opérationnels). Cliquez pour autoriser ce navigateur avec votre mot de passe maître.');
         const tooltip = tooltipTpl.replace('{time}', timeStr);
 
-        document.querySelectorAll('.bank-sync-vault-pill-text, #bankSyncVaultPillText, #apVaultPillText').forEach(el => {
+        document.querySelectorAll<HTMLElement>('.bank-sync-vault-pill-text, #bankSyncVaultPillText, #apVaultPillText').forEach(el => {
             el.textContent = fullText;
         });
-        document.querySelectorAll('.bank-sync-vault-pill, #bankSyncVaultPillBtn, #apVaultPillBtn').forEach(el => {
+        document.querySelectorAll<HTMLElement>('.bank-sync-vault-pill, #bankSyncVaultPillBtn, #apVaultPillBtn').forEach(el => {
             el.title = tooltip;
         });
 
@@ -107,14 +119,14 @@ Object.assign(window.BankSyncView, {
     },
 
     // En en-tête : une URL finit en clair dans les journaux d'accès du serveur
-    _vaultTokenOptions(token) {
+    _vaultTokenOptions(token: string | null) {
         return token ? { headers: { 'X-OmniBank-Vault-Token': token } } : {};
     },
 
     async loadVaultStatus() {
         try {
             const token = this.getVaultToken();
-            const data = await API.get('/api/bank-sync/vault/status', this._vaultTokenOptions(token));
+            const data = await API.get<VaultState>('/api/bank-sync/vault/status', this._vaultTokenOptions(token));
             this.vaultStatus = data;
             if (data && data.is_unlocked && data.vault_token) {
                 this.setVaultToken(data.vault_token);
@@ -133,8 +145,8 @@ Object.assign(window.BankSyncView, {
     },
 
     renderVaultStatusBar() {
-        const pills = document.querySelectorAll('#bankSyncVaultPill, #apVaultPill, .bank-sync-vault-wrapper');
-        const autoSyncBoxes = document.querySelectorAll('#bankSyncAutoSyncCompact, #apAutoSyncCompact, .bank-sync-auto-sync-widget-slot');
+        const pills = document.querySelectorAll<HTMLElement>('#bankSyncVaultPill, #apVaultPill, .bank-sync-vault-wrapper');
+        const autoSyncBoxes = document.querySelectorAll<HTMLElement>('#bankSyncAutoSyncCompact, #apAutoSyncCompact, .bank-sync-auto-sync-widget-slot');
         const headerBtn = document.getElementById('btnHeaderBgSync');
 
         const hasConnections = this.connections && this.connections.length > 0;
@@ -294,7 +306,7 @@ Object.assign(window.BankSyncView, {
                 `;
                 const activeTooltipTpl = window.i18n ? window.i18n.t('bank_sync_auto_sync_active_tooltip') : `Relevé automatique programmé toutes les {interval}h (coffre déverrouillé).`;
                 const pillTooltipTpl = window.i18n ? window.i18n.t('bank_sync_auto_sync_active_pill_tooltip') : `Le planificateur exécute un relevé toutes les {interval} heures.`;
-                autoSyncBox.title = activeTooltipTpl.replace('{interval}', interval);
+                autoSyncBox.title = activeTooltipTpl.replace('{interval}', String(interval));
                 autoSyncBox.innerHTML = `
                     <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; white-space: nowrap;">
                         <input type="checkbox" checked onchange="window.BankSyncView.toggleAutoSync(this.checked)" style="margin: 0; cursor: pointer; accent-color: #10b981; width: 15px; height: 15px;">
@@ -303,7 +315,7 @@ Object.assign(window.BankSyncView, {
                     <select class="input-styled" style="height: 26px; font-size: 12px; padding: 0 8px; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; background: rgba(0,0,0,0.15); color: var(--text-main); font-weight: 700; cursor: pointer;" onchange="window.BankSyncView.changeAutoSyncInterval(this.value)">
                         ${optionsHtml}
                     </select>
-                    <span style="font-size: 12px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.16); padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box;" title="${pillTooltipTpl.replace('{interval}', interval)}">
+                    <span style="font-size: 12px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.16); padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box;" title="${pillTooltipTpl.replace('{interval}', String(interval))}">
                         <span style="width: 6px; height: 6px; background: #10b981; border-radius: 50%; display: inline-block;"></span> ${autoSyncActive}
                     </span>
                 `;
@@ -393,7 +405,7 @@ Object.assign(window.BankSyncView, {
             this.showToast(window.i18n.t('bank_sync_reset_vault_success'), 'success');
             window.dispatchEvent(new CustomEvent('autopilot_updated'));
         } catch (err) {
-            this.showToast('Erreur : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur : ' + errorMessage(err), 'error');
         }
     },
 
@@ -414,7 +426,7 @@ Object.assign(window.BankSyncView, {
 
     async loadAutoSyncSettings() {
         try {
-            const data = await API.get('/api/bank-sync/settings/auto-sync');
+            const data = await API.get<SyncSettings>('/api/bank-sync/settings/auto-sync');
             this.autoSyncSettings = data || { enabled: false, interval_hours: 24 };
             this.renderVaultStatusBar();
         } catch (e) {
@@ -422,7 +434,7 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    async toggleAutoSync(enabled) {
+    async toggleAutoSync(enabled: boolean) {
         this.autoSyncSettings.enabled = enabled;
         this.renderVaultStatusBar();
         try {
@@ -437,12 +449,12 @@ Object.assign(window.BankSyncView, {
             }
             window.dispatchEvent(new CustomEvent('autopilot_updated'));
         } catch (err) {
-            this.showToast('Erreur : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur : ' + errorMessage(err), 'error');
         }
     },
 
-    async changeAutoSyncInterval(interval) {
-        this.autoSyncSettings.interval_hours = parseInt(interval) || 24;
+    async changeAutoSyncInterval(interval: number | string) {
+        this.autoSyncSettings.interval_hours = parseInt(String(interval)) || 24;
         this.renderVaultStatusBar();
         try {
             await API.post('/api/bank-sync/settings/auto-sync', {
@@ -453,7 +465,7 @@ Object.assign(window.BankSyncView, {
             this.showToast(toastMsg, 'info');
             window.dispatchEvent(new CustomEvent('autopilot_updated'));
         } catch (err) {
-            this.showToast('Erreur : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur : ' + errorMessage(err), 'error');
         }
     },
 });

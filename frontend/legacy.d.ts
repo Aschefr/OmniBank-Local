@@ -8,6 +8,9 @@ declare global {
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
         Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
+        AutopilotView?: {_status?: {is_enabled?: boolean}};
+        OverviewView?: {init(): Promise<void>};
+        showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;
         appBaseCurrency: string;
@@ -22,7 +25,7 @@ declare global {
         AllOperationsView?: {pendingFilter?: {backToView: string; accountId?: number}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'>;
         ChatView?: {activeSessionId: number | null};
-        ProfileStorage?: {get(key: string): string | null; set(key: string, value: string | boolean): void};
+        ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};
         i18n: I18nManager;
@@ -53,6 +56,7 @@ declare global {
         cleanStringForSearch(query: string): string;
         ConfigSmartLabels: {openAutomationsModal(): void};
         BankSyncView?: {
+            ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             ensureSyncButtonsVisibility():void;
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;
@@ -67,8 +71,8 @@ declare global {
     const API: {
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
-        get<T>(url: string): Promise<T>;
-        post<T>(url: string, body?: unknown): Promise<T>;
+        get<T>(url: string, options?: RequestInit): Promise<T>;
+        post<T>(url: string, body?: unknown, options?: RequestInit): Promise<T>;
         patch<T>(url: string, body: unknown): Promise<T>;
         put<T>(url: string, body: unknown): Promise<T>;
         del<T>(url: string): Promise<T>;

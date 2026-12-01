@@ -1,0 +1,474 @@
+import {controllerMethods} from '../controllerMethods';
+import type {LedgerTransaction} from '../transactions/TransactionRow';
+
+interface CockpitStats {
+    recent_history?: boolean; history_months?: number; next_pay_date?: string;
+    overdraft_warning?: {covered_by_income?: boolean; planned_income_before_risk?: number;
+        planned_income_total?: number; date: string; projected_balance: number};
+    rest_to_live: number; rest_to_live_with_income?: number; unreconciled_income?: number;
+    main_account_id?: number; liquid_net_worth?: number; net_worth?: number;
+    skip_pending_echeances?: {ids: number[]};
+}
+interface MonthlyAverages {
+    income: number; fixed: number; variable: number; dailyIncome?: number; dailyFixed?: number;
+    dailyVar?: number; dailyVarClean?: number; nbDays?: number; _serverComputed?: boolean;
+}
+interface CockpitHost {
+    _transactions: (LedgerTransaction & {is_salary?: boolean})[];
+    _accountsMap: Record<string, {balance?: number}>;
+    _selectedAccountId: string; _statsLookback: string; _cachedMonthlyAverages: MonthlyAverages;
+    _overdueEcheances?: Record<string, {id: number; template_id: number; date: string}[]>;
+}
+
+export const cockpitFinances = controllerMethods<CockpitHost>()({
+    _getTodayISO(d = new Date()) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    },
+
+    _getEndOfMonthISO(d = new Date()) {
+        const y = d.getFullYear();
+        const m = d.getMonth();
+        const lastDay = new Date(y, m + 1, 0).getDate();
+        return `${y}-${String(m + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    },
+
+    _provisionalTip(stats: CockpitStats) {
+        if (!stats || !stats.recent_history) return '';
+        const t = window.i18n.t.bind(window.i18n);
+        const n = stats.history_months || 0;
+        const months = n === 0 ? t('cockpit_history_months_0') : n === 1 ? t('cockpit_history_months_1')
+            : t('cockpit_history_months_n').replace('{n}', String(n));
+        return t('cockpit_rav_provisional_tip').replace('{months}', months);
+    },
+
+    _renderHealthBadge(stats: CockpitStats) {
+        const badge = document.getElementById('ovHealthBadge');
+        if (!badge) return;
+
+        const isOrgMode = window.app?.config?.enable_org_mode === 'true';
+
+        if (stats.overdraft_warning) {
+            const od = stats.overdraft_warning;
+            if (od.covered_by_income) {
+                badge.className = 'overview-health-badge warning badge-warning';
+                badge.textContent = window.i18n.t('overview_health_contingent_cashflow') || '⏳ Vigilance trésorerie';
+                const incAmt = od.planned_income_before_risk || od.planned_income_total || 0;
+                badge.title = window.i18n.tp
+                    ? window.i18n.tp('overview_health_contingent_tooltip', {
+                        date: window.formatDate(od.date),
+                        amount: formatCurrency(od.projected_balance),
+                        income: formatCurrency(incAmt)
+                    })
+                    : `Creux de trésorerie temporaire (${formatCurrency(od.projected_balance)} au ${window.formatDate(od.date)}) absorbé par les rentrées prévues (+${formatCurrency(incAmt)}).`;
+            } else {
+                badge.className = 'overview-health-badge danger badge-danger';
+                badge.textContent = window.i18n.t('overview_health_danger') || '⚠️ Risque Découvert';
+                badge.title = '';
+            }
+        } else if (stats.rest_to_live < 0) {
+            badge.className = 'overview-health-badge warning badge-warning';
+            badge.textContent = window.i18n.t('overview_health_warning') || '⚡ Reste à vivre négatif';
+            badge.title = '';
+        } else if (this._provisionalTip(stats)) {
+            badge.className = 'overview-health-badge warning badge-warning';
+            badge.textContent = window.i18n.t('overview_health_provisional');
+            badge.title = this._provisionalTip(stats);
+        } else {
+            badge.className = 'overview-health-badge success badge-success';
+            badge.textContent = isOrgMode
+                ? (window.i18n.t('overview_org_health_ok') || '✨ Trésorerie Saine')
+                : (window.i18n.t('overview_health_ok') || '✨ Budget Équilibré');
+            badge.title = '';
+        }
+    },
+
+    _getRestToLiveInfo(stats: CockpitStats) {
+        if (!stats) return { rav: 0, plannedInc: 0, ravWithInc: 0 };
+        let currentRav = stats.rest_to_live || 0;
+        let plannedInc = stats.unreconciled_income || 0;
+        let ravWithInc = (stats.rest_to_live_with_income !== undefined) ? stats.rest_to_live_with_income : (currentRav + plannedInc);
+
+        const isMainAccount = !this._selectedAccountId || (stats.main_account_id && String(this._selectedAccountId) === String(stats.main_account_id));
+        if (!isMainAccount && this._selectedAccountId && this._accountsMap[this._selectedAccountId]) {
+            const horizonISO = stats.next_pay_date || this._getEndOfMonthISO();
+            const accTxs = (this._transactions || []).filter(tx => {
+                if (tx.reconciliation_date || tx.is_skipped) return false;
+                if (stats.next_pay_date ? tx.date_operation >= horizonISO : tx.date_operation > horizonISO) return false;
+                return String(tx.to_account_id) === String(this._selectedAccountId);
+            });
+            plannedInc = accTxs.reduce((sum, tx) => sum + (tx.amount > 0 ? tx.amount : 0), 0);
+            ravWithInc = currentRav + plannedInc;
+        } else if (this._selectedAccountId && this._accountsMap[this._selectedAccountId]) {
+            plannedInc = stats.unreconciled_income || 0;
+            ravWithInc = (stats.rest_to_live_with_income !== undefined) ? stats.rest_to_live_with_income : (currentRav + plannedInc);
+        }
+
+        return { rav: currentRav, plannedInc, ravWithInc };
+    },
+
+    // Lignes « en retard » / « en attente de saut » : la page Récurrences, sur l'année de la plus ancienne,
+    // avec ces récurrences dépliées et ces échéances mises en évidence
+    openOverdueEcheances(group: string) {
+        const items = (this._overdueEcheances && this._overdueEcheances[group]) || [];
+        if (!items.length || !window.RecurrenceView || !window.app) return;
+        const dates = items.map(i => i.date).sort();
+        window.RecurrenceView._pendingFocus = {
+            year: parseInt(dates[0].substring(0, 4), 10),
+            templateIds: [...new Set(items.map(i => i.template_id))],
+            txIds: items.map(i => i.id),
+            backToView: 'overview',
+        };
+        window.app.loadView('recurrences');
+    },
+
+    // Échéances dont le délai de saut est écoulé : le serveur ne les déduit plus, les vues non plus
+    _skipPendingIds(stats: CockpitStats) {
+        return new Set(((stats && stats.skip_pending_echeances && stats.skip_pending_echeances.ids) || []).map(String));
+    },
+
+    _liquidBalance(stats: CockpitStats) {
+        if (!stats) return 0;
+        if (stats.liquid_net_worth !== undefined && stats.liquid_net_worth !== null) return stats.liquid_net_worth;
+        return stats.net_worth !== undefined ? stats.net_worth : 0;
+    },
+
+    _calculateProjection(stats: CockpitStats) {
+        const isOrgMode = window.app?.config?.enable_org_mode === 'true' || window.app?.config?.enable_org_mode === true;
+        const hasPayCycle = !isOrgMode && !!(stats && stats.next_pay_date);
+        const isEn = window.i18n.lang === 'en';
+        const today = new Date();
+        const todayISO = this._getTodayISO(today);
+
+        let cutoffDate: string;
+        let dayNum = 0;
+        let monthName = '';
+        let titleKey = 'overview_projection_title';
+        let titleText = '';
+        let subText = '';
+
+        if (hasPayCycle) {
+            cutoffDate = stats.next_pay_date!;
+            const parts = cutoffDate.split('-');
+            const targetDateObj = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            dayNum = parseInt(parts[2], 10);
+            monthName = targetDateObj.toLocaleDateString(isEn ? 'en-US' : 'fr-FR', { month: 'long' });
+            titleKey = 'overview_projection_cycle_title';
+            titleText = window.i18n.t('overview_projection_cycle_title') || (isEn ? 'End of Cycle Forecast' : 'Projection Fin de Cycle');
+            const prefix = window.i18n.t('overview_projection_cycle_sub') || (isEn ? 'Forecast balance as of' : 'Solde prévisionnel au');
+            subText = isEn ? `${prefix} ${monthName} ${dayNum}` : `${prefix} ${dayNum} ${monthName}`;
+        } else {
+            cutoffDate = this._getEndOfMonthISO(today);
+            const y = today.getFullYear();
+            const m = today.getMonth();
+            const lastDayDate = new Date(y, m + 1, 0);
+            dayNum = lastDayDate.getDate();
+            monthName = today.toLocaleDateString(isEn ? 'en-US' : 'fr-FR', { month: 'long' });
+            titleKey = 'overview_projection_title';
+            titleText = window.i18n.t('overview_projection_title') || (isEn ? 'End of Month Forecast' : 'Projection Fin de Mois');
+            if (isOrgMode) {
+                const prefix = window.i18n.t('overview_org_forecast_sub') || (isEn ? 'Forecast organisation balance as of' : 'Solde prévisionnel de l\'organisation au');
+                subText = isEn ? `${prefix} ${monthName} ${dayNum}` : `${prefix} ${dayNum} ${monthName}`;
+            } else if (isEn) {
+                subText = `Forecast balance as of ${monthName} ${dayNum}`;
+            } else {
+                subText = `Solde prévisionnel au ${dayNum} ${monthName}`;
+            }
+        }
+
+        // Tous comptes : la trésorerie (comptes et livrets), sans le capital restant dû des prêts
+        let baseBalance = this._liquidBalance(stats);
+        if (this._selectedAccountId && this._accountsMap[this._selectedAccountId]) {
+            baseBalance = this._accountsMap[this._selectedAccountId].balance || 0;
+        }
+
+        const accIdStr = this._selectedAccountId ? String(this._selectedAccountId) : null;
+        const skipPendingIds = this._skipPendingIds(stats);
+        const upcomingTxs = (this._transactions || []).filter(tx => {
+            if (tx.reconciliation_date || tx.is_skipped) return false;
+            if (skipPendingIds.has(String(tx.id))) return false;
+            if (tx.cross_profile_status === 'pending') return false;
+            if (!tx.date_operation) return false;
+
+            // En cycle de paye : on projette avant la nouvelle paye (ou jusqu'au jour de paye hors salaire)
+            if (hasPayCycle) {
+                if (tx.date_operation > cutoffDate) return false;
+                if (tx.date_operation === cutoffDate && (tx.is_salary || (tx.type === 'income' && tx.amount >= 1000))) return false;
+            } else {
+                if (tx.date_operation > cutoffDate) return false;
+            }
+
+            if (accIdStr) {
+                return String(tx.from_account_id) === accIdStr || String(tx.to_account_id) === accIdStr;
+            }
+            return true;
+        });
+
+        let projDiff = 0;
+        let incomingSum = 0;
+        let outgoingSum = 0;
+        // Mouvement de chaque jour, pour la courbe de la fiche : une opération déjà passée mais pas pointée compte aujourd'hui
+        const dailyFlows: Record<string, number> = {};
+        const addFlow = (dateStr: string, delta: number) => {
+            const day = dateStr && dateStr > todayISO ? dateStr : todayISO;
+            dailyFlows[day] = (dailyFlows[day] || 0) + delta;
+        };
+
+        upcomingTxs.forEach(tx => {
+            const amt = Math.abs(parseFloat(String(tx.amount)) || 0);
+            const before = projDiff;
+            if (accIdStr) {
+                const isTo = String(tx.to_account_id) === accIdStr;
+                const isFrom = String(tx.from_account_id) === accIdStr;
+                if (isTo && !isFrom) {
+                    projDiff += amt;
+                    incomingSum += amt;
+                } else if (isFrom && !isTo) {
+                    projDiff -= amt;
+                    outgoingSum += amt;
+                } else if (!isTo && !isFrom) {
+                    if (tx.type === 'income') {
+                        projDiff += amt;
+                        incomingSum += amt;
+                    } else {
+                        projDiff -= amt;
+                        outgoingSum += amt;
+                    }
+                }
+            } else {
+                const isTransfer = tx.from_account_id && tx.to_account_id;
+                if (!isTransfer) {
+                    if (tx.to_account_id && !tx.from_account_id) {
+                        projDiff += amt;
+                        incomingSum += amt;
+                    } else if (tx.from_account_id && !tx.to_account_id) {
+                        projDiff -= amt;
+                        outgoingSum += amt;
+                    } else if (tx.type === 'income') {
+                        projDiff += amt;
+                        incomingSum += amt;
+                    } else {
+                        projDiff -= amt;
+                        outgoingSum += amt;
+                    }
+                }
+            }
+            if (projDiff !== before) addFlow(String(tx.date_operation).substring(0, 10), projDiff - before);
+        });
+
+        // Opérations fantômes de la synchronisation bancaire (non encore validées)
+        let ghosts = (window.BankSyncView && window.BankSyncView.ghostTransactions) || [];
+        if (accIdStr) {
+            ghosts = ghosts.filter(g => String(g.account_id) === accIdStr);
+        }
+        ghosts.forEach(g => {
+            const gDate = (g.date_operation ? String(g.date_operation).substring(0, 10) : '') || todayISO;
+            if (gDate <= cutoffDate) {
+                const raw = typeof g.raw_amount !== 'undefined' ? parseFloat(String(g.raw_amount)) : (parseFloat(String(g.amount)) || 0);
+                projDiff += raw;
+                if (raw > 0) incomingSum += raw;
+                else outgoingSum += Math.abs(raw);
+                addFlow(gDate, raw);
+            }
+        });
+
+        const projectedEnd = Math.round((baseBalance + projDiff) * 100) / 100;
+        const targetDateLabel = isEn ? `${monthName} ${dayNum}` : `${dayNum} ${monthName}`;
+
+        let tooltipText = '';
+        if (projDiff === 0) {
+            tooltipText = isEn
+                ? `No pending transactions up to ${targetDateLabel}. Balance remains ${formatCurrency(baseBalance)}.`
+                : `Aucune opération prévue d'ici le ${targetDateLabel}. Le solde reste à ${formatCurrency(baseBalance)}.`;
+        } else {
+            const incStr = incomingSum > 0 ? `+${formatCurrency(incomingSum)}` : '';
+            const expStr = outgoingSum > 0 ? `-${formatCurrency(outgoingSum)}` : '';
+            const parts = [incStr, expStr].filter(Boolean).join(', ');
+            tooltipText = isEn
+                ? `Current: ${formatCurrency(baseBalance)} | Planned (${parts}) → Projected: ${formatCurrency(projectedEnd)}`
+                : `Solde actuel : ${formatCurrency(baseBalance)} | Prévues (${parts}) → Solde projeté : ${formatCurrency(projectedEnd)}`;
+        }
+
+        return {
+            baseBalance,
+            projDiff,
+            projectedEnd,
+            dailyFlows,
+            incomingSum,
+            outgoingSum,
+            upcomingCount: upcomingTxs.length + ghosts.length,
+            cutoffDate,
+            dayNum,
+            monthName,
+            titleKey,
+            titleText,
+            subText,
+            hasPayCycle,
+            tooltipText
+        };
+    },
+
+    _winsorize(values: number[], sensitivity = 2) {
+        if (!values || values.length < 3) return { regular: values || [], outliers: [], excess: 0 };
+        const sensitivityMap: Record<number, [number, number]> = {
+            1: [1.5, 100.0],
+            2: [2.0, 150.0],
+            3: [2.5, 200.0],
+            4: [3.5, 500.0],
+            5: [999.0, 999999.0]
+        };
+        const [multFactor, minThresh] = sensitivityMap[sensitivity] || [2.0, 150.0];
+        if (sensitivity >= 5) return { regular: [...values], outliers: [], excess: 0 };
+
+        const sorted = [...values].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        const med = sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+        if (med <= 0) return { regular: [...values], outliers: [], excess: 0 };
+
+        const threshold = Math.max(multFactor * med, minThresh);
+        const regular = [];
+        const outliers = [];
+        let excess = 0;
+
+        for (const v of values) {
+            if (v > threshold) {
+                outliers.push(v);
+                regular.push(threshold);
+                excess += (v - threshold);
+            } else {
+                regular.push(v);
+            }
+        }
+        return { regular, outliers, excess, threshold };
+    },
+
+    _calculateAverages() {
+        // Si les moyennes ont déjà été calculées côté serveur (/api/stats/rhythm),
+        // on préserve cette vérité sans écraser avec un sous-ensemble partiel d'opérations
+        if (this._cachedMonthlyAverages && this._cachedMonthlyAverages._serverComputed) {
+            return;
+        }
+
+        const transactions = this._transactions || [];
+        const lookback = this._statsLookback || '6m';
+        const accIdStr = this._selectedAccountId ? String(this._selectedAccountId) : null;
+
+        const today = new Date();
+        const todayISO = this._getTodayISO(today);
+
+        // Calcul de la date de début selon le lookback
+        let startDateISO = null;
+        let nbDays = 180; // défaut 6 mois
+
+        const windows: Record<string, number> = {'1w': 7, '1m': 30, '3m': 90, '6m': 180, '12m': 365};
+        if (Object.hasOwn(windows, lookback)) {
+            nbDays = windows[lookback];
+            const start = new Date(today);
+            start.setDate(start.getDate() - nbDays);
+            startDateISO = this._getTodayISO(start);
+        } else if (lookback === 'all') {
+            startDateISO = '1900-01-01';
+        }
+
+        // Filtrer les transactions
+        let totalIncome = 0;
+        let totalFixed = 0;
+        let totalVar = 0;
+        let earliestDate = null;
+        const varAmounts = [];
+
+        for (const tx of transactions) {
+            if (tx.is_skipped) continue;
+            const txDate = (tx.date_operation || '').substring(0, 10);
+            if (!txDate) continue;
+            if (txDate > todayISO) continue; // Uniquement le passé / réalisé jusqu'à aujourd'hui
+            if (startDateISO && txDate < startDateISO) continue;
+
+            const fromMatch = accIdStr ? String(tx.from_account_id) === accIdStr : false;
+            const toMatch = accIdStr ? String(tx.to_account_id) === accIdStr : false;
+            if (accIdStr && !fromMatch && !toMatch) continue;
+
+            const isInternalTransfer = tx.from_account_id && tx.to_account_id;
+            if (!accIdStr && isInternalTransfer) continue;
+
+            if (!earliestDate || txDate < earliestDate) {
+                earliestDate = txDate;
+            }
+
+            const amt = Math.abs(tx.amount || 0);
+
+            if (accIdStr) {
+                if (fromMatch && toMatch) {
+                    continue;
+                } else if (toMatch) {
+                    totalIncome += amt;
+                } else if (fromMatch) {
+                    if (tx.type === 'expense_fixed') {
+                        totalFixed += amt;
+                    } else {
+                        totalVar += amt;
+                        varAmounts.push(amt);
+                    }
+                }
+            } else {
+                if (tx.type === 'income') {
+                    totalIncome += amt;
+                } else if (tx.type === 'expense_fixed') {
+                    totalFixed += amt;
+                } else if (tx.type === 'expense_var') {
+                    totalVar += amt;
+                    varAmounts.push(amt);
+                } else if (tx.type !== 'transfer') {
+                    totalVar += amt;
+                    varAmounts.push(amt);
+                }
+            }
+        }
+
+        if (lookback === 'all') {
+            if (earliestDate) {
+                const earliest = new Date(earliestDate);
+                const diffTime = Math.abs(today.getTime() - earliest.getTime());
+                nbDays = Math.max(Math.ceil(diffTime / (1000 * 60 * 60 * 24)), 1);
+            } else {
+                nbDays = 30;
+            }
+        } else {
+            // Historique plus court que la période : diviser par les jours réellement couverts (même règle que le serveur)
+            let firstDate = null;
+            for (const tx of transactions) {
+                const txDate = (tx.date_operation || '').substring(0, 10);
+                if (tx.is_skipped || !txDate || txDate > todayISO) continue;
+                if (accIdStr && String(tx.from_account_id) !== accIdStr && String(tx.to_account_id) !== accIdStr) continue;
+                if (!firstDate || txDate < firstDate) firstDate = txDate;
+            }
+            if (firstDate) {
+                const covered = Math.floor((Date.parse(todayISO) - Date.parse(firstDate)) / (1000 * 60 * 60 * 24)) + 1;
+                nbDays = Math.max(1, Math.min(nbDays, covered));
+            }
+        }
+
+        const dailyIncome = totalIncome / nbDays;
+        const dailyFixed = totalFixed / nbDays;
+        const dailyVar = totalVar / nbDays;
+
+        // Calcul de la moyenne journalière propre (sans les pics / dépenses exceptionnelles)
+        const winsorized = this._winsorize(varAmounts, 2);
+        const totalVarClean = (winsorized.regular || []).reduce((a, b) => a + b, 0);
+        const dailyVarClean = nbDays > 0 ? (totalVarClean / nbDays) : dailyVar;
+
+        const daysInMonth = 365.25 / 12;
+        this._cachedMonthlyAverages = {
+            income: dailyIncome * daysInMonth,
+            fixed: dailyFixed * daysInMonth,
+            variable: dailyVar * daysInMonth,
+            dailyIncome,
+            dailyFixed,
+            dailyVar,
+            dailyVarClean,
+            nbDays
+        };
+    },
+});

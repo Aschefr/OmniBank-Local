@@ -1,3 +1,7 @@
+import {bankVault} from './banking/vault';
+import {bankSync} from './banking/controller';
+export {cockpitFinances} from './overview/cockpitFinances';
+export {cockpitGauges} from './overview/cockpitGauges';
 import {allOperations} from './transactions/allOperations';
 export {ledgerControls} from './transactions/ledgerControls';
 import {ServerConfig} from './settings/serverConfig';
@@ -368,3 +372,7 @@ Object.assign(window, {AnalyticsCharts: analyticsCharts});
 Object.assign(window, {ServerConfig});
 
 Object.assign(window, {AllOperationsView: allOperations});
+
+Object.assign(window, {BankSyncView: bankSync});
+
+Object.assign(bankSync, bankVault);

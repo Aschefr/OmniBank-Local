@@ -1,0 +1,61 @@
+"""Measure nonblank production frontend source lines and refresh the published totals."""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = ROOT / "docs/frontend-migration-report.html"
+LOG = ROOT / "MIGRATION_PROGRESS.md"
+SPAN = re.compile(r"(<!-- migration-loc:start -->).*?(<!-- migration-loc:end -->)", re.S)
+
+
+def measure():
+    ts = js = 0
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "frontend", "static/js"], cwd=ROOT)
+    for name in tracked.decode("utf-8").split("\0"):
+        path = ROOT / name
+        if not path.is_file():
+            continue
+        if name.startswith("frontend/") and name.endswith((".ts", ".tsx")) and not name.endswith(".d.ts") and ".stories." not in name:
+            language = "ts"
+        elif name.startswith("static/js/") and name.endswith(".js") and not {"react", "vendor"}.intersection(Path(name).parts):
+            language = "js"
+        else:
+            continue
+        count = sum(bool(line.strip()) for line in path.read_text(encoding="utf-8-sig").splitlines())
+        if language == "ts":
+            ts += count
+        else:
+            js += count
+    return ts, js
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--update", action="store_true", help="Update the LOC measurement in both reports")
+    mode.add_argument("--check", action="store_true", help="Fail if either report contains a stale measurement")
+    args = parser.parse_args()
+    ts, js = measure()
+    total = ts + js
+    gap = max(0, (4 * total + 4) // 5 - ts)
+    summary = (f"{100 * ts / total:.2f}% of production frontend lines are TypeScript "
+               f"({ts:,} TS/TSX and {js:,} JavaScript). The target is at least 80% by LOC. "
+               f"At the current total of {total:,} nonblank lines, {gap:,} more lines would need to move to TypeScript.")
+    print(summary)
+    if not (args.update or args.check):
+        return
+    for path in (HTML, LOG):
+        old = path.read_text(encoding="utf-8")
+        if len(SPAN.findall(old)) != 1:
+            parser.error(f"Expected one LOC summary in {path.name}")
+        new = SPAN.sub(lambda m: m[1] + summary + m[2], old)
+        if new != old:
+            if args.check:
+                parser.exit(1, f"Stale LOC in {path.name}. Run python scripts/migration_loc.py --update.\n")
+            path.write_text(new, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
