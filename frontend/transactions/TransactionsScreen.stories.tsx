@@ -1,3 +1,4 @@
+import { historyFilterChoices } from './historyFilterChoices';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import { transactionTotals } from './TransactionTotals';
@@ -37,5 +38,21 @@ export const Journal: Story = {
         await expect(args.actions.changePeriod).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByTitle(fr.filter_reset_categories));
         await expect(args.actions.resetCategories).toHaveBeenCalledOnce();
+    },
+};
+
+export const HistoryFilterOptions: Story = {
+    args:{ filterChoices:historyFilterChoices([
+        {id:1, name:'Courant'}, {id:2, name:'Projet', type:'Livret A'}, {id:3, name:'Maison', type:'Prêt'},
+    ], [{date_operation:'2026-12-10'}, {date_operation:'2025-04-01'}, {date_operation:'2026-12-08'}], 'fr') },
+    play: async ({canvas, userEvent, args}) => {
+        await expect(canvas.getByRole('group', {name:'2026'})).toBeInTheDocument();
+        const month = canvas.getByRole('option', {name:'décembre'}).closest('select')!;
+        await userEvent.selectOptions(month, '2026-12');
+        await expect(args.actions.changePeriod).toHaveBeenCalledOnce();
+        const account = canvas.getByRole('option', {name:'🏦 Projet'}).closest('select')!;
+        await userEvent.selectOptions(account, '3');
+        await expect(account).toHaveDisplayValue('📑 Maison');
+        await expect(args.actions.filter).toHaveBeenCalledOnce();
     },
 };

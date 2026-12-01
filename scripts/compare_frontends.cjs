@@ -50,13 +50,37 @@ async function inspect(page, view, cold = false) {
         await list.locator('tr[data-id]').first().waitFor({ state: 'attached' });
         const search = header.locator('#' + prefix + 'Search');
         const filterButton = header.locator('.mobile-filters-toggle');
-        const expand = !await search.isVisible();
+        const expand = await filterButton.isVisible() && await filterButton.getAttribute('aria-expanded') !== 'true';
         if (expand) await filterButton.click();
         await search.fill('19,55 abonnement');
         await expect(list.locator('tr[data-id]')).toHaveCount(1);
         await expect(list.locator('tr[data-id]')).toContainText('Abonnement test');
         await search.fill('');
         await expect(list.locator('tr[data-id]')).toHaveCount(2);
+        const categories = header.locator('#' + prefix + 'CategoryFilter');
+        await categories.locator('.multi-select-trigger').click();
+        await categories.locator('.ms-search').fill('transport');
+        await categories.getByRole('checkbox', { name:'Transports', exact:true }).check();
+        await expect(categories.locator('.ms-label')).toHaveText('Transports');
+        await expect(list.locator('tr[data-id]')).toHaveCount(2);
+        await categories.locator('.ms-all input').check();
+        await categories.locator('.multi-select-trigger').click();
+        let filterChoices;
+        if (view === 'all_operations') {
+            const account = header.locator('#historyAccountFilter');
+            const month = header.locator('#historyMonthFilter');
+            const options = select => select.locator('option').evaluateAll(items => items.map(item => [item.value, item.label, item.closest('optgroup')?.label]));
+            filterChoices = [await options(account), await options(month)];
+            const selectedMonth = filterChoices[1][1][0];
+            await month.selectOption(selectedMonth);
+            await account.selectOption('1');
+            await page.evaluate(() => window.AllOperationsView.loadData());
+            await expect(month).toHaveValue(selectedMonth);
+            await expect(account).toHaveValue('1');
+            await expect(list.locator('tr[data-id]')).toHaveCount(2);
+            await account.selectOption('');
+            await month.selectOption('');
+        }
         if (expand) await filterButton.click();
         const amounts = await list.locator('tr[data-id]').evaluateAll(rows => rows.map(row => [
             row.dataset.id, row.querySelector('.col-amount')?.textContent.trim(), row.querySelector('.col-desc')?.textContent.trim(),
@@ -72,7 +96,7 @@ async function inspect(page, view, cold = false) {
             await header.locator('.mobile-actions-toggle').click();
             // The phone layout uses fixed transaction cards and hides the column chooser.
             if (!await open.isVisible()) return {
-                columnsHidden: true, amounts, cells, footer,
+                columnsHidden: true, amounts, cells, footer, filterChoices,
                 actions: (await header.locator('.view-header-toolbar button:visible').allTextContents()).map(label => label.trim().replace(/\s+/g, ' ')),
             };
         }
@@ -82,7 +106,7 @@ async function inspect(page, view, cold = false) {
         await expect(checkboxes.first()).toBeVisible();
         if (!cold) await checkboxes.first().click();
         const fields = await checkboxes.evaluateAll(inputs => inputs.map(input => [input.id, input.parentElement.textContent.trim(), input.checked]));
-        return { fields, amounts, cells, footer };
+        return { fields, amounts, cells, footer, filterChoices };
     }
     if (view === 'simulator') {
         const cards = page.locator('#simKpiGridContainer .sim-card');

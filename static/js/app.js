@@ -1021,14 +1021,14 @@ class App {
                         if (!journal) view.updateMonthNavButtons();
                     },
                     navigateMonth: delta => view.navigateMonthFilter(delta),
-                    resetCategories: () => window.MultiSelect.reset(prefix + 'CategoryFilter'),
+                    resetCategories: () => { this.mountedScreen.setCategories([]); view.applyFilters(); },
                 },
                 view: prefix, config: this.config || {}, t: key => window.i18n.t(key), settings: view.getColSettings(),
                 toggle: (col, checked) => {
                     ProfileStorage.set(prefix + '_cols', JSON.stringify({ ...view.getColSettings(), [col]: checked }));
                     view.applyColSettings();
                 },
-            });
+            }, window.permissiveMatch);
             view.init();
         } else if (viewName === 'recurrences' && window.RecurrenceView) {
             this.mountedScreen = window.RecurrenceView.mount(main);

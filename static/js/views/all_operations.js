@@ -37,21 +37,8 @@ window.AllOperationsView = {
     },
 
     populateFilterDropdowns(accs, transactions) {
-        // Populate account select dropdown
-        const accSelect = document.getElementById('historyAccountFilter');
-        if (accSelect && accs && accs.length > 0) {
-            const currentAccVal = accSelect.value;
-            let accHtml = `<option value="" data-i18n="filter_all_accounts">${window.i18n.t('filter_all_accounts') || 'Tous les comptes'}</option>`;
-            accs.forEach(a => {
-                const icon = a.type && (a.type.toLowerCase().includes('livret') || a.type.toLowerCase().includes('epargne') || a.type.toLowerCase().includes('saving')) ? '🏦 ' :
-                            (a.type && (a.type.toLowerCase().includes('prêt') || a.type.toLowerCase().includes('pret') || a.type.toLowerCase().includes('emprunt') || a.type.toLowerCase().includes('loan')) ? '📑 ' : '💳 ');
-                accHtml += `<option value="${a.id}">${icon}${window.escapeHtml(a.name)}</option>`;
-            });
-            accSelect.innerHTML = accHtml;
-            if (currentAccVal) {
-                accSelect.value = currentAccVal;
-            }
-        }
+        if (!document.getElementById('historyFilterBar')) return;
+        window.app.mountedScreen?.updateHistoryFilters?.(accs || [], transactions || [], window.i18n.lang || 'fr');
 
         // Populate category multi-select (including uncategorized option if present)
         if (transactions && transactions.length > 0) {
@@ -61,58 +48,9 @@ window.AllOperationsView = {
             if (hasUncategorized && !categories.includes(uncatLabel)) {
                 categories.unshift(uncatLabel);
             }
-            const catContainer = document.getElementById('historyCategoryFilter');
-            if (catContainer && !catContainer.querySelector('.multi-select-trigger')) {
-                window.MultiSelect.create('historyCategoryFilter', {
-                    allLabel: window.i18n.t('filter_all_categories'),
-                    searchPlaceholder: window.i18n.t('ph_search') || 'Search...',
-                    onChange: () => window.AllOperationsView.applyFilters()
-                });
-            }
-            window.MultiSelect.populate('historyCategoryFilter', categories);
-
-            // Populate month select dropdown dynamically grouped by year
-            const monthSelect = document.getElementById('historyMonthFilter');
-            if (monthSelect) {
-                const uniqueMonths = [...new Set(
-                    transactions
-                        .map(tx => tx.date_operation ? tx.date_operation.substring(0, 7) : null)
-                        .filter(Boolean)
-                )].sort().reverse();
-                
-                // Group by year
-                const grouped = {};
-                uniqueMonths.forEach(m => {
-                    const year = m.split('-')[0];
-                    if (!grouped[year]) {
-                        grouped[year] = [];
-                    }
-                    grouped[year].push(m);
-                });
-                
-                let monthHtml = `<option value="" data-i18n="filter_all_months">${window.i18n.t('filter_all_months') || 'Tous les mois'}</option>`;
-                
-                // Sort years descending and render grouped options
-                const sortedYears = Object.keys(grouped).sort().reverse();
-                sortedYears.forEach(year => {
-                    monthHtml += `<optgroup label="${year}">`;
-                    grouped[year].forEach(m => {
-                        const parts = m.split('-');
-                        const monthIdx = parseInt(parts[1]) - 1;
-                        const dateObj = new Date(year, monthIdx, 1);
-                        // Only show month name under the year group header
-                        const formattedMonth = dateObj.toLocaleDateString(window.i18n.lang || 'fr', { month: 'long' });
-                        monthHtml += `<option value="${m}">${formattedMonth}</option>`;
-                    });
-                    monthHtml += `</optgroup>`;
-                });
-                
-                const currentVal = monthSelect.value;
-                monthSelect.innerHTML = monthHtml;
-                if (currentVal && uniqueMonths.includes(currentVal)) {
-                    monthSelect.value = currentVal;
-                }
-            }
+            window.app.mountedScreen?.updateCategories?.(categories);
+        } else {
+            window.app.mountedScreen?.updateCategories?.([]);
         }
     },
 
@@ -126,14 +64,7 @@ window.AllOperationsView = {
             ]);
 
             // Process budgets map
-            this.budgetsMap = {};
-            this.categoryToBudgetMap = {};
-            budgets.forEach(b => {
-                this.budgetsMap[b.id] = b.name;
-                if (!b.is_project && b.categories) {
-                    b.categories.forEach(cat => { this.categoryToBudgetMap[cat] = b.name; });
-                }
-            });
+            Object.assign(this, window.OmniBankReact.transactionBudgetMaps(budgets));
 
             // Process accounts
             this.accounts = {};
@@ -165,12 +96,12 @@ window.AllOperationsView = {
                         cat => this.categoryToBudgetMap[cat] === pf.budgetEnvelopeName
                     );
                     if (budgetCategories.length > 0) {
-                        window.MultiSelect.setSelected('historyCategoryFilter', budgetCategories);
+                        window.app.mountedScreen?.setCategories?.(budgetCategories);
                     } else {
-                        window.MultiSelect.setSelected('historyCategoryFilter', [pf.budgetEnvelopeName]);
+                        window.app.mountedScreen?.setCategories?.([pf.budgetEnvelopeName]);
                     }
                 } else if (pf.category) {
-                    window.MultiSelect.setSelected('historyCategoryFilter', [pf.category]);
+                    window.app.mountedScreen?.setCategories?.([pf.category]);
                 }
                 // Set month filter
                 if (pf.monthKey) {
@@ -236,9 +167,7 @@ window.AllOperationsView = {
                     if (unrecFilter && unrecFilter.checked && targetTx.reconciliation_date) {
                         unrecFilter.checked = false;
                     }
-                    if (window.MultiSelect && typeof window.MultiSelect.reset === 'function') {
-                        window.MultiSelect.reset('historyCategoryFilter');
-                    }
+                    window.app.mountedScreen?.setCategories?.([]);
                     if (monthSelect && targetTx.date_operation) {
                         const targetMonth = targetTx.date_operation.substring(0, 7);
                         if (monthSelect.value && monthSelect.value !== targetMonth) {
@@ -334,7 +263,7 @@ window.AllOperationsView = {
         const q = searchInput ? window.cleanStringForSearch(searchInput.value) : '';
         const tType = typeFilter ? typeFilter.value : '';
         const tAcc = accFilter ? accFilter.value : '';
-        const selectedCats = window.MultiSelect.getSelected('historyCategoryFilter');
+        const selectedCats = window.app.mountedScreen?.selectedCategories?.() || [];
 
         // Month filter (YYYY-MM)
         const monthInput = document.getElementById('historyMonthFilter');

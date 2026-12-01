@@ -1,3 +1,5 @@
+import { CategoryFilter } from './CategoryFilter';
+import type { HistoryFilterChoices } from './historyFilterChoices';
 import { TransactionTotals, type Totals } from './TransactionTotals';
 import { transactionColumnCss } from './transactionColumnCss';
 import { useEffect, useState } from 'react';
@@ -5,6 +7,8 @@ import { PayPeriod, type PayPeriodData, type PeriodDirection } from './PayPeriod
 import { TransactionColumns, transactionColumns, type ColumnsProps } from './TransactionColumns';
 
 export interface TransactionsProps extends ColumnsProps {
+    categoryFilter?: { items:string[]; selected:string[]; change(selected:string[]):void; matches(value:string, query:string):boolean };
+    filterChoices?: HistoryFilterChoices;
     payPeriod?: PayPeriodData | null; formatDate(value: string): string;
     totals?: Totals; money(value: number): string;
     drilldown: boolean; periodOpen: boolean;
@@ -18,7 +22,7 @@ export interface TransactionsProps extends ColumnsProps {
 
 const monthButton = { display: 'none', padding: '0 6px', fontSize: 11, height: 26, lineHeight: 1, borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--bg-surface)', cursor: 'pointer' };
 const dateInput = { minWidth: 110, height: 36, fontSize: 12, padding: '2px 6px', borderRadius: 10 };
-function Filters({ view, t, config, actions }: TransactionsProps) {
+function Filters({ view, t, config, actions, filterChoices, categoryFilter }: TransactionsProps) {
     const journal = view === 'timeline';
     const pillLabel = (icon: string, key: string) => <span className="filter-pill-label">{icon} <span>{t(key)}</span></span>;
     const monthNav = (delta: number) => <button id={delta < 0 ? 'historyMonthPrevBtn' : 'historyMonthNextBtn'} className="btn btn-secondary" style={monthButton} onClick={() => actions.navigateMonth(delta)}
@@ -30,7 +34,11 @@ function Filters({ view, t, config, actions }: TransactionsProps) {
             <div className="filter-pill" style={journal ? undefined : { padding: '0 6px 0 10px' }}>{pillLabel('📅','budget_label_period')}
                 {journal ? <select className="filter-pill-select" id="timelineReconciledPeriod" style={{ minWidth: 120 }} onChange={actions.changePeriod}>
                     {['current','plus_5','plus_15','plus_30','all'].map(key => <option key={key} value={key}>{t('filter_period_' + key)}</option>)}
-                </select> : <>{monthNav(-1)}<select className="filter-pill-select" id="historyMonthFilter" style={{ minWidth: 115 }} onChange={actions.changePeriod}><option value="">{t('filter_all_months')}</option></select>{monthNav(1)}</>}
+                </select> : <>{monthNav(-1)}<select className="filter-pill-select" id="historyMonthFilter" style={{ minWidth: 115 }} onChange={actions.changePeriod}><option value="">{t('filter_all_months')}</option>
+                    {filterChoices?.years.map(([year, months]) => <optgroup key={year} label={year}>
+                        {months.map(month => <option key={month.value} value={month.value}>{month.label}</option>)}
+                    </optgroup>)}
+                </select>{monthNav(1)}</>}
             </div>
             {journal && <div id="timelineDateRange" style={{ display: 'none', alignItems: 'center', gap: 4 }}>
                 <input id="timelineStartDate" className="inline-input" type="date" style={dateInput} onChange={actions.changePeriod} />
@@ -41,8 +49,10 @@ function Filters({ view, t, config, actions }: TransactionsProps) {
                 <option value="">{t('filter_all_types')}</option>
                 {['expense_fixed','expense_var','income','transfer'].map(key => <option key={key} value={key}>{t('type_' + key)}</option>)}
             </select></div>
-            {!journal && <div className="filter-pill">{pillLabel('🏦','label_account')}<select id="historyAccountFilter" className="filter-pill-select" style={{ minWidth: 120 }} onChange={actions.filter}><option value="">{t('filter_all_accounts')}</option></select></div>}
-            <div id={view + 'CategoryFilter'} style={{ minWidth: journal ? 130 : 120, maxWidth: journal ? 180 : 170 }} />
+            {!journal && <div className="filter-pill">{pillLabel('🏦','label_account')}<select id="historyAccountFilter" className="filter-pill-select" style={{ minWidth: 120 }} onChange={actions.filter}><option value="">{t('filter_all_accounts')}</option>
+                {filterChoices?.accounts.map(account => <option key={account.value} value={account.value}>{account.label}</option>)}
+            </select></div>}
+            {categoryFilter && <CategoryFilter id={view + 'CategoryFilter'} journal={journal} t={t} {...categoryFilter}/>}
             <button className="btn btn-secondary" style={{ padding: '0 8px', fontSize: 13, borderRadius: 8, height: 36, lineHeight: '36px', minHeight: 36 }} onClick={actions.resetCategories} title={t('filter_reset_categories')}>↺</button>
         </div>
         <div className="view-filter-toggles">

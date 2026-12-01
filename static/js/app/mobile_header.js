@@ -37,7 +37,7 @@ window.MobileHeader = {
                 if (el.value !== def) n++;
             });
             bar.querySelectorAll('.view-filter-group .multi-select[id]').forEach(ms => {
-                if (window.MultiSelect && window.MultiSelect.getSelected(ms.id).length) n++;
+                if (ms.querySelector('.ms-item:not(.ms-all) input:checked')) n++;
             });
             const badge = bar.querySelector('.mobile-filters-count');
             if (badge) { badge.textContent = n; badge.hidden = n === 0; }

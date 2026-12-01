@@ -77,15 +77,7 @@ window.TimelineView = {
             this._applyPendingFilter();
             this._ensureVT();
             if (this.categories && this.categories.length > 0) {
-                const catContainer = document.getElementById('timelineCategoryFilter');
-                if (catContainer && !catContainer.querySelector('.multi-select-trigger')) {
-                    window.MultiSelect.create('timelineCategoryFilter', {
-                        allLabel: window.i18n.t('filter_all_categories'),
-                        searchPlaceholder: window.i18n.t('ph_search') || 'Search...',
-                        onChange: () => window.TimelineView.applyFilters()
-                    });
-                }
-                window.MultiSelect.populate('timelineCategoryFilter', this.categories);
+                if (document.getElementById('timelineFilterBar')) window.app.mountedScreen?.updateCategories?.(this.categories);
             }
             if (this._stats) {
                 this.renderPaycheckWidget(this._stats);
@@ -231,27 +223,12 @@ window.TimelineView = {
             ].filter(Boolean))].sort();
             this.categories = categories;
 
-            const catContainer = document.getElementById('timelineCategoryFilter');
-            if (catContainer && !catContainer.querySelector('.multi-select-trigger')) {
-                window.MultiSelect.create('timelineCategoryFilter', {
-                    allLabel: window.i18n.t('filter_all_categories'),
-                    searchPlaceholder: window.i18n.t('ph_search') || 'Search...',
-                    onChange: () => window.TimelineView.applyFilters()
-                });
-            }
-            window.MultiSelect.populate('timelineCategoryFilter', categories);
+            if (document.getElementById('timelineFilterBar')) window.app.mountedScreen?.updateCategories?.(categories);
 
             this._applyPendingFilter();
 
             // Process budgets map for the budget column
-            this.budgetsMap = {};
-            this.categoryToBudgetMap = {};
-            budgets.forEach(b => {
-                this.budgetsMap[b.id] = b.name;
-                if (!b.is_project && b.categories) {
-                    b.categories.forEach(cat => { this.categoryToBudgetMap[cat] = b.name; });
-                }
-            });
+            Object.assign(this, window.OmniBankReact.transactionBudgetMaps(budgets));
 
             // Render paycheck widget from dashboard stats
             if (stats) {
@@ -309,7 +286,7 @@ window.TimelineView = {
         
         const q = searchInput ? window.cleanStringForSearch(searchInput.value) : '';
         const tType = typeFilter ? typeFilter.value : '';
-        const selectedCats = window.MultiSelect.getSelected('timelineCategoryFilter');
+        const selectedCats = window.app.mountedScreen?.selectedCategories?.() || [];
         const tAttach = attachFilter ? attachFilter.checked : false;
 
         // Rendu du bloc d'opérations fantômes bancaires en attente

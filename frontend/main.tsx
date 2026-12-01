@@ -1,3 +1,5 @@
+import { historyFilterChoices } from './transactions/historyFilterChoices';
+export { transactionBudgetMaps } from './transactions/historyFilterChoices';
 import { OperationAutomations, type OperationAutomationProps } from './transactions/OperationAutomations';
 import { OperationDescription, type DescriptionProps } from './transactions/OperationDescription';
 import { OperationOptions, accountOptions, categoryOptions } from './transactions/OperationOptions';
@@ -49,11 +51,22 @@ import { LanguagePicker, type LanguagePickerProps } from './LanguagePicker';
 
 const roots = new WeakMap<HTMLElement, Root>();
 
-export function mountTransactions(container: HTMLElement, props: TransactionsProps) {
+export function mountTransactions(container: HTMLElement, props: TransactionsProps, matches: (value: string, query: string) => boolean) {
     const screen = mountUpdatingScreen(container, props, state => <TransactionsScreen {...state} />);
     const update = (patch: Partial<TransactionsProps>) => { props = { ...props, ...patch }; screen.update(props); };
+    let items: string[] = [];
+    let selected: string[] = [];
+    const refreshCategories = () => update({ categoryFilter:{ items, selected, matches, change:values => {
+        selected = values;
+        refreshCategories();
+        props.actions.filter();
+    } } });
+    const setCategories = (values: string[]) => { selected = [...new Set(values)]; refreshCategories(); };
     let basePeriod = props.payPeriod;
     return { updatePeriod: (payPeriod: TransactionsProps['payPeriod']) => { basePeriod = payPeriod; update({ payPeriod }); },
+        updateCategories: (values:string[]) => { items = values; setCategories(selected.filter(value => items.includes(value))); },
+        selectedCategories: () => selected, setCategories,
+        updateHistoryFilters: (...args: Parameters<typeof historyFilterChoices>) => update({ filterChoices:historyFilterChoices(...args) }),
         updatePeriodWindow: (start: string, oldest: string) => {
             if (basePeriod) update({ payPeriod: { ...basePeriod, start: start || basePeriod.start, oldest } });
         },
