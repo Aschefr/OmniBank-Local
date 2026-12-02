@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- The profile emoji picker stays within the edit dialog on narrow screens.
 - CSV import review now preserves a closing statement balance of zero.
 - Bulk bank account linking keeps your selections available to retry if saving fails.
 - Recurring expenses keep the selected calendar day in time zones west of UTC.

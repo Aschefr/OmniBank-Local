@@ -1,3 +1,4 @@
+import {mountProfileAppearance} from './ProfileAppearance';
 import {mountProfilePinActions} from './ProfilePinActions';
 import {errorMessage} from '../banking/vault';
 import {backupDownloads} from './backupDownloads';
@@ -65,196 +66,17 @@ export const profileSettings = {
     _pinHasPin: false,
     _deleteProfileId: null as string | null,
 
-    _initColorSwatches() {
-        const container = document.getElementById('masterProfileColorSwatches');
-        if (!container || container.dataset.swatchesInitialized) return;
-        container.dataset.swatchesInitialized = 'true';
-
-        const input = document.querySelector<HTMLInputElement>('#masterProfileColorInput');
-        const picker = document.querySelector<HTMLInputElement>('#masterProfileCustomColorPicker');
-
-        const updateSelectedColor = (col: string) => {
-            if (input) input.value = col;
-            if (picker) picker.value = col;
-
-            // Live Theme Preview if editing current active profile or creating
-            const activeId = window.app && window.app.activeProfileId ? window.app.activeProfileId : null;
-            if (!this._editingProfileId || this._editingProfileId === activeId) {
-                if (window.app && window.app.applyProfileTheme) {
-                    window.app.applyProfileTheme(col);
-                }
+    _showAppearance(icon: string, color: string) {
+        const host = document.getElementById('masterProfileAppearance');
+        if (host) mountProfileAppearance(host, {initialIcon: icon, initialColor: color, preview: value => {
+            if (!this._editingProfileId || this._editingProfileId === window.app?.activeProfileId) {
+                window.app?.applyProfileTheme?.(value);
             }
-        };
-
-        container.querySelectorAll<HTMLElement>('.profile-color-swatch').forEach(swatch => {
-            swatch.onclick = () => {
-                container.querySelectorAll<HTMLElement>('.profile-color-swatch').forEach(s => {
-                    s.style.border = '2px solid transparent';
-                    s.classList.remove('active');
-                });
-                swatch.style.border = '2px solid #ffffff';
-                swatch.classList.add('active');
-                const col = swatch.getAttribute('data-color');
-                if (col) updateSelectedColor(col);
-            };
-        });
-
-        if (picker) {
-            picker.oninput = () => {
-                container.querySelectorAll<HTMLElement>('.profile-color-swatch').forEach(s => {
-                    s.style.border = '2px solid transparent';
-                    s.classList.remove('active');
-                });
-                updateSelectedColor(picker.value);
-            };
-        }
-    },
-
-    _selectColorSwatch(colorHex: string) {
-        this._initColorSwatches();
-        const container = document.getElementById('masterProfileColorSwatches');
-        const input = document.querySelector<HTMLInputElement>('#masterProfileColorInput');
-        const picker = document.querySelector<HTMLInputElement>('#masterProfileCustomColorPicker');
-
-        const targetColor = colorHex || '#6366f1';
-        if (input) input.value = targetColor;
-        if (picker) picker.value = targetColor;
-
-        if (container) {
-            let matched = false;
-            container.querySelectorAll<HTMLElement>('.profile-color-swatch').forEach(swatch => {
-                const c = swatch.getAttribute('data-color');
-                if (c && c.toLowerCase() === targetColor.toLowerCase()) {
-                    swatch.style.border = '2px solid #ffffff';
-                    swatch.classList.add('active');
-                    matched = true;
-                } else {
-                    swatch.style.border = '2px solid transparent';
-                    swatch.classList.remove('active');
-                }
-            });
-            if (!matched && container.firstElementChild instanceof HTMLElement) {
-                container.firstElementChild.style.border = '2px solid #ffffff';
-                container.firstElementChild.classList.add('active');
-            }
-        }
-    },
-
-    _initIconSwatches() {
-        const container = document.getElementById('masterProfileIconSwatches');
-        if (!container || container.dataset.swatchesInitialized) return;
-        container.dataset.swatchesInitialized = 'true';
-
-        const hiddenInput = document.querySelector<HTMLInputElement>('#masterProfileIconInput');
-        const customInput = document.querySelector<HTMLInputElement>('#masterProfileCustomIconInput');
-        const toggleBtn = document.getElementById('masterProfileEmojiPickerToggleBtn');
-        const popover = document.getElementById('masterProfileEmojiPopover');
-
-        const emojis = [
-            "👤","🏢","🤝","🏠","✈️","💼","💳","📊","📈","📉","💰","💵","💎","🛒",
-            "🏷️","🎁","🍕","☕","🍺","🍔","🚗","🚲","⚓","🚀","💡","🔧","📦","📱",
-            "💻","🎨","⚽","🎯","🏆","⭐","🔥","❤️","🔒","🔑","👑","🎓","🐱","🐶",
-            "🌳","🌟","☀️","🌙","⚡","🍀"
-        ];
-
-        if (popover && popover.children.length === 0) {
-            emojis.forEach(emo => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.textContent = emo;
-                btn.style.cssText = "font-size:18px; width:32px; height:32px; border-radius:6px; border:none; background:var(--bg-base); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 0.1s;";
-                btn.onmouseover = () => btn.style.transform = 'scale(1.2)';
-                btn.onmouseout = () => btn.style.transform = 'scale(1)';
-                btn.onclick = (e) => {
-                    e.stopPropagation();
-                    if (hiddenInput) hiddenInput.value = emo;
-                    if (customInput) customInput.value = emo;
-                    container.querySelectorAll<HTMLElement>('.profile-icon-swatch').forEach(b => {
-                        b.style.border = '1px solid var(--border-color)';
-                        b.classList.remove('active');
-                    });
-                    popover.style.display = 'none';
-                };
-                popover.appendChild(btn);
-            });
-        }
-
-        if (toggleBtn && popover) {
-            toggleBtn.onclick = (e) => {
-                e.stopPropagation();
-                const isOpen = popover.style.display === 'grid';
-                popover.style.display = isOpen ? 'none' : 'grid';
-            };
-            document.addEventListener('click', (e) => {
-                if (e.target instanceof Node && !popover.contains(e.target) && !toggleBtn.contains(e.target)) {
-                    popover.style.display = 'none';
-                }
-            });
-        }
-
-        container.querySelectorAll<HTMLElement>('.profile-icon-swatch').forEach(btn => {
-            btn.onclick = () => {
-                container.querySelectorAll<HTMLElement>('.profile-icon-swatch').forEach(b => {
-                    b.style.border = '1px solid var(--border-color)';
-                    b.classList.remove('active');
-                });
-                btn.style.border = '2px solid var(--accent)';
-                btn.classList.add('active');
-                const val = btn.getAttribute('data-icon') ?? '';
-                if (hiddenInput) hiddenInput.value = val;
-                if (customInput) customInput.value = '';
-                if (popover) popover.style.display = 'none';
-            };
-        });
-
-        if (customInput) {
-            customInput.oninput = () => {
-                const val = customInput.value.trim();
-                if (val) {
-                    container.querySelectorAll<HTMLElement>('.profile-icon-swatch').forEach(b => {
-                        b.style.border = '1px solid var(--border-color)';
-                        b.classList.remove('active');
-                    });
-                    if (hiddenInput) hiddenInput.value = val;
-                }
-            };
-        }
-    },
-
-    _selectIconSwatch(iconVal: string) {
-        this._initIconSwatches();
-        const container = document.getElementById('masterProfileIconSwatches');
-        const hiddenInput = document.querySelector<HTMLInputElement>('#masterProfileIconInput');
-        const customInput = document.querySelector<HTMLInputElement>('#masterProfileCustomIconInput');
-
-        const val = iconVal || '👤';
-        if (hiddenInput) hiddenInput.value = val;
-
-        if (container) {
-            let matched = false;
-            container.querySelectorAll<HTMLElement>('.profile-icon-swatch').forEach(btn => {
-                const iconAttr = btn.getAttribute('data-icon') ?? '';
-                if (iconAttr === val) {
-                    btn.style.border = '2px solid var(--accent)';
-                    btn.classList.add('active');
-                    matched = true;
-                } else {
-                    btn.style.border = '1px solid var(--border-color)';
-                    btn.classList.remove('active');
-                }
-            });
-            if (!matched && customInput) {
-                customInput.value = val;
-            } else if (customInput) {
-                customInput.value = '';
-            }
-        }
+        }});
     },
 
     _showCreateProfileModal() {
         this._editingProfileId = null;
-        this._initColorSwatches();
-        this._initIconSwatches();
 
         const titleText = document.getElementById('masterProfileModalTitleText');
         const titleIcon = document.getElementById('masterProfileModalIcon');
@@ -285,8 +107,7 @@ export const profileSettings = {
         if (pinInputGroup) pinInputGroup.style.display = "none";
         if (errDiv) errDiv.style.display = "none";
 
-        this._selectIconSwatch('👤');
-        this._selectColorSwatch('#6366f1');
+        this._showAppearance('👤', '#6366f1');
 
         if (modal) {
             modal.style.display = "flex";
@@ -314,8 +135,6 @@ export const profileSettings = {
         const activeProf = window.app && window.app.profiles ? window.app.profiles.find(p => p.id === profileId) : null;
 
         this._editingProfileId = profileId;
-        this._initColorSwatches();
-        this._initIconSwatches();
 
         const titleText = document.getElementById('masterProfileModalTitleText');
         const titleIcon = document.getElementById('masterProfileModalIcon');
@@ -367,8 +186,7 @@ export const profileSettings = {
             });
         }
 
-        this._selectIconSwatch(pIcon);
-        this._selectColorSwatch(pColor);
+        this._showAppearance(pIcon, pColor);
 
         if (modal) {
             modal.style.display = "flex";

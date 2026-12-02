@@ -32,44 +32,7 @@ export function ProfileDialogs({app, settings}: Pick<ShellActions, 'app' | 'sett
                 <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_name_label">Nom du profil</label>
                 <input type="text" id="masterProfileNameInput" placeholder="ex: Personnel, Association, Pro..." style={{width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '14px', outline: 'none'}} onKeyDown={event => { if (event.key === 'Enter') settings.submitMasterProfileModal(); }} />
             </div>
-            <div style={{marginBottom: '16px'}}>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_icon_label">Icône / Emoji du profil</label>
-                <div id="masterProfileIconSwatches" style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '4px'}}>
-                    <button type="button" className="profile-icon-swatch active" data-icon="👤" style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer'}}>👤</button>
-                    <button type="button" className="profile-icon-swatch" data-icon="🏢" style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer'}}>🏢</button>
-                    <button type="button" className="profile-icon-swatch" data-icon="🤝" style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer'}}>🤝</button>
-                    <button type="button" className="profile-icon-swatch" data-icon="🏠" style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer'}}>🏠</button>
-                    <button type="button" className="profile-icon-swatch" data-icon="✈️" style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer'}}>✈️</button>
-                    <button type="button" className="profile-icon-swatch" data-icon="💼" style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer'}}>💼</button>
-                    <button type="button" className="profile-icon-swatch" data-icon="💳" style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer'}}>💳</button>
-                    <div style={{position: 'relative', display: 'flex', alignItems: 'center', gap: '4px'}}>
-                        <input type="text" id="masterProfileCustomIconInput" maxLength={4} placeholder="Emoji..." style={{width: '64px', textAlign: 'center', padding: '6px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '14px'}} />
-                        <button type="button" id="masterProfileEmojiPickerToggleBtn" title="Ouvrir le sélecteur d'emojis (ou utiliser Win + .)" style={{fontSize: '15px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.15s'}}>😊</button>
-                        <div id="masterProfileEmojiPopover" style={{display: 'none', position: 'absolute', top: 'calc(100% + 6px)', right: '0', zIndex: '10050', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '10px', boxShadow: '0 15px 35px rgba(0,0,0,0.35)', width: '280px', maxHeight: '180px', overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'thin', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px'}}>
-                        </div>
-                    </div>
-                </div>
-                <span style={{display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px'}} data-i18n="profiles_icon_hint">Sélectionnez une icône, tapez un emoji, ou utilisez le bouton 😊 (ou le raccourci Win + . / Cmd + Ctrl + Espace).</span>
-                <input type="hidden" id="masterProfileIconInput" defaultValue="👤" />
-            </div>
-            <div style={{marginBottom: '18px'}}>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '8px'}} data-i18n="profiles_color_label">Couleur du profil</label>
-                <div id="masterProfileColorSwatches" style={{display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap'}}>
-                    <div className="profile-color-swatch active" data-color="#6366f1" style={{backgroundColor: '#6366f1', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid var(--text-main)'}}></div>
-                    <div className="profile-color-swatch" data-color="#3b82f6" style={{backgroundColor: '#3b82f6', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div className="profile-color-swatch" data-color="#10b981" style={{backgroundColor: '#10b981', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div className="profile-color-swatch" data-color="#f59e0b" style={{backgroundColor: '#f59e0b', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div className="profile-color-swatch" data-color="#f43f5e" style={{backgroundColor: '#f43f5e', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div className="profile-color-swatch" data-color="#ec4899" style={{backgroundColor: '#ec4899', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div className="profile-color-swatch" data-color="#8b5cf6" style={{backgroundColor: '#8b5cf6', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div className="profile-color-swatch" data-color="#06b6d4" style={{backgroundColor: '#06b6d4', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div className="profile-color-swatch" data-color="#14b8a6" style={{backgroundColor: '#14b8a6', width: '28px', height: '28px', borderRadius: '50%', cursor: 'pointer', transition: 'transform 0.15s', border: '2px solid transparent'}}></div>
-                    <div style={{position: 'relative', width: '28px', height: '28px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--border-color)', cursor: 'pointer'}} title="Couleur personnalisée">
-                        <input type="color" id="masterProfileCustomColorPicker" defaultValue="#6366f1" style={{position: 'absolute', top: '-5px', left: '-5px', width: '40px', height: '40px', border: 'none', cursor: 'pointer', background: 'none'}} />
-                    </div>
-                </div>
-                <input type="hidden" id="masterProfileColorInput" defaultValue="#6366f1" />
-            </div>
+            <div id="masterProfileAppearance" />
             <div className="mpf-grid2" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px'}}>
                 <div>
                     <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_currency_label">Devise principale</label>

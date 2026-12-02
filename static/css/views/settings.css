@@ -1425,3 +1425,11 @@ body.theme-titanium-light .bank-connection-item > div > div:first-child {
     border: 1px solid var(--border-color);
     color: var(--text-main);
 }
+
+#masterProfileEmojiPopover button:hover { transform: scale(1.2); }
+.profile-emoji-anchor { position: relative; }
+@media (max-width: 480px) {
+    #masterProfileIconSwatches { position: relative; }
+    .profile-emoji-anchor { position: static; }
+    #masterProfileEmojiPopover { max-width: 100%; }
+}

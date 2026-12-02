@@ -3480,6 +3480,32 @@ async function main() {
                                 await expect(page.locator('#profileDropdown')).toBeHidden();
                                 await expect(page.locator('#masterProfileInlinePinBtnGroup button')).toHaveCount(2);
                             }));
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('[data-icon="🏠"]').click();
+                                await expect(page.locator('#masterProfileIconInput')).toHaveValue('🏠');
+                                await page.locator('#masterProfileEmojiPickerToggleBtn').click();
+                            }));
+                            await capturePair(pages,pairs,id+'-appearance-palette','#masterProfileModal > div');
+                            await Promise.all(pages.map(async (page, index) => {
+                                const rocket = page.locator('#masterProfileEmojiPopover button').filter({hasText:'🚀'});
+                                // The release clips the left columns of the mobile palette.
+                                if (width === 390 && index === 0) await rocket.press('Enter');
+                                else await rocket.click();
+                                await expect(page.locator('#masterProfileCustomIconInput')).toHaveValue('🚀');
+                                await expect(page.locator('#masterProfileEmojiPopover')).toBeHidden();
+                                await page.locator('#masterProfileCustomIconInput').fill('🌙');
+                                await expect(page.locator('#masterProfileIconInput')).toHaveValue('🌙');
+                                await page.locator('[data-color="#10b981"]').click();
+                                await expect(page.locator('#masterProfileColorInput')).toHaveValue('#10b981');
+                                await page.locator('#masterProfileCustomColorPicker').fill('#305189');
+                                await expect(page.locator('#masterProfileColorInput')).toHaveValue('#305189');
+                                await expect(page.locator('#masterProfileColorSwatches .active')).toHaveCount(0);
+                                await page.locator('#masterProfileEmojiPickerToggleBtn').click();
+                                await page.locator('#masterProfileModalTitle').click();
+                                await expect(page.locator('#masterProfileEmojiPopover')).toBeHidden();
+                            }));
+                            await capturePair(pages,pairs,id+'-appearance-icons','#masterProfileIconSwatches');
+                            await capturePair(pages,pairs,id+'-appearance-colors','#masterProfileColorSwatches');
                             await capturePair(pages,pairs,id+'-protected-pin-actions','#masterProfileInlinePinBtnGroup');
                             await Promise.all(pages.map(async page => {
                                 await page.locator('#masterProfileInlinePinBtnGroup .btn-danger').click();
