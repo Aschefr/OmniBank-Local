@@ -190,7 +190,7 @@ export const api = {
     post<T>(endpoint: string, data?: unknown, options?: RequestOptions) {
         return this.mutate<T>('POST', endpoint, data, options);
     },
-    put<T>(endpoint: string, data: unknown, options?: RequestOptions) {
+    put<T>(endpoint: string, data?: unknown, options?: RequestOptions) {
         return this.mutate<T>('PUT', endpoint, data, options);
     },
     del<T>(endpoint: string, data?: unknown, customHeaders?: Record<string,string>, options?: RequestOptions) {

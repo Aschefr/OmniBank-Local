@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->88.53% of production frontend lines are TypeScript (46,075 TS/TSX and 5,972 JavaScript). The target is 100% by LOC. At the current total of 52,047 nonblank lines, 5,972 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->90.52% of production frontend lines are TypeScript (47,097 TS/TSX and 4,931 JavaScript). The target is 100% by LOC. At the current total of 52,028 nonblank lines, 4,931 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The notification centre now uses typed records for polling, grouping, search and actions. Stored and incoming notification links share one parser, and read, archive and restore operations share refresh logic. All 12 shell, chat and bank comparisons, 142 Storybook tests and 22 notification and escaping backend tests passed. A new story exercises grouping by theme. Desktop and mobile screenshots include a notification with literal angle brackets in its title. Instrumented Storybook line coverage was 8.83% (1,939 of 21,936). The strict build passed.
 
 Budget forms, previews, detail panels, bulk actions and savings allocations now use TypeScript. Forms and cards share label formatting and savings overflow calculations. A Storybook example checks category conflicts at a date boundary across accounts. Reopening the form exposed a savings radio that left the period set to monthly. The activation handler now updates the period on repeated visits. All eight Budgets and Cockpit comparisons, 141 Storybook tests and 40 budget backend tests passed. Instrumented Storybook line coverage was 9.01% (1,923 of 21,333). The strict build passed.
 

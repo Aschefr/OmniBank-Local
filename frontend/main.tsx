@@ -450,3 +450,6 @@ installBrowserApi();
 
 import {sessionProfiles} from './settings/sessionProfiles';
 Object.assign(window.AppModules, {profiles:sessionProfiles});
+
+import {notifications} from './notifications/controller';
+Object.assign(window.AppModules, {notifications});

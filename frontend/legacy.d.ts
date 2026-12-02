@@ -15,7 +15,7 @@ declare global {
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
         Capacitor?: {isNativePlatform?():boolean; Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
-        AutopilotView?: {_status?: {is_enabled?: boolean}};
+        AutopilotView?: {refreshStatus?():void; _status?: {is_enabled?: boolean}};
         OverviewView?: {_transactions?:import('./transactions/TransactionRow').LedgerTransaction[]; _renderUnreconciled?(transactions: import('./transactions/TransactionRow').LedgerTransaction[]):void; _accountsMap?:Record<number,{name:string}>;_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
@@ -43,7 +43,7 @@ declare global {
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'|'removeItem'>;
         DOMPurify?: typeof DOMPurify;
         marked?: typeof marked;
-        ChatView?: {_toolEmojiMap?:Record<string,string>;isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
+        ChatView?: {selectSession(id:number):void; switchMessageVariant(id:number,variant:number):void; _toolEmojiMap?:Record<string,string>;isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
         ProfileStorage?: {init?(id:string):void; getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};
@@ -92,6 +92,7 @@ declare global {
             openReviewModal?(connectionId?: string, preview?: object):void;
             ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             renderGhostBox(host:HTMLElement):void;
+            promptAndSync(id:number):void; unlockVaultManually():void; openPendingReviewModal(button:HTMLElement|null,account:number|null,connection?:number):void;
             ensureSyncButtonsVisibility():void;
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;

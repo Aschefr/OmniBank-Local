@@ -1277,6 +1277,24 @@ async function main() {
                             continue;
                         }
                         if (view === 'shell_dialogs') {
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/notifications?archived=false*', route => route.fulfill({json:[{
+                                    id:37,type:'system',is_read:true,title:'Compte <test>',content:'Solde : 12.75 €',created_at:'2026-01-01T12:00:00Z'
+                                }]}));
+                                await page.evaluate(async () => {
+                                    window.API._invalidateInflight();
+                                    window.app.openNotificationsMenu();
+                                    await window.app.loadNotifications();
+                                    window.app.switchNotifTab('active');
+                                });
+                                await expect(page.locator('.notif-card-title').first()).toHaveText('Compte <test>');
+                            }));
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-notice','#notifListContainer .notif-card');
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.app.closeNotificationsMenu());
+                                await page.unroute('**/api/notifications?archived=false*');
+                            }));
+
                             const states = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/changelog?**', route => route.fulfill({json: {version:'1.0', notes:'## Notes'}}));
                                 await page.evaluate(() => { delete window.app.showChangelog; return window.app.showChangelog(); });

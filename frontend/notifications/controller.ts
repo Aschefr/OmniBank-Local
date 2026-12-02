@@ -1,9 +1,20 @@
-// static/js/app/notifications.js
-// Centre de notifications, polling adaptatif, groupement, cartes d'action et approfondissement IA
+import {controllerMethods} from '../controllerMethods';
+import {api} from '../common/api';
+import {noticePresentation, noticeLink, type Notice, type Grouping} from './presentation';
 
-window.AppModules = window.AppModules || {};
+type Tab = 'active' | 'archived';
+interface PendingTransfer {amount:number; cross_profile_link_id:string; date_operation:string; from_account_name?:string; to_account_name?:string; origin_subject?:string}
+interface Host {
+    currentView:string; loadView(view:string):void;
+    _cachedActiveNotifs:Notice[]; _cachedArchivedNotifs:Notice[]; _cachedPendingTransfers:PendingTransfer[];
+    _notifDataMap:Record<number,Notice>; _collapsedNotifGroups:Set<string>; _knownNotifIds?:Set<number>;
+    _notifTab:Tab; _notifGroupBy:Grouping; _notifSearchQuery:string;
+    _notifInterval:number; _notifTimer:number | null; _fastPollingSafetyTimeout:number | null;
+}
 
-window.AppModules.notifications = {
+export const notifications = controllerMethods<Host & typeof noticePresentation>()({
+    ...noticePresentation,
+
     _initNotifications() {
         const bellBtn = document.getElementById('notifBellBtn');
         const notifMenu = document.getElementById('notifMenu');
@@ -27,14 +38,14 @@ window.AppModules.notifications = {
         };
 
         document.addEventListener('click', (e) => {
-            if (!bellBtn.contains(e.target) && !notifMenu.contains(e.target)) {
+            if (e.target instanceof Node && !bellBtn.contains(e.target) && !notifMenu.contains(e.target)) {
                 this.closeNotificationsMenu();
             }
         });
 
         // Load notifications initially
         this.loadNotifications();
-        
+
         // Dynamic notification polling
         this._notifInterval = 15000; // Base: 15s (Zero F5 réactivité)
         this._notifTimer = null;
@@ -50,19 +61,19 @@ window.AppModules.notifications = {
 
     _startNotifPolling() {
         if (this._notifTimer) clearTimeout(this._notifTimer);
-        
+
         const poll = async () => {
             if (document.hidden) {
                 this._notifTimer = null;
                 return;
             }
             await this.loadNotifications();
-            this._notifTimer = setTimeout(poll, this._notifInterval);
+            this._notifTimer = window.setTimeout(poll, this._notifInterval);
         };
-        this._notifTimer = setTimeout(poll, this._notifInterval);
+        this._notifTimer = window.setTimeout(poll, this._notifInterval);
     },
 
-    setFastNotificationsPolling(active) {
+    setFastNotificationsPolling(active:boolean) {
         const newInterval = active ? 2500 : 15000;
         if (this._notifInterval !== newInterval) {
             this._notifInterval = newInterval;
@@ -71,7 +82,7 @@ window.AppModules.notifications = {
         // Auto-disable fast polling after a safety timeout (5 minutes) to avoid infinite polling if something goes wrong
         if (active) {
             if (this._fastPollingSafetyTimeout) clearTimeout(this._fastPollingSafetyTimeout);
-            this._fastPollingSafetyTimeout = setTimeout(() => {
+            this._fastPollingSafetyTimeout = window.setTimeout(() => {
                 this.setFastNotificationsPolling(false);
             }, 300000);
         } else {
@@ -82,7 +93,7 @@ window.AppModules.notifications = {
         }
     },
 
-    switchNotifTab(tab) {
+    switchNotifTab(tab:Tab) {
         this._notifTab = tab;
         const activeTabBtn = document.getElementById('notifTabActive');
         const archivedTabBtn = document.getElementById('notifTabArchived');
@@ -103,19 +114,19 @@ window.AppModules.notifications = {
         const label = document.getElementById('notifGroupLabel');
         if (icon) icon.textContent = this._notifGroupBy === 'date' ? '📅' : '🏷️';
         if (label && window.i18n) {
-            label.textContent = this._notifGroupBy === 'date' 
-                ? (window.i18n.t('notif_group_date') || 'Période') 
+            label.textContent = this._notifGroupBy === 'date'
+                ? (window.i18n.t('notif_group_date') || 'Période')
                 : (window.i18n.t('notif_group_type') || 'Thème');
         }
         this._renderNotificationList();
     },
 
-    onNotifSearchInput(query) {
+    onNotifSearchInput(query:string) {
         this._notifSearchQuery = (query || '').toLowerCase().trim();
         this._renderNotificationList();
     },
 
-    toggleNotifGroup(groupKey) {
+    toggleNotifGroup(groupKey:string) {
         if (this._collapsedNotifGroups.has(groupKey)) {
             this._collapsedNotifGroups.delete(groupKey);
         } else {
@@ -182,10 +193,10 @@ window.AppModules.notifications = {
             let hasBankSyncNotif = false;
             if (this._knownNotifIds) {
                 let foundNew = false;
-                const newUnread = [];
+                const newUnread:Notice[] = [];
                 this._cachedActiveNotifs.forEach(n => {
-                    if (!n.is_read && !this._knownNotifIds.has(n.id)) {
-                        this._knownNotifIds.add(n.id);
+                    if (!n.is_read && !this._knownNotifIds?.has(n.id)) {
+                        this._knownNotifIds?.add(n.id);
                         foundNew = true;
                         newUnread.push(n);
                         if (n.type === 'bank_sync' || n.type === 'file_import' || n.type === 'autopilot') {
@@ -198,13 +209,7 @@ window.AppModules.notifications = {
                     const twofaNotif = newUnread.find(n => n.type === 'bank_sync_2fa' || (n.title && (n.title.includes('2FA') || n.title.includes('Validation'))));
 
                     if (errorNotif) {
-                        let connLabel = '';
-                        if (errorNotif.link_data) {
-                            try {
-                                const ld = typeof errorNotif.link_data === 'string' ? JSON.parse(errorNotif.link_data) : errorNotif.link_data;
-                                connLabel = ld.conn_label || '';
-                            } catch (_) {}
-                        }
+                        let connLabel = noticeLink(errorNotif.link_data).conn_label || '';
                         if (!connLabel && errorNotif.title) {
                             connLabel = errorNotif.title.replace(/^⚠️\s*(?:Échec relevé|Sync failed for|Sync failed)\s*/i, '').trim();
                         }
@@ -218,13 +223,7 @@ window.AppModules.notifications = {
                             }
                         });
                     } else if (twofaNotif) {
-                        let connId = null;
-                        if (twofaNotif.link_data) {
-                            try {
-                                const ld = typeof twofaNotif.link_data === 'string' ? JSON.parse(twofaNotif.link_data) : twofaNotif.link_data;
-                                connId = ld.conn_id || null;
-                            } catch (_) {}
-                        }
+                        const connId = noticeLink(twofaNotif.link_data).conn_id;
                         const msg = window.i18n ? window.i18n.t('notif_toast_2fa_required') || "Validation 2FA requise sur votre smartphone." : "Validation 2FA requise sur votre smartphone.";
                         showToast(msg, 'info', 6000, {
                             action: {
@@ -240,10 +239,7 @@ window.AppModules.notifications = {
                         });
                     } else if (newUnread.some(n => n.type === 'chat_variant')) {
                         const variantNotif = newUnread.find(n => n.type === 'chat_variant');
-                        let linkData = {};
-                        try {
-                            linkData = typeof variantNotif.link_data === 'string' ? JSON.parse(variantNotif.link_data) : (variantNotif.link_data || {});
-                        } catch (_) {}
+                        const linkData = noticeLink(variantNotif?.link_data);
                         window.dispatchEvent(new CustomEvent('chat:variant_ready', { detail: linkData }));
                         const variantToast = window.i18n ? window.i18n.t('chat_variant_ready_toast') || "Version optimisée prête ✨" : "Version optimisée prête ✨";
                         showToast(variantToast, 'info', 5000, {
@@ -257,7 +253,7 @@ window.AppModules.notifications = {
                                         }
                                         if (linkData.message_id && linkData.variant_index !== undefined) {
                                             setTimeout(() => {
-                                                window.ChatView.switchMessageVariant(linkData.message_id, linkData.variant_index);
+                                                if (linkData.message_id && linkData.variant_index !== undefined) window.ChatView?.switchMessageVariant(linkData.message_id, linkData.variant_index);
                                             }, 300);
                                         }
                                     }
@@ -295,7 +291,7 @@ window.AppModules.notifications = {
 
             const bellBadge = document.getElementById('notifCountBadge');
             if (bellBadge) {
-                bellBadge.innerText = totalUnreadBadge > 99 ? '99+' : totalUnreadBadge;
+                bellBadge.innerText = totalUnreadBadge > 99 ? '99+' : String(totalUnreadBadge);
                 if (totalUnreadBadge > 0) {
                     bellBadge.style.setProperty('display', 'inline-flex', 'important');
                 } else {
@@ -333,181 +329,6 @@ window.AppModules.notifications = {
         } catch (e) {
             console.error("Failed to load notifications", e);
         }
-    },
-
-    _translateNotification(n) {
-        let title = n.title || '';
-        let content = n.content || '';
-
-        let linkMeta = {};
-        if (n.link_data) {
-            try {
-                linkMeta = typeof n.link_data === 'string' ? JSON.parse(n.link_data) : n.link_data;
-            } catch (_) {}
-        }
-
-        // 1. Notification de 2FA requis
-        if (n.type === 'bank_sync_2fa' || title.includes('Validation 2FA requise') || title.includes('2FA validation required')) {
-            const connLabel = linkMeta.conn_label || title.replace(/^🔐\s*(?:Validation 2FA requise\s*:|2FA validation required\s*:)\s*/i, '').trim();
-            title = `🔐 ${window.i18n ? window.i18n.tp('notif_bank_sync_2fa_title', { label: connLabel }) : title}`;
-            content = window.i18n ? window.i18n.tp('notif_bank_sync_2fa_content', { label: connLabel }) : content;
-        }
-        // 2. Notification d'échec de relevé bancaire
-        else if (n.type === 'bank_sync_error' || title.includes('Échec relevé') || title.includes('Sync failed')) {
-            const connLabel = linkMeta.conn_label || title.replace(/^⚠️\s*(?:Échec relevé|Sync failed for|Sync failed)\s*/i, '').trim();
-            title = `⚠️ ${window.i18n ? window.i18n.tp('notif_bank_sync_failed_title', { label: connLabel }) : title}`;
-            
-            let err = linkMeta.error || '';
-            if (!err && content.includes(':')) {
-                err = content.substring(content.indexOf(':') + 1).trim();
-            }
-            content = window.i18n ? window.i18n.tp('notif_bank_sync_failed_content', { label: connLabel, error: err || content }) : content;
-        }
-        // 2. Notification de synchronisation réussie
-        else if (n.type === 'bank_sync' && (title.includes('Synchronisation') || title.includes('Sync ') || title.includes('Sync:'))) {
-            const connLabel = linkMeta.conn_label || title.replace(/^🏦\s*(?:Synchronisation|Sync)\s*/i, '').trim();
-            title = `🏦 ${window.i18n ? window.i18n.tp('notif_bank_sync_success_title', { label: connLabel }) : title}`;
-            
-            let detailsList = [];
-            const matchesCount = typeof linkMeta.matches === 'number' ? linkMeta.matches : 0;
-            const comingCount = typeof linkMeta.coming === 'number' ? linkMeta.coming : 0;
-            const newCount = typeof linkMeta.new_txs === 'number' ? linkMeta.new_txs : 0;
-
-            if (matchesCount === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_matches_1') : '1 opération à rapprocher');
-            } else if (matchesCount > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_matches_n', { count: matchesCount }) : `${matchesCount} opérations à rapprocher`);
-            }
-
-            if (comingCount === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_coming_1') : '1 opération en attente');
-            } else if (comingCount > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_coming_n', { count: comingCount }) : `${comingCount} opérations en attente`);
-            }
-
-            if (newCount === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_new_1') : '1 nouvelle opération');
-            } else if (newCount > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_new_n', { count: newCount }) : `${newCount} nouvelles opérations`);
-            }
-
-            if (detailsList.length === 0) {
-                const matchMatches = content.match(/(\d+)\s+(?:opération[s]?\s+prête[s]?\s+à\s+pointer|opération[s]?\s+à\s+rapprocher|rapprochement)/i);
-                const matchComing = content.match(/(\d+)\s+(?:en\s+attente|opération[s]?\s+en\s+attente)/i);
-                const matchNew = content.match(/(\d+)\s+(?:nouvelle|opération[s]?\s+à\s+ajouter)/i);
-                const mVal = matchMatches ? parseInt(matchMatches[1]) : 0;
-                const cVal = matchComing ? parseInt(matchComing[1]) : 0;
-                const nVal = matchNew ? parseInt(matchNew[1]) : 0;
-                if (mVal === 1) detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_matches_1') : '1 opération à rapprocher');
-                else if (mVal > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_matches_n', { count: mVal }) : `${mVal} opérations à rapprocher`);
-                if (cVal === 1) detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_coming_1') : '1 opération en attente');
-                else if (cVal > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_coming_n', { count: cVal }) : `${cVal} opérations en attente`);
-                if (nVal === 1) detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_new_1') : '1 nouvelle opération');
-                else if (nVal > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_new_n', { count: nVal }) : `${nVal} nouvelles opérations`);
-            }
-
-            if (detailsList.length > 0 && window.i18n) {
-                content = window.i18n.tp('notif_bank_sync_success_content', { label: connLabel, details: detailsList.join(', ') });
-            }
-        }
-        // 3. Notification relevé à jour (0 nouvelle opération)
-        else if (n.type === 'bank_sync' && (title.includes('À jour') || title.includes('Up to date'))) {
-            const connLabel = linkMeta.conn_label || title.replace(/^🏦\s*(?:Relevé|Sync)\s*/i, '').replace(/:\s*(?:À jour|Up to date)\s*$/i, '').trim();
-            title = `🏦 ${window.i18n ? window.i18n.tp('notif_bank_sync_uptodate_title', { label: connLabel }) : title}`;
-            content = window.i18n ? window.i18n.tp('notif_bank_sync_uptodate_content', { label: connLabel }) : content;
-        }
-        // 4. Notification d'import de fichier
-        else if (n.type === 'file_import' || title.includes('Import Relevé') || title.includes('File Statement')) {
-            const fname = linkMeta.filename || 'relevé.csv';
-            title = `📊 ${window.i18n ? window.i18n.t('notif_file_import_title') : 'Import Relevé Fichier'}`;
-            let detailsList = [];
-            const matchesCount = typeof linkMeta.matches === 'number' ? linkMeta.matches : 0;
-            const newCount = typeof linkMeta.new_txs === 'number' ? linkMeta.new_txs : 0;
-            const impCount = typeof linkMeta.imported === 'number' ? linkMeta.imported : 0;
-
-            if (matchesCount === 1) detailsList.push(window.i18n ? window.i18n.t('notif_file_import_details_reconciled_1') : '1 opération rapprochée');
-            else if (matchesCount > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_file_import_details_reconciled_n', { count: matchesCount }) : `${matchesCount} opérations rapprochées`);
-
-            if (newCount === 1) detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_new_1') : '1 nouvelle opération');
-            else if (newCount > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_new_n', { count: newCount }) : `${newCount} nouvelles opérations`);
-
-            if (impCount === 1) detailsList.push(window.i18n ? window.i18n.t('notif_file_import_details_imported_1') : '1 opération enregistrée');
-            else if (impCount > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_file_import_details_imported_n', { count: impCount }) : `${impCount} opérations enregistrées`);
-
-            if (detailsList.length === 0) {
-                const matchMatches = content.match(/(\d+)\s+(?:opération[s]?\s+pointée[s]?|opération[s]?\s+rapprochée[s]?|opération[s]?\s+prête[s]?\s+à\s+pointer|opération[s]?\s+à\s+rapprocher|rapprochement)/i);
-                const matchNew = content.match(/(\d+)\s+nouvelle/i);
-                const matchImp = content.match(/(\d+)\s+opération[s]?\s+enregistrée/i);
-                const mVal = matchMatches ? parseInt(matchMatches[1]) : 0;
-                const nVal = matchNew ? parseInt(matchNew[1]) : 0;
-                const iVal = matchImp ? parseInt(matchImp[1]) : 0;
-                if (mVal === 1) detailsList.push(window.i18n ? window.i18n.t('notif_file_import_details_reconciled_1') : '1 opération rapprochée');
-                else if (mVal > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_file_import_details_reconciled_n', { count: mVal }) : `${mVal} opérations rapprochées`);
-                if (nVal === 1) detailsList.push(window.i18n ? window.i18n.t('notif_bank_sync_details_new_1') : '1 nouvelle opération');
-                else if (nVal > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_bank_sync_details_new_n', { count: nVal }) : `${nVal} nouvelles opérations`);
-                if (iVal === 1) detailsList.push(window.i18n ? window.i18n.t('notif_file_import_details_imported_1') : '1 opération enregistrée');
-                else if (iVal > 1) detailsList.push(window.i18n ? window.i18n.tp('notif_file_import_details_imported_n', { count: iVal }) : `${iVal} opérations enregistrées`);
-            }
-
-            if (detailsList.length > 0 && window.i18n) {
-                content = window.i18n.tp('notif_file_import_content', { filename: fname, details: detailsList.join(', ') });
-            }
-        }
-        // 5. Notification Auto-Pilote (ingestion / relevé automatique en mode Auto-Pilote)
-        else if (n.type === 'autopilot' || title.includes('Auto-Pilote') || title.includes('Autopilot')) {
-            const connLabel = linkMeta.conn_label || title.replace(/^🤖\s*(?:Auto-Pilote\s*:|Autopilot\s*:)\s*/i, '').trim();
-            title = `🤖 ${window.i18n ? window.i18n.tp('notif_autopilot_sync_title', { label: connLabel }) : title}`;
-
-            let detailsList = [];
-            const autoRec = typeof linkMeta.auto_reconciled === 'number' ? linkMeta.auto_reconciled : 0;
-            const autoComm = typeof linkMeta.auto_committed === 'number' ? linkMeta.auto_committed : 0;
-            const promoRec = typeof linkMeta.promoted === 'number' ? linkMeta.promoted : 0;
-            const matchesCount = typeof linkMeta.matches === 'number' ? linkMeta.matches : 0;
-            const comingCount = typeof linkMeta.coming === 'number' ? linkMeta.coming : 0;
-            const newCount = typeof linkMeta.new_txs === 'number' ? linkMeta.new_txs : 0;
-
-            if (autoRec === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_autopilot_details_auto_reconciled_1') : '1 opération auto-rapprochée');
-            } else if (autoRec > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_autopilot_details_auto_reconciled_n', { count: autoRec }) : `${autoRec} opérations auto-rapprochées`);
-            }
-
-            if (autoComm === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_autopilot_details_auto_committed_1') : '1 écriture enregistrée');
-            } else if (autoComm > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_autopilot_details_auto_committed_n', { count: autoComm }) : `${autoComm} écritures enregistrées`);
-            }
-
-            if (promoRec === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_autopilot_details_promoted_1') : '1 récurrence détectée');
-            } else if (promoRec > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_autopilot_details_promoted_n', { count: promoRec }) : `${promoRec} récurrences détectées`);
-            }
-
-            if (matchesCount === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_autopilot_details_matches_1') : '1 opération à rapprocher');
-            } else if (matchesCount > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_autopilot_details_matches_n', { count: matchesCount }) : `${matchesCount} opérations à rapprocher`);
-            }
-
-            if (comingCount === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_autopilot_details_coming_1') : '1 opération en attente');
-            } else if (comingCount > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_autopilot_details_coming_n', { count: comingCount }) : `${comingCount} opérations en attente`);
-            }
-
-            if (newCount === 1) {
-                detailsList.push(window.i18n ? window.i18n.t('notif_autopilot_details_new_1') : '1 opération à classer');
-            } else if (newCount > 1) {
-                detailsList.push(window.i18n ? window.i18n.tp('notif_autopilot_details_new_n', { count: newCount }) : `${newCount} opérations à classer`);
-            }
-
-            if (detailsList.length > 0 && window.i18n) {
-                content = window.i18n.tp('notif_autopilot_sync_content', { label: connLabel, details: detailsList.join(', ') });
-            }
-        }
-
-        return { title, content };
     },
 
     _renderNotificationList() {
@@ -619,123 +440,13 @@ window.AppModules.notifications = {
         container.innerHTML = html;
     },
 
-    _parseNotifDate(dateVal) {
-        if (!dateVal) return new Date();
-        if (dateVal instanceof Date) return dateVal;
-        if (typeof dateVal === 'string') {
-            let clean = dateVal.trim();
-            // If the datetime string has no timezone offset or Z suffix, treat it as UTC
-            if (!clean.endsWith('Z') && !clean.includes('+') && !clean.match(/-\d{2}:\d{2}$/)) {
-                clean = clean.replace(' ', 'T') + 'Z';
-            }
-            const parsed = new Date(clean);
-            if (!isNaN(parsed.getTime())) return parsed;
-        }
-        return new Date(dateVal);
-    },
-
-    _groupNotifications(notifs, groupBy) {
-        if (groupBy === 'type') {
-            const groupMap = {
-                bank: {
-                    key: 'bank',
-                    icon: '🏦',
-                    title: window.i18n ? window.i18n.t('notif_group_bank') || 'Banque & Imports' : 'Banque & Imports',
-                    items: []
-                },
-                ai: {
-                    key: 'ai',
-                    icon: '🤖',
-                    title: window.i18n ? window.i18n.t('notif_group_ai') || 'Analyses & Bilans IA' : 'Analyses & Bilans IA',
-                    items: []
-                },
-                system: {
-                    key: 'system',
-                    icon: '⚙️',
-                    title: window.i18n ? window.i18n.t('notif_group_system') || 'Système & Alertes' : 'Système & Alertes',
-                    items: []
-                }
-            };
-
-            notifs.forEach(n => {
-                const t = n.type || '';
-                if (t === 'bank_sync' || t === 'bank_sync_error' || t === 'file_import') {
-                    groupMap.bank.items.push(n);
-                } else if (t === 'ai_report' || t === 'ai_chat' || t === 'autopilot' || t.includes('ai') || t.includes('chat') || t.includes('autopilot')) {
-                    groupMap.ai.items.push(n);
-                } else {
-                    groupMap.system.items.push(n);
-                }
-            });
-
-            return Object.values(groupMap).filter(g => g.items.length > 0);
-        }
-
-        // Default: Group by Date
-        const now = new Date();
-        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        const startOfYesterday = startOfToday - 86400000;
-        const startOfThisWeek = startOfToday - ((now.getDay() === 0 ? 6 : now.getDay() - 1) * 86400000);
-        const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-
-        const dateGroups = {
-            today: {
-                key: 'today',
-                icon: '📅',
-                title: window.i18n ? window.i18n.t('notif_group_today') || "Aujourd'hui" : "Aujourd'hui",
-                items: []
-            },
-            yesterday: {
-                key: 'yesterday',
-                icon: '📅',
-                title: window.i18n ? window.i18n.t('notif_group_yesterday') || "Hier" : "Hier",
-                items: []
-            },
-            this_week: {
-                key: 'this_week',
-                icon: '📅',
-                title: window.i18n ? window.i18n.t('notif_group_this_week') || "Cette semaine" : "Cette semaine",
-                items: []
-            },
-            this_month: {
-                key: 'this_month',
-                icon: '📅',
-                title: window.i18n ? window.i18n.t('notif_group_this_month') || "Ce mois-ci" : "Ce mois-ci",
-                items: []
-            },
-            older: {
-                key: 'older',
-                icon: '📦',
-                title: window.i18n ? window.i18n.t('notif_group_older') || "Plus ancien" : "Plus ancien",
-                items: []
-            }
-        };
-
-        notifs.forEach(n => {
-            const itemDate = this._parseNotifDate(n.created_at).getTime();
-            if (itemDate >= startOfToday) {
-                dateGroups.today.items.push(n);
-            } else if (itemDate >= startOfYesterday) {
-                dateGroups.yesterday.items.push(n);
-            } else if (itemDate >= startOfThisWeek) {
-                dateGroups.this_week.items.push(n);
-            } else if (itemDate >= startOfThisMonth) {
-                dateGroups.this_month.items.push(n);
-            } else {
-                dateGroups.older.items.push(n);
-            }
-        });
-
-        return Object.values(dateGroups).filter(g => g.items.length > 0);
-    },
-
-    _renderSingleNotificationCard(n, isArchived) {
+    _renderSingleNotificationCard(n:Notice, isArchived:boolean) {
         const lang = (window.i18n && window.i18n.lang) || 'fr';
         const dateStr = this._parseNotifDate(n.created_at).toLocaleString(lang, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         const unreadClass = (!n.is_read && !isArchived) ? 'unread' : '';
         const isReport = n.type === 'ai_report';
-        const clickCallback = (!n.is_read && !isArchived) 
-            ? `onclick="window.app.handleNotifClick(${n.id})" title="${window.i18n ? window.i18n.t('notif_btn_mark_read_tooltip') || 'Cliquer pour marquer comme lu' : 'Cliquer pour marquer comme lu'}" style="cursor: pointer;"` 
+        const clickCallback = (!n.is_read && !isArchived)
+            ? `onclick="window.app.handleNotifClick(${n.id})" title="${window.i18n ? window.i18n.t('notif_btn_mark_read_tooltip') || 'Cliquer pour marquer comme lu' : 'Cliquer pour marquer comme lu'}" style="cursor: pointer;"`
             : '';
 
         const translated = this._translateNotification(n);
@@ -763,14 +474,14 @@ window.AppModules.notifications = {
             contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🤖 ${lblDeepen}</button>`;
         } else if (n.link_data) {
             try {
-                const linkObj = typeof n.link_data === 'string' ? JSON.parse(n.link_data) : n.link_data;
+                const linkObj = noticeLink(n.link_data);
                 const errStr = String(linkObj.error || n.content || '').toLowerCase();
-                const isVaultOrPasswordIssue = linkObj.action === 'unlock_vault' || 
+                const isVaultOrPasswordIssue = linkObj.action === 'unlock_vault' ||
                     (n.type === 'bank_sync_error' && (
-                        errStr.includes('mot de passe') || 
-                        errStr.includes('password') || 
-                        errStr.includes('coffre') || 
-                        errStr.includes('vault') || 
+                        errStr.includes('mot de passe') ||
+                        errStr.includes('password') ||
+                        errStr.includes('coffre') ||
+                        errStr.includes('vault') ||
                         errStr.includes('verrouill') ||
                         errStr.includes('identifiant')
                     ));
@@ -785,14 +496,14 @@ window.AppModules.notifications = {
                 } else if (isVaultOrPasswordIssue) {
                     const lblVault = window.i18n ? window.i18n.t('notif_btn_unlock_vault') || 'Déverrouiller le coffre' : 'Déverrouiller le coffre';
                     contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🔐 ${lblVault}</button>`;
-                } else if (linkObj.action === 'open_pending' || linkObj.action === 'last_statement' || (linkObj.matches > 0 || linkObj.new_txs > 0) || (n.type === 'autopilot' && (linkObj.auto_reconciled > 0 || linkObj.auto_committed > 0))) {
+                } else if (linkObj.action === 'open_pending' || linkObj.action === 'last_statement' || ((linkObj.matches ?? 0) > 0 || (linkObj.new_txs ?? 0) > 0) || (n.type === 'autopilot' && ((linkObj.auto_reconciled ?? 0) > 0 || (linkObj.auto_committed ?? 0) > 0))) {
                     const lblExamine = window.i18n ? window.i18n.t('notif_btn_examine') || 'Examiner' : 'Examiner';
                     contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🔍 ${lblExamine}</button>`;
                 } else if (linkObj.view === 'autopilot' || n.type === 'autopilot') {
                     const lblAp = window.i18n ? window.i18n.t('notif_btn_view_autopilot') || "Voir l'Auto-Pilote" : "Voir l'Auto-Pilote";
                     contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🤖 ${lblAp}</button>`;
                 } else if (linkObj.view === 'accounts' || linkObj.view === 'accounts_manager' || linkObj.action === 'bank_sync' || n.type === 'bank_sync_error') {
-                    const lblAcc = (n.type === 'bank_sync_error') 
+                    const lblAcc = (n.type === 'bank_sync_error')
                         ? (window.i18n ? window.i18n.t('notif_btn_manage_connections') || 'Gérer les connexions' : 'Gérer les connexions')
                         : (window.i18n ? window.i18n.t('notif_btn_view_accounts') || 'Voir les comptes' : 'Voir les comptes');
                     const icon = (n.type === 'bank_sync_error') ? '⚙️' : '🏦';
@@ -810,7 +521,7 @@ window.AppModules.notifications = {
         if (isArchived) {
             const unarchiveLabel = window.i18n ? window.i18n.t('notif_btn_unarchive') || 'Désarchiver' : 'Désarchiver';
             const deleteLabel = window.i18n ? window.i18n.t('notif_btn_delete_perm') || 'Supprimer' : 'Supprimer';
-            
+
             if (n.archived_at) {
                 const archDateStr = this._parseNotifDate(n.archived_at).toLocaleDateString(lang, { month: 'short', day: 'numeric' });
                 archivedMeta = `<span class="notif-card-archived-meta">${window.i18n ? window.i18n.tp('notif_archived_on', { date: archDateStr }) : `Archivé le ${archDateStr}`}</span>`;
@@ -842,12 +553,12 @@ window.AppModules.notifications = {
         </div>`;
     },
 
-    async handleNotifClick(id) {
+    async handleNotifClick(id:number) {
         // Clicking the notification card only marks it as read
         await this.markNotifRead(id);
     },
 
-    async handleNotifAction(id) {
+    async handleNotifAction(id:number) {
         const n = this._notifDataMap && this._notifDataMap[id];
         if (!n) return;
 
@@ -864,24 +575,24 @@ window.AppModules.notifications = {
 
         if (n.link_data) {
             try {
-                const linkObj = typeof n.link_data === 'string' ? JSON.parse(n.link_data) : n.link_data;
+                const linkObj = noticeLink(n.link_data);
                 const notifMenu = document.getElementById('notifMenu');
 
                 const errStr = String(linkObj.error || n.content || '').toLowerCase();
-                const isVaultOrPasswordIssue = linkObj.action === 'unlock_vault' || 
+                const isVaultOrPasswordIssue = linkObj.action === 'unlock_vault' ||
                     (n.type === 'bank_sync_error' && (
-                        errStr.includes('mot de passe') || 
-                        errStr.includes('password') || 
-                        errStr.includes('coffre') || 
-                        errStr.includes('vault') || 
+                        errStr.includes('mot de passe') ||
+                        errStr.includes('password') ||
+                        errStr.includes('coffre') ||
+                        errStr.includes('vault') ||
                         errStr.includes('verrouill') ||
                         errStr.includes('identifiant')
                     ));
 
                 const is2FA = n.type === 'bank_sync_2fa' || linkObj.action === 'bank_sync_2fa';
                 if (linkObj.session_id) {
-                    if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', linkObj.session_id);
-                    else sessionStorage.setItem('chatActiveSessionId', linkObj.session_id);
+                    if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(linkObj.session_id));
+                    else sessionStorage.setItem('chatActiveSessionId', String(linkObj.session_id));
                     if (window.ChatView) {
                         window.ChatView.activeSessionId = linkObj.session_id;
                     }
@@ -905,7 +616,7 @@ window.AppModules.notifications = {
                     if (this.currentView !== 'autopilot') {
                         this.loadView('autopilot');
                     }
-                } else if (linkObj.action === 'open_pending' || linkObj.action === 'last_statement' || (linkObj.matches > 0 || linkObj.new_txs > 0) || (n.type === 'autopilot' && (linkObj.auto_reconciled > 0 || linkObj.auto_committed > 0))) {
+                } else if (linkObj.action === 'open_pending' || linkObj.action === 'last_statement' || ((linkObj.matches ?? 0) > 0 || (linkObj.new_txs ?? 0) > 0) || (n.type === 'autopilot' && ((linkObj.auto_reconciled ?? 0) > 0 || (linkObj.auto_committed ?? 0) > 0))) {
                     this.closeNotificationsMenu();
                     if (window.BankSyncView && window.BankSyncView.openPendingReviewModal) {
                         window.BankSyncView.openPendingReviewModal(null, null, linkObj.conn_id);
@@ -927,53 +638,28 @@ window.AppModules.notifications = {
         }
     },
 
-    async markNotifRead(id) {
+    async updateNotice(path:string, success?:{key:string; fallback:string}) {
         try {
-            await API.put(`/api/notifications/${id}/read`);
+            await api.put('/api/notifications/' + path);
             await this.loadNotifications();
-        } catch (e) {
-            console.error(e);
+            if (success) showToast(window.i18n?.t(success.key) || success.fallback, 'success', 2500);
+        } catch (error) {
+            console.error('Échec de la mise à jour des notifications', error);
         }
     },
 
-    async markAllNotifsRead() {
-        try {
-            await API.put('/api/notifications/read-all');
-            await this.loadNotifications();
-        } catch (e) {
-            console.error(e);
-        }
+    markNotifRead(id:number) {return this.updateNotice(id + '/read');},
+    markAllNotifsRead() {return this.updateNotice('read-all');},
+    archiveNotif(id:number) {
+        return this.updateNotice(id + '/archive', {key:'notif_archived_toast',fallback:'Notification archivée'});
+    },
+    unarchiveNotif(id:number) {
+        return this.updateNotice(id + '/unarchive', {key:'notif_unarchived_toast',fallback:'Notification restaurée'});
     },
 
-    async archiveNotif(id) {
+    async archiveAllNotifs(event?:Event) {
         try {
-            await API.put(`/api/notifications/${id}/archive`);
-            await this.loadNotifications();
-            if (typeof showToast === 'function') {
-                const toastMsg = window.i18n ? window.i18n.t('notif_archived_toast') || 'Notification archivée' : 'Notification archivée';
-                showToast(toastMsg, 'success', 2500);
-            }
-        } catch (e) {
-            console.error("Failed to archive notification", e);
-        }
-    },
-
-    async unarchiveNotif(id) {
-        try {
-            await API.put(`/api/notifications/${id}/unarchive`);
-            await this.loadNotifications();
-            if (typeof showToast === 'function') {
-                const toastMsg = window.i18n ? window.i18n.t('notif_unarchived_toast') || 'Notification restaurée' : 'Notification restaurée';
-                showToast(toastMsg, 'success', 2500);
-            }
-        } catch (e) {
-            console.error("Failed to unarchive notification", e);
-        }
-    },
-
-    async archiveAllNotifs(event) {
-        try {
-            await API.put('/api/notifications/archive-all');
+            await api.put('/api/notifications/archive-all');
             await this.loadNotifications();
             if (typeof showToast === 'function') {
                 const toastMsg = window.i18n ? window.i18n.t('notif_all_archived_toast') || 'Toutes les notifications ont été archivées' : 'Toutes les notifications ont été archivées';
@@ -984,9 +670,9 @@ window.AppModules.notifications = {
         }
     },
 
-    async clearArchives(event) {
+    async clearArchives(event?:Event) {
         const btn = event ? event.currentTarget : document.getElementById('clearArchivesBtn');
-        if (!btn) return;
+        if (!(btn instanceof HTMLElement)) return;
 
         // 2-step confirmation per Rule G-08
         if (btn.dataset.confirmState === "true") {
@@ -1016,14 +702,14 @@ window.AppModules.notifications = {
                     btn.style.fontWeight = "600";
                 }
             };
-            if (btn._resetTimeout) clearTimeout(btn._resetTimeout);
-            btn._resetTimeout = setTimeout(resetBtn, 3500);
+
+            setTimeout(resetBtn, 3500);
         }
     },
 
-    async deleteNotif(id, event) {
+    async deleteNotif(id:number, event?:Event) {
         const btn = event ? event.currentTarget : document.getElementById(`delete-notif-btn-${id}`);
-        if (!btn) return;
+        if (!(btn instanceof HTMLElement)) return;
 
         // 2-step confirmation per Rule G-08
         if (btn.dataset.confirmState === "true") {
@@ -1050,11 +736,11 @@ window.AppModules.notifications = {
                     btn.style.border = "1px solid rgba(239,68,68,0.2)";
                 }
             };
-            btn._resetTimeout = setTimeout(resetBtn, 3000);
+            setTimeout(resetBtn, 3000);
         }
     },
 
-    deepenAIReportById(notifId) {
+    deepenAIReportById(notifId:number) {
         const n = this._notifDataMap && this._notifDataMap[notifId];
         if (!n) {
             console.error("Notification data not found for id", notifId);
@@ -1063,7 +749,7 @@ window.AppModules.notifications = {
         this.deepenAIReport(n.content || '', n.detailed_content || '', n.title || '');
     },
 
-    async deepenAIReport(content, detailedContent, notifTitle = '') {
+    async deepenAIReport(content:string, detailedContent?:string, notifTitle = '') {
         try {
             // Close popover
             this.closeNotificationsMenu();
@@ -1081,7 +767,7 @@ window.AppModules.notifications = {
             }
 
             // Helper to extract clean Markdown text from raw/escaped JSON
-            const extractCleanText = (text) => {
+            const extractCleanText = (text?:string) => {
                 if (!text) return '';
                 let cleaned = text.trim();
                 if (cleaned.includes('"detailed_analysis"') || cleaned.includes('"summary"') || cleaned.startsWith('{') || cleaned.startsWith('```')) {
@@ -1105,11 +791,11 @@ window.AppModules.notifications = {
             };
 
             // Create a new session
-            const newSession = await API.post('/api/chat/sessions', {
+            const newSession = await API.post<{id:number}>('/api/chat/sessions', {
                 title: sessionTitle,
                 role: "advisor"
             });
-            
+
             const sessionId = newSession.id;
 
             // 1. Insert the detailed report as an ASSISTANT message (will render with full markdown)
@@ -1126,8 +812,8 @@ window.AppModules.notifications = {
             });
 
             // 2. Save active session and navigate to chat
-            if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', sessionId);
-            else sessionStorage.setItem('chatActiveSessionId', sessionId);
+            if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
+            else sessionStorage.setItem('chatActiveSessionId', String(sessionId));
             if (window.ChatView) {
                 window.ChatView.activeSessionId = sessionId;
             }
@@ -1136,9 +822,9 @@ window.AppModules.notifications = {
 
             // 3. Pre-fill the suggested question into the chat input so user can send or customize
             setTimeout(() => {
-                const textarea = document.getElementById('chatInput');
+                const textarea = document.querySelector<HTMLTextAreaElement>('#chatInput');
                 if (textarea) {
-                    const userPrompt = isEn 
+                    const userPrompt = isEn
                         ? "Could you analyze my financial situation in detail based on this report? What are the key risks and what concrete actions do you recommend?"
                         : "Pouvez-vous analyser ma situation financière en détail à partir de ce bilan ? Quels sont les principaux risques et quelles actions concrètes me recommandez-vous ?";
                     textarea.value = userPrompt;
@@ -1152,9 +838,4 @@ window.AppModules.notifications = {
             showToast(errToast, 'error', 3000);
         }
     }
-};
-
-// Auto-attachement immédiat si App existe déjà
-if (window.App) {
-    Object.assign(window.App.prototype, window.AppModules.notifications);
-}
+});
