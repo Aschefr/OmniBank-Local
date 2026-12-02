@@ -1,9 +1,9 @@
 import {controllerMethods} from '../controllerMethods';
-import {renderCandidates, type Candidate} from './PayCandidates';
-interface PayCandidates {period:string; candidates?:Candidate[]}
+import {payDialog, type PayCandidateList} from './PayDialogs';
+import type {PayHistoryEntry} from './PayHistory';
 interface Host {
     config:Record<string,unknown>; nextPayDate?:string; nextPayAmount?:number; isPayValidated?:boolean;
-    payHistory:(Candidate & {is_placeholder?:boolean; is_override?:boolean; logical_period:string})[];
+    payHistory:PayHistoryEntry[];
     currentView:string; refreshSidebar():Promise<void>;
 }
 function fieldValue(id:string) {return document.querySelector<HTMLInputElement | HTMLSelectElement>('#'+id)?.value ?? '';}
@@ -46,106 +46,14 @@ export const paySettings = controllerMethods<Host>()({
     },
 
     showPayHistoryModal() {
-        const tbody = document.getElementById('payHistoryTableBody');
-        if (!tbody) return;
-        tbody.innerHTML = '';
-
-        if (!this.payHistory || this.payHistory.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 15px; color: var(--text-muted);">${window.i18n.t('msg_no_history')}</td></tr>`;
-        } else {
-            this.payHistory.forEach(tx => {
-                const tr = document.createElement('tr');
-                tr.style.borderBottom = "1px solid var(--border-color)";
-                if (tx.is_placeholder) {
-                    const defineLabel = window.i18n.t('btn_define_salary') || 'Définir';
-                    const parts = tx.logical_period.split('-');
-                    const dateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
-                    const formattedMonth = dateObj.toLocaleDateString(window.i18n.lang || 'fr', { month: 'long', year: 'numeric' });
-                    const capitalizedMonth = formattedMonth.charAt(0).toUpperCase() + formattedMonth.slice(1);
-
-                    tr.innerHTML = `
-                        <td style="padding: 8px; color: var(--text-muted); font-weight: 500;">${capitalizedMonth}</td>
-                        <td style="padding: 8px; color: var(--text-muted); font-style: italic;">${window.i18n.t('msg_no_salary_detected') || 'Aucune paie détectée'}</td>
-                        <td style="padding: 8px; text-align: right; color: var(--text-muted); font-weight: bold;">-</td>
-                        <td style="padding: 8px; text-align: center;">
-                            <button onclick="window.app.triggerSelectPaycheck('${tx.logical_period}')" title="${defineLabel}" style="cursor:pointer; background:var(--accent); border:none; color:white; border-radius:4px; padding:3px 8px; font-weight:bold; font-size:11px;">
-                                ➕ ${defineLabel}
-                            </button>
-                        </td>
-                    `;
-                } else if (tx.is_override) {
-                    const overrideLabel = window.i18n.t('pay_history_override_label') || 'Correction Manuelle';
-                    const restoreLabel = window.i18n.t('btn_restore_default') || 'Restaurer';
-                    const isForced = (tx.amount === 0 && tx.description === 'Période forcée');
-                    tr.innerHTML = `
-                        <td style="padding: 8px;">
-                            ${formatDate(tx.date)}
-                            <span style="display:inline-block; background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; vertical-align: middle; margin-left: 4px;">🔧 ${overrideLabel}</span>
-                        </td>
-                        <td style="padding: 8px; color: var(--text-muted); font-style: italic;">
-                            <button onclick="window.app.deletePayOverride(${isForced})" style="cursor:pointer; font-size:11px; background:none; border:1px solid var(--border-color); color:var(--text-main); border-radius:4px; padding:3px 6px;">
-                                🔄 ${restoreLabel}
-                            </button>
-                        </td>
-                        <td style="padding: 8px; text-align: right; color: #f59e0b; font-weight: bold;">${formatCurrency(tx.amount)}</td>
-                        <td style="padding: 8px; text-align: center;">-</td>
-                    `;
-                } else {
-                    const rejectTitle = window.i18n.t('btn_reject_salary') || 'Rejeter cette paie';
-                    tr.innerHTML = `
-                        <td style="padding: 8px;">${formatDate(tx.date)}</td>
-                        <td style="padding: 8px;"><strong>${window.escapeHtml(tx.description)}</strong></td>
-                        <td style="padding: 8px; text-align: right; color: var(--color-income); font-weight: bold;">${formatCurrency(tx.amount)}</td>
-                        <td style="padding: 8px; text-align: center; white-space: nowrap;">
-                            <button class="btn-reject-pay" data-txid="${tx.id}" title="${rejectTitle}" style="cursor:pointer; background:none; border:1px solid var(--border-color); color:var(--color-expense); border-radius:4px; padding:3px 8px; font-weight:bold; transition: all 0.2s;">
-                                ❌
-                            </button>
-                        </td>
-                    `;
-                }
-                tbody.appendChild(tr);
-            });
-        }
-
-        // Attach inline confirm listeners to reject buttons
-        tbody.querySelectorAll<HTMLButtonElement>('.btn-reject-pay').forEach(btn => {
-            let clickedOnce = false;
-            let timer: number | undefined;
-            const originalContent = btn.innerHTML;
-            const originalStyle = btn.style.cssText;
-
-            btn.onclick = async (e) => {
-                e.stopPropagation();
-                const txId = btn.getAttribute('data-txid');
-                if (!clickedOnce) {
-                    clickedOnce = true;
-                    btn.innerHTML = (window.i18n.t('btn_confirm') || 'Sûr ?');
-                    btn.style.color = '#fff';
-                    btn.style.background = 'var(--color-expense)';
-                    btn.style.borderColor = 'var(--color-expense)';
-                    btn.style.fontSize = '10px';
-                    btn.style.padding = '3px 6px';
-
-                    timer = window.setTimeout(() => {
-                        btn.innerHTML = originalContent;
-                        btn.style.cssText = originalStyle;
-                        clickedOnce = false;
-                    }, 3000);
-                } else {
-                    clearTimeout(timer);
-                    if (txId) await this.executeRejectPaycheck(txId);
-                }
-            };
-        });
-
-        setDisplay('payHistoryModal', 'flex');
+        payDialog.current?.history(this.payHistory ?? []);
     },
 
     async triggerSelectPaycheck(period:string) {
         if (!period) return;
         try {
-            const data = await API.get<PayCandidates>(`/api/stats/pay_candidates?period=${period}`);
-            setDisplay('payHistoryModal', 'none');
+            const data = await API.get<PayCandidateList>(`/api/stats/pay_candidates?period=${period}`);
+            payDialog.current?.close();
             this.showPayCandidatesModal(data);
         } catch (e) {
             console.error("Échec du chargement des paies possibles:", e);
@@ -160,13 +68,13 @@ export const paySettings = controllerMethods<Host>()({
             await API.put(`/api/transactions/${txId}?propagate=false`, { is_salary: false });
 
             // Hide modal and refresh everything
-            setDisplay('payHistoryModal', 'none');
+            payDialog.current?.close();
             await this.refreshPayViews();
 
             // Fetch candidate paycheck replacements
             let candidatesData = null;
             try {
-                candidatesData = await API.get<PayCandidates>(`/api/stats/pay_candidates?rejected_tx_id=${txId}`);
+                candidatesData = await API.get<PayCandidateList>(`/api/stats/pay_candidates?rejected_tx_id=${txId}`);
             } catch (err) {
                 console.error("Échec de la recherche de paies:", err);
             }
@@ -183,68 +91,20 @@ export const paySettings = controllerMethods<Host>()({
         }
     },
 
-    showPayCandidatesModal(data:PayCandidates) {
-        const modal = document.getElementById('payCandidatesModal');
-        if (!modal) return;
+    showPayCandidatesModal(data:PayCandidateList) {
+        payDialog.current?.candidates(data);
+    },
 
-        const periodStr = data.period;
-
-        const titleEl = document.getElementById('payCandidatesTitle');
-        if (titleEl) {
-            titleEl.textContent = `${window.i18n.t('pay_candidates_title') || 'Correction de la paie'} - ${periodStr}`;
+    async forceMissedPeriod(period:string) {
+        try {
+            await API.post(`/api/stats/validate_pay_period?action=force&period=${period}`);
+            payDialog.current?.close();
+            await this.refreshPayViews();
+            showToast(window.i18n.t('msg_period_validated') || 'Période validée avec succès');
+        } catch (e) {
+            console.error("Échec de la validation de la période:", e);
+            showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_save_error') || 'Erreur lors de la validation');
         }
-
-        const candidates = data.candidates || [];
-        const tableBody = document.getElementById('payCandidatesTableBody');
-        const container = document.getElementById('payCandidatesListContainer');
-        const emptyMsg = document.getElementById('noPayCandidatesMsg');
-
-        if (!tableBody || !container || !emptyMsg) return;
-        renderCandidates(tableBody, candidates, id => this.selectPaycheckCandidate(id));
-        container.style.display = candidates.length ? 'block' : 'none';
-        emptyMsg.style.display = candidates.length ? 'none' : 'block';
-
-        // Configure force missed period button
-        const forceBtn = document.getElementById('btnForceMissedPeriod');
-        if (forceBtn) {
-            let clickedOnce = false;
-            let timer: number | undefined;
-            const originalText = window.i18n.t('btn_force_missed') || 'Aucune paie ce mois-ci';
-            const originalStyle = forceBtn.style.cssText;
-
-            // Reset state initially
-            forceBtn.textContent = originalText;
-            forceBtn.style.cssText = originalStyle;
-
-            forceBtn.onclick = async (e) => {
-                e.stopPropagation();
-                if (!clickedOnce) {
-                    clickedOnce = true;
-                    forceBtn.textContent = '⚠️ ' + (window.i18n.t('btn_confirm_action') || 'Confirmer l\'absence ?');
-                    forceBtn.style.background = 'linear-gradient(135deg, #c0392b, #962d22)';
-
-                    timer = window.setTimeout(() => {
-                        forceBtn.textContent = originalText;
-                        forceBtn.style.cssText = originalStyle;
-                        clickedOnce = false;
-                    }, 4000);
-                } else {
-                    clearTimeout(timer);
-                    try {
-                        await API.post(`/api/stats/validate_pay_period?action=force&period=${periodStr}`);
-                        modal.style.display = 'none';
-                        await this.refreshPayViews();
-                        showToast(window.i18n.t('msg_period_validated') || 'Période validée avec succès');
-                    } catch (e) {
-                        console.error("Échec de la validation de la période:", e);
-                        showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_save_error') || 'Erreur lors de la validation');
-                    }
-                    clickedOnce = false;
-                }
-            };
-        }
-
-        modal.style.display = 'flex';
     },
 
     async selectPaycheckCandidate(txId:number) {
@@ -252,7 +112,7 @@ export const paySettings = controllerMethods<Host>()({
         try {
             await API.put(`/api/transactions/${txId}?propagate=false`, { is_salary: true });
 
-            setDisplay('payCandidatesModal', 'none');
+            payDialog.current?.close();
             await this.refreshPayViews(true);
             showToast(window.i18n.t('msg_salary_defined') || 'Nouvelle paie définie avec succès');
         } catch (e) {

@@ -1,5 +1,3 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
 export interface Candidate {id:number; date:string; description:string; amount:number; is_salary?:boolean|null}
 interface Props {
     rows:Candidate[]; select(id:number):void; t(key:string):string;
@@ -22,7 +20,4 @@ export function PayCandidates({rows,select,t,date,money}:Props) {
                     border:'none',boxShadow:'0 4px 10px rgba(46, 204, 113, 0.2)',fontWeight:'bold',color:'white'}}>✔️</button></td>
         </tr>;
     })}</>;
-}
-export function renderCandidates(host:HTMLElement, rows:Candidate[], select:Props['select']) {
-    flushSync(() => containerRoot(host).render(<PayCandidates rows={rows} select={select} t={key => window.i18n.t(key)} date={formatDate} money={formatCurrency}/>));
 }

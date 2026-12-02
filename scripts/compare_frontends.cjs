@@ -882,6 +882,12 @@ async function compareTransactionScrolling(pages, width, lang) {
 }
 
 async function compareSidebar(pages, pairs, id) {
+    const payHistory = [
+        {logical_period:'2026-11',date:'2026-11-30',amount:null,is_placeholder:true},
+        {logical_period:'2026-10',date:'2026-10-29',amount:3110.07,is_override:true,description:''},
+        {logical_period:'2026-09',date:'2026-09-30',amount:0,is_override:true,description:'Période forcée'},
+        {logical_period:'2026-08',date:'2026-08-31',amount:2010.03,id:501,description:'Paie <été> & Cie'},
+    ];
     const accounts = url => url.pathname === '/api/stats/accounts';
     const dashboard = url => url.pathname === '/api/stats/dashboard';
     const read = page => page.locator('.sidebar-accounts-card').evaluate(node =>
@@ -901,7 +907,7 @@ async function compareSidebar(pages, pairs, id) {
             ]}));
             await page.route(dashboard, async route => {
                 const response = await route.fetch();
-                await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0,
+                await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0, pay_history:payHistory,
                     savings_overflow:{total_savings:500,overflow_amount:120},
                     savings_details:[{id:31,name:'Vacances',balance:200,goal:500}],
 }});
@@ -931,21 +937,75 @@ async function compareSidebar(pages, pairs, id) {
         assert.deepEqual(savingsModels[1], savingsModels[0]);
         await capturePair(pages,pairs,id+'-savings-overflow',savings);
 
-        const candidates = await Promise.all(pages.map(async page => {
-            await page.route(url => url.pathname === '/api/stats/pay_candidates' && url.searchParams.get('period') === '2026-11', route => route.fulfill({json:{
+        const historyRows = await Promise.all(pages.map(async page => {
+            const changes = [];
+            await page.route(url => url.pathname === '/api/stats/override_paycheck', route => {
+                changes.push([route.request().method(), new URL(route.request().url()).searchParams.get('clear_validation')]);
+                return route.fulfill({json:{}});
+            });
+            await page.route(url => url.pathname === '/api/transactions/501', route => {
+                changes.push([route.request().method(), route.request().postDataJSON(), new URL(route.request().url()).searchParams.get('propagate')]);
+                return route.fulfill({json:{}});
+            });
+            await page.route(url => url.pathname === '/api/stats/pay_candidates', route => route.fulfill({json:{
                 period:'2026-11', candidates:[
                     {id:17,date:'2026-11-30',description:'Paie <novembre>',amount:2150.35,is_salary:false},
                     {id:19,date:'2026-11-28',description:'Virement',amount:300,is_salary:true},
                 ],
             }}));
-            await page.evaluate(() => window.app.triggerSelectPaycheck('2026-11'));
+            await page.evaluate(() => {
+                window.app.showPayHistoryModal();
+            });
+            const history = page.locator('#payHistoryTableBody tr');
+            await expect(history).toHaveCount(4);
+            await expect(history.nth(3)).toContainText('Paie <été> & Cie');
+            await expect(history.nth(3)).toContainText(/2.?010[,.]03/);
+            for (const index of [1,2]) {
+                await history.nth(index).getByRole('button').click();
+                await expect.poll(() => changes.length).toBe(index);
+            }
+            assert.deepEqual(changes,[['DELETE',null],['DELETE','true']]);
+            await expect(history.nth(3)).toContainText('Paie <été> & Cie');
+            return history.allInnerTexts();
+        }));
+        assert.deepEqual(historyRows[0],historyRows[1]);
+        await capturePair(pages,pairs,id+'-pay-history','#payHistoryModal .modal');
+        const candidateRows = await Promise.all(pages.map(async page => {
+            const rejected = page.waitForRequest(req => new URL(req.url()).pathname === '/api/transactions/501' && req.method() === 'PUT');
+            const reject = page.locator('.btn-reject-pay');
+            await reject.click();
+            await expect(reject).not.toHaveText('❌');
+            await reject.click();
+            const request = await rejected;
+            assert.deepEqual(request.postDataJSON(),{is_salary:false});
+            assert.equal(new URL(request.url()).searchParams.get('propagate'),'false');
+            await page.locator('#payCandidatesModal .btn-secondary').click();
+            await page.evaluate(() => window.app.showPayHistoryModal());
+            const selection = page.waitForRequest(req => new URL(req.url()).searchParams.get('period') === '2026-11');
+            await page.locator('#payHistoryTableBody tr').first().getByRole('button').click();
+            await selection;
             const rows = page.locator('#payCandidatesTableBody tr');
             await expect(rows).toHaveCount(2);
             return rows.allInnerTexts();
         }));
-        assert.deepEqual(candidates[1], candidates[0]);
+        assert.deepEqual(candidateRows[1], candidateRows[0]);
         await capturePair(pages, pairs, id + '-pay-candidates','#payCandidatesModal .modal');
-        await Promise.all(pages.map(page => page.locator('#payCandidatesModal .btn-secondary').click()));
+        await Promise.all(pages.map(async page => {
+            const mutations = [];
+            await page.route(url => url.pathname === '/api/stats/validate_pay_period', route => {
+                const url = new URL(route.request().url());
+                mutations.push([route.request().method(),url.searchParams.get('action'),url.searchParams.get('period')]);
+                return route.fulfill({json:{}});
+            });
+            const force = page.locator('#btnForceMissedPeriod');
+            await force.click();
+            await expect(force).toContainText('⚠️');
+            assert.equal(mutations.length,0);
+            await force.click();
+            await expect(page.locator('#payCandidatesModal')).toBeHidden();
+            assert.deepEqual(mutations,[['POST','force','2026-11']]);
+        }));
+
 
         await Promise.all(pages.map(async page => {
             await page.reload();
