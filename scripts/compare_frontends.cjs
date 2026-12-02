@@ -1782,6 +1782,17 @@ async function main() {
                                 await expect(page.locator('#syncRow_preview1')).toBeAttached();
                             }));
                             await capturePair(pages,pairs,id+'-statement-tabs','#reviewAccountTabs');
+                            await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>{
+                                    const bank=window.BankSyncView;
+                                    bank.previewData.accounts.push({account_id:6,account_name:'Livret B',bank_balance:25.01,local_reconciled_balance:25,transactions:[]});
+                                    bank.renderAccountTabs();
+                                });
+                                await page.locator('#reviewAccountTabs').getByRole('button',{name:'Livret B'}).click();
+                                await expect(page.locator('#reviewSummaryBox')).toContainText(/0[,.]01/);
+                            }));
+                            await capturePair(pages,pairs,id+'-multiple-accounts','#reviewAccountTabs');
+                            await capturePair(pages,pairs,id+'-statement-balance','#reviewSummaryBox');
                             await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeReviewModal())));
 
                             await Promise.all(pages.map(async page => {

@@ -1,3 +1,4 @@
+import {mountReviewAccountTabs,mountReviewSummary,type ReviewBalance} from './ReviewSummary';
 import {renderTablePickers, type TriggerOptions} from '../categories/CategoryTrigger';
 import {categoryPicker} from '../categories/categoryPicker';
 import {controllerMethods} from '../controllerMethods';
@@ -27,6 +28,7 @@ interface Suggestion {is_provisional?:boolean; description?:string; category?:st
     smart_is_fallback?:boolean; smart_is_new_category?:boolean; mapping_id?:number}
 type ConnectionId = number | string;
 interface Host {
+    openBalanceAdjustModal(id:number|null,name:string,bank:number,local:number,delta:number):void;
     ensureModalsExist():void; openPendingReviewModal(trigger:null,account:number|null,connection?:ConnectionId | null):Promise<void>;
     activeConnId:ConnectionId | null; _reviewSource:string; pendingSyncData:Preview | null; statementData:Preview | null; previewData:Preview | null;
     descriptions:Record<string,{category?:string}>; reviewMode:string; currentAccountIndex:number;currentFilter:string; showMatchScores:boolean;
@@ -38,6 +40,19 @@ type Cache = Pick<typeof bankSync,'getRejectedMatches'|'getForceMatches'|'saveCa
 
 export function ignoredInReview(tx: PendingOperation | ReviewOperation) {
     return Boolean(tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming));
+}
+
+function reviewCounts(transactions:ReviewOperation[]) {
+    const counts = {fresh:0,reconciled:0,coming:0,ignored:0,comingAmount:0};
+    for (const tx of transactions) {
+        if (ignoredInReview(tx)) counts.ignored++;
+        else if (tx.is_coming) {
+            counts.coming++;
+            counts.comingAmount += tx.raw_amount !== undefined ? parseFloat(String(tx.raw_amount)) : parseFloat(String(tx.amount)) || 0;
+        } else if (tx.is_reconciled) counts.reconciled++;
+        else counts.fresh++;
+    }
+    return counts;
 }
 
 export const bankReview = controllerMethods<Host & Cache>()({
@@ -826,37 +841,15 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const container = document.getElementById('reviewAccountTabs');
         if (!container || !this.previewData || !this.previewData.accounts) return;
 
-        const accs = this.previewData.accounts;
-        if (accs.length <= 1) {
-            const isSusp0 = Boolean(accs[0]?.is_suspicious_statement && !accs[0]?._suspicious_dismissed);
-            const prefix0 = isSusp0 ? '🛡️ ' : (!accs[0]?.account_id ? '⚠️ ' : '');
-            container.innerHTML = `<span style="font-weight: 700; font-size: 13px; color: ${isSusp0 ? '#ef4444' : 'var(--text-main)'};">${prefix0}${window.escapeHtml(accs[0]?.account_name || 'Compte')}</span>`;
-            return;
-        }
-
-        container.innerHTML = accs.map((acc, idx) => {
-            const pendingCount = (acc.transactions || []).filter(tx => {
-                const isIgnored = ignoredInReview(tx);
-                return !isIgnored;
-            }).length;
-
-            const badgeHtml = pendingCount > 0
-                ? `<span style="background: ${idx === this.currentAccountIndex ? 'rgba(255,255,255,0.25)' : 'rgba(217,119,6,0.2)'}; color: ${idx === this.currentAccountIndex ? '#fff' : '#d97706'}; padding: 1px 6px; border-radius: 10px; font-size: 12px; margin-left: 6px; font-weight: 700;">${pendingCount}</span>`
-                : '';
-
-            const isSusp = Boolean(acc.is_suspicious_statement && !acc._suspicious_dismissed);
-            const prefixIcon = isSusp ? '🛡️ ' : (!acc.account_id ? '⚠️ ' : '');
-            const suspStyle = isSusp ? 'border-color: #ef4444; color: #ef4444;' : '';
-
-            return `
-            <button class="btn btn-sm ${idx === this.currentAccountIndex ? 'btn-primary' : 'btn-secondary'}"
-                    onclick="window.BankSyncView.switchAccountTab(${idx})"
-                    style="padding: 4px 12px; font-size: 12px; border-radius: 8px; display: inline-flex; align-items: center; ${suspStyle}">
-                <span>${prefixIcon}${acc.account_name || acc.section_title || 'Compte'}</span>
-                ${badgeHtml}
-            </button>
-            `;
-        }).join('');
+        const accounts = this.previewData.accounts;
+        const label = window.i18n.t('th_account');
+        const tabs = accounts.map(acc=>({
+            name:acc.account_name || (accounts.length>1 && acc.section_title) || label,
+            suspicious:Boolean(acc.is_suspicious_statement && !acc._suspicious_dismissed),
+            unassigned:!acc.account_id,pending:(acc.transactions || []).filter(tx=>!ignoredInReview(tx)).length,
+        }));
+        if (!tabs.length) tabs.push({name:label,suspicious:false,unassigned:true,pending:0});
+        mountReviewAccountTabs(container,tabs,this.currentAccountIndex,index=>this.switchAccountTab(index));
     },
 
     switchAccountTab(idx:number) {
@@ -1950,26 +1943,9 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const currentTxs = currentAcc?.transactions || [];
 
         // Compteurs pour le compte actuellement affiché
-        let accNew = 0;
-        let accReconciled = 0;
-        let accComing = 0;
-        let accIgnored = 0;
-        let accComingAmount = 0.0;
-
-        currentTxs.forEach(tx => {
-            const isIgnored = ignoredInReview(tx);
-            if (isIgnored) {
-                accIgnored++;
-            } else if (tx.is_coming) {
-                accComing++;
-                const rawAmt = typeof tx.raw_amount !== 'undefined' ? parseFloat(String(tx.raw_amount)) : (parseFloat(String(tx.amount)) || 0);
-                accComingAmount += rawAmt;
-            } else if (tx.is_reconciled) {
-                accReconciled++;
-            } else {
-                accNew++;
-            }
-        });
+        const counts = this.previewData.accounts.map(account=>reviewCounts(account.transactions || []));
+        const {fresh:accNew,reconciled:accReconciled,coming:accComing,ignored:accIgnored,comingAmount:accComingAmount} =
+            counts[this.currentAccountIndex] ?? reviewCounts([]);
 
         // Mise à jour dynamique des boutons de filtre avec les compteurs
         const btnPending = document.getElementById('btnSyncFilterPending');
@@ -2003,20 +1979,12 @@ export const bankReview = controllerMethods<Host & Cache>()({
         let totalComing = 0;
         let totalIgnored = 0;
 
-        this.previewData.accounts.forEach(acc => {
-            (acc.transactions || []).forEach(tx => {
-                const isIgnored = ignoredInReview(tx);
-                if (isIgnored) {
-                    totalIgnored++;
-                } else if (tx.is_coming) {
-                    totalComing++;
-                } else if (tx.is_reconciled) {
-                    totalReconciled++;
-                } else {
-                    totalNew++;
-                }
-            });
-        });
+        for (const count of counts) {
+            totalNew += count.fresh;
+            totalReconciled += count.reconciled;
+            totalComing += count.coming;
+            totalIgnored += count.ignored;
+        }
 
         const toAddStr = window.i18n.tp('bank_sync_summary_to_add', { count: totalNew });
         const toRecStr = window.i18n.tp('bank_sync_summary_to_reconcile', { count: totalReconciled });
@@ -2025,18 +1993,19 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
         // ── Badge solde fichier CSV ou solde bancaire ──
         const isCsvMode = this._reviewSource === 'csv_import';
-        let balanceBadgeHtml = '';
+        const t = (key:string)=>window.i18n.t(key);
+        let balance:ReviewBalance|undefined;
 
         if (isCsvMode) {
             // Mode Import CSV — badge solde fichier
             const fileBalance = this.previewData?._fileBalance;
             if (fileBalance != null) {
-                balanceBadgeHtml = `<span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 700; padding: 3px 10px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" title="${(window.i18n ? window.i18n.t('import_file_balance_tooltip') || 'Solde détecté dans le fichier importé' : 'Solde détecté dans le fichier importé').replace(/"/g, '&quot;')}">📊 ${window.i18n ? window.i18n.t('import_file_balance') || 'Solde fichier' : 'Solde fichier'} : ${formatCurrency(Number(fileBalance))}</span>`;
+                balance={kind:'file',title:t('import_file_balance_tooltip'),text:'📊 '+t('import_file_balance')+' : '+formatCurrency(Number(fileBalance))};
             }
         } else if (currentAcc && typeof currentAcc.bank_balance === 'number' && typeof currentAcc.local_reconciled_balance === 'number') {
             const delta = Math.round((currentAcc.bank_balance - currentAcc.local_reconciled_balance) * 100) / 100;
             if (Math.abs(delta) < 0.005) {
-                balanceBadgeHtml = `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" title="${(window.i18n ? window.i18n.t('bank_sync_balance_tooltip_synced') : 'Soldes conformes').replace(/"/g, '&quot;')}">🟢 ${window.i18n ? window.i18n.t('bank_sync_balance_synced') || 'Soldes conformes' : 'Soldes conformes'} (${formatCurrency(currentAcc.bank_balance)})</span>`;
+                balance={kind:'synced',title:t('bank_sync_balance_tooltip_synced'),text:'🟢 '+t('bank_sync_balance_synced')+' ('+formatCurrency(currentAcc.bank_balance)+')'};
             } else {
                 const diffFormatted = (delta > 0 ? '+' : '') + formatCurrency(delta);
 
@@ -2066,23 +2035,15 @@ export const bankReview = controllerMethods<Host & Cache>()({
                     explanationText = ` • 💡 ${window.i18n ? window.i18n.tp('bank_sync_delta_explained_by_coming', { count: accComing }) : `Correspond aux ${accComing} opération(s) en attente en ligne.`}`;
                 }
 
-                const deltaTip = isResolvedBySync
-                    ? (window.i18n ? window.i18n.t('bank_sync_delta_resolved_by_sync_tip') || "L'écart sera automatiquement comblé lors de l'enregistrement de vos opérations sélectionnées." : "L'écart sera automatiquement comblé lors de l'enregistrement de vos opérations sélectionnées.").replace(/"/g, '&quot;')
-                    : (isExplainedByComing
-                        ? (window.i18n ? window.i18n.tp('bank_sync_delta_explained_by_coming', { count: accComing }) : `L'écart de ${diffFormatted} s'explique par les opérations en attente de débit par la banque.`).replace(/"/g, '&quot;')
-                        : (window.i18n ? window.i18n.t('bank_sync_balance_tooltip_diff') : 'Écart de solde').replace(/"/g, '&quot;'));
-
-                const shouldShowAdjustBtn = !isResolvedBySync && !isExplainedByComing;
-
-                const adjustBtnHtml = `<span onclick="window.BankSyncView.openBalanceAdjustModal(${currentAcc.account_id}, ${window.jsArg(currentAcc.account_name || 'Compte')}, ${currentAcc.bank_balance}, ${currentAcc.local_reconciled_balance}, ${delta})" style="cursor: pointer; background: rgba(239, 68, 68, 0.2); padding: 1px 5px; border-radius: 3px; font-size: 12px; margin-left: 6px;" title="${(window.i18n ? window.i18n.t('bank_sync_balance_adjust_tooltip') : 'Cliquer pour ajuster le solde').replace(/"/g, '&quot;')}">${window.i18n ? window.i18n.t('bank_sync_balance_adjust_btn') || '⚡ Ajuster' : '⚡ Ajuster'}</span>`;
-
-                const badgeBg = isResolvedBySync ? 'rgba(16, 185, 129, 0.12)' : (isExplainedByComing ? 'rgba(245, 158, 11, 0.12)' : 'rgba(239, 68, 68, 0.12)');
-                const badgeColor = isResolvedBySync ? '#10b981' : (isExplainedByComing ? '#d97706' : '#ef4444');
-                const badgeBorder = isResolvedBySync ? 'rgba(16, 185, 129, 0.35)' : (isExplainedByComing ? 'rgba(245, 158, 11, 0.35)' : 'rgba(239, 68, 68, 0.3)');
-
-                const rawReconciled = window.i18n ? window.i18n.t('bank_sync_reconciled_word') : '';
-                const lblReconciled = (rawReconciled && rawReconciled !== 'bank_sync_reconciled_word') ? rawReconciled : 'Rapproché';
-                balanceBadgeHtml = `<span class="badge" style="background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; font-weight: 700; padding: 3px 10px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" title="${deltaTip}"><span>⚠️ ${window.i18n ? window.i18n.t('bank_sync_balance_diff') || 'Écart' : 'Écart'} : ${diffFormatted} (Banque : ${formatCurrency(currentAcc.bank_balance)} • ${lblReconciled} : ${formatCurrency(currentAcc.local_reconciled_balance)})${explanationText}</span>${shouldShowAdjustBtn ? adjustBtnHtml : ''}</span>`;
+                const bank=currentAcc.bank_balance, local=currentAcc.local_reconciled_balance;
+                balance={
+                    kind:isResolvedBySync ? 'resolved' : isExplainedByComing ? 'coming' : 'difference',
+                    title:isResolvedBySync ? t('bank_sync_delta_resolved_by_sync_tip') : isExplainedByComing ?
+                        window.i18n.tp('bank_sync_delta_explained_by_coming',{count:accComing}) : t('bank_sync_balance_tooltip_diff'),
+                    text:`⚠️ ${t('bank_sync_balance_diff')} : ${diffFormatted} (${t('bank_review_bank')} : ${formatCurrency(bank)} • ${t('bank_sync_reconciled_word')} : ${formatCurrency(local)})${explanationText}`,
+                    adjust:!isResolvedBySync && !isExplainedByComing ? ()=>this.openBalanceAdjustModal(currentAcc.account_id ?? null,currentAcc.account_name || t('th_account'),bank,local,delta) : undefined,
+                    adjustLabel:t('bank_sync_balance_adjust_btn'),adjustTitle:t('bank_sync_balance_adjust_tooltip'),
+                };
             }
         }
 
@@ -2093,24 +2054,24 @@ export const bankReview = controllerMethods<Host & Cache>()({
             const countPending = accTxs.filter(t => t.audit_status === 'pending_review' || (!t.audit_status && !t.is_reconciled && !t.is_dismissed && !t.is_auto_dismissed)).length;
             const countAlready = accTxs.filter(t => t.audit_status === 'already_reconciled' || (t.is_reconciled && t.already_reconciled)).length;
 
-            box.innerHTML = `
-                <span title="Opérations visualisées">📋 <strong>${accTxs.length} opération(s) au relevé</strong></span>
-                ${countAutoRec > 0 ? `<span style="color: #10b981;">🤖 <strong>${countAutoRec} auto-rapprochée(s)</strong></span>` : ''}
-                ${countAutoCom > 0 ? `<span style="color: var(--accent);">🤖 <strong>${countAutoCom} auto-enregistrée(s)</strong></span>` : ''}
-                ${countPending > 0 ? `<span style="color: #d97706;">⚡ <strong>${countPending} à arbitrer</strong></span>` : ''}
-                ${countAlready > 0 ? `<span style="color: var(--text-muted);">✅ <strong>${countAlready} déjà en base</strong></span>` : ''}
-                ${balanceBadgeHtml ? `<span style="border-left: 1px solid var(--border-color); padding-left: 12px; margin-left: 4px;">${balanceBadgeHtml}</span>` : ''}
-            `;
+            const statementMetrics=[
+                {count:accTxs.length,icon:'📋',key:'bank_review_statement_count',title:t('bank_review_statement_title')},
+                {count:countAutoRec,icon:'🤖',key:'bank_review_auto_reconciled',color:'#10b981'},
+                {count:countAutoCom,icon:'🤖',key:'bank_review_auto_recorded',color:'var(--accent)'},
+                {count:countPending,icon:'⚡',key:'bank_review_pending',color:'#d97706'},
+                {count:countAlready,icon:'✅',key:'bank_review_already',color:'var(--text-muted)'},
+            ];
+            mountReviewSummary(box,statementMetrics.filter((metric,i)=>i===0 || metric.count>0).map(metric=>({
+                ...metric,label:window.i18n.tp(metric.key,{count:metric.count}),
+            })),balance);
             return;
         }
 
-        box.innerHTML = `
-            <span>🟢 <strong>${toAddStr}</strong></span>
-            <span>🔵 <strong>${toRecStr}</strong></span>
-            ${!isCsvMode && totalComing > 0 ? `<span style="color: #d97706; cursor: pointer;" onclick="window.BankSyncView.setReviewFilter('coming')" title="Filtrer les opérations en attente">⏳ <strong>${comingStr}</strong></span>` : ''}
-            <span style="color: var(--text-muted);">⚪ <strong>${ignoredStr}</strong></span>
-            ${balanceBadgeHtml ? `<span style="border-left: 1px solid var(--border-color); padding-left: 12px; margin-left: 4px;">${balanceBadgeHtml}</span>` : ''}
-        `;
+        mountReviewSummary(box,[
+            {icon:'🟢',label:toAddStr},{icon:'🔵',label:toRecStr},
+            ...(!isCsvMode && totalComing>0 ? [{icon:'⏳',label:comingStr,color:'#d97706',title:t('bank_review_filter_coming'),click:()=>this.setReviewFilter('coming')}] : []),
+            {icon:'⚪',label:ignoredStr,color:'var(--text-muted)'},
+        ],balance);
     },
 
     async commitSync() {

@@ -1,0 +1,54 @@
+import type {CSSProperties} from 'react';
+import {renderContainer} from '../containerRoot';
+
+interface AccountTab {name:string;pending:number;suspicious:boolean;unassigned:boolean}
+export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active:number;select(index:number):void}) {
+    const label=(tab:AccountTab)=>(tab.suspicious ? '🛡️ ' : tab.unassigned ? '⚠️ ' : '')+tab.name;
+    if(tabs.length===1) return <span style={{fontWeight:700,fontSize:13,color:tabs[0].suspicious ? '#ef4444' : 'var(--text-main)'}}>{label(tabs[0])}</span>;
+    return tabs.map((tab,i)=>{
+        const selected=active===i;
+        return <button key={i} aria-pressed={selected} className={'btn btn-sm '+(selected ? 'btn-primary' : 'btn-secondary')} onClick={()=>select(i)}
+            style={{padding:'4px 12px',fontSize:12,borderRadius:8,display:'inline-flex',alignItems:'center',...(tab.suspicious && {borderColor:'#ef4444',color:'#ef4444'})}}>
+            <span>{label(tab)}</span>{tab.pending>0 && <span style={{background:selected ? 'rgba(255,255,255,0.25)' : 'rgba(217,119,6,0.2)',color:selected ? '#fff' : '#d97706',
+                padding:'1px 6px',borderRadius:10,fontSize:12,marginLeft:6,fontWeight:700}}>{tab.pending}</span>}
+        </button>;
+    });
+}
+
+export function mountReviewAccountTabs(host:HTMLElement,tabs:AccountTab[],active:number,select:(index:number)=>void) {
+    renderContainer(host,<ReviewAccountTabs tabs={tabs} active={active} select={select}/>);
+}
+
+export interface ReviewBalance {
+    kind:'file'|'synced'|'resolved'|'coming'|'difference';
+    title:string; text:string; adjust?:()=>void; adjustTitle?:string; adjustLabel?:string;
+}
+interface Metric {icon:string;label:string;color?:string;title?:string;click?:()=>void}
+const plainButton:CSSProperties={background:'transparent',border:0,padding:0,font:'inherit',cursor:'pointer'};
+const colors={
+    file:['rgba(99,102,241,0.12)','var(--accent)','rgba(99,102,241,0.3)'],
+    synced:['rgba(16,185,129,0.15)','#10b981',undefined],
+    resolved:['rgba(16,185,129,0.12)','#10b981','rgba(16,185,129,0.35)'],
+    coming:['rgba(245,158,11,0.12)','#d97706','rgba(245,158,11,0.35)'],
+    difference:['rgba(239,68,68,0.12)','#ef4444','rgba(239,68,68,0.3)'],
+} as const;
+function BalanceBadge({balance:b}:{balance:ReviewBalance}) {
+    const [background,color,border]=colors[b.kind];
+    return <span style={{borderLeft:'1px solid var(--border-color)',paddingLeft:12,marginLeft:4}}>
+        <span className="badge" title={b.title} style={{background,color,border:border && '1px solid '+border,fontWeight:700,padding:b.kind==='synced' ? '2px 8px' : '3px 10px',
+            borderRadius:6,fontSize:12,display:'inline-flex',alignItems:'center',gap:4}}>
+            <span>{b.text}</span>{b.adjust && <button type="button" onClick={b.adjust} title={b.adjustTitle} style={{...plainButton,color:'inherit',background:'rgba(239,68,68,0.2)',padding:'1px 5px',borderRadius:3,fontSize:12,marginLeft:6}}>{b.adjustLabel}</button>}
+        </span>
+    </span>;
+}
+export function ReviewSummary({metrics,balance}:{metrics:Metric[];balance?:ReviewBalance}) {
+    return <>{metrics.map(metric=>{
+        const content=<>{metric.icon} <strong>{metric.label}</strong></>;
+        return metric.click ? <button key={metric.icon+metric.label} onClick={metric.click} style={{...plainButton,color:metric.color}} title={metric.title}>{content}</button>
+            : <span key={metric.icon+metric.label} style={{color:metric.color}} title={metric.title}>{content}</span>;
+    })}{balance && <BalanceBadge balance={balance}/>}</>;
+}
+
+export function mountReviewSummary(host:HTMLElement,metrics:Metric[],balance?:ReviewBalance) {
+    renderContainer(host,<ReviewSummary metrics={metrics} balance={balance}/>);
+}
