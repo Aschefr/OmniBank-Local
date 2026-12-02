@@ -1,6 +1,20 @@
+import {useState, useSyncExternalStore} from 'react';
+import {SmartLabelRow} from './SmartLabelRows';
 import type {smartLabels} from './smartLabels';
 
+function subscribe(refresh: () => void) {
+    window.addEventListener('smart-label-mappings-changed', refresh);
+    return () => window.removeEventListener('smart-label-mappings-changed', refresh);
+}
+
 export function SmartLabelsPanel({actions}: {actions: typeof smartLabels}) {
+    const mappings = useSyncExternalStore(subscribe, () => actions.mappings);
+    const status = useSyncExternalStore(subscribe, () => actions.mappingState);
+    const [query, setQuery] = useState('');
+    const list = query.trim() ? mappings.filter(m => window.permissiveMatch([
+        m.raw_pattern, m.clean_description, m.category,
+        m.is_ignored ? 'Ignoré' : m.is_multi_category ? 'Multi' : m.is_manual ? 'Manuelle' : 'Auto'
+    ], query.trim())) : mappings;
     return <>
         <div id="configSmartLabelsCard" className="config-card" style={{marginBottom: '20px', background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)'}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px'}}>
@@ -10,7 +24,7 @@ export function SmartLabelsPanel({actions}: {actions: typeof smartLabels}) {
                             <span data-i18n="smart_label_automations_btn">{window.i18n?.t('smart_label_automations_btn') || 'Automatismes'}</span>
                         </button>
                         <span id="smartLabelsCountBadge" className="badge" style={{background: 'rgba(99, 102, 241, 0.12)', color: 'var(--accent)', fontSize: '12px', fontWeight: '700', padding: '2px 8px', borderRadius: '10px'}}>
-                            0 règle
+                            {mappings.length} {mappings.length > 1 ? window.i18n?.t('smart_label_rules_plural') || 'règles' : window.i18n?.t('smart_label_rules_singular') || 'règle'}
                         </span>
                     </div>
                 </div>
@@ -82,7 +96,7 @@ export function SmartLabelsPanel({actions}: {actions: typeof smartLabels}) {
                     </button>
                 </div>
                 <div style={{marginBottom: '8px'}}>
-                    <input type="text" id="smartLabelSearchInput" className="inline-input" placeholder={window.i18n?.t('smart_label_search_placeholder') || '🔍 Rechercher une règle de correspondance...'} style={{width: '100%', fontSize: '12px', padding: '5px 10px', border: '1px solid var(--border-color)', borderRadius: '6px'}} onInput={() => actions.filterMappings()} />
+                    <input type="text" id="smartLabelSearchInput" className="inline-input" placeholder={window.i18n?.t('smart_label_search_placeholder') || '🔍 Rechercher une règle de correspondance...'} style={{width: '100%', fontSize: '12px', padding: '5px 10px', border: '1px solid var(--border-color)', borderRadius: '6px'}} value={query} onChange={event => setQuery(event.target.value)} />
                 </div>
                 <div style={{maxHeight: '320px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '8px', background: 'var(--bg-surface)'}}>
                     <table className="data-table" style={{width: '100%', margin: '0', fontSize: '12px', tableLayout: 'fixed'}}>
@@ -103,7 +117,11 @@ export function SmartLabelsPanel({actions}: {actions: typeof smartLabels}) {
                             </tr>
                         </thead>
                         <tbody id="smartLabelsTableBody">
-                            <tr><td colSpan={5} style={{textAlign: 'center', padding: '20px', color: 'var(--text-muted)'}} data-i18n="smart_label_loading">{window.i18n?.t('smart_label_loading') || 'Chargement des règles...'}</td></tr>
+                            {status === 'loading' && <tr><td colSpan={5} style={{textAlign: 'center', padding: '20px', color: 'var(--text-muted)'}} data-i18n="smart_label_loading">{window.i18n?.t('smart_label_loading') || 'Chargement des règles...'}</td></tr>}
+                            {status === 'error' && <tr><td colSpan={5} style={{textAlign:'center', padding:20, color:'var(--text-muted)'}}>{window.i18n?.t('smart_label_load_error') || 'Erreur de chargement.'}</td></tr>}
+                            {status === 'ready' && (list.length ? list.map(m => <SmartLabelRow key={m.id} m={m} actions={actions}/>) :
+                                <tr><td colSpan={5} style={{textAlign:'center', padding:25, color:'var(--text-muted)', fontStyle:'italic'}}>{window.i18n?.t('smart_label_no_rules') || "Aucune règle de correspondance. Elles s'ajouteront automatiquement au fil de vos validations."}</td></tr>)}
+
                         </tbody>
                     </table>
                 </div>

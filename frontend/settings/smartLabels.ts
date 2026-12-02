@@ -1,7 +1,8 @@
+import {showSmartLabelAutomations} from './SmartLabelAutomations';
 import {renderSourceBadge} from './SmartLabelSource';
 import type {Category} from '../categories/types';
 import {errorMessage} from '../banking/vault';
-interface Mapping {
+export interface Mapping {
     id:number; raw_pattern:string; category?:string|null; clean_description?:string|null;
     is_gateway_inactive?:boolean; is_ignored?:boolean; is_manual?:boolean; is_multi_category?:boolean; match_count?:number;
 }
@@ -11,6 +12,7 @@ interface Simulation extends Pick<Mapping,'is_manual'|'is_multi_category'|'categ
 interface LearnedRule {clean_label?:string; raw_pattern:string; category?:string; created_at?:string; is_multi_category?:boolean}
 function esc(value:string|null|undefined) {return window.escapeHtml(value ?? '');}
 export const smartLabels = {
+    mappingState: 'loading' as 'loading' | 'ready' | 'error',
     mappings: [] as Mapping[],
     _editingMappingId: null as number | null,
     _currentEditSelectedCat: null as string | null,
@@ -101,178 +103,12 @@ export const smartLabels = {
     async loadMappings() {
         try {
             this.mappings = await API.get<Mapping[]>('/api/smart-labels/mappings') || [];
-            this.renderMappings(this.mappings);
+            this.mappingState = 'ready';
         } catch (e) {
+            this.mappingState = 'error';
             console.warn('[SmartLabels] Erreur chargement des règles:', e);
-            const tbody = document.getElementById('smartLabelsTableBody');
-            if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px; color: var(--text-muted);" data-i18n="smart_label_load_error">${window.i18n?.t('smart_label_load_error') || 'Erreur de chargement.'}</td></tr>`;
-            }
         }
-    },
-
-    renderMappings(list: Mapping[]) {
-        const tbody = document.getElementById('smartLabelsTableBody');
-        const badge = document.getElementById('smartLabelsCountBadge');
-        if (badge) {
-            const ruleWord = this.mappings.length > 1 ? (window.i18n?.t('smart_label_rules_plural') || 'règles') : (window.i18n?.t('smart_label_rules_singular') || 'règle');
-            badge.textContent = `${this.mappings.length} ${ruleWord}`;
-        }
-        if (!tbody) return;
-
-        if (!list || list.length === 0) {
-            const emptyMsg = window.i18n?.t('smart_label_no_rules') || 'Aucune règle de correspondance. Elles s\'ajouteront automatiquement au fil de vos validations.';
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 25px; color: var(--text-muted); font-style: italic;">${emptyMsg}</td></tr>`;
-            return;
-        }
-
-        tbody.innerHTML = list.map(m => {
-            if (m.is_ignored) {
-                const customDesc = m.clean_description
-                    ? `<span style="color: var(--text-muted); font-style: italic; font-size: 12px; text-decoration: line-through 1px rgba(239, 68, 68, 0.4);">${esc(m.clean_description)}</span> <span style="font-size: 12px; color: #ef4444; opacity: 0.8;">(${window.i18n?.t('smart_label_ignored_badge') || '🚫 Ignoré'})</span>`
-                    : `<span style="color: var(--text-muted); font-style: italic; font-size: 12px;">${window.i18n?.t('smart_label_ignored_desc') || 'Ne jamais faire de suggestion automatique'}</span>`;
-
-                return `
-                    <tr style="border-bottom: 1px solid var(--border-color); background: rgba(239, 68, 68, 0.025);">
-                        <td style="padding: 8px 12px; font-family: monospace; font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(m.raw_pattern)}">
-                            ${esc(m.raw_pattern)}
-                        </td>
-                        <td style="padding: 8px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            ${customDesc}
-                        </td>
-                        <td style="padding: 8px 12px;">
-                            <button type="button" onclick="window.ConfigSmartLabels.toggleMappingStatus(${m.id})" title="${window.i18n?.t('smart_label_toggle_to_map') || 'Cliquer pour basculer en statut Associé'}" style="cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.12); color: #ef4444; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 12px; transition: transform 0.1s, background 0.15s; display: inline-flex; align-items: center; gap: 4px;">
-                                ${window.i18n?.t('smart_label_ignored_badge') || '🚫 Ignoré'}
-                            </button>
-                        </td>
-                        <td style="padding: 8px 6px; text-align: center;">
-                            <span class="badge" style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted); font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px;">
-                                ${m.match_count || 1}
-                            </span>
-                        </td>
-                        <td class="col-actions" style="padding: 8px 12px; text-align: right; overflow: visible;">
-                            <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;">
-                                <button class="btn btn-secondary" onclick="window.ConfigSmartLabels.toggleMappingStatus(${m.id})" title="${window.i18n?.t('smart_label_toggle_to_map') || 'Passer en statut Associé'}" style="padding: 2px 8px; font-size: 12px; height: 26px; color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.08); display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; font-weight: 600; cursor: pointer;">
-                                    🏷️ <span style="font-size: 12px;">${window.i18n?.t('smart_label_btn_map') || 'Associer'}</span>
-                                </button>
-                                <button class="btn btn-secondary" onclick="window.ConfigSmartLabels.deleteMapping(${m.id})" title="${window.i18n?.t('btn_delete') || 'Supprimer'}" style="padding: 2px 6px; font-size: 12px; height: 26px; color: var(--text-muted); border-radius: 6px; cursor: pointer;">
-                                    ✕<span class="sl-act-label">${window.i18n?.t('btn_delete') || 'Supprimer'}</span>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }
-
-            if (m.is_gateway_inactive) return this._gatewayInactiveRow(m);
-
-            const originBadge = m.is_manual
-                ? `<button type="button" class="badge" onclick="window.ConfigSmartLabels.toggleManual(${m.id})" title="${window.i18n?.t('smart_label_btn_demote_tip') || 'Règle sanctuarisée (cliquer pour repasser en auto)'}" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.15); color: #10b981; font-weight: 700; font-size: 12px; padding: 2px 7px; border-radius: 4px; display: inline-flex; align-items: center; gap: 2px; transition: transform 0.1s ease;">${window.i18n?.t('smart_label_badge_manual') || '🛡️ Manuelle'}</button>`
-                : `<button type="button" class="badge" onclick="window.ConfigSmartLabels.toggleManual(${m.id})" title="${window.i18n?.t('smart_label_btn_promote_tip') || 'Règle auto-apprise (cliquer pour sanctuariser en manuelle)'}" style="cursor: pointer; border: 1px solid rgba(99, 102, 241, 0.35); background: rgba(99, 102, 241, 0.12); color: var(--accent); font-weight: 600; font-size: 12px; padding: 2px 7px; border-radius: 4px; display: inline-flex; align-items: center; gap: 2px; transition: transform 0.1s ease;">${window.i18n?.t('smart_label_badge_auto') || '🤖 Auto'}</button>`;
-
-            let catDisplay = '';
-            if (m.is_multi_category) {
-                catDisplay = `<button type="button" class="badge" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" style="cursor: pointer; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; transition: transform 0.1s ease;" title="${window.i18n?.t('smart_label_multi_click_tip') || 'Marchand multi-catégories (cliquer pour modifier ou assigner une catégorie)'}">${window.i18n?.t('smart_label_badge_multi') || '🔀 Multi'}</span></button> ${originBadge}`;
-            } else if (m.category) {
-                catDisplay = `<button type="button" class="badge" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" style="cursor: pointer; border: 1px solid rgba(99, 102, 241, 0.3); background: rgba(99, 102, 241, 0.12); color: var(--accent); padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; transition: transform 0.1s ease;" title="${window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour modifier la catégorie ou le nom'}">🏷️ ${esc(m.category)}</button> ${originBadge}`;
-            } else {
-                catDisplay = `<button type="button" class="badge" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" style="cursor: pointer; border: 1px dashed var(--border-color); background: transparent; color: var(--text-muted); padding: 2px 8px; border-radius: 6px; font-style: italic; font-size: 12px;" title="${window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour assigner une catégorie'}">—</button> ${originBadge}`;
-            }
-
-            const promoteBtn = (!m.is_ignored)
-                ? `<button class="btn btn-secondary" onclick="window.ConfigSmartLabels.toggleManual(${m.id})" title="${m.is_manual ? (window.i18n?.t('smart_label_btn_demote_tip') || 'Règle sanctuarisée (cliquer pour repasser en auto)') : (window.i18n?.t('smart_label_btn_promote_tip') || 'Sanctuariser cette règle')}" style="padding: 2px 6px; font-size: 12px; height: 26px; color: ${m.is_manual ? '#10b981' : 'var(--text-muted)'}; border-color: ${m.is_manual ? 'rgba(16, 185, 129, 0.4)' : 'var(--border-color)'}; background: ${m.is_manual ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.04)'}; display: inline-flex; align-items: center; border-radius: 6px; font-weight: 700; cursor: pointer;">
-                    🛡️<span class="sl-act-label">${m.is_manual ? (window.i18n?.t('smart_label_act_protected') || 'Protégée') : (window.i18n?.t('smart_label_act_protect') || 'Protéger')}</span>
-                </button>`
-                : '';
-
-            const toggleMultiBtn = (!m.is_ignored)
-                ? `<button class="btn btn-secondary" onclick="window.ConfigSmartLabels.toggleMultiMapping(${m.id})" title="${m.is_multi_category ? (window.i18n?.t('smart_label_btn_unmulti_tip') || 'Mode multi-catégories actif (cliquer pour rétablir une catégorie)') : (window.i18n?.t('smart_label_btn_multi_tip') || 'Bascule Multi-catégories')}" style="padding: 2px 6px; font-size: 12px; height: 26px; color: ${m.is_multi_category ? '#f59e0b' : 'var(--text-muted)'}; border-color: ${m.is_multi_category ? 'rgba(245, 158, 11, 0.4)' : 'var(--border-color)'}; background: ${m.is_multi_category ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.04)'}; display: inline-flex; align-items: center; border-radius: 6px; font-weight: 700; cursor: pointer;">
-                    🔀<span class="sl-act-label">${window.i18n?.t('smart_label_act_multi') || 'Multi-catégories'}</span>
-                </button>`
-                : '';
-
-            const editBtn = (!m.is_ignored)
-                ? `<button class="btn btn-secondary" onclick="window.ConfigSmartLabels.openEditModal(${m.id})" title="${window.i18n?.t('smart_label_btn_edit_tip') || 'Modifier cette règle'}" style="padding: 2px 6px; font-size: 12px; height: 26px; color: var(--accent); border-color: rgba(99, 102, 241, 0.3); background: rgba(99, 102, 241, 0.08); display: inline-flex; align-items: center; border-radius: 6px; font-weight: 600; cursor: pointer;">
-                    ✏️<span class="sl-act-label">${window.i18n?.t('smart_label_act_edit') || 'Modifier'}</span>
-                </button>`
-                : '';
-
-            return `
-                <tr style="border-bottom: 1px solid var(--border-color);">
-                    <td style="padding: 8px 12px; font-family: monospace; font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${esc(m.raw_pattern)}">
-                        ${esc(m.raw_pattern)}
-                    </td>
-                    <td style="padding: 8px 12px; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;" title="Double-cliquer pour modifier" ondblclick="window.ConfigSmartLabels.openEditModal(${m.id})">
-                        ${esc(m.clean_description)}
-                    </td>
-                    <td style="padding: 8px 12px;">
-                        ${catDisplay}
-                    </td>
-                    <td style="padding: 8px 6px; text-align: center;">
-                        <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #10b981; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px;">
-                            ${m.match_count || 1}
-                        </span>
-                    </td>
-                    <td class="col-actions" style="padding: 8px 12px; text-align: right; overflow: visible;">
-                        <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;">
-                            ${promoteBtn}
-                            ${toggleMultiBtn}
-                            ${editBtn}
-                            <button class="btn btn-secondary" onclick="window.ConfigSmartLabels.toggleMappingStatus(${m.id})" title="${window.i18n?.t('smart_label_toggle_to_ignore') || 'Passer en statut Ignoré'}" style="padding: 2px 6px; font-size: 12px; height: 26px; color: #ef4444; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08); display: inline-flex; align-items: center; border-radius: 6px; font-weight: 600; cursor: pointer;">
-                                🚫<span class="sl-act-label">${window.i18n?.t('smart_label_act_ignore') || 'Ignorer'}</span>
-                            </button>
-                            <button class="btn btn-secondary" onclick="window.ConfigSmartLabels.deleteMapping(${m.id})" title="${window.i18n?.t('btn_delete') || 'Supprimer'}" style="padding: 2px 6px; font-size: 12px; height: 26px; color: var(--text-muted); border-radius: 6px; cursor: pointer;">
-                                ✕<span class="sl-act-label">${window.i18n?.t('btn_delete') || 'Supprimer'}</span>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `;
-        }).join('');
-    },
-
-    // Règle de nommage sur un libellé PayPal & co : gardée dans la liste, mais plus appliquée
-    _gatewayInactiveRow(m: Mapping) {
-        const t = (k:string, f:string) => window.i18n?.t(k) || f;
-        const tip = t('smart_label_gateway_inactive_tip', "Libellé d'un intermédiaire de paiement (PayPal, SumUp…) : cette règle n'est plus appliquée. Ces paiements sont nommés d'après les paiements déjà nommés du même montant, vers le même jour du mois.");
-        return `
-            <tr class="sl-row-inactive" title="${esc(tip)}">
-                <td class="sl-inactive-pattern" title="${esc(m.raw_pattern)}">${esc(m.raw_pattern)}</td>
-                <td class="sl-inactive-name"><span class="sl-inactive-old">${esc(m.clean_description)}</span>
-                    <span class="sl-inactive-why">${esc(t('smart_label_gateway_inactive_why', 'Plus appliquée : ce libellé ne dit pas qui a été payé.'))}</span></td>
-                <td><span class="sl-inactive-badge">${window.Icon ? window.Icon('pause-circle', 13) : ''}${esc(t('smart_label_gateway_inactive_badge', 'Inactive'))}</span></td>
-                <td style="padding: 8px 6px; text-align: center;"><span class="badge sl-inactive-count">${m.match_count || 1}</span></td>
-                <td class="col-actions" style="padding: 8px 12px; text-align: right; overflow: visible;">
-                    <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;">
-                        <button class="btn btn-secondary sl-inactive-btn" onclick="window.ConfigSmartLabels.toggleMappingStatus(${m.id})" title="${esc(t('smart_label_act_to_exclusion_tip', 'Ne jamais proposer de nom pour ce libellé'))}">
-                            🚫<span class="sl-act-label">${esc(t('smart_label_act_to_exclusion', 'Transformer en exclusion'))}</span>
-                        </button>
-                        <button class="btn btn-secondary sl-inactive-btn" onclick="window.ConfigSmartLabels.deleteMapping(${m.id})" title="${esc(t('btn_delete', 'Supprimer'))}">
-                            ✕<span class="sl-act-label">${esc(t('btn_delete', 'Supprimer'))}</span>
-                        </button>
-                    </div>
-                </td>
-            </tr>`;
-    },
-
-    filterMappings() {
-        const query = (document.querySelector<HTMLInputElement>('#smartLabelSearchInput')?.value || '').trim();
-        if (!query) {
-            this.renderMappings(this.mappings);
-            return;
-        }
-
-        const filtered = this.mappings.filter(m => {
-            const statusLabel = m.is_ignored ? 'Ignoré' : (m.is_multi_category ? 'Multi' : (m.is_manual ? 'Manuelle' : 'Auto'));
-            const fields = [
-                m.raw_pattern,
-                m.clean_description,
-                m.category,
-                statusLabel
-            ];
-            return window.permissiveMatch(fields, query);
-        });
-        this.renderMappings(filtered);
+        window.dispatchEvent(new Event('smart-label-mappings-changed'));
     },
 
     async toggleMappingStatus(id: number) {
@@ -324,10 +160,6 @@ export const smartLabels = {
             }
 
             await this.loadMappings();
-            const searchInput = document.querySelector<HTMLInputElement>('#smartLabelSearchInput');
-            if (searchInput && searchInput.value.trim()) {
-                this.filterMappings();
-            }
         } catch (e) {
             console.error('[SmartLabels] Erreur lors de la bascule de statut:', e);
             if (typeof showInlineMessage === 'function') {
@@ -835,8 +667,6 @@ export const smartLabels = {
     },
 
     async openAutomationsModal() {
-        const existing = document.getElementById('smartLabelsAutomationsModal');
-        if (existing) existing.remove();
 
         let cfg: Record<string,unknown> = {};
         try {
@@ -846,137 +676,11 @@ export const smartLabels = {
             cfg = window.app?.config || {};
         }
 
-        const isAutopilotActive = (cfg.auto_pilot_enabled ?? 'false') === 'true';
-        const isCreateCats = (cfg.auto_create_missing_categories ?? 'false') === 'true';
-        const isChameleon = (cfg.auto_assign_chameleon_fallback ?? 'false') === 'true';
-        const isAiEnabled = (cfg.enable_ai === 'true' || cfg.enable_ai === true);
-
-        const isCreateCatsAp = isAutopilotActive && isCreateCats;
-        const isChameleonAp = isAutopilotActive && isChameleon;
-
-        const apBadgeHtml = `
-            <span class="badge" title="${window.i18n?.t('autopilot_badge_driven_hint') || 'Cet automatisme est actuellement actif sous le contrôle de l\'Auto-Pilote.'}" style="font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); display: inline-flex; align-items: center; gap: 4px;">
-                🤖 ${window.i18n?.t('autopilot_badge_driven') || 'Auto-Pilote'}
-            </span>
-        `;
-
-        const modal = document.createElement('div');
-        modal.id = 'smartLabelsAutomationsModal';
-        modal.className = 'modal-overlay';
-        modal.style.cssText = 'position: fixed; inset: 0; z-index: 10000; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px); box-sizing: border-box;';
-
-        modal.onclick = (e) => {
-            if (e.target === modal) modal.remove();
-        };
-
-        const escHandler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                modal.remove();
-                document.removeEventListener('keydown', escHandler);
-            }
-        };
-        document.addEventListener('keydown', escHandler);
-
-        const title = window.i18n?.t('smart_label_automations_title') || 'Automatismes de Catégorisation & Apprentissage';
-        const desc = window.i18n?.t('smart_label_automations_desc') || 'Configurez l\'auto-apprentissage des commerçants et la création autonome des catégories manquantes.';
-
-        modal.innerHTML = `
-            <div class="modal smart-labels-automations-modal" style="width: 96%; max-width: 640px; min-width: 0; max-height: min(90vh, 90dvh); display: flex; flex-direction: column; background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow-md); padding: 0; overflow: hidden; animation: modalFadeIn 0.3s ease;">
-
-                <!-- Pinned Header -->
-                <div class="automations-modal-header">
-                    <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
-                        <div class="modal-header-icon-badge">
-                            ⚙️
-                        </div>
-                        <div class="modal-header-info">
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <h3 class="modal-header-title">${title}</h3>
-                                ${isAutopilotActive ? apBadgeHtml : ''}
-                            </div>
-                            <div class="modal-header-desc">${desc}</div>
-                        </div>
-                    </div>
-                    <button type="button" class="modal-close-btn" onclick="document.getElementById('smartLabelsAutomationsModal')?.remove()" aria-label="${window.i18n?.t('btn_close') || 'Fermer'}" title="${window.i18n?.t('btn_close') || 'Fermer'}">✕</button>
-                </div>
-
-                <!-- Form wrapping scrollable body + pinned footer -->
-                <form id="smartLabelsAutomationsForm" onsubmit="event.preventDefault(); window.ConfigSmartLabels.saveAutomationsConfig();" style="display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0;">
-
-                    <!-- Scrollable Body -->
-                    <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px); display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin;">
-
-                        <!-- Option 1 : Création automatique des catégories manquantes -->
-                        <div style="padding: 12px 14px; border-radius: 10px; border: ${isCreateCatsAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)'}; background: ${isCreateCatsAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)'}; box-shadow: ${isCreateCatsAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none'}; transition: all 0.2s ease;">
-                            <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; margin: 0;">
-                                <input type="checkbox" id="cfg_auto_create_missing_categories" ${isCreateCats ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isCreateCatsAp ? '#10b981' : 'var(--accent, #6366f1)'}; cursor: pointer;">
-                                <div style="flex: 1; min-width: 0;">
-                                    <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>📁</span> <span>${window.i18n?.t('smart_label_auto_create_cats_label') || 'Création automatique des catégories manquantes'}</span></span>
-                                        ${isCreateCatsAp ? apBadgeHtml : ''}
-                                    </div>
-                                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
-                                        ${window.i18n?.t('smart_label_auto_create_cats_desc') || 'Crée automatiquement les catégories issues de vos relevés, des règles marchands ou déduites par l\'IA lorsqu\'elles n\'existent pas encore.'}
-                                    </div>
-                                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: var(--bg-surface); border: 1px dashed var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span>${window.i18n?.t('smart_label_engine_deterministic_hint') || '⚙️ Mode Déterministe : 100% hors-ligne (colonnes de relevés et règles marchands).'}</span>
-                                        <span style="font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: ${isAiEnabled ? 'rgba(99, 102, 241, 0.15)' : 'rgba(148, 163, 184, 0.15)'}; color: ${isAiEnabled ? 'var(--accent, #6366f1)' : 'var(--text-muted)'};">
-                                            ${isAiEnabled ? (window.i18n?.t('smart_label_engine_ai_active_hint') || '🤖 IA locale active (enrichissement sémantique)') : (window.i18n?.t('smart_label_engine_ai_disabled_hint') || '⚪ IA désactivée (mode 100% déterministe)')}
-                                        </span>
-                                    </div>
-                                </div>
-                            </label>
-                        </div>
-
-
-                        <!-- Option 3 : Affectation automatique des marchands polyvalents -->
-                        <div style="padding: 12px 14px; border-radius: 10px; border: ${isChameleonAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)'}; background: ${isChameleonAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)'}; box-shadow: ${isChameleonAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none'}; transition: all 0.2s ease;">
-                            <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer; margin: 0;">
-                                <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" ${isChameleon ? 'checked' : ''} style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: ${isChameleonAp ? '#10b981' : 'var(--accent, #6366f1)'}; cursor: pointer;">
-                                <div style="flex: 1; min-width: 0;">
-                                    <div style="font-size: 13px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                                        <span style="display: flex; align-items: center; gap: 6px;"><span>🦎</span> <span>${window.i18n?.t('smart_label_auto_chameleon_label') || 'Affectation automatique des marchands polyvalents'}</span></span>
-                                        ${isChameleonAp ? apBadgeHtml : ''}
-                                    </div>
-                                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px; line-height: 1.4;">
-                                        ${window.i18n?.t('smart_label_auto_chameleon_desc') || 'Autorise la validation automatique même pour les commerçants multi-catégories (Amazon, PayPal, etc.) vers la catégorie la plus fréquente.'}
-                                    </div>
-                                </div>
-                            </label>
-                        </div>
-
-                        <!-- Bloc Historique des règles apprises -->
-                        <div style="border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; background: var(--bg-surface);">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                                <span style="font-size: 12.5px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
-                                    <span>📜</span> <span>${window.i18n?.t('smart_label_auto_history_title') || 'Dernières règles & catégories apprises'}</span>
-                                </span>
-                            </div>
-                            <div id="smartLabelRecentAutomationsList" style="display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin;">
-                                <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px;">
-                                    <span>⏳ Chargement...</span>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Pinned Footer -->
-                    <div class="modal-footer-pinned">
-                        <button type="button" class="btn btn-secondary" onclick="document.getElementById('smartLabelsAutomationsModal')?.remove()">
-                            ${window.i18n?.t('btn_cancel') || 'Annuler'}
-                        </button>
-                        <button type="submit" class="btn btn-primary" style="font-weight: 600;">
-                            ${window.i18n?.t('btn_save') || 'Enregistrer'}
-                        </button>
-                    </div>
-
-                </form>
-            </div>
-        `;
-
-        document.body.appendChild(modal);
-        this._loadRecentAutomationsInModal();
+        showSmartLabelAutomations({
+            cfg,
+            save: () => this.saveAutomationsConfig(),
+            loadHistory: () => this._loadRecentAutomationsInModal(),
+        });
     },
 
     async _loadRecentAutomationsInModal() {
@@ -1055,12 +759,13 @@ export const smartLabels = {
             if (typeof showToast === 'function') {
                 showToast(window.i18n?.t('smart_label_auto_save_success') || 'Paramètres d\'automatisation des catégories enregistrés.', 'success');
             }
-            document.getElementById('smartLabelsAutomationsModal')?.remove();
+            return true;
         } catch (err) {
             console.error('[SmartLabels] Erreur sauvegarde config automatismes:', err);
             if (typeof showToast === 'function') {
                 showToast(window.i18n?.t('smart_label_auto_save_error') || 'Erreur lors de l\'enregistrement des automatismes de catégorisation.', 'error');
             }
+            return false;
         }
     }
 };

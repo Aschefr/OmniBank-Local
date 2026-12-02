@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,315 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,315 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,296 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,296 nonblank lines.<!-- migration-loc:end -->
+
+The rule table, search and automation dialog now render in TSX. Rule names are rendered as text and typed callbacks carry numeric rule IDs. All eight Settings and Categories release comparisons, 154 Storybook tests and 57 Smart Label, gateway naming and vendor checks passed. Instrumented Storybook line coverage was 8.19% (2,084 of 25,415). The tracked controller scan fell from 463 to 445 quoted handlers across 45 files.
 
 React now renders the organization setup form and member list, with typed services for loading, adding and deactivating members. A Storybook interaction checks duplicate prevention, adding a name containing angle brackets, and removal. All 153 Storybook tests passed with 8.15% instrumented line coverage (2,072 of 25,414). All four bilingual setup comparisons and the isolated profile creation and activation browser test passed. The four member-form screenshot pairs retained their dimensions with 0.014–0.034% differing pixels.
 

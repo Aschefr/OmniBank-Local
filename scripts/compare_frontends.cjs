@@ -1994,6 +1994,19 @@ async function main() {
                                 });
                             }));
                             assert.deepEqual(labels[1], labels[0]);
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#smartLabelSearchInput').fill('Marchand 15');
+                                await expect(page.locator('#smartLabelsTableBody tr')).toHaveCount(1);
+                                await expect(page.locator('#smartLabelsTableBody')).toContainText('CB 15');
+                            }));
+                            await capturePair(pages,pairs,id + '-rule-actions','#smartLabelsTableBody');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#btnSmartLabelsAutomations').click();
+                                await expect(page.locator('#smartLabelsAutomationsForm')).toBeVisible();
+                                await expect(page.locator('#smartLabelRecentAutomationsList')).not.toContainText('Chargement');
+                            }));
+                            await capturePair(pages,pairs,id + '-rule-automations','.smart-labels-automations-modal');
+                            await Promise.all(pages.map(page => page.keyboard.press('Escape')));
                             await capturePair(pages,pairs,id + '-smart-label-simulation','#sandboxResultCard');
                             await Promise.all(pages.map(page => page.locator('#configTabsBar [data-tab="advanced"]').click()));
                             const states = await Promise.all(pages.map(page => page.evaluate(async () => {
