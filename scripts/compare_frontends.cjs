@@ -908,6 +908,9 @@ async function compareSidebar(pages, pairs, id) {
             await page.route(dashboard, async route => {
                 const response = await route.fetch();
                 await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0, pay_history:payHistory,
+                    budget_display:{show_totals:true,period_kind:'cycle',fixed_excluded:{monthly:1}},
+                    budget_pinned:[{id:32,name:'Courses <locales>',budget_amount:100,spent_to_date:90.03,planned:5,status:'near'}],
+                    budget_summary:{monthly:{accounts:{team:{account_names:['Famille & Cie'],accent_color:'#108453',target:250,expenses:110.03,reconciled_expenses:100.03}}}},
                     savings_overflow:{total_savings:500,overflow_amount:120},
                     savings_details:[{id:31,name:'Vacances',balance:200,goal:500}],
 }});
@@ -937,6 +940,30 @@ async function compareSidebar(pages, pairs, id) {
         assert.deepEqual(savingsModels[1], savingsModels[0]);
         await capturePair(pages,pairs,id+'-savings-overflow',savings);
 
+        const envelopes = '#sidebarBudgetBars .sb-envs:first-child';
+        const envelopeModels = await Promise.all(pages.map(async page => {
+            const section = page.locator(envelopes);
+            await expect(section).toContainText('Courses <locales>');
+            await expect(section).toContainText(/90[,.]03/);
+            await expect(section).toContainText('Famille & Cie');
+            return page.evaluate(() => {
+                const app = window.app, originalBudget = app.scrollToBudget, originalSection = app.scrollToBudgetSection;
+                const calls = [];
+                try {
+                    app.scrollToBudget = (...args) => calls.push(args);
+                    app.scrollToBudgetSection = (...args) => calls.push(args);
+                    for (const button of document.querySelectorAll('#sidebarBudgetBars button')) button.click();
+                } finally {
+                    app.scrollToBudget = originalBudget;
+                    app.scrollToBudgetSection = originalSection;
+                }
+                return {calls, items:app.sidebarBudgetItems, bars:[...document.querySelectorAll('#sidebarBudgetBars .bv-env-bar span')].map(el => [el.className,el.style.width,el.style.left])};
+            });
+        }));
+        assert.deepEqual(envelopeModels[1],envelopeModels[0]);
+        assert.deepEqual(envelopeModels[1].calls,[[32,'budgets'],['monthly','team'],[31,'budgets']]);
+        await capturePair(pages,pairs,id+'-budget-envelopes',envelopes);
+
         const historyRows = await Promise.all(pages.map(async page => {
             const changes = [];
             await page.route(url => url.pathname === '/api/stats/override_paycheck', route => {
@@ -954,6 +981,8 @@ async function compareSidebar(pages, pairs, id) {
                 ],
             }}));
             await page.evaluate(() => {
+                const remove = window.app.deletePayOverride.bind(window.app);
+                window.app.deletePayOverride = (...args) => window.__comparisonRestore = remove(...args);
                 window.app.showPayHistoryModal();
             });
             const history = page.locator('#payHistoryTableBody tr');
@@ -963,10 +992,12 @@ async function compareSidebar(pages, pairs, id) {
             for (const index of [1,2]) {
                 await history.nth(index).getByRole('button').click();
                 await expect.poll(() => changes.length).toBe(index);
+                await page.evaluate(() => window.__comparisonRestore);
             }
             assert.deepEqual(changes,[['DELETE',null],['DELETE','true']]);
             await expect(history.nth(3)).toContainText('Paie <été> & Cie');
-            return history.allInnerTexts();
+            await expect(history.last()).toBeVisible();
+            return history.evaluateAll(rows => rows.map(row => [...row.cells].map(cell => cell.innerText.trim())));
         }));
         assert.deepEqual(historyRows[0],historyRows[1]);
         await capturePair(pages,pairs,id+'-pay-history','#payHistoryModal .modal');

@@ -1,26 +1,20 @@
 import {controllerMethods} from '../controllerMethods';
 import type {Category} from '../categories/types';
-import {envelopeBarFill, savingsAfterOverflow, type SavingsOverflow} from '../budgets/envelopeTotals';
+import {renderSidebarBudgets, type SidebarBudgetStats} from './SidebarBudgets';
 import {paySettings, setDisplay} from './paySettings';
 import type {SidebarAccountsProps} from './SidebarAccounts';
 import {mountSidebarAccounts} from './mountSidebarAccounts';
-interface EnvelopeRow {label:string; sub?:string; spent:number;planned:number;limit:number;tone?:string;onclick:string;title?:string}
-interface Subtotal {target?:number; expenses?:number; reconciled_expenses?:number; accent_color?:string; account_names?:string[]}
 type PayHistory = Window['app']['payHistory'];
-interface Stats {
+interface Stats extends SidebarBudgetStats {
     liquid_net_worth?:number; loan_total?:number; rest_to_live:number; rest_to_live_with_income?:number;
     next_pay_date?:string; next_pay_amount:number; pay_history?:PayHistory; pay_periods?:Window['app']['payPeriods'];
     is_pay_validated?:boolean; validated_pay_date?:string; is_pay_override?:boolean; unreconciled_income?:number;
     unreconciled_expenses?:number; total_unreconciled_expenses?:number;
-    savings_overflow?:SavingsOverflow & {fully_consumed?:boolean};
-    budget_display?:{period_kind?:string;fixed_excluded?:Record<string,number>;show_totals?:boolean};
-    budget_summary?:Record<string,Subtotal & {accounts?:Record<string,Subtotal>}>;
-    budget_pinned?:{id:number;name:string;spent_to_date?:number;planned?:number;budget_amount?:number;status?:string;is_fixed_charges?:boolean;period?:string;end_date?:string}[];
-    savings_details?:{id:number;name:string;is_closed?:boolean;balance?:number;goal?:number}[];
     overdraft_warning?:{transaction_id:number;date:string;transaction_description:string;projected_balance:number;
         covered_by_income?:boolean;planned_income_before_risk?:number;planned_income_total?:number;projected_balance_with_income?:number};
 }
 interface Host {
+    scrollToBudget(id:number, view:string):void; scrollToBudgetSection(period:string, key:string):void;
     config:Record<string,unknown>; loadView(view:string):void; accounts:SidebarAccountsProps['accounts'];
     dashboardStats:Stats; sidebarAccountsScreen?: ReturnType<typeof mountSidebarAccounts>;
     isPayValidated?:boolean; validatedPayDate?:string; sidebarBudgetItems:{key:string;label:string}[];
@@ -190,123 +184,14 @@ export const sidebar = controllerMethods<Host>()({
             // Enveloppes : épinglées puis totaux par période (mêmes libellés et mêmes règles que la page Budgets)
             const barsContainer = document.getElementById('sidebarBudgetBars');
             if (barsContainer) {
-                const t = (key:string, fallback:string) => window.i18n.t(key) || fallback;
-                const display = stats.budget_display || {};
-                const summary = stats.budget_summary || {};
-                const pinned = stats.budget_pinned || [];
-                let customLabels:Record<string,string> = {};
-                try { customLabels = JSON.parse(String(this.config?.budget_sidebar_labels || '{}')) || {}; } catch (e) { customLabels = {}; }
-                // Éléments affichés (clé + nom d'origine), repris par « Personnaliser l'affichage » pour les renommer
-                const items:{key:string;label:string}[] = [];
-                const todayIso = new Date().toISOString().slice(0, 10);
-                const esc = window.escapeHtml;
-                const toneOf = (pct:number) => pct > 100 ? 'over' : pct >= 90 ? 'near' : 'ok';
-
-                // Une ligne compacte : nom, barre (dépensé + prévu en hachuré), montants et pourcentage
-                const row = ({ label, sub, spent, planned, limit, tone, onclick, title }: EnvelopeRow) => {
-                    const pct = limit > 0 ? (spent / limit) * 100 : 0;
-                    const plannedPct = limit > 0 ? (planned / limit) * 100 : 0;
-                    const tn = tone || toneOf(pct);
-                    return `
-                    <button type="button" class="sb-env bv-tone-${tn}" onclick="${onclick}"${title ? ` title="${esc(title)}"` : ''}>
-                        <span class="sb-env-name">${label}${sub ? `<span class="sb-env-sub">${sub}</span>` : ''}</span>
-                        <span class="bv-env-bar">
-                            ${envelopeBarFill(pct, plannedPct)}
-                        </span>
-                        <span class="sb-env-foot">
-                            <span class="privacy-blur"><strong>${formatCurrency(spent)}</strong> / ${formatCurrency(limit)}</span>
-                            <span class="sb-env-pct">${Math.round(pct)} %</span>
-                        </span>
-                    </button>`;
-                };
-
-                let envRows = pinned.map(b => (items.push({ key: `env:${b.id}`, label: b.name }), row({
-                    label: esc(customLabels[`env:${b.id}`] || b.name),
-                    spent: b.spent_to_date || 0,
-                    planned: b.planned || 0,
-                    limit: b.budget_amount || 0,
-                    // Charges prévues et enveloppes terminées ne signalent que le dépassement, comme sur la page
-                    tone: b.status === 'over' ? 'over'
-                        : (b.is_fixed_charges || (b.period === 'custom' && b.end_date && b.end_date < todayIso)) ? 'fixed'
-                        : b.status === 'near' ? 'near' : 'ok',
-                    onclick: `window.app.scrollToBudget(${b.id}, 'budgets')`,
-                }))).join('');
-
-                if (display.show_totals !== false) {
-                    const totalLabel = (p:string) => p === 'monthly'
-                        ? (display.period_kind === 'cycle' ? t('bv_total_cycle', 'Total du cycle') : t('bv_total_month', 'Total du mois'))
-                        : p === 'yearly' ? t('bv_total_yearly', 'Total annuel')
-                        : p === 'custom' ? t('bv_total_dated', 'Enveloppes datées')
-                        : t('bv_total_long', 'Long terme');
-                    let totalRows = '';
-                    for (const period of ['monthly', 'yearly', 'indefinite', 'custom']) {
-                        const data = summary[period];
-                        if (!data) continue;
-                        for (const [key, sub] of Object.entries(data.accounts || { __global__: data })) {
-                            let label = totalLabel(period), subLabel = '';
-                            if (key !== '__global__') {
-                                const accent = sub.accent_color || 'var(--accent)';
-                                label = (sub.account_names || []).map(n => `<span class="bv-env-account" style="--acc:${accent}">${esc(n)}</span>`).join(' ');
-                                subLabel = totalLabel(period);
-                            }
-                            const itemKey = `total:${period}:${key}`;
-                            items.push({ key: itemKey, label: key === '__global__' ? totalLabel(period) : `${(sub.account_names || []).join(' + ')} · ${totalLabel(period)}` });
-                            if (customLabels[itemKey]) { label = esc(customLabels[itemKey]); subLabel = ''; }
-                            const withoutFixed = (display.fixed_excluded || {})[period] > 0;
-                            totalRows += row({
-                                label, sub: subLabel,
-                                spent: sub.reconciled_expenses || 0,
-                                planned: Math.max((sub.expenses || 0) - (sub.reconciled_expenses || 0), 0),
-                                limit: sub.target || 0,
-                                onclick: `window.app.scrollToBudgetSection('${period}', '${key}')`,
-                                title: withoutFixed ? t('bv_total_without_fixed', 'hors charges prévues') : '',
-                            });
-                        }
-                    }
-                    if (envRows && totalRows) totalRows = `<hr class="sb-env-sep">${totalRows}`;
-                    envRows += totalRows;
-                }
-
-                let barsHtml = envRows ? `
-                <div class="stat-box sb-envs">
-                    <span class="stat-label">${t('sb_envelopes', 'Enveloppes')}</span>
-                    ${envRows}
-                </div>` : '';
-
-                // Tirelires : solde face à l'objectif (part provisoirement retirée en clair)
-                const savingsDetails = (stats.savings_details || []).filter(s => !s.is_closed);
-                const overflow = stats.savings_overflow;
-                if (savingsDetails.length > 0) {
-                    const savRows = savingsDetails.map(sav => {
-                        const balance = sav.balance || 0;
-                        const goal = sav.goal || 0;
-                        const {withdrawn:tempWithdrawn, effective} = savingsAfterOverflow(balance, overflow);
-                        const pct = goal > 0 ? Math.min(Math.max(effective / goal, 0) * 100, 100) : 0;
-                        const ghostPct = goal > 0 ? Math.min((balance / goal) * 100, 100) : 0;
-                        return `
-                        <button type="button" class="sb-env bv-tone-ok" data-sidebar-budget-id="${sav.id}" onclick="window.app.scrollToBudget(${sav.id}, 'budgets')">
-                            <span class="sb-env-name">${esc(sav.name)}</span>
-                            <span class="bv-env-bar">
-                                ${tempWithdrawn > 0 ? `<span class="bv-env-fill sb-env-ghost" style="width:${ghostPct}%"></span>` : ''}
-                                <span class="bv-env-fill" style="width:${pct}%"></span>
-                            </span>
-                            <span class="sb-env-foot">
-                                <span class="privacy-blur"><strong>${formatCurrency(effective)}</strong> / ${formatCurrency(goal)}</span>
-                                ${tempWithdrawn > 0
-                                    ? `<span class="sb-env-pct sb-env-withdrawn privacy-blur" title="${esc(t('savings_temp_withdrawn', 'Provisoirement retiré'))}">−${formatCurrency(tempWithdrawn)}</span>`
-                                    : `<span class="sb-env-pct">${Math.round(pct)} %</span>`}
-                            </span>
-                        </button>`;
-                    }).join('');
-                    barsHtml += `
-                    <div class="stat-box sb-envs">
-                        <span class="stat-label">${t('budget_savings_section', 'Tirelires')}</span>
-                        ${savRows}
-                    </div>`;
-                }
-
-                barsContainer.innerHTML = barsHtml;
-                this.sidebarBudgetItems = items;
+                let labels:Record<string,string> = {};
+                try { labels = JSON.parse(String(this.config?.budget_sidebar_labels || '{}')) || {}; } catch {}
+                this.sidebarBudgetItems = renderSidebarBudgets(barsContainer, stats, labels, {
+                    budget: id => this.scrollToBudget(id, 'budgets'),
+                    section: (period, key) => this.scrollToBudgetSection(period, key),
+                    t: (key, fallback) => window.i18n.t(key) || fallback,
+                    money: formatCurrency,
+                });
             }
 
 
