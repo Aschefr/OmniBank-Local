@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 
 export interface LedgerTransaction {
     id:number; amount:number; type:string; date_operation:string; date_saisie?:string; description?:string; category?:string;
@@ -34,6 +34,15 @@ function AccountBadge({account,fallback}: {account?:Account; fallback?:string}) 
 function AuditName({name,at}: {name?:string; at?:string}) {
     return name ? <>{name}{at && <><br/><span style={{fontSize:10,color:'var(--text-muted)'}}>{at}</span></>}</> : <>-</>;
 }
+function InlineRowAction(props: ComponentPropsWithoutRef<'span'>) {
+    return <span {...props} role="button" tabIndex={0} onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.currentTarget.click();
+        }
+    }}/>;
+}
+
 function Reconciliation({tx,s}: {tx:LedgerTransaction;s:RowServices}) {
     const state = s.reconciliationState(tx);
     const { t } = s;
@@ -42,9 +51,9 @@ function Reconciliation({tx,s}: {tx:LedgerTransaction;s:RowServices}) {
     if (tx.reconciliation_date) {
         const review = state === 'reconciled_needs_review';
         const discrepancy = state === 'reconciled_discrepancy';
-        const date = <span className="recon-date-link" role="button" tabIndex={0} onClick={() => s.reconcile(tx.id)}
-            onKeyDown={event=>{if(event.key==='Enter' || event.key===' '){event.preventDefault();s.reconcile(tx.id);}}} title={t('tooltip_cancel_reconciliation')}>
-            {!discrepancy && <span style={{color:review ? '#f59e0b' : '#10b981',fontWeight:700,marginRight:4,fontSize:11}}>{review ? '⚠️' : '✔'}</span>}{s.date(tx.reconciliation_date)}</span>;
+        const date = <InlineRowAction className="recon-date-link" onClick={() => s.reconcile(tx.id)}
+            title={t('tooltip_cancel_reconciliation')}>
+            {!discrepancy && <span style={{color:review ? '#f59e0b' : '#10b981',fontWeight:700,marginRight:4,fontSize:11}}>{review ? '⚠️' : '✔'}</span>}{s.date(tx.reconciliation_date)}</InlineRowAction>;
         if (!review && !discrepancy) return date;
         return <div className={'recon-cell-stack'+(review ? ' ledger-review-stack' : '')}>{date}{review
             ? <button className="recon-btn recon-btn-review ledger-review-small" onClick={e => s.review(tx.id,e)} title={t('autopilot_review_reconciled_tip').replace('{conf}',String(confidence))}>⚠️ <span>{t('autopilot_review_reconciled_badge')} ({confidence}%)</span></button>
@@ -74,24 +83,27 @@ export function TransactionRow({tx,anchor,s}: {tx:LedgerTransaction;anchor?:stri
     const crossStatus = !journal && tx.cross_profile_status;
     const openAttachment = () => { if (tx.attachments) s.attachmentsOpen(tx.attachments); };
     const singleAttachment = tx.attachments && !tx.attachments.includes(',');
-    return <tr data-id={tx.id} id={anchor} className={[tx.reconciliation_date && 'reconciled-row', tx.is_skipped && 'skipped-row', recurring ? 'recurrent-row' : 'non-recurrent-row'].filter(Boolean).join(' ')}>
+    return <tr onClick={event => {
+        if (window.matchMedia('(max-width: 768px)').matches && event.target instanceof Element &&
+            !event.target.closest('button, a, input, select, label, [role="button"]')) s.edit(tx.id);
+    }} data-id={tx.id} id={anchor} className={[tx.reconciliation_date && 'reconciled-row', tx.is_skipped && 'skipped-row', recurring ? 'recurrent-row' : 'non-recurrent-row'].filter(Boolean).join(' ')}>
         <td className="row-marker"/><td className="col-dateSaisie" data-label={t('dl_date_entry')}>{s.date(tx.date_saisie)}</td>
         <td className="col-date" data-label={t('dl_date_op')}>{s.overdue(tx) ? <span className="date-past-unreconciled" title={t('ledger_overdue')}>{s.date(tx.date_operation)}</span> : s.date(tx.date_operation)}</td>
         <td className="col-desc" data-label={t('dl_description')} title={tx.description || ''}><span className="desc-text">{tx.description}</span>
             {(crossStatus === 'pending' || crossStatus === 'rejected') && <div className={'ledger-cross ledger-'+crossStatus}>{crossStatus === 'pending' ? '⏳' : '❌'} {t('cross_profile_'+crossStatus)}</div>}
-            {tx.needs_review && <span className="badge ledger-review ledger-review-label" title={t('ledger_review_score').replace('{score}', String(confidence))}
-                onClick={e => s.review(tx.id,e)}>🔍 {t('autopilot_review_action_btn')} ({confidence}%)</span>}</td>
+            {tx.needs_review && <InlineRowAction className="badge ledger-review ledger-review-label" title={t('ledger_review_score').replace('{score}', String(confidence))}
+                onClick={e => s.review(tx.id,e)}>🔍 {t('autopilot_review_action_btn')} ({confidence}%)</InlineRowAction>}</td>
         <td className="col-type" data-label={t('dl_type')} title={label}>{label}</td>
         <td className="col-cat" data-label={t('dl_category')} title={tx.category || ''} style={journal ? {whiteSpace:'nowrap'} : undefined}><span className="cat-badge">{tx.category || '-'}</span></td>
         <td className="col-amount" data-label={t('dl_amount')}><span className="privacy-blur" style={{color:amountColor,fontWeight:'bold'}}>{s.money(tx.amount)}</span>
             {!!tx.original_amount && tx.original_currency && <div className="ledger-original">🌐 {s.money(tx.original_amount,tx.original_currency)}</div>}</td>
         <td className="col-recon" data-label={t('dl_reconciled')} style={{textAlign:'center'}}><Reconciliation tx={tx} s={s}/></td>
-        <td className="col-budget" data-label={t('dl_envelope')}>{budget ? <span className="budget-badge" title={budget} onClick={() => s.budgetOpen(budget)}>🗂️ {budget}</span> : <span style={{color:'var(--text-muted)',fontSize:11}}>—</span>}</td>
+        <td className="col-budget" data-label={t('dl_envelope')}>{budget ? <InlineRowAction className="budget-badge" title={budget} onClick={() => s.budgetOpen(budget)}>🗂️ {budget}</InlineRowAction> : <span style={{color:'var(--text-muted)',fontSize:11}}>—</span>}</td>
         <td className="col-depuis" data-label={t('dl_from')} title={from?.name || fallback || ''}><AccountBadge account={from} fallback={fallback}/></td>
         <td className="col-vers" data-label={t('dl_to')} title={to?.name || fallback || ''}><AccountBadge account={to} fallback={fallback}/></td>
         <td className="col-recurrence" data-label={t('dl_recurrence')} title={frequency}>{frequency}</td>
         <td className="col-slip" data-label={t('dl_slip')}>{journal ? tx.check_slip_number || '-' : tx.slip_number ? <span className="ledger-slip">{tx.slip_number}</span> : '-'}</td>
-        <td className="col-attachments" data-label={t('dl_attachments')}>{tx.attachments ? <span style={{cursor:'pointer'}} title={tx.attachments} onClick={openAttachment}>📎</span> : '-'}</td>
+        <td className="col-attachments" data-label={t('dl_attachments')}>{tx.attachments ? <InlineRowAction style={{cursor:'pointer'}} title={tx.attachments} onClick={openAttachment}>📎</InlineRowAction> : '-'}</td>
         <td className="col-createdBy" data-label={t('dl_created_by')}><AuditName name={tx.created_by} at={tx.created_at}/></td>
         <td className="col-modifiedBy" data-label={t('dl_modified_by')}><AuditName name={tx.modified_by} at={tx.modified_at}/></td>
         <td className="col-mflags"><span className="mflag" title={recurring ? t('col_recurrence') : ''}>{recurring && '🔁'}</span>

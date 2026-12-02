@@ -35,7 +35,7 @@ export const Review: Story = {
     args:{s:{...services,view:'timeline',reconciliationState:() => 'reconciled_needs_review'},
         tx:{...meta.args.tx, reconciliation_date:'2026-11-30',needs_review:true,confidence_score:82}},
     play: async ({canvas,args,userEvent}) => {
-        await userEvent.click(canvas.getByRole('button', {name:/82%/}));
+        await userEvent.click(canvas.getByRole('button', {name:/À confirmer \(82%\)/}));
         await expect(args.s.review).toHaveBeenCalled();
         await userEvent.click(canvas.getByTitle(fr.tooltip_cancel_reconciliation));
         await expect(args.s.reconcile).toHaveBeenCalledWith(47);
@@ -61,5 +61,19 @@ export const SkippedBeforeReview: Story = {
     play:async ({canvas})=>{
         await expect(canvas.getByText(fr.rec_status_skipped,{selector:'.recon-skipped'})).toBeVisible();
         await expect(canvas.queryByTitle(fr.tooltip_cancel_reconciliation)).toBeNull();
+    },
+};
+
+export const InlineActions: Story = {
+    play: async ({canvas, args, userEvent}) => {
+        const budget = canvas.getByRole('button', {name:/Énergie/});
+        budget.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.s.budgetOpen).toHaveBeenCalledWith('Énergie');
+        const file = canvas.getByTitle('facture.pdf');
+        file.focus();
+        await userEvent.keyboard(' ');
+        await expect(args.s.attachmentsOpen).toHaveBeenCalledWith('facture.pdf');
+        await expect(args.s.edit).not.toHaveBeenCalled();
     },
 };

@@ -1250,7 +1250,10 @@ async function compareRecurrenceReviews(pages,pairs,id) {
             await open();
             await expect(page.locator('#confirmMessage')).toContainText('Club <42>');
             if(kind==='convert') {
-                await page.locator('.wizard-close-tpl-btn').first().click();
+                const closeButton = page.locator('.wizard-close-tpl-btn').first();
+                // v1.13.0 enables this action in a timer after displaying the modal.
+                if (index === 0) await expect.poll(() => closeButton.evaluate(btn => typeof btn.onclick)).toBe('function');
+                await closeButton.click();
                 await expect(page.locator('#wizard-group-41')).toHaveCount(0);
             } else {
                 await page.locator('.orphan-tx-cb').first().uncheck();
@@ -3199,6 +3202,16 @@ async function main() {
                             }));
                             const body = view === 'dashboard' ? '#timelineBody' : '#allOperationsBody';
                             await capturePair(pages, pairs, id + '-rows', body);
+                            await Promise.all(pages.map(async page => {
+                                const row = page.locator(body + ' tr[data-id="1001"]');
+                                await row.locator('.desc-text').click();
+                                if (width === 390) {
+                                    await expect(page.locator('#operationModal')).toBeVisible();
+                                    await expect(page.locator('#op_desc')).toHaveValue((await row.locator('.desc-text').textContent()).trim());
+                                } else await expect(page.locator('#operationModal')).toBeHidden();
+                            }));
+                            await capturePair(pages, pairs, id + '-card-tap', width === 390 ? '#op_desc' : body + ' tr[data-id="1001"]');
+                            if (width === 390) await Promise.all(pages.map(page => page.evaluate(() => window.FormView.close())));
                             const badges=await Promise.all(pages.map(async page=>{
                                 await page.evaluate(view=>{
                                     const controller=view==='dashboard' ? window.TimelineView : window.AllOperationsView;

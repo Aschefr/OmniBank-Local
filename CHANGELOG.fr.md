@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Sur mobile, toucher une opération du journal ou de l’historique ouvre son éditeur. Les commandes de budget, de pièce jointe et de pointage fonctionnent indépendamment et sont accessibles au clavier.
 - En mode organisation, le clavier permet de changer d’utilisateur et de se connecter. Une double activation à la connexion sélectionne l’utilisateur une seule fois.
 - L’assistant d’import CSV conserve l’option des pièces jointes lors de l’actualisation du résumé des opérations.
 - Sur les petits écrans, le sélecteur d’emoji reste dans la fenêtre de modification du profil.

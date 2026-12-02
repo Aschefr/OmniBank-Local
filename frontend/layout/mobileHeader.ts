@@ -53,16 +53,6 @@ export const mobileHeader = {
     }
 };
 
-// Mobile operation cards: tapping the card opens the edit form (row actions are hidden)
-document.addEventListener('click', (e) => {
-    if (!window.matchMedia('(max-width: 768px)').matches) return;
-    if (!(e.target instanceof Element)) return;
-    const row = e.target.closest('.timeline-table.mobile-card-table tbody tr[data-id]');
-    if (!row || e.target.closest('button, a, input, select, label, [onclick]')) return;
-    const editBtn = row.querySelector<HTMLButtonElement>('.btn-action-edit');
-    if (editBtn) editBtn.click();
-});
-
 // Operation form on mobile: full-screen sheet, compact pickers, advanced fields folded,
 // secondary actions (duplicate, skip, delete) in the header "⋯" menu.
 export const mobileOpForm = {
