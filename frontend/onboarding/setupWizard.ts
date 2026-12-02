@@ -1,3 +1,4 @@
+import {mountWizardStep} from './WizardSteps';
 import {renderWizardProgress} from './WizardProgress';
 import {wizardBank} from './wizardBank';
 import {accountColors} from '../accounts/AccountDialog';
@@ -25,6 +26,7 @@ export const setupWizard = {
     _activeProfileName: '',
     overlay: null as HTMLElement | null,
     _scenesToken: 0,
+    _disposeStep: null as null | (() => void),
 
     _autopilotEnabled: true,
     _autopilotPreset: 'balanced',
@@ -121,9 +123,13 @@ export const setupWizard = {
 
     dismiss() {
         if (this.overlay) {
-            this.overlay.classList.add('wizard-fade-out');
+            const closing = this.overlay;
+            closing.classList.add('wizard-fade-out');
             setTimeout(() => {
-                this.overlay?.remove();
+                if (this.overlay !== closing) return;
+                this._disposeStep?.();
+                this._disposeStep = null;
+                closing.remove();
                 this.overlay = null;
                 this.refreshDemoBanner();
 
@@ -155,6 +161,8 @@ export const setupWizard = {
     },
 
     _buildOverlay() {
+        this._disposeStep?.();
+        this._disposeStep = null;
         if (this.overlay) this.overlay.remove();
 
         const el = document.createElement('div');
@@ -182,6 +190,8 @@ export const setupWizard = {
     },
 
     _renderStep() {
+        this._disposeStep?.();
+        this._disposeStep = null;
         this._renderProgress();
         const body = document.getElementById('wizardBody');
         if (!body) return;
@@ -192,16 +202,16 @@ export const setupWizard = {
 
         switch (this.currentStep) {
             case 0: this._stepWelcome(body); break;
-            case 1: this._stepProfileSecurity(body); break;
+            case 1: this._disposeStep = mountWizardStep(body, 'profile', this); break;
             case 2: this._stepAccounts(body); break;
             case 3:
                 if (this._orgMode) {
                     this._stepUsers(body);
                 } else {
-                    this._stepPayDay(body);
+                    this._disposeStep = mountWizardStep(body, 'pay', this);
                 }
                 break;
-            case 4: this._stepGuide(body); break;
+            case 4: this._disposeStep = mountWizardStep(body, 'guide', this); break;
             case 5: this._stepAutomations(body); break;
             case 6: this._stepAI(body); break;
             case 7: this._stepConfirm(body); break;
@@ -356,72 +366,7 @@ export const setupWizard = {
     },
 
     // ── Étape 1 : Profil Maître & Sécurité ─────────────────────────
-    _stepProfileSecurity(body: HTMLElement) {
-        body.innerHTML = `
-            <div class="wizard-step-content">
-                <h2 class="wizard-step-title">${window.Icon('lock-simple', 22)} ${window.i18n.t('wizard_profile_title') || 'Profil Maître & Sécurité'}</h2>
-                <p class="wizard-step-desc">${window.i18n.t('wizard_profile_desc') || 'Nommez votre espace et protégez vos données financières locales.'}</p>
 
-                <!-- Nom du profil -->
-                <div class="wizard-profile-card">
-                    <div class="wizard-form-field">
-                        <label style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
-                            ${window.i18n.t('wizard_profile_name_label') || 'Nom du profil maître'}
-                        </label>
-                        <input type="text" id="wizProfileName" class="wizard-input" value="${this._activeProfileName || 'Finances Personnelles'}" placeholder="${window.i18n.t('wizard_profile_name_ph') || 'ex: Finances Personnelles, Foyer...'}">
-                    </div>
-                </div>
-
-                <!-- Verrouillage PIN optionnel -->
-                <div class="wizard-profile-card">
-                    <label class="wizard-ai-toggle-row">
-                        <span style="font-weight: 600; font-size: 13.5px;">${window.Icon('key', 15)} ${window.i18n.t('wizard_profile_pin_enable') || 'Protéger ce profil par un code PIN'}</span>
-                        <div class="wizard-toggle">
-                            <input type="checkbox" id="wizPinToggle" onchange="document.getElementById('wizPinContainer').style.display = this.checked ? 'block' : 'none';">
-                            <span class="wizard-toggle-slider"></span>
-                        </div>
-                    </label>
-
-                    <div id="wizPinContainer" style="display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
-                        <div class="wizard-pin-inputs">
-                            <div class="wizard-pin-field">
-                                <label>${window.i18n.t('wizard_profile_pin_label') || 'Code PIN (4 à 6 chiffres)'}</label>
-                                <input type="password" id="wizPinInput" class="wizard-input" maxlength="6" placeholder="••••" style="text-align: center; letter-spacing: 4px; font-size: 16px;">
-                            </div>
-                            <div class="wizard-pin-field">
-                                <label>${window.i18n.t('wizard_profile_pin_confirm_label') || 'Confirmer le code PIN'}</label>
-                                <input type="password" id="wizPinConfirmInput" class="wizard-input" maxlength="6" placeholder="••••" style="text-align: center; letter-spacing: 4px; font-size: 16px;">
-                            </div>
-                        </div>
-                        <p class="wizard-hint" style="margin-top: 8px;">
-                            ${window.Icon('lightbulb', 15)} En cas d'inactivité de plus de 5 minutes, OmniBank verrouillera l'écran pour protéger vos données.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Sauvegarde automatique locale -->
-                <div class="wizard-profile-card">
-                    <label class="wizard-ai-toggle-row">
-                        <div>
-                            <span style="font-weight: 600; font-size: 13.5px;">${window.Icon('floppy-disk', 15)} ${window.i18n.t('wizard_autobackup_enable') || 'Sauvegarde automatique locale (recommandé)'}</span>
-                            <p style="font-size: 11.5px; color: var(--text-muted); margin: 3px 0 0 0;">${window.i18n.t('wizard_autobackup_hint') || 'Crée des sauvegardes ZIP horodatées chaque semaine sur votre disque.'}</p>
-                        </div>
-                        <div class="wizard-toggle">
-                            <input type="checkbox" id="wizAutoBackupToggle" checked>
-                            <span class="wizard-toggle-slider"></span>
-                        </div>
-                    </label>
-                </div>
-
-                <div class="wizard-nav">
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(-1)">← ${window.i18n.t('wizard_btn_back')}</button>
-                    <button class="wizard-btn-primary" onclick="window.SetupWizard._saveProfileSecurity()">
-                        ${window.i18n.t('wizard_btn_next')} →
-                    </button>
-                </div>
-            </div>
-        `;
-    },
 
     async _saveProfileSecurity() {
         const name = document.querySelector<HTMLInputElement>('#wizProfileName')?.value.trim();
@@ -824,74 +769,9 @@ export const setupWizard = {
     },
 
     // ── Étape 3 (Mode Standard) : Salaire & Reste à Vivre Cold-Start ──
-    _stepPayDay(body: HTMLElement) {
-        body.innerHTML = `
-            <div class="wizard-step-content wizard-center">
-                <h2 class="wizard-step-title">${window.Icon('coins', 22)} ${window.i18n.t('wizard_pay_title')}</h2>
-                <p class="wizard-step-desc" data-i18n="wizard_pay_desc">${window.i18n.t('wizard_pay_desc')}</p>
 
-                <!-- Jour de paie -->
-                <div class="wizard-pay-input-group">
-                    <label data-i18n="wizard_pay_day_label">${window.i18n.t('wizard_pay_day_label')}</label>
-                    <input type="number" id="wizPayDay" class="wizard-input wizard-pay-input" min="1" max="31" placeholder="ex: 28" value="28">
-                </div>
 
-                <!-- Montant net estimé (Cold-start Reste à Vivre) -->
-                <div class="wizard-pay-input-group" style="margin-top: 14px;">
-                    <label>${window.i18n.t('wizard_pay_amount_label') || 'Montant net mensuel estimé'}</label>
-                    <input type="number" id="wizPayAmount" class="wizard-input wizard-pay-input" step="0.01" placeholder="${window.i18n.t('wizard_pay_amount_ph') || 'ex: 2500.00'}">
-                    <p class="wizard-hint" style="margin-top: 5px; font-size: 11.5px;">
-                        ${window.i18n.t('wizard_pay_amount_hint') || 'Sert à reconnaître votre salaire dans les opérations de la banque. Aucune opération n\'est créée.'}
-                    </p>
-                </div>
 
-                <!-- Option bimensuelle -->
-                <label class="wizard-bimonthly-toggle" style="display:flex; align-items:center; gap:10px; margin:16px 0; cursor:pointer; font-size:13px; font-weight:600;">
-                    <div class="wizard-toggle">
-                        <input type="checkbox" id="wizBimonthlyToggle" onchange="window.SetupWizard._toggleBimonthly()">
-                        <span class="wizard-toggle-slider"></span>
-                    </div>
-                    <span data-i18n="wizard_pay_bimonthly">${window.i18n.t('wizard_pay_bimonthly')}</span>
-                </label>
-
-                <div id="wizPayDay2Group" class="wizard-pay-input-group" style="display:none;">
-                    <label data-i18n="wizard_pay_day2_label">${window.i18n.t('wizard_pay_day2_label')}</label>
-                    <input type="number" id="wizPayDay2" class="wizard-input wizard-pay-input" min="1" max="31" placeholder="ex: 10">
-                </div>
-
-                <div class="wizard-nav">
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(-1)">← ${window.i18n.t('wizard_btn_back')}</button>
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(1)" data-i18n="wizard_btn_skip_step">${window.i18n.t('wizard_btn_skip_step')}</button>
-                    <button class="wizard-btn-primary" onclick="window.SetupWizard._savePayDay()">
-                        ${window.i18n.t('wizard_btn_next')} →
-                    </button>
-                </div>
-            </div>
-        `;
-
-        const cfg = window.app?.config || {};
-        if (cfg.base_pay_day) {
-            const el = document.querySelector<HTMLInputElement>('#wizPayDay');
-            if (el) el.value = String(cfg.base_pay_day);
-        }
-        if (cfg.base_pay_amount) {
-            const elAmt = document.querySelector<HTMLInputElement>('#wizPayAmount');
-            if (elAmt) elAmt.value = String(cfg.base_pay_amount);
-        }
-        if (cfg.base_pay_type === 'bimonthly' && (cfg.enable_bimonthly === 'true' || cfg.enable_bimonthly === true)) {
-            const toggle = document.querySelector<HTMLInputElement>('#wizBimonthlyToggle');
-            if (toggle) { toggle.checked = true; this._toggleBimonthly(); }
-            if (cfg.base_pay_day_2) {
-                const el2 = document.querySelector<HTMLInputElement>('#wizPayDay2');
-                if (el2) el2.value = String(cfg.base_pay_day_2);
-            }
-        }
-    },
-
-    _toggleBimonthly() {
-        const checked = document.querySelector<HTMLInputElement>('#wizBimonthlyToggle')!.checked;
-        document.getElementById('wizPayDay2Group')!.style.display = checked ? 'flex' : 'none';
-    },
 
     async _savePayDay() {
         const day = document.querySelector<HTMLInputElement>('#wizPayDay')?.value;
@@ -922,97 +802,7 @@ export const setupWizard = {
     },
 
     // ── Étape 4 : Guide Opérations & Choix de l'Accueil ────────────
-    _stepGuide(body: HTMLElement) {
-        body.innerHTML = `
-            <div class="wizard-step-content">
-                <h2 class="wizard-step-title">${window.Icon('note-pencil', 22)} ${window.i18n.t('wizard_guide_title')}</h2>
-                <p class="wizard-step-desc">${window.i18n.t('wizard_guide_desc')}</p>
 
-                <!-- Guide des 4 directions de flux -->
-                <div class="wizard-guide-cards">
-                    <div class="wizard-guide-card wizard-guide-expense">
-                        <div class="wizard-guide-card-header">
-                            <span class="wizard-guide-icon">${window.Icon('upload-simple', 20)}</span>
-                            <strong>${window.i18n.t('wizard_guide_expense')}</strong>
-                        </div>
-                        <div class="wizard-guide-schema">
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_from')}</span><span class="wizard-schema-from">${window.i18n.t('wizard_guide_account')}</span></div>
-                            <span class="wizard-schema-arrow">→</span>
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_to')}</span><span class="wizard-schema-empty">${window.i18n.t('wizard_guide_empty')}</span></div>
-                        </div>
-                        <p class="wizard-guide-detail">${window.i18n.t('wizard_guide_expense_detail')}</p>
-                    </div>
-
-                    <div class="wizard-guide-card wizard-guide-income">
-                        <div class="wizard-guide-card-header">
-                            <span class="wizard-guide-icon">${window.Icon('download-simple', 20)}</span>
-                            <strong>${window.i18n.t('wizard_guide_income')}</strong>
-                        </div>
-                        <div class="wizard-guide-schema">
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_from')}</span><span class="wizard-schema-empty">${window.i18n.t('wizard_guide_empty')}</span></div>
-                            <span class="wizard-schema-arrow">→</span>
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_to')}</span><span class="wizard-schema-to">${window.i18n.t('wizard_guide_account')}</span></div>
-                        </div>
-                        <p class="wizard-guide-detail">${window.i18n.t('wizard_guide_income_detail')}</p>
-                    </div>
-
-                    <div class="wizard-guide-card wizard-guide-transfer">
-                        <div class="wizard-guide-card-header">
-                            <span class="wizard-guide-icon">${window.Icon('arrows-clockwise', 20)}</span>
-                            <strong>${window.i18n.t('wizard_guide_transfer')}</strong>
-                        </div>
-                        <div class="wizard-guide-schema">
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_from')}</span><span class="wizard-schema-from">${window.i18n.t('wizard_guide_account')} A</span></div>
-                            <span class="wizard-schema-arrow">→</span>
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_to')}</span><span class="wizard-schema-to">${window.i18n.t('wizard_guide_account')} B</span></div>
-                        </div>
-                        <p class="wizard-guide-detail">${window.i18n.t('wizard_guide_transfer_detail')}</p>
-                    </div>
-
-                    <div class="wizard-guide-card wizard-guide-neutral">
-                        <div class="wizard-guide-card-header">
-                            <span class="wizard-guide-icon">${window.Icon('clipboard-text', 20)}</span>
-                            <strong>${window.i18n.t('wizard_guide_neutral')}</strong>
-                        </div>
-                        <div class="wizard-guide-schema">
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_from')}</span><span class="wizard-schema-empty">${window.i18n.t('wizard_guide_empty')}</span></div>
-                            <span class="wizard-schema-arrow">→</span>
-                            <div class="wizard-schema-col"><span class="wizard-schema-label">${window.i18n.t('wizard_label_to')}</span><span class="wizard-schema-empty">${window.i18n.t('wizard_guide_empty')}</span></div>
-                        </div>
-                        <p class="wizard-guide-detail">${window.i18n.t('wizard_guide_neutral_detail')}</p>
-                    </div>
-                </div>
-
-                <!-- Badges de pointage -->
-                <div class="wizard-recon-section">
-                    <h3 class="wizard-subsection-title">${window.Icon('check-circle', 18)} ${window.i18n.t('wizard_recon_title')}</h3>
-                    <div class="wizard-recon-badges">
-                        <div class="wizard-recon-badge">
-                            <span class="wizard-recon-badge-icon" style="background:rgba(54,179,126,0.15);color:var(--success);">${window.Icon('coins', 16)}</span>
-                            <div>
-                                <strong>${window.i18n.t('wizard_badge_rest_to_live')}</strong>
-                                <p>${window.i18n.t('wizard_badge_rest_to_live_desc')}</p>
-                            </div>
-                        </div>
-                        <div class="wizard-recon-badge">
-                            <span class="wizard-recon-badge-icon" style="background:rgba(255,86,48,0.15);color:var(--danger);">${window.Icon('warning', 16)}</span>
-                            <div>
-                                <strong>${window.i18n.t('wizard_badge_unreconciled')}</strong>
-                                <p>${window.i18n.t('wizard_badge_unreconciled_desc')}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="wizard-nav">
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(-1)">← ${window.i18n.t('wizard_btn_back')}</button>
-                    <button class="wizard-btn-primary" onclick="window.SetupWizard._nav(1)">
-                        ${window.i18n.t('wizard_btn_understood')} →
-                    </button>
-                </div>
-            </div>
-        `;
-    },
 
 
     // ── Étape 5 : Assistant IA & Auto-Pilote ─────────────────────
