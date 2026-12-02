@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (51,267 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 51,267 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (51,119 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 51,119 nonblank lines.<!-- migration-loc:end -->
+
+The dashboard and full ledger share the React transaction row and a single TypeScript reconciliation rule. Removing the unused HTML renderer eliminated 14 quoted handlers. Enter and Space activate the ledger date control. All 212 Storybook tests passed, with 3,176 of 24,634 instrumented lines covered (12.89%). Production and static Storybook builds passed. All 12 reconciliation and diagnostics browser cases passed in French and English at 390 and 1440 pixels. The eight before/after ledger row pairs match pixel-for-pixel, including the bank discrepancy tooltip checks in the interaction suite. Testing diagnostics from General settings revealed that its link previously opened a hidden panel. The link now selects Advanced before scrolling to diagnostics.
 
 The analytics screen and printable report use the same TSX table for monthly values, signed transfers, annual totals and dormant categories. React owns the gradient, color picker and drill-down controls. This removed 13 quoted handlers. All 210 Storybook tests passed with 3,171 of 24,685 instrumented lines covered (12.84%). The production and static Storybook builds, five Python print checks and the Node analytics suite passed. Eight French/English analytics and export browser cases passed at 390 and 1440 pixels, comparing per-cell contents, report sheets and heatmap colors. The comparison caught a numeric API year in an annual drill-down; both builds now pass the same string year and literal category to the ledger. Selecting a custom color immediately updates the React card header. The release kept the previous header tint until a redraw. The gallery shows both default and custom color states.
 
@@ -64,7 +66,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 103 quoted handlers across 17 production modules. Scanning all event names finds 106 occurrences in 17 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 89 quoted handlers across 16 production modules. Scanning all event names finds 92 occurrences in 16 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

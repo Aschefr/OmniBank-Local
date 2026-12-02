@@ -1478,7 +1478,10 @@ async function main() {
                             continue;
                         }
                         if (view === 'diagnostics') {
-                            await Promise.all(pages.map(async page => {
+                            await Promise.all(pages.map(async (page, index) => {
+                                await page.evaluate(() => window.app.loadView('config'));
+                                const tab = index === 0 ? 'advanced' : 'general';
+                                await page.locator('#configTabsBar [data-tab="' + tab + '"]').click();
                                 await page.evaluate(() => window.app.navigateToDiagnostics());
                                 await expect(page.locator('#configDiagSection')).toBeVisible();
                             }));
@@ -1487,7 +1490,7 @@ async function main() {
                                 const states = [ {id:1}, {id:2, is_skipped:true}, {id:3, needs_review:true},
                                     {id:4, reconciliation_date:'2026-12-01'} ];
                                 return { panel:document.getElementById('configDiagSection').innerText.replace(/\s+/g,' ').trim(), masked:report.sanitize('/home/example/Documents/receipt.csv'),
-                                    states:states.map(tx => window.ReconciliationStates.resolve(tx)) };
+                                    states:states.map(tx => window.ReconciliationStates.state ? window.ReconciliationStates.state(tx) : window.ReconciliationStates.resolve(tx).state) };
                             })));
                             assert.deepEqual(samples[1], samples[0]);
                             console.log('PASS', view + '-' + lang + '-' + width);
@@ -2217,6 +2220,25 @@ async function main() {
                             }));
                             const body = view === 'dashboard' ? '#timelineBody' : '#allOperationsBody';
                             await capturePair(pages, pairs, id + '-rows', body);
+                            const badges=await Promise.all(pages.map(async page=>{
+                                await page.evaluate(view=>{
+                                    const controller=view==='dashboard' ? window.TimelineView : window.AllOperationsView;
+                                    window.savedReconFixture=controller.transactions;
+                                    controller.transactions=controller.transactions.map(tx=>tx.id===1001 ? {...tx,reconciliation_date:tx.date_operation,needs_review:true,confidence_score:82} : tx);
+                                    controller.renderTable(false);
+                                },view);
+                                const cell=page.locator(body+' tr[data-id="1001"] .col-recon');
+                                await expect(cell.locator('.recon-btn-review')).toHaveText(/82%/);
+                                return cell.locator('.recon-date-link, .recon-btn-review').evaluateAll(nodes=>nodes.map(node=>[node.textContent.trim().replace(/\s+/g,' '),node.title]));
+                            }));
+                            assert.deepEqual(badges[1],badges[0]);
+                            await capturePair(pages,pairs,id+'-reconciliation-review',body+' tr[data-id="1001"]');
+                            await Promise.all(pages.map(page=>page.evaluate(view=>{
+                                const controller=view==='dashboard' ? window.TimelineView : window.AllOperationsView;
+                                controller.transactions=window.savedReconFixture;
+                                delete window.savedReconFixture;
+                                controller.renderTable(false);
+                            },view)));
                             if (view === 'dashboard') {
                                 await Promise.all(pages.map(async page => {
                                     await page.evaluate(()=>{

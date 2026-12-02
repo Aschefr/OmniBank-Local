@@ -42,7 +42,8 @@ function Reconciliation({tx,s}: {tx:LedgerTransaction;s:RowServices}) {
     if (tx.reconciliation_date) {
         const review = state === 'reconciled_needs_review';
         const discrepancy = state === 'reconciled_discrepancy';
-        const date = <span className="recon-date-link" onClick={() => s.reconcile(tx.id)} title={t('tooltip_cancel_reconciliation')}>
+        const date = <span className="recon-date-link" role="button" tabIndex={0} onClick={() => s.reconcile(tx.id)}
+            onKeyDown={event=>{if(event.key==='Enter' || event.key===' '){event.preventDefault();s.reconcile(tx.id);}}} title={t('tooltip_cancel_reconciliation')}>
             {!discrepancy && <span style={{color:review ? '#f59e0b' : '#10b981',fontWeight:700,marginRight:4,fontSize:11}}>{review ? '⚠️' : '✔'}</span>}{s.date(tx.reconciliation_date)}</span>;
         if (!review && !discrepancy) return date;
         return <div className={'recon-cell-stack'+(review ? ' ledger-review-stack' : '')}>{date}{review

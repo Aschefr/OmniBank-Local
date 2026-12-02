@@ -1174,6 +1174,7 @@ export class App {
         const poll = () => {
             const el = document.getElementById('configDiagSection') || document.querySelector('[data-i18n="config_diag_title"]')?.closest('div');
             if (el) {
+                window.ConfigView.switchTab('advanced');
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 el.classList.remove('section-highlight-flash');
                 void el.offsetWidth; // force DOM reflow

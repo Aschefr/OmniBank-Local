@@ -1,3 +1,4 @@
+import {reconciliationStates} from './reconciliation';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
@@ -38,5 +39,27 @@ export const Review: Story = {
         await expect(args.s.review).toHaveBeenCalled();
         await userEvent.click(canvas.getByTitle(fr.tooltip_cancel_reconciliation));
         await expect(args.s.reconcile).toHaveBeenCalledWith(47);
+    },
+};
+
+export const Discrepancy: Story = {
+    args:{s:{...services,reconciliationState:()=> 'reconciled_discrepancy'},
+        tx:{...meta.args.tx,reconciliation_date:'2026-12-01'}},
+    play:async ({canvas,args,userEvent})=>{
+        await expect(canvas.getByTitle(fr.bank_badge_discrepancy_tooltip)).toBeVisible();
+        const date=canvas.getByRole('button',{name:'2026-12-01'});
+        date.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.s.reconcile).toHaveBeenCalledWith(47);
+        await expect(args.s.fast).not.toHaveBeenCalled();
+    },
+};
+
+export const SkippedBeforeReview: Story = {
+    args:{s:{...services,reconciliationState:tx=>reconciliationStates.state(tx)},
+        tx:{...meta.args.tx,is_skipped:true,needs_review:true,reconciliation_date:'2026-12-01'}},
+    play:async ({canvas})=>{
+        await expect(canvas.getByText(fr.rec_status_skipped,{selector:'.recon-skipped'})).toBeVisible();
+        await expect(canvas.queryByTitle(fr.tooltip_cancel_reconciliation)).toBeNull();
     },
 };
