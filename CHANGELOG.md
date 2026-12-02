@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Choosing a language during setup now updates both language menus. Escape closes the desktop language menu and returns focus to its button.
 - Pressing Escape in the navigation overflow menu returns keyboard focus to More.
 - Chat now disables the bank-sync button while the vault unlocks, preventing repeated taps from opening the prompt twice.
 - Journal and All Operations cards open the editor when tapped on mobile. Budget, attachment and reconciliation controls work independently and support keyboard activation.

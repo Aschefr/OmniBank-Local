@@ -247,8 +247,6 @@ export const setupWizard = {
     // ── Étape 0 : Bienvenue, Langue & Thème ────────────────────────
     async _setLang(lang: string) {
         await window.i18n.setLang(lang);
-        const flag = document.getElementById('currentLangFlag');
-        if (flag) flag.className = `fi fi-${lang === 'en' ? 'gb' : 'fr'}`;
         this._shell?.update(this._shellProps());
     },
 

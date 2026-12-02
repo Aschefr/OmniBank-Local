@@ -53,8 +53,7 @@ type Session = typeof import('./settings/sessionProfiles').sessionProfiles;
 type Sidebar = typeof import('./accounts/sidebar').sidebar;
 type NotificationMethods = typeof import('./notifications/controller').notifications;
 type Changelog = typeof import('./layout/changelog').changelog;
-type Languages = ReturnType<typeof import('./locale/languageControls').languageControls>;
-export interface App extends Session, Sidebar, NotificationMethods, Changelog, Languages {}
+export interface App extends Session, Sidebar, NotificationMethods, Changelog {}
 
 export class App {
     readonly headerHistory = new HeaderHistoryState();
@@ -325,6 +324,14 @@ export class App {
         }
     }
 
+    async setLanguage(code: string) {
+        await window.i18n.setLang(code);
+        window.ThemeManager?.renderMobileThemeList();
+        await this.refreshSidebar();
+        this.loadView(this.currentView);
+        this.updateHeaderHistoryState();
+    }
+
     async _initUI() {
         if (this._uiInitialized) return;
         this._uiInitialized = true;
@@ -347,31 +354,10 @@ export class App {
 
         this.displayPreferences.load();
 
-        // Language dropdown
-        const langToggleBtn = document.getElementById('langToggleBtn');
-        const langMenu = document.getElementById('langMenu');
-
-        this.updateMobileLangUI();
-        this.updateDesktopLangUI();
-
         // Check running bank sync tasks on app load / F5
         if (window.BankSyncView && typeof window.BankSyncView.checkBackgroundSyncStatus === 'function') {
             window.BankSyncView.checkBackgroundSyncStatus();
         }
-        this.populateLangDropdown();
-
-        if (langToggleBtn && langMenu) {
-            langToggleBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const isVisible = window.getComputedStyle(langMenu).display !== 'none';
-                langMenu.style.display = isVisible ? 'none' : 'block';
-            });
-
-            document.addEventListener('click', () => {
-                langMenu.style.display = 'none';
-            });
-        }
-
         // Feature Toggles Nav Visibility
         this.updateNavToggles();
 

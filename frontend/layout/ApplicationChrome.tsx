@@ -1,5 +1,7 @@
+import {DesktopLanguageMenu} from '../locale/DesktopLanguageMenu';
+import {LanguagePicker} from '../LanguagePicker';
 import {HeaderDisplayControls} from './HeaderDisplayControls';
-import {useLayoutEffect, useState} from 'react';
+import {useLayoutEffect, useState, useSyncExternalStore} from 'react';
 import {DesktopNavigation, RouteButtons} from './DesktopNavigation';
 import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
@@ -7,6 +9,9 @@ import {CommittedInput} from '../common/CommittedInput';
 import type {ShellActions} from '../layout/shellActions';
 
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
+    const locale = window.i18n;
+    const {languages, selected, flag} = useSyncExternalStore(locale.subscribe, locale.snapshot);
+    const picker = {languages, selected, onSelect: (code: string) => app.setLanguage(code)};
     const [sidebarOpen, setSidebarOpen] = useState(false);
     useLayoutEffect(() => {
         if (!sidebarOpen) return;
@@ -94,13 +99,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     <button id="themeToggle" data-i18n-title="tooltip_theme_manager" title="Changer le thème" onClick={() => theme.toggleMenu()}>🌓</button>
                     <div id="themeMenu"></div>
                 </div>
-                <div className="lang-dropdown">
-                    <button id="langToggleBtn" title="Language / Langue">
-                        <span id="currentLangFlag" className="fi fi-fr"></span>
-                        <span style={{fontSize: '10px', opacity: '0.7'}}>▼</span>
-                    </button>
-                    <div id="langMenu"></div>
-                </div>
+                <DesktopLanguageMenu {...picker} flag={flag}/>
             </div>
         </header>
         <div id="sidebarOverlay" className={'sidebar-overlay' + (sidebarOpen ? ' active' : '')} onClick={() => setSidebarOpen(false)}></div>
@@ -127,7 +126,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     </div>
                     <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
                         <div className="sidebar-section-title" data-i18n="mobile_select_language">LANGUE</div>
-                        <div id="mobileLangList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}></div>
+                        <div id="mobileLangList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}><LanguagePicker {...picker} variant="mobile"/></div>
                     </div>
                 </nav>
                 <div className="sidebar-accounts-card" id="sidebarAccountsCard"></div>

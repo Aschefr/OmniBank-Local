@@ -8,12 +8,13 @@ export function interpolate(template: string, params: Record<string, string | nu
     return result;
 }
 
-export class I18nManager {
+export class I18nManager extends EventTarget {
     lang: string;
     translations: Record<string,string>;
     availableLangs: Language[];
     knownLangs: Language[];
     constructor() {
+        super();
         this.lang = localStorage.getItem('omni_lang') || 'fr';
         this.translations = {};
         this.availableLangs = [];
@@ -21,7 +22,16 @@ export class I18nManager {
             { code: 'fr', flag: 'fr', label: 'Français' },
             { code: 'en', flag: 'gb', label: 'English' }
         ];
+        this.selection = {languages: [], selected: this.lang, flag: this.getLangInfo().flag};
     }
+
+    subscribe = (listener: () => void) => {
+        this.addEventListener('locale-updated', listener);
+        return () => this.removeEventListener('locale-updated', listener);
+    };
+    private selection: {languages: Language[]; selected: string; flag: string};
+    snapshot = () => this.selection;
+    private request = 0;
 
     get currentLang() {
         return this.lang;
@@ -50,12 +60,14 @@ export class I18nManager {
             // Safety fallback for offline/isolated environments
             found.push(...this.knownLangs);
         }
-        this.availableLangs = found;
-        return this.availableLangs;
+        return found;
     }
 
     async init() {
-        await this.discoverLangs();
+        const request = ++this.request;
+        const languages = await this.discoverLangs();
+        if (request !== this.request) return;
+        this.availableLangs = languages;
         
         // Ensure active lang exists in discovered langs, fallback to first available
         if (!this.availableLangs.some(l => l.code === this.lang)) {
@@ -67,7 +79,9 @@ export class I18nManager {
             let response = await fetch(`/static/i18n/${this.lang}.json?v=${Date.now()}`);
             if (!response.ok) response = await fetch(`i18n/${this.lang}.json?v=${Date.now()}`);
             if (response.ok) {
-                this.translations = await response.json();
+                const translations = await response.json();
+                if (request !== this.request) return;
+                this.translations = translations;
                 document.documentElement.lang = this.lang;
                 this.translateDOM();
             } else {
@@ -75,6 +89,11 @@ export class I18nManager {
             }
         } catch (e) {
             console.error("Erreur de chargement des traductions", e);
+        } finally {
+            if (request === this.request) {
+                this.selection = {languages, selected: this.lang, flag: this.getLangInfo().flag};
+                this.dispatchEvent(new Event('locale-updated'));
+            }
         }
     }
 

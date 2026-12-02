@@ -514,6 +514,51 @@ async function leaveChatDuringGeneration(page) {
     }
 }
 
+async function compareLanguageMenu(pages, pairs, lang, width) {
+    const mobile = width === 390;
+    const other = lang === 'fr' ? 'en' : 'fr';
+    const label = code => code === 'fr' ? 'Français' : 'English';
+    const menu = mobile ? '#mobileLangList' : '#langMenu';
+    async function verify(page, code) {
+        await expect(page.locator('html')).toHaveAttribute('lang', code);
+        await expect(page.locator('#currentLangFlag')).toHaveClass(new RegExp('fi-' + (code === 'fr' ? 'fr' : 'gb')));
+        for (const selector of ['#mobileLangList', '#langMenu']) {
+            await expect(page.locator(selector + ' .active')).toContainText(label(code));
+        }
+        assert.equal(await page.evaluate(() => localStorage.getItem('omni_lang')), code);
+    }
+    async function open(page) {
+        await page.locator(mobile ? '.tabbar-more' : '#langToggleBtn').click();
+        await expect(page.locator(menu)).toBeVisible();
+    }
+    await Promise.all(pages.map(async page => {
+        await open(page);
+        if (!mobile) {
+            await page.locator('.logo').click();
+            await expect(page.locator(menu)).toBeHidden();
+            await open(page);
+        }
+        await page.locator(menu).getByText(label(other), {exact:true}).click();
+        await verify(page, other);
+        if (!mobile) {
+            await expect(page.locator(menu)).toBeHidden();
+            await open(page);
+        }
+    }));
+    const id = 'language_menu-' + lang + '-' + width;
+    await capturePair(pages, pairs, id, menu);
+    await Promise.all(pages.map(async page => {
+        await page.reload();
+        await dismissOverlays(page);
+        await verify(page, other);
+        await open(page);
+        await page.locator(menu).getByText(label(lang), {exact:true}).click();
+        await verify(page, lang);
+        if (mobile) await page.locator('#sidebarCloseBtn').click();
+    }));
+    console.log('PASS', id);
+}
+
 async function compareDisplayPreferences(pages, pairs, id, width) {
     const mobile = width === 390;
     async function toggle(page) {
@@ -1812,7 +1857,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'language_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'language_menu') {
+                            await compareLanguageMenu(pages, pairs, lang, width);
+                            continue;
+                        }
                         if (view === 'display_preferences') {
                             await compareDisplayPreferences(pages, pairs, view+'-'+lang+'-'+width, width);
                             continue;
@@ -1847,6 +1896,19 @@ async function main() {
                                     const body = page.locator('#wizardBody');
                                     const heading = await body.locator('h1,h2').first().innerText();
                                     await expect(page.locator('#wizardProgress .done')).toHaveCount(step);
+                                    if (step === 0) {
+                                        for (const code of [lang === 'fr' ? 'en' : 'fr', lang]) {
+                                            const name = code === 'fr' ? 'Français' : 'English';
+                                            await body.locator('.wizard-lang-btn').filter({hasText:name}).click();
+                                            await expect(body.locator('.wizard-lang-btn.active')).toContainText(name);
+                                            await expect(page.locator('html')).toHaveAttribute('lang', code);
+                                            await expect(page.locator('#currentLangFlag')).toHaveClass(new RegExp('fi-' + (code === 'fr' ? 'fr' : 'gb')));
+                                            if (page === pages[1]) {
+                                                await expect(page.locator('#langMenu .active')).toContainText(name);
+                                                await expect(page.locator('#mobileLangList .active')).toContainText(name);
+                                            }
+                                        }
+                                    }
                                     if (step === 2) {
                                         const tile = body.locator('.wizard-entry-tile').nth(1);
                                         await tile.click();

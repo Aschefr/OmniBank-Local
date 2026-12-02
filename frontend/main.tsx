@@ -70,7 +70,6 @@ import { themeManager } from './layout/themeManager';
 import { mobileOpForm } from './layout/mobileHeader';
 import { licenseSettings } from './settings/licenseSettings';
 import { licenseManager } from './settings/licenseManager';
-import { languageControls } from './locale/languageControls';
 import { changelog } from './layout/changelog';
 import { floatingHeaders } from './layout/floatingHeaders';
 import { I18nManager } from './locale/I18nManager';
@@ -132,7 +131,6 @@ import { ChatScreen, type ChatActions } from './chat/ChatScreen';
 import type { CategoryServices } from './categories/types';
 export { startNavigation } from './router';
 export { accountGroup, accountColors } from './accounts/AccountDialog';
-import { LanguagePicker, type LanguagePickerProps } from './LanguagePicker';
 
 
 
@@ -217,10 +215,6 @@ function mountScreen(container: HTMLElement, screen: (ref: Ref<{ refresh: () => 
         refresh: () => ref.current?.refresh(),
         unmount: () => root.unmount(),
     };
-}
-
-export function renderLanguagePicker(container: HTMLElement, props: LanguagePickerProps) {
-    containerRoot(container).render(<LanguagePicker {...props} />);
 }
 
 interface AutopilotContainers {
@@ -361,7 +355,6 @@ Object.assign(window, {FloatingHeaders: floatingHeaders});
 
 Object.assign(window.AppModules ??= {}, {changelog});
 
-Object.assign(window.AppModules, {i18nPicker: languageControls(renderLanguagePicker)});
 
 Object.assign(window, {LicenseManager: licenseManager});
 
