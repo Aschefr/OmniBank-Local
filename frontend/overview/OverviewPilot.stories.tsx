@@ -1,0 +1,27 @@
+import type {Meta,StoryObj} from '@storybook/react-vite';
+import {expect,fn,waitFor} from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import {OverviewPilot,overviewPilot} from './OverviewPilot';
+
+export default {title:'Cockpit/Panneau Auto-Pilote',component:OverviewPilot,args:{
+    t:key=>(fr as Record<string,string>)[key] ?? key,money:value=>value.toFixed(2),toggle:fn(async()=>{}),
+    expire:fn(),refresh:fn(async()=>{}),navigate:fn(),
+}} satisfies Meta<typeof OverviewPilot>;
+
+export const ReviewDecisions:StoryObj<typeof OverviewPilot> = {
+    play:async ({canvas,userEvent,args}) => {
+        overviewPilot.current?.update({is_enabled:true,unseen_review_count:101,threshold:88},[
+            {id:4,decision_type:'budget_recurrence_sync',action:'',label:'Budget <local>',amount:10.01,details:{old_amount:10.01,new_amount:14.95}},
+        ]);
+        overviewPilot.current?.open();
+        await waitFor(()=>expect(canvas.getByRole('dialog')).toBeVisible());
+        await expect(canvas.getByText('99+')).toBeVisible();
+        await expect(canvas.getByText('Budget <local>')).toBeVisible();
+        await expect(canvas.getByText('10.01 ➔')).toBeVisible();
+        await userEvent.click(canvas.getByRole('checkbox'));
+        await expect(args.toggle).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button',{name:/Centre de Contrôle/i}));
+        await expect(args.navigate).toHaveBeenCalledOnce();
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+    },
+};

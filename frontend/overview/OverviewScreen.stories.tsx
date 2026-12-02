@@ -6,8 +6,7 @@ import { OverviewScreen } from './OverviewScreen';
 
 export default { title: 'Écrans/Cockpit', component: OverviewScreen, args: {
     t: key => (fr as Record<string,string>)[key] ?? key, sync: fn(), money:n=>n.toFixed(2)+' €',
-    actions: { selectAccount: fn(), showAddModal: fn(), handleAutopilotBtnClick: fn(), showAutopilotPopover: fn(),
-        closeAutopilotPopover: fn(), scheduleHideAutopilotPopover: fn(), keepAutopilotPopoverOpen: fn(),
+    actions: { selectAccount: fn(), showAddModal: fn(), toggleAutopilotState:fn(async()=>{}), _renderAutopilotWidget:fn(async()=>{}),
         toggleForecastTrackingHint: fn(), toggleForecastTracking: fn() },
     tracking: { title: 'Suivi des prévisions', hint: 'Détails du calcul', status: 'below', statusText: '300 €', open: true,
         hintOpen: true, exercise: false, note: '1er novembre', pace: { level: 'warning', text: 'Rythme élevé' } },
@@ -27,12 +26,12 @@ export const AutopilotPopover: StoryObj<typeof OverviewScreen> = {
         const button = canvas.getByRole('button', { name: /Auto-Pilote/i });
         try {
             cockpitAutopilot.showAutopilotPopover();
-            await expect(button).toHaveAttribute('aria-expanded', 'true');
+            await waitFor(() => expect(button).toHaveAttribute('aria-expanded','true'));
             await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible());
         } finally {
             cockpitAutopilot.closeAutopilotPopover();
         }
-        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(() => expect(button).toHaveAttribute('aria-expanded','false'));
     },
 };
 
@@ -42,7 +41,7 @@ export const CollapsedExerciseTracking: StoryObj<typeof OverviewScreen> = {
     play: async ({canvas, args, userEvent}) => {
         await expect(canvas.queryByRole('img', {name:/Suivi de l’exercice/})).toBeNull();
         const button = canvas.getByRole('button', {name:fr.cockpit_track_show});
-        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await waitFor(() => expect(button).toHaveAttribute('aria-expanded','false'));
         await userEvent.click(button);
         await expect(args.actions.toggleForecastTracking).toHaveBeenCalledOnce();
     },

@@ -2284,6 +2284,53 @@ async function main() {
                                     ['rav','expenses','cadence','late','skip']:['rav','expenses','cadence']);
                                 await capturePair(pages,pairs,id+'-gauges-'+mode,'#ovCockpitGauges');
                             }
+                            const toggleRequests=await Promise.all(pages.map(async page => {
+                                let enabled=false;
+                                const writes=[];
+                                const model=()=>({is_enabled:enabled, threshold:89, unseen_review_count:102,bank_auto_sync_enabled:false});
+                                await page.route(url => url.pathname==='/api/autopilot/status', route => route.fulfill({json:model()}));
+                                await page.route(url => url.pathname==='/api/autopilot/decisions',route => route.fulfill({json:{items:[
+                                    {id:74,decision_type:'budget_recurrence_sync',action:'',label:'Budget <local>',amount:14.95,details:{old_amount:10.01,new_amount:14.95}},
+                                ]}}));
+                                await page.route(url => url.pathname==='/api/autopilot/toggle',route => {
+                                    writes.push(route.request().postDataJSON());
+                                    enabled=writes.at(-1).enabled;
+                                    return route.fulfill({json:model()});
+                                });
+                                await page.evaluate(async()=>{
+                                    window.API._invalidateInflight();
+                                    await window.OverviewView._renderAutopilotWidget();
+                                    window.OverviewView.showAutopilotPopover();
+                                });
+                                const panel=page.locator('#ovAutopilotPopover');
+                                await expect(panel).toContainText('Budget <local>');
+                                await expect(panel).toContainText(/10[.,]01/);
+                                await expect(panel).toContainText(/14[.,]95/);
+                                await expect(page.locator('#ovAutopilotBadge')).toHaveText('99+');
+                                await panel.locator('label.ov-ap-switch').click();
+                                await expect(panel.locator('.ov-ap-status-pill')).toHaveClass(/is-active/);
+                                // Déplacer le pointeur avant la capture et rouvrir après la mise à jour du widget.
+                                await page.mouse.move(0,0);
+                                await page.evaluate(()=>window.OverviewView.showAutopilotPopover());
+                                await expect(panel).toBeVisible();
+                                return writes;
+                            }));
+                            for (const writes of toggleRequests) assert.deepEqual(writes,[{enabled:true}]);
+                            await capturePair(pages,pairs,id+'-pilot-decisions','#ovAutopilotPopover');
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(()=>window.OverviewView.showAutopilotPopover());
+                                if (page.viewportSize().width<=768) await page.locator('.ov-ap-close-btn').click();
+                                else await page.locator('#ovAutopilotWidget').evaluate(widget => {
+                                    widget.dispatchEvent(new MouseEvent('mouseout',{bubbles:true,relatedTarget:document.body}));
+                                    document.body.click();
+                                });
+                                await expect(page.locator('#ovAutopilotPopover')).toBeHidden();
+                                await page.evaluate(()=>window.OverviewView.showAutopilotPopover());
+                                await page.locator('.ov-ap-footer-btn').press('Enter');
+                                await expect(page.locator('#apHeroMasterSwitch')).toBeVisible();
+                                await page.evaluate(()=>window.app.loadView('overview'));
+                                await expect(page.locator('#ovAutopilotBtn')).toBeVisible();
+                            }));
                             await compareOverviewAccounts(pages,pairs,id);
                             await Promise.all(pages.map(page => page.reload()));
                             await Promise.all(pages.map(dismissOverlays));

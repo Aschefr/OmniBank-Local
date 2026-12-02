@@ -143,6 +143,16 @@ def main():
     print(handler_inventory(handlers, False))
     if args.check and js:
         parser.exit(1, f"Handwritten production JavaScript LOC: {js:,}. The migration target is 100% TypeScript.\n")
+    if args.check:
+        html_paths = subprocess.check_output(["git", "ls-files", "-z", "--", "static/*.html"], cwd=ROOT)
+        quoted = [(name, count) for name, _, count in handlers]
+        for name in filter(None, html_paths.decode("utf-8").split("\0")):
+            count = len(QUOTED_HANDLER.findall((ROOT / name).read_text(encoding="utf-8-sig")))
+            if count:
+                quoted.append((name, count))
+        if quoted:
+            details = ", ".join(f"{name} ({count})" for name, count in quoted)
+            parser.exit(1, f"Quoted event handlers in production frontend sources: {details}\n")
     if not (args.update or args.check):
         return
     for path in (HTML, LOG):

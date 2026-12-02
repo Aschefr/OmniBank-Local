@@ -1,11 +1,12 @@
+import {OverviewPilot} from './OverviewPilot';
 import {OverviewAccountSelect,type OverviewAccounts} from './OverviewAccountSelect';
 export interface TrackingProps {
     title: string; hint: string; status: string; statusText: string; open: boolean; hintOpen: boolean;
     exercise: boolean; note: string; pace?: { level: string; text: string };
 }
 export interface OverviewActions {
-    selectAccount(id:string):void; showAddModal(): void; handleAutopilotBtnClick(event: React.MouseEvent): void;
-    showAutopilotPopover(): void; closeAutopilotPopover(): void; scheduleHideAutopilotPopover(): void; keepAutopilotPopoverOpen(): void;
+    selectAccount(id:string):void; showAddModal(): void;
+    toggleAutopilotState():Promise<void>; _renderAutopilotWidget():Promise<void>;
     toggleForecastTrackingHint(): void; toggleForecastTracking(): void;
 }
 export interface OverviewProps { actions: OverviewActions; t(key: string): string; sync(): void; money(value:number):string; accounts?:OverviewAccounts; tracking?: TrackingProps }
@@ -49,43 +50,9 @@ export function OverviewScreen({ actions, t, sync, tracking, accounts, money }: 
 
                 <div className="overview-actions-group" id="ovActionsGroup">
 
-                    <div className="overview-autopilot-widget" id="ovAutopilotWidget">
-                        <button type="button"
-                                className="overview-autopilot-btn is-inactive"
-                                id="ovAutopilotBtn"
-                                onClick={event => actions.handleAutopilotBtnClick(event)}
-                                onMouseEnter={() => { if (window.innerWidth > 1024) actions.showAutopilotPopover(); }}
-                                onMouseLeave={() => actions.scheduleHideAutopilotPopover()}
-                                aria-haspopup="dialog"
-                                aria-expanded="false"
-                                data-i18n-title="overview_autopilot_btn"
-                                title={t('overview_autopilot_btn')}>
-                            <span className="overview-autopilot-icon">
-                                <svg className="ov-autopilot-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="12" cy="12" r="9.5"></circle>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                    <line x1="12" y1="15" x2="12" y2="21.5"></line>
-                                    <line x1="2.5" y1="12" x2="9" y2="12"></line>
-                                    <line x1="15" y1="12" x2="21.5" y2="12"></line>
-                                </svg>
-                            </span>
-                            <span className="overview-autopilot-label" id="ovAutopilotLabel" data-i18n="overview_autopilot_btn">{t('overview_autopilot_btn')}</span>
-                            <span className="overview-autopilot-dot" id="ovAutopilotDot"></span>
-                            <span className="overview-autopilot-timer-chip" id="ovAutopilotTimerChip" style={{ display: 'none' }}></span>
-                            <span className="overview-autopilot-badge" id="ovAutopilotBadge" style={{ display: 'none' }}>0</span>
-                        </button>
-                        <div id="ovAutopilotBackdrop" className="ov-autopilot-backdrop" style={{ display: 'none' }} onClick={() => actions.closeAutopilotPopover()}></div>
-                        <div className="overview-autopilot-popover"
-                             id="ovAutopilotPopover"
-                             style={{ display: 'none' }}
-                             role="dialog"
-                             onMouseEnter={() => actions.keepAutopilotPopoverOpen()}
-                             onMouseLeave={() => actions.scheduleHideAutopilotPopover()}>
-                            <div className="ov-ap-popover-body" style={{ padding: 16, textAlign: 'center', color: 'var(--text-muted)' }}>
-                                <span>⏳ {t('loading')}</span>
-                            </div>
-                        </div>
-                    </div>
+                    <OverviewPilot t={t} money={money} toggle={() => actions.toggleAutopilotState()}
+                        expire={() => window.app?._accelerateSyncWatcher?.()} refresh={() => actions._renderAutopilotWidget()}
+                        navigate={() => window.app.loadView('autopilot')}/>
 
                     <button className="overview-bank-sync-btn" style={{ display: 'none' }} onClick={sync} data-i18n-title="bank_sync_run_background_tooltip" title={t('bank_sync_run_background_tooltip')}>
                         <span>⚡</span> <span className="ov-btn-text-full" data-i18n="bank_sync_run_background_btn">{t('bank_sync_run_background_btn')}</span><span className="ov-btn-text-short">{t('overview_sync_short')}</span>
