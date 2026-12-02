@@ -3,7 +3,7 @@
 
 import {controllerMethods} from '../controllerMethods';
 import {ensureBankModals} from './bankModals';
-import {mountBankSync} from '../main';
+import {bankActions, mountBankSync} from '../main';
 import type {ConnectionsProps} from './BankSyncScreen';
 
 type Identifier = string | number;
@@ -44,7 +44,7 @@ export const bankSync = controllerMethods<BankModules>()({
     previewData: null,
     currentAccountIndex: 0,
     currentFilter: 'all',
-    activeConnId: null,
+    activeConnId: null as number | null,
 
     // Correspondances en attente pour pointage rapide depuis Dashboard & Historique
     pendingMatches: {},
@@ -349,6 +349,6 @@ export const bankSync = controllerMethods<BankModules>()({
     },
 
     ensureModalsExist() {
-        ensureBankModals(this.isAIEnabled());
+        ensureBankModals(bankActions, this.isAIEnabled());
     },
 });

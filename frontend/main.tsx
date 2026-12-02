@@ -417,9 +417,9 @@ Object.assign(window, {ServerConfig});
 
 Object.assign(window, {AllOperationsView: allOperations});
 
-Object.assign(window, {BankSyncView: bankSync});
-
-Object.assign(bankSync, bankVault, bankDialogs, {renderDynamicFields});
+export const bankActions = Object.assign(bankSync, bankVault, bankDialogs, {renderDynamicFields},
+    bankConnections, syncController, pendingSummary, pendingActions, bankReview);
+Object.assign(window, {BankSyncView: bankActions});
 
 Object.assign(window, {DataCleanupModal:dataCleanup});
 
@@ -429,7 +429,6 @@ export {startSetupWizard} from './onboarding/setupWizard';
 
 export {cockpitTiles} from './overview/cockpitTiles';
 
-Object.assign(bankSync, bankConnections, syncController, pendingSummary, pendingActions, bankReview);
 
 export {analyticsReport} from './analytics/report';
 

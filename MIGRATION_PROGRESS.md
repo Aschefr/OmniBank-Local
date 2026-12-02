@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,288 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,288 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,291 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,291 nonblank lines.<!-- migration-loc:end -->
+
+Ten bank dialog overlays now share a React frame. TSX renders their controls and TypeScript services continue to handle requests. All 12 setup, banking and Auto-Pilot browser comparisons, 152 Storybook tests, 15 banking backend tests and the strict build passed. Instrumented Storybook line coverage was 8.01% (2,035 of 25,395). A source scan still finds 467 quoted event handlers across 46 TypeScript modules.
 
 Three first-run steps now render with TSX. React controls PIN field visibility and preserves the second payday while the user toggles the pay cycle. The wizard unmounts its active React step before navigating and a delayed dismissal cannot remove a newly opened wizard. Eight bilingual desktop and mobile setup and Settings cases, all 151 Storybook tests, the profile PIN security test and the strict build passed. Instrumented Storybook line coverage was 8.02% (2,033 of 25,330).
 

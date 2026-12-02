@@ -1589,7 +1589,7 @@ async function main() {
                             assert.equal(statuses[1][1].isExplainedByComing,true);
                             assert.equal(statuses[1][2].netSyncImpact,3);
                             await Promise.all(pages.map(page => expect(page.locator('#balanceAdjustModalHeader')).toContainText('+0.25 €')));
-                            await capturePair(pages,pairs,id+'-balance-adjust','#balanceAdjustModal > div');
+                            await capturePair(pages,pairs,id+'-react-balance-adjust','#balanceAdjustModal > div');
                             await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeBalanceAdjustModal())));
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {window.BankSyncView.ensureModalsExist(); window.BankSyncView.show2FAModal('otp', 'Validation du relevé');});
