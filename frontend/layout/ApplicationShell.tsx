@@ -12,14 +12,13 @@ import {ChangelogDialog} from '../layout/ChangelogDialog';
 import {ProfileDialogs} from '../settings/ProfileDialogs';
 import {ServerDialog} from '../settings/ServerDialog';
 import {LockScreen} from '../settings/LockScreen';
-import {ActionDialog} from '../chat/ActionDialog';
 
 export function mountApplicationShell(element: HTMLElement, actions: ShellActions) {
     flushSync(() => containerRoot(element).render(<>
         <ApplicationChrome {...actions}/>
         <div id="confirmMount"/>
         <div id="quickReviewMount"/>
-        <ActionDialog {...actions}/>
+        <div id="aiActionMount"/>
         <div id="promptMount"/>
         <PayDialogs {...actions}/>
         <OperationDialog form={operationForm} mobile={mobileOpForm}/>

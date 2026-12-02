@@ -512,6 +512,41 @@ async function leaveChatDuringGeneration(page) {
     }
 }
 
+async function compareChatConfirmation(pages, pairs, id) {
+    const endpoint = '**/api/chat/apply-action';
+    const tx = '**/api/transactions/42';
+    const requests = [[], []];
+    await Promise.all(pages.map(async (page, index) => {
+        await page.route(tx, route => route.fulfill({json:{id:42, amount:9.5, description:'Courses <A>'}}));
+        await page.route(endpoint, route => {
+            requests[index].push(route.request().postDataJSON());
+            return route.fulfill({json:{already_applied:true}});
+        });
+        await page.evaluate(async () => {
+            window.ChatView.pendingActions[42] = {id:42, updates:{amount:12.75}};
+            await window.ChatView.openActionModal(42);
+        });
+        await expect(page.locator('#aiActionDetails')).toContainText('Courses <A>');
+        await expect(page.locator('#aiActionDetails')).toContainText('12.75');
+    }));
+    await capturePair(pages, pairs, id, '#aiActionModal .modal');
+    await Promise.all(pages.map(async (page, index) => {
+        await page.locator('#aiActionModal .btn-secondary').click();
+        await expect(page.locator('#aiActionModal')).toBeHidden();
+        assert.equal(requests[index].length, 0);
+        await page.evaluate(() => window.ChatView.openActionModal(42));
+        await page.locator('#aiActionConfirmBtn').click();
+        await expect(page.locator('#aiActionModal')).toBeHidden();
+        assert.equal(requests[index].length, 1);
+        assert.equal(requests[index][0].action, 'apply_transaction_correction');
+        assert.deepEqual(requests[index][0].params, {transaction_id:42, updates:{amount:12.75}});
+        await page.unroute(tx);
+        await page.unroute(endpoint);
+        await page.evaluate(() => { delete window.ChatView.pendingActions[42]; });
+    }));
+    console.log('PASS', id);
+}
+
 async function compareOrganizationUsers(pages, pairs, id) {
     const usersUrl = url => url.pathname === '/api/org_users/';
     const configUrl = url => url.pathname === '/api/config/';
@@ -1604,7 +1639,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'chat_confirmation') {
+                            await compareChatConfirmation(pages, pairs, view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'organization_users') {
                             await compareOrganizationUsers(pages, pairs, view+'-'+lang+'-'+width);
                             continue;

@@ -1,3 +1,4 @@
+import {renderActionReview, type ReviewRow} from './ActionDialog';
 import type { Action } from './messageContent';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
@@ -9,16 +10,6 @@ interface Host {
     resolveActionCurrentState(action:Action):Promise<Record<string, unknown> | undefined>;
     loadMessages():Promise<void>;
 }
-function showActionDetails(html: string, confirm: () => void) {
-    const details = document.getElementById('aiActionDetails');
-    const modal = document.getElementById('aiActionModal');
-    const button = document.getElementById('aiActionConfirmBtn');
-    if (!details || !modal || !button) return;
-    details.innerHTML = html;
-    modal.style.display = 'flex';
-    button.onclick = confirm;
-}
-
 export async function submitChatAction(action:Action, actionId:Id | undefined, userName:string, token?:string | null) {
     const headers: Record<string,string> = {'Content-Type':'application/json'};
     if (userName) headers['X-User-Name'] = encodeURIComponent(userName);
@@ -48,9 +39,6 @@ export const chatActionControls = controllerMethods<Host>()({
         }
 
         if (typeof txId === 'string' && txId.startsWith('act_')) {
-            const descEl = document.getElementById('aiActionModalDesc');
-            if (descEl) descEl.textContent = window.i18n.t('chat_modal_ai_desc_generic') || "L'IA propose d'exécuter l'action suivante. Veuillez vérifier les changements avant de valider.";
-
             const actionNames: Record<string,string> = {
                 create_budget_envelope: window.i18n.t('tool_create_budget_envelope_title') || 'Création d\'une enveloppe de budget',
                 update_budget_envelope: window.i18n.t('tool_update_budget_envelope_title') || 'Modification d\'une enveloppe de budget',
@@ -70,7 +58,7 @@ export const chatActionControls = controllerMethods<Host>()({
                 create_planned_transfer: window.i18n.t('tool_create_planned_transfer_title') || 'Enregistrement d\'un virement prévisionnel',
                 trigger_bank_sync: window.i18n.t('tool_trigger_bank_sync_title') || 'Lancement d\'un relevé bancaire en ligne'
             };
-            const friendlyName = actionNames[actionObj.action ?? ''] || window.escapeHtml(actionObj.action ?? '');
+            const friendlyName = actionNames[actionObj.action ?? ''] || (actionObj.action ?? '');
 
             // Résolution de l'état actuel (partagée avec le mini-diff des cartes)
             const currentEntityState = await this.resolveActionCurrentState(actionObj);
@@ -89,33 +77,9 @@ export const chatActionControls = controllerMethods<Host>()({
                 }
             }
 
-            let subtitleHtml = '';
-            if (currentEntityState) {
-                const nameOrDesc = currentEntityState.name || currentEntityState.description || currentEntityState.category_name;
-                if (nameOrDesc) {
-                    subtitleHtml = ` — <span style="color: var(--accent); font-weight:600;">${window.escapeHtml(String(nameOrDesc))}</span>`;
-                }
-            } else if (actionObj.params && (actionObj.params.name || actionObj.params.description)) {
-                const nameOrDesc = actionObj.params.name || actionObj.params.description;
-                subtitleHtml = ` — <span style="color: var(--accent); font-weight:600;">${window.escapeHtml(String(nameOrDesc))}</span>`;
-            }
-
-            let detailsHtml = `<strong>${window.i18n.tp('chat_modal_recommended_action', { action: friendlyName })}${subtitleHtml}</strong>`;
-            const showComparison = !!currentEntityState;
-
-            detailsHtml += `<table style="width:100%; margin-top:12px; border-collapse:collapse; font-size:12px;">`;
-            if (showComparison) {
-                detailsHtml += `<thead><tr>
-                    <th style="text-align:left; padding:4px 8px; color:var(--text-muted);">${window.i18n.t('chat_modal_parameter')}</th>
-                    <th style="text-align:left; padding:4px 8px; color:var(--text-muted);">${window.i18n.t('chat_th_before') || 'Actuel'}</th>
-                    <th style="text-align:left; padding:4px 8px; color:var(--text-muted);">${window.i18n.t('chat_th_after') || 'Proposé'}</th>
-                </tr></thead><tbody>`;
-            } else {
-                detailsHtml += `<thead><tr>
-                    <th style="text-align:left; padding:4px 8px; color:var(--text-muted);">${window.i18n.t('chat_modal_parameter')}</th>
-                    <th style="text-align:left; padding:4px 8px; color:var(--text-muted);">${window.i18n.t('chat_modal_proposed_value')}</th>
-                </tr></thead><tbody>`;
-            }
+            const entity = currentEntityState || actionObj.params;
+            const subtitle = entity?.name || entity?.description || currentEntityState?.category_name;
+            const rows: ReviewRow[] = [];
 
             const paramLabels: Record<string,string> = {
                 id: window.i18n.t('field_label_id') || 'Identifiant',
@@ -174,36 +138,22 @@ export const chatActionControls = controllerMethods<Host>()({
 
                 const label = paramLabels[key] || key;
 
-                if (showComparison) {
+                const row: ReviewRow = {key, label, after: String(displayVal)};
+                if (currentEntityState) {
                     let oldVal = currentEntityState[key];
-                    if (oldVal === undefined && key === 'new_limit') oldVal = currentEntityState['monthly_amount']; // Fallback limit
-                    if (Array.isArray(oldVal)) oldVal = oldVal.join(', ');
-                    oldVal = translateVal(oldVal);
-
-                    const isIdKey = key === 'id' || key === 'budget_id' || key === 'template_id' || key === 'transaction_id';
-                    const hasChanged = String(oldVal) !== String(displayVal);
-                    const strikeStyle = (isIdKey || !hasChanged) ? 'none' : 'line-through';
-
-                    detailsHtml += `<tr>
-                        <td style="padding:6px 8px; font-weight:600; width:30%;">${window.escapeHtml(label)}</td>
-                        <td style="padding:6px 8px; color:var(--text-muted); text-decoration:${strikeStyle}; width:35%;">${window.escapeHtml(String(oldVal))}</td>
-                        <td style="padding:6px 8px; color:var(--accent); font-weight:600; width:35%;">${window.escapeHtml(String(displayVal))}</td>
-                    </tr>`;
-                } else {
-                    detailsHtml += `<tr>
-                        <td style="padding:6px 8px; font-weight:600; width:40%;">${window.escapeHtml(label)}</td>
-                        <td style="padding:6px 8px; color:var(--accent); font-weight:600;">${window.escapeHtml(String(displayVal))}</td>
-                    </tr>`;
+                    if (oldVal === undefined && key === 'new_limit') oldVal = currentEntityState.monthly_amount;
+                    row.before = translateVal(Array.isArray(oldVal) ? oldVal.join(', ') : oldVal);
+                    row.strike = !['id', 'budget_id', 'template_id', 'transaction_id'].includes(key) && row.before !== row.after;
                 }
+                rows.push(row);
             }
-            detailsHtml += `</tbody></table>`;
-
-            showActionDetails(detailsHtml, () => this.applyGenericAiAction(txId, actionObj));
+            renderActionReview({
+                title: window.i18n.tp('chat_modal_recommended_action', {action: friendlyName}),
+                subtitle: String(subtitle || ''), compare: !!currentEntityState, rows,
+                confirm: () => this.applyGenericAiAction(txId, actionObj),
+            });
             return;
         }
-
-        const descEl = document.getElementById('aiActionModalDesc');
-        if (descEl) descEl.textContent = window.i18n.t('modal_ai_desc') || "L'IA propose de modifier la transaction suivante. Veuillez vérifier les changements avant d'appliquer.";
 
         let currentTx: Record<string,unknown> | null = null;
         try {
@@ -213,27 +163,16 @@ export const chatActionControls = controllerMethods<Host>()({
 
         const fieldLabels: Record<string,string> = { category: window.i18n.t('field_label_category'), description: window.i18n.t('field_label_description'), amount: window.i18n.t('field_label_amount'), date_operation: window.i18n.t('field_label_date') };
 
-        let detailsHtml = `<strong>Transaction #${window.escapeHtml(String(actionObj.id))}</strong>`;
-        if (currentTx?.description) detailsHtml += ` — <em>${window.escapeHtml(String(currentTx.description))}</em>`;
-        detailsHtml += `<table style="width:100%; margin-top:12px; border-collapse:collapse; font-size:12px;">`;
-        detailsHtml += `<thead><tr>
-            <th style="text-align:left; padding:4px 8px; color:var(--text-muted);" data-i18n="chat_th_field">${window.i18n.t('chat_th_field')}</th>
-            <th style="text-align:left; padding:4px 8px; color:var(--text-muted);" data-i18n="chat_th_before">${window.i18n.t('chat_th_before')}</th>
-            <th style="text-align:left; padding:4px 8px; color:var(--text-muted);" data-i18n="chat_th_after">${window.i18n.t('chat_th_after')}</th>
-        </tr></thead><tbody>`;
-
-        for (const [key, newVal] of Object.entries(actionObj.updates || {})) {
-            const label = fieldLabels[key] || key;
-            const oldVal = currentTx ? (currentTx[key] != null ? window.escapeHtml(String(currentTx[key])) : '<em>vide</em>') : '...';
-            detailsHtml += `<tr>
-                <td style="padding:6px 8px; font-weight:600;">${window.escapeHtml(label)}</td>
-                <td style="padding:6px 8px; color:var(--text-muted); text-decoration:line-through;">${oldVal}</td>
-                <td style="padding:6px 8px; color:var(--accent); font-weight:600;">${window.escapeHtml(String(newVal ?? ''))}</td>
-            </tr>`;
-        }
-        detailsHtml += `</tbody></table>`;
-
-        showActionDetails(detailsHtml, () => this.applyAiAction(actionObj, txId));
+        const rows = Object.entries(actionObj.updates || {}).map(([key, value]) => ({
+            key, label: fieldLabels[key] || key, after: String(value ?? ''), strike: true,
+            before: currentTx ? String(currentTx[key] ?? 'vide') : '...',
+            empty: !!currentTx && currentTx[key] == null,
+        }));
+        renderActionReview({
+            title: 'Transaction #' + String(actionObj.id), subtitle: String(currentTx?.description || ''),
+            transaction: true, compare: true, rows,
+            confirm: () => this.applyAiAction(actionObj, txId),
+        });
     },
 
     getActiveUserName() {
@@ -241,8 +180,7 @@ export const chatActionControls = controllerMethods<Host>()({
     },
 
     closeActionModal() {
-        const modal = document.getElementById('aiActionModal');
-        if (modal) modal.style.display = 'none';
+        renderActionReview(null);
     },
 
     applyAiAction(action:Action, id:Id) {
@@ -265,10 +203,6 @@ export const chatActionControls = controllerMethods<Host>()({
     },
 
     async confirmAction(id:Id | undefined, action:Action, legacy:boolean) {
-        const button = document.querySelector<HTMLButtonElement>('#aiActionConfirmBtn');
-        if (!button) return;
-        button.disabled = true;
-        button.innerText = window.i18n.t('msg_applying') || 'Application...';
         try {
             const result = await submitChatAction(action,id,this.getActiveUserName());
             this.closeActionModal();
@@ -286,9 +220,6 @@ export const chatActionControls = controllerMethods<Host>()({
         } catch (error) {
             const message = errorMessage(error);
             showInlineMessage(window.i18n.t('title_error') || 'Erreur', legacy ? window.i18n.tp('msg_edit_error',{error:message}) : message);
-        } finally {
-            button.disabled = false;
-            button.innerText = window.i18n.t(legacy ? 'btn_validate_edit' : 'btn_validate') || 'Valider';
         }
     },
 
