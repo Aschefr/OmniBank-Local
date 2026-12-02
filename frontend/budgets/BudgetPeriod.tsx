@@ -1,5 +1,4 @@
 import {useState} from 'react';
-import {renderContainer} from '../containerRoot';
 import {BudgetIcon} from './BudgetIcon';
 import {t} from './labels';
 
@@ -49,10 +48,4 @@ export function YearNavigation({year,current,step}:YearProps) {
         <PeriodArrows previous={t('bv_year_prev','Année précédente')} next={t('bv_year_next','Année suivante')}
             size={14} step={step} atEnd={current}><span className="bv-year-label">{year}</span></PeriodArrows>
     </span>;
-}
-export function renderMonthlyPeriod(host:HTMLElement,props:MonthlyPeriodProps) {
-    renderContainer(host,<MonthlyPeriod {...props}/>);
-}
-export function renderYearNavigation(host:HTMLElement,props:YearProps) {
-    renderContainer(host,<YearNavigation {...props}/>);
 }

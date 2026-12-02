@@ -1,8 +1,9 @@
-import {renderEnvelopeCards,type EnvelopeActions,type EnvelopeCardModel} from './EnvelopeCards';
-import {renderMonthlyPeriod,renderYearNavigation,type MonthlyPeriodProps} from './BudgetPeriod';
+import {renderBudgetStatus,type BudgetSection,type TotalGroup} from './BudgetStatus';
+import type {EnvelopeActions,EnvelopeCardModel} from './EnvelopeCards';
+import type {MonthlyPeriodProps} from './BudgetPeriod';
 import {openPreferences} from './BudgetDialogs';
 import {controllerMethods} from '../controllerMethods';
-import {envelopeBarFill, envelopeTotals, savingsAfterOverflow} from './envelopeTotals';
+import {envelopeTotals, savingsAfterOverflow} from './envelopeTotals';
 
 export interface Envelope {
     monthly_amount?: number;
@@ -11,8 +12,6 @@ export interface Envelope {
     is_locked?:boolean; is_closed?:boolean; is_project?:boolean; envelope_type?:string; categories?:string[]; account_ids?:number[];
     percent_to_date?:number; percent?:number; account_names?:string[]; balance?:number; funded?:number; withdrawn?:number;
 }
-interface Gauge {pct:number; plannedPct:number; showPace?:boolean; expected?:number}
-interface TotalGroup {period:string; key:string; list:Envelope[]; withoutFixed:boolean}
 interface Host extends EnvelopeActions {
     stepMonthly(delta:number):void; stepYearly(delta:number):void; goTodayMonthly():void;
     onCustomPeriodToggle(enabled:boolean):void; onCustomPeriodChange(start:string|null,end:string|null):void;
@@ -39,11 +38,6 @@ function groupByAccounts(list:Envelope[]) {
 import {t, tp} from './labels';
 
 export const budgetRender = controllerMethods<Host>()({
-    // Icônes au trait (même famille que le reste de l'interface), héritent de currentColor
-    _bvIcon(name: string, size = 16) {
-        return `<svg class="bv-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/static/img/budget-icons.svg#${name}"/></svg>`;
-    },
-
     // État d'une enveloppe de dépenses : mêmes chiffres et mêmes mots sur la carte et dans sa fenêtre
     _envGauge(b: Envelope) {
         const isOrg = window.app?.config?.enable_org_mode === 'true';
@@ -87,37 +81,6 @@ export const budgetRender = controllerMethods<Host>()({
         if (shared.length > 1) return t('bv_env_shared_many', '{count} catégories sont aussi suivies ailleurs : leurs dépenses comptent deux fois.').split('{count}').join(String(shared.length));
         return t('bv_env_shared_one', '« {category} » est aussi suivie par {names} : ses dépenses comptent deux fois.')
             .split('{category}').join(shared[0]).split('{names}').join(owners[shared[0]].join(', '));
-    },
-
-    // Une seule fois, pour les profils qui avaient déjà des enveloppes avant la nouvelle page
-    _updateNoticeHtml(isOrg: boolean) {
-        if (window.app?.config?.budget_update_notice !== 'true') return '';
-        const items = [
-            isOrg ? '' : t('bv_notice_cycle', "Vos enveloppes mensuelles suivent votre cycle de paie, et non plus le mois calendaire : leurs montants peuvent différer de ce que vous aviez l'habitude de voir."),
-            t('bv_notice_bars', "Les barres montrent le dépensé à ce jour et, en hachuré, ce qui est prévu d'ici la fin de la période (elles montraient les dépenses rapprochées)."),
-            isOrg ? '' : t('bv_notice_fixed', "Les enveloppes de charges fixes sont regroupées dans « Charges prévues » et ne comptent plus dans les totaux. Vous pouvez les réintégrer dans Outils > Personnaliser l'affichage."),
-            t('bv_notice_issues', 'Une enveloppe sans catégorie, ou dont une catégorie est aussi suivie ailleurs, est signalée sur sa carte.'),
-        ].filter(value => !!value);
-        return `
-            <section class="bv-notice" role="status">
-                <div class="bv-notice-body">
-                    <h3>${t('bv_notice_title', 'La page Budgets a évolué')}</h3>
-                    <ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>
-                </div>
-                <button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.saveBudgetPrefs({ budget_update_notice: 'false' })">${t('bv_notice_ok', 'Compris')}</button>
-            </section>`;
-    },
-
-    _envBarHtml(g: Gauge) {
-        return `
-                <div class="bv-env-bar" role="img" aria-label="${tp('bv_bar_label', {pct:Math.round(g.pct)}, '{pct} % utilisés')}">
-                    ${envelopeBarFill(g.pct, g.plannedPct)}
-                    ${g.showPace ? `<span class="bv-env-pace" style="left:${Math.min(g.expected ?? 0, 100)}%" title="${t('bv_pace_marker', "Rythme attendu aujourd'hui : {pct} %").split('{pct}').join(String(Math.round(g.expected ?? 0)))}"></span>` : ''}
-                </div>`;
-    },
-
-    _stripEmoji(label: string) {
-        return (label || '').replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+/u, '').trim();
     },
 
     // Préférences d'affichage (propres au profil, enregistrées côté serveur)
@@ -245,15 +208,11 @@ export const budgetRender = controllerMethods<Host>()({
         const nOver = count('over'), nNear = count('near'), nAhead = count('ahead');
         const plural = (n:number,one:string,many:string) => (n > 1 ? many : one).split('{count}').join(String(n));
         const attnParts = [];
-        if (nOver) attnParts.push(`<span class="bv-attn-item bv-tone-over">${plural(nOver, t('bv_attn_over_one', '{count} enveloppe dépassée'), t('bv_attn_over_many', '{count} enveloppes dépassées'))}</span>`);
-        if (nNear) attnParts.push(`<span class="bv-attn-item bv-tone-near">${plural(nNear, t('bv_attn_near_one', '{count} proche de la limite'), t('bv_attn_near_many', '{count} proches de la limite'))}</span>`);
-        if (nAhead) attnParts.push(`<span class="bv-attn-item bv-tone-ahead">${plural(nAhead, t('bv_attn_ahead_one', '{count} en avance sur le rythme'), t('bv_attn_ahead_many', '{count} en avance sur le rythme'))}</span>`);
+        if (nOver) attnParts.push({tone:'over',text:plural(nOver, t('bv_attn_over_one', '{count} enveloppe dépassée'), t('bv_attn_over_many', '{count} enveloppes dépassées'))});
+        if (nNear) attnParts.push({tone:'near',text:plural(nNear, t('bv_attn_near_one', '{count} proche de la limite'), t('bv_attn_near_many', '{count} proches de la limite'))});
+        if (nAhead) attnParts.push({tone:'ahead',text:plural(nAhead, t('bv_attn_ahead_one', '{count} en avance sur le rythme'), t('bv_attn_ahead_many', '{count} en avance sur le rythme'))});
         const nIssues = spending.filter(b => this._envIssue(b)).length;
-        if (nIssues) attnParts.push(`<span class="bv-attn-item bv-tone-near">${plural(nIssues, t('bv_attn_check_one', '{count} enveloppe à vérifier'), t('bv_attn_check_many', '{count} enveloppes à vérifier'))}</span>`);
-        const attnHtml = all.length === 0 ? '' : `<p class="bv-attn" role="status">${attnParts.length
-            ? attnParts.join('<span class="bv-attn-sep" aria-hidden="true">·</span>')
-            : `<span class="bv-attn-item bv-tone-ok">${t('bv_attn_ok', 'Toutes les enveloppes sont dans les clous')}</span>`}</p>`;
-
+        if (nIssues) attnParts.push({tone:'near',text:plural(nIssues, t('bv_attn_check_one', '{count} enveloppe à vérifier'), t('bv_attn_check_many', '{count} enveloppes à vérifier'))});
         // ── Totaux par période : mêmes regroupements et mêmes chiffres que la barre latérale ──
         const prefs = this._budgetPrefs();
         const excludeFixed = prefs.excludeFixed && !isOrg;
@@ -266,49 +225,6 @@ export const budgetRender = controllerMethods<Host>()({
             const byAcc = groupByAccounts(list);
             for (const [key, sub] of Object.entries(byAcc)) totalGroups.push({ period: p, key, list: sub, withoutFixed });
         }
-        const totalLabel = (p:string) => p === 'monthly'
-            ? (period?.kind === 'cycle' ? t('bv_total_cycle', 'Total du cycle') : t('bv_total_month', 'Total du mois'))
-            : p === 'yearly' ? t('bv_total_yearly', 'Total annuel')
-            : p === 'custom' ? t('bv_total_dated', 'Enveloppes datées')
-            : t('bv_total_long', 'Long terme');
-        // title : le total sert d'en-tête à sa section ; withAccounts : false quand la section porte déjà le nom du compte
-        const renderTotal = ({ period: p, key, list, withoutFixed }: TotalGroup, { title = null, withAccounts = true }: {title?:string|null;withAccounts?:boolean} = {}) => {
-            const { limit, spent, planned, pct, plannedPct } = envelopeTotals(list);
-            const tone = pct > 100 ? 'over' : pct >= 90 ? 'near' : 'ok';
-            let label = title ? `<h3>${title}</h3>` : totalLabel(p);
-            if (key !== '__global__' && withAccounts) {
-                const names = key.split(',').map(id => this.accounts?.find(a => a.id === parseInt(id))).filter(value => !!value)
-                    .map(a => `<span class="bv-env-account" style="--acc:${a.color || 'var(--accent)'}">${window.escapeHtml(a.name)}</span>`);
-                const accHtml = names.length ? names.join(' ') : (list[0]?.account_names || []).join(' + ');
-                label = title ? `${label}${accHtml}` : `${accHtml}<span class="bv-total-period">${label}</span>`;
-            } else if (title && isOrg) {
-                label += `<span class="bv-total-period">${totalLabel(p)}</span>`;
-            }
-            if (withoutFixed) label += `<span class="bv-total-period">${t('bv_total_without_fixed', 'hors charges prévues')}</span>`;
-            else if (title && list.some(b => groups.fixed.includes(b))) label += `<span class="bv-total-period">${t('bv_total_with_fixed', 'charges prévues comprises')}</span>`;
-            let status = spent > limit
-                ? tp('bv_status_over', { amount: formatCurrency(spent - limit) }, 'Dépassée de {amount}')
-                : tp('bv_status_left', { amount: formatCurrency(limit - spent) }, 'Reste {amount}');
-            if (planned > 0.005) status += ` · ${tp('bv_planned', { amount: formatCurrency(planned) }, '{amount} prévus')}`;
-            const countText = (list.length > 1 ? t('bv_total_count_many', '{count} enveloppes') : t('bv_total_count_one', '{count} enveloppe')).split('{count}').join(String(list.length));
-            return `
-            <${title ? 'header' : 'div'} class="bv-total${title ? ' bv-total--head' : ''} bv-tone-${tone}" data-budget-period-sub="${p}-${key}">
-                <div class="bv-total-head">
-                    <span class="bv-total-label">${label}</span>
-                    <span class="bv-total-figures privacy-blur"><strong>${formatCurrency(spent)}</strong><span> / ${formatCurrency(limit)}</span></span>
-                </div>
-                ${this._envBarHtml({pct, plannedPct})}
-                <div class="bv-env-foot">
-                    <span class="bv-env-status privacy-blur">${status}</span>
-                    ${title ? '' : `<span class="bv-env-meta">${countText}</span>`}
-                </div>
-            </${title ? 'header' : 'div'}>`;
-        };
-        // Chaque total s'affiche en tête de la section qu'il résume (par compte en mode organisation)
-        const totalSection = (g:TotalGroup) => (isOrg && g.period !== 'indefinite') ? `org-${g.key}` : g.period;
-        const placedTotals = new Set();
-
-        // ── Ligne d'enveloppe ──
         const spendingCard = (b:Envelope):EnvelopeCardModel => {
             const gauge = this._envGauge(b);
             const change = this.recentChange?.(b.id);
@@ -324,138 +240,28 @@ export const budgetRender = controllerMethods<Host>()({
                 year:b.period==='yearly' ? this.yearlyYear : (period ? Number(period.start.slice(0,4)) : new Date().getFullYear()),
                 month:period ? Number(period.start.slice(5,7)) : new Date().getMonth()+1};
         };
-        const cardLists:EnvelopeCardModel[][]=[];
-        function cardList(cards:EnvelopeCardModel[],className:string) {
-            const index=cardLists.push(cards)-1;
-            return `<div class="${className}" data-budget-card-list="${index}"></div>`;
+        const sections:BudgetSection[]=[];
+        function add(period:string,label:string,list:Envelope[],key=period,accountKey?:string) {
+            if (list.length) sections.push({period,key,label,list,accountKey});
         }
-
-        const sectionTotals = (list:Envelope[]) => {
-            // Un total n'a de sens que pour des enveloppes de même période (pas mensuel + annuel)
-            if (new Set(list.map(b => b.period || 'monthly')).size > 1) return '';
-            const { spent, limit } = envelopeTotals(list);
-            return `<span class="bv-section-total privacy-blur">${tp('bv_total_spent', { spent: formatCurrency(spent), limit: formatCurrency(limit) }, '{spent} sur {limit}')}</span>`;
-        };
-        const renderSection = (key:string,title:string,list:Envelope[],sectionId=key) => {
-            if (!list.length) return '';
-            const mine = totalGroups.filter(g => totalSection(g) === sectionId);
-            mine.forEach(g => placedTotals.add(g));
-            let head;
-            if (mine.length === 1) {
-                head = renderTotal(mine[0], { title, withAccounts: !isOrg });
-            } else if (mine.length) {
-                head = `<header class="bv-section-head"><h3>${title}</h3></header>
-                <div class="bv-totals">${mine.map(g => renderTotal(g, { withAccounts: !isOrg })).join('')}</div>`;
-            } else {
-                head = `<header class="bv-section-head"><h3>${title}</h3>${key === 'org' ? '' : sectionTotals(list)}</header>`;
-            }
-            return `
-            <section class="bv-section" data-budget-period="${key}">
-                ${head}
-                ${cardList(list.map(spendingCard),'bv-env-list')}
-            </section>`;
-        };
-
-        let html = '';
-        const yearNav = '<span data-budget-year-navigation style="display:contents"></span>';
-
         if (isOrg) {
-            // Mode organisation : pas de cycle de paie ; enveloppes regroupées par compte
-            const orgList = [...groups.cycle, ...groups.yearly, ...groups.dated].sort(byUrgency);
-            const byAccount = groupByAccounts(orgList);
-            for (const [key, list] of Object.entries(byAccount)) {
-                let title = t('budget_summary_global', 'Toutes les enveloppes');
-                if (key !== '__global__') {
-                    const names = key.split(',').map(id => this.accounts?.find(a => a.id === parseInt(id))).filter(value => !!value)
-                        .map(a => `<span class="bv-env-account" style="--acc:${a.color || 'var(--accent)'}">${window.escapeHtml(a.name)}</span>`);
-                    title = names.length ? names.join(' ') : (list[0]?.account_names || []).join(' + ');
-                }
-                html += renderSection('org', title, list, `org-${key}`);
+            const byAccount=groupByAccounts([...groups.cycle,...groups.yearly,...groups.dated].sort(byUrgency));
+            for(const [key,list] of Object.entries(byAccount)) {
+                add('org',t('budget_summary_global','Toutes les enveloppes'),list,'org-'+key,key==='__global__'?undefined:key);
             }
         } else {
-            const cycleTitle = period?.kind === 'cycle' ? t('bv_section_cycle', 'Dépenses du cycle') : t('bv_section_month', 'Dépenses du mois');
-            html += renderSection('monthly', cycleTitle, groups.cycle);
-            html += renderSection('yearly', `${t('bv_section_yearly', 'Enveloppes annuelles')}${yearNav}`, groups.yearly);
-            html += renderSection('custom', t('bv_section_dated', 'Enveloppes datées'), groups.dated);
+            add('monthly',period?.kind==='cycle' ? t('bv_section_cycle','Dépenses du cycle') : t('bv_section_month','Dépenses du mois'),groups.cycle);
+            add('yearly',t('bv_section_yearly','Enveloppes annuelles'),groups.yearly);
+            add('custom',t('bv_section_dated','Enveloppes datées'),groups.dated);
         }
-
-        if (groups.fixed.length) {
-            const fixedOver = groups.fixed.filter(b => b.status === 'over').length;
-            const open = fixedOver > 0 || ProfileStorage.get('budget_fixed_open') === 'true';
-            // Barre de progression par période (un plafond annuel ne s'additionne pas à un mensuel),
-            // visible même groupe replié ; ton neutre tant qu'aucune charge ne dépasse
-            const fixedBars = ['monthly', 'yearly'].map(p => {
-                const list = groups.fixed.filter(b => (b.period || 'monthly') === p);
-                if (!list.length) return null;
-                const { limit, spent, planned, pct, plannedPct } = envelopeTotals(list);
-                let status = spent > limit
-                    ? tp('bv_status_over', { amount: formatCurrency(spent - limit) }, 'Dépassée de {amount}')
-                    : tp('bv_status_left', { amount: formatCurrency(limit - spent) }, 'Reste {amount}');
-                if (planned > 0.005) status += ` · ${tp('bv_planned', { amount: formatCurrency(planned) }, '{amount} prévus')}`;
-                return {
-                    label: p === 'yearly' ? t('bv_fixed_yearly', 'Annuelles') : t('bv_fixed_monthly', 'Mensuelles'),
-                    nav: p === 'yearly' && !groups.yearly.length ? yearNav : '',
-                    gauge: { pct, plannedPct, showPace: false },
-                    tone: spent > limit + 0.005 ? 'over' : 'fixed', limit, spent, status,
-                };
-            }).filter(value => !!value);
-            const figures = (f:(typeof fixedBars)[number]) => `<span class="bv-total-figures privacy-blur"><strong>${formatCurrency(f.spent)}</strong><span> / ${formatCurrency(f.limit)}</span></span>`;
-            const barBlock = (f:(typeof fixedBars)[number]) => `${this._envBarHtml(f.gauge)}
-                    <div class="bv-env-foot"><span class="bv-env-status privacy-blur">${f.status}</span></div>`;
-            const single = fixedBars.length === 1 ? fixedBars[0] : null;
-            const foldTone = fixedBars.some(f => f.tone === 'over') ? 'over' : 'fixed';
-            html += `
-            <details class="bv-section bv-fold" data-budget-period="fixed" ${open ? 'open' : ''}
-                     ontoggle="ProfileStorage.set('budget_fixed_open', this.open ? 'true' : 'false')">
-                <summary class="bv-total bv-total--head bv-fold-sum bv-tone-${foldTone}">
-                    <div class="bv-total-head">
-                        <span class="bv-total-label"><h3>${t('bv_section_fixed', 'Charges prévues')} <span class="bv-fold-count">${groups.fixed.length}</span></h3><span class="bv-total-period">${t('bv_section_fixed_sub', 'liées à vos récurrences')}</span>${single ? single.nav : ''}</span>
-                        <span class="bv-fold-right">${single ? figures(single) : ''}<span class="bv-fold-chevron">${this._bvIcon('chevronDown', 18)}</span></span>
-                    </div>
-                    ${single ? barBlock(single) : fixedBars.map(f => `
-                    <div class="bv-fold-period bv-tone-${f.tone}">
-                        <div class="bv-total-head"><span class="bv-total-label"><span class="bv-total-period">${window.escapeHtml(f.label)}</span>${f.nav}</span>${figures(f)}</div>
-                        ${barBlock(f)}
-                    </div>`).join('')}
-                </summary>
-                <p class="bv-section-hint bv-fold-hint">${t('bv_section_fixed_hint', "Rangées ici automatiquement : l'essentiel de leurs dépenses vient de vos récurrences (prêt, assurance, abonnements…). Quand une récurrence apparaît, change de montant ou s'arrête, leur plafond suit, si l'Auto-Pilote applique seul les recalibrages et que l'enveloppe n'est pas verrouillée. Seul un dépassement est signalé.")}</p>
-                ${cardList(groups.fixed.map(spendingCard),'bv-env-list')}
-            </details>`;
-        }
-        html += renderSection('indefinite', t('bv_section_long', 'Suivis long terme'), groups.long);
-        html += renderSection('projects', t('bv_section_projects', 'Projets'), groups.projects);
-
-        if (savingsBudgets.length > 0) {
-            html += `
-            <section class="bv-section" data-budget-period="savings">
-                <header class="bv-section-head"><h3>${t('budget_savings_section', 'Tirelires')}</h3></header>
-                ${cardList(savingsBudgets.map(b => this._savingsCard(b)),'bv-card-grid')}
-            </section>`;
-        }
-
-        if (all.length === 0) {
-            const hasProposals = (this.autopilotSuggestions || []).some(s => s.type === 'creation');
-            html += `<p class="bv-empty">${hasProposals
-                ? t('bv_empty_review', "Aucune enveloppe active pour l'instant. Examinez les propositions ci-dessus ou créez-en une.")
-                : t('budget_no_active', 'Aucune enveloppe budgétaire active.')}</p>`;
-        }
-
-
-        // En tête : suggestions en attente, période, totaux sans section à résumer, points d'attention
-        const orphans = totalGroups.filter(g => !placedTotals.has(g));
-        const orphansHtml = orphans.length
-            ? `<section class="bv-totals" aria-label="${t('bv_totals_label', 'Totaux des enveloppes')}">${orphans.map(g => renderTotal(g)).join('')}</section>`
-            : '';
-        html = (all.length ? this._updateNoticeHtml(isOrg) : '') + '<div id="budgetRecommendations" style="display:contents"></div>' + (month ? '<div data-budget-month-navigation style="display:contents"></div>' : '') + orphansHtml + attnHtml + html;
-
+        add('indefinite',t('bv_section_long','Suivis long terme'),groups.long);
+        add('projects',t('bv_section_projects','Projets'),groups.projects);
         if (container) {
-            container.innerHTML = html;
-            const monthHost = container.querySelector<HTMLElement>('[data-budget-month-navigation]');
-            if (monthHost && month) renderMonthlyPeriod(monthHost,month);
-            container.querySelectorAll<HTMLElement>('[data-budget-year-navigation]').forEach(host=>
-                renderYearNavigation(host,{year:this.yearlyYear,current:isThisYear,step:delta=>this.stepYearly(delta)}));
-            container.querySelectorAll<HTMLElement>('[data-budget-card-list]').forEach(host=>
-                renderEnvelopeCards(host,cardLists[Number(host.dataset.budgetCardList)],this));
+            renderBudgetStatus(container,{org:isOrg,empty:all.length===0,notice:window.app?.config?.budget_update_notice==='true',
+                dismiss:()=>this.saveBudgetPrefs({budget_update_notice:'false'}),month,year:this.yearlyYear,
+                yearStep:delta=>this.stepYearly(delta),sections,totals:totalGroups,fixed:groups.fixed,
+                savings:savingsBudgets.map(b=>this._savingsCard(b)),accounts:this.accounts || [],cycle:period?.kind==='cycle',
+                hasProposals:!!this.autopilotSuggestions?.some(s=>s.type==='creation'),attention:attnParts,card:spendingCard,actions:this});
             this.renderRecommendations();
         }
 

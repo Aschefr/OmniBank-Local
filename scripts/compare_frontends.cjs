@@ -932,6 +932,51 @@ async function compareSidebar(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareBudgetStatus(pages,pairs,id) {
+    const configUrl=url=>url.pathname==='/api/config/';
+    const results=await Promise.all(pages.map(async page=>{
+        await page.evaluate(()=>{
+            const v=window.BudgetsView;
+            window.app.config.budget_update_notice='true';
+            v.statusData={budgets:[{id:981,name:'Assurance',period:'yearly',budget_amount:420.75,spent:90.35,planned:12.65,
+                is_fixed_charges:true,categories:['Assurance']}]};
+            window.ProfileStorage.set('budget_fixed_open','false');
+            v.renderStatus();
+        });
+        const fold=page.locator('details.bv-fold');
+        await expect(page.locator('.bv-notice li')).toHaveCount(4);
+        await fold.locator('summary').click();
+        await expect(fold).toHaveAttribute('open','');
+        await expect.poll(()=>page.evaluate(()=>window.ProfileStorage.get('budget_fixed_open'))).toBe('true');
+        await page.evaluate(()=>window.BudgetsView.renderStatus());
+        await expect(fold).toHaveAttribute('open','');
+        const summary=await fold.locator('summary').innerText();
+        await page.route(configUrl,route=>route.request().method()==='POST' ? route.fulfill({json:{}}) : route.fallback());
+        const write=page.waitForRequest(req=>new URL(req.url()).pathname==='/api/config/' && req.method()==='POST');
+        await page.locator('.bv-notice button').click();
+        const payload=(await write).postDataJSON();
+        await expect(page.locator('.bv-notice')).toHaveCount(0);
+        await page.unroute(configUrl);
+        return {summary,payload};
+    }));
+    assert.deepEqual(results[1],results[0]);
+    assert.deepEqual(results[1].payload,{budget_update_notice:'false'});
+    await capturePair(pages,pairs,id+'-fixed-expanded','details.bv-fold');
+    await Promise.all(pages.map(async page=>{
+        await page.evaluate(()=>{
+            window.app.config.enable_org_mode='true';
+            const v=window.BudgetsView;
+            v.accounts=[{id:401,name:'Compte <Club>',color:'#987654'}];
+            v.statusData={budgets:[{id:981,name:'Sport',period:'monthly',budget_amount:510,spent:190,account_ids:[401],categories:['Sport']}]};
+            v.renderStatus();
+        });
+        await expect(page.locator('[data-budget-period="org"] h3')).toHaveText('Compte <Club>');
+        await expect(page.locator('[data-budget-period="org"] .bv-env-name strong')).toHaveText('Sport');
+    }));
+    await capturePair(pages,pairs,id+'-organization-total','[data-budget-period="org"]');
+    await Promise.all(pages.map(async page=>{await page.reload();await dismissOverlays(page);}));
+}
+
 async function compareEnvelopeCards(pages,pairs,id) {
     const results=await Promise.all(pages.map(async page=>{
         await page.evaluate(()=>{
@@ -1910,6 +1955,7 @@ async function main() {
                         if (view === 'budgets') {
                             await compareBudgetPeriods(pages,pairs,id);
                             await compareEnvelopeCards(pages,pairs,id);
+                            await compareBudgetStatus(pages,pairs,id);
                             await Promise.all(pages.map(async page => {
                                 await page.locator('.bv-btn-new').click();
                                 await page.evaluate(()=>{

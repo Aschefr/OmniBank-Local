@@ -1,5 +1,4 @@
 import {Fragment,type ReactNode} from 'react';
-import {renderContainer} from '../containerRoot';
 import {BudgetIcon} from './BudgetIcon';
 import {gaugeWidths} from './envelopeTotals';
 import {t,tp} from './labels';
@@ -62,7 +61,4 @@ export function EnvelopeCard({card,actions}:{card:EnvelopeCardModel;actions:Enve
         {card.issue && <CardNote issue onClick={()=>actions.editBudget(card.id)}>{card.issue}</CardNote>}
         {card.suggestion && <CardNote onClick={()=>actions.openReviewModalForBudget(card.id)}>{card.suggestion}</CardNote>}
     </article>;
-}
-export function renderEnvelopeCards(host:HTMLElement,cards:EnvelopeCardModel[],actions:EnvelopeActions) {
-    renderContainer(host,<>{cards.map(card=><EnvelopeCard key={card.id} card={card} actions={actions}/>)}</>);
 }
