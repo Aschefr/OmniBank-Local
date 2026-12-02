@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->97.55% of production frontend lines are TypeScript (50,832 TS/TSX and 1,276 JavaScript). The target is 100% by LOC. At the current total of 52,108 nonblank lines, 1,276 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,159 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,159 nonblank lines.<!-- migration-loc:end -->
+
+The final standalone JavaScript source, the application shell, now builds with strict TypeScript. TanStack Router continues to manage navigation. Quick-review actions share their completion and refresh logic. A new Storybook interaction checks that dragging from a dialog preserves it and clicking the backdrop dismisses it. All 145 Storybook tests, the strict production build, the static Storybook export and Analytics frontend checks passed. All four shell comparisons passed with zero differing pixels in the French and English quick-review dialog at desktop and mobile widths. The LOC measure excludes inline HTML handlers, vendor code, tooling and generated bundles. Some TypeScript controllers still render directly into the DOM. Instrumented Storybook line coverage was 7.79% (1,958 of 25,113).
 
 Entry creation, editing, duplication, ghost entries, links, transfers and recurring saves use the typed editor. Undo and deletion share the sidebar and active-view refresh. Date offsets use UTC calendar arithmetic to preserve the selected day across time zones. A leap-day story, all 144 Storybook tests, 16 editor browser comparisons and 18 recurrence and transfer backend tests passed. The editor comparison repeats the fixture after reloading. The strict build passed. Instrumented Storybook line coverage was 7.99% (1,945 of 24,336).
 

@@ -24,7 +24,7 @@ interface Host {
         get<T>(url: string): Promise<T>;
         post<T = unknown>(url: string, data: unknown, options?: { skipMutateEvent: boolean }): Promise<T>;
         put(url: string, data: unknown, options?: { skipMutateEvent: boolean }): Promise<unknown>;
-        del(url: string, arg: null, body: null, options: { skipMutateEvent: boolean }): Promise<unknown>;
+        del(url: string, arg: null, headers: undefined, options: { skipMutateEvent: boolean }): Promise<unknown>;
     };
     showToast(message: string, kind: string): void;
     showInlineConfirm(title: string, message: string): Promise<boolean>;
@@ -738,7 +738,7 @@ export class SimulatorController {
     async deleteScenario(scenarioId: number) {
         if (await this.host.showInlineConfirm(this.host.i18n.t('title_confirmation') || "Confirmation", this.host.i18n.t('sim_confirm_delete_scenario') || "Supprimer définitivement ce scénario et tous ses événements ?")) {
             try {
-                await this.host.API.del(`/api/simulator/scenarios/${scenarioId}`, null, null, { skipMutateEvent: true });
+                await this.host.API.del(`/api/simulator/scenarios/${scenarioId}`, null, undefined, { skipMutateEvent: true });
                 this.host.showToast(this.host.i18n.t('sim_toast_scenario_deleted') || "Scénario supprimé", "info");
                 if (this.activeScenarioId === scenarioId) {
                     this.activeScenarioId = null;
@@ -865,7 +865,7 @@ export class SimulatorController {
     async deleteEvent(eventId: number) {
         if (await this.host.showInlineConfirm(this.host.i18n.t('title_confirmation') || "Confirmation", this.host.i18n.t('sim_confirm_delete_event') || "Supprimer cet événement simulé ?")) {
             try {
-                await this.host.API.del(`/api/simulator/events/${eventId}`, null, null, { skipMutateEvent: true });
+                await this.host.API.del(`/api/simulator/events/${eventId}`, null, undefined, { skipMutateEvent: true });
                 this.host.showToast(this.host.i18n.t('sim_toast_event_deleted') || "Événement supprimé", "info");
                 await this.loadData();
             } catch (err) {

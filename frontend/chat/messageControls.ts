@@ -280,7 +280,7 @@ export const chatMessageControls = controllerMethods<Host>()({
         this.updateAutoScrollUI();
     },
 
-    onAutoScrollTextClick(e?: Event) {
+    onAutoScrollTextClick(e?: Pick<Event, "preventDefault" | "stopPropagation">) {
         if (this.autoScrollEnabled && this.userHasScrolledUp) {
             if (e) {
                 e.preventDefault();

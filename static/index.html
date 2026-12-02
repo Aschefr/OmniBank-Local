@@ -285,7 +285,7 @@
                         </div>
                     </div>
 
-                    <div id="sidebarBudgetBars"><!-- dynamically rendered by app.js --></div>
+                    <div id="sidebarBudgetBars"><!-- dynamically rendered by the app shell --></div>
                 </div>
 
                 <div id="quickSettingsBox" style="margin-top: auto; padding: 14px; border-radius: 8px; background-color: var(--bg-body); border: 1px solid var(--border-color);">
@@ -326,7 +326,7 @@
             </main>
         </div>
 
-        <!-- Mobile bottom tab bar (<= 768px). Tabs are .nav-btn so app.js wires clicks, active state and feature toggles. -->
+        <!-- Mobile bottom tab bar (<= 768px). Tabs are .nav-btn so the app shell wires clicks, active state and feature toggles. -->
         <nav class="mobile-tabbar" aria-label="Navigation">
             <button type="button" class="nav-btn tabbar-btn" data-view="overview">
                 <svg class="nav-ico" aria-hidden="true"><use href="#ni-gauge"/></svg>
@@ -1240,8 +1240,7 @@
 
 
 
-    <script>window.OmniBankReact.startSetupWizard();</script>
-    <script src="/static/js/app.js?v=31"></script>
+    <script>window.OmniBankReact.startSetupWizard(); window.OmniBankReact.startApp();</script>
 
 </body>
 </html>

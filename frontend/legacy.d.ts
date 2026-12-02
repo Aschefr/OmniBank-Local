@@ -23,8 +23,8 @@ declare global {
         jsArg(value: string): string;
         appBaseCurrency: string; appDateFormat: string;
         formatDate(value: string): string;
-        __TAURI_INTERNALS__?: {invoke(command: string, args: {path: string}): Promise<unknown>};
-        __TAURI__?: {dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
+        __TAURI_INTERNALS__?: {invoke(command: "get_app_version"): Promise<string>; invoke(command: string, args: {path: string}): Promise<unknown>};
+        __TAURI__?: {core?: {invoke(command: "get_app_version"): Promise<string>}; dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         TimelineView?: {render():string; init():void;_pendingHighlightTxId?:number;pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
@@ -94,7 +94,7 @@ declare global {
             ghostTransactions?: {csv_id?:string;account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             renderGhostBox(host:HTMLElement):void;
             syncConnection?(id:number|string):void; promptAndSync(id:number):void; unlockVaultManually():void; openPendingReviewModal(button:HTMLElement|null,account:number|null,connection?:number):void;
-            ensureSyncButtonsVisibility():void;
+            ensureSyncButtonsVisibility():Promise<void>;
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;
             ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;

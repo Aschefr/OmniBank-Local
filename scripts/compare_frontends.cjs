@@ -1296,6 +1296,28 @@ async function main() {
                                 await page.unroute('**/api/notifications?archived=false*');
                             }));
 
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/transactions/7301*', route => route.fulfill({json:{
+                                    id:7301, description:'Abonnement test', category:'Services', date_operation:'2026-02-28',
+                                    amount:-12.75, type:'expense', confidence_score:92
+                                }}));
+                                await page.route('**/api/autopilot/review-queue*', route => route.fulfill({json:[]}));
+                                await page.evaluate(() => window.openQuickReviewModal(7301));
+                                await expect(page.locator('#quickReviewModal')).toContainText('Abonnement test');
+                                await page.locator('#quickReviewModal .modal-content').dispatchEvent('mousedown');
+                                await page.locator('#quickReviewModal').dispatchEvent('click');
+                                await expect(page.locator('#quickReviewModal')).toBeVisible();
+                            }));
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-quick-review','#quickReviewModal .modal-content');
+                            await Promise.all(pages.map(async page => {
+                                const backdrop = page.locator('#quickReviewModal');
+                                await backdrop.dispatchEvent('mousedown');
+                                await backdrop.dispatchEvent('click');
+                                await expect(backdrop).toBeHidden();
+                                await page.unroute('**/api/transactions/7301*');
+                                await page.unroute('**/api/autopilot/review-queue*');
+                            }));
+
                             const states = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/changelog?**', route => route.fulfill({json: {version:'1.0', notes:'## Notes'}}));
                                 await page.evaluate(() => { delete window.app.showChangelog; return window.app.showChangelog(); });

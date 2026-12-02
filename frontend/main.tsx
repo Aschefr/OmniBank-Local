@@ -457,3 +457,5 @@ Object.assign(window.AppModules, {notifications});
 
 import {operationForm} from './transactions/formController';
 Object.assign(window, {FormView:operationForm});
+
+export {startApp} from './app';
