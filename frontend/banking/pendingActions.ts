@@ -5,10 +5,8 @@ import {errorMessage} from './vault';
 import {signedAmount, type PendingAccount, type PendingData, type PendingOperation} from './pendingSummary';
 import type {Connection} from './BankSyncScreen';
 
-interface Target extends PendingOperation {
-    id: number; amount: number; description: string; reconciliation_date?: string;
-    from_account_id?: number; to_account_id?: number;
-}
+import {showLinkTargets, showSearchStatus, type LinkTarget as Target} from './LinkTargets';
+
 type Field = 'desc' | 'amount' | 'cat';
 type Source = 'db' | 'online';
 interface PendingHost {
@@ -711,7 +709,7 @@ export const pendingActions = controllerMethods<PendingHost>()({
     async searchDbTransactions(query: string, accountId?: number | null, unrecOnly = true) {
         const listEl = document.getElementById('linkGhostResultsList');
         if (!listEl) return;
-        listEl.innerHTML = `<div style="padding: 12px; text-align: center; color: var(--text-muted); font-size: 12px;">Chargement...</div>`;
+        showSearchStatus(listEl);
 
         try {
             let url = `/api/transactions/?limit=40&order=asc`;
@@ -729,7 +727,7 @@ export const pendingActions = controllerMethods<PendingHost>()({
             this.renderLinkGhostResults(sortedResults);
         } catch (err) {
             console.error('[BankSync] Erreur recherche transactions pour liaison:', err);
-            listEl.innerHTML = `<div style="padding: 12px; text-align: center; color: #ef4444; font-size: 12px;">Erreur lors de la recherche</div>`;
+            showSearchStatus(listEl,true);
         }
     },
 
@@ -737,59 +735,7 @@ export const pendingActions = controllerMethods<PendingHost>()({
         const listEl = document.getElementById('linkGhostResultsList');
         if (!listEl) return;
 
-        if (!transactions || transactions.length === 0) {
-            const noResTxt = window.i18n ? window.i18n.t('ghost_link_no_results') || 'Aucune opération trouvée dans la base de données.' : 'Aucune opération trouvée dans la base de données.';
-            listEl.innerHTML = `<div style="padding: 14px; text-align: center; color: var(--text-muted); font-size: 12px;">${noResTxt}</div>`;
-            return;
-        }
-
-        const selectedId = this._linkGhostSelectedTarget ? this._linkGhostSelectedTarget.id : null;
-
-        listEl.innerHTML = transactions.map(tx => {
-            const isSel = selectedId === tx.id;
-            const isRec = !!tx.reconciliation_date;
-            const dateStr = tx.date_operation ? String(tx.date_operation).substring(0, 10) : '';
-            const amtFmt = (tx.amount || 0).toFixed(2) + ' €';
-            const bgStyle = isSel
-                ? 'background: rgba(99, 102, 241, 0.18); border: 1px solid var(--accent, #6366f1);'
-                : 'background: var(--bg-surface, var(--bg-base)); border: 1px solid var(--border-color);';
-
-            const recBadge = isRec
-                ? `<span style="font-size: 12px; background: rgba(16, 185, 129, 0.15); color: #10b981; padding: 1px 5px; border-radius: 4px; font-weight: 700;">🟢 ${window.i18n ? window.i18n.t('ghost_link_status_reconciled') || 'Rapprochée' : 'Rapprochée'}</span>`
-                : `<span style="font-size: 12px; background: rgba(239, 68, 68, 0.15); color: #ef4444; padding: 1px 5px; border-radius: 4px; font-weight: 700;">⚪ ${window.i18n ? window.i18n.t('ghost_link_status_unreconciled') || 'Non rapprochée' : 'Non rapprochée'}</span>`;
-
-            // Compte associé à la transaction en base
-            const txAccId = tx.from_account_id || tx.to_account_id;
-            const txAccObj = (window.app?.accounts || []).find(a => a.id === txAccId);
-            const txAccColor = txAccObj?.color || '#3366ff';
-            const txAccBadge = txAccObj ? `<span class="account-badge" style="border-color:${txAccColor}40; background:${txAccColor}18; color:${txAccColor}; font-size:12px; padding:1px 6px; height:20px;"><span class="acc-badge-dot" style="background:${txAccColor}; width:5px; height:5px;"></span>${window.escapeHtml ? window.escapeHtml(txAccObj.name) : txAccObj.name}</span>` : '';
-
-            // Libellé original / brut si présent
-            const showRaw = tx.raw_description && tx.raw_description !== tx.description;
-            const rawSubHtml = showRaw
-                ? `<div style="font-size: 12px; color: var(--text-muted); font-style: italic; margin-top: 2px; opacity: 0.85;">🏦 ${window.escapeHtml ? window.escapeHtml(tx.raw_description ?? '') : tx.raw_description}</div>`
-                : '';
-
-            return `
-                <div onclick="window.BankSyncView.selectLinkTarget(${tx.id})" style="${bgStyle} border-radius: 8px; padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; transition: all 0.15s ease;" onmouseenter="if(!this.dataset.selected) this.style.borderColor='var(--accent, #6366f1)';" onmouseleave="if(!this.dataset.selected) this.style.borderColor='${isSel ? 'var(--accent, #6366f1)' : 'var(--border-color)'}';" ${isSel ? 'data-selected="true"' : ''}>
-                    <div style="display: flex; flex-direction: column; gap: 2px; overflow: hidden; flex: 1;">
-                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                            <span style="font-weight: 700; font-size: 12.5px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${window.escapeHtml ? window.escapeHtml(tx.description) : tx.description}</span>
-                            ${recBadge}
-                            ${txAccBadge}
-                        </div>
-                        ${rawSubHtml}
-                        <div style="font-size: 12px; color: var(--text-muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                            <span>📅 ${dateStr}</span>
-                            ${tx.category ? `<span>• 🏷️ ${window.escapeHtml ? window.escapeHtml(tx.category) : tx.category}</span>` : ''}
-                        </div>
-                    </div>
-                    <div style="font-weight: 800; font-size: 13px; color: var(--text-main); white-space: nowrap;">
-                        ${amtFmt}
-                    </div>
-                </div>
-            `;
-        }).join('');
+        showLinkTargets(listEl, transactions || [], this._linkGhostSelectedTarget?.id, id => this.selectLinkTarget(id));
     },
 
     async selectLinkTarget(txId: number) {

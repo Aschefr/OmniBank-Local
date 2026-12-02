@@ -2272,6 +2272,7 @@
   "ghost_link_no_results": "Aucune opération trouvée dans la base de données.",
   "ghost_link_resolution_subtitle": "Choisissez quelle valeur conserver pour chaque champ ou modifiez-la manuellement :",
   "ghost_link_resolution_title": "Résolution des champs avant liaison",
+  "ghost_link_search_error": "Erreur lors de la recherche",
   "ghost_link_search_label": "Rechercher une opération existante",
   "ghost_link_search_placeholder": "Rechercher par libellé, catégorie ou montant (ex: 45.50)...",
   "ghost_link_search_unrec_only": "Non rapprochées uniquement",

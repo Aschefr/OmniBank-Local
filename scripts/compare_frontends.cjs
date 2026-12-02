@@ -1784,6 +1784,19 @@ async function main() {
                             await capturePair(pages,pairs,id+'-statement-tabs','#reviewAccountTabs');
                             await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeReviewModal())));
 
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const bank = window.BankSyncView;
+                                    bank.ensureModalsExist();
+                                    document.getElementById('linkGhostModal').style.display = 'flex';
+                                    bank.renderLinkGhostResults([{id:9901,description:'Tram <A>',raw_description:'CB TRAM',category:'Transport',
+                                        amount:-12.75,date_operation:'2026-11-01'},{id:9902,description:'Solde',amount:0,reconciliation_date:'2026-11-01'}]);
+                                });
+                                await expect(page.locator('#linkGhostResultsList')).toContainText('-12.75 €');
+                                await expect(page.locator('#linkGhostResultsList')).toContainText('Tram <A>');
+                            }));
+                            await capturePair(pages,pairs,id+'-link-targets','#linkGhostResultsList');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeLinkGhostModal())));
                             const statuses = await Promise.all(pages.map(page => page.evaluate(() => {
                                 const bank = window.BankSyncView;
                                 bank.ensureModalsExist();

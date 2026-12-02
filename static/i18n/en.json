@@ -2272,6 +2272,7 @@
   "ghost_link_no_results": "No matching transaction found in database.",
   "ghost_link_resolution_subtitle": "Choose which value to keep for each field or edit manually:",
   "ghost_link_resolution_title": "Field resolution before linking",
+  "ghost_link_search_error": "Transaction search failed",
   "ghost_link_search_label": "Search an existing transaction",
   "ghost_link_search_placeholder": "Search by description, category or amount (e.g. 45.50)...",
   "ghost_link_search_unrec_only": "Unreconciled only",
