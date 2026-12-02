@@ -18,7 +18,7 @@ interface Host {
     _conflictsFor(query:{id:number; period:string; start?:string;end?:string; accounts:number[]}): Record<string,string[]>;
     recentChange?(id:number): {added?:string[];kind:'created'} | {added?:string[];kind:'adjusted'|'completed';from:number;to:number}|null;
     autopilotSuggestions?:{type:string; budget_id:number; suggested_amount:number}[];
-    _autoNoticeHtml():string; _heldBackNoticeHtml():string; renderAutopilotSuggestionsBanner?():string;
+    renderRecommendations():void;
     savingsOverflow?:{total_savings:number; overflow_amount:number}; currentGridFilter:string;
     _envGroups:Record<string,Envelope[]>; _pendingHighlightId:number|null; _pendingHighlightName:string|null;
     _pendingHighlightPeriod:string|null; _pendingHighlightPeriodSub:string|null;
@@ -594,10 +594,12 @@ export const budgetRender = controllerMethods<Host>()({
         const orphansHtml = orphans.length
             ? `<section class="bv-totals" aria-label="${t('bv_totals_label', 'Totaux des enveloppes')}">${orphans.map(g => renderTotal(g)).join('')}</section>`
             : '';
-        const bannerHtml = this.renderAutopilotSuggestionsBanner ? this.renderAutopilotSuggestionsBanner() : '';
-        html = (all.length ? this._updateNoticeHtml(isOrg) : '') + this._autoNoticeHtml() + this._heldBackNoticeHtml() + (bannerHtml ? `<div class="bv-sugg-zone">${bannerHtml}</div>` : '') + periodHtml + orphansHtml + attnHtml + html;
+        html = (all.length ? this._updateNoticeHtml(isOrg) : '') + '<div id="budgetRecommendations" style="display:contents"></div>' + periodHtml + orphansHtml + attnHtml + html;
 
-        if (container) container.innerHTML = html;
+        if (container) {
+            container.innerHTML = html;
+            this.renderRecommendations();
+        }
 
         if (this._pendingHighlightId || this._pendingHighlightName) {
             const hid = this._pendingHighlightId;

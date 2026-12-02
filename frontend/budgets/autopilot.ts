@@ -1,3 +1,4 @@
+import {mountBudgetRecommendations,type BudgetStrip} from './BudgetRecommendations';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
 
@@ -6,7 +7,7 @@ interface Suggestion {
     decision_id:number; dismissed_at?:string; justification?:string;
 }
 interface HistoryItem extends Suggestion { amount?:number; created_at?:string; engine?:string; is_autonomous?:boolean }
-interface Notice {created:boolean;old_amount?:number;amount:number;budget_id:number;name:string;categories:string[]}
+export interface Notice {created:boolean;old_amount?:number;amount:number;budget_id:number;name:string;categories:string[]}
 interface Status {held_back?:string[];last_run_at?:string;is_enabled?:boolean;is_cold_start?:boolean;active_envelopes_count?:number}
 interface Config extends Record<string,unknown> { budget_suggestion_engine?:string; ollama_url?:string }
 interface Budget {id:number;name:string;is_closed?:boolean}
@@ -130,243 +131,40 @@ export const budgetAutopilot = controllerMethods<Host>()({
     },
 
     // ─── Bandeau Compact 1-Ligne (Option A) ──────────────────────────────────
-    renderAutopilotSuggestionsBanner() {
-        const isEnableCreation = (this.autopilotConfig?.enable_budget_creation_suggestions ?? 'true') === 'true';
-        const isEnableRecalib = (this.autopilotConfig?.enable_budget_recalibration_suggestions ?? 'true') === 'true';
-        const isMonitoringActive = isEnableCreation || isEnableRecalib;
-
-        // Si une analyse automatique / IA est en cours d'exécution
+    renderRecommendations(host=document.getElementById('budgetRecommendations')) {
+        if (!host) return;
+        const cfg=this.autopilotConfig;
+        const creation=(cfg?.enable_budget_creation_suggestions ?? 'true')==='true';
+        const recalibration=(cfg?.enable_budget_recalibration_suggestions ?? 'true')==='true';
+        const budgets=this.budgets?.length ? this.budgets : this.statusData?.budgets;
+        const lastRun=this.autopilotStatus?.last_run_at;
+        const time=lastRun ? this._formatRelativeTime(lastRun) || '' : '';
+        const suggestions=this.autopilotSuggestions || [];
+        let strip:BudgetStrip|null=null;
         if (this._isAiAnalyzing) {
-            const isDet = (this._analyzingEngine === 'deterministic');
-            const defaultStep = isDet
-                ? (window.i18n.t('budget_auto_det_step_grouping') || 'Calcul des montants et des propositions...')
-                : (window.i18n.t('budget_auto_ai_analyzing_step') || 'Recherche et regroupement thématique des catégories...');
-            const stepDesc = this._aiAnalyzingStep || defaultStep;
-            const titleIcon = isDet ? '⚡' : '🤖';
-            const titleText = isDet
-                ? (window.i18n.t('budget_auto_det_analyzing_title') || 'Analyse des dépenses en cours...')
-                : (window.i18n.t('budget_auto_ai_analyzing_title') || 'Analyse IA en cours...');
-
-            return `
-                <div class="budget-suggestions-strip budget-strip-analyzing" role="region" aria-label="Analyse en cours">
-                    <div class="budget-strip-left">
-                        <span class="budget-monitoring-pulse-dot" style="background: var(--accent); box-shadow: 0 0 8px var(--accent);" title="Analyse en cours"></span>
-                        <div class="budget-strip-info">
-                            <span class="budget-strip-title" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <strong style="color: var(--accent);">${titleIcon} ${titleText}</strong>
-                                <span style="font-size: 12px; color: var(--text-muted);">${stepDesc}</span>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="budget-strip-right" style="display: flex; align-items: center; gap: 12px;">
-                        <div class="budget-ai-progress-bar-wrap" style="width: 130px; height: 7px; background: var(--border-color); border-radius: 4px; overflow: hidden; position: relative;">
-                            <div id="budgetAiBannerProgressBar" style="width: ${this._aiAnalyzingPct || 40}%; height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.3s ease;"></div>
-                        </div>
-                        <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); min-width: 32px;">${this._aiAnalyzingPct || 40}%</span>
-                    </div>
-                </div>
-            `;
+            strip={kind:'analysis',deterministic:this._analyzingEngine==='deterministic',step:this._aiAnalyzingStep,percent:this._aiAnalyzingPct || 40};
+        } else if (suggestions.length) {
+            strip={kind:'proposals',count:suggestions.length,impact:suggestionImpact(suggestions),lastRun:time};
+        } else if ((creation || recalibration) && budgets?.some(b=>!b.is_closed)) {
+            strip={kind:'monitor',collapsed:window.ProfileStorage?.get('budget_monitoring_strip_collapsed')==='true',lastRun:time,
+                descriptionKey:creation && recalibration ? 'budget_auto_active_monitoring_desc' : creation ? 'budget_auto_active_monitoring_creation_only' : 'budget_auto_active_monitoring_recalib_only'};
         }
-
-        if (!this.autopilotSuggestions || this.autopilotSuggestions.length === 0) {
-            if (!isMonitoringActive) {
-                return '';
-            }
-
-            // S'il n'y a aucune enveloppe active créée, masquer le bandeau de surveillance "enveloppes équilibrées"
-            const activeBudgetsCount = Array.isArray(this.budgets) && this.budgets.length > 0
-                ? this.budgets.filter(b => !b.is_closed).length
-                : (Array.isArray(this.statusData?.budgets) ? this.statusData.budgets.filter(b => !b.is_closed).length : 0);
-            if (activeBudgetsCount === 0) {
-                return '';
-            }
-
-            const activeMonitoringTitle = window.i18n.t('budget_auto_active_monitoring_title') || 'Surveillance active :';
-            let activeMonitoringDesc;
-            if (isEnableRecalib && isEnableCreation) {
-                activeMonitoringDesc = window.i18n.t('budget_auto_active_monitoring_desc') || 'Toutes vos enveloppes sont équilibrées pour ce mois.';
-            } else if (!isEnableRecalib && isEnableCreation) {
-                activeMonitoringDesc = window.i18n.t('budget_auto_active_monitoring_creation_only') || 'Veille sur les nouvelles catégories régulières (ajustements d\'enveloppes désactivés).';
-            } else {
-                activeMonitoringDesc = window.i18n.t('budget_auto_active_monitoring_recalib_only') || 'Vos enveloppes existantes sont équilibrées (création de nouvelles enveloppes désactivée).';
-            }
-
-            const lastRunIso = this.autopilotStatus?.last_run_at;
-            const relativeLastRun = lastRunIso ? this._formatRelativeTime(lastRunIso) : null;
-            const lastRunText = relativeLastRun ? ` • ${window.i18n.t('budget_auto_last_analyzed') || 'Dernière analyse'} ${relativeLastRun}` : '';
-
-            const historyLabel = window.i18n.t('budget_auto_btn_history_dismissed') || 'Historique / Écartées';
-            const refreshLabel = window.i18n.t('budget_auto_btn_refresh_tt') || 'Actualiser les recommandations';
-            const isCollapsed = window.ProfileStorage && window.ProfileStorage.get('budget_monitoring_strip_collapsed') === 'true';
-
-            if (isCollapsed) {
-                return `
-                    <div class="budget-suggestions-strip budget-strip-active-monitoring budget-strip-monitoring-collapsed" role="region" aria-label="Surveillance active (réduite)">
-                        <div class="budget-strip-left" onclick="window.BudgetsView.toggleMonitoringStrip()" style="cursor: pointer;" title="${window.i18n.t('budget_auto_strip_expand_tt') || 'Déplier le bandeau de surveillance'}">
-                            <span class="budget-monitoring-pulse-dot" title="Surveillance active"></span>
-                            <span class="budget-monitoring-title-text" style="font-size: 12px; color: var(--text-muted);">${activeMonitoringTitle} ${activeMonitoringDesc}${lastRunText}</span>
-                        </div>
-                        <div class="budget-strip-right">
-                            <button type="button" class="btn btn-secondary budget-strip-btn-toggle"
-                                    onclick="window.BudgetsView.toggleMonitoringStrip()"
-                                    title="${window.i18n.t('budget_auto_strip_expand_tt') || 'Déplier le bandeau de surveillance'}">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }
-
-            return `
-                <div class="budget-suggestions-strip budget-strip-active-monitoring" role="region" aria-label="Surveillance active">
-                    <div class="budget-strip-left">
-                        <span class="budget-monitoring-pulse-dot" title="Surveillance active"></span>
-                        <div class="budget-strip-info">
-                            <span class="budget-strip-title" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <strong class="budget-monitoring-title-text">${activeMonitoringTitle}</strong>
-                                <span class="budget-monitoring-desc-text">${activeMonitoringDesc}${lastRunText}</span>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="budget-strip-right">
-                        <button type="button" class="btn btn-secondary budget-strip-btn-history"
-                                onclick="window.BudgetsView.openDismissedSuggestionsModal()"
-                                title="${historyLabel}">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M3.05 11a9 9 0 0 1 .5-2m1.8-3.4A9 9 0 0 1 11 3.05"/></svg>
-                            <span class="btn-text">${historyLabel}</span>
-                        </button>
-                        <button type="button" class="btn btn-secondary budget-strip-btn-refresh"
-                                onclick="window.BudgetsView.triggerAutopilotAnalysis()"
-                                title="${refreshLabel}">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                        </button>
-                        <button type="button" class="btn btn-secondary budget-strip-btn-toggle"
-                                onclick="window.BudgetsView.toggleMonitoringStrip()"
-                                title="${window.i18n.t('budget_auto_strip_collapse_tt') || 'Réduire le bandeau'}">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                        </button>
-                    </div>
-                </div>
-            `;
-        }
-
-        const count = this.autopilotSuggestions.length;
-        const {creationsTotal, recalibOldTotal, recalibNewTotal, recalibDelta, netTotalImpact, creationsCount, recalibsCount} = suggestionImpact(this.autopilotSuggestions);
-        let breakdownParts = [];
-        if (recalibsCount > 0) {
-            breakdownParts.push(`${recalibsCount} ajustement${recalibsCount > 1 ? 's' : ''}`);
-        }
-        if (creationsCount > 0) {
-            breakdownParts.push(`${creationsCount} nouvelle${creationsCount > 1 ? 's' : ''} enveloppe${creationsCount > 1 ? 's' : ''}`);
-        }
-        const breakdownStr = breakdownParts.length > 0 ? `(${breakdownParts.join(', ')})` : '';
-
-        const lastRunIso = this.autopilotStatus?.last_run_at;
-        const relativeLastRun = lastRunIso ? this._formatRelativeTime(lastRunIso) : null;
-        const lastRunText = relativeLastRun ? ` • ${window.i18n.t('budget_auto_last_analyzed') || 'Dernière analyse'} ${relativeLastRun}` : '';
-
-        const reviewLabel = window.i18n.t('budget_suggestions_review_btn') || 'Examiner';
-        const dismissAllLabel = window.i18n.t('budget_auto_btn_dismiss_all_month') || 'Écarter ce mois-ci';
-        const historyLabel = window.i18n.t('budget_auto_btn_history_dismissed') || 'Historique / Écartées';
-
-        return `
-            <div class="budget-suggestions-strip" role="region" aria-label="Recommandations budgétaires">
-                <div class="budget-strip-left">
-                    <span class="budget-strip-icon">💡</span>
-                    <div class="budget-strip-info">
-                        <span class="budget-strip-title">
-                            <strong>${count} suggestion${count > 1 ? 's' : ''} budgétaire${count > 1 ? 's' : ''}</strong>
-                            <span class="budget-strip-sub">${breakdownStr}${lastRunText}</span>
-                        </span>
-
-                        <div class="autopilot-tooltip-wrapper budget-strip-tooltip-wrapper">
-                            <span class="budget-strip-impact-pill ${netTotalImpact >= 0 ? 'net-plus' : 'net-minus'}" tabindex="0" role="button" aria-label="Détail impact net">
-                                <span>Impact net : <span class="privacy-blur">${netTotalImpact >= 0 ? '+' : ''}${formatCurrency(netTotalImpact)}/mois</span></span>
-                                <span class="autopilot-info-icon">ℹ️</span>
-                            </span>
-                            <div class="autopilot-tooltip-popover autopilot-summary-popover">
-                                <div class="autopilot-tooltip-title">
-                                    <span>📊 ${window.i18n.t('autopilot_budget_summary_title') || 'Synthèse budgétaire'}</span>
-                                </div>
-                                <div class="autopilot-tooltip-content">
-                                    ${creationsCount > 0 ? `
-                                        <div class="autopilot-tooltip-summary-row">
-                                            <span class="autopilot-tooltip-cat-name">✨ ${creationsCount} nouvelle${creationsCount > 1 ? 's' : ''} enveloppe${creationsCount > 1 ? 's' : ''}</span>
-                                            <span class="autopilot-tooltip-cat-sum"><strong class="privacy-blur">+${formatCurrency(creationsTotal)}/mois</strong></span>
-                                        </div>
-                                    ` : ''}
-                                    ${recalibsCount > 0 ? `
-                                        <div class="autopilot-tooltip-summary-row">
-                                            <span class="autopilot-tooltip-cat-name">📊 ${recalibsCount} ajustement${recalibsCount > 1 ? 's' : ''}</span>
-                                            <span class="autopilot-tooltip-cat-sum">
-                                                <span class="privacy-blur" style="text-decoration: line-through; opacity: 0.7;">${formatCurrency(recalibOldTotal)}</span>
-                                                → <strong class="privacy-blur">${formatCurrency(recalibNewTotal)}</strong>
-                                                <span class="${recalibDelta >= 0 ? 'net-plus' : 'net-minus'} privacy-blur" style="font-size: 12px; margin-left: 4px;">(${recalibDelta >= 0 ? '+' : ''}${formatCurrency(recalibDelta)})</span>
-                                            </span>
-                                        </div>
-                                    ` : ''}
-                                    <div class="autopilot-tooltip-summary-divider"></div>
-                                    <div class="autopilot-tooltip-summary-row" style="font-weight: 700; color: var(--text-main); padding-top: 2px;">
-                                        <span>${window.i18n.t('autopilot_budget_summary_total_impact') || 'Impact mensuel net'} :</span>
-                                        <span class="${netTotalImpact >= 0 ? 'net-plus' : 'net-minus'} privacy-blur">${netTotalImpact >= 0 ? '+' : ''}${formatCurrency(netTotalImpact)}/mois</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="budget-strip-right budget-strip-actions">
-                    <button type="button" class="btn btn-secondary budget-strip-btn-history"
-                            onclick="window.BudgetsView.openDismissedSuggestionsModal()"
-                            title="${historyLabel}">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M3.05 11a9 9 0 0 1 .5-2m1.8-3.4A9 9 0 0 1 11 3.05"/></svg>
-                        <span class="btn-text">${historyLabel}</span>
-                    </button>
-                    <button type="button" class="btn btn-secondary budget-strip-btn-dismiss"
-                            onclick="window.BudgetsView.dismissAllAutopilotSuggestionsWithConfirm()"
-                            title="${dismissAllLabel}">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        <span class="btn-text">${dismissAllLabel}</span>
-                    </button>
-                    ${creationsCount > 0 ? `
-                        <button type="button" class="btn btn-primary budget-strip-btn-review"
-                                onclick="window.BudgetsView.openAutopilotSuggestions()"
-                                title="${window.i18n.t('budget_suggestions_btn_wizard') || 'Examiner dans l\'assistant'}">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                            <span class="btn-text">${reviewLabel} (${count})</span>
-                        </button>
-                        <button type="button" class="btn btn-secondary budget-strip-btn-quick"
-                                onclick="window.BudgetsView.openAutopilotSuggestions()"
-                                title="${window.i18n.t('budget_suggestions_btn_table') || 'Vue tabulaire'}">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-                        </button>
-                    ` : `
-                        <button type="button" class="btn btn-primary budget-strip-btn-review"
-                                onclick="window.BudgetsView.openAutopilotSuggestions()"
-                                title="${reviewLabel}">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                            <span class="btn-text">${reviewLabel} (${count})</span>
-                        </button>
-                    `}
-                </div>
-            </div>
-        `;
+        mountBudgetRecommendations(host,{
+            strip,items:this.autoNoticeItems || [],held:this.autopilotStatus?.held_back || [],money:formatCurrency,
+            t:(key,params)=>params ? window.i18n.tp(key,params) : window.i18n.t(key),
+            history:tab=>this.openDismissedSuggestionsModal(tab),refresh:()=>this.triggerAutopilotAnalysis(),toggle:()=>this.toggleMonitoringStrip(),
+            dismissAll:()=>this.dismissAllAutopilotSuggestionsWithConfirm(),review:()=>this.openAutopilotSuggestions(),
+            openEnvelope:id=>this.openAutoNoticeEnvelope(id),acknowledge:()=>this.dismissAutoNotice(),
+        });
     },
 
     toggleMonitoringStrip() {
-        const key = 'budget_monitoring_strip_collapsed';
-        const current = window.ProfileStorage ? window.ProfileStorage.get(key) === 'true' : false;
-        if (window.ProfileStorage) {
-            window.ProfileStorage.set(key, (!current).toString());
-        }
-        const strip = document.querySelector('.budget-strip-active-monitoring');
-        if (strip) {
-            const newHtml = this.renderAutopilotSuggestionsBanner();
-            if (newHtml) strip.outerHTML = newHtml;
-        }
+        const key='budget_monitoring_strip_collapsed';
+        const collapsed=window.ProfileStorage?.get(key)==='true';
+        window.ProfileStorage?.set(key,String(!collapsed));
+        this.renderRecommendations();
     },
 
-    // Pastille « Plafond proposé » d'une enveloppe : le panneau de suggestions s'ouvre sur sa proposition
     async openReviewModalForBudget(budgetId:number) {
         await this.openAutopilotSuggestions();
         const row = document.querySelector(`#sgPanel .sg-item[data-sg-target="${budgetId}"]`);
@@ -906,50 +704,6 @@ export const budgetAutopilot = controllerMethods<Host>()({
         }
     },
 
-    _autoNoticeHtml() {
-        const items = this.autoNoticeItems || [];
-        if (!items.length) return '';
-        const t = (key:string, fallback:string) => (window.i18n && window.i18n.t(key)) || fallback;
-        const esc = window.escapeHtml;
-        // Un ajout de catégorie montre de combien le plafond a monté, pas seulement sa nouvelle valeur
-        const cap = (it:Notice) => (!it.created && it.old_amount != null && Math.abs(it.old_amount - it.amount) >= 0.01)
-            ? t('bv_auto_notice_cap_raised', 'plafond {from} → {amount}').split('{from}').join(formatCurrency(it.old_amount)).split('{amount}').join(formatCurrency(it.amount))
-            : t('bv_auto_notice_cap', 'plafond {amount}').split('{amount}').join(formatCurrency(it.amount));
-        const rows = items.map(it => `
-                        <li class="bv-auto-item">
-                            <button type="button" class="bv-auto-name" onclick="window.BudgetsView.openAutoNoticeEnvelope(${Number(it.budget_id)})">${esc(it.name)}</button>
-                            <span class="bv-auto-meta">${it.created ? t('bv_auto_notice_created', 'Nouvelle enveloppe') : t('bv_auto_notice_extended', 'Catégorie ajoutée')} · <span class="privacy-blur">${cap(it)}</span></span>
-                            <span class="bv-auto-cats">${it.categories.map(esc).join(', ')}</span>
-                        </li>`).join('');
-        return `
-            <section class="bv-notice" role="status">
-                <div class="bv-notice-body">
-                    <h3>${t('bv_auto_notice_title', "L'auto-création a complété vos enveloppes")}</h3>
-                    <ul class="bv-auto-list">${rows}</ul>
-                    <p class="bv-auto-hint">${t('bv_auto_notice_hint', "Vous pouvez les modifier ou les supprimer : une catégorie que vous retirez revient comme simple proposition.")}
-                        <button type="button" class="bv-auto-link" onclick="window.BudgetsView.openDismissedSuggestionsModal('executed')">${t('bv_auto_notice_history', "Voir l'historique")}</button>
-                    </p>
-                </div>
-                <button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.dismissAutoNotice()">${t('bv_notice_ok', 'Compris')}</button>
-            </section>`;
-    },
-
-    // S'efface de lui-même une fois les propositions validées ou écartées
-    _heldBackNoticeHtml() {
-        const names = this.autopilotStatus?.held_back || [];
-        if (!names.length) return '';
-        const t = (key:string, fallback:string) => (window.i18n && window.i18n.t(key)) || fallback;
-        const esc = window.escapeHtml;
-        return `
-            <section class="bv-notice" role="status">
-                <div class="bv-notice-body">
-                    <h3>${t('bv_held_title', 'Ces propositions attendent votre décision')}</h3>
-                    <p class="bv-auto-hint">${t('bv_held_body', "Pour ne pas recréer ce que vous venez de retirer de vos enveloppes, l'auto-création vous laisse le choix : validez ou écartez ces propositions avec « Examiner ». Les nouvelles catégories détectées à l'avenir continueront d'être créées automatiquement.")}</p>
-                    <p class="bv-auto-hint">${t('bv_held_names', 'Propositions concernées : {names}').split('{names}').join(names.map(esc).join(', '))}</p>
-                </div>
-            </section>`;
-    },
-
     openAutoNoticeEnvelope(id:number) {
         const budget = (this.budgets || []).find(b => b.id === id);
         if (!budget) return;
@@ -982,12 +736,8 @@ export const budgetAutopilot = controllerMethods<Host>()({
             ? (window.i18n.t('budget_auto_det_step_collecting') || 'Collecte et analyse de l\'historique des dépenses...')
             : (window.i18n.t('budget_auto_ai_step_collecting') || 'Collecte et analyse de l\'historique des dépenses...');
 
-        const strip = document.querySelector('.budget-suggestions-strip');
-        if (strip) {
-            strip.outerHTML = this.renderAutopilotSuggestionsBanner();
-        } else {
-            this.renderStatus();
-        }
+        if (document.getElementById('budgetRecommendations')) this.renderRecommendations();
+        else this.renderStatus();
 
         const timer1 = window.setTimeout(() => {
             if (this._isAiAnalyzing) {
@@ -995,8 +745,7 @@ export const budgetAutopilot = controllerMethods<Host>()({
                 this._aiAnalyzingStep = isDet
                     ? (window.i18n.t('budget_auto_det_step_grouping') || 'Calcul des montants et des propositions...')
                     : (window.i18n.t('budget_auto_ai_step_grouping') || 'Regroupement sémantique et calcul des montants...');
-                const pBar = document.getElementById('budgetAiBannerProgressBar');
-                if (pBar) pBar.style.width = '65%';
+                this.renderRecommendations();
             }
         }, 1200);
 
@@ -1006,8 +755,7 @@ export const budgetAutopilot = controllerMethods<Host>()({
             clearTimeout(timer1);
             this._aiAnalyzingPct = 100;
             this._aiAnalyzingStep = window.i18n.t('budget_auto_ai_step_complete') || 'Analyse terminée !';
-            const pBar = document.getElementById('budgetAiBannerProgressBar');
-            if (pBar) pBar.style.width = '100%';
+            this.renderRecommendations();
 
             await new Promise(r => setTimeout(r, 450));
             this._isAiAnalyzing = false;

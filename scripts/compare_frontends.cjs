@@ -1611,6 +1611,40 @@ async function main() {
                             await capturePair(pages,pairs,id+'-savings-preview','#budgetFormPreview');
                             await Promise.all(pages.map(page => page.evaluate(() => window.BudgetsView.closeUnifiedModal())));
 
+                            await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>{
+                                    const view=window.BudgetsView;
+                                    window.savedBudgetNotices={autoNoticeItems:view.autoNoticeItems,autopilotSuggestions:view.autopilotSuggestions,
+                                        autopilotStatus:view.autopilotStatus,autopilotConfig:view.autopilotConfig,budgets:view.budgets};
+                                    window.savedBudgetCollapsed=window.ProfileStorage.get('budget_monitoring_strip_collapsed');
+                                    view.budgets=[{id:73,name:'Mobilité'}];
+                                    view.autoNoticeItems=[{name:'Mobilité <A>',budget_id:73,created:false,old_amount:120,amount:120.25,categories:['Tram','Bus']}];
+                                    view.autopilotSuggestions=[];
+                                    view.autopilotConfig={enable_budget_creation_suggestions:'true',enable_budget_recalibration_suggestions:'true'};
+                                    view.autopilotStatus={held_back:['Train']};
+                                    window.ProfileStorage.set('budget_monitoring_strip_collapsed','false');
+                                    view.renderStatus();
+                                });
+                                await expect(page.locator('.bv-auto-name')).toHaveText('Mobilité <A>');
+                                await expect(page.locator('.bv-auto-meta')).toContainText(/120[,.]25/);
+                                await page.locator('.budget-strip-btn-toggle').click();
+                                await expect(page.locator('.budget-strip-monitoring-collapsed')).toBeVisible();
+                            }));
+                            await capturePair(pages,pairs,id+'-completed-envelopes','.bv-notice:has(.bv-auto-list)');
+                            await capturePair(pages,pairs,id+'-monitoring-collapsed','.budget-strip-monitoring-collapsed');
+                            await Promise.all(pages.map(async page=>{
+                                await page.locator('.budget-strip-btn-toggle').click();
+                                await expect(page.locator('.budget-strip-btn-refresh')).toBeVisible();
+                                await page.evaluate(()=>{
+                                    const view=window.BudgetsView;
+                                    Object.assign(view,window.savedBudgetNotices);
+                                    if (window.savedBudgetCollapsed == null) window.ProfileStorage.remove('budget_monitoring_strip_collapsed');
+                                    else window.ProfileStorage.set('budget_monitoring_strip_collapsed',window.savedBudgetCollapsed);
+                                    delete window.savedBudgetNotices;
+                                    delete window.savedBudgetCollapsed;
+                                    view.renderStatus();
+                                });
+                            }));
                             const selector = 'article.bv-env[data-budget-id="73"]';
                             const bars = await Promise.all(pages.map(page => page.locator(selector).evaluate(card =>
                                 [...card.querySelectorAll('.bv-env-bar span')].map(el => {
@@ -1670,14 +1704,15 @@ async function main() {
                                     try {
                                         view.autopilotSuggestions = [{type:'creation',suggested_amount:24.75},
                                             {type:'recalibration',suggested_amount:65.5,current_amount:90}];
-                                        box.innerHTML = view.renderAutopilotSuggestionsBanner();
+                                        if (view.renderRecommendations) view.renderRecommendations(box);
+                                        else box.innerHTML = view.renderAutopilotSuggestionsBanner();
                                     } finally {view.autopilotSuggestions = suggestions;}
                                     document.getElementById('mainContent').prepend(box);
                                 });
                                 const pill = page.locator('#budgetImpactComparison .budget-strip-impact-pill');
                                 await expect(pill).toHaveClass(/net-plus/);
                                 await expect(pill).toContainText(/0[,.]25/);
-                                return pill.innerText();
+                                return (await pill.locator('.privacy-blur').innerText()).split('/')[0];
                             }));
                             assert.equal(impact[1],impact[0]);
                             await capturePair(pages,pairs,id + '-recommendation-impact','#budgetImpactComparison');
