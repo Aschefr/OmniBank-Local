@@ -932,6 +932,59 @@ async function compareSidebar(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareBudgetHistory(pages,pairs,id) {
+    const api=url=>url.pathname.startsWith('/api/budgets/autopilot/');
+    const writes=[[],[]];
+    await Promise.all(pages.map(async (page,index)=>{
+        let dismissed=[{decision_id:71,type:'recalibration',name:'Sport <local>',current_amount:32.45,suggested_amount:42.75,justification:'Écart <test>'},
+            {decision_id:72,type:'creation',name:'Tram',suggested_amount:19.95,categories:['Tram','Bus']}];
+        await page.route(api,route=>{
+            const req=route.request(),path=new URL(req.url()).pathname;
+            if(path.endsWith('/history')) return route.fulfill({json:[{type:'enrichment',name:'Club <local>',amount:32.45,engine:'ai',is_autonomous:false}]});
+            if(req.method()!=='GET') {
+                writes[index].push([req.method(),path]);
+                if(path.endsWith('/71/reactivate')) dismissed=dismissed.filter(d=>d.decision_id!==71);
+                else if(path.endsWith('/dismissed') && req.method()==='DELETE') dismissed=[];
+                else throw Error('Unexpected budget history request '+path);
+                return route.fulfill({json:{}});
+            }
+            if(path.endsWith('/dismissed')) return route.fulfill({json:dismissed});
+            return route.fallback();
+        });
+        await page.evaluate(()=>{window.API._invalidateInflight();return window.BudgetsView.openDismissedSuggestionsModal('executed');});
+        await expect(page.locator('#executedListContainer')).toContainText('Club <local>');
+        await expect(page.locator('#tabCount_executed')).toHaveText('(1)');
+        await expect(page.locator('#tabCount_dismissed')).toHaveText('(2)');
+    }));
+    await capturePair(pages,pairs,id+'-history-executed','.budget-history-modal');
+    await Promise.all(pages.map(async page=>{
+        await page.locator('#tabBtn_dismissed').click();
+        await expect(page.locator('#dismissedRow_71')).toContainText('Sport <local>');
+        await page.locator('#dismissedRow_71 button').click();
+        await expect(page.locator('#tabCount_dismissed')).toHaveText('(1)');
+        await page.locator('#btnClearDismissedHistory').click();
+        await expect(page.locator('#btnClearDismissedHistory')).toHaveText(/Confirmer/);
+    }));
+    assert.ok(writes.every(requests=>requests.length===1));
+    await capturePair(pages,pairs,id+'-history-confirm','.budget-history-modal');
+    await Promise.all(pages.map(async page=>{
+        await page.locator('#btnClearDismissedHistory').click();
+        await expect(page.locator('#tabCount_dismissed')).toHaveText('(0)');
+        const clear = page.locator('#btnClearDismissedHistory');
+        // The release can leave its disabled purge button visible on a phone.
+        if (page === pages[0] && page.viewportSize().width < 768 && await clear.isVisible()) {
+            await expect(clear).toBeDisabled();
+        } else {
+            await expect(clear).toBeHidden();
+        }
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#budgetDismissedSuggestionsModal')).toHaveCount(0);
+        await page.unroute(api);
+    }));
+    assert.deepEqual(writes[1],writes[0]);
+    assert.deepEqual(writes[1],[['POST','/api/budgets/autopilot/suggestions/71/reactivate'],['DELETE','/api/budgets/autopilot/suggestions/dismissed']]);
+}
+
 async function compareBudgetStatus(pages,pairs,id) {
     const configUrl=url=>url.pathname==='/api/config/';
     const results=await Promise.all(pages.map(async page=>{
@@ -2144,6 +2197,7 @@ async function main() {
                                 await page.keyboard.press('Escape');
                                 await expect(page.locator('#budgetAutomationsModal')).toHaveCount(0);
                             }));
+                            await compareBudgetHistory(pages,pairs,id);
                         }
                         if (view === 'analytics') {
                             const totals = await Promise.all(pages.map(async page => {

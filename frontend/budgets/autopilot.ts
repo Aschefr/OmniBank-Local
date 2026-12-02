@@ -1,12 +1,8 @@
 import {mountBudgetRecommendations,type BudgetStrip} from './BudgetRecommendations';
+import {openBudgetHistory,renderRecentHistory,type Suggestion,type HistoryItem} from './BudgetHistory';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
 
-interface Suggestion {
-    type:string; suggested_amount?:number; current_amount?:number; name:string; categories?:string[];
-    decision_id:number; dismissed_at?:string; justification?:string;
-}
-interface HistoryItem extends Suggestion { amount?:number; created_at?:string; engine?:string; is_autonomous?:boolean }
 export interface Notice {created:boolean;old_amount?:number;amount:number;budget_id:number;name:string;categories:string[]}
 interface Status {held_back?:string[];last_run_at?:string;is_enabled?:boolean;is_cold_start?:boolean;active_envelopes_count?:number}
 interface Config extends Record<string,unknown> { budget_suggestion_engine?:string; ollama_url?:string }
@@ -15,7 +11,6 @@ interface Host {
     budgets:Budget[]; statusData?:{budgets:Budget[]}; sg?:{source:string};
     autoNoticeItems:Notice[]; autopilotStatus:Status; autopilotConfig:Config;
     _aiAnalyzingPct:number; _aiAnalyzingStep:string; _isAiAnalyzing:boolean; _analyzingEngine:string;
-    _confirmingClearHistory:boolean; _clearHistoryTimeout?:number; _dismissedItemsCount:number; _currentHistoryTab:string;
     showDetail(id:number,name:string,year:number,month:number):void;
     renderStatus():void; closeSuggestions():void; openAutopilotSuggestions():Promise<void>;
     loadBudgets():Promise<void>; loadAllStatuses():Promise<void>;
@@ -29,7 +24,6 @@ export function aiEnabled(config:Config = {}) {
 function dismissBudgetDialogs(event: KeyboardEvent) {
     if (event.key === 'Escape') {
         document.getElementById('budgetAutomationsModal')?.remove();
-        document.getElementById('budgetDismissedSuggestionsModal')?.remove();
     }
 }
 
@@ -499,83 +493,13 @@ export const budgetAutopilot = controllerMethods<Host>()({
                 badgeEl.style.display = 'inline-block';
             }
 
-            if (!history || history.length === 0) {
-                listEl.innerHTML = `
-                    <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 8px;">
-                        ${window.i18n.t('budget_auto_no_recent_actions') || 'Aucune action automatique enregistrée récemment.'}
-                    </div>
-                `;
-                return;
-            }
-
-            const t = (k:string, fb:string) => (window.i18n && window.i18n.t) ? window.i18n.t(k) : fb;
-            listEl.innerHTML = history.slice(0, 7).map(item => {
-                const dateStr = item.created_at ? this._formatRelativeTime(item.created_at) : '';
-                let badgeText = t('budget_auto_action_creation', 'Auto-création');
-                let badgeStyle = 'background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);';
-                let icon = '✨';
-
-                if (item.type === 'recalibration') {
-                    badgeText = t('budget_auto_action_recalibration', 'Auto-ajustement');
-                    badgeStyle = 'background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3);';
-                    icon = '📊';
-                } else if (item.type === 'enrichment') {
-                    badgeText = t('budget_auto_action_enrichment', 'Auto-enrichissement');
-                    badgeStyle = 'background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);';
-                    icon = '🔗';
-                }
-
-                if (!item.is_autonomous) {
-                    badgeText = t('budget_auto_action_manual_applied', 'Approbation');
-                }
-
-                const engineBadge = (item.engine === 'ai')
-                    ? '<span style="font-size: 12px; color: var(--text-muted); opacity: 0.85;">🤖 IA</span>'
-                    : '<span style="font-size: 12px; color: var(--text-muted); opacity: 0.85;">⚡ Déterministe</span>';
-
-                return `
-                    <div style="padding: 8px 10px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; font-size: 12px; box-sizing: border-box;">
-                        <!-- Ligne 1 : Badge + Nom de l'enveloppe & Montant -->
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;">
-                            <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
-                                <span style="${badgeStyle} font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 4px; white-space: nowrap; flex-shrink: 0;">
-                                    ${icon} ${badgeText}
-                                </span>
-                                <strong style="color: var(--text-main); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1;" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</strong>
-                            </div>
-                            <span style="color: var(--accent); font-weight: 700; font-size: 12px; white-space: nowrap; flex-shrink: 0; margin-left: 6px;">
-                                ${Number(item.amount || 0).toFixed(2)} €
-                            </span>
-                        </div>
-                        <!-- Ligne 2 : Moteur & Date -->
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); min-width: 0;">
-                            <span style="flex-shrink: 0;">
-                                ${engineBadge}
-                            </span>
-                            <span style="white-space: nowrap; flex-shrink: 0; font-size: 12px; margin-left: 6px;" title="${item.created_at}">
-                                🕒 ${dateStr}
-                            </span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            if (history.length > 7) {
-                listEl.innerHTML += `
-                    <div style="text-align: center; margin-top: 2px;">
-                        <button type="button" class="btn btn-secondary btn-xs" style="font-size: 12px; padding: 3px 10px;" onclick="document.getElementById('budgetAutomationsModal')?.remove(); window.BudgetsView.openDismissedSuggestionsModal('executed');">
-                            ${t('budget_auto_action_view_all', 'Voir l\'historique complet')} →
-                        </button>
-                    </div>
-                `;
-            }
-        } catch (e) {
-            console.error('[Budgets Automations] Error loading recent automations history:', e);
-            listEl.innerHTML = `
-                <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 8px;">
-                    ${window.i18n.t('budget_auto_no_recent_actions') || 'Aucune action automatique enregistrée récemment.'}
-                </div>
-            `;
+            renderRecentHistory(listEl,history || [],date=>this._formatRelativeTime(date) || '',()=>{
+                document.getElementById('budgetAutomationsModal')?.remove();
+                this.openDismissedSuggestionsModal('executed');
+            });
+        } catch (err) {
+            console.error('[Budgets] Erreur de chargement des actions récentes :',err);
+            renderRecentHistory(listEl,[],()=>'',()=>{});
         }
     },
 
@@ -786,354 +710,28 @@ export const budgetAutopilot = controllerMethods<Host>()({
     },
 
     // ─── Modale d'Historique des Automatisations (Actions Exécutées & Écartées) 📋 ─────────────────────
-    async openDismissedSuggestionsModal(defaultTab = 'executed') {
-        const existing = document.getElementById('budgetDismissedSuggestionsModal');
-        if (existing) existing.remove();
-
-        const modal = document.createElement('div');
-        modal.id = 'budgetDismissedSuggestionsModal';
-        modal.className = 'modal-overlay';
-        modal.style.zIndex = '1010';
-
-        bindModalDismissal(modal);
-
-        const title = window.i18n.t('budget_auto_modal_history_title') || 'Historique des automatisations';
-        const subtitle = window.i18n.t('budget_auto_modal_history_subtitle') || 'Retrouvez ici les actions appliquées automatiquement ainsi que les suggestions écartées.';
-
-        modal.innerHTML = `
-            <div class="modal budget-history-modal" style="width: 96%; max-width: 780px; max-height: 85vh; display: flex; flex-direction: column; background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow-md); padding: 0; overflow: hidden; animation: modalFadeIn 0.25s ease;">
-                <!-- Header -->
-                <div class="budget-history-modal-header" style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: clamp(14px, 3vw, 20px); border-bottom: 1px solid var(--border-color); background: var(--bg-base); gap: 12px;">
-                    <div style="flex: 1; min-width: 0; padding-right: 12px;">
-                        <h3 style="margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                            <span>📋</span> <span>${title}</span>
-                        </h3>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.4;">${subtitle}</div>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                        <button type="button" id="btnClearDismissedHistory" class="btn btn-secondary btn-sm"
-                                onclick="window.BudgetsView.clearDismissedSuggestionsHistory()"
-                                style="font-size: 12px; padding: 5px 10px; display: none; align-items: center; gap: 5px; color: var(--danger-color, #ef4444); border-color: rgba(239, 68, 68, 0.3);"
-                                title="${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}">
-                            <span>🗑️</span> <span>${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}</span>
-                        </button>
-                        <button type="button" class="budget-review-close-btn" onclick="document.getElementById('budgetDismissedSuggestionsModal').remove()" aria-label="${window.i18n.t('btn_close') || 'Fermer'}" title="${window.i18n.t('btn_close') || 'Fermer'}">✕</button>
-                    </div>
-                </div>
-
-                <!-- Tabs Navigation -->
-                <div style="display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border-color); background: var(--bg-surface);">
-                    <button type="button" id="tabBtn_executed" class="btn btn-sm" onclick="window.BudgetsView.switchHistoryModalTab('executed')" style="font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 6px; ${defaultTab === 'executed' ? 'background: var(--accent); color: #fff; border: 1px solid var(--accent);' : 'background: transparent; color: var(--text-muted); border: 1px solid var(--border-color);'}">
-                        ⚡ ${window.i18n.t('budget_auto_history_tab_executed') || 'Actions exécutées'} <span id="tabCount_executed" style="opacity: 0.85; font-size: 12px;"></span>
-                    </button>
-                    <button type="button" id="tabBtn_dismissed" class="btn btn-sm" onclick="window.BudgetsView.switchHistoryModalTab('dismissed')" style="font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 6px; ${defaultTab === 'dismissed' ? 'background: var(--accent); color: #fff; border: 1px solid var(--accent);' : 'background: transparent; color: var(--text-muted); border: 1px solid var(--border-color);'}">
-                        🗑️ ${window.i18n.t('budget_auto_history_tab_dismissed') || 'Suggestions écartées'} <span id="tabCount_dismissed" style="opacity: 0.85; font-size: 12px;"></span>
-                    </button>
-                </div>
-
-                <!-- Body / List Containers -->
-                <div id="executedListContainer" style="display: ${defaultTab === 'executed' ? 'flex' : 'none'}; padding: 16px; overflow-y: auto; flex: 1; flex-direction: column; gap: 10px;">
-                    <div style="text-align: center; padding: 30px; color: var(--text-muted);">
-                        <span>⏳ Chargement des actions exécutées...</span>
-                    </div>
-                </div>
-
-                <div id="dismissedListContainer" style="display: ${defaultTab === 'dismissed' ? 'flex' : 'none'}; padding: 16px; overflow-y: auto; flex: 1; flex-direction: column; gap: 10px;">
-                    <div style="text-align: center; padding: 30px; color: var(--text-muted);">
-                        <span>⏳ Chargement des suggestions écartées...</span>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        document.body.appendChild(modal);
-        this._currentHistoryTab = defaultTab;
-        await Promise.all([
-            this._loadAndRenderExecutedList(),
-            this._loadAndRenderDismissedList()
-        ]);
-        this.switchHistoryModalTab(defaultTab);
-    },
-
-    switchHistoryModalTab(tab:string) {
-        this._currentHistoryTab = tab;
-        const btnExec = document.getElementById('tabBtn_executed');
-        const btnDism = document.getElementById('tabBtn_dismissed');
-        const listExec = document.getElementById('executedListContainer');
-        const listDism = document.getElementById('dismissedListContainer');
-        const clearBtn = document.querySelector<HTMLButtonElement>('#btnClearDismissedHistory');
-
-        if (btnExec && btnDism && listExec && listDism) {
-            if (tab === 'executed') {
-                btnExec.style.background = 'var(--accent)';
-                btnExec.style.color = '#fff';
-                btnExec.style.borderColor = 'var(--accent)';
-                btnDism.style.background = 'transparent';
-                btnDism.style.color = 'var(--text-muted)';
-                btnDism.style.borderColor = 'var(--border-color)';
-                listExec.style.display = 'flex';
-                listDism.style.display = 'none';
-                if (clearBtn) clearBtn.style.display = 'none';
-            } else {
-                btnDism.style.background = 'var(--accent)';
-                btnDism.style.color = '#fff';
-                btnDism.style.borderColor = 'var(--accent)';
-                btnExec.style.background = 'transparent';
-                btnExec.style.color = 'var(--text-muted)';
-                btnExec.style.borderColor = 'var(--border-color)';
-                listDism.style.display = 'flex';
-                listExec.style.display = 'none';
-                if (clearBtn && this._dismissedItemsCount > 0) {
-                    clearBtn.style.display = 'inline-flex';
+    openDismissedSuggestionsModal(defaultTab='executed') {
+        openBudgetHistory({initial:defaultTab==='dismissed'?'dismissed':'executed',money:formatCurrency,
+            executed:()=>API.get<HistoryItem[]>('/api/budgets/autopilot/history?limit=50'),
+            dismissed:()=>API.get<Suggestion[]>('/api/budgets/autopilot/suggestions/dismissed'),
+            change:async id=>{
+                try {
+                    if(id===undefined) {
+                        await API.delete('/api/budgets/autopilot/suggestions/dismissed');
+                        showToast(window.i18n.t('budget_auto_toast_history_cleared') || 'Historique des suggestions écartées vidé avec succès','info');
+                    } else {
+                        await API.post(`/api/budgets/autopilot/suggestions/${id}/reactivate`);
+                        showToast(window.i18n.t('budget_auto_toast_reactivated') || 'Suggestion réactivée avec succès','success');
+                    }
+                    await this.loadAutopilotSuggestions();
+                    this.renderStatus();
+                    return true;
+                } catch(err) {
+                    const message=id===undefined ? "Erreur lors du vidage de l'historique" : 'Erreur lors de la réactivation';
+                    console.error('[Budgets] '+message,err);
+                    showToast(errorMessage(err) || message,'error');
+                    return false;
                 }
-            }
-        }
-    },
-
-    async _loadAndRenderExecutedList() {
-        const container = document.getElementById('executedListContainer');
-        const tabCount = document.getElementById('tabCount_executed');
-        if (!container) return;
-
-        try {
-            const items = await API.get<HistoryItem[]>('/api/budgets/autopilot/history?limit=50');
-            if (tabCount) {
-                tabCount.textContent = `(${items ? items.length : 0})`;
-            }
-
-            if (!items || items.length === 0) {
-                container.innerHTML = `
-                    <div style="text-align: center; padding: 45px 20px; color: var(--text-muted);">
-                        <span style="font-size: 38px; display: block; margin-bottom: 12px;">🌱</span>
-                        <div style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 4px;">
-                            ${window.i18n.t('budget_auto_no_recent_actions') || 'Aucune action automatique enregistrée récemment.'}
-                        </div>
-                        <div style="font-size: 12px;">Vos réglages d'automatismes n'ont pas encore effectué de modifications.</div>
-                    </div>
-                `;
-                return;
-            }
-
-            const t = (k:string, fb:string) => (window.i18n && window.i18n.t) ? window.i18n.t(k) : fb;
-            container.innerHTML = items.map(item => {
-                const dateStr = item.created_at ? new Date(item.created_at).toLocaleString() : '';
-                let badgeText = t('budget_auto_action_creation', 'Auto-création');
-                let badgeStyle = 'background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);';
-                let icon = '✨';
-
-                if (item.type === 'recalibration') {
-                    badgeText = t('budget_auto_action_recalibration', 'Auto-ajustement');
-                    badgeStyle = 'background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3);';
-                    icon = '📊';
-                } else if (item.type === 'enrichment') {
-                    badgeText = t('budget_auto_action_enrichment', 'Auto-enrichissement');
-                    badgeStyle = 'background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3);';
-                    icon = '🔗';
-                }
-
-                if (!item.is_autonomous) {
-                    badgeText = t('budget_auto_action_manual_applied', 'Approbation');
-                }
-
-                const engineBadge = (item.engine === 'ai')
-                    ? '<span style="font-size: 12px; color: var(--text-muted); background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">🤖 IA</span>'
-                    : '<span style="font-size: 12px; color: var(--text-muted); background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-color);">⚡ Déterministe</span>';
-
-                return `
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-base); gap: 14px; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 240px;">
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <strong style="font-size: 14px; color: var(--text-main);">${escapeHtml(item.name)}</strong>
-                                <span style="${badgeStyle} font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px;">
-                                    ${icon} ${badgeText}
-                                </span>
-                                ${engineBadge}
-                                <span style="font-size: 12px; color: var(--text-muted); margin-left: auto;">
-                                    ${dateStr}
-                                </span>
-                            </div>
-                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <span>Montant : <strong style="color: var(--accent);">${formatCurrency(item.amount || 0)}/mois</strong></span>
-                                ${item.current_amount ? `<span style="opacity: 0.7;">(Précédent : ${formatCurrency(item.current_amount)})</span>` : ''}
-                                ${item.categories && item.categories.length > 1 ? `<span style="opacity: 0.7;">(${item.categories.length} catégories)</span>` : ''}
-                            </div>
-                            ${item.justification ? `
-                                <div style="font-size: 12px; color: var(--text-muted); font-style: italic; margin-top: 4px;">
-                                    💬 ${escapeHtml(item.justification)}
-                                </div>
-                            ` : ''}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        } catch (err) {
-            console.error('[Budgets Automations] Erreur chargement actions exécutées:', err);
-            container.innerHTML = `
-                <div style="text-align: center; padding: 30px; color: var(--danger-color, #ef4444);">
-                    Erreur lors du chargement des actions exécutées.
-                </div>
-            `;
-        }
-    },
-
-    async _loadAndRenderDismissedList() {
-        const container = document.getElementById('dismissedListContainer');
-        const tabCount = document.getElementById('tabCount_dismissed');
-        if (!container) return;
-
-        try {
-            const items = await API.get<Suggestion[]>('/api/budgets/autopilot/suggestions/dismissed');
-            this._dismissedItemsCount = items ? items.length : 0;
-            if (tabCount) {
-                tabCount.textContent = `(${this._dismissedItemsCount})`;
-            }
-            const clearBtn = document.querySelector<HTMLButtonElement>('#btnClearDismissedHistory');
-            if (clearBtn && this._currentHistoryTab === 'dismissed') {
-                clearBtn.style.display = (!items || items.length === 0) ? 'none' : 'inline-flex';
-            }
-
-            if (!items || items.length === 0) {
-                container.innerHTML = `
-                    <div style="text-align: center; padding: 45px 20px; color: var(--text-muted);">
-                        <span style="font-size: 38px; display: block; margin-bottom: 12px;">🌱</span>
-                        <div style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 4px;">
-                            ${window.i18n.t('budget_auto_empty_dismissed') || 'Aucune suggestion écartée pour le moment.'}
-                        </div>
-                        <div style="font-size: 12px;">Toutes vos propositions sont actives ou ont déjà été validées.</div>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = items.map(item => {
-                const isCreation = item.type === 'creation';
-                const typeBadge = isCreation
-                    ? `<span class="autopilot-badge badge-creation" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;">✨ ${window.i18n.t('budget_auto_history_type_creation') || 'Nouvelle enveloppe'}</span>`
-                    : `<span class="autopilot-badge badge-recalib" style="background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;">📊 ${window.i18n.t('budget_auto_history_type_recalibration') || 'Recalibrage'}</span>`;
-
-                const dateStr = item.dismissed_at ? new Date(item.dismissed_at).toLocaleDateString() : '';
-
-                return `
-                    <div class="dismissed-suggestion-row" id="dismissedRow_${item.decision_id}" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-base); gap: 14px; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 240px;">
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <strong style="font-size: 14px; color: var(--text-main);">${escapeHtml(item.name)}</strong>
-                                ${typeBadge}
-                                <span style="font-size: 12px; color: var(--text-muted); background: var(--bg-surface); padding: 2px 6px; border-radius: 4px;">
-                                    ${window.i18n.t('budget_auto_dismissed_badge') || 'Écartée'}${dateStr ? ` le ${dateStr}` : ''}
-                                </span>
-                            </div>
-                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                ${isCreation ? `
-                                    <span>Montant proposé : <strong style="color: var(--text-main);">${formatCurrency(item.suggested_amount || 0)}/mois</strong></span>
-                                    ${item.categories && item.categories.length > 1 ? `<span style="opacity: 0.7;">(${item.categories.length} catégories)</span>` : ''}
-                                ` : `
-                                    <span>Actuel : <span style="text-decoration: line-through;">${formatCurrency(item.current_amount || 0)}</span></span>
-                                    <span>→</span>
-                                    <span>Proposé : <strong style="color: var(--text-main);">${formatCurrency(item.suggested_amount || 0)}/mois</strong></span>
-                                `}
-                            </div>
-                            ${item.justification ? `
-                                <div style="font-size: 12px; color: var(--text-muted); font-style: italic; margin-top: 4px;">
-                                    💬 ${escapeHtml(item.justification)}
-                                </div>
-                            ` : ''}
-                        </div>
-                        <div>
-                            <button type="button" class="btn btn-secondary btn-sm btn-reactivate-action"
-                                    onclick="window.BudgetsView.reactivateDismissedSuggestion(${item.decision_id})"
-                                    style="display: flex; align-items: center; gap: 6px; font-weight: 600; padding: 6px 12px; border-radius: 6px;"
-                                    title="${window.i18n.t('budget_auto_btn_reactivate') || 'Réactiver cette suggestion'}">
-                                <span>↩️</span> <span>${window.i18n.t('budget_auto_btn_reactivate') || 'Réactiver'}</span>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        } catch (err) {
-            console.error('[Budgets] Erreur chargement suggestions écartées:', err);
-            container.innerHTML = `
-                <div style="text-align: center; padding: 30px; color: var(--danger-color, #ef4444);">
-                    Erreur lors du chargement des suggestions écartées.
-                </div>
-            `;
-        }
-    },
-
-    async reactivateDismissedSuggestion(decisionId:number) {
-        const row = document.getElementById(`dismissedRow_${decisionId}`);
-        if (row) {
-            row.style.opacity = '0.5';
-            row.style.pointerEvents = 'none';
-        }
-
-        try {
-            await API.post(`/api/budgets/autopilot/suggestions/${decisionId}/reactivate`);
-            showToast(window.i18n.t('budget_auto_toast_reactivated') || 'Suggestion réactivée avec succès', 'success');
-
-            // Recharger la liste des suggestions actives et l'historique
-            await Promise.all([
-                this.loadAutopilotSuggestions(),
-                this._loadAndRenderDismissedList()
-            ]);
-
-            // Mettre à jour l'affichage de la vue budgets
-            this.renderStatus();
-        } catch (err) {
-            console.error('[Budgets] Erreur réactivation suggestion:', err);
-            showToast(errorMessage(err) || 'Erreur lors de la réactivation', 'error');
-            if (row) {
-                row.style.opacity = '1';
-                row.style.pointerEvents = 'auto';
-            }
-        }
-    },
-
-    async clearDismissedSuggestionsHistory() {
-        const btn = document.querySelector<HTMLButtonElement>('#btnClearDismissedHistory');
-        if (!this._confirmingClearHistory) {
-            this._confirmingClearHistory = true;
-            if (btn) {
-                btn.innerHTML = `<span>⚠️</span> <span>Confirmer la purge ?</span>`;
-                btn.style.borderColor = 'rgba(239, 68, 68, 0.8)';
-                btn.style.background = 'rgba(239, 68, 68, 0.15)';
-            }
-            if (this._clearHistoryTimeout) clearTimeout(this._clearHistoryTimeout);
-            this._clearHistoryTimeout = window.setTimeout(() => {
-                this._confirmingClearHistory = false;
-                if (btn) {
-                    btn.innerHTML = `<span>🗑️</span> <span>${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}</span>`;
-                    btn.style.borderColor = 'rgba(239, 68, 68, 0.3)';
-                    btn.style.background = 'transparent';
-                }
-            }, 4000);
-            return;
-        }
-
-        // Deuxième clic : exécution immédiate
-        this._confirmingClearHistory = false;
-        if (this._clearHistoryTimeout) clearTimeout(this._clearHistoryTimeout);
-
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = `<span>⏳</span> <span>Purge...</span>`;
-        }
-
-        try {
-            await API.delete('/api/budgets/autopilot/suggestions/dismissed');
-            showToast(window.i18n.t('budget_auto_toast_history_cleared') || 'Historique des suggestions écartées vidé avec succès', 'info');
-            await Promise.all([
-                this.loadAutopilotSuggestions(),
-                this._loadAndRenderDismissedList()
-            ]);
-            this.renderStatus();
-        } catch (err) {
-            console.error('[Budgets] Erreur vidage historique suggestions écartées:', err);
-            showToast(errorMessage(err) || 'Erreur lors du vidage de l\'historique', 'error');
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = `<span>🗑️</span> <span>${window.i18n.t('budget_auto_btn_clear_history') || 'Vider l\'historique'}</span>`;
-            }
-        }
+            }});
     }
 });
