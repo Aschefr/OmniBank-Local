@@ -1,3 +1,4 @@
+import {OperationDialog} from './transactions/OperationDialog';
 import {bankReview} from './banking/review';
 import {budgetModals} from './budgets/modals';
 import {pendingActions} from './banking/pendingActions';
@@ -457,5 +458,9 @@ Object.assign(window.AppModules, {notifications});
 
 import {operationForm} from './transactions/formController';
 Object.assign(window, {FormView:operationForm});
+const operationDialogHost = document.getElementById('operationDialogMount');
+if (operationDialogHost) {
+    flushSync(() => containerRoot(operationDialogHost).render(<OperationDialog form={operationForm} mobile={mobileOpForm}/>));
+}
 
 export {startApp} from './app';

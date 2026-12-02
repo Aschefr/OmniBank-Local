@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,195 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,195 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,459 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,459 nonblank lines.<!-- migration-loc:end -->
+
+The transaction editor layout, amount and date controls, link actions and footer now render in React. Its TypeScript controller continues to handle account data, draft preparation and saves. This removed 39 inline event attributes from the entry page, leaving 85. A new Storybook interaction clears the reconciliation date. The strict build, all 147 Storybook tests, 20 browser comparisons across editor, scheduling, automations, attachments and transfers, and five escaping tests passed. All four full-modal screenshot pairs retained their dimensions. Instrumented Storybook line coverage was 7.84% (1,972 of 25,132).
 
 React now renders the shared confirmation, information and text-entry dialogs. Their promise-based services stay in TypeScript and the recovery-code flow requests a password input explicitly. The Storybook prompt test runs the production component, including focus, Enter and cancellation. All 146 stories, twelve shell, Auto-Pilot and Settings browser comparisons, five escaping tests and the strict build passed. Instrumented Storybook line coverage was 7.84% (1,967 of 25,086).
 

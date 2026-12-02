@@ -2584,3 +2584,8 @@ body.theme-titanium-light .data-table th {
 #changelogBody .changelog-content ul { padding-left: 20px; }
 #changelogBody .changelog-content li { margin-bottom: 4px; }
 #changelogBody .changelog-content code { background: var(--bg-base); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+
+#op_is_recurrent:checked ~ .slider { background-color: var(--accent) !important; }
+#op_is_recurrent:checked ~ .slider-knob { transform: translateX(16px); }
+#op_keep_open:checked ~ .keep-open-slider { background-color: var(--accent) !important; }
+#op_keep_open:checked ~ .keep-open-knob { transform: translateX(14px) !important; }
