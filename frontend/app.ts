@@ -1,3 +1,4 @@
+import {renderHeaderBrand} from './layout/HeaderBrand';
 import {guardModalBackdrop} from './layout/modalBackdrop';
 import {settingsTab} from './settings/SettingsControls';
 import {api as API} from './common/api';
@@ -160,6 +161,15 @@ class App {
         `;
     }
 
+    renderHeaderBrand() {
+        const element = document.getElementById('headerBrand');
+        if (element) renderHeaderBrand(element, {
+            version: this._appVersion ? 'v' + this._appVersion : 'v1.1.4',
+            goHome: () => this.loadView('overview'),
+            showChangelog: () => this.showChangelog(),
+        });
+    }
+
     async loadAppVersion() {
         if (this._appVersionLoaded) return;
         try {
@@ -179,10 +189,9 @@ class App {
                 const vData = await API.get<{version:string}>('/api/version', { silent: true });
                 version = vData ? vData.version : null;
             }
-            const badge = document.getElementById('appVersionBadge');
-            if (badge && version && version !== '?') {
-                badge.textContent = `v${version}`;
+            if (version && version !== '?') {
                 this._appVersion = version;
+                this.renderHeaderBrand();
                 this._appVersionLoaded = true;
                 window.LicenseManager?.notifyIfBlocked();
                 // Auto-show changelog after update (one-time per version)
@@ -895,11 +904,6 @@ class App {
         ]);
     }
 
-    onLogoClick(e:Event) {
-        if (e) e.preventDefault();
-        this.loadView('overview');
-    }
-
     mountLedgerTable(view:RowServices['view'], controller:LedgerController) {
         const journal = view === 'timeline';
         return mountLedgerTable({
@@ -1227,6 +1231,7 @@ export function startApp() {
 
     const app = new App();
     Object.assign(window, {app});
+    app.renderHeaderBrand();
     window.SimulatorView = new SimulatorController({app, i18n:window.i18n, ProfileStorage, API, showToast, showInlineConfirm, Chart:window.Chart});
     window.navigateToDiagnostics = () => window.app?.navigateToDiagnostics();
     window.handleReviewClick = function(txId, event) {

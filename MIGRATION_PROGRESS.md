@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,159 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,159 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,184 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,184 nonblank lines.<!-- migration-loc:end -->
+
+All 14 routes mount React components, including Settings where React controls sit inside a controller-rendered page. The app now has 83 production TSX files and 74 Storybook files. The header brand and version controls use native buttons with React callbacks. The entry HTML now has 124 inline event attributes, down from 129, plus three inline scripts. A source scan found direct innerHTML assignments in 64 production frontend modules, including both interactive templates and simple clearing operations. These are separate measures from the TypeScript LOC chart. The strict build, eight shell and Overview comparisons and 146 Storybook tests passed. The four header-brand screenshot pairs were pixel-identical. Instrumented Storybook line coverage was 7.8% (1,960 of 25,118).
 
 **Final release comparison.** All 112 browser cases passed across 28 workflows in French and English on desktop and mobile. Of 312 screenshot pairs, 197 matched pixel for pixel, 111 differed at the same dimensions, and four Chat popovers grew to show spending and limits. The full Python suite passed 1,351 tests and reproduced the release baseline’s PayPal forecast-matching failure. CI now detects handwritten JavaScript in either production source directory.
 

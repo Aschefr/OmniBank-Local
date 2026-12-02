@@ -1278,6 +1278,7 @@ async function main() {
                             continue;
                         }
                         if (view === 'shell_dialogs') {
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-header-brand','.app-header .logo');
                             await Promise.all(pages.map(async page => {
                                 await page.route('**/api/notifications?archived=false*', route => route.fulfill({json:[{
                                     id:37,type:'system',is_read:true,title:'Compte <test>',content:'Solde : 12.75 €',created_at:'2026-01-01T12:00:00Z'
