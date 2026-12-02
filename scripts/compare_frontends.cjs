@@ -932,6 +932,47 @@ async function compareSidebar(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareBudgetSettings(pages, pairs, id) {
+    const config = url => url.pathname === '/api/config/';
+    const status = url => url.pathname === '/api/budgets/autopilot/status';
+    const activate = url => url.pathname === '/api/budgets/autopilot/auto-create/activate';
+    const writes = [[], []];
+    await Promise.all(pages.map(async (page,index) => {
+        await page.route(status, route => route.fulfill({json:{is_enabled:true,is_cold_start:false,
+            last_run_at:'2026-01-04T12:00:00Z',active_envelopes_count:3}}));
+        await page.route(config, async route => {
+            if (route.request().method() === 'POST') {
+                writes[index].push(route.request().postDataJSON());
+                return route.fulfill({json:{}});
+            }
+            const response=await route.fetch();
+            await route.fulfill({json:{...await response.json(), enable_budget_creation_suggestions:'true',
+                auto_create_budget_envelopes:'false', enable_budget_recalibration_suggestions:'true',
+                auto_apply_budget_suggestions:'true', budget_suggestion_engine:'deterministic', budget_minimum_threshold:'1'}});
+        });
+        await page.route(activate, route => {writes[index].push('activate');return route.fulfill({json:{}});});
+        await page.evaluate(()=>{window.API._invalidateInflight();return window.BudgetsView.openBudgetAutomationsModal();});
+        await expect(page.locator('#cfg_auto_create_budget_envelopes')).not.toBeChecked();
+    }));
+    await capturePair(pages,pairs,id+'-automation-settings','.budget-automations-modal');
+    await Promise.all(pages.map(async (page,index) => {
+        await page.locator('#cfg_auto_create_budget_envelopes').check();
+        await page.locator('#cfg_enable_budget_recalibration_suggestions').uncheck();
+        await expect(page.locator('#cfg_auto_apply_budget_suggestions')).toBeDisabled();
+        await page.locator('#cfg_budget_minimum_threshold').fill('12');
+        await page.locator('#budgetAutomationsForm button[type="submit"]').click();
+        await expect(page.locator('#budgetAutomationsModal')).toHaveCount(0);
+        await expect.poll(()=>writes[index].length).toBe(2);
+        await page.unroute(status);
+        await page.unroute(config);
+        await page.unroute(activate);
+    }));
+    const expected=[{enable_budget_creation_suggestions:'true',auto_create_budget_envelopes:'true',
+        enable_budget_recalibration_suggestions:'false',auto_apply_budget_suggestions:'false',
+        budget_suggestion_engine:'deterministic',budget_minimum_threshold:'12'},'activate'];
+    for (const actual of writes) assert.deepEqual(actual,expected);
+}
+
 async function compareBudgetHistory(pages,pairs,id) {
     const api=url=>url.pathname.startsWith('/api/budgets/autopilot/');
     const writes=[[],[]];
@@ -2198,6 +2239,7 @@ async function main() {
                                 await expect(page.locator('#budgetAutomationsModal')).toHaveCount(0);
                             }));
                             await compareBudgetHistory(pages,pairs,id);
+                            await compareBudgetSettings(pages,pairs,id);
                         }
                         if (view === 'analytics') {
                             const totals = await Promise.all(pages.map(async page => {

@@ -8,11 +8,11 @@ export function DrivenBadge({ t, size=10 }: { t: Translate; size?:number }) {
 }
 
 interface Props {
-    id:string; panelClass:string; titleId:string; title:string; description:string;
+    id:string; panelClass:string; headerClass?:string; titleId:string; title:string; description:string;
     active:boolean; badgeSize?:number; close():void; t:Translate; children:ReactNode;
 }
 
-export function AutomationDialog({id,panelClass,titleId,title,description,active,badgeSize,close,t,children}:Props) {
+export function AutomationDialog({id,panelClass,headerClass,titleId,title,description,active,badgeSize,close,t,children}:Props) {
     useEffect(() => {
         const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
         document.addEventListener('keydown', escape);
@@ -25,7 +25,7 @@ export function AutomationDialog({id,panelClass,titleId,title,description,active
         <div className={"modal "+panelClass} role="dialog" aria-labelledby={titleId} style={{ width:'96%', maxWidth:640, minWidth:0, maxHeight:'min(90vh, 90dvh)',
             display:'flex', flexDirection:'column', background:'var(--bg-surface)', color:'var(--text-main)', border:'1px solid var(--border-color)', borderRadius:14,
             boxShadow:'var(--shadow-md)', padding:0, overflow:'hidden', animation:'modalFadeIn 0.3s ease' }}>
-            <div className="automations-modal-header">
+            <div className={['automations-modal-header',headerClass].filter(Boolean).join(' ')}>
                 <div style={{ display:'flex', alignItems:'center', gap:12, flex:1, minWidth:0 }}>
                     <div className="modal-header-icon-badge">⚙️</div>
                     <div className="modal-header-info">

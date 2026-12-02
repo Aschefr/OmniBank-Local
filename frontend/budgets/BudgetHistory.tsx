@@ -1,6 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { mountDialog } from '../mountDialog';
-import { renderContainer } from '../containerRoot';
 import { t } from './labels';
 
 export interface Suggestion {
@@ -47,11 +46,11 @@ function RecentItem({ item, dateStr }: { item: HistoryItem; dateStr: string }) {
         </div>
     </div>;
 }
-export function renderRecentHistory(host: HTMLElement, items: HistoryItem[], relative: (date: string) => string, open: () => void) {
-    renderContainer(host, items.length ? <>{items.slice(0, 7).map((item, i) => <RecentItem key={i} item={item} dateStr={item.created_at ? relative(item.created_at) : ''} />)}
+export function RecentHistory({items,relative,open}: {items: HistoryItem[]; relative: (date: string) => string; open: () => void}) {
+    return items.length ? <>{items.slice(0, 7).map((item, i) => <RecentItem key={i} item={item} dateStr={item.created_at ? relative(item.created_at) : ''} />)}
         {items.length > 7 && <div style={{ textAlign: 'center', marginTop: 2 }}><button type="button" className="btn btn-secondary btn-xs" style={{ fontSize: 12, padding: '3px 10px' }} onClick={open}>
             {t('budget_auto_action_view_all', "Voir l'historique complet")} →</button></div>}</> :
-        <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: 8 }}>{t('budget_auto_no_recent_actions', 'Aucune action automatique enregistrée récemment.')}</div>);
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: 8 }}>{t('budget_auto_no_recent_actions', 'Aucune action automatique enregistrée récemment.')}</div>;
 }
 const badgeBase: CSSProperties = { fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 6 };
 function HistoryRow({ name, justification, badges, children, action, id, busy }: { name: string; justification?: string; badges: ReactNode; children: ReactNode; action?: ReactNode; id?: string; busy?: boolean }) {
