@@ -18,10 +18,15 @@ export function envelopeTotals(envelopes: readonly EnvelopeAmounts[]) {
         plannedPct: limit > 0 ? planned / limit * 100 : 0 };
 }
 
+export function gaugeWidths(used:number, planned:number) {
+    const fill = Math.min(used,100);
+    return {fill,preview:planned > 0.5 && used < 100 ? Math.min(planned,100-fill) : 0};
+}
+
 export function envelopeBarFill(used: number, planned: number) {
-    const fill = Math.min(used, 100);
-    const preview = planned > 0.5 && used < 100
-        ? `<span class="bv-env-planned" style="left:${fill}%;width:${Math.min(planned, 100 - fill)}%"></span>` : '';
+    const {fill,preview:width} = gaugeWidths(used,planned);
+    const preview = width > 0
+        ? `<span class="bv-env-planned" style="left:${fill}%;width:${width}%"></span>` : '';
     return `<span class="bv-env-fill" style="width:${fill}%"></span>${preview}`;
 }
 

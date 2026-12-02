@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,432 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,432 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,403 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,403 nonblank lines.<!-- migration-loc:end -->
+
+React now renders the spending and savings detail dialogs, linked operations, form previews and allocation controls. Both allocation forms share the same account selector and per-account balance calculation. Cards and detail views share gauge widths. A late response from a previously selected envelope cannot replace the current envelope. Literal operation names and account badges render directly in TSX. Type checking, Vite and static Storybook builds passed. All 194 Storybook tests and 103 budget backend tests passed, with 11.24% instrumented frontend line coverage from Storybook. Four release-versus-candidate budget comparisons passed, including keyboard entry, Escape, a 125.05 ceiling and a 27.59 operation. The spending dialog screenshots differed by 70 pixels on English desktop, zero on English mobile, 128 on French desktop and 55 on French mobile.
 
 React now renders the envelope editor’s account and category choices, conflict indicators, removable chips and suggested ceiling. Account changes discard stale responses. All four English/French desktop/mobile budget comparisons passed, including €25.50 monthly and €306.00 annual ceilings. English desktop matched pixel-for-pixel. The other three screenshots had localized pixel differences. Type checking, Vite and static Storybook builds passed, as did 192 Storybook tests and 103 budget backend tests. Storybook exercised 11.18% of instrumented frontend lines. The preceding recommendation-strip checkpoint passed all 116 browser comparisons with 460 screenshot pairs.
 
@@ -38,7 +40,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 227 quoted handlers across 27 production modules. Scanning all event names finds 229 occurrences in 27 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 217 quoted handlers across 26 production modules. Scanning all event names finds 219 occurrences in 26 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

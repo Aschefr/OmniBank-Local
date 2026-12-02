@@ -1,3 +1,5 @@
+import {containerRoot} from '../containerRoot';
+import {renderDetailMessage,renderSavings,renderSpending,renderAllocation,renderOperationList,renderEnvelopePreview,type OperationRow} from './EnvelopeDetail';
 import {renderAccountChoices,renderCategoryChoices,renderSelectedCategories,type OptionGroup} from './EnvelopeChoices';
 import {categoryConflicts} from './conflicts';
 import {controllerMethods} from '../controllerMethods';
@@ -10,7 +12,27 @@ import {savingsAfterOverflow} from './envelopeTotals';
 
 interface Operation {date:string; description:string; amount:number; is_income:boolean; category:string}
 interface Allocation {id:number; account_id?:number; date:string; amount:number; note?:string}
-interface OperationRow {date:string; label:string; amount:number; isIncome:boolean; category?:string; sign?:string; action?:string; added?:boolean}
+function hostedTotals(allocations:Allocation[]) {
+    const totals:Record<string,number> = {};
+    for (const allocation of allocations) {
+        const key = allocation.account_id ?? 'main';
+        totals[key] = (totals[key] || 0) + allocation.amount;
+    }
+    return totals;
+}
+
+function operationRow(tx:Operation):OperationRow {
+    return {date:tx.date,label:tx.description,amount:tx.amount,isIncome:tx.is_income,category:tx.category};
+}
+
+let allocationHost:HTMLElement | undefined;
+function closeAllocation() {
+    if (!allocationHost) return;
+    containerRoot(allocationHost).unmount();
+    allocationHost.remove();
+    allocationHost = undefined;
+}
+
 interface Action {id:number; action_id?:number; deleted_count:number}
 interface PeriodOptions {isProject?:boolean; startDate?:string | null; endDate?:string | null; year?:number | null}
 interface Host {
@@ -31,7 +53,7 @@ function categoryOwners(names:string[]|undefined) {
     return names && tp('bv_form_cat_in',{names:names.join(', ')},'dans {names}');
 }
 
-export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_bvIcon' | '_envGauge' | '_envBarHtml' | '_buildAccountSelect'>>()({
+export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_bvIcon' | '_envGauge' | 'togglePin'>>()({
     renderAccountCheckboxes(selected: number[] = []) {
         const container = document.getElementById('budgetAccountCheckboxes');
         if (!container || !this.accounts) return;
@@ -148,26 +170,6 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         return t('bv_detail_all_time', 'Toutes périodes');
     },
 
-    // Ligne d'opération (détail de l'enveloppe et aperçu du formulaire)
-    _opRowHtml(it:OperationRow) {
-        const lang = (window.i18n?.currentLang || 'fr') === 'en' ? 'en-US' : 'fr-FR';
-        const d = new Date(it.date + 'T00:00:00');
-        const dateText = d.toLocaleDateString(lang, d.getFullYear() === new Date().getFullYear()
-            ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
-        const planned = it.date > new Date().toISOString().slice(0, 10);
-        return `
-                <li class="bv-op${planned ? ' bv-op--planned' : ''}${it.added ? ' bv-op--added' : ''}">
-                    <span class="bv-op-date">${dateText}</span>
-                    <span class="bv-op-desc">
-                        <span class="bv-op-label">${window.escapeHtml(it.label)}</span>
-                        ${planned ? `<span class="bv-op-tag">${t('bv_op_planned', 'prévue')}</span>` : ''}
-                    </span>
-                    ${it.category ? `<span class="bv-op-cat">${esc(it.category)}</span>` : '<span></span>'}
-                    <span class="bv-op-amount privacy-blur${it.isIncome ? ' bv-op-amount--in' : ''}">${it.isIncome ? '+' : (it.sign || '')}${formatCurrency(Math.abs(it.amount))}</span>
-                    ${it.action || ''}
-                </li>`;
-    },
-
     // Aperçu du formulaire : opérations que suivraient les catégories cochées, mis à jour à chaque changement
     _schedulePreview() {
         clearTimeout(this._previewTimer);
@@ -181,17 +183,11 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         const key = `linked:${isSavings ? 'savings' : 'project'}:${editId}`;
         if (key === this._previewKey) return;
         this._previewKey = key;
-        const head = (sub:string) => `
-            <div class="bv-preview-head">
-                <h4 class="bv-ops-title">${isSavings ? t('bv_form_preview_savings_title', 'Dépôts et retraits') : t('bv_form_preview_project_title', 'Opérations rattachées')}</h4>
-            </div>${sub || ''}`;
-        const howTo = `<p class="bv-detail-empty">${isSavings
-            ? t('bv_form_preview_savings_how', "Alimentez la tirelire par le bouton « Dépôt » de sa fiche ou par le bouton + de sa carte. Une opération du Journal peut aussi y être rattachée, par le champ « Enveloppe projet » de sa fiche.")
-            : t('bv_form_preview_project_how', "Rattachez des opérations à ce projet depuis le Journal : ouvrez une opération et choisissez le projet dans le champ « Enveloppe projet ».")}</p>`;
+        const title = t(isSavings ? 'bv_form_preview_savings_title' : 'bv_form_preview_project_title');
+        const help = t(isSavings ? 'bv_form_preview_savings_how' : 'bv_form_preview_project_how');
         if (!editId) {
-            box.innerHTML = head(`<p class="bv-detail-empty">${isSavings
-                ? t('bv_form_preview_savings_new', 'Aucun dépôt pour l’instant.')
-                : t('bv_form_preview_project_new', 'Aucune opération pour l’instant.')}</p>${howTo}`);
+            box.classList.remove('is-loading');
+            renderEnvelopePreview(box,{title,help,empty:t(isSavings ? 'bv_form_preview_savings_new' : 'bv_form_preview_project_new')});
             return;
         }
         box.classList.add('is-loading');
@@ -202,28 +198,27 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 isSavings ? API.get<Allocation[]>(`/api/budgets/${editId}/allocations`).catch(() => []) : Promise.resolve([]),
             ]);
         } catch (e) {
-            if (key === this._previewKey) box.innerHTML = head(`<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(errorMessage(e))}</p>`);
+            if (key === this._previewKey) renderEnvelopePreview(box,{title,error:t('title_error')+' : '+errorMessage(e)});
             return;
         } finally {
             if (key === this._previewKey) box.classList.remove('is-loading');
         }
         if (key !== this._previewKey) return;
-        const items:OperationRow[] = txs.map(tx => ({ date: tx.date, label: esc(tx.description), amount: tx.amount, isIncome: tx.is_income, category: tx.category }));
+        const items:OperationRow[] = txs.map(operationRow);
         for (const a of allocs) {
             const note = a.note || (a.amount > 0 ? t('budget_savings_deposit', 'Dépôt') : t('budget_savings_withdrawal', 'Retrait'));
-            items.push({ date: a.date, label: esc(note), amount: a.amount, isIncome: a.amount > 0, sign: '−' });
+            items.push({ date: a.date, label: note, amount: a.amount, isIncome: a.amount > 0, sign: '−' });
         }
         items.sort((a, b) => b.date.localeCompare(a.date));
         if (!items.length) {
-            box.innerHTML = head(`<p class="bv-detail-empty">${t('bv_form_preview_none_linked', 'Aucune opération rattachée pour l’instant.')}</p>${howTo}`);
+            renderEnvelopePreview(box,{title,help,empty:t('bv_form_preview_none_linked')});
             return;
         }
         // Projet : ce qui a été dépensé ; tirelire : ce qui y est mis de côté
         const net = items.reduce((sum, it) => sum + (it.isIncome ? 1 : -1) * Math.abs(it.amount), 0);
         const total = isSavings ? net : -net;
         const count = t(items.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', items.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(String(items.length));
-        box.innerHTML = head(`<p class="bv-preview-sum"><span>${count}</span><strong class="privacy-blur">${formatCurrency(total)}</strong></p>
-            <ul class="bv-ops">${items.slice(0, 150).map(it => this._opRowHtml(it)).join('')}</ul>`);
+        renderEnvelopePreview(box,{title,total,count,items:items.slice(0,150)});
     },
 
     async _renderFormPreview() {
@@ -256,17 +251,10 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         if (key === this._previewKey) return;
         this._previewKey = key;
 
-        const head = (sub:string) => `
-            <div class="bv-preview-head">
-                <h4 class="bv-ops-title">${t('bv_form_preview_title', 'Opérations suivies')}</h4>
-                <span class="bv-preview-period">${esc(this._envPeriodLabel(period, { startDate, endDate, year }))}</span>
-            </div>${sub || ''}`;
-        if (!cats.length) {
-            box.innerHTML = head(`<p class="bv-detail-empty">${t('bv_form_preview_empty', "Cochez des catégories pour voir les opérations qu'elles feraient entrer dans l'enveloppe.")}</p>`);
-            return;
-        }
-        if (period === 'custom' && !(startDate && endDate)) {
-            box.innerHTML = head(`<p class="bv-detail-empty">${t('bv_form_preview_dates', 'Indiquez les dates de l’enveloppe pour voir ses opérations.')}</p>`);
+        const heading = {title:t('bv_form_preview_title'),period:this._envPeriodLabel(period,{startDate,endDate,year})};
+        if (!cats.length || (period === 'custom' && !(startDate && endDate))) {
+            box.classList.remove('is-loading');
+            renderEnvelopePreview(box,{...heading,empty:t(!cats.length ? 'bv_form_preview_empty' : 'bv_form_preview_dates')});
             return;
         }
         box.classList.add('is-loading');
@@ -274,7 +262,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         try {
             txs = await API.get<Operation[]>(`/api/budgets/preview_transactions?${key}`);
         } catch (e) {
-            if (key === this._previewKey) box.innerHTML = head(`<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(errorMessage(e))}</p>`);
+            if (key === this._previewKey) renderEnvelopePreview(box,{...heading,error:t('title_error')+' : '+errorMessage(e)});
             return;
         } finally {
             if (key === this._previewKey) box.classList.remove('is-loading');
@@ -287,18 +275,13 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         const total = txs.reduce((s, tx) => s + (tx.is_income ? -Math.abs(tx.amount) : Math.abs(tx.amount)), 0);
         const MAX = 150;
         const items = txs.slice(0, MAX).map(tx => ({
-            date: tx.date, label: esc(tx.description), amount: tx.amount, isIncome: tx.is_income, category: tx.category,
+            ...operationRow(tx),
             added: !!saved && !saved.includes(tx.category),
         }));
         const count = t(txs.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', txs.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(String(txs.length));
-        const summary = txs.length
-            ? `<p class="bv-preview-sum"><span>${count}</span><strong class="privacy-blur">${formatCurrency(total)}</strong></p>`
-            : '';
-        box.innerHTML = head(summary + (txs.length
-            ? `<ul class="bv-ops">${items.map(it => this._opRowHtml(it)).join('')}</ul>
-               ${txs.length > MAX ? `<p class="bv-detail-empty">${t('bv_form_preview_more', '… et {count} de plus').split('{count}').join(String(txs.length - MAX))}</p>` : ''}
-               ${items.some(it => it.added) ? `<p class="bv-preview-legend"><span class="bv-preview-swatch" aria-hidden="true"></span>${t('bv_form_preview_added', 'Opérations apportées par les catégories ajoutées')}</p>` : ''}`
-            : `<p class="bv-detail-empty">${t('bv_form_preview_none', 'Aucune opération sur cette période.')}</p>`));
+        renderEnvelopePreview(box,{...heading,items,total,count:txs.length ? count : undefined,
+            empty:txs.length ? undefined : t('bv_form_preview_none'),legend:items.some(it=>it.added),
+            more:txs.length > MAX ? tp('bv_form_preview_more',{count:txs.length-MAX}) : undefined});
     },
 
     removeSelectedCat(name:string) {
@@ -358,7 +341,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     async showDetail(budgetId:number, budgetName:string, year:number, month:number) {
         this._currentDetailYear = year;
         this._currentDetailMonth = month;
-        this._detailArgs = [budgetId, budgetName, year, month];
+        const request = this._detailArgs = [budgetId, budgetName, year, month] as [number,string,number,number];
         const modal = document.getElementById('budgetUnifiedModal');
         const title = document.getElementById('budgetUnifiedTitle');
         const graph = document.getElementById('budgetDetailGraph');
@@ -380,8 +363,8 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         // Rechargement sur place (après un réglage) : on garde le contenu affiché jusqu'à la nouvelle version
         const isRefresh = modal.style.display === 'flex' && graph.dataset.budgetId === String(budgetId);
         if (!isRefresh) {
-            graph.innerHTML = `<p class="bv-detail-loading">${t('budget_loading', 'Chargement…')}</p>`;
-            list.innerHTML = '';
+            renderDetailMessage(graph,t('budget_loading'));
+            renderDetailMessage(list);
         }
         graph.dataset.budgetId = String(budgetId);
         modal.style.display = 'flex';
@@ -400,12 +383,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             }
             const txs = await API.get<Operation[]>(txUrl);
 
-            const opRow = (it:OperationRow) => this._opRowHtml(it);
-            const opsHtml = (items:OperationRow[]) => items.length
-                ? `<h4 class="bv-ops-title">${window.i18n.tp('budget_operations_count', { count: items.length })}</h4>
-                   <ul class="bv-ops">${items.map(opRow).join('')}</ul>`
-                : `<p class="bv-detail-empty">${t('budget_no_operations', 'Aucune opération sur cette période.')}</p>`;
-
+            if (this._detailArgs !== request) return;
             if (isSavings) {
                 let allocs:Allocation[] = [];
                 try { allocs = await API.get<Allocation[]>(`/api/budgets/${budgetId}/allocations`); } catch(e) {}
@@ -416,53 +394,20 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 const goal = budget?.budget_amount || 0;
 
                 const {effective:effectiveBalance} = savingsAfterOverflow(balance, budget?.is_closed ? undefined : this.savingsOverflow);
-                const pct = goal > 0 ? Math.min((effectiveBalance / goal) * 100, 100) : 0;
-                const goalReached = balance >= goal && goal > 0;
-
-                const hostedPerAccount:Record<string,number> = {};
-                for (const a of allocs) {
-                    const key = a.account_id || 'main';
-                    hostedPerAccount[key] = (hostedPerAccount[key] || 0.0) + a.amount;
-                }
-                const accountSelectDetail = this._buildAccountSelect('detailAllocAccountId', hostedPerAccount);
-
-                graph.innerHTML = `
-                <div class="bv-detail-summary ${goalReached ? 'bv-tone-near' : 'bv-tone-ok'}">
-                    <div class="bv-detail-top">
-                        <span class="bv-detail-period">${(s => s.charAt(0).toUpperCase() + s.slice(1))(t('budget_savings_goal', 'Objectif'))}</span>
-                        <span class="bv-env-figures privacy-blur"><strong>${formatCurrency(effectiveBalance)}</strong><span> / ${formatCurrency(goal)}</span></span>
-                    </div>
-                    <div class="bv-env-bar"><span class="bv-env-fill" style="width:${pct}%"></span></div>
-                    <div class="bv-env-foot">
-                        <span class="bv-env-meta privacy-blur">${formatCurrency(funded)} ${t('budget_savings_funded', 'versés')}${withdrawn > 0 ? ` · ${formatCurrency(withdrawn)} ${t('budget_savings_withdrawn', 'retirés')}` : ''}</span>
-                        <span class="bv-env-status privacy-blur">${goalReached ? t('budget_savings_goal_reached', 'Objectif atteint') : `${formatCurrency(Math.max(goal - balance, 0))} ${t('budget_savings_remaining', 'restants')}`}</span>
-                    </div>
-                </div>
-                <div class="bv-detail-alloc">
-                    <input type="number" id="detailAllocAmount" class="inline-input" placeholder="${t('budget_savings_add_placeholder', 'Montant')}" step="0.01">
-                    ${accountSelectDetail}
-                    <input type="text" id="detailAllocNote" class="inline-input bv-detail-alloc-note" placeholder="${t('budget_savings_note_placeholder', 'Note')}">
-                    <div class="bv-detail-alloc-actions">
-                        <button type="button" class="btn btn-primary bv-btn-compact" onclick="window.BudgetsView.addAllocationFromDetail(${budgetId}, 1, ${window.jsArg(budgetName)}, ${year}, ${month})">${t('budget_savings_deposit', 'Déposer')}</button>
-                        <button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.addAllocationFromDetail(${budgetId}, -1, ${window.jsArg(budgetName)}, ${year}, ${month})">${t('budget_savings_withdrawal', 'Retirer')}</button>
-                    </div>
-                </div>`;
-
-                const items:OperationRow[] = txs.map(tx => ({
-                    date: tx.date, label: esc(tx.description), amount: tx.amount,
-                    isIncome: tx.is_income, category: tx.category,
-                }));
+                if (this._detailArgs !== request) return;
+                renderSavings(graph,{balance,effective:effectiveBalance,goal,funded,withdrawn,accounts:this.accounts || [],
+                    hosted:hostedTotals(allocs),submit:sign=>this.addAllocationFromDetail(budgetId,sign,budgetName,year,month)});
+                const items = txs.map(operationRow);
                 for (const a of allocs) {
                     const acc = this.accounts?.find(ac => ac.id === a.account_id);
                     const note = a.note || (a.amount > 0 ? t('budget_savings_deposit', 'Dépôt') : t('budget_savings_withdrawal', 'Retrait'));
                     items.push({
                         date: a.date, amount: a.amount, isIncome: a.amount > 0, sign: '−',
-                        label: `${esc(note)}${acc ? ` <span class="bv-env-account" style="--acc:${acc.color || 'var(--accent)'}">${esc(acc.name)}</span>` : ''}`,
-                        action: `<button type="button" class="bv-icon-btn bv-icon-btn--danger" aria-label="${t('tooltip_delete', 'Supprimer')}" title="${t('tooltip_delete', 'Supprimer')}" onclick="event.stopPropagation();window.BudgetsView.deleteAllocation(${budgetId},${a.id},${window.jsArg(budgetName)},${year},${month})">${this._bvIcon('close', 14)}</button>`,
+                        label:note,account:acc,remove:()=>this.deleteAllocation(budgetId,a.id,budgetName,year,month),
                     });
                 }
                 items.sort((a, b) => b.date.localeCompare(a.date));
-                list.innerHTML = opsHtml(items);
+                renderOperationList(list,items);
                 return;
             }
 
@@ -470,48 +415,15 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             const gauge = budget ? this._envGauge(budget) : null;
             const period = budget?.period || 'monthly';
             const periodLabel = this._envPeriodLabel(period, { isProject: budget?.is_project, startDate: budget?.start_date, endDate: budget?.end_date, year });
-            const cats = budget?.categories || [];
-            const summary = gauge ? `
-                <div class="bv-detail-summary bv-tone-${gauge.tone}">
-                    <div class="bv-detail-top">
-                        <span class="bv-detail-period">${periodLabel}</span>
-                        <span class="bv-env-figures privacy-blur"><strong>${formatCurrency(gauge.spent)}</strong><span> / ${formatCurrency(gauge.limit)}</span></span>
-                    </div>
-                    ${this._envBarHtml(gauge)}
-                    <div class="bv-env-foot">
-                        <span class="bv-env-meta">${cats.length ? esc(cats.join(', ')) : t('bv_detail_no_cats', 'Aucune catégorie suivie')}</span>
-                        <span class="bv-env-status privacy-blur">${gauge.statusText}</span>
-                    </div>
-                </div>` : '';
-
-            // Réglages rapides : plafond, épinglage, verrouillage
             const committed = budget?.spent || 0;
-            const canRaise = budget && committed - (budget.budget_amount || 0) > 0.009;
-            const pinned = this.isPinned(budgetId);
-            const controls = budget ? `
-                <div class="bv-detail-controls">
-                    <label class="bv-detail-limit">
-                        <span>${t('bv_detail_limit', 'Plafond')}</span>
-                        <input type="number" class="inline-input privacy-blur" value="${budget.budget_amount}" min="0" step="0.01"
-                               onchange="window.BudgetsView.updateAmount(${budgetId}, this.value).then(() => window.BudgetsView.refreshDetail())">
-                        <span aria-hidden="true">€</span>
-                    </label>
-                    ${canRaise ? `<button type="button" class="btn btn-secondary bv-btn-compact" title="${t('bv_detail_raise_hint', 'Le plafond couvre alors les dépenses de la période, prévues comprises')}" onclick="window.BudgetsView.updateAmount(${budgetId}, ${committed}).then(() => window.BudgetsView.refreshDetail())">${tp('bv_detail_raise', { amount: formatCurrency(committed) }, 'Relever à {amount}')}</button>` : ''}
-                    <span class="bv-detail-toggles">
-                        <button type="button" class="bv-toggle" aria-pressed="${pinned}" title="${t('bv_pin_hint', 'Afficher cette enveloppe dans la barre latérale')}"
-                                onclick="window.BudgetsView.togglePin(${budgetId}).then(() => window.BudgetsView.refreshDetail())">${this._bvIcon('pin', 14)}<span>${pinned ? t('bv_pinned_short', 'Épinglée') : t('bv_pin', 'Épingler')}</span></button>
-                        <button type="button" class="bv-toggle" aria-pressed="${!!budget.is_locked}" title="${t('bv_locked', "Verrouillée : pas d'ajustement automatique")}"
-                                onclick="window.BudgetsView.toggleLock(${budgetId}).then(() => window.BudgetsView.refreshDetail())">${this._bvIcon('lock', 14)}<span>${budget.is_locked ? t('bv_locked_short', 'Verrouillée') : t('bv_detail_lock', 'Verrouiller')}</span></button>
-                    </span>
-                </div>` : '';
-
-            graph.innerHTML = summary + controls;
-            const items = [...txs]
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .map(tx => ({ date: tx.date, label: esc(tx.description), amount: tx.amount, isIncome: tx.is_income, category: tx.category }));
-            list.innerHTML = opsHtml(items);
+            renderSpending(graph,budget && gauge ? {budget,gauge,period:periodLabel,pinned:this.isPinned(budgetId),
+                raise:committed-(budget.budget_amount || 0)>0.009 ? committed : undefined,
+                update:value=>this.updateAmount(budgetId,value).then(()=>this.refreshDetail()),
+                pin:()=>this.togglePin(budgetId).then(()=>this.refreshDetail()),
+                lock:()=>this.toggleLock(budgetId).then(()=>this.refreshDetail())} : null);
+            renderOperationList(list,txs.map(operationRow).sort((a,b)=>b.date.localeCompare(a.date)));
         } catch(e) {
-            graph.innerHTML = `<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(errorMessage(e))}</p>`;
+            if (this._detailArgs === request) renderDetailMessage(graph,t('title_error')+' : '+errorMessage(e),true);
         }
     },
 
@@ -809,40 +721,17 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     },
 
     async showAllocationForm(budgetId:number) {
-        const existing = document.getElementById('allocationInlineForm');
-        if (existing) existing.remove();
-
+        closeAllocation();
         const card = document.querySelector(`[data-budget-id="${budgetId}"]`);
         if (!card) return;
-
-        let hostedPerAccount:Record<string,number> = {};
-        try {
-            const allocs = await API.get<Allocation[]>(`/api/budgets/${budgetId}/allocations`);
-            for (const a of allocs) {
-                const key = a.account_id || 'main';
-                hostedPerAccount[key] = (hostedPerAccount[key] || 0.0) + a.amount;
-            }
-        } catch(e) {}
-
-        const accountSelect = this._buildAccountSelect('allocAccountId', hostedPerAccount);
-
-        const form = document.createElement('div');
-        form.id = 'allocationInlineForm';
-        form.style.cssText = 'display:flex;flex-direction:column;gap:10px;padding:12px;margin-top:8px;background:var(--bg-surface);border:1px solid rgba(245,158,11,0.3);border-radius:8px;';
-        form.onclick = (e) => e.stopPropagation();
-        form.innerHTML = `
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <input type="number" id="allocAmount" class="inline-input" placeholder="${window.i18n.t('budget_savings_add_placeholder')}" step="0.01" style="width:110px;font-size:12px;padding:6px 10px;border-radius:6px;">
-                ${accountSelect}
-                <input type="text" id="allocNote" class="inline-input" placeholder="${window.i18n.t('budget_savings_note_placeholder')}" style="flex:1;min-width:140px;font-size:12px;padding:6px 10px;border-radius:6px;">
-            </div>
-            <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;">
-                <button class="btn btn-primary" style="padding:6px 14px;font-size:12px;" onclick="window.BudgetsView.addAllocation(${budgetId}, 1)">↑ ${window.i18n.t('budget_savings_deposit')}</button>
-                <button class="btn btn-secondary" style="padding:6px 14px;font-size:12px;" onclick="window.BudgetsView.addAllocation(${budgetId}, -1)">↓ ${window.i18n.t('budget_savings_withdrawal')}</button>
-                <button class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="document.getElementById('allocationInlineForm')?.remove()">✕</button>
-            </div>
-        `;
-        card.appendChild(form);
+        const host = document.createElement('div');
+        allocationHost = host;
+        card.appendChild(host);
+        let allocations:Allocation[] = [];
+        try { allocations = await API.get<Allocation[]>(`/api/budgets/${budgetId}/allocations`); } catch {}
+        if (allocationHost !== host || !host.isConnected) return;
+        renderAllocation(host,{accounts:this.accounts || [],hosted:hostedTotals(allocations),inline:true,
+            submit:sign=>this.addAllocation(budgetId,sign),close:closeAllocation});
         document.querySelector<HTMLInputElement>('#allocAmount')?.focus();
     },
 
@@ -861,7 +750,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 date: new Date().toISOString().split('T')[0],
                 account_id: account_id,
             });
-            document.getElementById('allocationInlineForm')?.remove();
+            if (allocationHost?.contains(amountInput)) closeAllocation();
             await this.loadStatus();
             window.app.refreshSidebar();
             const toastMsg = sign > 0 ? `↑ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_deposit').toLowerCase()}` : `↓ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_withdrawal').toLowerCase()}`;
@@ -911,6 +800,9 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 date: new Date().toISOString().split('T')[0],
                 account_id: account_id,
             });
+            if (amountInput) amountInput.value = '';
+            if (noteInput) noteInput.value = '';
+            if (accSelect) accSelect.value = '';
             await this.loadStatus();
             window.app.refreshSidebar();
             showToast(sign > 0 ? `↑ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_deposit').toLowerCase()}` : `↓ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_withdrawal').toLowerCase()}`, 'success');

@@ -1,3 +1,4 @@
+import {BudgetIcon as Icon} from './BudgetIcon';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {CommittedInput} from '../CommittedInput';
 import {renderContainer} from '../containerRoot';
@@ -12,10 +13,6 @@ interface Props {
     t:Translate; money(amount:number):string;
 }
 
-function Icon({name,size}:{name:string;size:number}) {
-    return <svg className="bv-ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
-        strokeLinejoin="round" aria-hidden="true"><use href={'/static/img/budget-icons.svg#'+name}/></svg>;
-}
 function Elapsed({start,t}:{start?:number;t:Translate}) {
     const [now,setNow]=useState(Date.now);
     useEffect(()=>{const id=window.setInterval(()=>setNow(Date.now()),1000);return ()=>window.clearInterval(id);},[]);

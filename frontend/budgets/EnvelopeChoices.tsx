@@ -1,3 +1,4 @@
+import {BudgetIcon} from './BudgetIcon';
 import {renderContainer} from '../containerRoot';
 
 interface Account {id:number;name:string;color?:string|null;is_closed?:boolean}
@@ -36,7 +37,7 @@ interface SelectedProps {chips:{name:string;owners?:string;removeLabel:string}[]
 export function SelectedCategories({chips,hint,average,averageHint,useLabel,useAverage,remove}:SelectedProps) {
     if(!chips.length) return <p className="bv-field-hint">{hint}</p>;
     return <><div className="bv-cat-chips">{chips.map(c=><button type="button" key={c.name} className={'bv-cat-chip'+(c.owners ? ' is-taken' : '')} data-cat={c.name}
-        onClick={()=>remove(c.name)} title={c.owners || ''} aria-label={c.removeLabel}>{c.name}<svg className="bv-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href="/static/img/budget-icons.svg#close"/></svg></button>)}</div>
+        onClick={()=>remove(c.name)} title={c.owners || ''} aria-label={c.removeLabel}>{c.name}<BudgetIcon name="close" size={12}/></button>)}</div>
         {average && <p className="bv-cat-sum"><span className="privacy-blur" title={averageHint}>{average}</span>{useAverage && <button type="button" className="bv-link-btn" onClick={useAverage}>{useLabel}</button>}</p>}</>;
 }
 export function renderSelectedCategories(host:HTMLElement,props:SelectedProps) {renderContainer(host,<SelectedCategories {...props}/>);}

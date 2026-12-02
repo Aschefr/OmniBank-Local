@@ -1,3 +1,4 @@
+import {BudgetIcon as Icon} from './BudgetIcon';
 import { useEffect, useState } from 'react';
 
 export interface BudgetActions {
@@ -8,9 +9,6 @@ export interface BudgetActions {
     hideEditSection(): void; saveForm(button: HTMLButtonElement): void;
 }
 export interface BudgetProps { actions: BudgetActions; t(key: string): string; back(): void; org: boolean }
-function Icon({ name, size = 16 }: { name: string; size?: number }) {
-    return <svg className="bv-ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href={'/static/img/budget-icons.svg#' + name} /></svg>;
-}
 const stripEmoji = (label: string) => label.replace(/^[\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+/u, '').trim();
 function Header({ actions, t, back }: BudgetProps) {
     const [open, setOpen] = useState(false);

@@ -34,35 +34,6 @@ function groupByAccounts(list:Envelope[]) {
 import {t, tp, esc} from './labels';
 
 export const budgetRender = controllerMethods<Host>()({
-    _buildAccountSelect(selectId: string, hostedPerAccount: Record<string,number>) {
-        const activeAccounts = this.accounts ? this.accounts.filter(a => !a.is_closed) : [];
-        const mainAccount = activeAccounts.find(a => a.type === 'Compte courant' || a.is_main) || (activeAccounts.length > 0 ? activeAccounts[0] : null);
-        const secondaryAccounts = mainAccount ? activeAccounts.filter(a => a.id !== mainAccount.id) : activeAccounts;
-
-        let mainHosted = (hostedPerAccount['main'] || 0.0);
-        if (mainAccount && hostedPerAccount[mainAccount.id]) {
-            mainHosted += hostedPerAccount[mainAccount.id];
-        }
-
-        const mainAccTitle = mainAccount ? `${mainAccount.name} (${window.i18n.t('budget_main_account_tag') || 'Compte principal'})` : (window.i18n.t('budget_alloc_default_account') || 'Compte courant principal');
-        const suffix = window.i18n.t('budget_hosted_suffix') || 'dans la tirelire';
-        const tooltip = window.i18n.t('budget_alloc_select_tooltip') || 'Compte bancaire source (Dépôt) ou destination (Retrait)';
-
-        const mainOptionLabel = `🏦 ${mainAccTitle} · ${formatCurrency(mainHosted)} ${suffix}`;
-
-        const optionsHtml = secondaryAccounts.map(a => {
-            const h = hostedPerAccount[a.id] || 0.0;
-            return `<option value="${a.id}">🏦 ${window.escapeHtml(a.name)} · ${formatCurrency(h)} ${suffix}</option>`;
-        }).join('');
-
-        return `
-            <select id="${selectId}" class="inline-input" title="${tooltip}" style="font-size:12px;padding:6px 10px;border-radius:6px;min-width:200px;max-width:260px;">
-                <option value="">${mainOptionLabel}</option>
-                ${optionsHtml}
-            </select>
-        `;
-    },
-
     // Icônes au trait (même famille que le reste de l'interface), héritent de currentColor
     _bvIcon(name: string, size = 16) {
         return `<svg class="bv-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/static/img/budget-icons.svg#${name}"/></svg>`;

@@ -1686,6 +1686,21 @@ async function main() {
                             assert.deepEqual(bars[1],bars[0]);
                             assert.equal(bars[1].length,2);
                             await capturePair(pages,pairs,id + '-envelope-bar',selector);
+                            await Promise.all(pages.map(async page=>{
+                                await page.route('**/api/budgets/73/transactions?*',route=>route.fulfill({json:[
+                                    {date:'2025-01-10',description:'Tram',amount:27.59,is_income:false,category:'Transport'}]}));
+                                await page.locator(selector).focus();
+                                await page.keyboard.press('Enter');
+                                await expect(page.locator('#budgetDetailGraph input[type=number]')).toHaveValue('125.05');
+                                await expect(page.locator('#budgetDetailList .bv-op-label')).toHaveText('Tram');
+                                await expect(page.locator('#budgetDetailList .bv-op-amount')).toContainText(/27[,.]59/);
+                            }));
+                            await capturePair(pages,pairs,id+'-spending-detail','#budgetDetailSection');
+                            await Promise.all(pages.map(async page=>{
+                                await page.keyboard.press('Escape');
+                                await expect(page.locator('#budgetUnifiedModal')).toBeHidden();
+                                await page.unroute('**/api/budgets/73/transactions?*');
+                            }));
                             const panels = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const view = window.BudgetsView;
