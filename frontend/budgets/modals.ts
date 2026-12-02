@@ -1,3 +1,4 @@
+import {renderAccountChoices,renderCategoryChoices,renderSelectedCategories,type OptionGroup} from './EnvelopeChoices';
 import {categoryConflicts} from './conflicts';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
@@ -15,6 +16,7 @@ interface PeriodOptions {isProject?:boolean; startDate?:string | null; endDate?:
 interface Host {
     accounts:NonNullable<Window['app']['accounts']>; budgets:Envelope[]; categories:Category[];
     selectedCategories:string[]; catAverages:Record<string,{yearly_average:number}>;
+    onAccountChange(ids:number[]):void; toggleCategorySelection(name:string,checked:boolean):void;
     getSelectedAccounts():number[]; _showOtherCatTypes?:boolean; _periodBeforeSavings?:string | null;
     _currentDetailYear?:number; _currentDetailMonth?:number; _detailArgs?:[number,string,number,number];
     _previewKey?:string | null; _previewTimer?:number; _unifiedKeyHandler?:(e:KeyboardEvent)=>void;
@@ -25,25 +27,16 @@ interface Host {
     isPinned(id:number):boolean; loadAutopilotSuggestions?():Promise<void>; loadBudgets():Promise<void>; loadStatus():Promise<void>;
 }
 
+function categoryOwners(names:string[]|undefined) {
+    return names && tp('bv_form_cat_in',{names:names.join(', ')},'dans {names}');
+}
+
 export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_bvIcon' | '_envGauge' | '_envBarHtml' | '_buildAccountSelect'>>()({
     renderAccountCheckboxes(selected: number[] = []) {
         const container = document.getElementById('budgetAccountCheckboxes');
         if (!container || !this.accounts) return;
 
-        container.innerHTML = this.accounts.filter(a => !a.is_closed).map(a => {
-            const isSelected = selected.includes(a.id);
-            const accColor = a.color || 'var(--accent)';
-            const borderColor = isSelected ? accColor : 'var(--border-color)';
-            return `
-                <label style="display:flex;align-items:center;gap:6px;font-size:12px;background:var(--bg-surface);padding:6px 8px;border-radius:6px;cursor:pointer;border:1px solid ${borderColor};transition:all 0.2s;">
-                    <input type="checkbox" name="budgetAccount" value="${a.id}" data-color="${accColor}" ${isSelected ? 'checked' : ''} onchange="window.BudgetsView.onAccountChange(this)">
-                    <span style="width:10px;height:10px;border-radius:50%;background:${accColor};flex-shrink:0;"></span>
-                    <div style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
-                        <span style="font-weight:${isSelected ? '600' : 'normal'};color:${isSelected ? accColor : 'inherit'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${window.escapeHtml(a.name)}">${window.escapeHtml(a.name)}</span>
-                    </div>
-                </label>
-            `;
-        }).join('');
+        renderAccountChoices(container,{accounts:this.accounts,selected,change:ids=>this.onAccountChange(ids)});
     },
 
     // Catégories qu'une autre enveloppe ouverte suit déjà sur une période (et des comptes) qui recoupent
@@ -89,48 +82,28 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             return period === 'yearly' ? a * 12 : a;
         };
         const unit = period === 'yearly' ? t('bv_form_per_year', '/an') : t('bv_form_per_month', '/mois');
-        const row = (c:Category) => {
-            const on = selected.includes(c.name);
-            const owners = taken[c.name];
-            const avg = avgFor(c.name);
-            // Déjà suivie ailleurs : on ne peut que la retirer (si elle est cochée), pas l'ajouter
-            return `
-                <label class="bv-cat-opt${on ? ' is-checked' : ''}${owners ? ' is-taken' : ''}"${owners ? ` title="${esc(t('bv_form_cat_taken_hint', "Une dépense ne compte que dans une seule enveloppe : retirez d'abord cette catégorie de l'autre enveloppe."))}"` : ''}>
-                    <input type="checkbox" name="budgetCat" value="${esc(c.name)}" ${on ? 'checked' : ''} ${owners && !on ? 'disabled' : ''} onchange="window.BudgetsView.toggleCategorySelection(this)">
-                    <span class="bv-cat-text">
-                        <span class="bv-cat-name">${esc(c.name)}</span>
-                        ${owners ? `<span class="bv-cat-elsewhere">${esc(t('bv_form_cat_in', 'dans {names}').split('{names}').join(owners.join(', ')))}</span>` : ''}
-                    </span>
-                    ${avg > 0 ? `<span class="bv-cat-avg privacy-blur">~${formatCurrency(avg)}${unit}</span>` : ''}
-                </label>`;
-        };
-
-        let html = '';
-        let hidden = 0;
+        const options=(cats:Category[])=>cats.map(c=>{
+            const avg=avgFor(c.name);
+            return {name:c.name,checked:selected.includes(c.name),owners:categoryOwners(taken[c.name]),average:avg>0 ? formatCurrency(avg)+unit : undefined};
+        });
+        const choices:OptionGroup[]=[];
+        let hidden=0;
         for (const key of order) {
-            const cats = groups[key] || [];
+            const cats=groups[key] || [];
             if (!cats.length) continue;
-            if (!isSpendType(key) && !showOthers) { hidden += cats.length; continue; }
-            const title = key === 'other' ? t('budget_cat_other', 'Autres') : window.app.getTypeLabel(key);
-            html += `
-                <div class="bv-cat-group">
-                    <div class="bv-cat-group-title">${esc(title)}</div>
-                    <div class="bv-cat-grid">${cats.map(row).join('')}</div>
-                </div>`;
-        }
-        if (hidden) {
-            html += `<button type="button" class="bv-link-btn" onclick="window.BudgetsView._showOtherCatTypes = true; window.BudgetsView.renderCatCheckboxes(window.BudgetsView.selectedCategories)">${t('bv_form_cat_more', 'Afficher les revenus et autres catégories ({count})').split('{count}').join(String(hidden))}</button>`;
+            if (!isSpendType(key) && !showOthers) {hidden+=cats.length;continue;}
+            choices.push({title:key==='other' ? t('budget_cat_other','Autres') : window.app.getTypeLabel(key),options:options(cats)});
         }
         if (takenList.length) {
-            // Regroupées par enveloppe qui les suit, pour les repérer d'un coup d'œil
-            takenList.sort((a, b) => taken[a.name][0].localeCompare(taken[b.name][0]) || a.name.localeCompare(b.name));
-            html += `
-                <div class="bv-cat-group bv-cat-group--taken">
-                    <div class="bv-cat-group-title">${esc(t('bv_form_cat_taken', 'Déjà suivies par une autre enveloppe'))} <span class="bv-fold-count">${takenList.length}</span></div>
-                    <div class="bv-cat-grid">${takenList.map(row).join('')}</div>
-                </div>`;
+            takenList.sort((a,b)=>taken[a.name][0].localeCompare(taken[b.name][0]) || a.name.localeCompare(b.name));
+            choices.push({title:t('bv_form_cat_taken','Déjà suivies par une autre enveloppe'),options:options(takenList),taken:true});
         }
-        container.innerHTML = html || `<p class="bv-field-hint">${t('bv_form_cat_no_match', 'Aucune catégorie ne correspond.')}</p>`;
+        renderCategoryChoices(container,{
+            groups:choices,more:hidden ? tp('bv_form_cat_more',{count:hidden},'Afficher les revenus et autres catégories ({count})') : '',
+            empty:t('bv_form_cat_no_match','Aucune catégorie ne correspond.'),takenHint:window.i18n.t('bv_form_cat_taken_hint'),
+            showMore:()=>{this._showOtherCatTypes=true;this.renderCatCheckboxes(this.selectedCategories);},
+            change:(name,checked)=>this.toggleCategorySelection(name,checked),
+        });
         this.renderSelectedCats();
     },
 
@@ -140,11 +113,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         if (!box) return;
         const sel = this.selectedCategories || [];
         this._schedulePreview();
-        if (!sel.length) {
-            box.innerHTML = `<p class="bv-field-hint">${t('bv_form_cat_required', "Choisissez au moins une catégorie : sans catégorie, l'enveloppe ne suit aucune dépense.")}</p>`;
-            return;
-        }
-        const taken = this._catConflicts();
+        const taken = sel.length ? this._catConflicts() : {};
         const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly';
         // Une catégorie de recettes (remboursement, aide) vient en déduction des dépenses
         const isIncomeCat = (n:string) => (this.categories || []).find(c => c.name === n)?.type === 'income';
@@ -153,14 +122,12 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         const canUse = avg > 0 && (period === 'monthly' || period === 'yearly');
         const avgText = t(period === 'yearly' ? 'bv_form_cat_avg_year' : 'bv_form_cat_avg_month',
             period === 'yearly' ? 'Dépense habituelle : ~{amount} par an' : 'Dépense habituelle : ~{amount} par mois').split('{amount}').join(formatCurrency(avg));
-        box.innerHTML = `
-            <div class="bv-cat-chips">${sel.map(n => `
-                <button type="button" class="bv-cat-chip${taken[n] ? ' is-taken' : ''}" data-cat="${esc(n)}" onclick="window.BudgetsView.removeSelectedCat(this.dataset.cat)"
-                        title="${taken[n] ? esc(t('bv_form_cat_in', 'dans {names}').split('{names}').join(taken[n].join(', '))) : ''}"
-                        aria-label="${esc(t('bv_form_cat_remove', 'Retirer {name}').split('{name}').join(n))}">${esc(n)}${this._bvIcon('close', 12)}</button>`).join('')}
-            </div>
-            ${avg > 0 ? `<p class="bv-cat-sum"><span class="privacy-blur" title="${esc(t('bv_form_cat_avg_hint', 'Moyenne des 12 derniers mois'))}">${avgText}</span>${canUse
-                ? `<button type="button" class="bv-link-btn" onclick="window.BudgetsView.useCatAverage(${Math.round(avg * 100) / 100})">${t('bv_form_use_avg', 'Reprendre comme plafond')}</button>` : ''}</p>` : ''}`;
+        renderSelectedCategories(box,{
+            chips:sel.map(name=>({name,owners:categoryOwners(taken[name]),removeLabel:tp('bv_form_cat_remove',{name},'Retirer {name}')})),
+            hint:window.i18n.t('bv_form_cat_required'),average:avg>0 ? avgText : '',averageHint:window.i18n.t('bv_form_cat_avg_hint'),
+            useLabel:window.i18n.t('bv_form_use_avg'),useAverage:canUse ? ()=>this.useCatAverage(Math.round(avg*100)/100) : undefined,
+            remove:name=>this.removeSelectedCat(name),
+        });
     },
 
     // Libellé de la période dont on montre les opérations (détail et aperçu du formulaire)

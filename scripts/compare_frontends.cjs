@@ -1604,6 +1604,38 @@ async function main() {
                         if (view === 'budgets') {
                             await Promise.all(pages.map(async page => {
                                 await page.locator('.bv-btn-new').click();
+                                await page.evaluate(()=>{
+                                    const view=window.BudgetsView;
+                                    window.savedChoiceFixture={categories:view.categories,catAverages:view.catAverages,budgets:view.budgets};
+                                    view.categories=[{id:912,name:'Tram <A>',type:'expense_var'},{id:913,name:'Aide',type:'income'},{id:914,name:'Sport',type:'expense_fixed'}];
+                                    view.catAverages={'Tram <A>':{yearly_average:35.75},Aide:{yearly_average:10.25}};
+                                    view.budgets=[{id:911,name:'Club',categories:['Sport'],period:'monthly',account_ids:[]}];
+                                    view.selectedCategories=[];
+                                    view._showOtherCatTypes=false;
+                                    view.renderCatCheckboxes([]);
+                                });
+                                const choices=page.locator('#budgetCatCheckboxes');
+                                await expect(choices.locator('input[value="Sport"]')).toBeDisabled();
+                                await choices.locator('input[value="Tram <A>"]').check();
+                                await choices.locator('button.bv-link-btn').click();
+                                await choices.locator('input[value="Aide"]').check();
+                                await page.locator('#budgetCatSelected button.bv-link-btn').click();
+                                await expect(page.locator('#newBudgetAmount')).toHaveValue('25.50');
+                            }));
+                            await capturePair(pages,pairs,id+'-category-choices','#budgetCatSection');
+                            await Promise.all(pages.map(async page=>{
+                                await page.locator('#newBudgetPeriod').selectOption('yearly');
+                                await page.locator('#budgetCatSelected button.bv-link-btn').click();
+                                await expect(page.locator('#newBudgetAmount')).toHaveValue('306.00');
+                                await page.locator('#budgetCatSelected [data-cat="Aide"]').click();
+                                await expect(page.locator('#budgetCatCheckboxes input[value="Aide"]')).not.toBeChecked();
+                                await page.evaluate(()=>{
+                                    const view=window.BudgetsView;
+                                    Object.assign(view,window.savedChoiceFixture);
+                                    delete window.savedChoiceFixture;
+                                    view.selectedCategories=[];
+                                    view.renderCatCheckboxes([]);
+                                });
                                 await page.locator('label:has(#budgetTypeSavings)').click();
                                 await expect(page.locator('#newBudgetPeriod')).toHaveValue('indefinite');
                                 await expect(page.locator('#budgetFormPreview .bv-detail-empty').first()).toBeVisible();

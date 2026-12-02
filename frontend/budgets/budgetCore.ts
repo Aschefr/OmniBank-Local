@@ -9,8 +9,8 @@ interface Capacity {savings_overflow?: unknown}
 function emptyPeriods(): Periods { return {monthly:null, yearly:null, indefinite:null, custom:null}; }
 interface BudgetHost {
     monthlyMonth: string; yearlyYear: number; backToView?: string; ollamaOnline: boolean;
-    accounts: {id: number; name: string}[]; catAverages: Record<string,number>;
-    renderStatus(): void; renderAccountCheckboxes(): void; renderCatCheckboxes(selected: string[]): void;
+    accounts: {id: number; name: string}[]; catAverages: Record<string,{yearly_average:number}>;
+    renderStatus(): void; renderAccountCheckboxes(selected?:number[]): void; renderCatCheckboxes(selected: string[]): void;
     renderSelectedCats?(): void; loadAutopilotSuggestions?(): Promise<void>; updateHeaderSuggestionsButton?(): void;
 }
 export const budgetCore = controllerMethods<BudgetHost>()({
@@ -181,14 +181,17 @@ export const budgetCore = controllerMethods<BudgetHost>()({
         this.renderAccountCheckboxes();
     },
 
+    _categoryRequest:0,
     async loadCategories() {
+        const request=++this._categoryRequest;
         const accIds = this.getSelectedAccounts();
         const catPromise = (accIds.length > 0 && window.app?.config?.enable_org_mode === 'true')
             ? API.get<Category[]>(`/api/categories/by_accounts?account_ids=${accIds.join(',')}`)
             : API.get<Category[]>('/api/categories/');
-        const avgPromise = API.get<Record<string,number>>('/api/categories/averages').catch(() => ({}));
+        const avgPromise = API.get<BudgetHost['catAverages']>('/api/categories/averages').catch(() => ({}));
 
         const [cats, averages] = await Promise.all([catPromise, avgPromise]);
+        if (request !== this._categoryRequest) return;
         this.categories = cats;
         this.catAverages = averages;
         this.renderCatCheckboxes(this.selectedCategories);
@@ -198,16 +201,8 @@ export const budgetCore = controllerMethods<BudgetHost>()({
         return [...document.querySelectorAll<HTMLInputElement>('input[name="budgetAccount"]:checked')].map(el => parseInt(el.value));
     },
 
-    async onAccountChange(el: HTMLInputElement | null) {
-        if (el?.parentElement) {
-            const accColor = el.dataset.color || 'var(--accent)';
-            el.parentElement.style.borderColor = el.checked ? accColor : 'var(--border-color)';
-            const nameSpan = el.parentElement.querySelector<HTMLElement>('div > span');
-            if (nameSpan) {
-                nameSpan.style.fontWeight = el.checked ? '600' : 'normal';
-                nameSpan.style.color = el.checked ? accColor : 'inherit';
-            }
-        }
+    async onAccountChange(ids:number[]) {
+        this.renderAccountCheckboxes(ids);
         await this.loadCategories();
     },
 
@@ -215,17 +210,15 @@ export const budgetCore = controllerMethods<BudgetHost>()({
         return [...document.querySelectorAll<HTMLInputElement>('input[name="budgetCat"]:checked')].map(el => el.value);
     },
 
-    toggleCategorySelection(el: HTMLInputElement) {
-        el.closest('.bv-cat-opt')?.classList.toggle('is-checked', el.checked);
-        const catName = el.value;
-        if (el.checked) {
+    toggleCategorySelection(catName:string,checked:boolean) {
+        if (checked) {
             if (!this.selectedCategories.includes(catName)) {
                 this.selectedCategories.push(catName);
             }
         } else {
             this.selectedCategories = this.selectedCategories.filter(c => c !== catName);
         }
-        if (typeof this.renderSelectedCats === 'function') this.renderSelectedCats();
+        this.renderCatCheckboxes(this.selectedCategories);
     },
 
     _buildStatusUrl(type: Filter) {
