@@ -938,6 +938,10 @@ async function main() {
                 baseURL, viewport: { width, height }, locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce',
             })));
             try {
+                if (process.env.COMPARE_CANDIDATE_BUNDLE) {
+                    await contexts[1].route(url=>url.pathname==='/static/js/react/omnibank.js',route=>
+                        route.fulfill({path:process.env.COMPARE_CANDIDATE_BUNDLE,contentType:'text/javascript'}));
+                }
                 const pages = await Promise.all(contexts.map(context => context.newPage()));
                 await Promise.all(pages.map(async page => {
                     await page.route(url => url.pathname === '/api/history', route => route.fulfill({json:[{
@@ -1701,6 +1705,22 @@ async function main() {
                                 await expect(page.locator('#budgetUnifiedModal')).toBeHidden();
                                 await page.unroute('**/api/budgets/73/transactions?*');
                             }));
+                            await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>window.BudgetsView.openBulkDelete());
+                                await expect(page.locator('#bvBulkConfirm')).toBeDisabled();
+                                await page.locator('#bvBulkAll').check();
+                                await expect(page.locator('#bvBulkConfirm')).toBeEnabled();
+                            }));
+                            await capturePair(pages,pairs,id+'-bulk-selection','#bvBulkModal .bv-modal-panel');
+                            await Promise.all(pages.map(async page=>{
+                                await page.keyboard.press('Escape');
+                                await expect(page.locator('#bvBulkModal')).toHaveCount(0);
+                                await page.evaluate(()=>window.BudgetsView.openDisplayPrefs());
+                                await expect(page.locator('#bvPrefsModal .bv-pref-env').first()).toBeVisible();
+                                await expect(page.locator('#bvPrefsModal [data-close]').first()).toBeFocused();
+                            }));
+                            await capturePair(pages,pairs,id+'-display-preferences','#bvPrefsModal .bv-modal-panel');
+                            await Promise.all(pages.map(page=>page.keyboard.press('Escape')));
                             const panels = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const view = window.BudgetsView;

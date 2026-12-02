@@ -1,3 +1,4 @@
+import {openBulkDialog} from './BudgetDialogs';
 import {containerRoot} from '../containerRoot';
 import {renderDetailMessage,renderSavings,renderSpending,renderAllocation,renderOperationList,renderEnvelopePreview,type OperationRow} from './EnvelopeDetail';
 import {renderAccountChoices,renderCategoryChoices,renderSelectedCategories,type OptionGroup} from './EnvelopeChoices';
@@ -7,7 +8,7 @@ import {errorMessage} from '../banking/vault';
 import {withButtonLoading} from '../common/progress';
 import type {Category} from '../categories/types';
 import type {Envelope,budgetRender} from './render';
-import {t, tp, esc} from './labels';
+import {t, tp} from './labels';
 import {savingsAfterOverflow} from './envelopeTotals';
 
 interface Operation {date:string; description:string; amount:number; is_income:boolean; category:string}
@@ -53,7 +54,7 @@ function categoryOwners(names:string[]|undefined) {
     return names && tp('bv_form_cat_in',{names:names.join(', ')},'dans {names}');
 }
 
-export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_bvIcon' | '_envGauge' | 'togglePin'>>()({
+export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_envGauge' | 'togglePin'>>()({
     renderAccountCheckboxes(selected: number[] = []) {
         const container = document.getElementById('budgetAccountCheckboxes');
         if (!container || !this.accounts) return;
@@ -824,73 +825,9 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             ['projects', t('bv_section_projects', 'Projets'), g.projects],
             ['savings', t('budget_savings_section', 'Tirelires'), g.savings],
         ] as [string,string,Envelope[]][]).filter(([, , list]) => list && list.length);
-        const total = groups.reduce((n, [, , list]) => n + list.length, 0);
-        const names = (list:Envelope[]) => {
-            const shown = list.slice(0, 3).map(b => esc(b.name)).join(', ');
-            return list.length > 3 ? `${shown} +${list.length - 3}` : shown;
-        };
-
-        document.getElementById('bvBulkModal')?.remove();
-        const overlay = document.createElement('div');
-        overlay.id = 'bvBulkModal';
-        overlay.className = 'bv-modal-overlay';
-        overlay.style.display = 'flex';
-        overlay.innerHTML = `
-            <div class="bv-modal-panel bv-bulk" role="dialog" aria-modal="true" aria-labelledby="bvBulkTitle">
-                <div class="bv-modal-header">
-                    <h3 id="bvBulkTitle">${t('bv_bulk_title', 'Supprimer plusieurs enveloppes')}</h3>
-                    <button type="button" class="bv-icon-btn" data-close aria-label="${t('btn_close', 'Fermer')}">${this._bvIcon('close', 18)}</button>
-                </div>
-                ${total ? `
-                <p class="bv-bulk-hint">${t('bv_bulk_hint', 'Vos opérations ne sont pas touchées : seules les enveloppes disparaissent.')}</p>
-                <div class="bv-bulk-list">
-                    <label class="bv-bulk-row bv-bulk-all">
-                        <input type="checkbox" id="bvBulkAll">
-                        <span class="bv-bulk-text"><strong>${t('bv_bulk_all', 'Toutes les enveloppes')}</strong></span>
-                        <span class="bv-fold-count">${total}</span>
-                    </label>
-                    ${groups.map(([key, label, list]) => `
-                    <label class="bv-bulk-row">
-                        <input type="checkbox" data-group="${key}">
-                        <span class="bv-bulk-text"><strong>${esc(label)}</strong><span>${names(list)}</span></span>
-                        <span class="bv-fold-count">${list.length}</span>
-                    </label>`).join('')}
-                </div>
-                <p id="bvBulkWarn" class="bv-bulk-warn" hidden>${this._bvIcon('alert', 14)}<span>${t('bv_bulk_savings_warn', 'Les dépôts et retraits de ces tirelires sont supprimés avec elles.')}</span></p>
-                ` : `<p class="bv-bulk-hint">${t('budget_no_active', 'Aucune enveloppe budgétaire active.')}</p>`}
-                <div class="bv-modal-footer">
-                    <button type="button" class="btn btn-secondary" data-close>${t('budget_btn_cancel', 'Annuler')}</button>
-                    ${total ? `<button type="button" id="bvBulkConfirm" class="btn btn-danger" disabled>${t('bv_bulk_btn_none', 'Supprimer')}</button>` : ''}
-                </div>
-            </div>`;
-
-        const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-        const onKey = (e:KeyboardEvent) => { if (e.key === 'Escape') close(); };
-        const boxes = () => [...overlay.querySelectorAll<HTMLInputElement>('input[data-group]')];
-        const selectedIds = () => boxes().filter(x => x.checked)
-            .flatMap(x => groups.find(([key]) => key === x.dataset.group)?.[2].map(b => b.id) ?? []);
-        const refresh = () => {
-            const n = selectedIds().length;
-            const all = overlay.querySelector<HTMLInputElement>('#bvBulkAll');
-            if (!all) return;
-            const checked = boxes().filter(x => x.checked).length;
-            all.checked = checked === boxes().length;
-            all.indeterminate = checked > 0 && !all.checked;
-            const btn = overlay.querySelector<HTMLButtonElement>('#bvBulkConfirm')!;
-            btn.disabled = n === 0;
-            btn.textContent = n === 0 ? t('bv_bulk_btn_none', 'Supprimer')
-                : (n > 1 ? t('bv_bulk_btn_many', 'Supprimer {count} enveloppes') : t('bv_bulk_btn_one', 'Supprimer {count} enveloppe')).split('{count}').join(String(n));
-            overlay.querySelector<HTMLElement>('#bvBulkWarn')!.hidden = !boxes().some(x => x.checked && x.dataset.group === 'savings');
-        };
-        overlay.addEventListener('click', (e) => { if (e.target === overlay || (e.target instanceof Element && e.target.closest('[data-close]'))) close(); });
-        overlay.addEventListener('change', (e) => {
-            const target = e.target;
-            if (target instanceof HTMLInputElement && target.id === 'bvBulkAll') boxes().forEach(x => { x.checked = target.checked; });
-            refresh();
-        });
-        overlay.querySelector('#bvBulkConfirm')?.addEventListener('click', (e) => withButtonLoading(e.currentTarget as HTMLButtonElement, async () => {
+        openBulkDialog(groups,(ids,button,close)=>withButtonLoading(button,async()=>{
             try {
-                const res = await API.post<Action>('/api/budgets/bulk_delete', { budget_ids: selectedIds() });
+                const res = await API.post<Action>('/api/budgets/bulk_delete', { budget_ids: ids });
                 close();
                 await this._reloadAfterBulkDelete();
                 const n = res.deleted_count;
@@ -900,9 +837,6 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 showInlineMessage(t('title_error', 'Erreur'), errorMessage(err));
             }
         }));
-        document.addEventListener('keydown', onKey);
-        document.body.appendChild(overlay);
-        overlay.querySelector<HTMLElement>('[data-close]')?.focus();
     },
 
     async _reloadAfterBulkDelete() {

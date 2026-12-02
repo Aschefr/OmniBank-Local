@@ -1,3 +1,4 @@
+import {openPreferences} from './BudgetDialogs';
 import {controllerMethods} from '../controllerMethods';
 import {envelopeBarFill, envelopeTotals, savingsAfterOverflow} from './envelopeTotals';
 
@@ -137,8 +138,7 @@ export const budgetRender = controllerMethods<Host>()({
             this.renderStatus();
             await window.app?.refreshSidebar();
             // La liste des noms suit ce que montre la barre latérale (épinglage, totaux affichés ou non)
-            const names = document.getElementById('bvPrefsNames');
-            if (names && !keepNames) names.innerHTML = this._prefsNamesHtml();
+            if (!keepNames) document.dispatchEvent(new Event('budget-sidebar-items-changed'));
         } catch (e) {
             showInlineMessage(window.i18n.t('title_error'), e instanceof Error ? e.message : String(e));
         }
@@ -149,25 +149,6 @@ export const budgetRender = controllerMethods<Host>()({
         const v = (value || '').trim();
         if (v) labels[key] = v; else delete labels[key];
         await this.saveBudgetPrefs({ budget_sidebar_labels: JSON.stringify(labels) }, { keepNames: true });
-    },
-
-    // Noms affichés dans la barre latérale : une ligne par élément visible, dans le même ordre
-    _prefsNamesHtml() {
-        const items = window.app?.sidebarBudgetItems || [];
-        const labels = this._budgetPrefs().labels;
-        const rows = items.map(it => `
-            <label class="bv-pref-name">
-                <span class="bv-pref-name-default">${esc(it.label)}</span>
-                <input type="text" class="inline-input" maxlength="40" value="${esc(labels[it.key] || '')}" placeholder="${esc(it.label)}"
-                       aria-label="${esc(t('bv_prefs_name_for', 'Nom affiché pour {name}').split('{name}').join(it.label))}"
-                       data-label-key="${esc(it.key)}" onchange="window.BudgetsView.setSidebarLabel(this.dataset.labelKey, this.value)">
-            </label>`).join('');
-        return `
-            <h4>${t('bv_prefs_names', 'Noms dans la barre latérale')}</h4>
-            ${items.length
-                ? `<p class="bv-pref-hint">${t('bv_prefs_names_hint', "Un nom plus court ou plus parlant, visible uniquement dans la barre latérale. Laissez vide pour garder le nom d'origine.")}</p>
-                   <div class="bv-pref-names">${rows}</div>`
-                : `<p class="bv-pref-hint">${t('bv_prefs_names_empty', "Rien n'est affiché dans la barre latérale pour l'instant.")}</p>`}`;
     },
 
     isPinned(id:number) {
@@ -192,53 +173,10 @@ export const budgetRender = controllerMethods<Host>()({
                 if (pa !== -1 || pb !== -1) return (pa === -1 ? 1e9 : pa) - (pb === -1 ? 1e9 : pb);
                 return a.name.localeCompare(b.name);
             });
-        const envList = envs.length ? envs.map(b => `
-            <label class="bv-pref-env">
-                <input type="checkbox" ${prefs.pinned.includes(b.id) ? 'checked' : ''} onchange="window.BudgetsView.togglePin(${b.id})">
-                <span class="bv-pref-env-name">${window.escapeHtml(b.name)}</span>
-                <span class="bv-pref-env-period">${periodName[b.period || 'monthly'] || ''}</span>
-            </label>`).join('') : `<p class="bv-pref-hint">${t('bv_prefs_no_env', 'Aucune enveloppe de dépenses.')}</p>`;
-
-        document.getElementById('bvPrefsModal')?.remove();
-        const overlay = document.createElement('div');
-        overlay.id = 'bvPrefsModal';
-        overlay.className = 'bv-modal-overlay';
-        overlay.style.display = 'flex';
-        overlay.innerHTML = `
-            <div class="bv-modal-panel bv-prefs" role="dialog" aria-modal="true" aria-labelledby="bvPrefsTitle">
-                <div class="bv-modal-header">
-                    <h3 id="bvPrefsTitle">${t('bv_prefs_title', "Personnaliser l'affichage")}</h3>
-                    <button type="button" class="bv-icon-btn" data-close aria-label="${t('btn_close', 'Fermer')}">${this._bvIcon('close', 18)}</button>
-                </div>
-                <section class="bv-pref-group">
-                    <h4>${t('bv_prefs_sidebar', 'Barre latérale')}</h4>
-                    <p class="bv-pref-hint">${t('bv_prefs_pin_hint', "Épinglez les enveloppes à garder sous les yeux : elles s'affichent en tête de la barre latérale.")}</p>
-                    <div class="bv-pref-envs">${envList}</div>
-                    <label class="bv-switch bv-pref-switch">
-                        <input type="checkbox" ${prefs.sidebarTotals ? 'checked' : ''} onchange="window.BudgetsView.saveBudgetPrefs({ budget_sidebar_totals: this.checked ? 'true' : 'false' })">
-                        <span>${t('bv_prefs_show_totals', 'Afficher aussi les totaux par période')}</span>
-                    </label>
-                </section>
-                <section class="bv-pref-group" id="bvPrefsNames">${this._prefsNamesHtml()}</section>
-                ${isOrg ? '' : `
-                <section class="bv-pref-group">
-                    <h4>${t('bv_prefs_totals', 'Totaux')}</h4>
-                    <label class="bv-switch bv-pref-switch">
-                        <input type="checkbox" ${prefs.excludeFixed ? 'checked' : ''} onchange="window.BudgetsView.saveBudgetPrefs({ budget_totals_exclude_fixed: this.checked ? 'true' : 'false' })">
-                        <span>${t('bv_prefs_exclude_fixed', 'Exclure les charges prévues des totaux')}</span>
-                    </label>
-                    <p class="bv-pref-hint">${t('bv_prefs_exclude_fixed_hint', 'Les totaux ne comptent alors que les dépenses libres ; les charges prévues restent suivies dans leur propre groupe.')}</p>
-                </section>`}
-                <div class="bv-modal-footer">
-                    <button type="button" class="btn btn-secondary" data-close>${t('btn_close', 'Fermer')}</button>
-                </div>
-            </div>`;
-        const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-        const onKey = (e:KeyboardEvent) => { if (e.key === 'Escape') close(); };
-        overlay.addEventListener('click', (e) => { if (e.target === overlay || (e.target instanceof Element && e.target.closest('[data-close]'))) close(); });
-        document.addEventListener('keydown', onKey);
-        document.body.appendChild(overlay);
-        overlay.querySelector<HTMLElement>('[data-close]')?.focus();
+        openPreferences({...prefs,org:isOrg,envs,periods:periodName,
+            names:()=>({items:window.app?.sidebarBudgetItems || [],labels:this._budgetPrefs().labels}),
+            pin:id=>this.togglePin(id),save:(key,checked)=>this.saveBudgetPrefs({[key]:String(checked)}),
+            rename:(key,value)=>this.setSidebarLabel(key,value)});
     },
 
     renderStatus() {
