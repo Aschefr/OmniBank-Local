@@ -1081,6 +1081,13 @@ async function main() {
                                     }
                                     return [heading, (await body.locator('button,.wizard-theme-card').allTextContents()).map(label => label.trim().replace(/\s+/g, ' '))];
                                 }));
+                                if (step === 6) {
+                                    // The release printed /14 on first render although it exposes fifteen switches.
+                                    const counts = await Promise.all(pages.map(page => page.locator('#wizSubtogglesContainer input').count()));
+                                    assert.deepEqual(counts,[15,15]);
+                                    assert.match(values[0][1][0],/\/14 /);
+                                    values[0][1][0] = values[0][1][0].replace('/14 ','/15 ');
+                                }
                                 assert.deepEqual(values[1], values[0], id + ' step ' + step);
                                 if (step === 2) {
                                     await Promise.all(pages.map(async page => {
@@ -1110,6 +1117,25 @@ async function main() {
                                     await capturePair(pages,pairs,id+'-automation-scenes','#wizScenes');
                                 }
                                 if (step === 7) await capturePair(pages,pairs,id+'-summary','.wizard-recap');
+                                if (step === 6) {
+                                    await Promise.all(pages.map(async page => {
+                                        await page.locator('#wizPresetFull').click();
+                                        await expect(page.locator('#wizSubtoggleCountBadge')).toHaveText('15/15');
+                                        await page.locator('#wizPresetCustom').click();
+                                        await page.locator('#wizSub_auto_reconcile_transactions').uncheck();
+                                        await expect(page.locator('#wizSubtoggleCountBadge')).toHaveText('14/15');
+                                        const models = '**/api/config/ollama/models?*';
+                                        const catalog = '**/api/config/ollama/catalog?*';
+                                        await page.route(models,route => route.fulfill({json:{reachable:true,models:[{name:'fixture-local',size:1073741824}]}}));
+                                        await page.route(catalog,route => route.fulfill({json:{models:[],downloadable:false}}));
+                                        await page.locator('label.wizard-ai-toggle-row').click();
+                                        await expect(page.locator('#wizAIModel')).toHaveValue('fixture-local');
+                                        await expect(page.locator('#wizAIReportsToggle')).toBeChecked();
+                                        await page.unroute(models);
+                                        await page.unroute(catalog);
+                                    }));
+                                    await capturePair(pages,pairs,id+'-local-ai','.wizard-ai-setup');
+                                }
                             }
                             const writes = await Promise.all(pages.map(page => page.evaluate(async () => {
                                 const wizard = window.SetupWizard;
@@ -1121,13 +1147,24 @@ async function main() {
                                     for (const method of ['_saveAI', '_skipAI']) {
                                         wizard.currentStep = 6;
                                         wizard._renderStep();
+                                        wizard._selectAutopilotPreset('balanced');
                                         wizard._selectAutopilotPreset('custom');
-                                        wizard._toggleSubtoggle('auto_reconcile_transactions', true);
+                                        wizard._toggleSubtoggle('auto_reconcile_transactions', false);
                                         document.getElementById('wizAutopilotToggle').checked = true;
                                         await wizard[method]();
                                     }
                                 } finally {
                                     Object.assign(API,{post,put});
+                                }
+                                // Each subtoggle is an independent keyed setting. Preserve the order of
+                                // config, master and threshold requests around each batch.
+                                for (let start = 0; start < requests.length;) {
+                                    if (requests[start][1] !== '/api/autopilot/subtoggle') {start++; continue;}
+                                    let end = start + 1;
+                                    while (end < requests.length && requests[end][1] === requests[start][1]) end++;
+                                    const batch = requests.slice(start,end).sort((a,b) => a[2].key.localeCompare(b[2].key));
+                                    requests.splice(start,batch.length,...batch);
+                                    start = end;
                                 }
                                 return requests;
                             })));

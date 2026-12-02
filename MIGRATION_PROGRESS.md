@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,266 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,266 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,176 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,176 nonblank lines.<!-- migration-loc:end -->
+
+All eight first-run steps render in TSX. The final conversion covers Auto-Pilot presets, thresholds, per-rule switches and local Ollama connection, retry and model selection. The setup wizard and guided bank controller contain zero quoted event handlers. The initial Auto-Pilot badge now shows the actual 15 switches. French and English desktop and mobile comparisons exercised all eight steps, 15 independent configuration writes, and selection of a fixture model without contacting an external service. All four setup comparisons, 167 Storybook tests, the static Storybook build and strict TypeScript build passed. Storybook covered 2,506 of 25,446 instrumented lines (9.84%).
 
 First-run account entry and bank mapping use typed callbacks. Switching between manual and bank setup preserves the account draft. The automation walkthrough cancels its timers on navigation. The launch summary now uses the saved AI preference and each account currency. The demo banner also uses React. Eight release comparisons, 166 Storybook tests, the static Storybook export, strict build and 78 bank and profile tests passed. Instrumented Storybook coverage was 2,476 of 25,482 lines (9.71%). The Analytics dialog checkpoint passed all 116 browser cases with 380 screenshot pairs.
 
@@ -16,7 +18,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 352 quoted handlers across 37 production modules. Scanning all event names finds 357 occurrences in 37 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 340 quoted handlers across 36 production modules. Scanning all event names finds 345 occurrences in 36 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

@@ -1,3 +1,5 @@
+import {Icon as WizardIcon} from '../autopilot/AutomationSettings';
+export {WizardIcon};
 import {useState} from 'react';
 import {mountUpdatingScreen} from '../mountUpdatingScreen';
 
@@ -7,10 +9,6 @@ interface StepActions {
     _savePayDay():void;
 }
 interface Common {actions:StepActions; t(key:string):string}
-export function WizardIcon({name, size}: {name:string; size:number}) {
-    return <svg className="ico" width={size} height={size} aria-hidden="true"><use href={'#ni-' + name}/></svg>;
-}
-
 export function ProfileSecurity({actions, t, profileName}: Common & {profileName:string}) {
     const [pin, setPin] = useState(false);
     return (

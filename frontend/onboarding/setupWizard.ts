@@ -1,3 +1,4 @@
+import {mountAutomationSetup} from './AutomationSetup';
 import {mountDemoBanner,mountSetupSummary} from './SetupSummary';
 import {mountWalkthrough} from './AutomationWalkthrough';
 import {mountAccountsStep,type AccountDraft,type EntryMode} from './AccountsStep';
@@ -7,13 +8,20 @@ import {mountWizardStep} from './WizardSteps';
 import {mountWizardShell} from './WizardProgress';
 import {wizardBank} from './wizardBank';
 import {accountColors} from '../accounts/AccountDialog';
-import {automationGroups, automationKeys} from '../autopilot/AutomationSettings';
+import {automationKeys} from '../autopilot/AutomationSettings';
 import {modelPicker} from '../ai/modelPicker';
 import {licenseManager} from '../settings/licenseManager';
 import {themeManager} from '../layout/themeManager';
 
 interface Account {id:number; name:string; type:string; initial_balance:number; color?:string; currency?:string; is_closed?:boolean}
 interface SetupStatus {needs_setup:boolean; demo_active:boolean}
+async function loadOllamaModels(url:string) {
+    const result = await API.get<{reachable:boolean;error?:string;models?:{name:string;size:number}[]}>(
+        `/api/config/ollama/models?url=${encodeURIComponent(url)}`);
+    if (result.reachable === false) throw new Error(result.error || 'Ollama inaccessible');
+    return result.models || [];
+}
+
 export const setupWizard = {
     ...wizardBank,
     currentStep: 0,
@@ -34,6 +42,7 @@ export const setupWizard = {
     _shell: null as ReturnType<typeof mountWizardShell> | null,
     _disposeStep: null as null | (() => void),
 
+    _automationStep:null as ReturnType<typeof mountAutomationSetup> | null,
     _autopilotEnabled: true,
     _autopilotPreset: 'balanced',
     _autopilotThreshold: 85,
@@ -481,171 +490,31 @@ export const setupWizard = {
 
     // ── Étape 5 : Assistant IA & Auto-Pilote ─────────────────────
     _stepAI(body: HTMLElement) {
-        const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
-
-        body.innerHTML = `
-            <div class="wizard-step-content wizard-center">
-                <h2 class="wizard-step-title">${window.Icon('robot', 22)} ${window.i18n.t('wizard_ai_title')}</h2>
-                <p class="wizard-step-desc" data-i18n="wizard_ai_desc">${window.i18n.t('wizard_ai_desc')}</p>
-
-                <!-- Mode Auto-Pilote & Automatismes -->
-                <div class="wizard-autopilot-card">
-                    <div class="wizard-ap-header">
-                        <div>
-                            <div class="wizard-ap-title">
-                                ${window.Icon('robot', 18)} <span data-i18n="autopilot_wizard_title">${window.i18n.t('autopilot_wizard_title') || 'Mode Auto-Pilote (Recommandé)'}</span>
-                            </div>
-                            <div class="wizard-ap-desc" data-i18n="autopilot_wizard_desc">
-                                ${window.i18n.t('autopilot_wizard_desc') || 'Prise en charge autonome des flux, réconciliation et classification avec réversibilité totale.'}
-                            </div>
-                        </div>
-                        <div class="wizard-toggle" style="flex-shrink: 0; margin-left: 12px;">
-                            <input type="checkbox" id="wizAutopilotToggle" ${this._autopilotEnabled ? 'checked' : ''} onchange="window.SetupWizard._toggleAutopilotMaster(this.checked)">
-                            <span class="wizard-toggle-slider"></span>
-                        </div>
-                    </div>
-
-                    <div id="wizAutopilotBody" class="wizard-ap-body" style="${this._autopilotEnabled ? 'display:flex;' : 'display:none;'}">
-                        <!-- Sélecteur de profil d'autonomie -->
-                        <div class="wizard-presets-grid">
-                            <div id="wizPresetBalanced" class="wizard-preset-card ${this._autopilotPreset === 'balanced' ? 'active' : ''}" onclick="window.SetupWizard._selectAutopilotPreset('balanced')">
-                                <span class="wizard-preset-badge">${window.Icon('shield-check', 12)} 7/15 • Recommandé</span>
-                                <div class="wizard-preset-name" data-i18n="autopilot_wizard_preset_balanced">${window.i18n.t('autopilot_wizard_preset_balanced') || 'Mode Équilibré'}</div>
-                                <div class="wizard-preset-desc" data-i18n="autopilot_wizard_preset_balanced_desc">
-                                    ${window.i18n.t('autopilot_wizard_preset_balanced_desc') || 'Rapprochements haute certitude, apprentissage marchands, synchro en arrière-plan et suggestions budgétaires avec validation.'}
-                                </div>
-                            </div>
-                            <div id="wizPresetFull" class="wizard-preset-card full-preset ${this._autopilotPreset === 'full' ? 'active' : ''}" onclick="window.SetupWizard._selectAutopilotPreset('full')">
-                                <span class="wizard-preset-badge">${window.Icon('lightning', 12)} 15/15 • Max</span>
-                                <div class="wizard-preset-name" data-i18n="autopilot_wizard_preset_full">${window.i18n.t('autopilot_wizard_preset_full') || 'Autonomie Totale'}</div>
-                                <div class="wizard-preset-desc" data-i18n="autopilot_wizard_preset_full_desc">
-                                    ${window.i18n.t('autopilot_wizard_preset_full_desc') || '100% autonome : auto-création d\'enveloppes, auto-application des budgets, auto-clôture des récurrences.'}
-                                </div>
-                            </div>
-                            <div id="wizPresetCustom" class="wizard-preset-card custom-preset ${this._autopilotPreset === 'custom' ? 'active' : ''}" onclick="window.SetupWizard._selectAutopilotPreset('custom')">
-                                <span class="wizard-preset-badge" id="wizPresetCustomBadge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35);">${window.Icon('wrench', 12)} <span id="wizPresetCustomActiveCount">${activeCount}</span>/15 • Sur-mesure</span>
-                                <div class="wizard-preset-name" data-i18n="autopilot_wizard_preset_custom">${window.i18n.t('autopilot_wizard_preset_custom') || 'Personnalisé'}</div>
-                                <div class="wizard-preset-desc" data-i18n="autopilot_wizard_preset_custom_desc">
-                                    ${window.i18n.t('autopilot_wizard_preset_custom_desc') || 'Configurez à la carte chacune des 15 briques modulaires ci-dessous.'}
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Curseur de seuil de tolérance -->
-                        <div class="wizard-threshold-box">
-                            <div class="wizard-threshold-header">
-                                <span data-i18n="autopilot_wizard_threshold_title">${window.i18n.t('autopilot_wizard_threshold_title') || 'Seuil de certitude pour auto-rapprochement :'}</span>
-                                <span id="wizThresholdVal" class="wizard-threshold-val">${this._autopilotThreshold}%</span>
-                            </div>
-                            <input type="range" class="wizard-threshold-slider" min="70" max="99" step="1" value="${this._autopilotThreshold}" oninput="window.SetupWizard._updateThreshold(this.value)">
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;" data-i18n="autopilot_wizard_threshold_desc">
-                                ${window.i18n.t('autopilot_wizard_threshold_desc') || 'Les opérations dont le score de confiance est supérieur ou égal au seuil sont automatiquement pointées et rapprochées.'}
-                            </div>
-                        </div>
-
-                        <!-- Accordéon déroulant pour les 15 automatismes -->
-                        <div>
-                            <button type="button" class="wizard-accordion-btn" onclick="window.SetupWizard._toggleAutopilotAccordion()">
-                                <span style="display:flex; align-items:center; gap:6px;">
-                                    ${window.Icon('gear-six', 15)} <span data-i18n="autopilot_wizard_customize_btn">${window.i18n.t('autopilot_wizard_customize_btn') || 'Personnaliser les 15 automatismes'}</span>
-                                    <span id="wizSubtoggleCountBadge" class="wizard-preset-badge" style="font-size:10px;">${activeCount}/14</span>
-                                </span>
-                                <span id="wizAccordionIcon">${this._autopilotAccordionOpen ? '▲' : '▼'}</span>
-                            </button>
-
-                            <div id="wizSubtogglesContainer" class="wizard-accordion-content" style="${this._autopilotAccordionOpen ? 'display:flex;' : 'display:none;'} margin-top: 8px;">
-                                ${automationGroups.map(cat => `
-                                    <div class="wizard-subtoggle-group">
-                                        <div class="wizard-subtoggle-group-title">
-                                            ${window.Icon(cat.icon, 15)}
-                                            <span data-i18n="autopilot_cat_${cat.category}">${window.i18n.t('autopilot_cat_' + cat.category)}</span>
-                                        </div>
-                                        ${cat.keys.map(key => {
-                                            const labelKey = 'autopilot_subtoggle_' + key;
-                                            const descKey = labelKey + '_desc';
-                                            const isChecked = Boolean(this._autopilotSubtoggles[key]);
-                                            return `
-                                                <label class="wizard-subtoggle-item" style="cursor:pointer;">
-                                                    <div class="wizard-subtoggle-item-info">
-                                                        <span class="wizard-subtoggle-item-label" data-i18n="${labelKey}">${window.i18n.t(labelKey)}</span>
-                                                        <span class="wizard-subtoggle-item-desc" data-i18n="${descKey}">${window.i18n.t(descKey)}</span>
-                                                    </div>
-                                                    <input type="checkbox" id="wizSub_${key}" ${isChecked ? 'checked' : ''} style="accent-color:var(--accent); cursor:pointer;" onchange="window.SetupWizard._toggleSubtoggle('${key}', this.checked)">
-                                                </label>
-                                            `;
-                                        }).join('')}
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Section Moteur IA Local (Ollama) -->
-                <div class="wizard-ai-setup" style="margin-top: 8px;">
-                    <label class="wizard-ai-toggle-row">
-                        <span data-i18n="wizard_ai_enable">${window.i18n.t('wizard_ai_enable')}</span>
-                        <div class="wizard-toggle">
-                            <input type="checkbox" id="wizAIToggle" onchange="window.SetupWizard._toggleAIFields()">
-                            <span class="wizard-toggle-slider"></span>
-                        </div>
-                    </label>
-
-                    <div id="wizAIFields" class="wizard-ai-fields" style="display:none;">
-                        <div class="wizard-form-field">
-                            <label data-i18n="wizard_ai_url">${window.i18n.t('wizard_ai_url')}</label>
-                            <div class="wizard-ai-url-row">
-                                <input type="text" id="wizAIUrl" class="wizard-input" value="http://127.0.0.1:11434" placeholder="http://127.0.0.1:11434">
-                                <button class="wizard-btn-secondary" onclick="window.SetupWizard._testOllama()" id="wizTestBtn">
-                                    ${window.Icon('arrows-clockwise', 15)} ${window.i18n.t('wizard_ai_test')}
-                                </button>
-                            </div>
-                        </div>
-                        <div id="wizAIStatus" class="wizard-ai-status"></div>
-                        <div id="wizAIModelPicker"></div>
-                        <div id="wizAIModelContainer" class="wizard-form-field" style="display:none;">
-                            <label data-i18n="wizard_ai_model">${window.i18n.t('wizard_ai_model')}</label>
-                            <select id="wizAIModel" class="wizard-input"></select>
-                        </div>
-                        <div id="wizAIReportsRow" style="display:none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color);">
-                            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px;">
-                                <input type="checkbox" id="wizAIReportsToggle" checked style="accent-color:var(--accent);">
-                                <span>${window.i18n.t('wizard_ai_reports_enable') || "Rédiger le point du Cockpit avec l'IA"}</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <p class="wizard-hint" data-i18n="wizard_ai_optional">${window.i18n.t('wizard_ai_optional')}</p>
-
-                <div class="wizard-nav">
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(-1)">← ${window.i18n.t('wizard_btn_back')}</button>
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._skipAI()" data-i18n="wizard_btn_skip_ai">${window.i18n.t('wizard_btn_skip_ai')}</button>
-                    <button class="wizard-btn-primary" onclick="window.SetupWizard._saveAI()">
-                        ${window.i18n.t('wizard_btn_next')} →
-                    </button>
-                </div>
-            </div>
-        `;
-
-        const cfg = window.app?.config || {};
-        if (cfg.ollama_url) {
-            // Avant d'activer l'interrupteur, qui lance un test : sinon le test partait avec l'adresse par défaut
-            const urlEl = document.querySelector<HTMLInputElement>('#wizAIUrl');
-            if (urlEl) urlEl.value = String(cfg.ollama_url);
-        }
-        if (cfg.enable_ai === 'true') {
-            const toggle = document.querySelector<HTMLInputElement>('#wizAIToggle');
-            if (toggle) { toggle.checked = true; this._toggleAIFields(); }
-        }
+        const step = mountAutomationSetup(body,this._automationProps());
+        this._automationStep = step;
+        this._disposeStep = () => {this._automationStep = null; step.unmount();};
     },
 
-    _toggleAutopilotMaster(checked: boolean) {
-        this._autopilotEnabled = checked;
-        const bodyEl = document.getElementById('wizAutopilotBody');
-        if (bodyEl) {
-            bodyEl.style.display = checked ? 'flex' : 'none';
-        }
+    _automationProps() {
+        const cfg = window.app?.config || {};
+        const t = (key:string) => window.i18n.t(key);
+        return {
+            enabled:this._autopilotEnabled,preset:this._autopilotPreset,threshold:this._autopilotThreshold,
+            open:this._autopilotAccordionOpen,toggles:this._autopilotSubtoggles,balancedCount:this._balancedKeys.length,t,
+            ollama:{initialUrl:String(cfg.ollama_url || 'http://127.0.0.1:11434'),initialEnabled:cfg.enable_ai === 'true',
+                configuredModel:String(cfg.ollama_model || ''),t,found:(count:number) => window.i18n.tp('wizard_ai_found_models',{count}),
+                load:loadOllamaModels},
+            enable:(value:boolean) => {this._autopilotEnabled = value; this._refreshAutomationStep();},
+            choose:(name:string) => this._selectAutopilotPreset(name),
+            changeThreshold:(value:number) => {this._autopilotThreshold = value; this._refreshAutomationStep();},
+            expand:() => {this._autopilotAccordionOpen = !this._autopilotAccordionOpen; this._refreshAutomationStep();},
+            toggle:(key:string,value:boolean) => this._toggleSubtoggle(key,value),
+            back:() => this._nav(-1),skip:() => this._skipAI(),save:() => this._saveAI(),
+        };
+    },
+
+    _refreshAutomationStep() {
+        this._automationStep?.update(this._automationProps());
     },
 
     _selectAutopilotPreset(preset: string) {
@@ -659,11 +528,9 @@ export const setupWizard = {
                 this._autopilotSubtoggles[k] = true;
             });
         } else if (preset === 'custom') {
-            if (!this._autopilotAccordionOpen) {
-                this._toggleAutopilotAccordion();
-            }
+            this._autopilotAccordionOpen = true;
         }
-        this._updatePresetUI();
+        this._refreshAutomationStep();
     },
 
     _toggleSubtoggle(key: string, checked: boolean) {
@@ -679,153 +546,7 @@ export const setupWizard = {
         } else {
             this._autopilotPreset = 'custom';
         }
-        this._updatePresetUI();
-    },
-
-    _updateThreshold(val: string) {
-        this._autopilotThreshold = Number(val);
-        const valEl = document.getElementById('wizThresholdVal');
-        if (valEl) valEl.textContent = `${val}%`;
-    },
-
-    _toggleAutopilotAccordion() {
-        this._autopilotAccordionOpen = !this._autopilotAccordionOpen;
-        const container = document.getElementById('wizSubtogglesContainer');
-        const icon = document.getElementById('wizAccordionIcon');
-        if (container) {
-            container.style.display = this._autopilotAccordionOpen ? 'flex' : 'none';
-        }
-        if (icon) {
-            icon.textContent = this._autopilotAccordionOpen ? '▲' : '▼';
-        }
-    },
-
-    _updatePresetUI() {
-        const balancedCard = document.getElementById('wizPresetBalanced');
-        const fullCard = document.getElementById('wizPresetFull');
-        const customCard = document.getElementById('wizPresetCustom');
-        const customActiveCount = document.getElementById('wizPresetCustomActiveCount');
-
-        if (balancedCard) {
-            balancedCard.classList.toggle('active', this._autopilotPreset === 'balanced');
-        }
-        if (fullCard) {
-            fullCard.classList.toggle('active', this._autopilotPreset === 'full');
-        }
-        if (customCard) {
-            customCard.classList.toggle('active', this._autopilotPreset === 'custom');
-        }
-
-        this._fullKeys.forEach(k => {
-            const chk = document.querySelector<HTMLInputElement>(`#wizSub_${k}`);
-            if (chk) chk.checked = Boolean(this._autopilotSubtoggles[k]);
-        });
-
-        const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
-        if (customActiveCount) {
-            customActiveCount.textContent = String(activeCount);
-        }
-        const countBadge = document.getElementById('wizSubtoggleCountBadge');
-        if (countBadge) {
-            countBadge.textContent = `${activeCount}/15`;
-        }
-    },
-
-    _toggleAIFields() {
-        const checked = document.querySelector<HTMLInputElement>('#wizAIToggle')?.checked;
-        const el = document.getElementById('wizAIFields');
-        if (el) el.style.display = checked ? 'flex' : 'none';
-        if (checked) {
-            this._testOllama();
-        }
-    },
-
-    async _testOllama() {
-        const url = document.querySelector<HTMLInputElement>('#wizAIUrl')?.value.trim();
-        const status = document.getElementById('wizAIStatus');
-        const btn = document.querySelector<HTMLButtonElement>('#wizTestBtn');
-        const repRow = document.getElementById('wizAIReportsRow');
-
-        if (!url) {
-            if (status) status.innerHTML = `<span class="wizard-status-error">${window.Icon('x-circle', 15)} ${window.i18n.t('wizard_ai_url_empty')}</span>`;
-            return;
-        }
-
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = window.Icon('hourglass', 15) + ' ...';
-        }
-        if (status) status.innerHTML = `<span class="wizard-status-loading">${window.Icon('hourglass', 15)} ${window.i18n.t('wizard_ai_testing')}</span>`;
-
-        try {
-            // L'adresse n'est enregistrée qu'à la fin de l'étape, IA cochée : un test ne remplace plus la bonne
-            const data = await API.get<{reachable:boolean;error?:string;models:{name:string;size:number}[]}>(`/api/config/ollama/models?url=${encodeURIComponent(url)}`);
-            if (data.reachable === false) throw new Error(data.error || 'Ollama unreachable');
-
-            if (data.models && data.models.length > 0) {
-                if (status) status.innerHTML = `<span class="wizard-status-ok">${window.Icon('check-circle', 15)} ${window.i18n.tp('wizard_ai_found_models', { count: data.models.length })}</span>`;
-                const container = document.getElementById('wizAIModelContainer');
-                const select = document.querySelector<HTMLSelectElement>('#wizAIModel');
-                if (select) {
-                    select.innerHTML = data.models.map(m =>
-                        `<option value="${window.escapeHtml(m.name)}">${window.escapeHtml(m.name)} (${(m.size / 1024 / 1024 / 1024).toFixed(1)} GB)</option>`
-                    ).join('');
-                }
-                if (container) container.style.display = 'block';
-                if (repRow) repRow.style.display = 'block';
-                await this._renderModelPicker();
-            } else {
-                // Le serveur répond : la connexion est bonne, il manque seulement un modèle. Pas de rouge, et les
-                // modèles recommandés s'affichent pour en télécharger un.
-                if (status) status.innerHTML = `<span class="wizard-status-ok">${window.Icon('check-circle', 15)} ${window.i18n.t('wizard_ai_no_models')}</span>`;
-                const container = document.getElementById('wizAIModelContainer');
-                if (container) container.style.display = 'none';
-                if (repRow) repRow.style.display = 'none';
-                await this._renderModelPicker();
-            }
-        } catch (e) {
-            const picker = document.getElementById('wizAIModelPicker');
-            if (picker) picker.innerHTML = '';
-            const container = document.getElementById('wizAIModelContainer');
-            if (container) container.style.display = 'none';
-            if (repRow) repRow.style.display = 'none';
-            if (status) {
-                status.innerHTML = `
-                    <div style="font-size:12px; color:var(--text-muted); line-height:1.4; padding:8px; background:rgba(255,86,48,0.08); border-radius:8px; border:1px solid rgba(255,86,48,0.2);">
-                        <div style="color:var(--danger); font-weight:700; margin-bottom:4px;">${window.Icon('x-circle', 15)} ${window.i18n.t('wizard_ai_ollama_not_found') || 'Ollama n\'est pas détecté en local.'}</div>
-                        <div>${window.i18n.t('wizard_ai_install_hint')}</div>
-                    </div>
-                `;
-            }
-        }
-
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = `${window.Icon('arrows-clockwise', 15)} ${window.i18n.t('wizard_ai_test')}`;
-        }
-    },
-
-    // Modèles recommandés : un modèle recommandé déjà installé est présélectionné, avec ses réglages
-    async _renderModelPicker() {
-
-        const select = document.querySelector<HTMLSelectElement>('#wizAIModel');
-        const configured = window.app?.config?.ollama_model;
-        const testedUrl = document.querySelector<HTMLInputElement>('#wizAIUrl')?.value.trim() || null;
-        await modelPicker.render('wizAIModelPicker', {
-            url: testedUrl ?? undefined,
-            current: typeof configured === 'string' ? configured : undefined,
-            onPick: (m) => { if (select && [...select.options].some(o => o.value === m.name)) select.value = m.name; },
-            onDownloaded: () => this._testOllama()
-        });
-        if (!select) return;
-        // La liste vient d'être reconstruite et repart sur son premier modèle : on la cale sur le modèle déjà configuré,
-        // sinon sur le meilleur modèle recommandé installé. Cartes et liste montrent ainsi ce qui sera enregistré.
-        const inList = (m: unknown): m is string => typeof m === 'string' && !!m && [...select.options].some(o => o.value === m);
-        const best = modelPicker.bestInstalled('wizAIModelPicker');
-        const chosen = inList(configured) ? configured : (inList(best) ? best : null);
-        if (chosen) select.value = chosen;
-        modelPicker.markCurrent('wizAIModelPicker', select.value);
-        select.onchange = () => modelPicker.markCurrent('wizAIModelPicker', select.value);
+        this._refreshAutomationStep();
     },
 
     async _saveAutopilot(apEnabled?: boolean) {
