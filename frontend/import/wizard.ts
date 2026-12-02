@@ -1,5 +1,6 @@
 import {renderImportRows} from './ImportPreviewRows';
-import {attachmentUpload} from './attachments';
+import {chooseAttachmentFolder, renderAttachmentOption} from './AttachmentFolder';
+import {uploadAttachments} from './attachments';
 import {renderImportFeedback} from './ImportFeedback';
 import {categoryPicker} from '../categories/categoryPicker';
 import {errorMessage} from '../banking/vault';
@@ -217,6 +218,7 @@ export const importWizard = {
         renderImportRows(document.getElementById('importDataBody')!, null);
         const summaryDiv = document.getElementById('importSummaryText');
         if (summaryDiv) summaryDiv.style.display = 'none';
+        renderAttachmentOption(false);
         const alertBox = document.getElementById('importAlertBox');
         if (alertBox) alertBox.style.display = 'none';
         const sectionContainer = document.getElementById('importSectionContainer');
@@ -473,23 +475,7 @@ export const importWizard = {
             }
         }
 
-        const cfg = window.app && window.app.config ? window.app.config : {};
-        const enableAttach = cfg.enable_attachments === 'true';
-        let hasAttachments = enableAttach && txs.some(tx => tx.attachments);
-        let attachmentsCheckHtml = '';
-        if (hasAttachments) {
-            attachmentsCheckHtml = `
-                <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px;">
-                    <input type="checkbox" id="importAttachmentsCheck" checked style="cursor: pointer;">
-                    <label for="importAttachmentsCheck" style="cursor: pointer; color: var(--text-color);">Importer les pièces jointes (colonnes Fichier / Documents joints)</label>
-                </div>
-            `;
-        }
-
-        if (summaryDiv) {
-            summaryDiv.style.display = 'block';
-            summaryDiv.innerHTML = window.i18n.tp('msg_analysis_complete_attachments', {count: txs.length, attachHtml: attachmentsCheckHtml});
-        }
+        renderAttachmentOption(window.app.config?.enable_attachments === 'true' && txs.some(tx => tx.attachments));
 
         const tbody = document.getElementById('importDataBody');
         if (!tbody) return;
@@ -807,40 +793,18 @@ export const importWizard = {
         const txsWithAttachments = txs.filter(t => t.attachments);
 
         if (importAttachments && txsWithAttachments.length > 0) {
-            showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_select_attachment_folder'));
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.webkitdirectory = true;
-            input.onchange = async () => {
-                if (!input.files?.length) {
-                    this.finalizeSave(txs, accountId);
-                    return;
-                }
-                const formData = attachmentUpload(input.files, txsWithAttachments.map(tx => tx.attachments));
-                if (formData) {
-                    try {
-                        renderImportFeedback({state:'uploading'});
-                        const res = await fetch('/api/csv/upload_attachments', {
-                            method: 'POST',
-                            body: formData
-                        });
-                        const data = await res.json();
-                        if (data.saved) {
-                            txs.forEach(t => {
-                                if (t.attachments && data.saved[t.attachments]) {
-                                    t.attachments = data.saved[t.attachments];
-                                } else if (t.attachments) {
-                                    t.attachments = null;
-                                }
-                            });
-                        }
-                    } catch(err) {
-                        console.error("Erreur upload", err);
+            chooseAttachmentFolder(async files => {
+                try {
+                    const saved = files?.length && await uploadAttachments(files, txsWithAttachments.map(tx => tx.attachments),
+                        () => renderImportFeedback({state:'uploading'}));
+                    if (saved) {
+                        for (const tx of txsWithAttachments) tx.attachments = saved[tx.attachments!] || null;
                     }
+                } catch (error) {
+                    console.error("Erreur de transfert des pièces jointes", error);
                 }
                 this.finalizeSave(txs, accountId);
-            };
-            input.click();
+            });
             return;
         }
 

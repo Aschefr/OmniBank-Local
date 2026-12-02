@@ -15,3 +15,13 @@ export function attachmentUpload(files: FileList, requested: (string | null | un
     data.append('relative_paths', JSON.stringify(paths));
     return data;
 }
+
+export async function uploadAttachments(files: FileList, requested: (string | null | undefined)[], onStart?: () => void) {
+    const body = attachmentUpload(files, requested);
+    if (!body) return;
+    onStart?.();
+    const response = await fetch('/api/csv/upload_attachments', {method:'POST', body});
+    if (!response.ok) throw new Error('Échec du transfert des pièces jointes');
+    const data: {saved?: Record<string, string>} = await response.json();
+    return data.saved;
+}

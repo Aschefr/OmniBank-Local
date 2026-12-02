@@ -1,6 +1,7 @@
 import {renderBackupStatus,type BackupStatus} from './BackupStatusPanel';
 import {backupDownloads} from './backupDownloads';
-import {attachmentUpload} from '../import/attachments';
+import {openAttachmentFolderPrompt} from '../import/AttachmentFolder';
+import {uploadAttachments} from '../import/attachments';
 import {errorMessage} from '../banking/vault';
 
 import {askRestoreSecrets, type ProtectedProfile, type RestoreSecrets} from './RestoreSecrets';
@@ -36,104 +37,34 @@ export const backupRestore = {
             const data: {attachments_needed?: string[]; imported: number; skipped: number} = await res.json();
             const attachments = data.attachments_needed ?? [];
 
-            if (attachments.length > 0) {
-                // Create a manual trigger modal to bypass browser async popup blockers
-                const overlay = document.createElement('div');
-                overlay.style.position = 'fixed';
-                overlay.style.top = '0'; overlay.style.left = '0'; overlay.style.width = '100vw'; overlay.style.height = '100vh';
-                overlay.style.backgroundColor = 'rgba(0,0,0,0.5)';
-                overlay.style.display = 'flex'; overlay.style.alignItems = 'center'; overlay.style.justifyContent = 'center';
-                overlay.style.zIndex = '9999';
-
-                const modal = document.createElement('div');
-                modal.style.background = 'var(--bg-surface)';
-                modal.style.padding = '20px';
-                modal.style.borderRadius = '8px';
-                modal.style.maxWidth = '500px';
-                modal.style.textAlign = 'center';
-                modal.style.boxShadow = '0 4px 15px rgba(0,0,0,0.2)';
-
-                const title = document.createElement('h3');
-                title.textContent = window.i18n.t('title_missing_attachments');
-                title.style.marginTop = '0';
-
-                const text = document.createElement('p');
-                text.textContent = window.i18n.tp('msg_attachments_needed', {count: attachments.length});
-
-                const btnContainer = document.createElement('div');
-                btnContainer.style.marginTop = '20px';
-                btnContainer.style.display = 'flex';
-                btnContainer.style.justifyContent = 'center';
-                btnContainer.style.gap = '10px';
-
-                const btnCancel = document.createElement('button');
-                btnCancel.className = 'btn btn-secondary';
-                btnCancel.textContent = window.i18n.t('btn_ignore');
-                btnCancel.onclick = () => {
-                    document.body.removeChild(overlay);
-                    showInlineMessage(window.i18n.t('title_success'), window.i18n.tp('msg_import_success_no_attach', {count: data.imported}));
-                    setTimeout(() => window.location.reload(), 2000);
-                };
-
-                const label = document.createElement('label');
-                label.className = 'btn btn-primary';
-                label.style.cursor = 'pointer';
-                label.textContent = window.i18n.t('btn_select_folder');
-
-                const input = document.createElement('input');
-                input.type = 'file';
-                input.webkitdirectory = true;
-                input.style.display = 'none';
-
-                label.appendChild(input);
-                btnContainer.appendChild(btnCancel);
-                btnContainer.appendChild(label);
-
-                modal.appendChild(title);
-                modal.appendChild(text);
-                modal.appendChild(btnContainer);
-                overlay.appendChild(modal);
-                document.body.appendChild(overlay);
-
-                input.onchange = async () => {
-                    label.textContent = window.i18n.t('label_loading');
-                    label.style.pointerEvents = "none";
-                    btnCancel.disabled = true;
-
-                    if (!input.files?.length) {
-                        document.body.removeChild(overlay);
-                        showInlineMessage(window.i18n.t('title_success'), window.i18n.tp('msg_import_success_no_attach', {count: data.imported}));
-                        setTimeout(() => window.location.reload(), 2000);
-                        return;
-                    }
-
-                    const formDataUpload = attachmentUpload(input.files, attachments);
-                    if (formDataUpload) {
-                        try {
-                            const upRes = await fetch('/api/csv/upload_attachments', {
-                                method: 'POST',
-                                body: formDataUpload
-                            });
-                            const upData = await upRes.json();
-                            if (upData.saved) {
-                                await fetch('/api/csv/update_imported_attachments', {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ mapping: upData.saved })
-                                });
-                            }
-                        } catch(err) {
-                            console.error("Erreur upload attachments", err);
-                        }
-                    }
-
-                    document.body.removeChild(overlay);
-                    showInlineMessage(window.i18n.t('title_success'), window.i18n.tp('msg_import_success_with_attach', {count: data.imported}));
-                    setTimeout(() => window.location.reload(), 2000);
-                };
-            } else {
-                showInlineMessage(window.i18n.t('title_success'), window.i18n.tp('msg_import_success_skipped', {count: data.imported, skipped: data.skipped}));
+            const finish = (message: string) => {
+                showInlineMessage(window.i18n.t('title_success'), message);
                 setTimeout(() => window.location.reload(), 2000);
+            };
+            if (attachments.length) {
+                openAttachmentFolderPrompt({
+                    title: window.i18n.t('title_missing_attachments'),
+                    message: window.i18n.tp('msg_attachments_needed', {count: attachments.length}),
+                    ignoreLabel: window.i18n.t('btn_ignore'),
+                    folderLabel: window.i18n.t('btn_select_folder'),
+                    loadingLabel: window.i18n.t('label_loading'),
+                    ignore: () => finish(window.i18n.tp('msg_import_success_no_attach', {count: data.imported})),
+                    upload: async files => {
+                        try {
+                            const mapping = await uploadAttachments(files, attachments);
+                            if (mapping) await fetch('/api/csv/update_imported_attachments', {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                body: JSON.stringify({mapping}),
+                            });
+                        } catch (error) {
+                            console.error("Erreur de transfert des pièces jointes", error);
+                        }
+                        finish(window.i18n.tp('msg_import_success_with_attach', {count: data.imported}));
+                    },
+                });
+            } else {
+                finish(window.i18n.tp('msg_import_success_skipped', {count: data.imported, skipped: data.skipped}));
             }
         } catch (e) {
             console.error(e);

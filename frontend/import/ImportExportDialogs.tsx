@@ -50,6 +50,7 @@ export function ImportExportDialogs({wizard, settings}: Pick<ShellActions, 'wiza
             </div>
             <div id="importSummaryText" style={{display: 'none', background: 'var(--bg-body)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '15px', marginTop: '15px', fontSize: '13px', color: 'var(--text-main)'}}>
             </div>
+            <div id="importAttachmentOption" />
             <div className="modal-actions" style={{marginTop: '20px', justifyContent: 'space-between', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px'}}>
                 <button className="btn btn-primary" id="btnCategorizeAllAI" onClick={() => wizard.categorizeAllNew()} style={{display: 'none', fontSize: '13px', padding: '6px 12px', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', gap: '6px'}}>
                     <span style={{fontSize: '14px'}}>🧠</span> Catégoriser tout (IA)

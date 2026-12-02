@@ -1689,6 +1689,72 @@ async function main() {
                             }));
                             assert.deepEqual(results[1],results[0]);
                             assert.equal(results[1].amount,'-12.35');
+                            const requested = 'copies/proof.txt';
+                            const folder = await fs.mkdtemp(path.join(require('node:os').tmpdir(),'omnibank-attachments-'));
+                            try {
+                                await fs.writeFile(path.join(folder,'proof.txt'),'receipt sample');
+                                await Promise.all(pages.map(async page => {
+                                    await page.route('**/api/csv/upload_attachments', route => {
+                                        const body = route.request().postDataBuffer().toString();
+                                        assert.ok(body.includes(requested) && body.includes('proof.txt'), body);
+                                        return route.fulfill({json:{saved:{[requested]:'stored/proof.txt'}}});
+                                    });
+                                    await page.evaluate(async requested => {
+                                        document.getElementById('importDataModal').style.display = 'flex';
+                                        window.app.config.enable_attachments = 'true';
+                                        await window.ImportWizard.renderImportTable([{date:'2026-11-26',description:'Market',amount:'-12.35',attachments:requested}]);
+                                    }, requested);
+                                }));
+                                await capturePair(pages,pairs,id+'-attachment-option','#importDataModal .modal');
+                                await Promise.all(pages.map(async page => {
+                                    if (page === pages[1]) {
+                                        await expect(page.locator('#importAttachmentsCheck')).toBeChecked();
+                                        const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.evaluate(() => {
+                                            const select = document.querySelector('#importAccountSelect');
+                                            select.add(new Option('Demo','41',true,true));
+                                            const wizard = window.ImportWizard;
+                                            const original = wizard.finalizeSave;
+                                            wizard.finalizeSave = (rows,account) => {
+                                                window.attachmentResult = [rows[0].attachments,account,rows[0].amount];
+                                                wizard.finalizeSave = original;
+                                            };
+                                            return wizard.saveImport();
+                                        })]);
+                                        await chooser.setFiles(folder);
+                                        await expect.poll(() => page.evaluate(() => window.attachmentResult)).toEqual(['stored/proof.txt','41',-12.35]);
+                                        await expect(page.locator('#inlineConfirm')).toBeHidden();
+                                    } else {
+                                        await expect(page.locator('#importAttachmentsCheck')).toHaveCount(0);
+                                    }
+                                    await page.evaluate(() => {document.getElementById('importDataModal').style.display = 'none';});
+                                    await page.route('**/api/csv/import',route => route.fulfill({json:{imported:1,skipped:0,attachments_needed:[requested]}}));
+                                    await page.evaluate(async () => {
+                                        const input = document.createElement('input');
+                                        input.type = 'file';
+                                        const files = new DataTransfer();
+                                        files.items.add(new File(['demo'],'ledger.csv'));
+                                        input.files = files.files;
+                                        await window.ConfigView.importRawCSV({target:input});
+                                    });
+                                }));
+                                const selector = 'div:has(> h3):has(> div > label > input[type=file])';
+                                await capturePair(pages,pairs,id+'-missing-folder',selector);
+                                await Promise.all(pages.map(async page => {
+                                    await page.route('**/api/csv/update_imported_attachments',route => route.fulfill({json:{ok:true}}));
+                                    const updated = page.waitForRequest('**/api/csv/update_imported_attachments');
+                                    const reloaded = page.waitForEvent('domcontentloaded');
+                                    await page.locator(selector+' input').setInputFiles(folder);
+                                    assert.deepEqual((await updated).postDataJSON(),{mapping:{[requested]:'stored/proof.txt'}});
+                                    await reloaded;
+                                    await page.waitForFunction(() => window.app && window.app.setLanguage);
+                                    await page.unroute('**/api/csv/update_imported_attachments');
+                                    await page.unroute('**/api/csv/import');
+                                    await page.unroute('**/api/csv/upload_attachments');
+                                }));
+                            } finally {
+                                await fs.unlink(path.join(folder,'proof.txt'));
+                                await fs.rmdir(folder);
+                            }
                             console.log('PASS',id);
                             continue;
                         }

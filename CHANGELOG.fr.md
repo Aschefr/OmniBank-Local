@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- L’assistant d’import CSV conserve l’option des pièces jointes lors de l’actualisation du résumé des opérations.
 - Sur les petits écrans, le sélecteur d’emoji reste dans la fenêtre de modification du profil.
 - La vérification des imports CSV conserve désormais un solde de clôture nul.
 - Si la liaison de plusieurs comptes bancaires échoue, vos sélections sont conservées pour un nouvel essai.

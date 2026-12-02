@@ -2565,6 +2565,7 @@
   "msg_all_categorized": "All new transactions are already categorized.",
   "msg_allocation_deleted": "Allocation deleted",
   "msg_analysis_complete": "Analysis complete: {count} transaction(s) found. You can modify values before validation.",
+  "import_include_attachments": "Import attached files",
   "msg_analysis_complete_attachments": "Analysis complete: {count} transaction(s) found. You can modify values before validation.{attachHtml}",
   "msg_analyzing": "Analyzing...",
   "msg_analyzing_hint": "The file is being read and columns are automatically detected. This operation is fast.",

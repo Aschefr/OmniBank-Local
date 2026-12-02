@@ -2565,6 +2565,7 @@
   "msg_all_categorized": "Toutes les nouvelles opérations sont déjà catégorisées.",
   "msg_allocation_deleted": "Allocation supprimée",
   "msg_analysis_complete": "Analyse terminée : {count} opération(s) trouvée(s). Vous pouvez modifier les valeurs avant validation.",
+  "import_include_attachments": "Importer les pièces jointes",
   "msg_analysis_complete_attachments": "Analyse terminée : {count} opération(s) trouvée(s). Vous pouvez modifier les valeurs avant validation.{attachHtml}",
   "msg_analyzing": "Analyse en cours...",
   "msg_analyzing_hint": "Le fichier est lu et les colonnes sont détectées automatiquement. Cette opération est rapide.",
