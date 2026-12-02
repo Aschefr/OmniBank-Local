@@ -523,7 +523,10 @@ async function capturePair(pages, pairs, id, selector) {
             return await target.screenshot(options);
         } catch (error) {
             // L’aperçu PDF remplace ses feuilles à la réception des données.
-            if (!selector || !String(error).includes('Element is not attached')) throw error;
+            const replacedSheet = selector?.startsWith('#exportPaperContainer ') &&
+                String(error).includes('Node is either not visible or not an HTMLElement');
+            if (!selector || (!String(error).includes('Element is not attached') && !replacedSheet)) throw error;
+            await expect(target).toBeVisible();
             return target.screenshot(options);
         }
     }));

@@ -4,6 +4,7 @@ from html import escape
 from pathlib import Path
 import re
 import subprocess
+from collections import Counter
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "docs/frontend-migration-report.html"
@@ -30,12 +31,18 @@ def handler_inventory(counts, html):
                f"Scanning all event names finds {all_events} occurrences in {len(counts)} modules.")
     if not html:
         return summary
+    by_area = Counter()
+    for name, old, _ in counts:
+        by_area[Path(name).parent.name] += old
+    areas = ', '.join(f'{escape(area)} ({count})' for area, count in by_area.most_common(3) if count)
+    area_summary = f'<p>The largest areas in the original scan are {areas}.</p>' if areas else ''
     rows = ''.join(f'<tr><td><code>{escape(name)}</code></td><td>{old}</td><td>{total}</td></tr>'
                    for name, old, total in sorted(counts, key=lambda item: (-item[2], item[0])))
     return ('<section><h2>Remaining quoted event handlers</h2><p>' + summary + '</p>'
             '<p>This source-text inventory includes matching examples in comments. Controls wired through '
             'DOM listeners require separate inspection. Counts describe source occurrences and cannot '
-            'measure the share of the interface rendered by React.</p><details><summary>Inspect modules</summary>'
+            'measure the share of the interface rendered by React.</p>'
+            f'{area_summary}<details><summary>Inspect modules</summary>'
             '<table><thead><tr><th>Module</th><th>Original scan</th><th>All event names</th></tr></thead>'
             '<tbody>' + rows + '</tbody></table></details></section>')
 
