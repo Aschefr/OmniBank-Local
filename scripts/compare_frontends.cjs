@@ -1252,20 +1252,32 @@ async function main() {
                                         const host = document.createElement('div');
                                         host.id = 'compareModelPicker';
                                         document.body.appendChild(host);
-                                        try {
-                                            await window.AiModelPicker.render(host.id, {showStudy:true});
-                                            const wizard = window.SetupWizard;
-                                            const mapped = wizard._linkedCount.call({_bankAccountIds:new Set(['17'])},
-                                                {account_mapping:'{"first":17,"deleted":42}'});
-                                            return {text:host.textContent.trim(), recommended:window.AiModelPicker.bestInstalled(host.id),
-                                                tiers:window.AiModelStudy.rank().tiers, mapped};
-                                        } finally { host.remove(); }
+                                        host.style.cssText = 'position:fixed;inset:8px auto auto 8px;width:min(640px,calc(100vw - 16px));z-index:20000;background:var(--bg-card);padding:12px;';
+                                        await window.AiModelPicker.render(host.id, {showStudy:true});
+                                        const wizard = window.SetupWizard;
+                                        const mapped = wizard._linkedCount.call({_bankAccountIds:new Set(['17'])},
+                                            {account_mapping:'{"first":17,"deleted":42}'});
+                                        const text = [...host.querySelectorAll('.amp-tier,.amp-name,.amp-btn,.amp-note,summary,th,td,li,li code')]
+                                            .map(cell => cell.textContent.trim().replace(/\s+/g,' '));
+                                        return {text, recommended:window.AiModelPicker.bestInstalled(host.id),
+                                            tiers:window.AiModelStudy.rank().tiers, mapped};
                                     });
                                 } finally { await page.unroute(endpoint); }
                             }));
                             assert.deepEqual(results[1], results[0]);
                             assert.equal(results[0].mapped, 1);
                             assert.equal(results[0].recommended, 'fixture');
+                            await Promise.all(pages.map(async page => {
+                                const expanded = page.locator('#compareModelPicker details[open] summary');
+                                if (await expanded.count()) await expanded.click();
+                                await expect(page.locator('#compareModelPicker details')).not.toHaveAttribute('open');
+                            }));
+                            await capturePair(pages,pairs,view + '-' + lang + '-' + width + '-react-catalog','#compareModelPicker');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#compareModelPicker summary').click();
+                                await expect(page.locator('#compareModelPicker .amp-study table').first()).toBeVisible();
+                                await page.evaluate(() => document.getElementById('compareModelPicker').remove());
+                            }));
                             console.log('PASS', view + '-' + lang + '-' + width);
                             continue;
                         }
