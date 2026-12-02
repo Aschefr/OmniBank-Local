@@ -156,6 +156,9 @@ def main():
     print(handler_inventory(handlers, False, direct))
     if args.check and js:
         parser.exit(1, f"Handwritten production JavaScript LOC: {js:,}. The migration target is 100% TypeScript.\n")
+    if args.check and direct:
+        details = ", ".join(f"{name} ({count})" for name, count in direct)
+        parser.exit(1, f"Direct event-property assignments in production TypeScript controllers: {details}\n")
     if args.check:
         html_paths = subprocess.check_output(["git", "ls-files", "-z", "--", "static/*.html"], cwd=ROOT)
         quoted = [(name, count) for name, _, count in handlers]
