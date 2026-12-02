@@ -1,3 +1,5 @@
+import {TrendCards} from './TrendCards';
+import {ExpenseBreakdown} from './ExpenseBreakdown';
 import {AccountBadges} from './AccountBadges';
 import {AnalyticsTable,type TableProps} from './AnalyticsTable';
 import type {ReportData} from './report';
@@ -42,10 +44,11 @@ function Years({ years, selectedYears, t, actions }: AnalyticsProps) {
 }
 
 function AnalyticsResults({content,t}:Pick<AnalyticsProps,'content'|'t'>) {
+    const plots=useRef<HTMLDivElement>(null);
     const host=useRef<HTMLDivElement>(null);
     useLayoutEffect(()=>{
         if (content?.kind==='charts' && window.AnalyticsCharts) {
-            window.AnalyticsCharts.render(host.current!,content.data);
+            window.AnalyticsCharts.render(plots.current!,content.data);
             return ()=>window.AnalyticsCharts?.stop();
         }
         if (content?.kind==='tables') {
@@ -58,6 +61,11 @@ function AnalyticsResults({content,t}:Pick<AnalyticsProps,'content'|'t'>) {
         }
     },[content]);
     return <div ref={host} key={content?.kind} id="analyticsContainer" style={{overflowX:'auto',display:'flex',flexDirection:'column',gap:28}}>
+        {content?.kind==='charts' && <div className="an-charts">
+            <ExpenseBreakdown data={content.data}/>
+            <div ref={plots} style={{display:'contents'}}/>
+            <TrendCards content={content}/>
+        </div>}
         {!content && <div style={{textAlign:'center',padding:40,color:'var(--text-muted)'}}>{t('loading')}</div>}
         {content?.kind==='empty' && <p style={{color:'var(--text-muted)',padding:20}}>{t('analytics_no_data')}</p>}
         {content?.kind==='error' && <p style={{color:'var(--color-expense)',padding:20}}>{t('title_error')} : {content.message}</p>}

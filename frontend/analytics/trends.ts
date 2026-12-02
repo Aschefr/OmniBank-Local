@@ -5,7 +5,6 @@ export const analyticsTrends = {
     MAX_POINTS: 400,         // au-delà, un point par semaine ou plus pour garder la courbe légère
     _history: null as Point[] | null,          // solde jour par jour, tout l'historique, pour les comptes affichés
     _historyKey: null as string | null,
-    _rhythm: null as Rhythm | null,
     _seq: 0,
     _canCompare: false,
     _noLoans: false,
@@ -18,63 +17,8 @@ export const analyticsTrends = {
     _get(key:string) { try { return window.ProfileStorage?.get(key); } catch (e) { return null; } },
     _set(key:string, v:string) { try { window.ProfileStorage?.set(key, v); } catch (e) { /* préférence non retenue */ } },
 
-    cardsHTML() {
-        const t = (k: string, f: string) => this._t(k, f);
-        const gran = this._granularity();
-        const g = (v: string, k: string, f: string) => `<button type="button" data-gran="${v}" aria-pressed="${gran === v}">${t(k, f)}</button>`;
-        const tile = (id: string, k: string, f: string) => `
-            <div class="an-rhythm-tile">
-                <span class="an-rhythm-label">${t(k, f)}</span>
-                <span class="an-rhythm-value privacy-blur" id="anRhythm${id}">—</span>
-            </div>`;
-        return `
-            <section class="an-chart-card an-card-rhythm" aria-labelledby="anRhythmTitle">
-                <header class="an-chart-head an-chart-head-stack">
-                    <div class="an-chart-head-row">
-                        <h3 id="anRhythmTitle" class="an-chart-title">${t('analytics_chart_rhythm', 'Moyennes et rythme')}</h3>
-                        <div class="analytics-mode-toggle is-compact" role="group" aria-label="${window.escapeHtml(t('overview_granularity_label', 'Affichage :'))}">
-                            ${g('month', 'overview_granularity_month', 'Mois')}
-                            ${g('week', 'overview_granularity_week', 'Semaine')}
-                            ${g('day', 'overview_granularity_day', 'Jour')}
-                            ${g('hour', 'overview_granularity_hour', 'Heure')}
-                        </div>
-                    </div>
-                    <div class="an-chart-sub" id="anRhythmBasis"></div>
-                </header>
-                <div class="an-rhythm-grid">
-                    ${tile('Income', 'overview_rhythm_income', 'Revenus')}
-                    ${tile('Fixed', 'overview_rhythm_fixed', 'Dépenses fixes')}
-                    ${tile('Var', 'overview_rhythm_var', 'Dépenses variables')}
-                    ${tile('Net', 'overview_rhythm_net', 'Solde net')}
-                </div>
-            </section>
-            <section class="an-chart-card an-card-balance" aria-labelledby="anBalanceTitle">
-                <header class="an-chart-head an-chart-head-stack">
-                    <div class="an-chart-head-row">
-                        <h3 id="anBalanceTitle" class="an-chart-title">${t('analytics_chart_balance', 'Évolution du solde')}</h3>
-                        <label class="an-compare-toggle" id="anCompareWrap">
-                            <span>${t('analytics_chart_compare_years', 'Comparer aux années précédentes')}</span>
-                            <span class="toggle-switch"><input type="checkbox" id="anCompareCheck" ${this._compare() ? 'checked' : ''}><span class="slider"></span></span>
-                        </label>
-                    </div>
-                    <div class="an-chart-sub" id="anBalanceScope"></div>
-                    <div class="an-legend-inline" id="anBalanceLegend"></div>
-                </header>
-                <div class="an-bars-wrap" id="anBalanceWrap"><p class="an-chart-empty">⏳</p></div>
-                <div id="anBalanceTable"></div>
-            </section>`;
-    },
-
-    // Appelé après chaque rendu de la Synthèse en graphiques
-    async mount(container:HTMLElement) {
+    async load() {
         const seq = ++this._seq;
-        const check = container.querySelector<HTMLInputElement>('#anCompareCheck');
-        if (check) check.addEventListener('change', () => { this._set('analytics_balance_compare', check.checked ? '1' : '0'); this.drawBalance(); });
-        container.querySelectorAll<HTMLElement>('[data-gran]').forEach(btn => btn.addEventListener('click', () => {
-            this._set('analytics_rhythm_granularity', btn.dataset.gran!);
-            container.querySelectorAll<HTMLElement>('[data-gran]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-            this._drawRhythm();
-        }));
         const range = this.range();
         const acc = this._accountsKey();
         // « Rapprochés seulement » : le solde de la barre latérale ; sinon toutes les opérations jusqu'à aujourd'hui
@@ -94,9 +38,8 @@ export const analyticsTrends = {
             this._history = hist && Array.isArray(hist.history) ? hist.history : [];
             this._historyKey = histKey;
         }
-        this._rhythm = rhythm;
         this.drawBalance();
-        this._drawRhythm();
+        return {rhythm, canCompare: this._canCompare};
     },
 
     // Solde : « Tous » = comptes et livrets, sans les prêts (leur solde négatif écraserait les variations de la
@@ -192,8 +135,6 @@ export const analyticsTrends = {
         if (!wrap) return;
         const list = this._seriesList();
         const legend = document.getElementById('anBalanceLegend');
-        const compareWrap = document.getElementById('anCompareWrap');
-        if (compareWrap) compareWrap.hidden = !this._canCompare;
         const scope = document.getElementById('anBalanceScope');
         if (scope) scope.textContent = this._noLoans ? this._t('analytics_balance_no_loans', 'Comptes et livrets, sans les prêts') : '';
         const table = document.getElementById('anBalanceTable');
@@ -343,31 +284,4 @@ export const analyticsTrends = {
         return out;
     },
 
-    // ── Moyennes et rythme ────────────────────────────────────────────────
-
-    _drawRhythm() {
-        const a = this._rhythm;
-        const units = {
-            month: [1, 'unit_per_month', '/ mois'],
-            week: [52 / 12, 'unit_per_week', '/ sem.'],
-            day: [365.25 / 12, 'unit_per_day', '/ jour'],
-            hour: [(365.25 * 24) / 12, 'unit_per_hour', '/ heure'],
-        } as const;
-        const [div, unitKey, unitFb] = units[this._granularity()];
-        const unit = this._t(unitKey, unitFb);
-        const set = (id:string, v:number, signed = false) => {
-            const el = document.getElementById(`anRhythm${id}`);
-            if (!el) return;
-            if (!a) { el.textContent = '—'; return; }
-            const val = v / div;
-            el.innerHTML = `${signed && val > 0 ? '+' : ''}${formatCurrency(val)} <small>${window.escapeHtml(unit)}</small>`;
-        };
-        set('Income', a ? a.income : 0);
-        set('Fixed', a ? a.fixed : 0);
-        set('Var', a ? a.variable : 0);
-        set('Net', a ? a.income - a.fixed - a.variable : 0, true);
-        const basis = document.getElementById('anRhythmBasis');
-        if (basis) basis.textContent = a && a.nbDays
-            ? window.i18n.tp('analytics_rhythm_basis', { n: a.nbDays }, `Moyennes sur ${a.nbDays} jours de la période choisie`) : '';
-    },
 };

@@ -21,7 +21,6 @@ export const analyticsCharts = {
     _series: [] as Month[],
     _withFlow: false,
     _lastHeight: 0,
-    _breakdown: {items:[], total:0} as Breakdown,
     _resizeObs: null as ResizeObserver | null,
     _lastWidth: 0,
 
@@ -31,10 +30,6 @@ export const analyticsCharts = {
     },
 
     render(container:HTMLElement, data: ChartData) {
-        const byType = data.by_type || {};
-        const breakdown = this._expenseBreakdown(byType);
-        const fixedTotal = byType.expense_fixed ? byType.expense_fixed.grand_total || 0 : 0;
-        const varTotal = byType.expense_var ? byType.expense_var.grand_total || 0 : 0;
         this._series = this._monthlySeries(data);
         // Compte filtré avec des transferts : le graphique par mois montre tout ce qui entre et sort du compte
         this._withFlow = this._series.some(s => s.tin || s.tout);
@@ -42,26 +37,6 @@ export const analyticsCharts = {
         const toutLabel = this._t('analytics_chart_transfer_out', 'Transferts envoyés');
 
         container.innerHTML = `
-        <div class="an-charts">
-            <section class="an-chart-card an-card-break" aria-labelledby="anBreakTitle">
-                <header class="an-chart-head an-chart-head-stack">
-                    <div class="an-chart-head-row">
-                        <h3 id="anBreakTitle" class="an-chart-title">${this._t('analytics_chart_breakdown', 'Répartition des dépenses')}</h3>
-                        <div class="analytics-mode-toggle is-compact" role="group" aria-label="${window.escapeHtml(this._t('analytics_chart_style', 'Affichage de la répartition'))}">
-                            <button type="button" data-style="bars" aria-pressed="${this._style() === 'bars'}">${this._t('analytics_chart_style_bars', 'Barres')}</button>
-                            <button type="button" data-style="ring" aria-pressed="${this._style() === 'ring'}">${this._t('analytics_chart_style_ring', 'Anneau')}</button>
-                        </div>
-                    </div>
-                    <div class="an-chart-sub">
-                        <span>${this._t('analytics_chart_total', 'Total')} <b class="an-sub-total privacy-blur">${formatCurrency(breakdown.total)}</b></span>
-                        <span class="an-dot-sep" aria-hidden="true">·</span>
-                        <span>${window.app.getTypeLabel('expense_fixed')} <span class="privacy-blur">${formatCurrency(fixedTotal)}</span></span>
-                        <span class="an-dot-sep" aria-hidden="true">·</span>
-                        <span>${window.app.getTypeLabel('expense_var')} <span class="privacy-blur">${formatCurrency(varTotal)}</span></span>
-                    </div>
-                </header>
-                <div class="an-break-body"></div>
-            </section>
             <section class="an-chart-card an-card-bars" aria-labelledby="anBarsTitle">
                 <header class="an-chart-head">
                     <h3 id="anBarsTitle" class="an-chart-title">${this._withFlow
@@ -75,48 +50,19 @@ export const analyticsCharts = {
                     </div>
                 </header>
                 <div class="an-bars-wrap" id="anBarsWrap"></div>
-            </section>
-            ${analyticsTrends ? analyticsTrends.cardsHTML() : ''}
-        </div>`;
+            </section>`;
 
-        this._breakdown = breakdown;
-        this._drawBreakdown(container);
-        container.querySelectorAll<HTMLElement>('[data-style]').forEach(btn => btn.addEventListener('click', () => {
-            if (btn.dataset.style === this._style()) return;
-            try { window.ProfileStorage?.set('analytics_breakdown_style', btn.dataset.style!); } catch (e) { /* préférence non retenue */ }
-            container.querySelectorAll<HTMLElement>('[data-style]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-            this._drawBreakdown(container);
-        }));
         this._drawBars();
-        if (analyticsTrends) analyticsTrends.mount(container);
-        this._watchResize(container);
+        this._watchResize(container.parentElement || container);
     },
 
     // ── Répartition des dépenses ──────────────────────────────────────────
 
     // Barres classées par défaut ; l'anneau est au choix, retenu pour chaque profil
-    _style() {
+    _style(): 'ring' | 'bars' {
         let v = null;
         try { v = window.ProfileStorage?.get('analytics_breakdown_style'); } catch (e) { /* lecture impossible */ }
         return v === 'ring' ? 'ring' : 'bars';
-    },
-
-    _drawBreakdown(container: HTMLElement) {
-        const body = container.querySelector<HTMLElement>('.an-break-body');
-        if (!body) return;
-        const b = this._breakdown;
-        if (!(b.total > 0)) {
-            body.innerHTML = `<p class="an-chart-empty">${this._t('analytics_chart_no_expense', 'Aucune dépense sur cette période.')}</p>`;
-            return;
-        }
-        if (this._style() === 'ring') {
-            const slices = this._expenseSlices(b);
-            body.innerHTML = this._donutHTML(slices);
-            this._bindDonut(body, slices);
-        } else {
-            body.innerHTML = this._rankHTML(b);
-            this._bindRank(body);
-        }
     },
 
     _expenseBreakdown(byType: NonNullable<ChartData['by_type']>) {
@@ -132,33 +78,6 @@ export const analyticsCharts = {
         return { items, total: items.reduce((s, c) => s + c.amount, 0) };
     },
 
-    // Une ligne par catégorie, classées : rien n'est regroupé, quel que soit le nombre de catégories
-    _rankHTML({items, total}: Breakdown) {
-        const max = items[0].amount;
-        const pct = (v:number) => (v / total * 100).toLocaleString(this._lang(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
-        // Pas de bouton pour seulement une ou deux lignes de plus
-        const cut = items.length > this.TOP_ROWS + 2 ? this.TOP_ROWS : items.length;
-        const drill = this._drillTarget() !== null;
-        const tip = drill ? ` title="${window.escapeHtml(this._t('overview_top3_click_tooltip', "Voir les opérations dans l'historique"))}"` : '';
-        // Mêmes couleurs que l'anneau : chaque catégorie garde sa couleur d'une vue à l'autre, le reste en gris comme « Autres »
-        const colored = items.length > this.MAX_SLICES + 1 ? this.MAX_SLICES : items.length;
-        const rows = items.map((c, i) => {
-            const name = window.escapeHtml(c.name);
-            return `
-            <li class="an-rank-row${drill ? ' is-link' : ''}" data-cat="${name}"${drill ? ' tabindex="0" role="link"' : ''}${tip}${i >= cut && !this._showAll ? ' hidden' : ''}>
-                <span class="an-rank-name" title="${name}">${name}</span>
-                <span class="an-rank-track" aria-hidden="true"><i style="width:${Math.max(0.5, c.amount / max * 100).toFixed(2)}%;background:${i < colored ? `var(--an-s${i + 1})` : 'var(--an-other)'}"></i></span>
-                <span class="an-rank-amt privacy-blur">${formatCurrency(c.amount)}</span>
-                <span class="an-rank-pct">${pct(c.amount)}</span>
-            </li>`;
-        }).join('');
-        const more = cut < items.length ? `
-            <button type="button" class="an-rank-more" aria-expanded="${this._showAll}"
-                data-more="${window.escapeHtml(window.i18n.tp('analytics_chart_show_all', { n: items.length }, `Afficher les ${items.length} catégories`))}"
-                data-less="${window.escapeHtml(this._t('analytics_chart_show_less', 'Afficher moins'))}"></button>` : '';
-        return `<ol class="an-rank" aria-labelledby="anBreakTitle">${rows}</ol>${more}`;
-    },
-
     // Clic sur une catégorie : l'historique filtré sur l'année affichée, ou sur le mois en cours (« Ce mois-ci ») ;
     // null pour les autres périodes glissantes et la période personnalisée
     _drillTarget() {
@@ -171,29 +90,6 @@ export const analyticsCharts = {
             return (cat:string) => v.drillDown(cat, mk);
         }
         return null;
-    },
-
-    _bindRank(container:HTMLElement) {
-        const list = container.querySelector<HTMLElement>('.an-rank');
-        if (!list) return;
-        const target = this._drillTarget();
-        if (target !== null) {
-            const open = (row:HTMLElement) => target(row.dataset.cat!);
-            list.addEventListener('click', e => { const row = e.target instanceof Element && e.target.closest<HTMLElement>('.an-rank-row'); if (row) open(row); });
-            list.addEventListener('keydown', e => {
-                const row = e.target instanceof Element && e.target.closest<HTMLElement>('.an-rank-row');
-                if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(row); }
-            });
-        }
-        const btn = container.querySelector<HTMLElement>('.an-rank-more');
-        if (!btn) return;
-        const sync = () => {
-            btn.textContent = this._showAll ? btn.dataset.less ?? null : btn.dataset.more ?? null;
-            btn.setAttribute('aria-expanded', String(this._showAll));
-            list.querySelectorAll<HTMLElement>('.an-rank-row').forEach((row, i) => { row.hidden = !this._showAll && i >= this.TOP_ROWS; });
-        };
-        btn.addEventListener('click', () => { this._showAll = !this._showAll; sync(); });
-        sync();
     },
 
     _expenseSlices({items:all, total}: Breakdown) {
@@ -213,88 +109,12 @@ export const analyticsCharts = {
         return { items, total };
     },
 
-    _donutHTML({items,total}: Slices) {
-        const size = 200, cx = 100, cy = 100, rO = 92, rI = 60;
-        const GAP = 2; // espace de 2 px (couleur du fond) entre deux parts
-        let a0 = -Math.PI / 2;
-        const paths = items.map((s, i) => {
-            const sweep = (s.amount / total) * 2 * Math.PI;
-            const a1 = a0 + sweep;
-            const d = items.length === 1 ? this._ringPath(cx, cy, rO, rI) : this._arcPath(cx, cy, rO, rI, a0, a1, GAP);
-            a0 = a1;
-            return `<path class="an-slice" data-i="${i}" d="${d}" fill="${s.color}"></path>`;
-        }).join('');
-
-        const pct = (v:number) => (v / total * 100).toLocaleString(this._lang(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
-        const legend = items.map((s, i) => `
-            <li class="an-legend-row${s.isOther ? ' is-other' : ''}" data-i="${i}" tabindex="0">
-                <i class="an-swatch" style="background:${s.color}"></i>
-                <span class="an-legend-name" title="${window.escapeHtml(s.name)}">${window.escapeHtml(s.name)}${s.isOther ? ` <span class="an-muted">(${s.members.length})</span>` : ''}</span>
-                <span class="an-legend-amt privacy-blur">${formatCurrency(s.amount)}</span>
-                <span class="an-legend-pct">${pct(s.amount)}</span>
-            </li>
-            ${s.isOther ? `<li class="an-other-list" hidden><ul>${s.members.map(m => `
-                <li><span class="an-legend-name" title="${window.escapeHtml(m.name)}">${window.escapeHtml(m.name)}</span>
-                <span class="an-legend-amt privacy-blur">${formatCurrency(m.amount)}</span>
-                <span class="an-legend-pct">${pct(m.amount)}</span></li>`).join('')}</ul></li>` : ''}
-        `).join('');
-
-        return `
-        <div class="an-donut-layout">
-            <div class="an-donut">
-                <svg viewBox="0 0 ${size} ${size}" role="img" aria-labelledby="anBreakTitle">${paths}</svg>
-                <div class="an-donut-center" aria-live="polite">
-                    <span class="an-center-label">${this._t('analytics_chart_total', 'Total')}</span>
-                    <span class="an-center-value privacy-blur">${formatCurrency(total)}</span>
-                    <span class="an-center-pct"></span>
-                </div>
-            </div>
-            <ul class="an-legend">${legend}</ul>
-        </div>`;
-    },
-
-    _bindDonut(container:HTMLElement, {items,total}: Slices) {
-        const root = container.querySelector<HTMLElement>('.an-donut-layout');
-        if (!root) return;
-        const label = root.querySelector('.an-center-label');
-        const value = root.querySelector('.an-center-value');
-        const pctEl = root.querySelector('.an-center-pct');
-        if (!label || !value || !pctEl) return;
-        const defLabel = label.textContent;
-        const defValue = value.textContent;
-        const fmtPct = (v:number) => (v / total * 100).toLocaleString(this._lang(), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
-
-        const focus = (i:number | null) => {
-            root.classList.toggle('has-focus', i !== null);
-            root.querySelectorAll<HTMLElement | SVGElement>('[data-i]').forEach(el => el.classList.toggle('is-focus', i !== null && el.dataset.i === String(i)));
-            if (i === null) {
-                label.textContent = defLabel; value.textContent = defValue; pctEl.textContent = '';
-            } else {
-                const s = items[i];
-                label.textContent = s.name; value.textContent = formatCurrency(s.amount); pctEl.textContent = fmtPct(s.amount);
-            }
-        };
-
-        this._onOutside('donut', root, () => focus(null));
-        root.querySelectorAll<HTMLElement | SVGElement>('[data-i]').forEach(el => {
-            const i = Number(el.dataset.i);
-            // Souris : survol. Toucher : la part touchée reste choisie jusqu'à un toucher ailleurs.
-            el.addEventListener('pointerenter', e => { if (e instanceof PointerEvent && e.pointerType === 'mouse') focus(i); });
-            el.addEventListener('pointerleave', e => { if (e instanceof PointerEvent && e.pointerType === 'mouse') focus(null); });
-            el.addEventListener('pointerdown', e => { if (e instanceof PointerEvent && e.pointerType !== 'mouse') focus(i); });
-            el.addEventListener('focus', () => focus(i));
-            el.addEventListener('blur', () => focus(null));
-            // Touche ou clic : sur « Autres », ouvre la liste des catégories regroupées
-            if (items[i]?.isOther && el instanceof HTMLLIElement) {
-                const toggle = () => {
-                    const list = el.nextElementSibling;
-                    if (!(list instanceof HTMLElement)) return;
-                    list.hidden = !list.hidden;
-                    el.classList.toggle('is-open', list && !list.hidden);
-                };
-                el.addEventListener('click', toggle);
-                el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-            }
+    ringPaths({items,total}: Slices) {
+        let angle = -Math.PI / 2;
+        return items.map(slice => {
+            const start = angle;
+            angle += slice.amount / total * 2 * Math.PI;
+            return items.length === 1 ? this._ringPath(100,100,92,60) : this._arcPath(100,100,92,60,start,angle,2);
         });
     },
 

@@ -514,6 +514,85 @@ async function leaveChatDuringGeneration(page) {
     }
 }
 
+async function compareAnalyticsControls(pages, pairs, id) {
+    const names = Array.from({length:16}, (_,i) => 'Catégorie <' + (i+1) + '>');
+    const year = new Date().getFullYear();
+    const month = year + '-01';
+    const byName = make => Object.fromEntries(names.map((name,i) => [name,make(16-i)]));
+    const categories = {months:[month],years:[year],by_type:{expense_var:{
+        grand_total:136,totals_per_cat:byName(x=>x),categories:byName(x=>({[month]:x})),
+        annual_by_cat:byName(x=>({[year]:x})),annual_totals_per_year:{[year]:136},totals_per_month:{[month]:136},
+    }}};
+    const history = [year-2,year-1,year].map((y,i) => ({date:y+'-01-01',balance:(i+1)*100}));
+    const stats = '**/api/stats/categories_by_month?*';
+    const balances = '**/api/stats/trends/**';
+    const rhythm = '**/api/stats/rhythm?*';
+    const fixtures = [
+        [stats,r=>r.fulfill({json:categories})],
+        [balances,r=>r.fulfill({json:{history}})],
+        [rhythm,r=>r.fulfill({json:{income:365.25,fixed:12,variable:24,nbDays:31}})],
+    ];
+    const keys = ['analytics_display_mode','analytics_period','analytics_breakdown_style','analytics_balance_compare','analytics_rhythm_granularity','omni_current_view'];
+    const previous = await Promise.all(pages.map(page => page.evaluate(keys =>
+        Object.fromEntries(keys.map(key => [key, window.ProfileStorage.get(key)])), keys)));
+    try {
+        await Promise.all(pages.map(async page => {
+            for (const [pattern,handle] of fixtures) await page.route(pattern,handle);
+            await page.evaluate(year => {
+                for (const [key,value] of Object.entries({analytics_display_mode:'charts', analytics_period:'y'+year,
+                    analytics_breakdown_style:'bars', analytics_balance_compare:'0',analytics_rhythm_granularity:'month'})) {
+                    window.ProfileStorage.set(key,value);
+                }
+                window.ProfileStorage.set('omni_current_view','analytics');
+            },year);
+            await page.evaluate(() => window.app.loadView('analytics'));
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(page.locator('.an-rank-row:visible')).toHaveCount(12);
+            await page.locator('.an-rank-more').click();
+            await expect(page.locator('.an-rank-row:visible')).toHaveCount(16);
+            await page.locator('[data-style="ring"]').click();
+            const other = page.locator('.an-legend-row.is-other');
+            await other.focus();
+            await page.keyboard.press('Enter');
+            await expect(page.locator('.an-other-list')).toContainText('Catégorie <16>');
+            await expect(page.locator('.an-other-list')).toBeVisible();
+            await page.locator('[data-gran="day"]').click();
+            await page.locator('#anCompareWrap').click();
+            await expect(page.locator('#anCompareCheck')).toBeChecked();
+            await expect(page.locator('#anBalanceLegend')).toContainText(String(year-1));
+        }));
+        await capturePair(pages,pairs,id+'-expanded','.an-card-break');
+        await capturePair(pages,pairs,id+'-comparison','.an-card-balance');
+        const snapshots = await Promise.all(pages.map(async page => {
+            const values = () => page.locator('#anRhythmIncome,#anRhythmNet,#anBalanceLegend').allInnerTexts();
+            const before = await values();
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(page.locator('#anCompareCheck')).toBeChecked();
+            await expect(page.locator('#anBalanceLegend')).toContainText(String(year-1));
+            await expect(page.locator('[data-gran="day"]')).toHaveAttribute('aria-pressed','true');
+            await expect(page.locator('[data-style="ring"]')).toHaveAttribute('aria-pressed','true');
+            assert.deepEqual(await values(), before);
+            return before;
+        }));
+        assert.deepEqual(snapshots[1],snapshots[0]);
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async (page,index) => {
+            for (const [pattern,handle] of fixtures) await page.unroute(pattern,handle);
+            await page.evaluate(saved => {
+                for (const [key,value] of Object.entries(saved)) {
+                    if (value === null) window.ProfileStorage.remove(key);
+                    else window.ProfileStorage.set(key,value);
+                }
+            },previous[index]);
+            await page.reload();
+            await dismissOverlays(page);
+        }));
+    }
+}
+
 async function compareLanguageMenu(pages, pairs, lang, width) {
     const mobile = width === 390;
     const other = lang === 'fr' ? 'en' : 'fr';
@@ -1857,7 +1936,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'language_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'analytics_controls') {
+                            await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'language_menu') {
                             await compareLanguageMenu(pages, pairs, lang, width);
                             continue;
@@ -3952,6 +4035,25 @@ async function main() {
                                 });
                                 assert.deepEqual(drill,{route:'all_operations',filter:{category:'Ancien <local>',monthKey:'',year:'2026',backToView:'analytics'}});
                             }));
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.AnalyticsView.setDisplayMode('charts'));
+                                await expect(page.locator('.an-rank')).toContainText('Transports');
+                            }));
+                            await capturePair(pages,pairs,id+'-category-ranking','.an-card-break');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('[data-style="ring"]').click();
+                                const row = page.locator('.an-legend-row').filter({hasText:'Transports'}).first();
+                                await row.focus();
+                                await expect(page.locator('.an-center-label')).toHaveText('Transports');
+                                await expect(page.locator('.an-center-value')).toHaveText(await row.locator('.an-legend-amt').innerText());
+                            }));
+                            await capturePair(pages,pairs,id+'-category-ring','.an-card-break');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('[data-gran="day"]').click();
+                                await expect(page.locator('[data-gran="day"]')).toHaveAttribute('aria-pressed','true');
+                            }));
+                            await capturePair(pages,pairs,id+'-daily-rhythm','.an-card-rhythm');
+                            await Promise.all(pages.map(page => page.locator('[data-style="bars"]').click()));
                             const charts = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.AnalyticsView.setDisplayMode('charts'));
                                 await expect(page.locator('.an-rank')).toContainText('Transports');
@@ -3959,7 +4061,7 @@ async function main() {
                                 await expect(page.locator('.an-legend')).toContainText('Transports');
                                 await page.locator('[data-gran="week"]').click();
                                 await expect(page.locator('#anRhythmIncome')).not.toHaveText('—');
-                                const values = await page.locator('.an-legend, #anRhythmIncome, #anRhythmNet').allTextContents();
+                                const values = await page.locator('.an-legend-name, .an-legend-amt, .an-legend-pct, #anRhythmIncome, #anRhythmNet').allTextContents();
                                 await page.locator('[data-gran="month"]').click();
                                 await page.locator('[data-style="bars"]').click();
                                 const paths = await page.locator('#anBarsWrap .an-month path').evaluateAll(nodes =>
