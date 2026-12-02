@@ -1,6 +1,7 @@
 import {licenseManager} from './licenseManager';
-interface OrgUser {id: number; name: string; is_active: boolean}
-// static/js/views/config/config_org_users.js — Mode Organisation, Utilisateurs partagés & Licence
+import {organizationMembers} from './members';
+import {renderMembers, renderStorage, type SharedStatus} from './OrganizationPanels';
+
 export const organisationSettings = {
     async _refreshOrgUsersPanel() {
         const panel = document.getElementById('configOrgUsersPanel');
@@ -9,26 +10,12 @@ export const organisationSettings = {
         panel.style.display = isOrg ? 'block' : 'none';
         if (!isOrg) return;
 
-        // Ensure default user exists
-        try { await API.post('/api/org_users/ensure_default'); } catch(e) {}
-
-        let users: OrgUser[] = [];
-        try { users = await API.get('/api/org_users/'); } catch(e) {}
-
-        const list = document.getElementById('orgUsersList');
+        const list = panel.querySelector<HTMLElement>('#orgUsersList');
         if (!list) return;
-        list.innerHTML = users.map(u => `
-            <div class="org-user-row">
-                <span style="font-size:18px;">👤</span>
-                <span class="org-user-name" id="orgUserName_${u.id}">${escapeHtml(u.name)}</span>
-                <span class="org-user-status ${u.is_active ? 'active' : 'inactive'}">${u.is_active ? window.i18n.t('label_active') : window.i18n.t('label_inactive')}</span>
-                <button class="btn btn-secondary" style="padding:3px 8px;font-size:12px;" onclick="window.ConfigView._renameOrgUser(${u.id},${window.jsArg(u.name)})" title="Renommer">✏️</button>
-                ${u.is_active
-                    ? `<button class="btn btn-danger" style="padding:3px 8px;font-size:12px;" onclick="window.ConfigView._toggleOrgUser(${u.id},false)">${window.i18n.t('btn_deactivate')}</button>`
-                    : `<button class="btn btn-primary" style="padding:3px 8px;font-size:12px;" onclick="window.ConfigView._toggleOrgUser(${u.id},true)">${window.i18n.t('btn_reactivate')}</button>`
-                }
-            </div>
-        `).join('');
+        const users = await organizationMembers.list().catch(() => []);
+        if (list.isConnected) renderMembers(list, {users,
+            rename:(id,name) => this._renameOrgUser(id,name), toggle:(id,active) => this._toggleOrgUser(id,active),
+        });
     },
 
     async _addOrgUser() {
@@ -36,7 +23,7 @@ export const organisationSettings = {
         const name = input?.value.trim();
         if (!input || !name) return;
         try {
-            await API.post('/api/org_users/', { name });
+            await organizationMembers.add(name);
             input.value = '';
             showToast(window.i18n.t('toast_user_added'), 'success');
             this._refreshOrgUsersPanel();
@@ -49,7 +36,7 @@ export const organisationSettings = {
         const newName = prompt(window.i18n.t('ph_user_name'), currentName);
         if (!newName || newName.trim() === '' || newName.trim() === currentName) return;
         try {
-            await API.put(`/api/org_users/${id}`, { name: newName.trim() });
+            await organizationMembers.rename(id,newName.trim());
             showToast(window.i18n.t('toast_user_updated'), 'success');
             this._refreshOrgUsersPanel();
         } catch(e) {
@@ -59,7 +46,7 @@ export const organisationSettings = {
 
     async _toggleOrgUser(id: number, activate: boolean) {
         try {
-            await API.put(`/api/org_users/${id}`, { is_active: activate });
+            await organizationMembers.setActive(id,activate);
             showToast(activate ? window.i18n.t('toast_user_reactivated') : window.i18n.t('toast_user_deactivated'), 'success');
             this._refreshOrgUsersPanel();
         } catch(e) {
@@ -70,9 +57,8 @@ export const organisationSettings = {
     // ── Improvement 03: Shared Mode ──────────────────────────────────
     async _refreshSharedModePanel() {
         const panel = document.getElementById('configSharedModePanel');
-        const statusEl = document.getElementById('sharedModeStatus');
-        const actionsEl = document.getElementById('sharedModeActions');
-        if (!statusEl || !actionsEl) return;
+        const host = panel?.querySelector<HTMLElement>('#sharedModeContent');
+        if (!panel || !host) return;
 
         // Only show in Tauri desktop app — useless in Docker/browser
         if (!window.__TAURI__) {
@@ -88,39 +74,9 @@ export const organisationSettings = {
         }
         if (panel) panel.style.display = '';
 
-        try {
-            const status = await API.get<{active: boolean; mode: string; path: string}>('/api/config/shared-mode');
-
-            if (status.active) {
-                const modeLabel = status.mode === 'custom' ? '📁' : '🖥️';
-                statusEl.innerHTML = `
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <span class="license-badge active">✅ ${window.i18n.t('config_shared_mode_active')}</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">${modeLabel} ${escapeHtml(status.path)}</span>
-                    </div>
-                `;
-                actionsEl.innerHTML = `
-                    <button class="btn btn-danger" style="padding: 6px 14px; font-size: 12px;" onclick="window.ConfigView._disableSharedMode()">
-                        ${window.i18n.t('config_shared_mode_deactivate')}
-                    </button>
-                `;
-            } else {
-                statusEl.innerHTML = `
-                    <span class="license-badge inactive">📴 ${window.i18n.t('config_shared_mode_inactive')}</span>
-                `;
-                actionsEl.innerHTML = `
-                    <button class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;" onclick="window.ConfigView._enableSharedMode('programdata')">
-                        🖥️ ${window.i18n.t('config_shared_mode_default_btn')}
-                    </button>
-                    <button class="btn btn-secondary" style="padding: 6px 14px; font-size: 12px;" onclick="window.ConfigView._enableSharedModeCustom()">
-                        📁 ${window.i18n.t('config_shared_mode_custom')}
-                    </button>
-                `;
-            }
-        } catch (e) {
-            statusEl.innerHTML = '<span style="color: var(--text-muted); font-size: 12px;">—</span>';
-            actionsEl.innerHTML = '';
-        }
+        const status = await API.get<SharedStatus>('/api/config/shared-mode').catch(() => null);
+        if (host.isConnected) renderStorage(host, {status, enable:() => this._enableSharedMode('programdata'),
+            custom:() => this._enableSharedModeCustom(), disable:() => this._disableSharedMode()});
     },
 
     async _enableSharedMode(mode: string, customPath?: string) {

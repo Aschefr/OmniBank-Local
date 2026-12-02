@@ -1,6 +1,7 @@
+import {renderLicense} from './OrganizationPanels';
 import { licenseManager } from './licenseManager';
 
-interface LicenseSettingsHost { save(): void; _refreshSharedModePanel(): void; _refreshLicenseStatus(): Promise<void>; _onOrgModeToggle(): Promise<void> }
+interface LicenseSettingsHost { _deactivateLicense():Promise<void>; _enterLicenseKey():Promise<void>; save(): void; _refreshSharedModePanel(): void; _refreshLicenseStatus(): Promise<void>; _onOrgModeToggle(): Promise<void> }
 export const licenseSettings = {
     async _onOrgModeToggle(this: LicenseSettingsHost): Promise<void> {
         const chk = document.querySelector<HTMLInputElement>('#conf_enable_org_mode');
@@ -32,30 +33,8 @@ export const licenseSettings = {
         const el = document.getElementById('configLicenseStatus');
         if (!el) return;
         const status = await licenseManager.getStatus();
-        const t = (key: string) => window.i18n.t(key);
-
-        if (status.active) {
-            const details = [status.id, status.org, status.email].filter((v): v is string => Boolean(v)).map(escapeHtml).join(' · ');
-            el.innerHTML = `
-                <div class="license-status-line">
-                    <span class="license-badge active">${t('license_active')}</span>
-                    <span class="license-details">${details}</span>
-                </div>
-                ${status.kind === 'legacy' ? `<p class="license-hint">${t('license_legacy_note')}</p>` : ''}
-                <div class="license-actions">
-                    <button class="btn btn-danger-outline" onclick="window.ConfigView._deactivateLicense()">${t('license_btn_deactivate')}</button>
-                </div>`;
-        } else {
-            el.innerHTML = `
-                ${status.org_mode_blocked ? `<p class="license-notice">${t('license_blocked_notice')}</p>` : ''}
-                <div class="license-status-line">
-                    <span class="license-badge inactive">${t('license_inactive')}</span>
-                </div>
-                <p class="license-hint">${t('license_off_sale')}</p>
-                <div class="license-actions">
-                    <button class="btn btn-primary" onclick="window.ConfigView._enterLicenseKey()">${t('license_btn_enter_key')}</button>
-                </div>`;
-        }
+        if (!el.isConnected) return;
+        renderLicense(el,{status, activate:() => this._enterLicenseKey(), deactivate:() => this._deactivateLicense()});
         // Le panneau du mode partagé dépend aussi de la licence
         this._refreshSharedModePanel();
     },

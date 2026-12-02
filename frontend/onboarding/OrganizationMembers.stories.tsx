@@ -10,7 +10,7 @@ export const ManageMembers: StoryObj<typeof OrganizationMembers> = {
         members: {
             list: async () => [{id: 1, name: 'Camille', is_active: true}],
             add: fn(async (name: string) => ({id: 2, name, is_active: true})),
-            remove: fn(async () => {}),
+            setActive: fn(async () => {}),
         },
     },
     play: async ({canvas, userEvent, args}) => {
@@ -23,7 +23,7 @@ export const ManageMembers: StoryObj<typeof OrganizationMembers> = {
         const label = await canvas.findByText('<Morgan>');
         await expect(input).toHaveValue('');
         await userEvent.click(canvas.getAllByRole('button', {name: '✕'})[1]);
-        await expect(args.members.remove).toHaveBeenCalledWith(2);
+        await expect(args.members.setActive).toHaveBeenCalledWith(2,false);
         await expect(label).not.toBeInTheDocument();
     },
 };

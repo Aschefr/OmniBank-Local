@@ -2008,6 +2008,20 @@ async function main() {
                                 await expect(page.locator('.config-profile-card').last().getByRole('button')).toHaveCount(1);
                             }));
                             await capturePair(pages, pairs, id + '-profile-cards', '#profilesListContainer');
+                            await Promise.all(pages.map(async page => {
+                                await page.route(url => url.pathname === '/api/org_users/ensure_default', route => route.fulfill({json:{}}));
+                                await page.route(url => url.pathname === '/api/org_users/', route => route.fulfill({json:[
+                                    {id:4,name:"D'Artagnan & Co",is_active:true},{id:5,name:'Camille',is_active:false},
+                                ]}));
+                                await page.evaluate(async () => {
+                                    document.getElementById('conf_enable_org_mode').checked = true;
+                                    window.API._invalidateInflight();
+                                    await window.ConfigView._refreshOrgUsersPanel();
+                                });
+                                await expect(page.locator('#orgUsersList .org-user-row')).toHaveCount(2);
+                                await expect(page.locator('#orgUserName_4')).toHaveText("D'Artagnan & Co");
+                            }));
+                            await capturePair(pages,pairs,id + '-member-actions','#orgUsersList');
                             await Promise.all(pages.map(page => page.evaluate(() => {
                                 window.app.profiles = [
                                     {id:'default',name:'Famille',color:'#6366f1',has_pin:true},
@@ -2054,6 +2068,21 @@ async function main() {
                             await Promise.all(pages.map(page => page.keyboard.press('Escape')));
                             await capturePair(pages,pairs,id + '-smart-label-simulation','#sandboxResultCard');
                             await Promise.all(pages.map(page => page.locator('#configTabsBar [data-tab="advanced"]').click()));
+                            await Promise.all(pages.map(async page => {
+                                await page.route(url => url.pathname === '/api/config/exchange-rates', route => route.fulfill({json:[
+                                    {id:4,from_currency:'EUR',to_currency:'CHF',rate:0.95273},
+                                    {id:5,from_currency:'EUR',to_currency:'USD',rate:1.0625},
+                                ]}));
+                                await page.evaluate(async () => {
+                                    window.API._invalidateInflight();
+                                    await window.ConfigView.loadExchangeRates();
+                                    document.getElementById('rateSearchInput').closest('details').open = true;
+                                });
+                                await page.locator('#rateSearchInput').fill('CHF');
+                                await expect(page.locator('#exchangeRatesBody tr')).toHaveCount(1);
+                                await expect(page.locator('#exchangeRatesBody')).toContainText('0.95273');
+                            }));
+                            await capturePair(pages,pairs,id + '-exchange-rates','#exchangeRatesBody');
                             const states = await Promise.all(pages.map(page => page.evaluate(async () => {
                                 window.ServerConfig.openModal();
                                 const host = document.getElementById('serverHostInput');

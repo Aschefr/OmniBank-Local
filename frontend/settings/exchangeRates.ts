@@ -1,4 +1,5 @@
-interface ExchangeRate {id: number; from_currency: string; to_currency: string; rate: number}
+import {renderRates} from './ExchangeRateRows';
+export interface ExchangeRate {id: number; from_currency: string; to_currency: string; rate: number}
 export const exchangeRates = {
     async saveBaseCurrency() {
         const val = document.querySelector<HTMLSelectElement>('#conf_base_currency')?.value;
@@ -27,7 +28,7 @@ export const exchangeRates = {
             this.filterExchangeRates();
         } catch (e) {
             console.error(e);
-            tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--danger); padding:10px;">Erreur de chargement des taux de change</td></tr>`;
+            renderRates(tbody,{rows:[], failed:true, empty:'Erreur de chargement des taux de change', remove:id => this.deleteExchangeRate(id)});
         }
     },
 
@@ -45,26 +46,8 @@ export const exchangeRates = {
             countBadge.textContent = `${this.ratesData.length} devises`;
         }
 
-        if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:14px;">${this.ratesData.length === 0 ? 'Aucun taux de change enregistré' : 'Aucun résultat trouvé'}</td></tr>`;
-            return;
-        }
-
-        tbody.innerHTML = filtered.map(r => `
-            <tr style="border-bottom: 1px solid var(--border-color);">
-                <td style="padding: 7px 10px; white-space: nowrap;">
-                    <span style="font-weight: 700; color: var(--accent); font-size: 12px;">${escapeHtml(r.from_currency)}</span>
-                    <span style="color: var(--text-muted); font-size: 12px; margin: 0 3px;">➔</span>
-                    <span style="font-weight: 700; color: var(--text-main); font-size: 12px;">${escapeHtml(r.to_currency)}</span>
-                </td>
-                <td style="padding: 7px 10px; font-weight: 600; color: var(--text-main); font-family: monospace; font-size: 12px;">
-                    1 <span style="font-weight: 400; color: var(--text-muted);">${escapeHtml(r.from_currency)}</span> = <strong style="color: var(--accent);">${r.rate}</strong> <span style="font-weight: 400; color: var(--text-muted);">${escapeHtml(r.to_currency)}</span>
-                </td>
-                <td style="text-align: center; padding: 4px 6px;">
-                    <button class="btn-delete-rate" onclick="window.ConfigView.deleteExchangeRate(${r.id})" title="Supprimer" aria-label="Supprimer">✕</button>
-                </td>
-            </tr>
-        `).join('');
+        renderRates(tbody,{rows:filtered, empty:this.ratesData.length ? 'Aucun résultat trouvé' : 'Aucun taux de change enregistré',
+            remove:id => this.deleteExchangeRate(id)});
     },
 
     async addExchangeRate() {

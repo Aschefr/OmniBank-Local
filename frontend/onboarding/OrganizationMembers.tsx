@@ -1,17 +1,17 @@
 import {useEffect, useRef, useState} from 'react';
 import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import {WizardIcon} from './WizardSteps';
-import {wizardMembers, type WizardMember} from './wizardMembers';
+import {organizationMembers, type OrganizationMember} from '../settings/members';
 
 interface Props {
-    members: typeof wizardMembers;
+    members: Pick<typeof organizationMembers,'list' | 'add' | 'setActive'>;
     t(key: string): string;
     notify(message: string, level: 'success' | 'error'): void;
     navigate(direction: number): void;
 }
 
 export function OrganizationMembers({members, t, notify, navigate}: Props) {
-    const [users, setUsers] = useState<WizardMember[] | null>(null);
+    const [users, setUsers] = useState<OrganizationMember[] | null>(null);
     const [name, setName] = useState('');
     const [saving, setSaving] = useState(false);
     const field = useRef<HTMLInputElement>(null);
@@ -46,7 +46,7 @@ export function OrganizationMembers({members, t, notify, navigate}: Props) {
     async function remove(id: number) {
         setSaving(true);
         try {
-            await members.remove(id);
+            await members.setActive(id,false);
             setUsers(previous => (previous || []).filter(user => user.id !== id));
             notify(t('toast_user_deactivated'), 'success');
         } catch (error) {
@@ -86,6 +86,6 @@ export function OrganizationMembers({members, t, notify, navigate}: Props) {
 }
 
 export function mountOrganizationMembers(body: HTMLElement, navigate: Props['navigate']) {
-    return mountUpdatingScreen(body, navigate, nav => <OrganizationMembers members={wizardMembers}
+    return mountUpdatingScreen(body, navigate, nav => <OrganizationMembers members={organizationMembers}
         t={key => window.i18n.t(key)} notify={showToast} navigate={nav}/>).unmount;
 }

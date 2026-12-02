@@ -1,3 +1,5 @@
+import {flushSync} from 'react-dom';
+import type {ReactNode} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 
 const roots = new WeakMap<HTMLElement, Root>();
@@ -10,4 +12,8 @@ export function containerRoot(element: HTMLElement): Root {
         roots.set(element, root);
     }
     return root;
+}
+
+export function renderContainer(element: HTMLElement, node: ReactNode) {
+    flushSync(() => containerRoot(element).render(node));
 }

@@ -123,8 +123,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                 <div id="configSharedModePanel" className="config-card">
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg></span> <span data-i18n="config_shared_mode">{window.i18n.t('config_shared_mode')}</span></h3>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_shared_mode_desc">{window.i18n.t('config_shared_mode_desc')}</p>
-                    <div id="sharedModeStatus" style={{marginBottom: '12px'}}></div>
-                    <div id="sharedModeActions" style={{display: 'flex', gap: '10px', flexWrap: 'wrap'}}></div>
+                    <div id="sharedModeContent" style={{display:"contents"}}/>
                 </div>
                 <div className="config-card" id="configServerCard">
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px'}}>
