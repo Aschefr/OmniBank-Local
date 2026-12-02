@@ -54,7 +54,7 @@ export const overview = controllerMethods<{}>()({
             if (window.app.config.overview_stats_lookback) this._statsLookback = String(window.app.config.overview_stats_lookback ?? '');
         }
 
-        return mountOverview(container, { actions: this, t: key => window.i18n.t(key),
+        return mountOverview(container, { actions: this, money:formatCurrency, accounts:{accounts:this._accounts,selected:this._selectedAccountId}, t: key => window.i18n.t(key),
             sync: () => window.BankSyncView ? window.BankSyncView.triggerBackgroundSyncNow() : window.app.loadView('accounts') });
     },
 
@@ -217,139 +217,13 @@ export const overview = controllerMethods<{}>()({
         }
     },
 
-    toggleAccountDropdown(e?: Pick<Event,'stopPropagation'>) {
-        if (e) e.stopPropagation();
-        const menu = document.getElementById('ovAccountMenu');
-        const trigger = document.querySelector('.overview-acc-trigger');
-        const container = document.getElementById('ovAccountSelect');
-        if (!menu) return;
-        const isOpen = menu.style.display !== 'none';
-        if (isOpen) {
-            this.closeAccountDropdown();
-        } else {
-            menu.style.display = 'block';
-            if (trigger) trigger.setAttribute('aria-expanded', 'true');
-            if (container) container.classList.add('open');
-
-            const onOutsideClick = (evt: MouseEvent) => {
-                if (container && evt.target instanceof Node && !container.contains(evt.target)) {
-                    this.closeAccountDropdown();
-                    document.removeEventListener('click', onOutsideClick);
-                }
-            };
-            setTimeout(() => document.addEventListener('click', onOutsideClick), 10);
-        }
-    },
-
-    closeAccountDropdown() {
-        const menu = document.getElementById('ovAccountMenu');
-        const trigger = document.querySelector('.overview-acc-trigger');
-        const container = document.getElementById('ovAccountSelect');
-        if (menu) menu.style.display = 'none';
-        if (trigger) trigger.setAttribute('aria-expanded', 'false');
-        if (container) container.classList.remove('open');
-    },
-
-    selectAccount(accId: string) {
-        this.closeAccountDropdown();
+    selectAccount(accId:string) {
         this.onAccountChange(accId);
         this._populateAccountSelect();
     },
 
     _populateAccountSelect() {
-        const container = document.getElementById('ovAccountSelect');
-        const menu = document.getElementById('ovAccountMenu');
-        const triggerLabel = document.getElementById('ovAccountTriggerLabel');
-        const triggerIcon = document.getElementById('ovAccountTriggerIcon');
-        if (!container || !menu) return;
-
-        const groups: Record<string,{label:string; icon:string; accounts:Account[]}> = {
-            checking: { label: window.i18n.t('acc_section_checking') || 'Comptes Courants & Cartes', icon: '💳', accounts: [] },
-            savings: { label: window.i18n.t('acc_section_savings') || 'Épargne & Placements', icon: '📈', accounts: [] },
-            loans: { label: window.i18n.t('acc_section_loans') || 'Crédits & Emprunts', icon: '🏷️', accounts: [] }
-        };
-
-        let selectedAccount = null;
-        for (const a of this._accounts) {
-            if (a.is_closed) continue;
-            if (String(a.id) === String(this._selectedAccountId)) {
-                selectedAccount = a;
-            }
-            const t = (a.type || '').toLowerCase();
-            let cat = 'checking';
-            if (t.includes('prêt') || t.includes('pret') || t.includes('emprunt') || t.includes('loan') || t.includes('crédit') || t.includes('credit')) {
-                cat = 'loans';
-            } else if (t.includes('livret') || t.includes('saving') || t.includes('epargne') || t.includes('épargne') || t.includes('pea') || t.includes('assurance') || t.includes('per') || t.includes('titres')) {
-                cat = 'savings';
-            }
-            groups[cat].accounts.push(a);
-        }
-
-        // Update trigger display
-        if (selectedAccount) {
-            if (triggerIcon) {
-                const dotColor = selectedAccount.color || '#6366f1';
-                triggerIcon.innerHTML = `<span class="overview-acc-color-dot" style="background-color: ${dotColor}"></span>`;
-            }
-            if (triggerLabel) {
-                triggerLabel.innerHTML = `${escapeHtml(selectedAccount.name)} (<span class="privacy-blur">${formatCurrency(selectedAccount.balance)}</span>)`;
-            }
-        } else {
-            if (triggerIcon) triggerIcon.textContent = '🏦';
-            if (triggerLabel) triggerLabel.textContent = window.i18n.t('overview_filter_all_accounts') || 'Tous les comptes';
-        }
-
-        // Build dropdown menu items
-        const allLabel = window.i18n.t('overview_filter_all_accounts') || 'Tous les comptes';
-        const isAllSelected = !this._selectedAccountId;
-
-        let html = `
-            <div class="overview-acc-item ${isAllSelected ? 'selected' : ''}" onclick="window.OverviewView.selectAccount('')">
-                <div class="overview-acc-item-left">
-                    <span class="overview-acc-item-icon">🏦</span>
-                    <span class="overview-acc-item-name">${allLabel}</span>
-                </div>
-                <div class="overview-acc-item-right">
-                    ${isAllSelected ? '<span class="overview-acc-item-check">✓</span>' : ''}
-                </div>
-            </div>
-            <div class="overview-acc-divider"></div>
-        `;
-
-        ['checking', 'savings', 'loans'].forEach(k => {
-            const grp = groups[k];
-            if (grp.accounts.length === 0) return;
-            html += `
-                <div class="overview-acc-group">
-                    <div class="overview-acc-group-header">
-                        <span class="overview-acc-group-icon">${grp.icon}</span>
-                        <span>${window.escapeHtml(grp.label)}</span>
-                    </div>
-                    <div class="overview-acc-group-items">
-            `;
-            for (const a of grp.accounts) {
-                const isSel = String(a.id) === String(this._selectedAccountId);
-                const dotColor = a.color || '#6366f1';
-                html += `
-                    <div class="overview-acc-item ${isSel ? 'selected' : ''}" onclick="window.OverviewView.selectAccount('${a.id}')">
-                        <div class="overview-acc-item-left">
-                            <span class="overview-acc-color-dot" style="background-color: ${dotColor}"></span>
-                            <span class="overview-acc-item-name">${escapeHtml(a.name)}</span>
-                        </div>
-                        <div class="overview-acc-item-right">
-                            <span class="overview-acc-item-balance privacy-blur">${formatCurrency(a.balance)}</span>
-                            ${isSel ? '<span class="overview-acc-item-check">✓</span>' : ''}
-                        </div>
-                    </div>
-                `;
-            }
-            html += `
-                    </div>
-                </div>
-            `;
-        });
-
-        menu.innerHTML = html;
+        window.app.mountedScreen?.updateOverviewAccounts?.({accounts:this._accounts,selected:this._selectedAccountId});
     },
 
     async onAccountChange(accId: string) {

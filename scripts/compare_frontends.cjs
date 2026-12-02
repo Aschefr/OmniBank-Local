@@ -932,6 +932,38 @@ async function compareSidebar(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareOverviewAccounts(pages,pairs,id) {
+    const config=url=>url.pathname==='/api/config/';
+    await Promise.all(pages.map(async page=>{
+        await page.route(config,route=>route.request().method()==='POST'?route.fulfill({json:{}}):route.fallback());
+        await page.locator('.overview-acc-trigger').click();
+        await expect(page.locator('#ovAccountMenu .overview-acc-group .overview-acc-item').first()).toBeVisible();
+    }));
+    const options=await Promise.all(pages.map(page=>page.locator('#ovAccountMenu .overview-acc-item-name').allTextContents()));
+    assert.deepEqual(options[1],options[0]);
+    await capturePair(pages,pairs,id+'-account-menu','#ovAccountMenu');
+    const selected=await Promise.all(pages.map(async page=>{
+        const account=page.locator('#ovAccountMenu .overview-acc-group .overview-acc-item').first();
+        const name=await account.locator('.overview-acc-item-name').innerText();
+        await account.click();
+        await expect(page.locator('#ovAccountTriggerLabel')).toContainText(name);
+        const trigger=await page.locator('#ovAccountTriggerLabel').innerText();
+        await expect(page.locator('#ovAccountMenu')).toBeHidden();
+        return trigger;
+    }));
+    assert.equal(selected[1],selected[0]);
+    await capturePair(pages,pairs,id+'-account-selected','.overview-acc-trigger');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.reload();
+        await dismissOverlays(page);
+        await expect(page.locator('#ovAccountTriggerLabel')).toHaveText(selected[index]);
+        await page.locator('.overview-acc-trigger').click();
+        await page.locator('#ovAccountMenu .overview-acc-item').first().click();
+        await expect(page.locator('#ovAccountTriggerLabel')).toHaveText(options[index][0]);
+        await page.unroute(config);
+    }));
+}
+
 async function compareBudgetSettings(pages, pairs, id) {
     const config = url => url.pathname === '/api/config/';
     const status = url => url.pathname === '/api/budgets/autopilot/status';
@@ -2092,6 +2124,7 @@ async function main() {
                                     ['rav','expenses','cadence','late','skip']:['rav','expenses','cadence']);
                                 await capturePair(pages,pairs,id+'-gauges-'+mode,'#ovCockpitGauges');
                             }
+                            await compareOverviewAccounts(pages,pairs,id);
                             await Promise.all(pages.map(page => page.reload()));
                             await Promise.all(pages.map(dismissOverlays));
                         }

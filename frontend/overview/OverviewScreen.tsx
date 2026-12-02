@@ -1,13 +1,14 @@
+import {OverviewAccountSelect,type OverviewAccounts} from './OverviewAccountSelect';
 export interface TrackingProps {
     title: string; hint: string; status: string; statusText: string; open: boolean; hintOpen: boolean;
     exercise: boolean; note: string; pace?: { level: string; text: string };
 }
 export interface OverviewActions {
-    toggleAccountDropdown(event: React.MouseEvent): void; showAddModal(): void; handleAutopilotBtnClick(event: React.MouseEvent): void;
+    selectAccount(id:string):void; showAddModal(): void; handleAutopilotBtnClick(event: React.MouseEvent): void;
     showAutopilotPopover(): void; closeAutopilotPopover(): void; scheduleHideAutopilotPopover(): void; keepAutopilotPopoverOpen(): void;
     toggleForecastTrackingHint(): void; toggleForecastTracking(): void;
 }
-export interface OverviewProps { actions: OverviewActions; t(key: string): string; sync(): void; tracking?: TrackingProps }
+export interface OverviewProps { actions: OverviewActions; t(key: string): string; sync(): void; money(value:number):string; accounts?:OverviewAccounts; tracking?: TrackingProps }
 
 function ForecastTracking({ model, actions, t }: Pick<OverviewProps, 'actions'|'t'> & { model: TrackingProps }) {
     return <>
@@ -26,7 +27,7 @@ function ForecastTracking({ model, actions, t }: Pick<OverviewProps, 'actions'|'
     </>;
 }
 
-export function OverviewScreen({ actions, t, sync, tracking }: OverviewProps) {
+export function OverviewScreen({ actions, t, sync, tracking, accounts, money }: OverviewProps) {
     return <div id="overviewRoot" className="overview-root cockpit-active">
 
         <div className="overview-top-bar">
@@ -39,14 +40,7 @@ export function OverviewScreen({ actions, t, sync, tracking }: OverviewProps) {
             </div>
             <div className="overview-controls-bar">
                 <div className="overview-controls-row-primary">
-                    <div id="ovAccountSelect" className="overview-acc-dropdown">
-                        <button type="button" className="overview-acc-trigger" onClick={event => actions.toggleAccountDropdown(event)} aria-haspopup="listbox" aria-expanded="false">
-                            <span className="overview-acc-icon" id="ovAccountTriggerIcon">🏦</span>
-                            <span className="overview-acc-label" id="ovAccountTriggerLabel">{t('overview_filter_all_accounts')}</span>
-                            <span className="overview-acc-chevron">▼</span>
-                        </button>
-                        <div className="overview-acc-menu" id="ovAccountMenu" role="listbox" style={{ display: 'none' }}></div>
-                    </div>
+                    <OverviewAccountSelect model={accounts} t={t} money={money} choose={id=>actions.selectAccount(id)} />
 
                     <button className="btn btn-primary overview-add-btn" onClick={() => actions.showAddModal()} data-i18n-title="btn_add_operation" title={t('btn_add_operation')}>
                         <span className="ov-btn-text-full" data-i18n="btn_add_operation">{t('btn_add_operation')}</span><span className="ov-btn-text-short">{t('overview_operation_short')}</span>

@@ -80,7 +80,7 @@ declare global {
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
             updateHeaderHistoryState(): void;
-            mountedScreen?: {updateTab?(tab:ReturnType<typeof import("./settings/SettingsControls").settingsTab>):void} & Partial<ReturnType<typeof import("./main").mountAutopilot>> & Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
+            mountedScreen?: {updateTab?(tab:ReturnType<typeof import("./settings/SettingsControls").settingsTab>):void} & Partial<ReturnType<typeof import("./main").mountAutopilot>> & Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateOverviewAccounts?(model:import('./overview/OverviewAccountSelect').OverviewAccounts):void; updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };
         permissiveMatch(name: string | (string | null | undefined)[], query: string): boolean;
         cleanStringForSearch(query: string): string;
