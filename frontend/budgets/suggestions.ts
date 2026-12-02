@@ -1,3 +1,4 @@
+import {renderSuggestionPanel} from './SuggestionPanel';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
 import {aiEnabled} from './autopilot';
@@ -15,21 +16,21 @@ interface ResponseData {
     effective_window_months?:number;engine?:string;proposals?:Raw[];unclassified_categories?:(Category|string)[];
     is_fallback?:boolean; regular_salary?:number;already_engaged_monthly?:number;
 }
-interface Proposal {
+export interface Proposal {
     raw:Raw;name:string;targetId?:number|null;targetName?:string|null;currentAmount:number;categories:string[];
     catAmounts:Record<string,number>;catDetails:Record<string,Detail>;amount:number;original:number;period:string;
     exceptional:boolean;reason:string;decisionId?:number|null;kind:string;selected:boolean;edited:boolean;applied?:boolean;
 }
-interface Panel {
+export interface Panel {
     source:'autopilot'|'analysis';windowMonths:number;sensitivity:number;proposals:Proposal[];unclassified:Category[];
     meta:ResponseData|null;engine:string;loading?:string|null;error?:string|null;notice?:string|null;aiStart?:number;empty?:string;
 }
 interface Change {id:number;kind:string;added?:string[];from?:number;to?:number}
 interface Host {
     budgets:{id:number;monthly_amount?:number;categories?:string[]}[];autopilotSuggestions:Raw[];
-    _sgOpener:Element|null;_sgKey:((event:KeyboardEvent)=>void)|null;_sgChanges:{until:number;byId:Record<number,Change>}|null;
-    _sgTimer:number|null;_sgAbort:AbortController|null;_sgMarginOpen:boolean;
-    _bvIcon(name:string,size:number):string;loadBudgets():Promise<void>;loadStatus():Promise<void>;renderStatus():void;loadAutopilotSuggestions():Promise<unknown>;
+    _sgOpener:Element|null;_sgChanges:{until:number;byId:Record<number,Change>}|null;
+    _sgAbort:AbortController|null;_sgMarginOpen:boolean;
+    loadBudgets():Promise<void>;loadStatus():Promise<void>;renderStatus():void;loadAutopilotSuggestions():Promise<unknown>;
 }
 type Params = Record<string,string|number>;
 const cents = (value:number) => Math.round(value * 100) / 100;
@@ -42,7 +43,6 @@ export const budgetSuggestions = controllerMethods<Host>()({
         return s;
     },
 
-    _sgEsc(value:unknown) {return window.escapeHtml(String(value ?? ''));},
     _sgAiEnabled:aiEnabled,
 
     _sgMonthly(p:Proposal) {
@@ -157,45 +157,19 @@ export const budgetSuggestions = controllerMethods<Host>()({
     },
 
     _sgMount() {
-        if (document.getElementById('sgPanel')) return;
-        const t = (k:string, fb:string) => this._sgT(k, fb);
-        const overlay = document.createElement('div');
-        overlay.id = 'sgOverlay';
-        overlay.className = 'sg-overlay';
-        overlay.addEventListener('click', () => this.closeSuggestions());
-        const panel = document.createElement('aside');
-        panel.id = 'sgPanel';
-        panel.className = 'sg-panel';
-        panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-modal', 'true');
-        panel.setAttribute('aria-labelledby', 'sgTitle');
-        panel.innerHTML = `
-            <header class="sg-head">
-                <div class="sg-head-text">
-                    <h3 id="sgTitle">${t('sg_title', "Suggestions d'enveloppes")}</h3>
-                    <div class="sg-sub" id="sgSub"></div>
-                </div>
-                <button type="button" class="bv-icon-btn" data-sg-close aria-label="${t('btn_close', 'Fermer')}">${this._bvIcon('close', 18)}</button>
-            </header>
-            <div class="sg-body" id="sgBody"></div>
-            <footer class="sg-foot" id="sgFoot"></footer>`;
-        panel.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('[data-sg-close]')) this.closeSuggestions(); });
-        this._sgKey = (e) => { if (e.key === 'Escape') this.closeSuggestions(); };
-        document.addEventListener('keydown', this._sgKey);
-        document.body.append(overlay, panel);
-        requestAnimationFrame(() => {
-            overlay.classList.add('is-open');
-            panel.classList.add('is-open');
-            panel.querySelector<HTMLElement>('[data-sg-close]')?.focus();
-        });
+        if (document.getElementById('sgPanelHost')) return;
+        const host=document.createElement('div');
+        host.id='sgPanelHost';
+        document.body.append(host);
     },
 
     closeSuggestions() {
         this._sgCancelAi(true);
-        document.getElementById('sgOverlay')?.remove();
-        document.getElementById('sgPanel')?.remove();
-        if (this._sgKey) document.removeEventListener('keydown', this._sgKey);
-        this._sgKey = null;
+        const host=document.getElementById('sgPanelHost');
+        if (host) {
+            renderSuggestionPanel(host,null);
+            host.remove();
+        }
         if (this._sgOpener instanceof HTMLElement && document.contains(this._sgOpener)) this._sgOpener.focus();
         else document.getElementById('bvToolsBtn')?.focus();
     },
@@ -217,12 +191,6 @@ export const budgetSuggestions = controllerMethods<Host>()({
         sg.notice = null;
         sg.aiStart = Date.now();
         this._sgRender();
-        if (engine === 'ai') {
-            this._sgTimer = window.setInterval(() => {
-                const el = document.getElementById('sgElapsed');
-                if (el) el.textContent = this._sgT('sg_ai_elapsed', '{s} s', { s: Math.round((Date.now() - (sg.aiStart ?? Date.now())) / 1000) });
-            }, 1000);
-        }
         const request = new AbortController();
         this._sgAbort = request;
         const lang = (window.i18n?.currentLang || window.i18n?.lang || 'fr') === 'en' ? 'en' : 'fr';
@@ -252,8 +220,7 @@ export const budgetSuggestions = controllerMethods<Host>()({
             }
         } finally {
             if (this._sgAbort !== request) return;
-            if (this._sgTimer) clearInterval(this._sgTimer);
-            this._sgTimer = null;
+
             this._sgAbort = null;
             if (this.sg === sg) {
                 sg.loading = null;
@@ -270,8 +237,7 @@ export const budgetSuggestions = controllerMethods<Host>()({
         if (!this.sg || this.sg.loading !== 'ai') return;
         try { this._sgAbort?.abort(); } catch (e) {}
         API.post('/api/budgets/ai_suggest/cancel').catch(() => {});
-        if (this._sgTimer) clearInterval(this._sgTimer);
-        this._sgTimer = null;
+
         this.sg.loading = null;
         if (!silent) this._sgRender();
     },
@@ -389,177 +355,12 @@ export const budgetSuggestions = controllerMethods<Host>()({
     // ── Rendu ──
 
     _sgRender() {
-        const sg = this.sg;
-        const body = document.getElementById('sgBody');
-        const foot = document.getElementById('sgFoot');
-        const sub = document.getElementById('sgSub');
-        if (!sg || !body || !foot) return;
-        const t = (k:string, fb:string, params?:Params) => this._sgT(k, fb, params);
-        const isOrg = window.app?.config?.enable_org_mode === 'true';
-        const busy = !!sg.loading;
-
-        // Sous-titre : période d'analyse (le moteur répond selon l'historique choisi)
-        if (sub) {
-            sub.innerHTML = sg.source === 'autopilot'
-                ? t('sg_sub_autopilot', "Proposées par l'Auto-Pilote d'après vos dernières dépenses. Une proposition décochée reste en attente ; « Écarter » la retire.")
-                : `<label class="sg-window">${t('sg_sub_window', "D'après vos dépenses des")}
-                    <select onchange="window.BudgetsView.setSuggestionWindow(this.value)" ${busy ? 'disabled' : ''}>
-                        ${[3, 6, 12].map(m => `<option value="${m}" ${sg.windowMonths === m ? 'selected' : ''}>${t('sg_months', '{n} derniers mois', { n: m })}</option>`).join('')}
-                    </select></label>`;
-        }
-
-        let html = '';
-
-        // État : calcul, IA en cours, repli, erreur
-        if (sg.loading === 'deterministic' || sg.loading === 'amounts') {
-            html += `<p class="sg-status" role="status"><span class="sg-spinner" aria-hidden="true"></span>${t('sg_loading', 'Calcul des propositions…')}</p>`;
-        } else if (sg.loading === 'ai') {
-            html += `<div class="sg-status sg-status--ai" role="status">
-                <span class="sg-spinner" aria-hidden="true"></span>
-                <span>${t('sg_ai_running', "L'IA regroupe vos catégories…")} <span id="sgElapsed" class="sg-elapsed">${t('sg_ai_elapsed', '{s} s', { s: Math.round((Date.now() - (sg.aiStart ?? Date.now())) / 1000) })}</span></span>
-                <button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.cancelSuggestionsAi()">${t('btn_cancel', 'Annuler')}</button>
-            </div>`;
-        }
-        if (sg.notice) html += `<p class="sg-note sg-note--warn" role="status">${this._sgEsc(sg.notice)}</p>`;
-        if (sg.error) html += `<p class="sg-note sg-note--error" role="alert">${this._sgEsc(sg.error)}</p>`;
-
-        const props = sg.proposals;
-        const selected = props.filter(p => this._sgKeep(p));
-
-        if (!busy && !props.length && !sg.unclassified.length) {
-            html += `<div class="sg-empty">
-                <p>${this._sgEsc(sg.empty || (sg.error ? '' : t('sg_empty', 'Toutes vos dépenses libres sont déjà suivies par vos enveloppes.')))}</p>
-                ${sg.error ? `<button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.setSuggestionWindow(${sg.windowMonths})">${t('sg_retry', 'Réessayer')}</button>` : ''}
-            </div>`;
-        }
-
-        if (props.length) {
-            // Synthèse en une ligne : ce que coûtent les propositions retenues, ce qu'il reste
-            const monthly = selected.reduce((s, p) => s + this._sgMonthly(p), 0);
-            const ref = sg.meta?.regular_salary || 0;
-            const engaged = sg.meta?.already_engaged_monthly || 0;
-            let rest = '';
-            if (ref > 0) {
-                const left = ref - engaged - monthly;
-                rest = left >= 0
-                    ? t(isOrg ? 'sg_left_org' : 'sg_left', isOrg ? 'il reste {amount} sur vos recettes' : 'il reste {amount} sur votre paie', { amount: formatCurrency(left) })
-                    : t(isOrg ? 'sg_over_org' : 'sg_over', isOrg ? 'dépasse vos recettes de {amount}' : 'dépasse votre paie de {amount}', { amount: formatCurrency(-left) });
-                rest = `<span class="privacy-blur${left >= 0 ? '' : ' sg-over'}">${rest}</span>`;
-            }
-            const count = selected.length > 1 ? t('sg_count_many', '{n} propositions retenues', { n: selected.length }) : t('sg_count_one', '{n} proposition retenue', { n: selected.length });
-            html += `<p class="sg-summary"><strong>${count}</strong> · <span class="privacy-blur">${t('sg_per_month', '{amount} par mois', { amount: formatCurrency(monthly) })}</span>${rest ? ` · ${rest}` : ''}</p>`;
-
-            // Actions secondaires : l'IA en option, la marge des montants repliée
-            const marginLevels = [[1, t('sg_margin_tight', 'Au plus juste')], [2, t('sg_margin_usual', 'Habituel')], [4, t('sg_margin_wide', 'Avec marge')]];
-            const edited = props.some(p => p.edited);
-            html += `<div class="sg-tools">
-                ${this._sgAiEnabled() && sg.source === 'analysis' && sg.engine !== 'ai' ? `<button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.refineSuggestionsWithAi()" ${busy ? 'disabled' : ''}>${this._bvIcon('bulb', 14)}<span>${t('sg_refine_ai', 'Affiner avec l\'IA')}</span></button>` : ''}
-                ${sg.source === 'analysis' ? `<details class="sg-margin" ${this._sgMarginOpen ? 'open' : ''} ontoggle="window.BudgetsView._sgMarginOpen = this.open">
-                    <summary>${t('sg_adjust', 'Ajuster les montants')}${this._bvIcon('chevronDown', 14)}</summary>
-                    <div class="sg-margin-body">
-                        <div class="sg-seg" role="radiogroup" aria-label="${t('sg_adjust', 'Ajuster les montants')}">
-                            ${marginLevels.map(([lvl, label]) => `<button type="button" role="radio" aria-checked="${sg.sensitivity === lvl}" class="${sg.sensitivity === lvl ? 'is-on' : ''}" onclick="window.BudgetsView.setSuggestionMargin(${lvl})" ${busy ? 'disabled' : ''}>${label}</button>`).join('')}
-                        </div>
-                        <p class="sg-hint">${t('sg_margin_hint', 'Au plus juste : la moyenne de vos dépenses. Avec marge : de quoi absorber les mois plus chargés.')}</p>
-                        ${edited ? `<button type="button" class="sg-link" onclick="window.BudgetsView.resetSuggestionAmounts()">${t('sg_reset_amounts', 'Revenir aux montants proposés')}</button>` : ''}
-                    </div>
-                </details>` : ''}
-            </div>`;
-
-            const row = (p:Proposal, i:number) => {
-                const unit = p.period === 'yearly' ? t('sg_unit_year', '€/an') : t('sg_unit_month', '€/mois');
-                const cats = p.categories.map(c => {
-                    const share = p.catAmounts[c] || 0;
-                    return `<li class="sg-cat"><span>${this._sgEsc(c)}</span><span class="sg-cat-amt privacy-blur">${formatCurrency(share)}</span>
-                        ${p.decisionId ? '' : `<button type="button" class="sg-cat-x" aria-label="${this._sgEsc(t('sg_remove_cat', 'Retirer {cat}', { cat: c }))}" onclick="window.BudgetsView.removeSuggestionCategory(${i}, ${this._sgEsc(JSON.stringify(c))})">${this._bvIcon('close', 12)}</button>`}</li>`;
-                }).join('');
-                const examples = [...new Set(p.categories.flatMap(c => (p.catDetails[c]?.top_descs || [])))].slice(0, 3);
-                const aiReason = p.reason && !/^(Basé sur|Based on|Même type|Same kind|Dépense ponctuelle|One-off)/.test(p.reason) ? p.reason : '';
-                const hint = aiReason || (examples.length ? t('sg_examples', 'Ex. : {list}', { list: examples.join(', ') }) : '');
-                let meta;
-                if (p.kind === 'recalibration') {
-                    meta = t('sg_meta_recalib', 'Plafond actuel {from} → {to}', {
-                        from: formatCurrency(p.currentAmount), to: formatCurrency(p.amount || 0) });
-                } else if (p.targetId) {
-                    meta = t('sg_meta_addition', 'Enveloppe existante · plafond {from} → {to}', {
-                        from: formatCurrency(p.currentAmount), to: formatCurrency(p.currentAmount + (p.amount || 0)) });
-                } else {
-                    meta = p.period === 'yearly'
-                        ? t('sg_meta_yearly', 'Enveloppe annuelle · environ {amount} par mois', { amount: formatCurrency(this._sgMonthly(p)) })
-                        : t('sg_meta_monthly', 'Enveloppe mensuelle');
-                }
-                if (p.exceptional) meta += ` · ${t('sg_meta_oneoff', 'dépenses ponctuelles')}`;
-                const label = p.targetId ? this._sgEsc(p.targetName || p.name) : this._sgEsc(p.name);
-                return `
-                <li class="sg-item ${p.selected ? '' : 'is-off'}"${p.targetId ? ` data-sg-target="${p.targetId}"` : ''}>
-                    <input type="checkbox" class="sg-check" ${p.selected ? 'checked' : ''} aria-label="${this._sgEsc(t('sg_keep', 'Retenir {name}', { name: p.targetName || p.name }))}"
-                           onchange="window.BudgetsView.toggleSuggestion(${i}, this.checked)">
-                    <div class="sg-main">
-                        <div class="sg-line">
-                            ${p.targetId || p.decisionId && p.kind !== 'creation'
-                                ? `<span class="sg-name">${label}</span>`
-                                : `<input type="text" class="sg-name-input" value="${label}" maxlength="60" aria-label="${t('sg_name', "Nom de l'enveloppe")}" onchange="window.BudgetsView.renameSuggestion(${i}, this.value)">`}
-                            <label class="sg-amount privacy-blur">
-                                <span class="sr-only">${p.kind === 'recalibration' ? t('sg_amount_new', 'Nouveau plafond') : p.targetId ? t('sg_amount_added', 'Montant ajouté') : t('sg_amount', 'Plafond')}</span>
-                                ${p.kind === 'addition' ? '<span aria-hidden="true">+</span>' : ''}
-                                <input type="number" inputmode="decimal" min="0" step="1" value="${p.amount}" onchange="window.BudgetsView.setSuggestionAmount(${i}, this.value)">
-                                <span class="sg-unit">${unit}</span>
-                            </label>
-                        </div>
-                        <div class="sg-meta privacy-blur">${meta}</div>
-                        ${cats ? `<ul class="sg-cats">${cats}</ul>` : ''}
-                        ${(p.kind === 'recalibration' ? p.reason : hint) ? `<p class="sg-hint">${this._sgEsc(p.kind === 'recalibration' ? p.reason : hint)}</p>` : ''}
-                        ${p.decisionId ? `<button type="button" class="sg-link sg-dismiss" onclick="window.BudgetsView.dismissSuggestion(${i})">${t('sg_dismiss', 'Écarter')}</button>` : ''}
-                    </div>
-                </li>`;
-            };
-            const indexed = props.map((p, index) => ({p,index}));
-            const groups = [
-                ['addition','sg_group_additions','À ajouter à vos enveloppes'],
-                ['recalibration','sg_group_recalibs','Plafonds à revoir'],
-                ['creation','sg_group_creations','Nouvelles enveloppes'],
-            ];
-            for (const [kind,key,label] of groups) {
-                const items = indexed.filter(({p}) => p.kind === kind);
-                if (!items.length) continue;
-                html += `<section class="sg-group"><h4>${t(key,label)}</h4>
-                    <ul class="sg-list">${items.map(({p,index}) => row(p,index)).join('')}</ul></section>`;
-            }
-        }
-
-        // Catégories sans proposition : on peut les rattacher à une proposition
-        if (sg.unclassified.length) {
-            const options = props.map((p, i) => `<option value="${i}">${this._sgEsc(p.targetName || p.name)}</option>`).join('');
-            html += `<section class="sg-group"><h4>${t('sg_group_unclassified', 'Sans proposition')}</h4>
-                <p class="sg-hint">${t('sg_unclassified_hint', 'Catégories sans enveloppe proposée, souvent des dépenses ponctuelles. Vous pouvez les rattacher à une proposition.')}</p>
-                <ul class="sg-loose">${sg.unclassified.map(u => {
-                    const name = u.name;
-                    return `<li><span>${this._sgEsc(name)}</span>${props.length ? `<select aria-label="${this._sgEsc(t('sg_assign', 'Rattacher {cat} à', { cat: name }))}" onchange="if(this.value!==''){window.BudgetsView.assignSuggestionCategory(${this._sgEsc(JSON.stringify(name))}, this.value)}">
-                        <option value="">${t('sg_assign_to', 'Rattacher à…')}</option>${options}</select>` : ''}</li>`;
-                }).join('')}</ul></section>`;
-        }
-
-        const fixed = sg.meta?.fixed_categories || [];
-        if (fixed.length) {
-            const names = fixed.slice(0, 4).map(c => c.name).join(', ') + (fixed.length > 4 ? t('sg_and_more', ' et {n} autres', { n: fixed.length - 4 }) : '');
-            html += `<p class="sg-footnote">${this._sgEsc(t('sg_fixed_note', 'Charges prévues sans enveloppe, déjà suivies par vos récurrences : {names}.', { names }))}</p>`;
-        }
-
-        body.innerHTML = html;
-
-        // Pied : une seule action principale, nommée par ce qu'elle fait
-        const nCreate = selected.filter(p => p.kind === 'creation').length;
-        const nAdd = selected.filter(p => p.kind === 'addition').length;
-        const nRecalib = selected.filter(p => p.kind === 'recalibration').length;
-        let primary;
-        if (nRecalib && (nCreate || nAdd)) primary = t('sg_apply_many', 'Appliquer {n} propositions', { n: selected.length });
-        else if (nRecalib) primary = nRecalib > 1 ? t('sg_apply_recalib_many', 'Ajuster {n} plafonds', { n: nRecalib }) : t('sg_apply_recalib_one', 'Ajuster le plafond');
-        else if (nCreate && nAdd) primary = t('sg_apply_both', 'Créer {c} et compléter {a}', { c: nCreate, a: nAdd });
-        else if (nAdd) primary = nAdd > 1 ? t('sg_apply_add_many', 'Compléter {n} enveloppes', { n: nAdd }) : t('sg_apply_add_one', "Compléter l'enveloppe");
-        else primary = nCreate > 1 ? t('sg_apply_create_many', 'Créer {n} enveloppes', { n: nCreate }) : t('sg_apply_create_one', "Créer l'enveloppe");
-        foot.innerHTML = `
-            <button type="button" class="btn btn-secondary" data-sg-close>${t('btn_cancel', 'Annuler')}</button>
-            <button type="button" class="btn btn-primary" id="sgApply" onclick="window.BudgetsView.applySuggestions()" ${busy || !selected.length ? 'disabled' : ''}>${primary}</button>`;
+        const host=document.getElementById('sgPanelHost');
+        if (host && this.sg) renderSuggestionPanel(host,{
+            sg:this.sg,actions:this,isOrg:window.app?.config?.enable_org_mode==='true',ai:this._sgAiEnabled(),
+            marginOpen:this._sgMarginOpen,setMarginOpen:open=>{this._sgMarginOpen=open;},
+            t:(key,params)=>this._sgT(key,key,params),money:formatCurrency,
+        });
     },
 
     // ── Application ──

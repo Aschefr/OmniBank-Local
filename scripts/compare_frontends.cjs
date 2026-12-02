@@ -1639,6 +1639,27 @@ async function main() {
                             }));
                             assert.equal(panels[1],panels[0]);
                             await capturePair(pages,pairs,id + '-edited-proposal','#sgPanel');
+                            await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>{
+                                    const view=window.BudgetsView;
+                                    const p=view._sgNormalize({name:'Voyage',categories:['Train',"Bus d’été"],cat_amounts:{Train:120,"Bus d’été":30.25},
+                                        suggested_period:'yearly',suggested_amount:150.25});
+                                    view.sg.proposals=[p];
+                                    view._sgRender();
+                                });
+                                const panel=page.locator('#sgPanel');
+                                await panel.locator('.sg-cat').filter({hasText:'Bus d’été'}).getByRole('button').click();
+                                await expect(panel.locator('.sg-amount input')).toHaveValue('120');
+                                await expect(panel.locator('.sg-loose')).toContainText('Bus d’été');
+                                await panel.locator('.sg-name-input').fill('Voyage <A>');
+                                await panel.locator('.sg-name-input').blur();
+                                await panel.locator('.sg-loose select').selectOption('0');
+                                await expect(panel.locator('.sg-loose')).toHaveCount(0);
+                                await expect(panel.locator('.sg-amount input')).toHaveValue('150.25');
+                                await expect(panel.locator('.sg-name-input')).toHaveValue('Voyage <A>');
+                                await expect(panel.locator('.sg-summary')).toContainText(/12[,.]52/);
+                            }));
+                            await capturePair(pages,pairs,id+'-category-reassignment','#sgPanel');
                             await Promise.all(pages.map(page => page.keyboard.press('Escape')));
                             const impact = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {

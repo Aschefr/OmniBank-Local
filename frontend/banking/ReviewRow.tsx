@@ -1,4 +1,5 @@
-import {useLayoutEffect,useReducer,useRef} from 'react';
+import {useReducer} from 'react';
+import {CommittedInput} from '../CommittedInput';
 import {renderContainer} from '../containerRoot';
 import {CategoryTrigger} from '../categories/CategoryTrigger';
 import {categoryPicker} from '../categories/categoryPicker';
@@ -9,20 +10,6 @@ type Actions=Pick<typeof bankReview,'onSmartBadgeClick'|'updateTxDate'|'onSyncDe
     'toggleTxCheck'|'unlinkReviewRow'|'openLinkFromReview'|'restoreReviewRow'|'removeTxRow'|'viewTransactionInApp'|'classifyRowWithAI'>;
 interface Props {
     tx:ReviewOperation; index:number; statement:boolean; aiEnabled:boolean; scores:boolean; actions:Actions; labels:ReviewLabels; money(amount:number):string;
-}
-
-function AmountInput({amount,color,commit}:{amount:number;color:string;commit(value:string):void}) {
-    const input=useRef<HTMLInputElement>(null);
-    // Native change commits after editing. Persisting partial numbers can lose the original debit sign.
-    useLayoutEffect(()=>{
-        const el=input.current!;
-        const change=()=>commit(el.value);
-        el.addEventListener('change',change);
-        return ()=>el.removeEventListener('change',change);
-    },[commit]);
-    useLayoutEffect(()=>{input.current!.value=amount.toFixed(2);},[amount]);
-    return <input ref={input} type="number" step="0.01" className="input-styled review-amount-input"
-        defaultValue={amount.toFixed(2)} style={{width:80,textAlign:'right',padding:4,fontWeight:700,color}}/>;
 }
 
 function Score({value,labels}:{value:number;labels:ReviewLabels}) {
@@ -93,7 +80,8 @@ export function ReviewRow(props:Props) {
                     title={t(aiEnabled ? 'smart_label_ai_classify_tooltip' : 'smart_label_auto_classify_tooltip')}>✨</button></div>}</td>
         <td className="review-cell-amount" style={{...pad,textAlign:'right'}}><div style={{display:'flex',flexDirection:'column',alignItems:'flex-end'}}>
             {statement || rec ? <span className="review-amount-text" style={{fontWeight:700,color}}>{debit ? '-' : '+'} {money(amount)}</span> :
-                <AmountInput amount={amount} color={color} commit={value=>actions.updateTxAmount(index,id,value)}/>}
+                <CommittedInput type="number" step="0.01" className="input-styled review-amount-input" value={amount.toFixed(2)}
+                    style={{width:80,textAlign:'right',padding:4,fontWeight:700,color}} onCommit={value=>actions.updateTxAmount(index,id,value)}/>}
             <span className={'direction-pill '+(debit ? 'direction-debit' : 'direction-credit')} style={{fontSize:12,padding:'1px 6px',marginTop:3}}>{debit ? '🔴 '+t('review_money_out') : '🟢 '+t('review_money_in')}</span>
         </div></td>
         <td className="review-cell-status"><div className="review-status-wrap"><div className="review-status-badges">{status.badge}
