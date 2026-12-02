@@ -1,5 +1,6 @@
 """Measure nonblank production frontend source lines and refresh the published totals."""
 import argparse
+from html import escape
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +14,30 @@ SPAN = re.compile(r"(<!-- migration-loc:start -->).*?(<!-- migration-loc:end -->
 # The release used for all before/after screenshots. Its handwritten frontend was entirely JS.
 BASELINE_JS = 55_478
 CHART = re.compile(r"(<!-- migration-chart:start -->).*?(<!-- migration-chart:end -->)", re.S)
+
+
+INVENTORY = re.compile(r"(<!-- migration-handlers:start -->).*?(<!-- migration-handlers:end -->)", re.S)
+# Keep the nine-event series comparable with the first React ownership audit.
+TRACKED_EVENTS = {'click', 'change', 'input', 'keydown', 'submit', 'mouseover', 'mouseout', 'blur', 'focus'}
+QUOTED_HANDLER = re.compile(r'''\son([a-z]+)\s*=\s*["']''', re.I)
+
+
+def handler_inventory(counts, html):
+    tracked = sum(old for _, old, _ in counts)
+    modules = sum(old > 0 for _, old, _ in counts)
+    all_events = sum(total for _, _, total in counts)
+    summary = (f"The original nine-event scan finds {tracked} quoted handlers across {modules} production modules. "
+               f"Scanning all event names finds {all_events} occurrences in {len(counts)} modules.")
+    if not html:
+        return summary
+    rows = ''.join(f'<tr><td><code>{escape(name)}</code></td><td>{old}</td><td>{total}</td></tr>'
+                   for name, old, total in sorted(counts, key=lambda item: (-item[2], item[0])))
+    return ('<section><h2>Remaining quoted event handlers</h2><p>' + summary + '</p>'
+            '<p>This source-text inventory includes matching examples in comments. Controls wired through '
+            'DOM listeners require separate inspection. Counts describe source occurrences and cannot '
+            'measure the share of the interface rendered by React.</p><details><summary>Inspect modules</summary>'
+            '<table><thead><tr><th>Module</th><th>Original scan</th><th>All event names</th></tr></thead>'
+            '<tbody>' + rows + '</tbody></table></details></section>')
 
 
 def size_chart(ts, js):
@@ -39,6 +64,7 @@ def size_chart(ts, js):
 
 def measure():
     ts = js = 0
+    handlers = []
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "frontend", "static/js"], cwd=ROOT)
     for name in tracked.decode("utf-8").split("\0"):
         path = ROOT / name
@@ -55,12 +81,16 @@ def measure():
             language = "js"
         else:
             continue
-        count = sum(bool(line.strip()) for line in path.read_text(encoding="utf-8-sig").splitlines())
+        source = path.read_text(encoding="utf-8-sig")
+        events = QUOTED_HANDLER.findall(source)
+        if events:
+            handlers.append((name, sum(event.lower() in TRACKED_EVENTS for event in events), len(events)))
+        count = sum(bool(line.strip()) for line in source.splitlines())
         if language == "ts":
             ts += count
         else:
             js += count
-    return ts, js
+    return ts, js, handlers
 
 
 def main():
@@ -69,7 +99,7 @@ def main():
     mode.add_argument("--update", action="store_true", help="Update the LOC measurement in both reports")
     mode.add_argument("--check", action="store_true", help="Fail if either report contains a stale measurement")
     args = parser.parse_args()
-    ts, js = measure()
+    ts, js, handlers = measure()
     total = ts + js
     gap = js
     summary = (f"{100 * ts / total:.2f}% of production frontend lines are TypeScript "
@@ -77,6 +107,7 @@ def main():
                + (f"At the current total of {total:,} nonblank lines, {gap:,} more lines would need to move to TypeScript."
                   if gap else f"The target has been reached across {total:,} nonblank lines."))
     print(summary)
+    print(handler_inventory(handlers, False))
     if args.check and js:
         parser.exit(1, f"Handwritten production JavaScript LOC: {js:,}. The migration target is 100% TypeScript.\n")
     if not (args.update or args.check):
@@ -86,13 +117,16 @@ def main():
         if len(SPAN.findall(old)) != 1:
             parser.error(f"Expected one LOC summary in {path.name}")
         new = SPAN.sub(lambda m: m[1] + summary + m[2], old)
+        if len(INVENTORY.findall(new)) != 1:
+            parser.error(f"Expected one handler inventory in {path.name}")
+        new = INVENTORY.sub(lambda m: m[1] + handler_inventory(handlers, path == HTML) + m[2], new)
         if path == HTML:
             if len(CHART.findall(new)) != 1:
                 parser.error("Expected one codebase size chart in the HTML report")
             new = CHART.sub(lambda m: m[1] + size_chart(ts, js) + m[2], new)
         if new != old:
             if args.check:
-                parser.exit(1, f"Stale LOC in {path.name}. Run python scripts/migration_loc.py --update.\n")
+                parser.exit(1, f"Stale frontend measurements in {path.name}. Run python scripts/migration_loc.py --update.\n")
             path.write_text(new, encoding="utf-8")
 
 

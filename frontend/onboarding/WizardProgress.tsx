@@ -1,5 +1,4 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
+import {mountUpdatingScreen} from '../mountUpdatingScreen';
 
 export function WizardProgress({step, organisation}: {step:number; organisation:boolean}) {
     const icons = ['hand-waving','lock-simple','bank',organisation ? 'users' : 'coins',
@@ -12,6 +11,18 @@ export function WizardProgress({step, organisation}: {step:number; organisation:
     </div>)}</>;
 }
 
-export function renderWizardProgress(host: HTMLElement, step: number, organisation: boolean) {
-    flushSync(() => containerRoot(host).render(<WizardProgress step={step} organisation={organisation}/>));
+interface ShellProps {step: number; organisation: boolean; skipLabel: string; dismiss(): void}
+
+export function mountWizardShell(host: HTMLElement, props: ShellProps) {
+    return mountUpdatingScreen(host, props, current => <>
+        <button id="wizardSkipBtn" className="wizard-skip-btn" onClick={current.dismiss}>
+            ✕ <span data-i18n="wizard_skip">{current.skipLabel}</span>
+        </button>
+        <div className="wizard-container">
+            <div className="wizard-progress" id="wizardProgress">
+                <WizardProgress step={current.step} organisation={current.organisation}/>
+            </div>
+            <div className="wizard-body" id="wizardBody"/>
+        </div>
+    </>);
 }

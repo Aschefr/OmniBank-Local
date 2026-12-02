@@ -1079,10 +1079,10 @@ async function main() {
                                         await expect(tile).toHaveClass(/active/);
                                         await expect(body.locator('#wizAlternativeEntryNotice')).toBeVisible();
                                     }
-                                    return [heading, (await body.locator('button').allTextContents()).map(label => label.trim().replace(/\s+/g, ' '))];
+                                    return [heading, (await body.locator('button,.wizard-theme-card').allTextContents()).map(label => label.trim().replace(/\s+/g, ' '))];
                                 }));
                                 assert.deepEqual(values[1], values[0], id + ' step ' + step);
-                                if (step === 1 || step === 3) await capturePair(pages, pairs, id + '-react-step-' + step, '.wizard-container');
+                                if (step === 0 || step === 1 || step === 3) await capturePair(pages, pairs, id + '-react-step-' + step, '.wizard-container');
                                 if (step === 2 || step === 6) await capturePair(pages, pairs, id + '-step-' + step, '.wizard-container');
                             }
                             const writes = await Promise.all(pages.map(page => page.evaluate(async () => {

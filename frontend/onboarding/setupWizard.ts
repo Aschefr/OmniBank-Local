@@ -1,6 +1,7 @@
+import {mountWelcome} from './WelcomeStep';
 import {mountOrganizationMembers} from './OrganizationMembers';
 import {mountWizardStep} from './WizardSteps';
-import {renderWizardProgress} from './WizardProgress';
+import {mountWizardShell} from './WizardProgress';
 import {wizardBank} from './wizardBank';
 import {accountColors} from '../accounts/AccountDialog';
 import {automationGroups, automationKeys} from '../autopilot/AutomationSettings';
@@ -25,6 +26,7 @@ export const setupWizard = {
     _activeProfileName: '',
     overlay: null as HTMLElement | null,
     _scenesToken: 0,
+    _shell: null as ReturnType<typeof mountWizardShell> | null,
     _disposeStep: null as null | (() => void),
 
     _autopilotEnabled: true,
@@ -128,6 +130,8 @@ export const setupWizard = {
                 if (this.overlay !== closing) return;
                 this._disposeStep?.();
                 this._disposeStep = null;
+                this._shell?.unmount();
+                this._shell = null;
                 closing.remove();
                 this.overlay = null;
                 this.refreshDemoBanner();
@@ -162,36 +166,28 @@ export const setupWizard = {
     _buildOverlay() {
         this._disposeStep?.();
         this._disposeStep = null;
+        this._shell?.unmount();
         if (this.overlay) this.overlay.remove();
 
         const el = document.createElement('div');
         el.id = 'setupWizardOverlay';
         el.className = 'wizard-overlay';
-        el.innerHTML = `
-            <button id="wizardSkipBtn" class="wizard-skip-btn" onclick="window.SetupWizard.dismiss()">
-                ✕ <span data-i18n="wizard_skip">${window.i18n.t('wizard_skip')}</span>
-            </button>
-            <div class="wizard-container">
-                <div class="wizard-progress" id="wizardProgress"></div>
-                <div class="wizard-body" id="wizardBody"></div>
-            </div>
-        `;
         document.body.appendChild(el);
         this.overlay = el;
+        this._shell = mountWizardShell(el, this._shellProps());
 
         requestAnimationFrame(() => el.classList.add('wizard-visible'));
     },
 
-    _renderProgress() {
-        const bar = document.getElementById('wizardProgress');
-        if (!bar) return;
-        renderWizardProgress(bar, this.currentStep, this._orgMode);
+    _shellProps() {
+        return {step:this.currentStep, organisation:this._orgMode,
+            skipLabel:window.i18n.t('wizard_skip'), dismiss:() => this.dismiss()};
     },
 
     _renderStep() {
         this._disposeStep?.();
         this._disposeStep = null;
-        this._renderProgress();
+        this._shell?.update(this._shellProps());
         const body = document.getElementById('wizardBody');
         if (!body) return;
 
@@ -200,7 +196,15 @@ export const setupWizard = {
         body.classList.add('wizard-step-enter');
 
         switch (this.currentStep) {
-            case 0: this._stepWelcome(body); break;
+            case 0:
+                this._disposeStep = mountWelcome(body, {
+                    initialTheme:this._selectedTheme, initialOrg:this._orgMode, initialCurrency:window.appBaseCurrency || 'EUR',
+                    language:window.i18n.lang, t:key => window.i18n.t(key),
+                    setLanguage:lang => this._setLang(lang),
+                    applyTheme:id => { this._selectedTheme = id; themeManager.applyTheme(id); },
+                    start:(currency, org) => this._saveStepWelcome(currency, org),
+                });
+                break;
             case 1: this._disposeStep = mountWizardStep(body, 'profile', this); break;
             case 2: this._stepAccounts(body); break;
             case 3:
@@ -226,114 +230,15 @@ export const setupWizard = {
     },
 
     // ── Étape 0 : Bienvenue, Langue & Thème ────────────────────────
-    _stepWelcome(body: HTMLElement) {
-        const isOrg = this._orgMode || false;
-        const themes = [
-            { id: 'dark', icon: 'moon', nameKey: 'wizard_theme_dark', bg: '#161c24', accent: '#6366f1' },
-            { id: 'light', icon: 'sun', nameKey: 'wizard_theme_light', bg: '#f4f6f8', accent: '#6366f1' },
-            { id: 'titanium-dark', icon: 'moon-stars', nameKey: 'wizard_theme_titanium_dark', bg: '#21252d', accent: '#60a5fa' },
-            { id: 'titanium-light', icon: 'snowflake', nameKey: 'wizard_theme_titanium_light', bg: '#f7f5f0', accent: '#c25e00' }
-        ];
-
-        body.innerHTML = `
-            <div class="wizard-step-content wizard-center">
-                <div class="wizard-logo-anim">
-                    <img src="/static/img/logo.png" alt="OmniBank Logo" style="width: 72px; height: 72px; border-radius: 18px; object-fit: cover; box-shadow: 0 4px 16px rgba(0,0,0,0.25);">
-                </div>
-                <h1 class="wizard-title" data-i18n="wizard_welcome_title">${window.i18n.t('wizard_welcome_title')}</h1>
-                <p class="wizard-subtitle" data-i18n="wizard_welcome_desc">${window.i18n.t('wizard_welcome_desc')}</p>
-
-                <!-- Langue -->
-                <div class="wizard-lang-picker">
-                    <button class="wizard-lang-btn ${window.i18n.lang === 'fr' ? 'active' : ''}" onclick="window.SetupWizard._setLang('fr')">
-                        <span class="fi fi-fr"></span> Français
-                    </button>
-                    <button class="wizard-lang-btn ${window.i18n.lang === 'en' ? 'active' : ''}" onclick="window.SetupWizard._setLang('en')">
-                        <span class="fi fi-gb"></span> English
-                    </button>
-                </div>
-
-                <!-- Thème visuel interactif immédiat -->
-                <div style="margin-top: 18px; width: 100%; max-width: 440px;">
-                    <label style="font-size: 11px; font-weight: bold; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="wizard_theme_title">
-                        ${window.i18n.t('wizard_theme_title') || 'Thème d\'affichage'}
-                    </label>
-                    <div class="wizard-theme-picker">
-                        ${themes.map(t => {
-                            const isActive = this._selectedTheme === t.id;
-                            const title = window.i18n.t(t.nameKey) || t.id;
-                            return `
-                                <div class="wizard-theme-card ${isActive ? 'active' : ''}" onclick="window.SetupWizard._selectTheme('${t.id}')">
-                                    <span class="wizard-theme-icon">${window.Icon(t.icon, 20)}</span>
-                                    <div class="wizard-theme-info">
-                                        <span class="wizard-theme-name">${title}</span>
-                                        <div class="wizard-theme-dots">
-                                            <span class="wizard-theme-dot" style="background: ${t.bg};"></span>
-                                            <span class="wizard-theme-dot" style="background: ${t.accent};"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                </div>
-
-                <!-- Devise Globale -->
-                <div style="margin-top: 12px; text-align: center;">
-                    <label style="font-size: 11px; font-weight: bold; color: var(--text-muted); text-transform: uppercase;" data-i18n="config_base_currency_label">
-                        ${window.i18n.t('config_base_currency_label') || 'Devise Principale Globale'}
-                    </label>
-                    <select id="wizBaseCurrency" class="wizard-input" style="margin-top: 5px; text-align: center; max-width: 220px; margin-left: auto; margin-right: auto; display: block;">
-                        <option value="EUR" ${(window.appBaseCurrency || 'EUR') === 'EUR' ? 'selected' : ''}>EUR (€) - Euro</option>
-                        <option value="USD" ${window.appBaseCurrency === 'USD' ? 'selected' : ''}>USD ($) - Dollar US</option>
-                        <option value="GBP" ${window.appBaseCurrency === 'GBP' ? 'selected' : ''}>GBP (£) - Livre Sterling</option>
-                        <option value="CHF" ${window.appBaseCurrency === 'CHF' ? 'selected' : ''}>CHF - Franc Suisse</option>
-                        <option value="CAD" ${window.appBaseCurrency === 'CAD' ? 'selected' : ''}>CAD (CA$) - Dollar Canadien</option>
-                        <option value="JPY" ${window.appBaseCurrency === 'JPY' ? 'selected' : ''}>JPY (¥) - Yen Japonais</option>
-                    </select>
-                </div>
-
-                <!-- Mode Organisation -->
-                <div class="wizard-org-toggle">
-                    <label class="wizard-ai-toggle-row" style="justify-content:center; gap:14px;">
-                        ${window.Icon('buildings', 18)}
-                        <span data-i18n="wizard_org_mode">${window.i18n.t('wizard_org_mode')}</span>
-                        <div class="wizard-toggle">
-                            <input type="checkbox" id="wizOrgToggle" ${isOrg ? 'checked' : ''} onchange="window.SetupWizard._orgMode = this.checked">
-                            <span class="wizard-toggle-slider"></span>
-                        </div>
-                    </label>
-                    <p class="wizard-hint" data-i18n="wizard_org_mode_hint">${window.i18n.t('wizard_org_mode_hint')}</p>
-                </div>
-
-                <button class="wizard-btn-primary" onclick="window.SetupWizard._saveStepWelcome()">
-                    ${window.i18n.t('wizard_btn_start')} →
-                </button>
-            </div>
-        `;
-    },
-
-    _selectTheme(themeId: string) {
-        this._selectedTheme = themeId;
-        themeManager.applyTheme(themeId);
-        // Rafraîchir les cartes sans re-render complet pour conserver le scroll
-        document.querySelectorAll('.wizard-theme-card').forEach((card, i) => {
-            const themes = ['dark', 'light', 'titanium-dark', 'titanium-light'];
-            card.classList.toggle('active', themes[i] === themeId);
-        });
-    },
-
     async _setLang(lang: string) {
         await window.i18n.setLang(lang);
         const flag = document.getElementById('currentLangFlag');
         if (flag) flag.className = `fi fi-${lang === 'en' ? 'gb' : 'fr'}`;
-        this._renderStep();
+        this._shell?.update(this._shellProps());
     },
 
-    async _saveStepWelcome() {
-        this._orgMode = document.querySelector<HTMLInputElement>('#wizOrgToggle')?.checked || false;
-        const baseCurr = document.querySelector<HTMLSelectElement>('#wizBaseCurrency')?.value || 'EUR';
-
+    async _saveStepWelcome(baseCurr: string, org: boolean) {
+        this._orgMode = org;
         // Contrôle de licence si mode organisation activé
         if (this._orgMode) {
             const status = await licenseManager.getStatus();
@@ -341,9 +246,7 @@ export const setupWizard = {
                 const activated = await licenseManager.open();
                 if (!activated) {
                     this._orgMode = false;
-                    const chk = document.querySelector<HTMLInputElement>('#wizOrgToggle');
-                    if (chk) chk.checked = false;
-                    return;
+                    return false;
                 }
             }
         }
@@ -362,6 +265,7 @@ export const setupWizard = {
         }
 
         this._nav(1);
+        return true;
     },
 
     // ── Étape 1 : Profil Maître & Sécurité ─────────────────────────
