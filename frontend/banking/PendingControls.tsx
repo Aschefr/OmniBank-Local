@@ -1,0 +1,81 @@
+import type {CSSProperties} from 'react';
+import {renderContainer} from '../containerRoot';
+import type {PendingOperation} from './pendingSummary';
+
+interface Props {
+    confirmed:number; coming?:number; fresh:number; reviewVisible:boolean;
+    confirmedItems:PendingOperation[]; freshItems:PendingOperation[];
+    reconcile():void; commit():void; review(trigger:HTMLButtonElement):void; purge?():void;
+    t(key:string):string;
+    disclosure?:{collapsed:boolean; difference?:string; toggle():void};
+}
+
+function OperationsTooltip({title,items,t}:{title:string;items:PendingOperation[];t:Props['t']}) {
+    if (!items.length) return null;
+    return <div className="overview-bulk-tooltip">
+        <div className="overview-tt-title">{title} ({items.length}) :</div>
+        <div className="overview-tt-list">{items.slice(0,15).map((item,i)=>{
+            const amount = parseFloat(String(item.raw_amount ?? item.amount)) || 0;
+            const income = item.type === 'income' || (item.type !== 'expense' && amount >= 0);
+            const date = item.date_operation;
+            return <div key={i} className="overview-tt-item">
+                <span className="overview-tt-date">{date ? (typeof formatDate==='function' ? formatDate(date) : date.slice(0,10)) : '—'}</span>
+                <span className="overview-tt-acc" title={item.account_name || '—'}>{item.account_name || '—'}</span>
+                <span className="overview-tt-desc" title={item.description || '—'}>{item.description || '—'}</span>
+                <span className="overview-tt-amt" style={{color:income ? '#10b981' : '#ef4444'}}>{typeof formatCurrency==='function' ? formatCurrency(Math.abs(amount)) : Math.abs(amount).toFixed(2)+' €'}</span>
+            </div>;
+        })}{items.length>15 && <div className="overview-tt-more">+ {items.length-15} {t('overview_more_unreconciled_ops')}...</div>}</div>
+    </div>;
+}
+
+const flex = {display:'flex',alignItems:'center',flexWrap:'wrap'} as const;
+function Counts({confirmed,coming=0,fresh,disclosure,t}:Props) {
+    return <>{confirmed>0 && <><strong style={{color:'#10b981'}}>{confirmed}</strong> {t('bank_sync_ready_to_reconcile')}</>}
+        {confirmed>0 && coming>0 && ' • '}
+        {coming>0 && <span style={{color:'#818cf8',fontWeight:600}}>⏳ <strong>{coming}</strong> {t('bank_sync_coming_in_banner')}</span>}
+        {(confirmed>0 || coming>0) && fresh>0 && ' • '}
+        {fresh>0 && <><strong>{fresh}</strong> {t('bank_sync_pending_new')}</>}
+        {disclosure?.difference && <>{(confirmed>0 || fresh>0) && ' • '}⚠️ {t('bank_sync_balance_diff')} : {disclosure.difference}</>}
+    </>;
+}
+
+export function PendingControls(props:Props) {
+    const {confirmed,fresh,disclosure,t} = props;
+    const button:CSSProperties = {fontSize:12,padding:'5px 12px',borderRadius:6,fontWeight:600,height:disclosure ? 30 : 28,display:'inline-flex',alignItems:'center',gap:4};
+    const actions = <div className={disclosure ? 'ghost-box-header-btn-wrap' : undefined} style={{...flex,gap:8}}>
+        {confirmed>0 && <div className="overview-bulk-wrapper">
+            <button className="btn btn-primary" style={{...button,fontWeight:disclosure ? 700 : 600}} onClick={props.reconcile}><span>⚡</span> <span>{t('bank_btn_reconcile_confirmed')} ({confirmed})</span></button>
+            <OperationsTooltip title={t('bank_btn_reconcile_confirmed_tooltip')} items={props.confirmedItems} t={t}/>
+        </div>}
+        {fresh>0 && <div className="overview-bulk-wrapper">
+            <button className={'btn '+(confirmed>0 ? 'btn-secondary' : 'btn-primary')+(disclosure ? ' ghost-box-header-btn' : '')}
+                style={{...button,...(disclosure && {padding:'5px 14px',gap:6})}} onClick={props.commit}><span>📥</span> <span>{t('ghost_commit_all')} ({fresh})</span></button>
+            <OperationsTooltip title={t('ghost_commit_all_tooltip')} items={props.freshItems} t={t}/>
+        </div>}
+        {props.reviewVisible && <button className="btn btn-secondary" style={button} title={disclosure && t('bank_sync_pending_review_tooltip')}
+            onClick={e=>props.review(e.currentTarget)}><span>📋</span> <span>{t('bank_sync_pending_review_btn')}</span></button>}
+        {props.purge && <button className="btn btn-secondary" style={{...button,padding:'4px 8px',fontWeight:undefined,opacity:0.6,color:'var(--text-muted)'}}
+            onClick={props.purge} title={t('bank_sync_purge_tooltip')}><span>🗑️</span> <span>{t('bank_sync_purge_btn')}</span></button>}
+    </div>;
+    const row:CSSProperties = {...flex,justifyContent:'space-between',gap:10};
+    if (disclosure) return <div style={{...row,cursor:'pointer',userSelect:'none'}} onClick={e=>{if(e.target===e.currentTarget) disclosure.toggle();}}>
+        <button type="button" aria-expanded={!disclosure.collapsed} aria-controls="ghostBoxContent" onClick={disclosure.toggle}
+            style={{...flex,gap:8,background:'transparent',border:0,padding:0,textAlign:'left',font:'inherit',cursor:'pointer'}}>
+            <span style={{fontSize:14,color:'var(--text-muted)'}}>{disclosure.collapsed ? '▶' : '▼'}</span>
+            <span style={{fontSize:18}}>{fresh ? '👻' : '📥'}</span>
+            <span style={{fontSize:13,fontWeight:700,color:'var(--text-main)'}}>{t(fresh ? 'ghost_box_title' : 'bank_sync_pending_box_title')}</span>
+            {fresh>0 && <span className="badge" style={{background:'rgba(245,158,11,0.2)',color:'#f59e0b',fontWeight:700,fontSize:12,padding:'2px 8px',borderRadius:10}}>{fresh}</span>}
+            {disclosure.collapsed && <span style={{fontSize:12,color:'var(--text-muted)',marginLeft:4}}><Counts {...props}/></span>}
+        </button>{actions}
+    </div>;
+    return <div style={{...row,background:'rgba(99, 102, 241, 0.08)',border:'1px solid rgba(99, 102, 241, 0.25)',borderRadius:12,padding:'10px 16px'}}>
+        <div style={{display:'flex',alignItems:'center',gap:10}}><span style={{fontSize:20}}>📥</span>
+            <div><span style={{fontSize:13,fontWeight:700,color:'var(--text-main)',marginRight:6}}>{t('bank_sync_pending_box_title')} :</span>{' '}
+                <span style={{fontSize:12,color:'var(--text-muted)'}}><Counts {...props}/></span></div>
+        </div>{actions}
+    </div>;
+}
+
+export function mountPendingControls(host:HTMLElement,props:Omit<Props,'t'>|null) {
+    renderContainer(host,props && <PendingControls {...props} t={key=>window.i18n.t(key)}/>);
+}

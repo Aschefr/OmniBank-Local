@@ -1797,6 +1797,21 @@ async function main() {
                             }));
                             await capturePair(pages,pairs,id+'-link-targets','#linkGhostResultsList');
                             await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeLinkGhostModal())));
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const bank=window.BankSyncView;
+                                    bank.renderPendingSyncBox({total_matches:3,total_confirmed_matches:1,total_coming_matches:2,total_new:1,
+                                        accounts:[{account_id:5,account_name:'Courant',transactions:[{csv_id:'pending-A',description:'Bus',amount:-4.25}]}]});
+                                });
+                                const banner=page.locator('#bankPendingSyncBox');
+                                await expect(banner.getByRole('button')).toHaveCount(4);
+                                await expect(banner.getByRole('button',{name:/⚡/})).toContainText('(1)');
+                            }));
+                            await capturePair(pages,pairs,id+'-pending-actions','#bankPendingSyncBox');
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(()=>window.BankSyncView.renderPendingSyncBox({accounts:[]}));
+                                await expect(page.locator('#bankPendingSyncBox')).toBeHidden();
+                            }));
                             const statuses = await Promise.all(pages.map(page => page.evaluate(() => {
                                 const bank = window.BankSyncView;
                                 bank.ensureModalsExist();
@@ -1951,6 +1966,37 @@ async function main() {
                             const body = view === 'dashboard' ? '#timelineBody' : '#allOperationsBody';
                             await capturePair(pages, pairs, id + '-rows', body);
                             if (view === 'dashboard') {
+                                await Promise.all(pages.map(async page => {
+                                    await page.evaluate(()=>{
+                                        const bank=window.BankSyncView;
+                                        window.pendingFixtureOriginal={ghostTransactions:bank.ghostTransactions,pendingAccounts:bank.pendingAccounts,
+                                            pendingMatches:bank.pendingMatches,_ghostBoxManualCollapse:bank._ghostBoxManualCollapse};
+                                        bank.ghostTransactions=[{csv_id:'ghost-tram',account_id:5,account_name:'Courant',description:'Tram',raw_description:'CB TRAM',
+                                            amount:12.75,raw_amount:-12.75,category:'Transport',date_operation:'2026-11-01'}];
+                                        bank.pendingMatches={};
+                                        bank.pendingAccounts=[{account_id:5,account_name:'Courant',bank_balance:87.25,local_reconciled_balance:100}];
+                                        bank._ghostBoxManualCollapse=false;
+                                        bank.renderGhostBox(document.getElementById('timelineGhostBox'));
+                                    });
+                                    await expect(page.locator('#ghostRow_ghost-tram')).toContainText('- 12.75 €');
+                                    await expect(page.locator('#ghostCard_ghost-tram')).toContainText('- 12.75 €');
+                                }));
+                                if (width>1024) {
+                                    await capturePair(pages,pairs,id+'-pending-operations','#ghostRowsBox');
+                                    await Promise.all(pages.map(async page=>{
+                                        await page.locator('#ghostRowsBox').getByText('▼',{exact:true}).click();
+                                        await expect(page.locator('#ghostBoxContent')).toBeHidden();
+                                    }));
+                                } else {
+                                    await expect(pages[1].locator('#timelineGhostBox')).toBeHidden();
+                                    await expect(pages[1].locator('#btnMobilePendingSyncCount')).toHaveText('1');
+                                }
+                                await Promise.all(pages.map(page=>page.evaluate(()=>{
+                                    const bank=window.BankSyncView;
+                                    Object.assign(bank,window.pendingFixtureOriginal);
+                                    delete window.pendingFixtureOriginal;
+                                    bank.renderGhostBox(document.getElementById('timelineGhostBox'));
+                                })));
                                 if (width < 768) await Promise.all(pages.map(page => page.locator('#btnMobilePeriodToggle').click()));
                                 await capturePair(pages, pairs, id + '-pay-period', '#timelinePaycheckWidget');
                                 if (width < 768) await Promise.all(pages.map(page => page.locator('#btnMobilePeriodToggle').click()));

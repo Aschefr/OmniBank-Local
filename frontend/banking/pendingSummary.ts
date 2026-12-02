@@ -1,3 +1,4 @@
+import {mountPendingControls} from './PendingControls';
 import {controllerMethods} from '../controllerMethods';
 
 export interface PendingOperation {
@@ -27,6 +28,7 @@ interface PendingHost {
     _lastPendingSyncData?: PendingData | null;
     _ghostBoxManualCollapse?: boolean;
     pendingMatches: Record<string,PendingOperation>;
+    reconcileAllPending():void; commitAllGhosts():void; openPendingReviewModal(trigger:HTMLElement):void;
     clearAllCaches(): Promise<void>;
 }
 
@@ -108,43 +110,12 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         return list;
     },
 
-    renderOperationsTooltipHtml(title: string, items: PendingOperation[], maxItems = 15) {
-        if (!items || items.length === 0) return '';
-        let ttHtml = `<div class="overview-bulk-tooltip">`;
-        ttHtml += `<div class="overview-tt-title">${title} (${items.length}) :</div>`;
-        ttHtml += `<div class="overview-tt-list">`;
-        for (const item of items.slice(0, maxItems)) {
-            const rawAmt = signedAmount(item);
-            const absAmt = Math.abs(rawAmt);
-            let isIncome = false;
-            if (item.type === 'income') isIncome = true;
-            else if (item.type === 'expense') isIncome = false;
-            else if (typeof item.raw_amount !== 'undefined') isIncome = parseFloat(String(item.raw_amount)) >= 0;
-            else isIncome = (parseFloat(String(item.amount)) || 0) >= 0;
-
-            const amtColor = isIncome ? '#10b981' : '#ef4444';
-            const dateStr = typeof formatDate === 'function' && item.date_operation ? formatDate(item.date_operation) : (item.date_operation ? String(item.date_operation).substring(0, 10) : '—');
-            const accName = item.account_name || '—';
-            const desc = item.description || '—';
-            const safeAcc = typeof escapeHtml === 'function' ? escapeHtml(accName) : accName;
-            const safeDesc = typeof escapeHtml === 'function' ? escapeHtml(desc) : desc;
-            const amtFmt = typeof formatCurrency === 'function' ? formatCurrency(absAmt) : `${absAmt.toFixed(2)} €`;
-
-            ttHtml += `
-                <div class="overview-tt-item">
-                    <span class="overview-tt-date">${dateStr}</span>
-                    <span class="overview-tt-acc" title="${safeAcc}">${safeAcc}</span>
-                    <span class="overview-tt-desc" title="${safeDesc}">${safeDesc}</span>
-                    <span class="overview-tt-amt" style="color: ${amtColor}">${amtFmt}</span>
-                </div>
-            `;
-        }
-        if (items.length > maxItems) {
-            const moreLabel = window.i18n ? window.i18n.t('overview_more_unreconciled_ops') || 'autres opérations' : 'autres opérations';
-            ttHtml += `<div class="overview-tt-more">+ ${items.length - maxItems} ${moreLabel}...</div>`;
-        }
-        ttHtml += `</div></div>`;
-        return ttHtml;
+    pendingControlsActions() {
+        return {
+            reconcile: () => this.reconcileAllPending(),
+            commit: () => this.commitAllGhosts(),
+            review: (button:HTMLButtonElement) => this.openPendingReviewModal(button),
+        };
     },
 
     renderPendingSyncBox(data: PendingData) {
@@ -165,75 +136,16 @@ export const pendingSummary = controllerMethods<PendingHost>()({
 
         if (!hasConnections || (totalMatches === 0 && totalNew === 0 && totalDiscrepancies === 0)) {
             box.style.display = 'none';
-            box.innerHTML = '';
+            mountPendingControls(box,null);
             return;
         }
 
-        let matchesText = '';
-        if (totalConfirmedMatches > 0 && totalComingMatches > 0) {
-            const readyLbl = window.i18n ? window.i18n.t('bank_sync_ready_to_reconcile') || 'prête(s) à rapprocher' : 'prête(s) à rapprocher';
-            const comingLbl = window.i18n ? window.i18n.t('bank_sync_coming_in_banner') || 'en attente en ligne' : 'en attente en ligne';
-            matchesText = `<strong style="color: #10b981;">${totalConfirmedMatches}</strong> ${readyLbl} • <span style="color: #818cf8; font-weight: 600;">⏳ <strong>${totalComingMatches}</strong> ${comingLbl}</span>`;
-        } else if (totalConfirmedMatches > 0) {
-            const readyLbl = window.i18n ? window.i18n.t('bank_sync_ready_to_reconcile') || 'prête(s) à rapprocher' : 'prête(s) à rapprocher';
-            matchesText = `<strong style="color: #10b981;">${totalConfirmedMatches}</strong> ${readyLbl}`;
-        } else if (totalComingMatches > 0) {
-            const comingLbl = window.i18n ? window.i18n.t('bank_sync_coming_in_banner') || 'en attente en ligne' : 'en attente en ligne';
-            matchesText = `<span style="color: #818cf8; font-weight: 600;">⏳ <strong>${totalComingMatches}</strong> ${comingLbl}</span>`;
-        }
-
-        const confirmedList = this.getConfirmedMatchesList(data);
-        const ghostList = this.getGhostTransactionsList(data);
-        const confirmedTooltipTitle = window.i18n ? window.i18n.t('bank_btn_reconcile_confirmed_tooltip') || 'Opérations confirmées qui seront rapprochées' : 'Opérations confirmées qui seront rapprochées';
-        const ghostTooltipTitle = window.i18n ? window.i18n.t('ghost_commit_all_tooltip') || 'Nouvelles opérations qui seront ajoutées' : 'Nouvelles opérations qui seront ajoutées';
-        const confirmedTooltipHtml = this.renderOperationsTooltipHtml(confirmedTooltipTitle, confirmedList);
-        const ghostsTooltipHtml = this.renderOperationsTooltipHtml(ghostTooltipTitle, ghostList);
-
         box.style.display = 'block';
-        box.innerHTML = `
-        <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 20px;">📥</span>
-                <div>
-                    <span style="font-size: 13px; font-weight: 700; color: var(--text-main); margin-right: 6px;">
-                        ${window.i18n.t('bank_sync_pending_box_title') || 'Opérations en attente de synchronisation'} :
-                    </span>
-                    <span style="font-size: 12px; color: var(--text-muted);">
-                        ${matchesText}
-                        ${(matchesText && totalNew > 0) ? ' • ' : ''}
-                        ${totalNew > 0 ? `<strong>${totalNew}</strong> nouvelle(s)` : ''}
-                    </span>
-                </div>
-            </div>
-
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                ${totalConfirmedMatches > 0 ? `
-                <div class="overview-bulk-wrapper">
-                    <button class="btn btn-primary" onclick="window.BankSyncView.reconcileAllPending()" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; font-weight: 600; height: 28px; display: inline-flex; align-items: center; gap: 4px;">
-                        <span>⚡</span> <span>${window.i18n ? window.i18n.t('bank_btn_reconcile_confirmed') || 'Rapprocher les opérations confirmées' : 'Rapprocher les opérations confirmées'} (${totalConfirmedMatches})</span>
-                    </button>
-                    ${confirmedTooltipHtml}
-                </div>
-                ` : ''}
-                ${totalNew > 0 ? `
-                <div class="overview-bulk-wrapper">
-                    <button class="btn ${totalConfirmedMatches > 0 ? 'btn-secondary' : 'btn-primary'}" onclick="window.BankSyncView.commitAllGhosts()" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; font-weight: 600; height: 28px; display: inline-flex; align-items: center; gap: 4px;">
-                        <span>📥</span> <span>${window.i18n.t('ghost_commit_all') || 'Valider les nouvelles opérations'} (${totalNew})</span>
-                    </button>
-                    ${ghostsTooltipHtml}
-                </div>
-                ` : ''}
-                ${data.accounts && data.accounts.length > 0 ? `
-                <button class="btn btn-secondary" onclick="window.BankSyncView.openPendingReviewModal(this)" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; font-weight: 600; height: 28px; display: inline-flex; align-items: center; gap: 4px;">
-                    <span>📋</span> <span>${window.i18n.t('bank_sync_pending_review_btn') || 'Ouvrir la revue'}</span>
-                </button>
-                ` : ''}
-                <button class="btn btn-secondary" onclick="window.BankSyncView.promptPurgeAllCaches()" style="font-size: 12px; padding: 4px 8px; border-radius: 6px; height: 28px; display: inline-flex; align-items: center; gap: 4px; opacity: 0.6; color: var(--text-muted);" title="${window.i18n ? window.i18n.t('bank_sync_purge_tooltip') || 'Vider le sas et supprimer toutes les suggestions en attente' : 'Vider le sas et supprimer toutes les suggestions en attente'}">
-                    <span>🗑️</span> <span>${window.i18n ? window.i18n.t('bank_sync_purge_btn') || 'Vider le sas' : 'Vider le sas'}</span>
-                </button>
-            </div>
-        </div>
-        `;
+        mountPendingControls(box,{
+            confirmed:totalConfirmedMatches, coming:totalComingMatches, fresh:totalNew, reviewVisible:hasPendingAccounts,
+            confirmedItems:this.getConfirmedMatchesList(data), freshItems:this.getGhostTransactionsList(data),
+            ...this.pendingControlsActions(), purge:() => this.promptPurgeAllCaches(),
+        });
     },
 
     async promptPurgeAllCaches() {
@@ -663,83 +575,26 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         }).join('');
 
         // ── Résumé pour l'en-tête replié ─────────────────────────────
-        let summaryParts = [];
-        if (confirmedMatchCount > 0) {
-            const readyLbl = window.i18n ? window.i18n.t('bank_sync_ready_to_reconcile') || 'prête(s) à rapprocher' : 'prête(s) à rapprocher';
-            summaryParts.push(`<strong style="color: #10b981;">${confirmedMatchCount}</strong> ${readyLbl}`);
-        }
-        if (hasGhosts) {
-            summaryParts.push(`<strong>${totalCount}</strong> nouvelle(s)`);
-        }
+        let difference:string|undefined;
         if (hasDiscrepancy) {
-            let totalDiff = 0;
-            accsWithBalance.forEach(a => {
-                const d = a.bank_balance! - a.local_reconciled_balance!;
-                if (Math.abs(d) >= 0.005) totalDiff += d;
-            });
-            totalDiff = Math.round(totalDiff * 100) / 100;
-            const diffFmt = (totalDiff > 0 ? '+' : '') + totalDiff.toFixed(2) + ' €';
-            summaryParts.push(`⚠️ ${window.i18n ? window.i18n.t('bank_sync_balance_diff') || 'Écart' : 'Écart'} : ${diffFmt}`);
+            let total = 0;
+            for (const account of accsWithBalance) {
+                const delta = account.bank_balance! - account.local_reconciled_balance!;
+                if (Math.abs(delta) >= 0.005) total += delta;
+            }
+            total = Math.round(total * 100) / 100;
+            difference = (total > 0 ? '+' : '') + total.toFixed(2) + ' €';
         }
-        const summaryText = summaryParts.join(' • ');
 
-        const chevron = isCollapsed ? '▶' : '▼';
         const containerBg = hasGhosts
             ? 'background: rgba(245, 158, 11, 0.06);'
             : 'background: rgba(99, 102, 241, 0.06);';
         const containerBorder = hasGhosts
             ? 'border: 1px dashed rgba(245, 158, 11, 0.35);'
             : 'border: 1px solid rgba(99, 102, 241, 0.25);';
-        const headerIcon = hasGhosts ? '👻' : '📥';
-        const headerTitle = hasGhosts
-            ? (window.i18n ? window.i18n.t('ghost_box_title') || 'Opérations en ligne non enregistrées' : 'Opérations en ligne non enregistrées')
-            : (window.i18n ? window.i18n.t('bank_sync_pending_box_title') || 'Synchronisation bancaire' : 'Synchronisation bancaire');
-
-        const confirmedList = this.getConfirmedMatchesList(this._lastPendingSyncData);
-        const ghostList = ghosts || this.getGhostTransactionsList(this._lastPendingSyncData);
-        const confirmedTooltipTitle = window.i18n ? window.i18n.t('bank_btn_reconcile_confirmed_tooltip') || 'Opérations confirmées qui seront rapprochées' : 'Opérations confirmées qui seront rapprochées';
-        const ghostTooltipTitle = window.i18n ? window.i18n.t('ghost_commit_all_tooltip') || 'Nouvelles opérations qui seront ajoutées' : 'Nouvelles opérations qui seront ajoutées';
-        const confirmedTooltipHtml = this.renderOperationsTooltipHtml(confirmedTooltipTitle, confirmedList);
-        const ghostsTooltipHtml = this.renderOperationsTooltipHtml(ghostTooltipTitle, ghostList);
-
         box.innerHTML = `
         <div class="ghost-rows-container" style="${containerBg} ${containerBorder} border-radius: 12px; padding: 12px 14px; margin-bottom: 4px;">
-            <div onclick="window.BankSyncView.toggleGhostBox()" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; cursor: pointer; user-select: none;">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span style="font-size: 14px; color: var(--text-muted); display: inline-block;">${chevron}</span>
-                    <span style="font-size: 18px;">${headerIcon}</span>
-                    <span style="font-size: 13px; font-weight: 700; color: var(--text-main);">
-                        ${headerTitle}
-                    </span>
-                    ${hasGhosts ? `
-                    <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 10px;">
-                        ${totalCount}
-                    </span>` : ''}
-                    ${isCollapsed && summaryText ? `
-                    <span style="font-size: 12px; color: var(--text-muted); margin-left: 4px;">
-                        ${summaryText}
-                    </span>` : ''}
-                </div>
-                <div class="ghost-box-header-btn-wrap" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;" onclick="event.stopPropagation();">
-                    ${confirmedMatchCount > 0 ? `
-                    <div class="overview-bulk-wrapper">
-                        <button class="btn btn-primary" onclick="window.BankSyncView.reconcileAllPending()" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; font-weight: 700; height: 30px; display: inline-flex; align-items: center; gap: 4px;">
-                            <span>⚡</span> <span>${window.i18n ? window.i18n.t('bank_btn_reconcile_confirmed') || 'Rapprocher' : 'Rapprocher'} (${confirmedMatchCount})</span>
-                        </button>
-                        ${confirmedTooltipHtml}
-                    </div>` : ''}
-                    ${hasGhosts ? `
-                    <div class="overview-bulk-wrapper">
-                        <button class="btn ${confirmedMatchCount > 0 ? 'btn-secondary' : 'btn-primary'} ghost-box-header-btn" onclick="window.BankSyncView.commitAllGhosts()" style="font-size: 12px; padding: 5px 14px; border-radius: 6px; font-weight: 600; height: 30px; display: inline-flex; align-items: center; gap: 6px;">
-                            <span>📥</span> <span>${window.i18n ? window.i18n.t('ghost_commit_all') || 'Valider les nouvelles opérations' : 'Valider les nouvelles opérations'} (${totalCount})</span>
-                        </button>
-                        ${ghostsTooltipHtml}
-                    </div>` : ''}
-                    <button class="btn btn-secondary" onclick="window.BankSyncView.openPendingReviewModal(this)" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; font-weight: 600; height: 30px; display: inline-flex; align-items: center; gap: 4px;" title="${window.i18n ? window.i18n.t('bank_sync_pending_review_tooltip') || 'Ouvrir la vue détaillée de revue et rapprochement' : 'Ouvrir la vue détaillée de revue et rapprochement'}">
-                        <span>📋</span> <span>${window.i18n ? window.i18n.t('bank_sync_pending_review_btn') || 'Ouvrir la revue' : 'Ouvrir la revue'}</span>
-                    </button>
-                </div>
-            </div>
+            <div data-pending-header></div>
             <div id="ghostBoxContent" style="${isCollapsed ? 'display: none;' : 'margin-top: 10px; max-height: min(45vh, 400px); overflow-y: auto; overflow-x: hidden; padding-right: 4px;'}">
                 ${balanceBarsHtml}
                 ${!hasGhosts && confirmedMatchCount > 0 ? `
@@ -778,6 +633,16 @@ export const pendingSummary = controllerMethods<PendingHost>()({
             </div>
         </div>
         `;
+        const header = box.querySelector<HTMLElement>('[data-pending-header]');
+        if (header) mountPendingControls(header,{
+            confirmed:confirmedMatchCount, fresh:totalCount, reviewVisible:true,
+            confirmedItems:this.getConfirmedMatchesList(this._lastPendingSyncData), freshItems:ghosts,
+            ...this.pendingControlsActions(),
+            disclosure:{collapsed:isCollapsed,difference,toggle:() => {
+                this._ghostBoxManualCollapse = !isCollapsed;
+                this.renderGhostBox(container,accountFilter);
+            }},
+        });
     },
 
     toggleGhostBox() {

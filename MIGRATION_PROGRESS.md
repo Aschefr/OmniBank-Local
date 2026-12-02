@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,881 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,881 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,829 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,829 nonblank lines.<!-- migration-loc:end -->
+
+The banking banner and timeline now share React bulk-action buttons, transaction tooltips and count formatting. The timeline disclosure accepts keyboard activation and retains its account filter. All 179 Storybook tests passed with 10.29% instrumented line coverage, alongside 82 banking tests, type checking, the production build and static Storybook export. Eight release comparisons passed across the French and English dashboard and banking screens at 390 and 1440 pixels. The desktop timeline fixture retained the same 1116 × 211 pixel dimensions, signed amount and balance status.
 
 React renders search results, reconciliation badges, raw bank descriptions, empty results and search feedback. Each result is a keyboard-accessible button. Two new stories check keyboard selection, amounts, badges and the empty state. All 177 Storybook tests passed with 10.22% instrumented line coverage. Type checking, the production build, static Storybook export and four French/English desktop/mobile banking comparisons passed. Screenshot dimensions matched in all four result lists. The small pixel differences were confined to the transaction metadata text.
 
@@ -24,7 +26,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 292 quoted handlers across 30 production modules. Scanning all event names finds 295 occurrences in 30 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 283 quoted handlers across 30 production modules. Scanning all event names finds 286 occurrences in 30 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 
