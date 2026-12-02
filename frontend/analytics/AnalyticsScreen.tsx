@@ -1,3 +1,4 @@
+import {AccountBadges} from './AccountBadges';
 import { useEffect, useRef, useState } from 'react';
 
 interface Account { id: number; name: string; color?: string }
@@ -33,19 +34,6 @@ function Years({ years, selectedYears, t, actions }: AnalyticsProps) {
                 </label>)}</> : <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{t('analytics_no_data')}</div>}
         </div>
     </div>;
-}
-
-function Accounts({ accounts, selectedAccounts, t, actions }: AnalyticsProps) {
-    if (accounts.length <= 1) return null;
-    const choices = [{ id: null, name: t('analytics_all_accounts'), color: 'var(--accent)' }, ...accounts];
-    return choices.map(acc => {
-        const all = acc.id === null;
-        const color = acc.color || '#3366ff';
-        const active = !selectedAccounts || (!all && selectedAccounts.includes(acc.id));
-        return <button key={acc.id ?? 'all'} className="account-badge" aria-pressed={active} onClick={() => all ? actions.toggleAllAccounts() : actions.toggleAccount(acc.id)}
-            style={{ cursor: 'pointer', fontSize: 12, padding: '4px 12px', background: active ? (all ? color : color + '20') : 'var(--bg-surface)',
-                color: active ? (all ? '#fff' : color) : 'var(--text-muted)', border: '1px solid ' + (active ? (all ? color : color + '60') : 'var(--border-color)'), opacity: active || all ? 1 : 0.5 }}>{acc.name}</button>;
-    });
 }
 
 export function AnalyticsScreen(props: AnalyticsProps) {
@@ -85,7 +73,8 @@ export function AnalyticsScreen(props: AnalyticsProps) {
                 </div>
             </div>
         </div>
-        <div id="analyticsAccountBar" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}><Accounts {...props} /></div>
+        <div id="analyticsAccountBar" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}><AccountBadges accounts={props.accounts} selectedAccounts={props.selectedAccounts} allLabel={t('analytics_all_accounts')}
+            toggle={id => id === null ? actions.toggleAllAccounts() : actions.toggleAccount(id)}/></div>
         <div id="analyticsContainer" style={{ overflowX: 'auto', display: 'flex', flexDirection: 'column', gap: 28 }}><div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>{t('loading')}</div></div>
     </div>;
 }

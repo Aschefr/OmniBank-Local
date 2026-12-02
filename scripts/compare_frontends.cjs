@@ -1605,6 +1605,22 @@ async function main() {
                             assert.ok(presets[1].checked.includes('transactions_list'));
                             await Promise.all(pages.map(page => expect(page.locator('#exportPaperContainer')).toContainText('Transports')));
                             await capturePair(pages,pairs,id + '-preset','#exportPaperContainer .export-paper-sheet >> nth=0');
+                            const selections = await Promise.all(pages.map(async page => {
+                                if (width < 1024) await page.locator('#togglePaneConfig').click();
+                                if (!await page.locator('#sec_body_type_tables').isVisible()) {
+                                    await page.evaluate(() => window.AnalyticsView._toggleSectionCard('type_tables'));
+                                }
+                                const group = page.locator('.export-type-cb').first();
+                                const children = group.locator('../../..').locator('.export-cat-cb');
+                                assert.ok(await children.count() > 0);
+                                await group.uncheck();
+                                await expect(children.first()).not.toBeChecked();
+                                await group.check();
+                                return children.evaluateAll(items => items.map(item => [item.value,item.checked]));
+                            }));
+                            assert.deepEqual(selections[1],selections[0]);
+                            assert.ok(selections[1].every(([,checked]) => checked));
+                            await capturePair(pages,pairs,id + '-type-filters','#exportTypeFilters');
                             await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
                         }
                         if (view === 'bank_sync') {

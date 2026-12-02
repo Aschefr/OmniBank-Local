@@ -1,3 +1,4 @@
+import {toggleAccountSelection} from './accountSelection.ts';
 import {controllerMethods} from '../controllerMethods.ts';
 import type {AnalyticsProps} from './AnalyticsScreen';
 import type {Amounts, ReportData, TypeData} from './report';
@@ -139,23 +140,7 @@ export const analyticsTable = controllerMethods<Host>()({
 
     toggleAccount(id: number) {
         const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        const allIds = accounts.map(a => a.id);
-
-        if (!this.selectedAccountIds) {
-            // Was "all" — select only this one
-            this.selectedAccountIds = [id];
-        } else if (this.selectedAccountIds.includes(id)) {
-            // Deselect this account
-            this.selectedAccountIds = this.selectedAccountIds.filter(i => i !== id);
-            // If none left, go back to all
-            if (this.selectedAccountIds.length === 0) this.selectedAccountIds = null;
-        } else {
-            // Add this account to selection
-            this.selectedAccountIds.push(id);
-            // If all are selected, switch to "all" mode
-            if (this.selectedAccountIds.length >= allIds.length) this.selectedAccountIds = null;
-        }
-
+        this.selectedAccountIds = toggleAccountSelection(this.selectedAccountIds,id,accounts.length);
         this.renderAccountBar();
         this.loadData();
     },

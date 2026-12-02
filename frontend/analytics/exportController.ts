@@ -1,3 +1,5 @@
+import type {exportControls} from './ExportControls';
+import {toggleAccountSelection} from './accountSelection.ts';
 import {controllerMethods} from '../controllerMethods.ts';
 import {analyticsTable} from './table.ts';
 import {analyticsReport, type ReportData, type ReportOptions, type ReportAccount, type TypeData} from './report.ts';
@@ -18,7 +20,7 @@ function savedList(key:string):string[] | undefined {
     } catch { /* Préférence ancienne ou incomplète. */ }
 }
 
-export const analyticsView = controllerMethods<{selectedPeriod?:string}>()({
+export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof exportControls>()({
     ...analyticsReport,
     ...analyticsTable,
     _exportTabMode:'year',
@@ -89,12 +91,6 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string}>()({
         const savedAgDate = ProfileStorage.get('print_ag_date') || '';
         const savedTitleFontSize = ProfileStorage.get('print_settings_title_font_size') || 'medium';
         const savedTableFontSize = ProfileStorage.get('print_settings_table_font_size') || 'medium';
-
-        const typesHtml = this._renderExportTypeFilters(
-            this.data.by_type,
-            type => savedTypes.includes(type),
-            cat => !savedCats || savedCats.includes(cat)
-        );
 
         const allCols = [
             { id: 'dateSaisie', label: window.i18n.t('col_date_entry') },
@@ -217,7 +213,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string}>()({
                             <span>👁 ${window.i18n.t('export_include_inactive_cats') || 'Inclure les catégories inactives sur la période (présentes dans les totaux annuels)'}</span>
                         </label>
                     </div>
-                    <div id="exportTypeFilters">${typesHtml}</div>`
+                    <div id="exportTypeFilters"></div>`
             },
             transactions_list: {
                 title: `📑 ${window.i18n.t('export_sec_transactions_list') || 'Détail des opérations'}`,
@@ -442,6 +438,8 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string}>()({
 
         document.body.insertAdjacentHTML('beforeend', modalHtml);
 
+        this._renderExportTypeFilters(this.data.by_type,
+            type => savedTypes.includes(type), cat => !savedCats || savedCats.includes(cat));
         this.switchExportTab(savedTabMode);
         this._exportAccountIds = this.selectedAccountIds ? [...this.selectedAccountIds] : null;
         this._renderExportAccountBadges();
@@ -464,40 +462,14 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string}>()({
     },
 
     _renderExportTypeFilters(byType: Record<string,TypeData>, isTypeChecked: (type:string)=>boolean, isCatChecked:(cat:string,type:string)=>boolean) {
-        return Object.keys(byType).map(type => {
-            const translatedType = window.app.getTypeLabel(type);
-            const cats = Object.keys(byType[type].categories || {}).sort();
-            const typeChecked = isTypeChecked(type);
-            const typePageBreak = ProfileStorage.get(`print_type_pagebreak_${type}`) === 'true';
-
-            const catsHtml = cats.map(cat => {
-                const catChecked = isCatChecked(cat, type);
-                return `
-                <label style="display:flex;align-items:center;gap:8px;margin-left:20px;cursor:pointer;font-size:12px;">
-                    <input type="checkbox" class="export-cat-cb" data-type="${type}" value="${window.escapeHtml(cat)}" ${catChecked ? 'checked' : ''} onchange="window.AnalyticsView._saveExportCategorySelection()"> ${window.escapeHtml(cat)}
-                </label>`;
-            }).join('');
-
-            return `
-            <div style="margin-bottom: 12px; background: rgba(0,0,0,0.02); padding: 8px 12px; border-radius: 8px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                    <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
-                        <input type="checkbox" class="export-type-cb" value="${type}" ${typeChecked ? 'checked' : ''} onchange="
-                            const cbs = this.parentElement.parentElement.parentElement.querySelectorAll('.export-cat-cb');
-                            cbs.forEach(cb => cb.checked = this.checked);
-                            window.AnalyticsView._saveExportCategorySelection();
-                        "> ${translatedType}
-                    </label>
-                    <label style="font-size:11px; color:var(--text-muted); display:flex; align-items:center; gap:4px; cursor:pointer; background:rgba(0,0,0,0.04); padding:2px 8px; border-radius:4px;" title="${window.i18n.t('export_type_pagebreak_tooltip') || 'Insérer un saut de page avant ce tableau'}">
-                        <input type="checkbox" class="export-type-pagebreak-cb" data-type="${type}" ${typePageBreak ? 'checked' : ''} onchange="ProfileStorage.set('print_type_pagebreak_${type}', this.checked); window.AnalyticsView.triggerLivePreviewUpdate();">
-                        <span>✂️ ${window.i18n.t('export_type_pagebreak') || 'Saut de page avant'}</span>
-                    </label>
-                </div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));gap:6px;">
-                    ${catsHtml}
-                </div>
-            </div>`;
-        }).join('');
+        const host = document.getElementById('exportTypeFilters');
+        if (host) this.renderExportTypes(host, byType, isTypeChecked, isCatChecked, {
+            t:key => window.i18n.t(key), save:() => this._saveExportCategorySelection(),
+            changeBreak:(type, enabled) => {
+                ProfileStorage.set('print_type_pagebreak_'+type,enabled);
+                this.triggerLivePreviewUpdate();
+            },
+        });
     },
 
     /** Une nouvelle période peut apporter des types et catégories : ils arrivent cochés, les choix déjà faits restent. */
@@ -506,7 +478,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string}>()({
         if (!container || !byType) return;
         const uncheckedTypes = new Set(Array.from(container.querySelectorAll<HTMLInputElement>('.export-type-cb:not(:checked)')).map(cb => cb.value));
         const uncheckedCats = new Set(Array.from(container.querySelectorAll<HTMLInputElement>('.export-cat-cb:not(:checked)')).map(cb => `${cb.getAttribute('data-type')}|${cb.value}`));
-        container.innerHTML = this._renderExportTypeFilters(
+        this._renderExportTypeFilters(
             byType,
             type => !uncheckedTypes.has(type),
             (cat, type) => !uncheckedCats.has(`${type}|${cat}`)
@@ -992,63 +964,19 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string}>()({
         const container = document.getElementById('exportBalanceCheckboxes');
         if (!container) return;
         const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        if (accounts.length === 0) { container.innerHTML = ''; return; }
-
-        container.innerHTML = accounts.map(acc => {
-            const c = acc.color || '#3366ff';
-            return `
-                <label style="display:flex;align-items:center;gap:6px;font-size:12px;background:var(--bg-surface);padding:6px 8px;border-radius:6px;cursor:pointer;border:1px solid var(--border-color);transition:all 0.2s;"
-                    onchange="this.style.borderColor = this.querySelector('input').checked ? '${c}' : 'var(--border-color)'; this.querySelector('span:last-child').style.color = this.querySelector('input').checked ? '${c}' : 'inherit'; this.querySelector('span:last-child').style.fontWeight = this.querySelector('input').checked ? '600' : 'normal'; window.AnalyticsView.triggerLivePreviewUpdate();">
-                    <input type="checkbox" class="export-balance-cb" value="${acc.id}" checked>
-                    <span style="width:10px;height:10px;border-radius:50%;background:${c};flex-shrink:0;"></span>
-                    <span style="color:${c};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${window.escapeHtml(acc.name)}">${window.escapeHtml(acc.name)}</span>
-                    <span class="privacy-blur" style="margin-left:auto;font-size:11px;color:var(--text-muted);white-space:nowrap;">${formatCurrency(acc.balance)}</span>
-                </label>
-            `;
-        }).join('');
+        this.renderExportBalances(container,accounts,() => this.triggerLivePreviewUpdate());
     },
 
     _renderExportAccountBadges() {
         const container = document.getElementById('exportAccountBadges');
         if (!container) return;
         const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        if (accounts.length <= 1) { container.innerHTML = ''; return; }
-
-        const allSelected = !this._exportAccountIds;
-        let html = `<button class="account-badge" style="cursor:pointer;font-size:12px;padding:4px 12px;
-            background:${allSelected ? 'var(--accent)' : 'var(--bg-surface)'};
-            color:${allSelected ? '#fff' : 'var(--text-muted)'};
-            border:1px solid ${allSelected ? 'var(--accent)' : 'var(--border-color)'};"
-            onclick="window.AnalyticsView._toggleExportAccount(null)">${window.i18n.t('analytics_all_accounts')}</button>`;
-
-        accounts.forEach(acc => {
-            const c = acc.color || '#3366ff';
-            const isActive = allSelected || (this._exportAccountIds && this._exportAccountIds.includes(acc.id));
-            html += `<button class="account-badge" style="cursor:pointer;font-size:12px;padding:4px 12px;
-                background:${isActive ? c + '20' : 'var(--bg-surface)'};
-                color:${isActive ? c : 'var(--text-muted)'};
-                border:1px solid ${isActive ? c + '60' : 'var(--border-color)'};
-                opacity:${isActive ? '1' : '0.5'};"
-                onclick="window.AnalyticsView._toggleExportAccount(${acc.id})">${window.escapeHtml(acc.name)}</button>`;
-        });
-        container.innerHTML = html;
+        this.renderExportAccounts(container,accounts,this._exportAccountIds,id => this._toggleExportAccount(id));
     },
 
-    _toggleExportAccount(id: number) {
+    _toggleExportAccount(id: number | null) {
         const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        const allIds = accounts.map(a => a.id);
-
-        if (id === null) {
-            this._exportAccountIds = null;
-        } else if (!this._exportAccountIds) {
-            this._exportAccountIds = [id];
-        } else if (this._exportAccountIds.includes(id)) {
-            this._exportAccountIds = this._exportAccountIds.filter(i => i !== id);
-            if (this._exportAccountIds.length === 0) this._exportAccountIds = null;
-        } else {
-            this._exportAccountIds.push(id);
-            if (this._exportAccountIds.length >= allIds.length) this._exportAccountIds = null;
-        }
+        this._exportAccountIds = toggleAccountSelection(this._exportAccountIds,id,accounts.length);
         this._renderExportAccountBadges();
         this._refreshExportData().then(() => this.triggerLivePreviewUpdate());
     },

@@ -1,3 +1,4 @@
+import {exportControls} from './analytics/ExportControls';
 import {SettingsPage, type SettingsCallbacks} from './settings/SettingsPage';
 import {bankReview} from './banking/review';
 import {budgetModals} from './budgets/modals';
@@ -435,7 +436,7 @@ export {analyticsReport} from './analytics/report';
 
 export {analyticsTable} from './analytics/table';
 
-Object.assign(window, {AnalyticsView:analyticsView});
+Object.assign(window, {AnalyticsView:Object.assign(analyticsView,exportControls)});
 
 export {cockpitAutopilot} from './overview/cockpitAutopilot';
 export {sheetCharts} from './overview/sheetCharts';
