@@ -1,9 +1,47 @@
-// static/js/views/bank_sync_review.js — Modale de revue des opérations
-// Enrichit window.BankSyncView via Object.assign()
+import {categoryPicker} from '../categories/categoryPicker';
+import {controllerMethods} from '../controllerMethods';
+import {errorMessage} from './vault';
+import type {bankSync} from './controller';
+import type {PendingData, PendingAccount, PendingOperation} from './pendingSummary';
 
-Object.assign(window.BankSyncView, {
+interface Alerts {all_duplicate?:boolean; is_old_file?:boolean; latest_import_date?:string;latest_db_date?:string;has_gap?:boolean}
+interface ReviewOperation extends Omit<PendingOperation,'matched_db_id' | 'db_description'> {
+    csv_id:string; date_operation:string; description:string; amount:number|string; raw_amount?:number;
+    matched_db_id?:number | null; attachments?:string | null; check_slip_number?:string | null; db_description?:string | null;
+    _ai_analyzing?:boolean; _ai_just_updated?:boolean;
+    audit_category?:string; audit_created_id?:number; audit_is_coming?:boolean; audit_matched_id?:number;
+    audit_needs_review?:boolean; audit_status?:string; db_category?:string | null;
+    match_score?:number; orphan_account_id?:number | null; orphan_account_name?:string | null;
+    smart_is_new_category?:boolean; smart_is_provisional?:boolean; smart_mapping_id?:number | null;
+}
+interface ReviewAccount extends Omit<PendingAccount,'transactions' | 'account_id'> {
+    transactions:ReviewOperation[]; account_id?:number | null; alerts?:Alerts;
+    is_suspicious_statement?:boolean; _suspicious_dismissed?:boolean; suspicious_fingerprint?:{db_recent_count?:number};
+}
+interface Preview extends Omit<PendingData,'accounts'> {
+    accounts:ReviewAccount[]; _ai_analyzed?:boolean; _fileBalance?:number | null; _csvAlerts?:Alerts;
+    auto_committed_count?:number;auto_reconciled_count?:number;pending_count?:number;total_count?:number;updated_at?:string;
+}
+interface Suggestion {is_provisional?:boolean; description?:string; category?:string; source?:string;confidence?:number; is_manual?:boolean; is_multi_category?:boolean;
+    smart_is_fallback?:boolean; smart_is_new_category?:boolean; mapping_id?:number}
+type ConnectionId = number | string;
+interface Host {
+    ensureModalsExist():void; openPendingReviewModal(trigger:null,account:number|null,connection?:ConnectionId | null):Promise<void>;
+    activeConnId:ConnectionId | null; _reviewSource:string; pendingSyncData:Preview | null; statementData:Preview | null; previewData:Preview | null;
+    descriptions:Record<string,{category?:string}>; reviewMode:string; currentAccountIndex:number;currentFilter:string; showMatchScores:boolean;
+    _linkFromReviewContext?:{csvId:string;accountIndex:number}; _linkGhostCurrentGhost?:object; _linkGhostSelectedTarget?:object | null; _linkGhostFieldSources?:object;
+    showToast(message:string,kind:string,duration?:number):void; loadConnections():Promise<void>;loadPendingSync(force?:boolean):Promise<unknown>;
+    searchDbTransactions(query:string,id?:number | null,unreconciled?:boolean):Promise<void>; isAIEnabled():boolean;
+}
+type Cache = Pick<typeof bankSync,'getRejectedMatches'|'getForceMatches'|'saveCachedPreview'|'clearCachedPreview'|'clearMatchOverrides'|'clearAllCaches'|'addRejectedMatch'|'removeForceMatch'>;
 
-    async openReviewModal(connId, previewData, targetAccountId = null, options = {}) {
+export function ignoredInReview(tx: PendingOperation | ReviewOperation) {
+    return Boolean(tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming));
+}
+
+export const bankReview = controllerMethods<Host & Cache>()({
+
+    async openReviewModal(connId:ConnectionId, previewData:Preview | null, targetAccountId:number | null = null, options:{initialMode?:string;statementData?:Preview} = {}) {
         this.ensureModalsExist();
         options = options || {};
         if (!previewData) {
@@ -35,7 +73,7 @@ Object.assign(window.BankSyncView, {
                 const url = (connId && connId !== -1)
                     ? `/api/bank-sync/last-statement?conn_id=${connId}`
                     : '/api/bank-sync/last-statement';
-                const st = await API.get(url);
+                const st = await API.get<Preview>(url);
                 this.statementData = (st && st.accounts && st.accounts.length > 0) ? st : null;
             } catch (err) {
                 console.warn('[BankSync] Erreur chargement last-statement:', err);
@@ -47,7 +85,7 @@ Object.assign(window.BankSyncView, {
         let pendingCount = 0;
         (this.pendingSyncData?.accounts || []).forEach(acc => {
             (acc.transactions || []).forEach(tx => {
-                const isIgnored = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+                const isIgnored = ignoredInReview(tx);
                 if (!isIgnored) pendingCount++;
             });
         });
@@ -58,9 +96,9 @@ Object.assign(window.BankSyncView, {
         });
 
         const badgePending = document.getElementById('badgeReviewModePendingCount');
-        if (badgePending) badgePending.textContent = pendingCount;
+        if (badgePending) badgePending.textContent = String(pendingCount);
         const badgeStmt = document.getElementById('badgeReviewModeStatementCount');
-        if (badgeStmt) badgeStmt.textContent = statementCount;
+        if (badgeStmt) badgeStmt.textContent = String(statementCount);
 
         // Déterminer le mode initial :
         // 1. Si explicitement demandé via options.initialMode ('statement' ou 'pending')
@@ -91,7 +129,7 @@ Object.assign(window.BankSyncView, {
                     rejected_matches: connId ? this.getRejectedMatches(connId) : [],
                     force_matches: connId ? this.getForceMatches(connId) : []
                 };
-                const refreshed = await API.post('/api/bank-sync/re-evaluate-preview', payload);
+                const refreshed = await API.post<Preview>('/api/bank-sync/re-evaluate-preview', payload);
                 if (refreshed && refreshed.accounts) {
                     previewData = refreshed;
                     this.pendingSyncData = refreshed;
@@ -123,7 +161,7 @@ Object.assign(window.BankSyncView, {
         if (selectedIdx < 0) {
             selectedIdx = (this.previewData?.accounts || []).findIndex(acc => {
                 return (acc.transactions || []).some(tx => {
-                    const isIgnored = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+                    const isIgnored = ignoredInReview(tx);
                     return !isIgnored;
                 });
             });
@@ -142,7 +180,7 @@ Object.assign(window.BankSyncView, {
 
         // 1. Résolution proactive Smart Label pour garantir l'application des règles et la conservation du nom brut
         try {
-            const unrecTxs = [];
+            const unrecTxs:ReviewOperation[] = [];
             (this.previewData?.accounts || []).forEach(acc => {
                 (acc.transactions || []).forEach(t => {
                     const isAlreadyQualified = t.smart_is_manual || t.smart_source === 'ai' || t.smart_source === 'rule' || (t.category && !t.smart_is_fallback);
@@ -154,13 +192,13 @@ Object.assign(window.BankSyncView, {
 
             if (unrecTxs.length > 0) {
                 const rawLabels = Array.from(new Set(unrecTxs.map(t => t.raw_description || t.description)));
-                const txTypesMap = {};
+                const txTypesMap:Record<string,string> = {};
                 unrecTxs.forEach(t => {
                     const raw = t.raw_description || t.description;
-                    const rawAmt = typeof t.raw_amount !== 'undefined' ? parseFloat(t.raw_amount) : (parseFloat(t.amount) || 0);
+                    const rawAmt = typeof t.raw_amount !== 'undefined' ? parseFloat(String(t.raw_amount)) : (parseFloat(String(t.amount)) || 0);
                     txTypesMap[raw] = rawAmt < 0 ? 'expense_var' : 'income';
                 });
-                const smartRes = await API.post('/api/smart-labels/resolve-batch', { 
+                const smartRes = await API.post<{results:Record<string,Suggestion>}>('/api/smart-labels/resolve-batch', {
                     labels: rawLabels,
                     use_ai_fallback: false,
                     auto_fallback_category: true,
@@ -181,7 +219,7 @@ Object.assign(window.BankSyncView, {
                                     t.category = r.category;
                                 }
                                 if (!t.description || t.description === raw) {
-                                    t.description = r.description;
+                                    if (r.description) t.description = r.description;
                                 }
                                 if (!t.smart_source || t.smart_source === 'none') {
                                     t.smart_suggested = true;
@@ -192,7 +230,7 @@ Object.assign(window.BankSyncView, {
                                 return;
                             }
                             if (r.source === 'rule' || r.source === 'history' || r.source === 'multi_category' || r.source === 'ai') {
-                                t.description = r.description;
+                                if (r.description) t.description = r.description;
                                 if (r.category && !t.category) {
                                     t.category = r.category;
                                 }
@@ -233,7 +271,7 @@ Object.assign(window.BankSyncView, {
             if (csvBar) {
                 csvBar.style.display = 'block';
                 // Peupler la liste des comptes
-                const accSelect = document.getElementById('reviewCsvAccountSelect');
+                const accSelect = document.querySelector<HTMLSelectElement>('#reviewCsvAccountSelect');
                 if (accSelect) {
                     const currentVal = this.previewData?.accounts?.[this.currentAccountIndex || 0]?.account_id || '';
                     accSelect.innerHTML = `<option value="">${window.i18n ? window.i18n.t('opt_no_account') || '-- Aucun compte sélectionné --' : '-- Aucun compte sélectionné --'}</option>`;
@@ -260,7 +298,7 @@ Object.assign(window.BankSyncView, {
         if (modal) modal.style.display = 'flex';
 
         // Adapter la visibilité du bouton IA global selon paramètre enable_ai
-        const aiBtn = document.getElementById('btnSyncCategorizeAllAI');
+        const aiBtn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
         if (aiBtn) {
             aiBtn.style.display = this.isAIEnabled() ? 'inline-flex' : 'none';
         }
@@ -272,7 +310,7 @@ Object.assign(window.BankSyncView, {
         // 2. Consultation asynchrone non-bloquante de l'IA locale (une seule fois à la découverte du sas, puis à la demande)
         const batchSig = this._getBatchSignature(previewData);
         const alreadyAnalyzed = Boolean(
-            previewData?._ai_analyzed || 
+            previewData?._ai_analyzed ||
             (batchSig && this._isBatchAnalyzed(batchSig))
         );
 
@@ -307,7 +345,7 @@ Object.assign(window.BankSyncView, {
         if (tabStmt) tabStmt.classList.remove('active');
     },
 
-    viewTransactionInApp(txId) {
+    viewTransactionInApp(txId:number) {
         if (!txId) return;
         this.closeReviewModal();
         if (window.AllOperationsView) window.AllOperationsView._pendingHighlightTxId = txId;
@@ -318,7 +356,7 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    switchReviewMode(mode, reRender = true) {
+    switchReviewMode(mode:string, reRender = true) {
         this.reviewMode = mode;
         const modalEl = document.getElementById('bankSyncReviewModal');
         if (modalEl) {
@@ -345,10 +383,10 @@ Object.assign(window.BankSyncView, {
         const dateBadge = document.getElementById('statementDateBadge');
         const dateText = document.getElementById('statementDateText');
         const commitBtn = document.getElementById('btnCommitSync');
-        const purgeBtn = document.querySelector('.review-btn-purge');
-        const aiBtn = document.getElementById('btnSyncCategorizeAllAI');
-        const checkAll = document.getElementById('syncCheckAll');
-        const checkAllMobile = document.getElementById('syncCheckAllMobile');
+        const purgeBtn = document.querySelector<HTMLButtonElement>('.review-btn-purge');
+        const aiBtn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
+        const checkAll = document.querySelector<HTMLInputElement>('#syncCheckAll');
+        const checkAllMobile = document.querySelector<HTMLInputElement>('#syncCheckAllMobile');
 
         // Boutons de filtres
         const filterPending = document.getElementById('btnSyncFilterPending');
@@ -436,9 +474,9 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    _getBatchSignature(previewData) {
+    _getBatchSignature(previewData:Preview | null) {
         if (!previewData || !previewData.accounts) return '';
-        const ids = [];
+        const ids:string[] = [];
         previewData.accounts.forEach(acc => {
             (acc.transactions || []).forEach(tx => {
                 ids.push(tx.csv_id || `${tx.date_operation}_${tx.amount}_${tx.raw_description || tx.description}`);
@@ -447,7 +485,7 @@ Object.assign(window.BankSyncView, {
         return ids.sort().join('|');
     },
 
-    _isBatchAnalyzed(sig) {
+    _isBatchAnalyzed(sig:string) {
         if (!sig) return false;
         try {
             const raw = (window.ProfileSessionStorage ? window.ProfileSessionStorage.getItem('omnibank_ai_analyzed_batches') : sessionStorage.getItem('omnibank_ai_analyzed_batches')) || '[]';
@@ -458,7 +496,7 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    _markBatchAnalyzed(sig) {
+    _markBatchAnalyzed(sig:string) {
         if (!sig) return;
         try {
             const raw = (window.ProfileSessionStorage ? window.ProfileSessionStorage.getItem('omnibank_ai_analyzed_batches') : sessionStorage.getItem('omnibank_ai_analyzed_batches')) || '[]';
@@ -486,7 +524,7 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    showAiBanner(msg, isSuccess = false) {
+    showAiBanner(msg = '', isSuccess = false) {
         const banner = document.getElementById('reviewAiStatusBanner');
         const icon = document.getElementById('reviewAiStatusIcon');
         const text = document.getElementById('reviewAiStatusText');
@@ -525,7 +563,7 @@ Object.assign(window.BankSyncView, {
         if (!this.previewData || !this.previewData.accounts) return;
 
         // Identifier les opérations candidates à l'analyse IA (fourre-tout, sans catégorie, ou caméléon non sanctuarisé)
-        const candidates = [];
+        const candidates:ReviewOperation[] = [];
         (this.previewData.accounts || []).forEach(acc => {
             (acc.transactions || []).forEach(tx => {
                 if (!tx.is_reconciled && !tx.is_dismissed && !tx.is_auto_dismissed && !tx._excluded) {
@@ -550,7 +588,7 @@ Object.assign(window.BankSyncView, {
 
         // Afficher immédiatement la bannière animée et désactiver le bouton IA
         this.showAiBanner();
-        const aiBtn = document.getElementById('btnSyncCategorizeAllAI');
+        const aiBtn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
         if (aiBtn) {
             aiBtn.disabled = true;
             aiBtn.innerHTML = `<span>⏳</span> <span>${(window.i18n && window.i18n.t('smart_review_ai_btn_running')) || 'Analyse IA locale...'}</span>`;
@@ -558,14 +596,14 @@ Object.assign(window.BankSyncView, {
 
         try {
             const rawLabels = Array.from(new Set(candidates.map(t => t.raw_description || t.description)));
-            const txTypesMap = {};
+            const txTypesMap:Record<string,string> = {};
             candidates.forEach(t => {
                 const raw = t.raw_description || t.description;
-                const rawAmt = typeof t.raw_amount !== 'undefined' ? parseFloat(t.raw_amount) : (parseFloat(t.amount) || 0);
+                const rawAmt = typeof t.raw_amount !== 'undefined' ? parseFloat(String(t.raw_amount)) : (parseFloat(String(t.amount)) || 0);
                 txTypesMap[raw] = rawAmt < 0 ? 'expense_var' : 'income';
             });
 
-            const res = await API.post('/api/smart-labels/resolve-batch', {
+            const res = await API.post<{results:Record<string,Suggestion>}>('/api/smart-labels/resolve-batch', {
                 labels: rawLabels,
                 use_ai_fallback: true,
                 auto_fallback_category: true,
@@ -746,7 +784,7 @@ Object.assign(window.BankSyncView, {
 
     async onCsvAccountChanged() {
         if (this._reviewSource !== 'csv_import' || !this.previewData) return;
-        const accSelect = document.getElementById('reviewCsvAccountSelect');
+        const accSelect = document.querySelector<HTMLSelectElement>('#reviewCsvAccountSelect');
         const newAccId = accSelect ? parseInt(accSelect.value) || null : null;
         const currentAcc = this.previewData.accounts?.[this.currentAccountIndex || 0];
         if (currentAcc) {
@@ -757,7 +795,7 @@ Object.assign(window.BankSyncView, {
             // 1. Ré-évaluation temps réel côté backend contre ce compte SQLite
             if (newAccId) {
                 try {
-                    const refreshed = await API.post('/api/bank-sync/re-evaluate-preview', this.previewData);
+                    const refreshed = await API.post<Preview>('/api/bank-sync/re-evaluate-preview', this.previewData);
                     if (refreshed && refreshed.accounts) {
                         this.previewData = refreshed;
                     }
@@ -797,11 +835,11 @@ Object.assign(window.BankSyncView, {
 
         container.innerHTML = accs.map((acc, idx) => {
             const pendingCount = (acc.transactions || []).filter(tx => {
-                const isIgnored = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+                const isIgnored = ignoredInReview(tx);
                 return !isIgnored;
             }).length;
 
-            const badgeHtml = pendingCount > 0 
+            const badgeHtml = pendingCount > 0
                 ? `<span style="background: ${idx === this.currentAccountIndex ? 'rgba(255,255,255,0.25)' : 'rgba(217,119,6,0.2)'}; color: ${idx === this.currentAccountIndex ? '#fff' : '#d97706'}; padding: 1px 6px; border-radius: 10px; font-size: 12px; margin-left: 6px; font-weight: 700;">${pendingCount}</span>`
                 : '';
 
@@ -810,8 +848,8 @@ Object.assign(window.BankSyncView, {
             const suspStyle = isSusp ? 'border-color: #ef4444; color: #ef4444;' : '';
 
             return `
-            <button class="btn btn-sm ${idx === this.currentAccountIndex ? 'btn-primary' : 'btn-secondary'}" 
-                    onclick="window.BankSyncView.switchAccountTab(${idx})" 
+            <button class="btn btn-sm ${idx === this.currentAccountIndex ? 'btn-primary' : 'btn-secondary'}"
+                    onclick="window.BankSyncView.switchAccountTab(${idx})"
                     style="padding: 4px 12px; font-size: 12px; border-radius: 8px; display: inline-flex; align-items: center; ${suspStyle}">
                 <span>${prefixIcon}${acc.account_name || acc.section_title || 'Compte'}</span>
                 ${badgeHtml}
@@ -820,11 +858,11 @@ Object.assign(window.BankSyncView, {
         }).join('');
     },
 
-    switchAccountTab(idx) {
+    switchAccountTab(idx:number) {
         this.currentAccountIndex = idx;
-        const accSelect = document.getElementById('reviewCsvAccountSelect');
+        const accSelect = document.querySelector<HTMLSelectElement>('#reviewCsvAccountSelect');
         if (accSelect && this.previewData?.accounts?.[idx]) {
-            accSelect.value = this.previewData.accounts[idx].account_id || '';
+            accSelect.value = String(this.previewData.accounts[idx].account_id || '');
         }
         if (this._reviewSource === 'csv_import') {
             this._renderCsvAlerts();
@@ -834,7 +872,7 @@ Object.assign(window.BankSyncView, {
         this.renderReviewTable();
     },
 
-    setReviewFilter(filter) {
+    setReviewFilter(filter:string) {
         this.currentFilter = filter;
 
         [
@@ -850,7 +888,7 @@ Object.assign(window.BankSyncView, {
             }
         });
 
-        const activeMap = {
+        const activeMap:Record<string,string> = {
             'pending': 'btnSyncFilterPending',
             'all': 'btnSyncFilterAll',
             'add': 'btnSyncFilterAdd',
@@ -901,7 +939,7 @@ Object.assign(window.BankSyncView, {
         this.renderReviewTable();
     },
 
-    _renderSmartBadge(tx) {
+    _renderSmartBadge(tx:ReviewOperation) {
         if (!tx || (!tx.smart_suggested && !tx._ai_analyzing)) return '';
 
         if (tx._ai_analyzing) {
@@ -919,42 +957,42 @@ Object.assign(window.BankSyncView, {
 
         if (tx.smart_is_new_category) {
             badgeText = (window.i18n && window.i18n.t('smart_review_badge_new_cat')) || '✨ Nouvelle catégorie';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_new_cat_tip')) || 
+            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_new_cat_tip')) ||
                 "✨ Nouvelle catégorie proposée par l'IA\n• Logique : Aucune catégorie existante ne convenait. Cette catégorie sera créée en base lors de la validation.\n• En cas d'erreur : Modifiez la catégorie ci-contre avant de valider.";
             badgeBg = 'rgba(236, 72, 153, 0.15)';
             badgeColor = '#ec4899';
             badgeBorder = 'rgba(236, 72, 153, 0.35)';
         } else if (tx.smart_is_fallback || tx.smart_source === 'fallback') {
             badgeText = (window.i18n && window.i18n.t('smart_review_badge_fallback_cat')) || '🛡️ Fourre-tout';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_fallback_cat_tip')) || 
+            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_fallback_cat_tip')) ||
                 "🛡️ Catégorie filet de sécurité\n• Logique : Opération courante non reconnue affectée par défaut au fourre-tout pour garantir un Sas fluide.\n• En cas d'erreur : Modifiez la catégorie ci-contre à tout moment.";
             badgeBg = 'rgba(107, 114, 128, 0.15)';
             badgeColor = 'var(--text-muted, #9ca3af)';
             badgeBorder = 'rgba(107, 114, 128, 0.35)';
         } else if (tx.smart_is_manual) {
             badgeText = (window.i18n && window.i18n.t('smart_review_badge_manual')) || '🛡️ Règle manuelle';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_manual_tip')) || 
+            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_manual_tip')) ||
                 "🏷️ Règle manuelle sanctuarisée\n• Logique : Nom et catégorie appliqués selon vos réglages personnalisés.\n• En cas d'erreur : Modifiez ou supprimez cette règle dans Paramètres > IA & Automatisation > Règles de correspondance.";
             badgeBg = 'rgba(16, 185, 129, 0.12)';
             badgeColor = '#10b981';
             badgeBorder = 'rgba(16, 185, 129, 0.35)';
         } else if (tx.smart_is_multi_category || tx.smart_source === 'multi_category') {
             badgeText = (window.i18n && window.i18n.t('smart_review_badge_multi')) || '🔀 Multi-catégories';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_multi_tip')) || 
+            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_multi_tip')) ||
                 "🔀 Marchand multi-catégories\n• Logique : Commerçant caméléon reconnu (supermarché, Amazon, etc.). Le nom est nettoyé mais aucune catégorie n'est imposée pour éviter les erreurs d'affectation.\n• Action : Sélectionnez simplement la catégorie appropriée ci-contre pour cet achat.";
             badgeBg = 'rgba(168, 85, 247, 0.12)';
             badgeColor = '#a855f7';
             badgeBorder = 'rgba(168, 85, 247, 0.35)';
         } else if (tx.smart_is_provisional) {
             badgeText = (window.i18n && window.i18n.t('smart_review_badge_provisional')) || '⚠️ Provisoire (1ère fois)';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_provisional_tip')) || 
+            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_provisional_tip')) ||
                 "⚠️ Suggestion provisoire (confiance 60%)\n• Logique : Déduite d'une seule occurrence passée.\n• En cas d'erreur : Choisissez une autre catégorie ci-contre pour corriger immédiatement sans polluer vos règles, ou validez pour confirmer définitivement.";
             badgeBg = 'rgba(245, 158, 11, 0.12)';
             badgeColor = '#d97706';
             badgeBorder = 'rgba(245, 158, 11, 0.35)';
         } else if (tx.smart_source === 'rule') {
             badgeText = (window.i18n && window.i18n.t('smart_review_badge_learned')) || '🤖 Règle apprise';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_learned_tip')) || 
+            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_learned_tip')) ||
                 "🤖 Règle auto-apprise\n• Logique : Confirmée automatiquement après plusieurs validations identiques pour ce marchand.\n• En cas d'erreur : Changez la catégorie ci-contre (le système réapprendra lors de la validation), ou gérez vos règles dans Paramètres > IA.";
             badgeBg = 'rgba(99, 102, 241, 0.12)';
             badgeColor = '#6366f1';
@@ -970,8 +1008,8 @@ Object.assign(window.BankSyncView, {
             badgeColor = '#ec4899';
             badgeBorder = 'rgba(236, 72, 153, 0.35)';
         } else if (tx.smart_source === 'history') {
-            badgeText = (window.i18n && window.i18n.tp) 
-                ? window.i18n.tp('smart_review_badge_history', { confidence: conf }) 
+            badgeText = (window.i18n && window.i18n.tp)
+                ? window.i18n.tp('smart_review_badge_history', { confidence: conf })
                 : `🕒 Historique (${conf}%)`;
             badgeTip = (window.i18n && window.i18n.tp)
                 ? window.i18n.tp('smart_review_badge_history_tip', { confidence: conf })
@@ -994,8 +1032,8 @@ Object.assign(window.BankSyncView, {
         return `<span class="badge smart-label-origin-badge" style="background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder};" title="${tipSafe}" onclick="window.BankSyncView && window.BankSyncView.onSmartBadgeClick && window.BankSyncView.onSmartBadgeClick('${tx.csv_id}')"><span>${badgeText}</span></span>`;
     },
 
-    onSmartBadgeClick(csvId) {
-        const toastMsg = (window.i18n ? window.i18n.t('smart_review_badge_toast_help') : null) || 
+    onSmartBadgeClick(csvId:string) {
+        const toastMsg = (window.i18n ? window.i18n.t('smart_review_badge_toast_help') : null) ||
             "💡 Suggestion intelligente : Vous pouvez ajuster la catégorie directement ci-contre (l'apprentissage s'adaptera lors de la validation), ou gérer vos règles permanentes dans Paramètres > IA & Automatisation.";
         if (this.showToast) {
             this.showToast(toastMsg, 'info');
@@ -1026,7 +1064,7 @@ Object.assign(window.BankSyncView, {
         txs.forEach(tx => {
             tx._resolves_diff = false;
             if (!tx.is_reconciled && delta !== null && Math.abs(delta) >= 0.005) {
-                const rawAmt = typeof tx.raw_amount !== 'undefined' ? parseFloat(tx.raw_amount) : (parseFloat(tx.amount) || 0);
+                const rawAmt = typeof tx.raw_amount !== 'undefined' ? parseFloat(String(tx.raw_amount)) : (parseFloat(String(tx.amount)) || 0);
                 if (Math.abs(rawAmt - delta) < 0.005) {
                     tx._resolves_diff = true;
                 }
@@ -1036,7 +1074,7 @@ Object.assign(window.BankSyncView, {
         const isStatementMode = (this.reviewMode === 'statement');
 
         let visibleTxs = txs.filter(tx => {
-            const isIgnoredOrExcluded = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+            const isIgnoredOrExcluded = ignoredInReview(tx);
             if (this.currentFilter === 'pending') {
                 // Affiche uniquement les opérations à rapprocher, en attente et nouvelles (exclut les ignorées et déjà en base)
                 return !isIgnoredOrExcluded;
@@ -1170,7 +1208,7 @@ Object.assign(window.BankSyncView, {
             const smartBadgeHtml = this._renderSmartBadge(tx);
             let descSublineHtml = '';
             if (showRaw || smartBadgeHtml) {
-                const rawLabelEscaped = window.escapeHtml ? window.escapeHtml(tx.raw_description) : (tx.raw_description || '');
+                const rawLabelEscaped = window.escapeHtml ? window.escapeHtml(tx.raw_description ?? '') : (tx.raw_description || '');
                 const rawTip = (window.i18n ? window.i18n.t('bank_raw_label_tooltip') || 'Libellé brut d\'origine transmis par votre banque' : 'Libellé brut d\'origine transmis par votre banque').replace(/"/g, '&quot;');
                 descSublineHtml = `
                     <div class="review-desc-subline" style="font-size: 12px; margin-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
@@ -1184,19 +1222,19 @@ Object.assign(window.BankSyncView, {
                 `;
             }
 
-            const dbDesc = (tx.db_description && tx.db_description !== tx.description) 
-                ? `<div class="review-db-desc" style="font-size: 12px; color: var(--text-muted); margin-bottom: 3px;">${lblInDb} ${window.escapeHtml ? window.escapeHtml(tx.db_description) : tx.db_description}</div>` 
+            const dbDesc = (tx.db_description && tx.db_description !== tx.description)
+                ? `<div class="review-db-desc" style="font-size: 12px; color: var(--text-muted); margin-bottom: 3px;">${lblInDb} ${window.escapeHtml ? window.escapeHtml(tx.db_description) : tx.db_description}</div>`
                 : '';
 
-            const descInput = isRec 
-                ? `${dbDesc}<input type="text" class="sync-desc input-styled" value="${window.escapeHtml(tx.description || '')}" style="width: 100%; border: 1px solid transparent; background: transparent; padding: 4px; color: var(--text-muted);" readonly>${descSublineHtml}` 
+            const descInput = isRec
+                ? `${dbDesc}<input type="text" class="sync-desc input-styled" value="${window.escapeHtml(tx.description || '')}" style="width: 100%; border: 1px solid transparent; background: transparent; padding: 4px; color: var(--text-muted);" readonly>${descSublineHtml}`
                 : `${dbDesc}<input type="text" class="sync-desc input-styled" list="bankSyncDescList" value="${window.escapeHtml(tx.description || '')}" style="width: 100%; padding: 4px;" oninput="window.BankSyncView.onSyncDescInput(${this.currentAccountIndex}, '${tx.csv_id}', this)" onchange="window.BankSyncView.updateTxDesc(${this.currentAccountIndex}, '${tx.csv_id}', this.value)">${descSublineHtml}`;
 
-            const isDebit = (tx.raw_amount < 0);
+            const isDebit = (Number(tx.raw_amount) < 0);
             const allowedTypes = isDebit ? ['expense_var', 'expense_fixed'] : ['income'];
             const direction = isDebit ? 'debit' : 'credit';
 
-            const catPickerHtml = window.CategoryPicker.renderTriggerHtml({
+            const catPickerHtml = categoryPicker.renderTriggerHtml({
                 id: `catSel_${tx.csv_id}`,
                 value: tx.category || '',
                 allowedTypes: allowedTypes,
@@ -1214,7 +1252,7 @@ Object.assign(window.BankSyncView, {
                 <button class="btn btn-secondary review-ai-btn" style="padding: 3px 6px; font-size: 12px; border-radius: 6px;" onclick="window.BankSyncView.classifyRowWithAI('${tx.csv_id}', this)" title="${window.escapeHtml(aiBtnTitle)}">✨</button>
             ` : '';
 
-            const catSelect = isRec 
+            const catSelect = isRec
                 ? `<span class="review-cat-auto" style="color: var(--text-muted); font-size: 12px; font-style: italic;">${lblAutoCat}</span>`
                 : `
                 <div class="review-cat-wrap" style="display: flex; gap: 4px; align-items: center;">
@@ -1225,9 +1263,9 @@ Object.assign(window.BankSyncView, {
 
             const amtVal = (typeof tx.amount === 'number' && !isNaN(tx.amount))
                 ? tx.amount
-                : (typeof tx.raw_amount !== 'undefined' ? Math.abs(parseFloat(tx.raw_amount) || 0) : 0);
+                : (typeof tx.raw_amount !== 'undefined' ? Math.abs(parseFloat(String(tx.raw_amount)) || 0) : 0);
             const amountColor = isDebit ? 'var(--text-main)' : '#10b981';
-            const amountInput = isRec 
+            const amountInput = isRec
                 ? `<span class="review-amount-text" style="font-weight: 700; color: ${amountColor};">${(isDebit ? '-' : '+')} ${formatCurrency(amtVal)}</span>`
                 : `<input type="number" step="0.01" class="input-styled review-amount-input" value="${amtVal.toFixed(2)}" style="width: 80px; text-align: right; padding: 4px; font-weight: 700; color: ${amountColor};" onchange="window.BankSyncView.updateTxAmount(${this.currentAccountIndex}, '${tx.csv_id}', this.value)">`;
 
@@ -1252,8 +1290,8 @@ Object.assign(window.BankSyncView, {
                 rowStyle += ' opacity: 0.6;';
             }
 
-            const comingDateIcon = tx.is_coming 
-                ? `<span class="review-coming-icon" title="${(window.i18n ? window.i18n.t('bank_sync_coming_badge') : 'Opération à venir / En attente banque').replace(/"/g, '&quot;')}" style="color: #f59e0b; font-weight: 700; margin-right: 4px; cursor: help;">⏳</span>` 
+            const comingDateIcon = tx.is_coming
+                ? `<span class="review-coming-icon" title="${(window.i18n ? window.i18n.t('bank_sync_coming_badge') : 'Opération à venir / En attente banque').replace(/"/g, '&quot;')}" style="color: #f59e0b; font-weight: 700; margin-right: 4px; cursor: help;">⏳</span>`
                 : '';
 
             let linkActionBtn = '';
@@ -1359,7 +1397,7 @@ Object.assign(window.BankSyncView, {
         this._updateMasterCheckboxState();
     },
 
-    toggleTxCheck(accIdx, csvId, isChecked) {
+    toggleTxCheck(accIdx:number, csvId:string, isChecked:boolean) {
         const acc = this.previewData?.accounts?.[accIdx];
         const tx = acc?.transactions?.find(t => t.csv_id === csvId);
         if (!tx) return;
@@ -1383,7 +1421,7 @@ Object.assign(window.BankSyncView, {
         this.updateReviewSummary();
     },
 
-    toggleCheckAll(isChecked) {
+    toggleCheckAll(isChecked:boolean) {
         if (this.reviewMode === 'statement') return;
         if (!this.previewData || !this.previewData.accounts) return;
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
@@ -1391,7 +1429,7 @@ Object.assign(window.BankSyncView, {
 
         const txs = currentAcc.transactions;
         let visibleTxs = txs.filter(tx => {
-            const isIgnoredOrExcluded = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+            const isIgnoredOrExcluded = ignoredInReview(tx);
             if (this.currentFilter === 'pending') return !isIgnoredOrExcluded;
             if (this.currentFilter === 'all') return true;
             if (this.currentFilter === 'coming') return !!tx.is_coming;
@@ -1405,8 +1443,8 @@ Object.assign(window.BankSyncView, {
             tx._excluded = !isChecked;
         });
 
-        const masterCheck = document.getElementById('syncCheckAll');
-        const masterCheckMobile = document.getElementById('syncCheckAllMobile');
+        const masterCheck = document.querySelector<HTMLInputElement>('#syncCheckAll');
+        const masterCheckMobile = document.querySelector<HTMLInputElement>('#syncCheckAllMobile');
         if (masterCheck) masterCheck.checked = isChecked;
         if (masterCheckMobile) masterCheckMobile.checked = isChecked;
 
@@ -1414,11 +1452,11 @@ Object.assign(window.BankSyncView, {
     },
 
     _updateMasterCheckboxState() {
-        const masterCheck = document.getElementById('syncCheckAll');
-        const masterCheckMobile = document.getElementById('syncCheckAllMobile');
+        const masterCheck = document.querySelector<HTMLInputElement>('#syncCheckAll');
+        const masterCheckMobile = document.querySelector<HTMLInputElement>('#syncCheckAllMobile');
 
         if (this.reviewMode === 'statement') {
-            const chks = [masterCheck, masterCheckMobile].filter(Boolean);
+            const chks = [masterCheck, masterCheckMobile].filter((input):input is HTMLInputElement => input !== null);
             chks.forEach(c => {
                 c.disabled = true;
                 c.checked = false;
@@ -1433,7 +1471,7 @@ Object.assign(window.BankSyncView, {
         if (!currentAcc || !currentAcc.transactions) return;
 
         let visibleTxs = currentAcc.transactions.filter(tx => {
-            const isIgnoredOrExcluded = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+            const isIgnoredOrExcluded = ignoredInReview(tx);
             if (this.currentFilter === 'pending') return !isIgnoredOrExcluded;
             if (this.currentFilter === 'all') return true;
             if (this.currentFilter === 'coming') return !!tx.is_coming;
@@ -1443,7 +1481,7 @@ Object.assign(window.BankSyncView, {
             return true;
         });
 
-        const chks = [masterCheck, masterCheckMobile].filter(Boolean);
+        const chks = [masterCheck, masterCheckMobile].filter((input):input is HTMLInputElement => input !== null);
         if (chks.length === 0) return;
 
         if (visibleTxs.length === 0) {
@@ -1461,9 +1499,9 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    unlinkReviewRow(csvId) {
+    unlinkReviewRow(csvId:string) {
         if (!this.previewData || !this.previewData.accounts) return;
-        const currentAcc = this.previewData.accounts[this.currentAccountIndex];
+        const currentAcc = this.previewData?.accounts[this.currentAccountIndex];
         const tx = currentAcc?.transactions?.find(t => t.csv_id === csvId);
         if (!tx) return;
 
@@ -1490,9 +1528,9 @@ Object.assign(window.BankSyncView, {
         this.showToast(msg, 'info');
     },
 
-    async openLinkFromReview(csvId) {
+    async openLinkFromReview(csvId:string) {
         if (!this.previewData || !this.previewData.accounts) return;
-        const currentAcc = this.previewData.accounts[this.currentAccountIndex];
+        const currentAcc = this.previewData?.accounts[this.currentAccountIndex];
         const tx = currentAcc?.transactions?.find(t => t.csv_id === csvId);
         if (!tx) return;
 
@@ -1529,20 +1567,20 @@ Object.assign(window.BankSyncView, {
         // Peupler la liste des catégories filtrée par type d'opération
         const catSelect = document.getElementById('linkFinalCategory');
         if (catSelect) {
-            let catNames = [];
+            let catNames:string[] = [];
             try {
                 if (!window.app?.categoriesList || !window.app.categoriesList.length) {
                     window.app = window.app || {};
                     window.app.categoriesList = await API.get('/api/categories/');
                 }
-                const rawAmt = typeof ghostLike.raw_amount !== 'undefined' ? parseFloat(ghostLike.raw_amount) : (parseFloat(ghostLike.amount) || 0);
+                const rawAmt = typeof ghostLike.raw_amount !== 'undefined' ? parseFloat(String(ghostLike.raw_amount)) : (parseFloat(String(ghostLike.amount)) || 0);
                 const isDebit = rawAmt < 0;
                 const allowedTypes = isDebit ? ['expense_var', 'expense_fixed'] : ['income'];
                 const filteredCats = (window.app?.categoriesList || []).filter(c => !c.is_closed && allowedTypes.includes(c.type));
                 catNames = filteredCats.map(c => c.name);
             } catch (_) {}
             if (!catNames.length) {
-                catNames = (ghostLike.raw_amount < 0) ? ['Alimentation', 'Loisirs', 'Transport', 'Logement', 'Autre'] : ['Salaire', 'Autre'];
+                catNames = (Number(ghostLike.raw_amount) < 0) ? ['Alimentation', 'Loisirs', 'Transport', 'Logement', 'Autre'] : ['Salaire', 'Autre'];
             }
             catNames = Array.from(new Set(catNames)).sort((a, b) => a.localeCompare(b));
             catSelect.innerHTML = `<option value="">-- ${window.i18n ? window.i18n.t('no_category') || 'Sans catégorie' : 'Sans catégorie'} --</option>` + catNames.map(cat => `<option value="${window.escapeHtml ? window.escapeHtml(cat) : cat}">${window.escapeHtml ? window.escapeHtml(cat) : cat}</option>`).join('');
@@ -1551,9 +1589,9 @@ Object.assign(window.BankSyncView, {
         // Rendu du résumé de l'opération source
         const summaryEl = document.getElementById('linkGhostSourceSummary');
         if (summaryEl) {
-            const rawAmt = typeof ghostLike.raw_amount !== 'undefined' ? parseFloat(ghostLike.raw_amount) : (parseFloat(ghostLike.amount) || 0);
+            const rawAmt = typeof ghostLike.raw_amount !== 'undefined' ? parseFloat(String(ghostLike.raw_amount)) : (parseFloat(String(ghostLike.amount)) || 0);
             const isPositive = rawAmt >= 0;
-            const absAmt = Math.abs(parseFloat(ghostLike.amount) || rawAmt || 0);
+            const absAmt = Math.abs(parseFloat(String(ghostLike.amount)) || rawAmt || 0);
             const amtFmt = (isPositive ? '+ ' : '- ') + formatCurrency(absAmt);
             const amtColor = isPositive ? 'var(--accent-success, #10b981)' : 'var(--text-main, #f87171)';
             const dateStr = ghostLike.date_operation ? String(ghostLike.date_operation).substring(0, 10) : '';
@@ -1578,10 +1616,10 @@ Object.assign(window.BankSyncView, {
         // Réinitialiser le panneau de résolution et le bouton
         const resPanel = document.getElementById('linkGhostResolutionPanel');
         if (resPanel) resPanel.style.display = 'none';
-        const btnSubmit = document.getElementById('btnSubmitLinkGhost');
+        const btnSubmit = document.querySelector<HTMLButtonElement>('#btnSubmitLinkGhost');
         if (btnSubmit) btnSubmit.disabled = true;
 
-        const searchInput = document.getElementById('linkGhostSearchInput');
+        const searchInput = document.querySelector<HTMLInputElement>('#linkGhostSearchInput');
         if (searchInput) {
             searchInput.value = '';
         }
@@ -1592,7 +1630,7 @@ Object.assign(window.BankSyncView, {
         this.searchDbTransactions('', ghostLike.account_id, true);
     },
 
-    onSyncDescInput(accIdx, csvId, inputEl) {
+    onSyncDescInput(accIdx:number, csvId:string, inputEl:HTMLInputElement) {
         const desc = inputEl.value;
         this.updateTxDesc(accIdx, csvId, desc);
 
@@ -1601,8 +1639,8 @@ Object.assign(window.BankSyncView, {
             const data = this.descriptions[desc];
             if (data.category) {
                 this.updateTxCat(accIdx, csvId, data.category);
-                if (window.CategoryPicker) {
-                    window.CategoryPicker.setValue(`catSel_${csvId}`, data.category, false);
+                if (categoryPicker) {
+                    categoryPicker.setValue(`catSel_${csvId}`, data.category, false);
                 }
                 const triggerEl = document.getElementById(`catSel_${csvId}_trigger`);
                 if (triggerEl) {
@@ -1618,16 +1656,16 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    updateTxDesc(accIdx, csvId, newDesc) {
-        const tx = this.previewData.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
+    updateTxDesc(accIdx:number, csvId:string, newDesc:string) {
+        const tx = this.previewData?.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
         if (tx) {
             tx.description = newDesc;
             this.persistPendingData();
         }
     },
 
-    updateTxCat(accIdx, csvId, newCat) {
-        const tx = this.previewData.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
+    updateTxCat(accIdx:number, csvId:string, newCat:string) {
+        const tx = this.previewData?.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
         if (tx) {
             tx.category = newCat || null;
             tx.smart_is_manual = true;
@@ -1635,25 +1673,25 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    updateTxDate(accIdx, csvId, newDate) {
-        const tx = this.previewData.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
+    updateTxDate(accIdx:number, csvId:string, newDate:string) {
+        const tx = this.previewData?.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
         if (tx) {
             tx.date_operation = newDate;
             this.persistPendingData();
         }
     },
 
-    updateTxAmount(accIdx, csvId, newAmt) {
-        const tx = this.previewData.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
+    updateTxAmount(accIdx:number, csvId:string, newAmt:string) {
+        const tx = this.previewData?.accounts[accIdx]?.transactions.find(t => t.csv_id === csvId);
         if (tx) {
             const val = parseFloat(newAmt) || 0;
             tx.amount = Math.abs(val);
-            tx.raw_amount = tx.raw_amount < 0 ? -Math.abs(val) : Math.abs(val);
+            tx.raw_amount = Number(tx.raw_amount) < 0 ? -Math.abs(val) : Math.abs(val);
             this.persistPendingData();
         }
     },
 
-    async removeTxRow(csvId) {
+    async removeTxRow(csvId:string) {
         if (!this.previewData) return;
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
         if (currentAcc) {
@@ -1670,7 +1708,7 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    async restoreReviewRow(csvId) {
+    async restoreReviewRow(csvId:string) {
         if (!this.previewData) return;
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
         if (currentAcc) {
@@ -1689,8 +1727,8 @@ Object.assign(window.BankSyncView, {
     },
 
     // ── AUTO-CATÉGORISATION & NOMMAGE (Déterministe & IA) ───────────
-    async classifyRowWithAI(csvId, btnEl) {
-        const currentAcc = this.previewData.accounts[this.currentAccountIndex];
+    async classifyRowWithAI(csvId:string, btnEl:HTMLButtonElement | null) {
+        const currentAcc = this.previewData?.accounts[this.currentAccountIndex];
         const tx = currentAcc?.transactions.find(t => t.csv_id === csvId);
         if (!tx) return;
 
@@ -1705,12 +1743,12 @@ Object.assign(window.BankSyncView, {
 
         try {
             const rawLabel = tx.raw_description || tx.description;
-            const txType = tx.type || (tx.amount && parseFloat(tx.amount) > 0 ? 'income' : 'expense_var');
-            const res = await API.post('/api/smart-labels/simulate', { 
+            const txType = tx.type || (tx.amount && parseFloat(String(tx.amount)) > 0 ? 'income' : 'expense_var');
+            const res = await API.post<Suggestion>('/api/smart-labels/simulate', {
                 raw_label: rawLabel,
                 use_ai_fallback: this.isAIEnabled(),
                 tx_type: txType,
-                amount: tx.amount ? parseFloat(tx.amount) : null
+                amount: tx.amount ? parseFloat(String(tx.amount)) : null
             });
 
             tx._ai_analyzing = false;
@@ -1763,7 +1801,7 @@ Object.assign(window.BankSyncView, {
         } catch (err) {
             tx._ai_analyzing = false;
             this.renderReviewTable();
-            this.showToast('Erreur : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur : ' + (err instanceof Error && 'detail' in err && err.detail ? String(err.detail) : errorMessage(err)), 'error');
         } finally {
             if (btnEl) {
                 btnEl.innerText = originalText;
@@ -1772,7 +1810,7 @@ Object.assign(window.BankSyncView, {
         }
     },
 
-    categorizeRowAI(csvId, btnEl) {
+    categorizeRowAI(csvId:string, btnEl:HTMLButtonElement | null) {
         return this.classifyRowWithAI(csvId, btnEl);
     },
 
@@ -1795,7 +1833,7 @@ Object.assign(window.BankSyncView, {
         this.renderReviewTable();
 
         this.showAiBanner();
-        const btn = document.getElementById('btnSyncCategorizeAllAI');
+        const btn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
         if (btn) {
             btn.disabled = true;
             btn.innerHTML = `<span>⏳</span> <span>${(window.i18n && window.i18n.t('smart_review_ai_btn_running')) || 'Analyse IA locale...'}</span>`;
@@ -1803,14 +1841,14 @@ Object.assign(window.BankSyncView, {
 
         try {
             const rawLabels = Array.from(new Set(uncatTxs.map(t => t.raw_description || t.description)));
-            const txTypesMap = {};
+            const txTypesMap:Record<string,string> = {};
             uncatTxs.forEach(t => {
                 const raw = t.raw_description || t.description;
-                const rawAmt = typeof t.raw_amount !== 'undefined' ? parseFloat(t.raw_amount) : (parseFloat(t.amount) || 0);
+                const rawAmt = typeof t.raw_amount !== 'undefined' ? parseFloat(String(t.raw_amount)) : (parseFloat(String(t.amount)) || 0);
                 txTypesMap[raw] = rawAmt < 0 ? 'expense_var' : 'income';
             });
 
-            const res = await API.post('/api/smart-labels/resolve-batch', { 
+            const res = await API.post<{results:Record<string,Suggestion>}>('/api/smart-labels/resolve-batch', {
                 labels: rawLabels,
                 use_ai_fallback: true,
                 auto_fallback_category: true,
@@ -1889,7 +1927,7 @@ Object.assign(window.BankSyncView, {
             });
             this.renderReviewTable();
             this.hideAiBanner();
-            this.showToast('Erreur IA en lot : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur IA en lot : ' + (err instanceof Error && 'detail' in err && err.detail ? String(err.detail) : errorMessage(err)), 'error');
         } finally {
             if (btn) {
                 btn.disabled = false;
@@ -1913,12 +1951,12 @@ Object.assign(window.BankSyncView, {
         let accComingAmount = 0.0;
 
         currentTxs.forEach(tx => {
-            const isIgnored = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+            const isIgnored = ignoredInReview(tx);
             if (isIgnored) {
                 accIgnored++;
             } else if (tx.is_coming) {
                 accComing++;
-                const rawAmt = typeof tx.raw_amount !== 'undefined' ? parseFloat(tx.raw_amount) : (parseFloat(tx.amount) || 0);
+                const rawAmt = typeof tx.raw_amount !== 'undefined' ? parseFloat(String(tx.raw_amount)) : (parseFloat(String(tx.amount)) || 0);
                 accComingAmount += rawAmt;
             } else if (tx.is_reconciled) {
                 accReconciled++;
@@ -1961,7 +1999,7 @@ Object.assign(window.BankSyncView, {
 
         this.previewData.accounts.forEach(acc => {
             (acc.transactions || []).forEach(tx => {
-                const isIgnored = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming);
+                const isIgnored = ignoredInReview(tx);
                 if (isIgnored) {
                     totalIgnored++;
                 } else if (tx.is_coming) {
@@ -1987,7 +2025,7 @@ Object.assign(window.BankSyncView, {
             // Mode Import CSV — badge solde fichier
             const fileBalance = this.previewData?._fileBalance;
             if (fileBalance != null) {
-                balanceBadgeHtml = `<span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 700; padding: 3px 10px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" title="${(window.i18n ? window.i18n.t('import_file_balance_tooltip') || 'Solde détecté dans le fichier importé' : 'Solde détecté dans le fichier importé').replace(/"/g, '&quot;')}">📊 ${window.i18n ? window.i18n.t('import_file_balance') || 'Solde fichier' : 'Solde fichier'} : ${formatCurrency(parseFloat(fileBalance))}</span>`;
+                balanceBadgeHtml = `<span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 700; padding: 3px 10px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" title="${(window.i18n ? window.i18n.t('import_file_balance_tooltip') || 'Solde détecté dans le fichier importé' : 'Solde détecté dans le fichier importé').replace(/"/g, '&quot;')}">📊 ${window.i18n ? window.i18n.t('import_file_balance') || 'Solde fichier' : 'Solde fichier'} : ${formatCurrency(Number(fileBalance))}</span>`;
             }
         } else if (currentAcc && typeof currentAcc.bank_balance === 'number' && typeof currentAcc.local_reconciled_balance === 'number') {
             const delta = Math.round((currentAcc.bank_balance - currentAcc.local_reconciled_balance) * 100) / 100;
@@ -2002,7 +2040,7 @@ Object.assign(window.BankSyncView, {
                 currentTxs.forEach(tx => {
                     const isIgnored = tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled);
                     if (!isIgnored) {
-                        const rawAmt = typeof tx.raw_amount !== 'undefined' ? parseFloat(tx.raw_amount) : (parseFloat(tx.amount) || 0);
+                        const rawAmt = typeof tx.raw_amount !== 'undefined' ? parseFloat(String(tx.raw_amount)) : (parseFloat(String(tx.amount)) || 0);
                         if (!tx.is_coming) {
                             netSyncImpact += rawAmt;
                         }
@@ -2084,7 +2122,7 @@ Object.assign(window.BankSyncView, {
             return;
         }
 
-        const allTxs = [];
+        const allTxs:(Partial<Omit<ReviewOperation,'account_id'>> & {account_id?:number | null})[] = [];
         this.previewData.accounts.forEach(acc => {
             (acc.transactions || []).forEach(tx => {
                 if (tx._excluded) return; // Ignorer les opérations décochées par l'utilisateur
@@ -2114,7 +2152,7 @@ Object.assign(window.BankSyncView, {
 
         try {
             const targetConnId = isCsvImport ? -1 : this.activeConnId;
-            const res = await API.post(`/api/bank-sync/connections/${targetConnId}/commit`, {
+            const res = await API.post<{imported:number;reconciled:number}>(`/api/bank-sync/connections/${targetConnId}/commit`, {
                 transactions: allTxs,
                 user_name: window.app?.currentUser || null,
                 lang: window.i18n?.currentLang || 'fr'
@@ -2205,7 +2243,7 @@ Object.assign(window.BankSyncView, {
             }
             window.dispatchEvent(new CustomEvent('budgets:refresh'));
         } catch (err) {
-            this.showToast('Erreur lors de la validation : ' + (err.detail || err.message), 'error');
+            this.showToast('Erreur lors de la validation : ' + (err instanceof Error && 'detail' in err && err.detail ? String(err.detail) : errorMessage(err)), 'error');
         }
     },
 

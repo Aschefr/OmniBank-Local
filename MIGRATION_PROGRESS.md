@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->90.52% of production frontend lines are TypeScript (47,097 TS/TSX and 4,931 JavaScript). The target is 100% by LOC. At the current total of 52,028 nonblank lines, 4,931 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->94.36% of production frontend lines are TypeScript (49,129 TS/TSX and 2,936 JavaScript). The target is 100% by LOC. At the current total of 52,065 nonblank lines, 2,936 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Bank statement review, row classification and commit now use typed preview and transaction records. Review modes share the rule for ignoring completed or dismissed operations while retaining pending authorisations. The strict build, eight browser comparisons, 143 Storybook tests and 31 bank reconciliation tests passed. Instrumented Storybook line coverage was 8.33% (1,941 of 23,277).
 
 The notification centre now uses typed records for polling, grouping, search and actions. Stored and incoming notification links share one parser, and read, archive and restore operations share refresh logic. All 12 shell, chat and bank comparisons, 142 Storybook tests and 22 notification and escaping backend tests passed. A new story exercises grouping by theme. Desktop and mobile screenshots include a notification with literal angle brackets in its title. Instrumented Storybook line coverage was 8.83% (1,939 of 21,936). The strict build passed.
 

@@ -1,3 +1,4 @@
+import {ignoredInReview} from './review';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
@@ -36,5 +37,17 @@ export const OpenMapping: Story = {
     play:async ({canvas,args,userEvent}) => {
         await userEvent.click(canvas.getByRole('button',{name:fr.bank_sync_mapping_btn}));
         await expect(args.services.mapping).toHaveBeenCalledWith(7);
+    },
+};
+
+export const PendingStatementItems: StoryObj = {
+    render: () => <ul>{[
+        {description:'Autorisation carte',is_coming:true,is_reconciled:true,already_reconciled:true},
+        {description:'Débit déjà rapproché',is_reconciled:true,already_reconciled:true},
+        {description:'Dépôt à vérifier'},
+        {description:'Dépôt exclu',_excluded:true},
+    ].filter(tx => !ignoredInReview(tx)).map(tx => <li key={tx.description}>{tx.description}</li>)}</ul>,
+    play: async ({canvas}) => {
+        await expect(canvas.getAllByRole('listitem').map(row => row.textContent)).toEqual(['Autorisation carte','Dépôt à vérifier']);
     },
 };

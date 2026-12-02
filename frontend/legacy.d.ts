@@ -27,7 +27,7 @@ declare global {
         TimelineView?: {render():string; init():void;_pendingHighlightTxId?:number;pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
-        BudgetsView: {resetAiState?():void; _pendingHighlightId?:number;_pendingHighlightName?:string;aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
+        BudgetsView: {loadBudgets?():Promise<void>; loadAllStatuses?():Promise<void>; loadAutopilotSuggestions?():Promise<void>; renderStatus?():void; resetAiState?():void; _pendingHighlightId?:number;_pendingHighlightName?:string;aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
         FormView?: {openGhost?(ghost:import('./banking/pendingSummary').PendingOperation):void; open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction,options?:{autopilotContext:{txId?:number;isReview?:boolean;decisionId?:number;batchId?:string;label?:string;category?:string}}): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         hideAppInitLoader():void;
@@ -39,7 +39,7 @@ declare global {
         API?: typeof API;
         AppModules: Record<string,object>;
         RecurrenceView?: {scrollToAndHighlightTemplate?(id?:number):void;_pendingHighlightTemplateId?:number; searchQuery?:string;_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
-        AllOperationsView?: {_pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {search?:string;budgetEnvelopeName?:string;backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
+        AllOperationsView?: {loadData?():Promise<void>; _pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {search?:string;budgetEnvelopeName?:string;backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'|'removeItem'>;
         DOMPurify?: typeof DOMPurify;
         marked?: typeof marked;
@@ -92,7 +92,7 @@ declare global {
             openReviewModal?(connectionId?: string, preview?: object):void;
             ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             renderGhostBox(host:HTMLElement):void;
-            promptAndSync(id:number):void; unlockVaultManually():void; openPendingReviewModal(button:HTMLElement|null,account:number|null,connection?:number):void;
+            syncConnection?(id:number|string):void; promptAndSync(id:number):void; unlockVaultManually():void; openPendingReviewModal(button:HTMLElement|null,account:number|null,connection?:number):void;
             ensureSyncButtonsVisibility():void;
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;

@@ -1528,6 +1528,20 @@ async function main() {
                             await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
                         }
                         if (view === 'bank_sync') {
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(async () => {
+                                    const bank = window.BankSyncView;
+                                    const preview = {_ai_analyzed:true, accounts:[{account_id:5, account_name:'Compte test',
+                                        transactions:[{csv_id:'preview1',date_operation:'2026-11-01',description:'Tram',raw_description:'Tram',category:'Transport',
+                                            type:'expense_var',amount:12.75,raw_amount:-12.75}]}]};
+                                    await bank.openReviewModal(5,preview,5,{initialMode:'statement',statementData:preview});
+                                });
+                                await expect(page.locator('#bankSyncReviewModal')).toBeVisible();
+                                await expect(page.locator('#syncRow_preview1')).toBeAttached();
+                            }));
+                            await capturePair(pages,pairs,id+'-statement-tabs','#reviewAccountTabs');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeReviewModal())));
+
                             const statuses = await Promise.all(pages.map(page => page.evaluate(() => {
                                 const bank = window.BankSyncView;
                                 bank.ensureModalsExist();

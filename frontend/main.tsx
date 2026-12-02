@@ -1,3 +1,4 @@
+import {bankReview} from './banking/review';
 import {budgetModals} from './budgets/modals';
 import {pendingActions} from './banking/pendingActions';
 import {pendingSummary} from './banking/pendingSummary';
@@ -425,7 +426,7 @@ export {startSetupWizard} from './onboarding/setupWizard';
 
 export {cockpitTiles} from './overview/cockpitTiles';
 
-Object.assign(bankSync, bankConnections, syncController, pendingSummary, pendingActions);
+Object.assign(bankSync, bankConnections, syncController, pendingSummary, pendingActions, bankReview);
 
 export {analyticsReport} from './analytics/report';
 
