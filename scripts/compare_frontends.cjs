@@ -2095,6 +2095,47 @@ async function main() {
                                     await page.unroute('**/api/history/status*');
                                 }
                             }));
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    window.toastTest = {actions:0, undone:0};
+                                    window.showToast('Compte <local> & solde', 'info', 60000, {
+                                        action:{text:'OK', callback:() => window.toastTest.actions++},
+                                    });
+                                    window.showUndoToast('Débit 14,95', 74, () => window.toastTest.undone++);
+                                });
+                                const action = page.locator('.app-toast').filter({hasText:'Compte <local> & solde'});
+                                const undo = page.locator('.app-toast').filter({hasText:'Débit 14,95'});
+                                await expect(action).toHaveCSS('bottom','85px');
+                                await expect(undo).toHaveCSS('bottom','20px');
+                            }));
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-toast-undo',
+                                '.app-toast:has-text("Débit 14,95")');
+                            await Promise.all(pages.map(async page => {
+                                const action = page.locator('.app-toast').filter({hasText:'Compte <local> & solde'});
+                                const undo = page.locator('.app-toast').filter({hasText:'Débit 14,95'});
+                                await action.getByRole('button').click();
+                                await expect(action).toHaveCount(0);
+                                let requests = 0;
+                                const endpoint = '**/api/history/74/undo';
+                                await page.route(endpoint, route => {
+                                    expect(route.request().method()).toBe('POST');
+                                    requests++;
+                                    return route.fulfill({json:{ok:true}});
+                                });
+                                try {
+                                    await undo.getByRole('button').click();
+                                    await expect(undo).toHaveCount(0);
+                                    expect(requests).toBe(1);
+                                    expect(await page.evaluate(() => window.toastTest)).toEqual({actions:1,undone:1});
+                                } finally {
+                                    await page.unroute(endpoint);
+                                    await page.evaluate(() => { delete window.toastTest; });
+                                }
+                                await page.evaluate(() => window.showToast('Durée 750', 'info', 750));
+                                const timed = page.locator('.app-toast').filter({hasText:'Durée 750'});
+                                await expect(timed).toBeVisible();
+                                await expect(timed).toHaveCount(0);
+                            }));
                             const sampleCode = 'DEMO-1234-ABCD';
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(code => {

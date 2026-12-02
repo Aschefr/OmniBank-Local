@@ -1,3 +1,4 @@
+import {clearToasts} from '../common/toastState.ts';
 import type {exportControls} from './ExportControls';
 import {toggleAccountSelection} from './accountSelection.ts';
 import {controllerMethods} from '../controllerMethods.ts';
@@ -868,7 +869,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
 
         this._applyReportDOMFilters(printContainer, options);
 
-        document.querySelectorAll<HTMLElement>('.app-toast').forEach(t => t.remove());
+        clearToasts();
 
         document.body.classList.add('printing-offline');
         setTimeout(() => {

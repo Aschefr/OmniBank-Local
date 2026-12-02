@@ -67,7 +67,7 @@ def test_known_sinks_stay_escaped():
         "../../frontend/budgets/EnvelopeCards.tsx": ["<strong>{card.name}</strong>", '<mark className="bv-changed-cat">{c}</mark>'],
         "../../frontend/banking/BankSyncScreen.tsx": [">{conn.label}</h4>", "⚠️ {error}</div>"],
         "../../frontend/history/HistoryScreen.tsx": ['className="col-history-detail">{r.detail}</td>'],
-        "../../frontend/common/toasts.ts": ["${window.escapeHtml(message)}"],
+        "../../frontend/common/ToastStack.tsx": ["{icon}</span> {message}</span>"],
     }
     for rel, needles in expected.items():
         src = open(os.path.join(STATIC_JS, *rel.split("/")), encoding="utf-8").read()
