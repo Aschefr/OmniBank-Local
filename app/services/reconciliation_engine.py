@@ -221,6 +221,25 @@ def label_paid_elsewhere(db: Session, candidate_tx: Transaction, bank_label: Opt
                    for cat, rec in seen)
 
 
+def gateway_label_unrelated(db: Session, candidate_tx: Transaction, bank_label: Optional[str],
+                            cache: Optional[Dict[int, List[str]]] = None) -> bool:
+    """Le libellé de la banque ne nomme qu'une passerelle de paiement (« PayPal Europe S.a.r.l. et Cie S.C.A ») et rien
+    ne le relie à la récurrence de la prévision : ni son nom, ni un libellé bancaire de ses vraies échéances. Le même
+    libellé couvre alors n'importe quel marchand : un achat de 39,99 € à trois jours du prélèvement de la box n'est pas
+    la box. La ligne va dans le sas, où la prévision reste proposée. Une récurrence réellement payée par PayPal garde
+    son rattachement (libellé de ses échéances) ; une opération saisie à la main attend toujours son débit."""
+    if not bank_label or not candidate_tx.recurrence_id or candidate_tx.type in ("income", "transfer"):
+        return False
+    from app.services.smart_label.gateway import gateway_of_label
+    if not gateway_of_label(bank_label):
+        return False
+    if compute_text_score(candidate_tx.description, bank_label, candidate_cat=candidate_tx.category, db=db) > 0:
+        return False
+    if candidate_tx.raw_description and compute_text_score(candidate_tx.raw_description, bank_label, db=db) > 0:
+        return False
+    return known_bank_label_score(db, candidate_tx.recurrence_id, bank_label, cache) == 0
+
+
 def evaluate_candidate(
     candidate_tx: Transaction,
     target_dt,
@@ -606,7 +625,9 @@ def check_reconciliation(
             available_op_query = op_query.filter(Transaction.id.notin_(matched_ids))
 
         label_cache: Dict[str, list] = {}
-        op_candidates = [c for c in available_op_query.all() if not label_paid_elsewhere(db, c, bank_label, label_cache)]
+        gateway_cache: Dict[int, List[str]] = {}
+        op_candidates = [c for c in available_op_query.all() if not label_paid_elsewhere(db, c, bank_label, label_cache)
+                         and not gateway_label_unrelated(db, c, bank_label, gateway_cache)]
         op_match, op_score, op_collision = best_scored_tx(op_candidates, target_dt, bank_label, db=db, is_coming=is_coming)
         if op_match and op_score >= 60:
             return {

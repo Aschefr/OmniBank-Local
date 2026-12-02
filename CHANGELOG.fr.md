@@ -10,6 +10,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ### Corrections & ergonomie
 - **Une récurrence mensuelle arrêtée est clôturée après trois échéances sautées 🔚** : l'échéance du mois en cours, pas encore à sauter, gardait la série ouverte indéfiniment. Seules les échéances déjà jugeables (prélevées, sautées, ou au-delà de leur délai de saut) comptent désormais.
+- **Un paiement PayPal ne prend plus la prévision d'une récurrence sur le seul montant et la date 💳** : un libellé qui ne nomme que PayPal (ou Stripe, SumUp, Lydia, Klarna) peut être n'importe quel marchand. Un achat PayPal du même montant, quelques jours avant le prélèvement d'un abonnement, lui était rattaché (avec une demande de vérification). Il va désormais dans les opérations à vérifier, où cette prévision reste proposée. Une récurrence réellement payée par PayPal continue d'être rapprochée, et une opération saisie à la main attend toujours son débit PayPal.
 - **Chat IA sur téléphone : la zone de saisie ne passe plus sous la barre d'onglets 📱** : le bas du chat, avec la zone de saisie, est maintenant au-dessus de la barre d'onglets du bas.
 
 ## [1.13.0] - 2026-11-30

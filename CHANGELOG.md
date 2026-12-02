@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed & Ergonomics
 - **A monthly recurrence that stopped is closed after three skipped payments 🔚**: The payment of the current month, not yet due to be skipped, kept the series open for ever. Only payments that can already be judged (debited, skipped, or past their skip delay) now count.
+- **A PayPal payment no longer takes a recurrence's planned payment on amount and date alone 💳**: A label naming only PayPal (or Stripe, SumUp, Lydia, Klarna) can be any merchant. A PayPal purchase of the same amount, a few days before a subscription's debit, was linked to it (flagged for review). It now goes to the transactions to review, where that planned payment is still suggested. A recurrence actually paid by PayPal keeps being reconciled, and a transaction entered by hand still waits for its PayPal debit.
 - **AI Chat on a phone: the input box no longer slips under the tab bar 📱**: The bottom of the chat, with the input box, is now above the bottom tab bar.
 
 ## [1.13.0] - 2026-11-30
