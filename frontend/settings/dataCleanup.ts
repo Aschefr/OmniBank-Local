@@ -1,3 +1,4 @@
+import {renderEmptyCleanup,renderMismatchDetail,renderZeroedDetail} from './CleanupDetails';
 import {cleanupTools, renderCleanupDialog, type CleanupOverview, type CleanupTool} from './CleanupTools';
 // static/js/views/config/data_cleanup_modal.js — Boîte à Outils d'Assainissement & Santé des Données
 interface Operation {id:number; amount:number; description:string; date_operation:string; category?:string}
@@ -112,17 +113,9 @@ export const dataCleanup = {
         if (!container.isConnected) return;
 
         if (preview.count === 0) {
-            container.innerHTML = `
-                <div style="text-align:center; padding:36px 20px;">
-                    <div style="font-size:36px; margin-bottom:10px;">✨</div>
-                    <h4 style="margin:0 0 6px 0; font-size:16px; font-weight:700; color:var(--text-main);">
-                        ${window.i18n ? window.i18n.t('cleanup_abandoned_none_title') || "Aucune récurrence abandonnée détectée" : "Aucune récurrence abandonnée détectée"}
-                    </h4>
-                    <p style="margin:0; font-size:13px; color:var(--text-muted); max-width:480px; margin:0 auto; line-height:1.5;">
-                        ${window.i18n ? window.i18n.t('cleanup_abandoned_none_desc') || "Tous vos modèles de récurrence actifs sont suivis régulièrement ou ont des opérations récentes." : "Tous vos modèles de récurrence actifs sont suivis régulièrement."}
-                    </p>
-                </div>
-            `;
+            renderEmptyCleanup(container,
+                window.i18n ? window.i18n.t('cleanup_abandoned_none_title') || "Aucune récurrence abandonnée détectée" : "Aucune récurrence abandonnée détectée",
+                window.i18n ? window.i18n.t('cleanup_abandoned_none_desc') || "Tous vos modèles de récurrence actifs sont suivis régulièrement ou ont des opérations récentes." : "Tous vos modèles de récurrence actifs sont suivis régulièrement.");
             return;
         }
 
@@ -407,17 +400,9 @@ export const dataCleanup = {
         if (!container.isConnected) return;
 
         if (preview.count === 0) {
-            container.innerHTML = `
-                <div style="text-align:center; padding:36px 20px;">
-                    <div style="font-size:36px; margin-bottom:10px;">✨</div>
-                    <h4 style="margin:0 0 6px 0; font-size:16px; font-weight:700; color:var(--text-main);">
-                        Aucune opération orpheline détectée
-                    </h4>
-                    <p style="margin:0; font-size:13px; color:var(--text-muted); max-width:480px; margin:0 auto; line-height:1.5;">
-                        Toutes vos opérations issues de récurrences correspondent à des modèles actifs et suivis.
-                    </p>
-                </div>
-            `;
+            renderEmptyCleanup(container,
+                "Aucune opération orpheline détectée",
+                "Toutes vos opérations issues de récurrences correspondent à des modèles actifs et suivis.");
             return;
         }
 
@@ -530,17 +515,9 @@ export const dataCleanup = {
         if (!container.isConnected) return;
 
         if (preview.count === 0 && (!preview.total_tx_mismatches || preview.total_tx_mismatches === 0)) {
-            container.innerHTML = `
-                <div style="text-align:center; padding:36px 20px;">
-                    <div style="font-size:36px; margin-bottom:10px;">✨</div>
-                    <h4 style="margin:0 0 6px 0; font-size:16px; font-weight:700; color:var(--text-main);">
-                        Catégories parfaitement alignées
-                    </h4>
-                    <p style="margin:0; font-size:13px; color:var(--text-muted); max-width:480px; margin:0 auto; line-height:1.5;">
-                        Toutes vos catégories et leurs transactions associées correspondent fidèlement à la réalité de vos flux financiers.
-                    </p>
-                </div>
-            `;
+            renderEmptyCleanup(container,
+                "Catégories parfaitement alignées",
+                "Toutes vos catégories et leurs transactions associées correspondent fidèlement à la réalité de vos flux financiers.");
             return;
         }
 
@@ -750,53 +727,16 @@ export const dataCleanup = {
         if (!container.isConnected) return;
 
         if (preview.count === 0) {
-            container.innerHTML = `
-                <div style="text-align:center; padding:36px 20px;">
-                    <div style="font-size:36px; margin-bottom:10px;">✨</div>
-                    <h4 style="margin:0 0 6px 0; font-size:16px; font-weight:700; color:var(--text-main);">
-                        Aucun type incohérent
-                    </h4>
-                    <p style="margin:0; font-size:13px; color:var(--text-muted); max-width:480px; margin:0 auto; line-height:1.5;">
-                        Toutes les dépenses associées à des récurrences sont bien typées en charges fixes.
-                    </p>
-                </div>
-            `;
+            renderEmptyCleanup(container,
+                "Aucun type incohérent",
+                "Toutes les dépenses associées à des récurrences sont bien typées en charges fixes.");
             return;
         }
 
-        const catsList = (preview.affected_categories || []).map(c => `<li><strong>${window.escapeHtml(c.name)}</strong> (${c.shared ? 'partagée' : 'exclusive'})</li>`).join('');
-
-        container.innerHTML = `
-            <div style="display:flex; flex-direction:column; gap:14px; flex-shrink:0;">
-                <div style="border-bottom:1px solid var(--border-color); padding-bottom:12px;">
-                    <h4 style="margin:0 0 4px 0; font-size:15px; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-                        <span>🔧</span> <span>Requalification des Dépenses Récurrentes en Charges Fixes</span>
-                    </h4>
-                    <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.4;">
-                        ${preview.count} opération(s) possèdent le type « dépense variable » alors qu'elles sont rattachées à un modèle récurrent.
-                    </p>
-                </div>
-
-                <div style="background:var(--bg-body); border:1px solid var(--border-color); border-radius:10px; padding:14px;">
-                    <strong style="font-size:13px; color:var(--text-main);">Catégories impactées :</strong>
-                    <ul style="margin:8px 0 0 18px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">
-                        ${catsList}
-                    </ul>
-                </div>
-
-                <div style="border-top:1px solid var(--border-color); padding-top:12px; display:flex; justify-content:flex-end;">
-                    <button class="btn btn-primary" id="btnApplyTypeMismatch" onclick="window.DataCleanupModal.applyTypeMismatchFix()" style="display:flex; align-items:center; gap:8px; padding:8px 18px; font-weight:700;">
-                        <span>🔧</span> <span>Corriger les ${preview.count} opérations</span>
-                    </button>
-                </div>
-            </div>
-        `;
+        renderMismatchDetail(container,{count:preview.count,categories:preview.affected_categories || [],apply:()=>this.applyTypeMismatchFix()});
     },
 
     async applyTypeMismatchFix() {
-        const btn = document.querySelector<HTMLButtonElement>('#btnApplyTypeMismatch');
-        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Correction en cours...'; }
-
         try {
             const res = await API.post<{message:string}>('/api/maintenance/fix_type_mismatch/apply');
             showToast(res.message || "Types corrigés avec succès !", "success");
@@ -804,10 +744,11 @@ export const dataCleanup = {
             notifyChanges('transactions-changed', 'categories-changed', 'stats-changed', 'app:data-changed');
 
             await this.runOverviewAnalysis();
+            return true;
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyTypeMismatchFix:', e);
             showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
-            if (btn) { btn.disabled = false; btn.innerHTML = '🔧 Réessayer'; }
+            return false;
         }
     },
 
@@ -819,75 +760,20 @@ export const dataCleanup = {
         if (!container.isConnected) return;
 
         if (preview.count === 0) {
-            container.innerHTML = `
-                <div style="text-align:center; padding:36px 20px;">
-                    <div style="font-size:36px; margin-bottom:10px;">✨</div>
-                    <h4 style="margin:0 0 6px 0; font-size:16px; font-weight:700; color:var(--text-main);">
-                        Aucune récurrence bloquée à 0 €
-                    </h4>
-                    <p style="margin:0; font-size:13px; color:var(--text-muted); max-width:480px; margin:0 auto; line-height:1.5;">
-                        Toutes vos récurrences actives disposent d'un montant valide pour la génération prévisionnelle.
-                    </p>
-                </div>
-            `;
+            renderEmptyCleanup(container,
+                "Aucune récurrence bloquée à 0 €",
+                "Toutes vos récurrences actives disposent d'un montant valide pour la génération prévisionnelle.");
             return;
         }
 
-        const groupsHtml = (preview.groups || []).map(g => {
-            const fallbackStr = g.fallback_amount != null ? `→ Reprise à ${formatCurrency(g.fallback_amount)}` : '';
-            const txItems = g.transactions.map(tx => `
-                <label style="display:flex; align-items:center; gap:10px; padding:6px 12px; font-size:12px; cursor:pointer;">
-                    <input type="checkbox" class="cleanup-zeroed-cb" value="${tx.id}" checked style="accent-color:var(--accent);">
-                    <span style="color:var(--text-muted);">${tx.date_operation}</span>
-                    <span style="font-weight:600; flex:1;">${window.escapeHtml(tx.description)}</span>
-                    <span style="font-weight:700;">0,00 €</span>
-                </label>
-            `).join('');
-
-            return `
-                <div style="background:var(--bg-body); border:1px solid var(--border-color); border-radius:10px; overflow:hidden;">
-                    <div style="padding:10px 14px; background:var(--bg-surface); border-bottom:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between;">
-                        <strong style="font-size:13px; color:var(--text-main);">🔄 ${window.escapeHtml(g.template_description)}</strong>
-                        <span style="font-size:12px; color:#10b981; font-weight:700;">${fallbackStr}</span>
-                    </div>
-                    <div>${txItems}</div>
-                </div>
-            `;
-        }).join('');
-
-        container.innerHTML = `
-            <div style="display:flex; flex-direction:column; gap:14px; flex-shrink:0;">
-                <div style="border-bottom:1px solid var(--border-color); padding-bottom:12px;">
-                    <h4 style="margin:0 0 4px 0; font-size:15px; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-                        <span>🔄</span> <span>Conversion des Échéances à 0 € en Échéances « Ignorées »</span>
-                    </h4>
-                    <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.4;">
-                        Permet aux abonnements temporairement suspendus (ex. pause de 2 mois) de reprendre leur génération automatique avec leur montant réel.
-                    </p>
-                </div>
-
-                <div style="display:flex; flex-direction:column; gap:10px; max-height:340px; overflow-y:auto; padding-right:4px;">
-                    ${groupsHtml}
-                </div>
-
-                <div style="border-top:1px solid var(--border-color); padding-top:12px; display:flex; justify-content:flex-end;">
-                    <button class="btn btn-primary" id="btnApplyZeroed" onclick="window.DataCleanupModal.applyZeroedFix()" style="display:flex; align-items:center; gap:8px; padding:8px 18px; font-weight:700;">
-                        <span>🔄</span> <span>Convertir en échéances ignorées (${preview.count})</span>
-                    </button>
-                </div>
-            </div>
-        `;
+        renderZeroedDetail(container,{count:preview.count,groups:preview.groups || [],currency:formatCurrency,apply:ids=>this.applyZeroedFix(ids)});
     },
 
-    async applyZeroedFix() {
-        const selectedIds = Array.from(document.querySelectorAll<HTMLInputElement>('.cleanup-zeroed-cb:checked')).map(cb => parseInt(cb.value));
+    async applyZeroedFix(selectedIds:number[]) {
         if (selectedIds.length === 0) {
             showToast("Aucune opération sélectionnée.", "info");
-            return;
+            return true;
         }
-
-        const btn = document.querySelector<HTMLButtonElement>('#btnApplyZeroed');
-        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Conversion en cours...'; }
 
         try {
             const res = await API.post<{converted:number}>('/api/maintenance/convert_zeroed_to_skipped/apply', selectedIds);
@@ -896,10 +782,11 @@ export const dataCleanup = {
             notifyChanges('recurrences-changed', 'transactions-changed', 'app:data-changed');
 
             await this.runOverviewAnalysis();
+            return true;
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyZeroedFix:', e);
             showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
-            if (btn) { btn.disabled = false; btn.innerHTML = '🔄 Réessayer'; }
+            return false;
         }
     }
 };

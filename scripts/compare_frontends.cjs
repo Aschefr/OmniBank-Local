@@ -1304,6 +1304,7 @@ async function main() {
                                 await route.fulfill({json:{count:0}});
                             });
                             try {
+                                await candidate.evaluate(()=>window.API._invalidateInflight());
                                 const request = candidate.waitForRequest(orphanPreview);
                                 await candidate.locator('#cleanupCard_orphan_recurrences').click();
                                 await request;
@@ -1319,6 +1320,43 @@ async function main() {
                             } finally {
                                 releaseOrphan();
                                 await candidate.unroute(orphanPreview);
+                            }
+                            for (const [tool, button, preview, events] of [
+                                ['fix_type_mismatch','btnApplyTypeMismatch',{count:2,affected_categories:[{name:'Eau <local>',shared:true}]},
+                                    ['transactions-changed','categories-changed','stats-changed','app:data-changed']],
+                                ['convert_zeroed_to_skipped','btnApplyZeroed',{count:2,groups:[{template_description:'Eau <local>',fallback_amount:32.45,
+                                    transactions:[{id:31,date_operation:'2026-03-01',description:'Mars'},{id:34,date_operation:'2026-04-01',description:'Avril'}]}]},
+                                    ['recurrences-changed','transactions-changed','app:data-changed']],
+                            ]) {
+                                const previewUrl = '**/api/maintenance/' + tool + '/preview*';
+                                const applyUrl = '**/api/maintenance/' + tool + '/apply*';
+                                const bodies = [];
+                                await Promise.all(pages.map(async (page,index) => {
+                                    await page.route(previewUrl,r=>r.fulfill({json:preview}));
+                                    await page.route(applyUrl,r=>{
+                                        bodies[index] = r.request().postData();
+                                        return r.fulfill({json:{converted:1,message:'OK'}});
+                                    });
+                                    await page.evaluate(()=>window.API._invalidateInflight());
+                                    await page.locator('#cleanupCard_' + tool).click();
+                                    await expect(page.locator('#' + button)).toBeVisible();
+                                    if (tool === 'convert_zeroed_to_skipped') await page.locator('.cleanup-zeroed-cb').first().uncheck();
+                                    await expect(page.locator('#cleanupDetailPanel')).toContainText('Eau <local>');
+                                    await page.evaluate(names => {
+                                        window.compareCleanupEvents = [];
+                                        for (const name of names) window.addEventListener(name,()=>window.compareCleanupEvents.push(name),{once:true});
+                                    },events);
+                                }));
+                                await capturePair(pages,pairs,id + '-' + tool,'#cleanupDetailPanel');
+                                await Promise.all(pages.map(async page=>{
+                                    await page.locator('#' + button).click();
+                                    await expect.poll(()=>page.evaluate(()=>window.compareCleanupEvents)).toEqual(events);
+                                    await expect(page.locator('#cleanupStatusBanner')).toHaveClass(/status-ok/);
+                                    await page.unroute(previewUrl);
+                                    await page.unroute(applyUrl);
+                                }));
+                                assert.equal(bodies[1],bodies[0]);
+                                if (tool === 'convert_zeroed_to_skipped') assert.deepEqual(JSON.parse(bodies[1]),[34]);
                             }
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.DataCleanupModal.close());
