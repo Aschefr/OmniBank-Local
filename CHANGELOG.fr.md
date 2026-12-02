@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Sur les petits écrans, le sélecteur d’emoji reste dans la fenêtre de modification du profil.
 - La vérification des imports CSV conserve désormais un solde de clôture nul.
 - Si la liaison de plusieurs comptes bancaires échoue, vos sélections sont conservées pour un nouvel essai.
 - Les dépenses récurrentes conservent le jour choisi dans les fuseaux horaires à l’ouest du méridien de Greenwich.
