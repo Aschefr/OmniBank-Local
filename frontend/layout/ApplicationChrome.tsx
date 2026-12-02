@@ -1,16 +1,5 @@
-import {useEffect, useRef, type ComponentProps} from 'react';
+import {CommittedInput} from '../common/CommittedInput';
 import type {ShellActions} from '../layout/shellActions';
-
-// Native change commits a number on Enter or blur, after the value is edited.
-function QuickPayNumber({onCommit, ...props}: ComponentProps<'input'> & {onCommit(): void}) {
-    const input = useRef<HTMLInputElement>(null);
-    useEffect(() => {
-        const element = input.current;
-        element?.addEventListener('change', onCommit);
-        return () => element?.removeEventListener('change', onCommit);
-    }, [onCommit]);
-    return <input {...props} type="number" ref={input}/>;
-}
 
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
     return <>
@@ -225,8 +214,8 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                             <span style={{fontSize: '12.5px', color: 'var(--text-muted)', fontWeight: '500'}} id="lblQuickPayDay1" data-i18n="label_pay_day">Jour :</span>
                             <div style={{display: 'flex', gap: '5px'}}>
-                                <QuickPayNumber id="quickPayDay" className="inline-input" style={{width: '52px', padding: '5px 6px', fontSize: '13.5px', textAlign: 'center', fontWeight: 'bold', borderRadius: '6px', border: '1px solid var(--accent)', color: 'var(--accent)'}} min="1" max="31" onCommit={() => app.saveQuickPay()} />
-                                <QuickPayNumber id="quickPayDay2" className="inline-input" style={{display: 'none', width: '52px', padding: '5px 6px', fontSize: '13.5px', textAlign: 'center', fontWeight: 'bold', borderRadius: '6px', border: '1px solid var(--accent)', color: 'var(--accent)'}} min="1" max="31" onCommit={() => app.saveQuickPay()} />
+                                <CommittedInput type="number" id="quickPayDay" className="inline-input" style={{width: '52px', padding: '5px 6px', fontSize: '13.5px', textAlign: 'center', fontWeight: 'bold', borderRadius: '6px', border: '1px solid var(--accent)', color: 'var(--accent)'}} min="1" max="31" onCommit={() => app.saveQuickPay()} />
+                                <CommittedInput type="number" id="quickPayDay2" className="inline-input" style={{display: 'none', width: '52px', padding: '5px 6px', fontSize: '13.5px', textAlign: 'center', fontWeight: 'bold', borderRadius: '6px', border: '1px solid var(--accent)', color: 'var(--accent)'}} min="1" max="31" onCommit={() => app.saveQuickPay()} />
                             </div>
                         </div>
                         <div style={{borderTop: '1px dashed var(--border-color)', margin: '4px 0'}}></div>
@@ -238,7 +227,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                         </div>
                         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                             <span style={{fontSize: '12.5px', color: 'var(--text-muted)', fontWeight: '500'}} data-i18n="label_pay_threshold">Seuil mini (%) :</span>
-                            <QuickPayNumber id="quickPayThreshold" className="inline-input" style={{width: '60px', padding: '4px 6px', fontSize: '12.5px', textAlign: 'center', borderRadius: '6px'}} min="0" max="100" placeholder="30" onCommit={() => app.saveQuickPay()} />
+                            <CommittedInput type="number" id="quickPayThreshold" className="inline-input" style={{width: '60px', padding: '4px 6px', fontSize: '12.5px', textAlign: 'center', borderRadius: '6px'}} min="0" max="100" placeholder="30" onCommit={() => app.saveQuickPay()} />
                         </div>
                     </div>
                     <p style={{fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '8px', lineHeight: '1.35'}} data-i18n="dashboard_pay_algo_hint">Sert de base à l'algorithme pour repérer tes salaires dans l'historique.</p>

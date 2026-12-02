@@ -1,7 +1,7 @@
+import type {SettingsCallbacks} from './settings/SettingsPage';
 import {mountApplicationShell} from './layout/ApplicationShell';
 import {renderHeaderBrand} from './layout/HeaderBrand';
 import {guardModalBackdrop} from './layout/modalBackdrop';
-import {settingsTab} from './settings/SettingsControls';
 import {api as API} from './common/api';
 import {ProfileStorage} from './common/browserState';
 import {isPastUnreconciled, formatHistoryLabel} from './common/format';
@@ -16,7 +16,7 @@ interface ShellBindings {
     Chart: typeof import('chart.js').Chart;
     FormView: typeof import('./transactions/formController').operationForm;
     ChatView: typeof import('./chat/lifecycle').chatLifecycle & typeof import('./chat/sessions').chatSessions & typeof import('./chat/stream').chatStream & typeof import('./chat/entities').chatEntities & typeof import('./chat/actionControls').chatActionControls & typeof import('./chat/actionPreviews').chatActionPreviews & typeof import('./chat/messageControls').chatMessageControls;
-    ConfigView: typeof import('./settings/controller').settingsController & typeof import('./settings/profiles').profileSettings & typeof import('./settings/backupDownloads').backupDownloads;
+    ConfigView: SettingsCallbacks['actions'];
     RecurrenceView: typeof import('./recurrences/controller').recurrenceController & typeof import('./recurrences/seriesDialogs').seriesDialogs;
     AnalyticsView: typeof import('./analytics/exportController').analyticsView;
     AllOperationsView: typeof import('./transactions/allOperations').allOperations;
@@ -1066,12 +1066,20 @@ export class App {
         } else if (viewName === 'accounts' && window.AccountsView) {
             this.mountedScreen = window.AccountsView.mount(main);
         } else if (viewName === 'config' && window.ConfigView) {
-            main.innerHTML = window.ConfigView.render();
-            this.mountedScreen = mountSettings(document.getElementById('settingsControls')!, {
-                active: settingsTab(window.ConfigView.activeTab), t: key => window.i18n.t(key),
+            this.mountedScreen = mountSettings(main, {
+                active: window.ConfigView.restoreActiveTab(), t: key => window.i18n.t(key),
                 search: query => window.ConfigView.filterSettings(query), select: tab => window.ConfigView.switchTab(tab),
                 themes: window.ThemeManager?.getThemes() || [], currentTheme: window.ThemeManager?.currentThemeId || 'dark',
-                applyTheme: id => window.ThemeManager?.applyTheme(id), themeContainer: document.getElementById('settingsThemes') ?? undefined,
+                applyTheme: id => window.ThemeManager?.applyTheme(id),
+            }, {
+                actions: window.ConfigView,
+                openServer: () => window.ServerConfig.openModal(),
+                openWizard: () => window.SetupWizard.show(),
+                saveLockTimeout: value => {
+                    ProfileStorage.set('omni_autolock_minutes', value);
+                    this.initAutoLock();
+                    showToast(window.i18n.t('profiles_autolock_saved'), 'success');
+                },
             });
             window.ConfigView.init();
         } else if (viewName === 'chat' && window.ChatView) {

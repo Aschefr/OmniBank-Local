@@ -16,7 +16,7 @@ export interface SettingsProps {
 function Icon({ name, size }: { name: string; size: number }) {
     return <svg className="config-svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href={'/static/img/settings-icons.svg#' + name} /></svg>;
 }
-function Themes({ themes, currentTheme, applyTheme, t }: SettingsProps) {
+export function SettingsThemes({ themes, currentTheme, applyTheme, t }: SettingsProps) {
     const [selected, setSelected] = useState(currentTheme);
     useEffect(() => {
         const update = (event: Event) => setSelected((event as CustomEvent<{ themeId: string }>).detail.themeId);
@@ -44,8 +44,8 @@ function Themes({ themes, currentTheme, applyTheme, t }: SettingsProps) {
     </div>;
 }
 
-export function SettingsControls(props: SettingsProps) {
-    const { active, t, select, search, themeContainer } = props;
+export function SettingsHeader(props: SettingsProps) {
+    const { active, t, select, search } = props;
     return <>
         <div className="view-header-bar config-header-bar" style={{ position: 'relative', top: 0, marginTop: 0, paddingTop: 0, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div className="view-header-title-group"><h2 className="view-header-title"><span className="config-h-icon"><Icon name="settings" size={22} /></span> <span>{t('nav_configuration')}</span></h2></div>
@@ -54,6 +54,10 @@ export function SettingsControls(props: SettingsProps) {
         <div className="config-tabs-bar" id="configTabsBar" role="tablist">{settingsTabs.map(tab => <button key={tab} type="button" role="tab" aria-selected={active === tab} className={'config-tab-btn' + (active === tab ? ' active' : '')} data-tab={tab} onClick={() => select(tab)}>
             <span className="config-tab-icon"><Icon name={tab} size={16} /></span><span>{t('config_tab_' + tab)}</span>
         </button>)}</div>
-        {themeContainer ? createPortal(<Themes {...props} />, themeContainer) : <Themes {...props} />}
     </>;
+}
+
+export function SettingsControls(props: SettingsProps) {
+    const themes = <SettingsThemes {...props}/>;
+    return <><SettingsHeader {...props}/>{props.themeContainer ? createPortal(themes, props.themeContainer) : themes}</>;
 }

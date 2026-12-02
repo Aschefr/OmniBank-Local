@@ -1266,11 +1266,15 @@ async function main() {
                             continue;
                         }
                         if (view === 'diagnostics') {
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.app.navigateToDiagnostics());
+                                await expect(page.locator('#configDiagSection')).toBeVisible();
+                            }));
                             const samples = await Promise.all(pages.map(page => page.evaluate(() => {
                                 const report = window.ErrorReporter;
                                 const states = [ {id:1}, {id:2, is_skipped:true}, {id:3, needs_review:true},
                                     {id:4, reconciliation_date:'2026-12-01'} ];
-                                return { panel:window.ConfigDiagnostics.render(), masked:report.sanitize('/home/example/Documents/receipt.csv'),
+                                return { panel:document.getElementById('configDiagSection').innerText.replace(/\s+/g,' ').trim(), masked:report.sanitize('/home/example/Documents/receipt.csv'),
                                     states:states.map(tx => window.ReconciliationStates.resolve(tx)) };
                             })));
                             assert.deepEqual(samples[1], samples[0]);
@@ -1933,6 +1937,16 @@ async function main() {
                             await Promise.all(pages.map(page => page.evaluate(() => window.AnalyticsView.setDisplayMode('tables'))));
                         }
                         if (view === 'config') {
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#configTabsBar [data-tab="ai"]').click();
+                                const temperature = page.locator('#conf_ollama_temp_slider');
+                                await temperature.evaluate(input => {
+                                    input.value = '0.7';
+                                    input.dispatchEvent(new Event('input', {bubbles:true}));
+                                });
+                                await expect(page.locator('#conf_ollama_temp')).toHaveValue('0.7');
+                            }));
+                            await capturePair(pages,pairs,id+'-react-settings-tabs','#configTabsBar');
                             await Promise.all(pages.map(async page => {
                                 await page.route('**/api/profiles/?*', route => route.fulfill({json:{active_profile_id:'default',profiles:[
                                     {id:'default',name:'Famille',color:'#6366f1',icon:'👤',has_pin:true,has_recovery_code:false},

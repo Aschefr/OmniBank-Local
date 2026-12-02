@@ -1,3 +1,4 @@
+import {SettingsPage, type SettingsCallbacks} from './settings/SettingsPage';
 import {bankReview} from './banking/review';
 import {budgetModals} from './budgets/modals';
 import {pendingActions} from './banking/pendingActions';
@@ -175,8 +176,10 @@ export function mountBudgets(container: HTMLElement, props: BudgetProps) {
 
 export {mountOverview} from './overview/mountOverview';
 
-export function mountSettings(container: HTMLElement, props: SettingsProps) {
-    const screen = mountUpdatingScreen(container, props.active, active => <SettingsControls {...props} active={active} />);
+export function mountSettings(container: HTMLElement, props: SettingsProps, callbacks?: SettingsCallbacks) {
+    const screen = mountUpdatingScreen(container, props.active, active => callbacks
+        ? <SettingsPage {...callbacks} props={{...props, active}}/>
+        : <SettingsControls {...props} active={active}/>);
     return { updateTab: screen.update, unmount: screen.unmount };
 }
 

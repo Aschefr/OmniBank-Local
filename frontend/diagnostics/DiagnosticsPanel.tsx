@@ -1,0 +1,44 @@
+import type {diagnosticsPanel} from './panel';
+
+export function DiagnosticsPanel({actions}: {actions: typeof diagnosticsPanel}) {
+    return <>
+        <div id="configDiagSection" className="config-card config-diag-section" style={{marginBottom: '20px', background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)', transition: 'border-color 0.3s ease'}}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px'}}>
+                    <h3 style={{margin: '0'}}><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg></span> <span data-i18n="config_diag_title">{window.i18n?.t('config_diag_title') || 'Diagnostics & Rapport d\'Incident'}</span></h3>
+                    <span style={{fontSize: '12px', background: 'rgba(99, 102, 241, 0.15)', color: 'var(--accent)', padding: '3px 8px', borderRadius: '6px', fontWeight: '600'}}>
+                        Zero-Cloud Privacy
+                    </span>
+                </div>
+                <p style={{color: 'var(--text-muted)', fontSize: '13px', lineHeight: '1.5', marginBottom: '16px'}} data-i18n="config_diag_desc">
+                    {window.i18n?.t('config_diag_desc') || 'OmniBank fonctionne sans aucun serveur externe ni télémétrie. En cas de comportement inattendu ou de bug, vous pouvez générer un rapport technique 100% anonymisé (sans aucune donnée financière personnelle ni chemin local) prêt à être collé dans une Issue GitHub.'}
+                </p>
+                <div style={{marginBottom: '15px'}}>
+                    <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="config_diag_note_label">
+                        {window.i18n?.t('config_diag_note_label') || 'Description du problème constaté (Optionnel) :'}
+                    </label>
+                    <textarea id="diag_user_note" className="inline-input" rows={2} style={{width: '100%', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px', fontSize: '13px', resize: 'vertical', boxSizing: 'border-box'}} placeholder={window.i18n?.t('config_diag_note_placeholder') || 'Ex: Le solde prévisionnel ne s\'actualise pas après rapprochement...'}></textarea>
+                </div>
+                <div style={{display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginBottom: '12px'}}>
+                    <button className="btn btn-primary" onClick={() => actions.copyReport()} style={{display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: '700', padding: '8px 16px', borderRadius: '8px'}}>
+                        <span data-i18n="config_diag_copy_btn">{window.i18n?.t('config_diag_copy_btn') || 'Copier le rapport d\'incident'}</span>
+                    </button>
+                    <button className="btn btn-secondary" onClick={() => actions.openGitHub()} style={{display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '8px'}}>
+                        <span data-i18n="config_diag_github_btn">{window.i18n?.t('config_diag_github_btn') || 'Créer une Issue GitHub'}</span>
+                    </button>
+                    <button className="btn btn-secondary" onClick={() => actions.togglePreview()} style={{display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '8px'}}>
+                        <span id="diag_preview_toggle_text" data-i18n="config_diag_preview_btn">{window.i18n?.t('config_diag_preview_btn') || 'Prévisualiser le rapport'}</span>
+                    </button>
+                    <button className="btn btn-secondary" onClick={() => actions.clearLogs()} style={{display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 12px', borderRadius: '8px', marginLeft: 'auto', color: 'var(--text-muted)'}}>
+                        <span data-i18n="config_diag_clear_btn">{window.i18n?.t('config_diag_clear_btn') || 'Vider les logs'}</span>
+                    </button>
+                </div>
+                <div id="diag_preview_container" style={{display: 'none', marginTop: '15px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '14px'}}>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px'}}>
+                        <span style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase'}} data-i18n="config_diag_preview_title">{window.i18n?.t('config_diag_preview_title') || 'Aperçu du Markdown Anonymisé'}</span>
+                        <button className="btn btn-sm btn-secondary" onClick={() => actions.refreshPreview()} style={{fontSize: '12px', padding: '2px 8px'}}>🔄 <span data-i18n="config_diag_refresh_preview">{window.i18n?.t('config_diag_refresh_preview') || 'Rafraîchir'}</span></button>
+                    </div>
+                    <pre id="diag_preview_content" style={{maxHeight: '250px', overflowY: 'auto', fontFamily: 'monospace', fontSize: '12px', lineHeight: '1.4', color: '#e2e8f0', margin: '0', whiteSpace: 'pre-wrap', wordBreak: 'break-all'}}></pre>
+                </div>
+            </div>
+    </>;
+}
