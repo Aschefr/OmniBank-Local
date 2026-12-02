@@ -66,9 +66,9 @@ def main():
     args = parser.parse_args()
     ts, js = measure()
     total = ts + js
-    gap = max(0, (4 * total + 4) // 5 - ts)
+    gap = js
     summary = (f"{100 * ts / total:.2f}% of production frontend lines are TypeScript "
-               f"({ts:,} TS/TSX and {js:,} JavaScript). The target is at least 80% by LOC. "
+               f"({ts:,} TS/TSX and {js:,} JavaScript). The target is 100% by LOC. "
                + (f"At the current total of {total:,} nonblank lines, {gap:,} more lines would need to move to TypeScript."
                   if gap else f"The target has been reached across {total:,} nonblank lines."))
     print(summary)

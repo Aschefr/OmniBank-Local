@@ -1,3 +1,4 @@
+import {syncController} from './banking/sync';
 import {importWizard} from './import/wizard';
 import * as commonDialogs from './common/dialogs';
 import * as commonToasts from './common/toasts';
@@ -421,7 +422,7 @@ export {startSetupWizard} from './onboarding/setupWizard';
 
 export {cockpitTiles} from './overview/cockpitTiles';
 
-Object.assign(bankSync, bankConnections);
+Object.assign(bankSync, bankConnections, syncController);
 
 export {analyticsReport} from './analytics/report';
 

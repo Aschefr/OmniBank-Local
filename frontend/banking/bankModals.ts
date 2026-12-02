@@ -173,33 +173,7 @@ export function ensureBankModals(aiEnabled: boolean) {
     <!-- Modale : 2FA Interactive (Smartphone / OTP) -->
     <!-- ════════════════════════════════════════════════════════════════════════════ -->
     <div id="twoFAModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 10100; align-items: center; justify-content: center; backdrop-filter: blur(6px);">
-        <div style="background: var(--bg-card); border: 2px solid var(--accent); border-radius: 20px; width: 95%; max-width: 480px; padding: 28px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
-            <div id="twoFAIcon" style="font-size: 48px; margin-bottom: 16px;">📱</div>
-            <h3 id="twoFATitle" style="margin: 0 0 10px 0; font-size: 20px; font-weight: 800; color: var(--text-main);" data-i18n="bank_sync_2fa_title">
-                ${window.i18n.t('bank_sync_2fa_title')}
-            </h3>
-            <p id="twoFAMessage" style="font-size: 14px; color: var(--text-muted); line-height: 1.5; margin: 0 0 20px 0;" data-i18n="bank_sync_2fa_default_msg">
-                ${window.i18n.t('bank_sync_2fa_default_msg')}
-            </p>
 
-            <div id="twoFAAutoDetectBanner" style="display: none; align-items: center; justify-content: center; gap: 8px; margin-bottom: 20px; padding: 10px 14px; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; font-size: 12.5px; color: var(--accent); font-weight: 600;">
-                <span class="spinner-small" style="width: 14px; height: 14px; border: 2px solid var(--accent); border-top-color: transparent; border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite;"></span>
-                <span id="twoFAAutoDetectText" data-i18n="bank_sync_2fa_auto_detect">${window.i18n.t('bank_sync_2fa_auto_detect')}</span>
-            </div>
-
-            <div id="twoFAOtpInputContainer" style="display: none; margin-bottom: 20px;">
-                <input type="text" id="twoFAOtpInput" class="input-styled" style="width: 100%; font-size: 20px; letter-spacing: 6px; text-align: center; padding: 12px;" placeholder="123456" />
-            </div>
-
-            <div style="display: flex; gap: 10px; justify-content: center;">
-                <button class="btn btn-secondary" onclick="window.BankSyncView.cancel2FA()" style="flex: 1;" data-i18n="bank_sync_cancel">
-                    ${window.i18n.t('bank_sync_cancel')}
-                </button>
-                <button id="twoFAConfirmBtn" class="btn btn-primary" onclick="window.BankSyncView.submit2FA()" style="flex: 1; font-weight: 700;" data-i18n="bank_sync_2fa_continue">
-                    ${window.i18n.t('bank_sync_2fa_continue')}
-                </button>
-            </div>
-        </div>
     </div>
 
     <!-- ════════════════════════════════════════════════════════════════════════════ -->

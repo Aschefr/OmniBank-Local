@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->80.19% of production frontend lines are TypeScript (41,706 TS/TSX and 10,303 JavaScript). The target is at least 80% by LOC. The target has been reached across 52,009 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->81.31% of production frontend lines are TypeScript (42,318 TS/TSX and 9,725 JavaScript). The target is 100% by LOC. At the current total of 52,043 nonblank lines, 9,725 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+TypeScript now manages statement streaming, cooldown, polling and vault approval. React renders the one-time code and mobile approval states. The bank controls share button selection and the check for a connection awaiting approval. Eight bilingual desktop and mobile browser comparisons, 136 Storybook tests, the strict build and 16 bank sync Python checks passed. Storybook exercised 1,884 of 19,194 executable production TypeScript lines (9.81%).
 
 The CSV import wizard now uses TypeScript for local and AI analysis, bank review, reconciliation and attachments. React renders the loading and retry states. CSV import and backup restore share attachment matching. A canceled AI request can no longer clear the state of its replacement, and a zero closing balance survives review. This checkpoint removed 973 JavaScript lines and added 1,021 TypeScript lines. The full release comparison passed all 112 cases across 28 workflows, French and English, and desktop and mobile. It captured 280 before-and-after pairs. All 134 Storybook tests, the strict Vite build, the static Storybook export and the Analytics frontend checks passed. Storybook line coverage was 9.99%. The full Python suite had 1,351 passes and one PayPal forecast failure previously reproduced at baseline.
 

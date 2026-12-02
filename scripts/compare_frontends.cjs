@@ -1501,6 +1501,19 @@ async function main() {
                             await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
                         }
                         if (view === 'bank_sync') {
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {window.BankSyncView.ensureModalsExist(); window.BankSyncView.show2FAModal('otp', 'Validation du relevé');});
+                                await expect(page.locator('#twoFAOtpInput')).toHaveValue('');
+                                await page.locator('#twoFAOtpInput').fill('123456');
+                                await expect(page.locator('#twoFAAutoDetectBanner')).toBeHidden();
+                            }));
+                            await capturePair(pages,pairs,id+'-approval-code','#twoFAModal > div');
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.BankSyncView.show2FAModal('app_validation', 'Validation du relevé'));
+                                await expect(page.locator('#twoFAAutoDetectBanner')).toBeVisible();
+                                await expect(page.locator('#twoFAOtpInput')).toBeHidden();
+                                await page.evaluate(() => window.BankSyncView.cancel2FA());
+                            }));
                             const csvInput = {name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('date,description,amount\n2026-11-01,Tram,-12.75')};
                             await Promise.all(pages.map(async page => {
                                 await page.route('**/api/csv/import_to_pending', route => route.fulfill({status:422,json:{detail:'CSV · montant'}}));
