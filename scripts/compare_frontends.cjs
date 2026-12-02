@@ -1501,6 +1501,23 @@ async function main() {
                             await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
                         }
                         if (view === 'bank_sync') {
+                            const statuses = await Promise.all(pages.map(page => page.evaluate(() => {
+                                const bank = window.BankSyncView;
+                                bank.ensureModalsExist();
+                                bank.openBalanceAdjustModal(5, 'Compte test', 100.25, 100, 0.25);
+                                const posted = {account_id:5,csv_id:'a',raw_amount:3};
+                                const coming = {account_id:5,csv_id:'b',raw_amount:-2,is_coming:true};
+                                return [0, 2, 3, 6].map(balance => bank.computeAccountBalanceSyncStatus({
+                                    account_id:5,bank_balance:balance,local_reconciled_balance:0,transactions:[posted,coming]
+                                }, [posted]));
+                            })));
+                            assert.deepEqual(statuses[0], statuses[1]);
+                            assert.equal(statuses[1][0].isSynced,true);
+                            assert.equal(statuses[1][1].isExplainedByComing,true);
+                            assert.equal(statuses[1][2].netSyncImpact,3);
+                            await Promise.all(pages.map(page => expect(page.locator('#balanceAdjustModalHeader')).toContainText('+0.25 €')));
+                            await capturePair(pages,pairs,id+'-balance-adjust','#balanceAdjustModal > div');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeBalanceAdjustModal())));
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {window.BankSyncView.ensureModalsExist(); window.BankSyncView.show2FAModal('otp', 'Validation du relevé');});
                                 await expect(page.locator('#twoFAOtpInput')).toHaveValue('');

@@ -1,4 +1,5 @@
 export interface Connection {
+    is_active?: boolean; account_mapping?: Record<string, number | string> | string;
     id: number; label: string; backend: string;
     last_sync_at?: string; last_sync_status?: string; last_error?: string; last_sync_count?: number;
 }

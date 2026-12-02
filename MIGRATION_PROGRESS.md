@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->81.31% of production frontend lines are TypeScript (42,318 TS/TSX and 9,725 JavaScript). The target is 100% by LOC. At the current total of 52,043 nonblank lines, 9,725 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->84.34% of production frontend lines are TypeScript (43,937 TS/TSX and 8,160 JavaScript). The target is 100% by LOC. At the current total of 52,097 nonblank lines, 8,160 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Pending transaction review, ghost linking, reconciliation and balance adjustments now run in TypeScript. Validation and dismissal share row feedback and error recovery. The React balance header has stories for a positive discrepancy and a zero bank balance. All 8 Bank Sync and Cockpit browser comparisons passed, including duplicate statement rows and pending balance impacts. Adjustment captures had identical dimensions and 0.026–0.082% differing pixels across both languages and widths. All 138 Storybook tests and 31 targeted backend tests passed. Instrumented Storybook line coverage was 9.39% (1,885 of 20,062). The strict production build passed.
 
 TypeScript now manages statement streaming, cooldown, polling and vault approval. React renders the one-time code and mobile approval states. The bank controls share button selection and the check for a connection awaiting approval. Eight bilingual desktop and mobile browser comparisons, 136 Storybook tests, the strict build and 16 bank sync Python checks passed. Storybook exercised 1,884 of 19,194 executable production TypeScript lines (9.81%).
 

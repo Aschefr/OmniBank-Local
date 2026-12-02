@@ -1,3 +1,5 @@
+import {pendingActions} from './banking/pendingActions';
+import {pendingSummary} from './banking/pendingSummary';
 import {syncController} from './banking/sync';
 import {importWizard} from './import/wizard';
 import * as commonDialogs from './common/dialogs';
@@ -422,7 +424,7 @@ export {startSetupWizard} from './onboarding/setupWizard';
 
 export {cockpitTiles} from './overview/cockpitTiles';
 
-Object.assign(bankSync, bankConnections, syncController);
+Object.assign(bankSync, bankConnections, syncController, pendingSummary, pendingActions);
 
 export {analyticsReport} from './analytics/report';
 

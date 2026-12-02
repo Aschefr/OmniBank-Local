@@ -12,7 +12,7 @@ declare global {
         _originalFetch?: typeof fetch;
         Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
         AutopilotView?: {_status?: {is_enabled?: boolean}};
-        OverviewView?: {_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
+        OverviewView?: {_transactions?:import('./transactions/TransactionRow').LedgerTransaction[]; _renderUnreconciled?(transactions: import('./transactions/TransactionRow').LedgerTransaction[]):void; _accountsMap?:Record<number,{name:string}>;_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;
@@ -25,7 +25,7 @@ declare global {
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
         BudgetsView: {_pendingHighlightId?:number;_pendingHighlightName?:string;aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
-        FormView?: {open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction,options?:{autopilotContext:{txId?:number;isReview?:boolean;decisionId?:number;batchId?:string;label?:string;category?:string}}): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
+        FormView?: {openGhost?(ghost:import('./banking/pendingSummary').PendingOperation):void; open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction,options?:{autopilotContext:{txId?:number;isReview?:boolean;decisionId?:number;batchId?:string;label?:string;category?:string}}): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
         ConfigView: object;
         DataCleanupModal?: {open(): void};
         SetupWizard?: { show():void; _onBankChanged():void };
@@ -64,7 +64,7 @@ declare global {
             loadNotifications?(force:boolean):void;
             currentView: string;
             updateAutopilotBadge?(): void;
-            refreshAll?(): void;
+            refreshActiveView?(options?: {highlightTxId?: number | null}):Promise<void>; refreshAll?(): void;
             setFastNotificationsPolling?(fast: boolean): void;
             loadView(view: string): void;
             _activeThemeColor?: string;

@@ -5,21 +5,20 @@ import type {CredentialField} from './CredentialFields';
 import type {bankDialogs} from './dialogs';
 import {errorMessage, type bankVault, type VaultState} from './vault';
 
-interface BankConnection extends Connection {account_mapping?:Record<string,number|string>|string}
 interface Backend {name:string;uuid?:string;id?:string;description?:string;fields?:CredentialField[]}
 interface LocalAccount {id:number;name:string;type:string;is_closed?:boolean}
 interface RemoteAccount {id:string;label:string;balance:number;type?:string;number?:string;currency?:string}
 type Mapping = Record<string,number|string>;
 interface ConnectionHost {
-    connections:BankConnection[]; _connectionsLoaded:boolean; vaultStatus:VaultState;
+    connections:Connection[]; _connectionsLoaded:boolean; vaultStatus:VaultState;
     backends:Backend[]; localAccounts:LocalAccount[]; selectedBackend:Backend|null;
     screen:{update(props:ConnectionsProps):void}|null; activeConnId:number|null; activeSessionId:string|null;
-    mappingEventSource:EventSource|null; currentConnection:BankConnection|null; currentRemoteAccounts:RemoteAccount[];
+    mappingEventSource:EventSource|null; currentConnection:Connection|null; currentRemoteAccounts:RemoteAccount[];
     _justLinked:{remoteId:string;name:string}|null;
     updateSyncButtonsVisibility?():void; promptAndSync(id:number):void; openLastStatementModal(id:number):void;
     renderDynamicFields(fields:CredentialField[]):void; show2FAModal(type:string, message:string):void;
-    showToast(message:string, kind:string):void; getCachedRemoteAccounts(conn:BankConnection):RemoteAccount[]|null;
-    saveCachedRemoteAccounts(conn:BankConnection, accounts:RemoteAccount[]):void; clearCachedRemoteAccounts(conn:BankConnection|number):void;
+    showToast(message:string, kind:string):void; getCachedRemoteAccounts(conn:Connection):RemoteAccount[]|null;
+    saveCachedRemoteAccounts(conn:Connection, accounts:RemoteAccount[]):void; clearCachedRemoteAccounts(conn:Connection|number):void;
 }
 function t(key:string, fallback:string) {
     return (window.i18n && window.i18n.t(key)) || fallback;
@@ -29,7 +28,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
 
     async loadConnections() {
         try {
-            const conns = await API.get<BankConnection[]>('/api/bank-sync/connections');
+            const conns = await API.get<Connection[]>('/api/bank-sync/connections');
             this.connections = conns || [];
             this._connectionsLoaded = true;
             if (typeof this.updateSyncButtonsVisibility === 'function') {
@@ -283,7 +282,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
                 vault_token: token || null,
                 credentials: credentials
             };
-            const newConn = await API.post<BankConnection>('/api/bank-sync/connections', payload);
+            const newConn = await API.post<Connection>('/api/bank-sync/connections', payload);
 
             // Stocker automatiquement le mot de passe maître en session si saisi
             if (masterPw) {
@@ -494,7 +493,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         document.getElementById('mappingModal')!.style.display = 'none';
     },
 
-    renderMappingRows(connection: Pick<BankConnection,"account_mapping"> | undefined, remoteAccounts: RemoteAccount[]) {
+    renderMappingRows(connection: Pick<Connection,"account_mapping"> | undefined, remoteAccounts: RemoteAccount[]) {
         const container = document.getElementById('mappingRowsContainer');
         if (!container) return;
 
