@@ -1,3 +1,4 @@
+import {overdraftAlert, type OverdraftWarning} from './OverdraftAlert';
 import {controllerMethods} from '../controllerMethods';
 import type {Category} from '../categories/types';
 import {renderSidebarBudgets, type SidebarBudgetStats} from './SidebarBudgets';
@@ -10,8 +11,7 @@ interface Stats extends SidebarBudgetStats {
     next_pay_date?:string; next_pay_amount:number; pay_history?:PayHistory; pay_periods?:Window['app']['payPeriods'];
     is_pay_validated?:boolean; validated_pay_date?:string; is_pay_override?:boolean; unreconciled_income?:number;
     unreconciled_expenses?:number; total_unreconciled_expenses?:number;
-    overdraft_warning?:{transaction_id:number;date:string;transaction_description:string;projected_balance:number;
-        covered_by_income?:boolean;planned_income_before_risk?:number;planned_income_total?:number;projected_balance_with_income?:number};
+    overdraft_warning?:OverdraftWarning;
 }
 interface Host {
     scrollToBudget(id:number, view:string):void; scrollToBudgetSection(period:string, key:string):void;
@@ -242,63 +242,7 @@ export const sidebar = controllerMethods<Host>()({
 
             this.onQuickPayTypeChange(false);
 
-            const overdraftBox = document.getElementById('overdraftBox');
-            if (!overdraftBox) return;
-            if (stats.overdraft_warning) {
-                overdraftBox.style.display = 'block';
-                const od = stats.overdraft_warning;
-                const isCovered = !!od.covered_by_income;
-                const valOd = document.getElementById('valOverdraft');
-                const lblOd = document.getElementById('lblOverdraft');
-                if (valOd) {
-                    valOd.textContent = formatCurrency(od.projected_balance);
-                    valOd.style.color = isCovered ? '#f59e0b' : '#ef4444';
-                    if (isCovered) valOd.classList.remove('text-red');
-                    else valOd.classList.add('text-red');
-                }
-                if (lblOd) {
-                    lblOd.textContent = isCovered
-                        ? (window.i18n.t('stat_contingent_cashflow') || '⏳ Vigilance trésorerie')
-                        : (window.i18n.t('stat_overdraft') || '⚠️ Risque Découvert');
-                }
-
-                let dateSub = `${formatDate(od.date)} (${od.transaction_description})`;
-                if (od.covered_by_income) {
-                    const incAmt = od.planned_income_before_risk || od.planned_income_total || 0;
-                    const covLabel = window.i18n.tp ? window.i18n.tp('overview_overdraft_covered_sub', { income: formatCurrency(incAmt) }) : `Couvert (+${formatCurrency(incAmt)})`;
-                    dateSub += ` • <span style="color: #10b981; font-weight: 700;">✅ ${covLabel}</span>`;
-                }
-                const dateEl = document.getElementById('valOverdraftDate');
-                if (dateEl) dateEl.innerHTML = dateSub;
-
-                let expText = '';
-                if (od.covered_by_income) {
-                    const incAmt = od.planned_income_before_risk || od.planned_income_total || 0;
-                    expText = window.i18n.tp ? window.i18n.tp('msg_overdraft_covered_by_income', { date: formatDate(od.date), amount: formatCurrency(od.projected_balance), income: formatCurrency(incAmt) }) : `Si aucune recette avant le ${formatDate(od.date)}, risque de découvert (${formatCurrency(od.projected_balance)}). Les recettes prévues (+${formatCurrency(incAmt)}) permettent toutefois d'absorber ce risque.`;
-                } else if (od.projected_balance_with_income !== undefined && od.projected_balance_with_income > od.projected_balance) {
-                    const incAmt = od.planned_income_total || 0;
-                    expText = window.i18n.tp ? window.i18n.tp('msg_overdraft_reduced_by_income', { date: formatDate(od.date), amount: formatCurrency(od.projected_balance), income: formatCurrency(incAmt), reduced_amount: formatCurrency(od.projected_balance_with_income) }) : `Si aucune recette avant le ${formatDate(od.date)}, risque de découvert (${formatCurrency(od.projected_balance)}). Avec les recettes prévues (+${formatCurrency(incAmt)}), le découvert est réduit à ${formatCurrency(od.projected_balance_with_income)}.`;
-                } else {
-                    expText = window.i18n.t('msg_overdraft_explanation') ? window.i18n.tp('msg_overdraft_explanation', {date: formatDate(od.date)}) : `If no income by ${formatDate(od.date)}, risk of overdraft caused by this transaction.`;
-                }
-                const explanation = document.getElementById('valOverdraftExplanation');
-                if (explanation) explanation.textContent = expText;
-
-                const btnLocate = document.getElementById('btnLocateOverdraft');
-                if (btnLocate) {
-                    btnLocate.onclick = () => {
-                        const txId = od.transaction_id;
-                        // Set pending highlight for AllOperationsView to pick up after data load
-                        if (window.AllOperationsView) {
-                            window.AllOperationsView._pendingHighlightTxId = txId;
-                            window.AllOperationsView._pendingHighlightCssClass = 'overdraft-flash';
-                        }
-                        window.app.loadView('all_operations');
-                    };
-                }
-            } else {
-                overdraftBox.style.display = 'none';
-            }
+            overdraftAlert.current?.update(stats.overdraft_warning);
         } catch (e) {
             console.error("Error refreshing sidebar", e);
         }

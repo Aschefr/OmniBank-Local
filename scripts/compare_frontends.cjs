@@ -908,6 +908,8 @@ async function compareSidebar(pages, pairs, id) {
             await page.route(dashboard, async route => {
                 const response = await route.fetch();
                 await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0, pay_history:payHistory,
+                    overdraft_warning:{transaction_id:73,date:'2026-12-19',transaction_description:'Loyer & Cie',projected_balance:-19.97,
+                        covered_by_income:true,planned_income_before_risk:21.03},
                     budget_display:{show_totals:true,period_kind:'cycle',fixed_excluded:{monthly:1}},
                     budget_pinned:[{id:32,name:'Courses <locales>',budget_amount:100,spent_to_date:90.03,planned:5,status:'near'}],
                     budget_summary:{monthly:{accounts:{team:{account_names:['Famille & Cie'],accent_color:'#108453',target:250,expenses:110.03,reconciled_expenses:100.03}}}},
@@ -964,6 +966,29 @@ async function compareSidebar(pages, pairs, id) {
         assert.deepEqual(envelopeModels[1].calls,[[32,'budgets'],['monthly','team'],[31,'budgets']]);
         await capturePair(pages,pairs,id+'-budget-envelopes',envelopes);
 
+        const warnings=await Promise.all(pages.map(async page=>{
+            const box=page.locator('#overdraftBox');
+            await expect(box).toContainText(/19[,.]97/);
+            await expect(box).toContainText(/21[,.]03/);
+            await expect(box).toContainText('Loyer & Cie');
+            const result=await page.evaluate(()=>{
+                const app=window.app, ops=window.AllOperationsView, saved=app.loadView;
+                const previous=[ops._pendingHighlightTxId,ops._pendingHighlightCssClass];
+                let destination;
+                try {
+                    app.loadView=key=>{destination=key;};
+                    document.getElementById('btnLocateOverdraft').click();
+                    return [destination,ops._pendingHighlightTxId,ops._pendingHighlightCssClass];
+                } finally {
+                    app.loadView=saved;
+                    [ops._pendingHighlightTxId,ops._pendingHighlightCssClass]=previous;
+                }
+            });
+            assert.deepEqual(result,['all_operations',73,'overdraft-flash']);
+            return box.innerText();
+        }));
+        assert.deepEqual(warnings[1],warnings[0]);
+        await capturePair(pages,pairs,id+'-overdraft-warning','#overdraftBox');
         const historyRows = await Promise.all(pages.map(async page => {
             const changes = [];
             await page.route(url => url.pathname === '/api/stats/override_paycheck', route => {
@@ -2284,15 +2309,18 @@ async function main() {
                                     ['rav','expenses','cadence','late','skip']:['rav','expenses','cadence']);
                                 await capturePair(pages,pairs,id+'-gauges-'+mode,'#ovCockpitGauges');
                             }
+                            const statusRoute=url => url.pathname==='/api/autopilot/status';
+                            const decisionsRoute=url => url.pathname==='/api/autopilot/decisions';
+                            const toggleRoute=url => url.pathname==='/api/autopilot/toggle';
                             const toggleRequests=await Promise.all(pages.map(async page => {
                                 let enabled=false;
                                 const writes=[];
                                 const model=()=>({is_enabled:enabled, threshold:89, unseen_review_count:102,bank_auto_sync_enabled:false});
-                                await page.route(url => url.pathname==='/api/autopilot/status', route => route.fulfill({json:model()}));
-                                await page.route(url => url.pathname==='/api/autopilot/decisions',route => route.fulfill({json:{items:[
+                                await page.route(statusRoute, route => route.fulfill({json:model()}));
+                                await page.route(decisionsRoute,route => route.fulfill({json:{items:[
                                     {id:74,decision_type:'budget_recurrence_sync',action:'',label:'Budget <local>',amount:14.95,details:{old_amount:10.01,new_amount:14.95}},
                                 ]}}));
-                                await page.route(url => url.pathname==='/api/autopilot/toggle',route => {
+                                await page.route(toggleRoute,route => {
                                     writes.push(route.request().postDataJSON());
                                     enabled=writes.at(-1).enabled;
                                     return route.fulfill({json:model()});
@@ -2330,6 +2358,11 @@ async function main() {
                                 await expect(page.locator('#apHeroMasterSwitch')).toBeVisible();
                                 await page.evaluate(()=>window.app.loadView('overview'));
                                 await expect(page.locator('#ovAutopilotBtn')).toBeVisible();
+                            }));
+                            await Promise.all(pages.map(async page=>{
+                                await page.unroute(statusRoute);
+                                await page.unroute(decisionsRoute);
+                                await page.unroute(toggleRoute);
                             }));
                             await compareOverviewAccounts(pages,pairs,id);
                             await Promise.all(pages.map(page => page.reload()));

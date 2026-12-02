@@ -1,3 +1,4 @@
+import {SidebarOverdraft} from '../accounts/OverdraftAlert';
 import {CommittedInput} from '../common/CommittedInput';
 import type {ShellActions} from '../layout/shellActions';
 
@@ -184,18 +185,13 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                         <span className="stat-value" id="valNextPayAmount" style={{color: 'var(--text-main)'}}>0.00 €</span>
                         <div className="stat-subtext" id="valNextPayDate" style={{fontWeight: '600', color: 'var(--text-muted)', marginTop: '4px'}}></div>
                     </div>
-                    <div className="stat-box warning" id="overdraftBox" style={{display: 'none', position: 'relative'}}>
-                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start'}}>
-                            <div>
-                                <span className="stat-label" id="lblOverdraft" data-i18n="stat_overdraft">⚠️ Risque Découvert</span>
-                                <span className="stat-value text-red" id="valOverdraft" style={{display: 'block'}}></span>
-                                <div className="stat-subtext privacy-blur" id="valOverdraftDate"></div>
-                            </div>
-                            <span id="btnLocateOverdraft" style={{cursor: 'pointer', fontSize: '16px', padding: '4px'}} data-i18n-title="tooltip_locate_overdraft" title="Voir l'opération dans l'historique">🔍</span>
-                        </div>
-                        <div id="valOverdraftExplanation" className="privacy-blur" style={{fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '8px', lineHeight: '1.35', borderTop: '1px dashed rgba(255, 86, 48, 0.3)', paddingTop: '6px'}}>
-                        </div>
-                    </div>
+                    <SidebarOverdraft locate={id => {
+                        if (window.AllOperationsView) {
+                            window.AllOperationsView._pendingHighlightTxId=id;
+                            window.AllOperationsView._pendingHighlightCssClass='overdraft-flash';
+                        }
+                        app.loadView('all_operations');
+                    }}/>
                     <div id="sidebarBudgetBars"></div>
                 </div>
                 <div id="quickSettingsBox" style={{marginTop: 'auto', padding: '14px', borderRadius: '8px', backgroundColor: 'var(--bg-body)', border: '1px solid var(--border-color)'}}>
