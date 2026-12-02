@@ -2319,6 +2319,9 @@ body.theme-titanium-light .data-table th {
     transition: max-height 0.25s ease;
 }
 
+.cleanup-close { background: none; }
+.cleanup-close:hover { background: var(--bg-body); }
+
 .cleanup-modal-header {
     padding: 18px 24px;
     border-bottom: 1px solid var(--border-color);

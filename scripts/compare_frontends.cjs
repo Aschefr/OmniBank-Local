@@ -1279,8 +1279,8 @@ async function main() {
                         }
                         if (view === 'maintenance') {
                             const values = await Promise.all(pages.map(async page => {
-                                await page.route('**/api/maintenance/overview', r => r.fulfill({json:{tools:{}, total_anomalies:0}}));
-                                await page.route('**/api/maintenance/*/preview', r => r.fulfill({json:{count:0, total_tx_mismatches:0}}));
+                                await page.route('**/api/maintenance/overview*', r => r.fulfill({json:{tools:{}, total_anomalies:0}}));
+                                await page.route('**/api/maintenance/*/preview*', r => r.fulfill({json:{count:0, total_tx_mismatches:0}}));
                                 await page.evaluate(() => window.DataCleanupModal.open());
                                 await expect(page.locator('#cleanupStatusBanner')).toHaveClass(/status-ok/);
                                 const descriptions = [];
@@ -1294,11 +1294,36 @@ async function main() {
                             }));
                             assert.deepEqual(values[1], values[0]);
                             const id = view + '-' + lang + '-' + width;
-                            await capturePair(pages, pairs, id, '.cleanup-modal-container');
+                            await capturePair(pages, pairs, id + '-toolbox', '.cleanup-modal-container');
+                            const candidate = pages[1];
+                            const orphanPreview = '**/api/maintenance/orphan_recurrences/preview*';
+                            let releaseOrphan;
+                            const gate = new Promise(resolve => { releaseOrphan = resolve; });
+                            await candidate.route(orphanPreview, async route => {
+                                await gate;
+                                await route.fulfill({json:{count:0}});
+                            });
+                            try {
+                                const request = candidate.waitForRequest(orphanPreview);
+                                await candidate.locator('#cleanupCard_orphan_recurrences').click();
+                                await request;
+                                await candidate.locator('#cleanupCard_fix_type_mismatch').click();
+                                const detail = candidate.locator('#cleanupDetailPanel h4');
+                                await expect(detail).toBeVisible();
+                                const expected = await detail.innerText();
+                                const response = candidate.waitForResponse(orphanPreview);
+                                releaseOrphan();
+                                await (await response).finished();
+                                await expect(detail).toHaveText(expected);
+                                await expect(candidate.locator('#cleanupCard_fix_type_mismatch')).toHaveAttribute('aria-pressed','true');
+                            } finally {
+                                releaseOrphan();
+                                await candidate.unroute(orphanPreview);
+                            }
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.DataCleanupModal.close());
-                                await page.unroute('**/api/maintenance/overview');
-                                await page.unroute('**/api/maintenance/*/preview');
+                                await page.unroute('**/api/maintenance/overview*');
+                                await page.unroute('**/api/maintenance/*/preview*');
                             }));
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {

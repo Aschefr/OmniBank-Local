@@ -1,6 +1,5 @@
-import {cleanupTools, mountCleanupTools, type CleanupTool} from './CleanupTools';
+import {cleanupTools, renderCleanupDialog, type CleanupOverview, type CleanupTool} from './CleanupTools';
 // static/js/views/config/data_cleanup_modal.js — Boîte à Outils d'Assainissement & Santé des Données
-interface Overview {tools: Record<string,{count:number}>; total_anomalies:number}
 interface Operation {id:number; amount:number; description:string; date_operation:string; category?:string}
 interface Template {id:number; amount:number; description:string; reason:string; frequency:string; unpointed_count:number;
     suspicious_ops:Operation[]; phantom_ops:Operation[]; recent_confirmed_sample:Operation[]}
@@ -11,201 +10,65 @@ function notifyChanges(...events: string[]) {
     for (const event of events) window.dispatchEvent(new CustomEvent(event));
 }
 export const dataCleanup = {
-    overviewData: null as Overview | null,
-    selectedToolId: 'abandoned_recurrences',
-    isLoadingDetail: false,
+    overviewData: null as CleanupOverview | null,
+    selectedToolId: 'abandoned_recurrences' as CleanupTool,
+    visible:false,
+    error:null as string|null,
+    scanVersion:0,
 
     init() {
-        if (document.getElementById('dataCleanupModal')) return;
-
-        const modalHtml = `
-        <div id="dataCleanupModal" class="modal-overlay" style="display:none; z-index:10001; backdrop-filter:blur(5px); background:rgba(15,23,42,0.75);">
-            <div class="cleanup-modal-container">
-                <!-- Header -->
-                <div class="cleanup-modal-header">
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg, rgba(99,102,241,0.2), rgba(168,85,247,0.2)); border:1px solid rgba(99,102,241,0.4); display:flex; align-items:center; justify-content:center; font-size:22px;">
-                            🧹
-                        </div>
-                        <div>
-                            <h3 style="margin:0; font-size:17px; font-weight:800; color:var(--text-main); letter-spacing:-0.3px;" data-i18n="maintenance_cleanup_modal_title">
-                                Boîte à Outils d'Assainissement & Santé des Données
-                            </h3>
-                            <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);" data-i18n="maintenance_cleanup_modal_subtitle">
-                                Diagnostic automatique de l'intégrité de vos récurrences, transactions et catégories.
-                            </p>
-                        </div>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <button class="btn btn-secondary" onclick="window.DataCleanupModal.runOverviewAnalysis()" title="Relancer l'analyse" style="font-size:12px; padding:6px 10px; display:flex; align-items:center; gap:5px;">
-                            🔄 <span data-i18n="btn_reanalyze">Réanalyser</span>
-                        </button>
-                        <button onclick="window.DataCleanupModal.close()" style="background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer; padding:6px 10px; border-radius:8px; transition:background 0.2s;" onmouseover="this.style.background='var(--bg-body)'" onmouseout="this.style.background='none'">✕</button>
-                    </div>
-                </div>
-
-                <!-- Body -->
-                <div class="cleanup-modal-body">
-                    <!-- Status Banner -->
-                    <div id="cleanupStatusBanner" class="cleanup-status-banner status-scanning">
-                        <div style="display:flex; align-items:center; gap:10px;">
-                            <span id="cleanupStatusBannerIcon" style="font-size:18px;">⏳</span>
-                            <span id="cleanupStatusBannerText" style="font-weight:600;">Analyse globale en cours de votre base de données...</span>
-                        </div>
-                        <span id="cleanupStatusBannerBadge" class="cleanup-badge cleanup-badge-scanning">Scan en cours</span>
-                    </div>
-
-                    <div class="cleanup-tools-grid" id="cleanupToolsGrid"></div>
-
-                    <!-- Detail & Validation Panel -->
-                    <div class="cleanup-detail-panel" id="cleanupDetailPanel">
-                        <div style="display:flex; align-items:center; justify-content:center; height:180px; color:var(--text-muted); font-size:13px; gap:8px;">
-                            <span>⏳</span> <span>Chargement du détail...</span>
-                        </div>
-                    </div>
-
-                    <!-- Bottom padding spacer -->
-                    <div style="height: 20px; flex-shrink: 0;"></div>
-                </div>
-            </div>
-        </div>
-        `;
-
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-        const grid = document.getElementById('cleanupToolsGrid');
-        if (grid) mountCleanupTools(grid, id => this.selectTool(id));
+        let host = document.getElementById('cleanupDialogHost');
+        if (!host) {
+            host = document.createElement('div');
+            host.id = 'cleanupDialogHost';
+            document.body.append(host);
+        }
+        renderCleanupDialog(host,{visible:this.visible,overview:this.overviewData,error:this.error,
+            active:this.selectedToolId,select:id=>this.selectTool(id),rescan:()=>this.runOverviewAnalysis(),close:()=>this.close()});
     },
-
     open() {
-        this.init();
-        const modal = document.getElementById('dataCleanupModal');
-        if (modal) {
-            modal.style.display = 'flex';
-            this.runOverviewAnalysis();
-        }
+        this.visible = true;
+        this.runOverviewAnalysis();
     },
-
     close() {
-        const modal = document.getElementById('dataCleanupModal');
-        if (modal) modal.style.display = 'none';
-    },
-
-    async runOverviewAnalysis() {
+        this.visible = false;
+        this.scanVersion++;
         this.init();
-        const banner = document.getElementById('cleanupStatusBanner');
-        const bannerIcon = document.getElementById('cleanupStatusBannerIcon');
-        const bannerText = document.getElementById('cleanupStatusBannerText');
-        const bannerBadge = document.getElementById('cleanupStatusBannerBadge');
-
-        // Reset cards to animated scanning state
-        const toolIds = cleanupTools.map(tool => tool.id);
-
-        toolIds.forEach(id => {
-            const badge = document.getElementById(`cleanupBadge_${id}`);
-            if (badge) {
-                badge.className = 'cleanup-badge cleanup-badge-scanning';
-                badge.innerHTML = '⏳ Scan...';
-            }
-        });
-
-        if (banner) {
-            banner.className = 'cleanup-status-banner status-scanning';
-            if (bannerIcon) bannerIcon.textContent = '🔍';
-            if (bannerText) bannerText.textContent = window.i18n ? window.i18n.t('cleanup_scanning_in_progress') || "Analyse globale en cours de votre base de données..." : "Analyse globale en cours...";
-            if (bannerBadge) {
-                bannerBadge.className = 'cleanup-badge cleanup-badge-scanning';
-                bannerBadge.textContent = 'Diagnostic...';
-            }
-        }
-
+    },
+    async runOverviewAnalysis() {
+        const version = ++this.scanVersion;
+        this.overviewData = null;
+        this.error = null;
+        this.init();
         try {
-            const data = await API.get<Overview>('/api/maintenance/overview');
+            const data = await API.get<CleanupOverview>('/api/maintenance/overview');
+            if (version !== this.scanVersion) return;
             this.overviewData = data;
-
-            // Render badges with count / conforme
-            let firstWarningTool: CleanupTool | null = null;
-
-            toolIds.forEach(id => {
-                const toolInfo = data.tools[id];
-                const badge = document.getElementById(`cleanupBadge_${id}`);
-                if (!badge || !toolInfo) return;
-
-                if (toolInfo.count > 0) {
-                    badge.className = 'cleanup-badge cleanup-badge-warning';
-                    badge.innerHTML = `⚠️ ${toolInfo.count} à corriger`;
-                    if (!firstWarningTool) firstWarningTool = id;
-                } else {
-                    badge.className = 'cleanup-badge cleanup-badge-ok';
-                    badge.innerHTML = `✓ Conforme`;
-                }
-            });
-
-            // Update banner
-            if (banner) {
-                if (data.total_anomalies > 0) {
-                    banner.className = 'cleanup-status-banner status-warning';
-                    if (bannerIcon) bannerIcon.textContent = '⚠️';
-                    if (bannerText) {
-                        const tText = (window.i18n && window.i18n.t) ? window.i18n.t('cleanup_banner_warning') || "Diagnostic : {count} suggestion(s) d'assainissement identifiée(s)." : "Diagnostic : {count} suggestion(s) d'assainissement identifiée(s).";
-                        bannerText.innerHTML = tText.replace('{count}', `<strong>${data.total_anomalies}</strong>`);
-                    }
-                    if (bannerBadge) {
-                        bannerBadge.className = 'cleanup-badge cleanup-badge-warning';
-                        bannerBadge.textContent = `${data.total_anomalies} anomalie(s)`;
-                    }
-                } else {
-                    banner.className = 'cleanup-status-banner status-ok';
-                    if (bannerIcon) bannerIcon.textContent = '✨';
-                    if (bannerText) bannerText.textContent = (window.i18n && window.i18n.t) ? window.i18n.t('cleanup_banner_ok') || "Base saine : Aucune anomalie détectée sur l'ensemble des 5 outils de maintenance." : "Base saine : Aucune anomalie détectée.";
-                    if (bannerBadge) {
-                        bannerBadge.className = 'cleanup-badge cleanup-badge-ok';
-                        bannerBadge.textContent = '✓ Intégrité 100%';
-                    }
-                }
-            }
-
-            // Update header trigger badge in config view if present
             const triggerBadge = document.getElementById('cleanupModalTriggerBadge');
             if (triggerBadge) {
-                if (data.total_anomalies > 0) {
-                    triggerBadge.style.display = 'inline-block';
-                    triggerBadge.textContent = `${data.total_anomalies}`;
-                } else {
-                    triggerBadge.style.display = 'none';
-                }
+                triggerBadge.style.display = data.total_anomalies ? 'inline-block' : 'none';
+                triggerBadge.textContent = String(data.total_anomalies);
             }
-
-            // Auto-select tool: prioritize the first tool with warnings, or keep current
-            const targetTool = (this.selectedToolId && data.tools[this.selectedToolId]?.count > 0)
-                ? this.selectedToolId
-                : (firstWarningTool || this.selectedToolId || 'abandoned_recurrences');
-
-            this.selectTool(targetTool);
-
+            const firstWarning = cleanupTools.find(tool => (data.tools[tool.id]?.count ?? 0) > 0);
+            this.selectTool((data.tools[this.selectedToolId]?.count ?? 0) > 0 ? this.selectedToolId : firstWarning?.id ?? this.selectedToolId);
         } catch (e) {
+            if (version !== this.scanVersion) return;
             console.error('[DataCleanupModal] Erreur scan overview:', e);
-            if (bannerText) bannerText.textContent = "Erreur lors de l'analyse : " + (e instanceof Error ? e.message : String(e));
-            if (banner) banner.className = 'cleanup-status-banner status-warning';
+            this.error = e instanceof Error ? e.message : String(e);
+            this.init();
         }
     },
-
-    selectTool(toolId:string) {
+    selectTool(toolId:CleanupTool) {
         this.selectedToolId = toolId;
-
-        // Update active class
-        const cards = document.querySelectorAll('.cleanup-tool-card');
-        cards.forEach(card => card.classList.remove('active'));
-
-        const activeCard = document.getElementById(`cleanupCard_${toolId}`);
-        if (activeCard) activeCard.classList.add('active');
-
-        // Render detail
+        this.init();
         this.renderToolDetail(toolId);
     },
 
     async renderToolDetail(toolId:string) {
-        const container = document.getElementById('cleanupDetailPanel');
-        if (!container) return;
+        const panel = document.getElementById('cleanupDetailPanel');
+        if (!panel) return;
+        const container = document.createElement('div');
+        panel.replaceChildren(container);
 
         container.innerHTML = `
             <div style="display:flex; align-items:center; justify-content:center; height:180px; color:var(--text-muted); font-size:13px; gap:8px;">
@@ -246,6 +109,7 @@ export const dataCleanup = {
     // ──────────────────────────────────────────────────────────────────────────
     async _renderAbandonedRecurrences(container:HTMLElement) {
         const preview = await API.get<{count:number; templates:Template[]}>('/api/maintenance/abandoned_recurrences/preview');
+        if (!container.isConnected) return;
 
         if (preview.count === 0) {
             container.innerHTML = `
@@ -540,6 +404,7 @@ export const dataCleanup = {
     // ──────────────────────────────────────────────────────────────────────────
     async _renderOrphanRecurrences(container:HTMLElement) {
         const preview = await API.get<{count:number; groups:Group[]}>('/api/maintenance/orphan_recurrences/preview');
+        if (!container.isConnected) return;
 
         if (preview.count === 0) {
             container.innerHTML = `
@@ -662,6 +527,7 @@ export const dataCleanup = {
     // ──────────────────────────────────────────────────────────────────────────
     async _renderMisplacedCategories(container:HTMLElement) {
         const preview = await API.get<{count:number; total_tx_mismatches:number; categories:MisplacedCategory[]; mismatches:Mismatch[]}>('/api/maintenance/misplaced_categories/preview');
+        if (!container.isConnected) return;
 
         if (preview.count === 0 && (!preview.total_tx_mismatches || preview.total_tx_mismatches === 0)) {
             container.innerHTML = `
@@ -881,6 +747,7 @@ export const dataCleanup = {
     // ──────────────────────────────────────────────────────────────────────────
     async _renderFixTypeMismatch(container:HTMLElement) {
         const preview = await API.get<{count:number; affected_categories:{name:string; shared:boolean}[]}>('/api/maintenance/fix_type_mismatch/preview');
+        if (!container.isConnected) return;
 
         if (preview.count === 0) {
             container.innerHTML = `
@@ -949,6 +816,7 @@ export const dataCleanup = {
     // ──────────────────────────────────────────────────────────────────────────
     async _renderConvertZeroed(container:HTMLElement) {
         const preview = await API.get<{count:number; groups:Group[]}>('/api/maintenance/convert_zeroed_to_skipped/preview');
+        if (!container.isConnected) return;
 
         if (preview.count === 0) {
             container.innerHTML = `
