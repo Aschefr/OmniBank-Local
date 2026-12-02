@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,290 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,290 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,285 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,285 nonblank lines.<!-- migration-loc:end -->
+
+React owns the loading, failure, forecast match and standalone validation states of transaction quick review. The dialog renders descriptions as text, shares success refresh logic for its two writes and ignores stale responses when the user opens a different transaction. A Storybook interaction verifies the forecast identifier and literal angle brackets in a description. The strict build, all 150 stories, twelve browser comparisons and nine vendor and escaping checks passed. The four dialog capture pairs retained their dimensions, with 0.02–0.11% of pixels differing. Instrumented Storybook line coverage was 8.01% (2,028 of 25,318).
 
 All six Settings panes now render from TSX, including the categorization form and diagnostics panel. Number, range and text controls share native commit handling with the sidebar so edits update previews while saves wait for the committed value. Settings temperature and context controls call typed functions directly. The release comparison now exercises the temperature slider and opens diagnostics through navigation. All 20 Settings, maintenance, diagnostics, model selection and export comparisons, 149 Storybook tests, nine vendor and escaping tests and the strict production build passed. The tracked source scan fell from 621 to 545 quoted event-handler occurrences in 48 TypeScript modules. Instrumented Storybook line coverage was 7.85% (1,989 of 25,322).
 

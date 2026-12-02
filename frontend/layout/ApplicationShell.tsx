@@ -18,6 +18,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
     flushSync(() => containerRoot(element).render(<>
         <ApplicationChrome {...actions}/>
         <div id="confirmMount"/>
+        <div id="quickReviewMount"/>
         <ActionDialog {...actions}/>
         <div id="promptMount"/>
         <PayDialogs {...actions}/>

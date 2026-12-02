@@ -1313,7 +1313,7 @@ async function main() {
                                 await page.locator('#quickReviewModal').dispatchEvent('click');
                                 await expect(page.locator('#quickReviewModal')).toBeVisible();
                             }));
-                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-quick-review','#quickReviewModal .modal-content');
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-react-quick-review','#quickReviewModal .modal-content');
                             await Promise.all(pages.map(async page => {
                                 const backdrop = page.locator('#quickReviewModal');
                                 await backdrop.dispatchEvent('mousedown');
