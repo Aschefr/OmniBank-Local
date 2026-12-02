@@ -26,6 +26,28 @@ QUOTED_HANDLER = re.compile(r"""(?<![\w-])on([a-z]+)\s*=\s*["']""", re.I)
 
 
 
+# Recount of v1.13.0 with QUOTED_HANDLER and the production scope in measure().
+HANDLER_BASELINE_REV = "b6c14402"
+HANDLER_BASELINE = 1_071
+
+
+def handler_chart(current):
+    scale = max(HANDLER_BASELINE, current)
+
+    def bar(label, count, color):
+        return (f'<div class="size-row"><div class="size-label"><b>{label}</b><span>{count:,}</span></div>'
+                f'<div class="size-track" aria-hidden="true"><span class="{color}" '
+                f'style="width:{100 * count / scale:.4f}%"></span></div></div>')
+
+    change = current - HANDLER_BASELINE
+    direction = "fewer" if change <= 0 else "more"
+    return ('<figure class="size-chart" aria-labelledby="handler-chart-title">'
+            '<h3 id="handler-chart-title">Quoted handler occurrences</h3>'
+            + bar('Before · v1.13.0', HANDLER_BASELINE, 'size-js') + bar('Current', current, 'size-ts')
+            + f'<figcaption><strong>{abs(change):,} {direction} occurrences ({abs(change) / HANDLER_BASELINE:.1%})</strong>'
+              f' since <code>{HANDLER_BASELINE_REV}</code>. Both bars use the all-event scan.</figcaption></figure>')
+
+
 def handler_inventory(counts, html):
     tracked = sum(old for _, old, _ in counts)
     modules = sum(old > 0 for _, old, _ in counts)
@@ -41,7 +63,7 @@ def handler_inventory(counts, html):
     area_summary = f'<p>The largest areas in the original scan are {areas}.</p>' if areas else ''
     rows = ''.join(f'<tr><td><code>{escape(name)}</code></td><td>{old}</td><td>{total}</td></tr>'
                    for name, old, total in sorted(counts, key=lambda item: (-item[2], item[0])))
-    return ('<section><h2>Remaining quoted event handlers</h2><p>' + summary + '</p>'
+    return ('<section><h2>Remaining quoted event handlers</h2>' + handler_chart(all_events) + '<p>' + summary + '</p>'
             '<p>This source-text inventory includes matching examples in comments. Controls wired through '
             'DOM listeners require separate inspection. Counts describe source occurrences and cannot '
             'measure the share of the interface rendered by React.</p>'
