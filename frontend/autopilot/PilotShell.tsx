@@ -1,3 +1,5 @@
+import {SyncCountdown} from './SyncCountdown';
+import {OverrideForecasts} from './ForecastChoices';
 import type {MouseEvent} from 'react';
 import {Icon} from './AutomationSettings';
 
@@ -67,15 +69,7 @@ export function PilotShell({actions,statement,t}:PilotShellProps) {
                         </div>
 
                         {/* Slot Compte à Rebours Cylon Scanner (Battlestar Galactica) */}
-                        <div id="apHeroCylonScanner" className="ap-cylon-scanner-slot" style={{display: "none", cursor: "pointer"}} onClick={event => actions.onCylonScannerClick(event)} title="Cliquez pour forcer ou inspecter le relevé bancaire">
-                            <div className="ap-cylon-track">
-                                <div className="ap-cylon-eye"></div>
-                            </div>
-                            <div className="ap-cylon-content">
-                                <span className="ap-cylon-label" data-i18n="autopilot_next_sync_label">{t('autopilot_next_sync_label')}</span>
-                                <span id="apHeroCountdownTime" className="ap-cylon-time">--</span>
-                            </div>
-                        </div>
+                        <SyncCountdown t={t} inspect={event => actions.onCylonScannerClick(event)} unlock={() => window.BankSyncView?.unlockVaultManually()}/>
 
                         <input type="checkbox" id="apMasterSwitch" style={{display: "none"}} onChange={event => actions.toggleMasterSwitch(event.currentTarget.checked)} />
                     </div>
@@ -242,7 +236,7 @@ export function PilotShell({actions,statement,t}:PilotShellProps) {
                     <input type="hidden" id="overrideTargetForecastId" />
 
                     {/* Candidats prévisions détectés (mode review) */}
-                    <div id="overrideCandidateForecastsContainer" style={{display: "none", marginBottom: "16px"}}></div>
+                    <OverrideForecasts t={t}/>
 
                     {/* Champ Libellé */}
                     <div className="ap-override-field">

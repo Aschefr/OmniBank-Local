@@ -1,18 +1,19 @@
 import {controllerMethods} from '../controllerMethods';
 import {gatewayHint} from '../banking/gatewayHint';
 import {categoryPicker} from '../categories/categoryPicker';
-import {iconMarkup} from '../icons/iconMarkup';
+import {forecastChoices} from './ForecastChoices';
 import type {LedgerTransaction} from '../transactions/TransactionRow';
 import {decisionTransactionId,notifyDecisionChanges,type Decision} from './feed';
 import type {ReviewItem} from './ReviewQueue';
 
 interface Host {
+    linkReviewItem(txId:number,forecastId:number):Promise<void>;
     _decisions:Decision[];_reviewQueue:ReviewItem[];refresh():Promise<void>;
 }
 function input(id:string) {return document.getElementById(id) as HTMLInputElement | null;}
 
 export const pilotOverrides = controllerMethods<Host>()({
-    _icons: {link:iconMarkup('link',14)},
+
     _currentOverrideTxType: 'expense_var' as string,
     _overrideEscHandler:null as ((event:KeyboardEvent)=>void) | null,
     async editDecision(decisionId:number) {
@@ -57,11 +58,7 @@ export const pilotOverrides = controllerMethods<Host>()({
         if (txIdInput) txIdInput.value = '';
         if (tfInput) tfInput.value = '';
 
-        const candContainer = document.getElementById('overrideCandidateForecastsContainer');
-        if (candContainer) {
-            candContainer.style.display = 'none';
-            candContainer.innerHTML = '';
-        }
+        forecastChoices.current?.show(null);
 
         const titleEl = modal.querySelector('.ap-override-title');
         const subTitleEl = modal.querySelector('.ap-override-subtitle');
@@ -81,32 +78,13 @@ export const pilotOverrides = controllerMethods<Host>()({
         await this.showOverrideInputs(modal,category,amount < 0);
     },
 
-    onCandidateCardClick(cardEl:HTMLElement) {
-        if (!cardEl) return;
-        const forecastId = parseInt(cardEl.dataset.forecastId || '', 10);
-        const desc = cardEl.dataset.desc || '';
-        const cat = cardEl.dataset.cat || '';
-        const amount = parseFloat(cardEl.dataset.amount || '') || 0;
-        this.selectCandidateForecastForOverride(forecastId, desc, cat, amount, cardEl);
-    },
-
-    selectCandidateForecastForOverride(forecastId:number,desc:string,cat:string,amount:number,cardEl:HTMLElement) {
+    selectCandidateForecastForOverride(forecastId:number,desc:string,cat?:string) {
         const tfInput = input('overrideTargetForecastId');
         if (tfInput) tfInput.value = String(forecastId);
         const descInput = input('overrideDescription');
         if (descInput) descInput.value = desc;
         if (cat && categoryPicker) {
             categoryPicker.setValue('overrideCategory', cat, true);
-        }
-
-        const allCards = document.querySelectorAll<HTMLElement>('.candidate-forecast-card');
-        allCards.forEach(c => {
-            c.style.borderColor = 'var(--border-color)';
-            c.style.background = 'var(--bg-surface)';
-        });
-        if (cardEl) {
-            cardEl.style.borderColor = 'var(--accent)';
-            cardEl.style.background = 'rgba(99, 102, 241, 0.08)';
         }
 
         showToast(window.i18n ? window.i18n.t('autopilot_toast_forecast_selected').replace('{desc}', desc) : `Prévision '${desc}' sélectionnée pour fusion (cliquez sur "🔗 Lier" ou "Enregistrer")`, 'info');
@@ -169,41 +147,11 @@ export const pilotOverrides = controllerMethods<Host>()({
         if (decIdInput) decIdInput.value = '';
         if (tfInput) tfInput.value = '';
 
-        // Render candidate forecasts if available
-        const candContainer = document.getElementById('overrideCandidateForecastsContainer');
-        if (candContainer) {
-            if (item && item.candidate_forecasts && item.candidate_forecasts.length > 0) {
-                candContainer.style.display = 'block';
-                candContainer.innerHTML = `
-                    <div style="background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.25); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;">
-                        <div style="font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                            <span style="display: inline-flex; align-items: center; color: var(--accent);">${this._icons.link}</span> <span data-i18n="autopilot_override_forecast_candidates_title">${window.i18n ? window.i18n.t('autopilot_override_forecast_candidates_title') : 'Prévision(s) récurrente(s) suggérée(s) pour fusion :'}</span>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            ${item.candidate_forecasts.map(cf => `
-                                <div class="candidate-forecast-card" data-forecast-id="${cf.id}" data-desc="${escapeHtml(cf.description)}" data-cat="${escapeHtml(cf.category || '')}" data-amount="${cf.amount}" style="padding: 10px 14px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: all 0.15s ease; gap: 14px;" onclick="window.AutopilotView.onCandidateCardClick(this)" title="${window.i18n ? window.i18n.t('autopilot_override_forecast_select_title') : 'Sélectionner pour fusionner avec cette prévision'}">
-                                    <div style="flex: 1; min-width: 0;">
-                                        <div style="font-weight: 600; font-size: 13px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(cf.description)}</div>
-                                        <div style="font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;">${window.i18n ? window.i18n.t('autopilot_override_forecast_candidate_due').replace('{date}', cf.date_operation || cf.date || '—').replace('{category}', escapeHtml(cf.category || '—')) : `Prévu le ${cf.date_operation || cf.date || '—'} • Catégorie : ${escapeHtml(cf.category || '—')}`}</div>
-                                    </div>
-                                    <div class="candidate-forecast-action" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
-                                        <span class="privacy-blur" style="font-weight: 700; font-size: 13px; color: var(--accent); white-space: nowrap;">${Number(cf.amount).toFixed(2)} €</span>
-                                        <span class="candidate-forecast-btn-wrap" style="display: inline-flex; align-items: center;">
-                                            <button type="button" class="btn btn-primary btn-sm" style="font-size: 12px; font-weight: 700; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer;" onclick="event.stopPropagation(); window.AutopilotView.promptInlineLinkConfirm(this, ${txId}, ${cf.id})">
-                                                ${this._icons.link} <span>Lier</span>
-                                            </button>
-                                        </span>
-                                    </div>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                `;
-            } else {
-                candContainer.style.display = 'none';
-                candContainer.innerHTML = '';
-            }
-        }
+        forecastChoices.current?.show({
+            forecasts:item?.candidate_forecasts ?? [],
+            select:f => this.selectCandidateForecastForOverride(f.id,f.description,f.category),
+            link:id => this.linkReviewItem(txId,id),
+        });
 
         const finalLabel = label || (item ? item.description : '');
         const finalCategory = category !== undefined ? category : (item ? item.category : '');

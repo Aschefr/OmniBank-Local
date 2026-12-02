@@ -21,7 +21,7 @@ interface MutationResult {
     message?:string;sent_to_review?:boolean;line_to_review?:{description?:string;income?:boolean;amount:number};
 }
 interface Host {
-    _status:AutomationStatus|null;_icons:{link:string};
+    _status:AutomationStatus|null;
     editDecision(id:number):void;closeOverrideModal():void;refresh():Promise<void>;
 }
 export function notifyDecisionChanges() {
@@ -77,36 +77,8 @@ export const pilotFeed = controllerMethods<Host>()({
         }
     },
 
-    promptInlineLinkConfirm(btn:HTMLButtonElement, txId:number, forecastId:number) {
-        const parent = btn.closest<HTMLElement>('.candidate-forecast-btn-wrap') || btn.closest<HTMLElement>('.candidate-forecast-action') || btn.parentElement;
-        if (!parent) return;
-        if (!parent.dataset.originalHtml) {
-            parent.dataset.originalHtml = parent.innerHTML;
-        }
-        const promptText = window.i18n ? (window.i18n.t('autopilot_review_prompt_link_q') || 'Lier à la prévision ?') : 'Lier à la prévision ?';
-        parent.innerHTML = `
-            <div style="display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: rgba(16, 185, 129, 0.12); padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.3); flex-shrink: 0; white-space: nowrap;" onclick="event.stopPropagation();">
-                <span style="font-size: 12px; font-weight: 600; color: #10b981; white-space: nowrap;">${promptText}</span>
-                <button type="button" class="btn btn-success btn-sm" style="font-size: 12px; font-weight: 700; padding: 2px 7px; background: #10b981; color: white; border: none; border-radius: 4px; cursor: pointer; line-height: 1.2; white-space: nowrap;" onclick="event.stopPropagation(); window.AutopilotView.linkReviewItem(${txId}, ${forecastId}, this)">${window.i18n.t('autopilot_review_btn_link_confirm')}</button>
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 12px; padding: 2px 6px; border-radius: 4px; cursor: pointer; line-height: 1.2; white-space: nowrap;" onclick="event.stopPropagation(); window.AutopilotView.cancelInlineLinkConfirm(this)">✕</button>
-            </div>
-        `;
-    },
-
-    cancelInlineLinkConfirm(btn:HTMLButtonElement) {
-        const container = btn.closest<HTMLElement>('.candidate-forecast-btn-wrap') || btn.closest<HTMLElement>('.candidate-forecast-action') || btn.parentElement?.parentElement;
-        if (container && container.dataset.originalHtml) {
-            container.innerHTML = container.dataset.originalHtml;
-            delete container.dataset.originalHtml;
-        }
-    },
-
-    async linkReviewItem(txId:number, targetForecastId:number, btn?:HTMLButtonElement) {
+    async linkReviewItem(txId:number, targetForecastId:number) {
         try {
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '...';
-            }
             const res = await API.post<MutationResult>(`/api/autopilot/review/${txId}/link`, {
                 target_forecast_id: targetForecastId,
                 learn_rule: true
@@ -120,11 +92,6 @@ export const pilotFeed = controllerMethods<Host>()({
             notifyDecisionChanges();
         } catch (e) {
             showToast(window.i18n ? window.i18n.t('autopilot_toast_link_error') : 'Erreur lors de la liaison avec la prévision', 'error');
-            if (btn) {
-                btn.disabled = false;
-                const linkBtnText = window.i18n ? (window.i18n.t('autopilot_review_btn_link_short') || 'Lier') : 'Lier';
-                btn.innerHTML = `${this._icons.link} <span>${linkBtnText}</span>`;
-            }
         }
     },
 

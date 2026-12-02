@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-interface Forecast {
+export interface Forecast {
     category?:string; date_operation?:string; date?:string;
     id: number;
     description: string;
@@ -48,6 +48,32 @@ function ReviewIcon({ name }: { name: string }) {
         <svg className="ico" width={size} height={size} aria-hidden="true">
             <use href={'#ni-' + icon} />
         </svg>
+    );
+}
+export function ForecastLinkPrompt({t,busy,confirm,cancel}:{
+    t(key:string):string; busy:boolean; confirm():void; cancel():void;
+}) {
+    return (
+        <div className="ap-review-link-prompt" onClick={event => event.stopPropagation()}>
+            <span>{t('autopilot_review_prompt_link_q')}</span>
+            <button
+                type="button"
+                className="btn btn-success btn-sm"
+                disabled={busy}
+                onClick={confirm}
+            >
+                {busy ? '...' : t('autopilot_review_btn_link_confirm')}
+            </button>
+            <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label={t('btn_cancel')}
+                disabled={busy}
+                onClick={cancel}
+            >
+                ✕
+            </button>
+        </div>
     );
 }
 interface RowProps extends Omit<ReviewProps, 'items' | 'failed' | 'statement'> {
@@ -104,28 +130,8 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
             <ReviewIcon name="pending" /> {t('autopilot_review_ai_pending')}
         </span>
     );
-    const prompt = bestCandidate && (
-        <div className="ap-review-link-prompt">
-            <span>{t('autopilot_review_prompt_link_q')}</span>
-            <button
-                type="button"
-                className="btn btn-success btn-sm"
-                disabled={busy}
-                onClick={() => void submit(() => link(item.id, bestCandidate.id))}
-            >
-                {busy ? '...' : t('autopilot_review_btn_link_confirm')}
-            </button>
-            <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                aria-label={t('btn_cancel')}
-                disabled={busy}
-                onClick={() => setConfirmingId(null)}
-            >
-                ✕
-            </button>
-        </div>
-    );
+    const prompt = bestCandidate && <ForecastLinkPrompt t={t} busy={busy}
+        confirm={() => void submit(() => link(item.id,bestCandidate.id))} cancel={() => setConfirmingId(null)}/>;
     const confirmButton = (
         <button
             type="button"

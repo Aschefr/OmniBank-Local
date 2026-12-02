@@ -2901,6 +2901,19 @@ async function main() {
                             }));
                             assert.equal(locks[1],locks[0]);
                             await capturePair(pages,pairs,id + '-vault-countdown','#apHeroCylonScanner');
+                            await Promise.all(pages.map(async page => {
+                                const calls=await page.evaluate(() => {
+                                    const pilot=window.AutopilotView, bank=window.BankSyncView, saved=bank.unlockVaultManually;
+                                    let calls=0;
+                                    bank.unlockVaultManually=()=>{calls++;};
+                                    try { document.querySelector('#apHeroCountdownTime span').click(); }
+                                    finally { bank.unlockVaultManually=saved; }
+                                    return calls;
+                                });
+                                assert.equal(calls,1);
+                                await page.evaluate(() => window.AutopilotView.startNextExecCountdown({is_enabled:true,bank_auto_sync_enabled:true,vault_unlocked:true}));
+                                await expect(page.locator('#apHeroCountdownTime')).toHaveText(await page.evaluate(() => window.i18n.t('autopilot_sync_on_import')));
+                            }));
                             await Promise.all(pages.map(page => page.evaluate(() => {
                                 const pilot = window.AutopilotView;
                                 pilot.startNextExecCountdown(pilot._status);
@@ -2912,6 +2925,39 @@ async function main() {
                             await capturePair(pages, pairs, id + '-workshop', '#apWorkshopSection');
                             await capturePair(pages, pairs, id + '-journal', '#apDecisionsFeed');
                             await capturePair(pages, pairs, id + '-review', '#apReviewListContainer');
+                            await Promise.all(pages.map(async page => {
+                                await page.route(url => url.pathname === '/api/transactions/9501', route => route.fulfill({json:null}));
+                                await page.evaluate(async () => {
+                                    const pilot=window.AutopilotView;
+                                    pilot._reviewQueue=[{id:9501,description:'Relevé local',amount:-14.95,type:'expense_var',category:'',candidate_forecasts:[
+                                        {id:74,description:'Prévision <A>',amount:-10.01,date:'2026-11-30',category:''},
+                                        {id:75,description:'Prévision B',amount:-13.02,date:'2026-12-01',category:''},
+                                    ]}];
+                                    await pilot.openReviewModal(9501);
+                                });
+                                const card=page.locator('.candidate-forecast-card[data-forecast-id="74"]');
+                                await card.click();
+                                await expect(page.locator('#overrideTargetForecastId')).toHaveValue('74');
+                                await expect(page.locator('#overrideDescription')).toHaveValue('Prévision <A>');
+                                await expect(page.locator('#overrideAmount')).toHaveValue('14.95');
+                                const other=page.locator('.candidate-forecast-card[data-forecast-id="75"]');
+                                await other.locator('button').click();
+                                await other.locator('button.btn-secondary').click();
+                                await expect(page.locator('#overrideTargetForecastId')).toHaveValue('74');
+                                await card.locator('button').click();
+                            }));
+                            await capturePair(pages,pairs,id+'-review-forecast-confirm','#overrideCandidateForecastsContainer');
+                            await Promise.all(pages.map(async page => {
+                                const writes=[];
+                                await page.route(url => url.pathname === '/api/autopilot/review/9501/link', route => {
+                                    writes.push([route.request().method(),route.request().postDataJSON()]);
+                                    return route.fulfill({json:{message:'OK'}});
+                                });
+                                await page.locator('.candidate-forecast-card .btn-success').click();
+                                await expect(page.locator('#apOverrideModal')).toBeHidden();
+                                assert.deepEqual(writes,[['POST',{target_forecast_id:74,learn_rule:true}]]);
+                            }));
+
                         }
                         if (view === 'simulator') {
                             await capturePair(pages, pairs, id + '-projections', '#simKpiGridContainer');

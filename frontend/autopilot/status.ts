@@ -1,3 +1,4 @@
+import {syncCountdown} from './SyncCountdown';
 import {controllerMethods} from '../controllerMethods';
 import {automationCount} from './AutomationSettings';
 import type {WidgetStatus} from '../overview/cockpitAutopilot';
@@ -190,10 +191,7 @@ export const pilotStatus = controllerMethods<Host>()({
                     this._status = status;
                     const syncBanner = document.getElementById('apSyncingBanner');
                     if (syncBanner) syncBanner.style.display = 'flex';
-                    const timeEl = document.getElementById('apHeroCountdownTime');
-                    if (timeEl) {
-                        timeEl.textContent = window.i18n ? window.i18n.t('autopilot_sync_running') : 'Relevé en cours...';
-                    }
+                    syncCountdown.current?.show({kind:'running'});
                 }
             } catch (e) {
                 console.warn('[AutopilotView] Erreur polling sync reactive:', e);
@@ -232,8 +230,7 @@ export const pilotStatus = controllerMethods<Host>()({
                 launched = true;
             }
             if (!launched) return;
-            const timeEl = document.getElementById('apHeroCountdownTime');
-            if (timeEl) timeEl.textContent = window.i18n ? window.i18n.t('autopilot_sync_running') : 'Relevé en cours...';
+            syncCountdown.current?.show({kind:'running'});
             const syncBanner = document.getElementById('apSyncingBanner');
             if (syncBanner) syncBanner.style.display = 'flex';
             this._startActiveSyncTracker();
@@ -251,10 +248,7 @@ export const pilotStatus = controllerMethods<Host>()({
             this._nextExecTimer = null;
         }
 
-        const scannerEl = document.getElementById('apHeroCylonScanner');
-        const countdownTimeEl = document.getElementById('apHeroCountdownTime');
-        const cylonLabelEl = scannerEl?.querySelector('.ap-cylon-label');
-        if (!scannerEl || !countdownTimeEl) return;
+        if (!syncCountdown.current) return;
 
         const isEnabled = !!status?.is_enabled;
         const isAutoSyncEnabled = !!status?.bank_auto_sync_enabled;
@@ -265,27 +259,20 @@ export const pilotStatus = controllerMethods<Host>()({
 
         // Si l'Auto-Pilote est désactivé OU si le relevé bancaire périodique est désactivé : pas de widget Cylon
         if (!isEnabled || !isAutoSyncEnabled) {
-            scannerEl.style.display = 'none';
+            syncCountdown.current.show({kind:'hidden'});
             this._stopActiveSyncTracker();
             return;
         }
 
-        // Visible uniquement si Auto-Pilote ET Relevé auto sont actifs
-        scannerEl.style.display = 'flex';
-
-        if (cylonLabelEl) {
-            cylonLabelEl.textContent = window.i18n ? window.i18n.t('autopilot_next_sync_label') : 'PROCHAIN RELEVÉ';
-        }
-
         if (!isVaultUnlocked) {
             this._stopActiveSyncTracker();
-            countdownTimeEl.innerHTML = `<span style="color: #f59e0b; font-size: 12px; cursor: pointer; font-weight:700;" onclick="event.stopPropagation(); window.BankSyncView && window.BankSyncView.unlockVaultManually()" title="${window.i18n ? window.i18n.t('autopilot_vault_locked_title') : 'Déverrouiller le coffre pour reprendre les relevés'}">${window.Icon('lock-simple', 13)} ${window.i18n ? window.i18n.t('autopilot_vault_locked') : 'Coffre verrouillé'}</span>`;
+            syncCountdown.current.show({kind:'locked'});
             return;
         }
 
         // Si le relevé est actuellement en cours sur le serveur ou que le compte à rebours est à 0
         if (status?.is_syncing || (remSecFromStatus != null && remSecFromStatus <= 0)) {
-            countdownTimeEl.textContent = window.i18n ? window.i18n.t('autopilot_sync_running') : 'Relevé en cours...';
+            syncCountdown.current.show({kind:'running'});
             this._startActiveSyncTracker();
             return;
         }
@@ -299,20 +286,15 @@ export const pilotStatus = controllerMethods<Host>()({
         }
 
         if (!targetEnd) {
-            countdownTimeEl.textContent = window.i18n ? window.i18n.t('autopilot_sync_on_import') : 'À l\'import';
+            syncCountdown.current.show({kind:'import'});
             return;
         }
 
         this._targetNextExecEnd = targetEnd;
 
-        const formatRem = (seconds:number) => {
-            if (seconds <= 0) return window.i18n ? window.i18n.t('autopilot_sync_running') : 'Relevé en cours...';
-            return countdownLabel(seconds);
-        };
-
+        const scheduledTitle = window.i18n ? window.i18n.t('autopilot_sync_next_scheduled').replace('{datetime}', new Date(targetEnd).toLocaleString()) : `Prochain relevé prévu le ${new Date(targetEnd).toLocaleString()}`;
         const updateTick = () => {
-            const timeEl = document.getElementById('apHeroCountdownTime');
-            if (!timeEl) {
+            if (!syncCountdown.current) {
                 if (this._nextExecTimer) {
                     clearInterval(this._nextExecTimer);
                     this._nextExecTimer = null;
@@ -321,25 +303,24 @@ export const pilotStatus = controllerMethods<Host>()({
             }
             const diffMs = targetEnd - Date.now();
             const remSec = Math.max(0, Math.floor(diffMs / 1000));
-            timeEl.textContent = formatRem(remSec);
-            if (targetEnd) {
-                timeEl.title = window.i18n ? window.i18n.t('autopilot_sync_next_scheduled').replace('{datetime}', new Date(targetEnd).toLocaleString()) : `Prochain relevé prévu le ${new Date(targetEnd).toLocaleString()}`;
+            if (remSec > 0) {
+                syncCountdown.current.show({kind:'scheduled',label:countdownLabel(remSec),title:scheduledTitle});
+                return;
             }
-
             if (remSec <= 0) {
                 if (this._nextExecTimer) {
                     clearInterval(this._nextExecTimer);
                     this._nextExecTimer = null;
                 }
-                timeEl.textContent = window.i18n ? window.i18n.t('autopilot_sync_running') : 'Relevé en cours...';
+                syncCountdown.current.show({kind:'running'});
                 // Déclencher proactivement la synchronisation planifiée et démarrer le tracker réactif
                 API.post('/api/bank-sync/trigger-auto-sync', { force: false, trigger_source: 'scheduled' }).catch(() => {});
                 this._startActiveSyncTracker();
             }
         };
 
-        updateTick();
         this._nextExecTimer = window.setInterval(updateTick, 1000);
+        updateTick();
     },
 
     renderStatus(status:Status) {
