@@ -1403,6 +1403,15 @@ async function main() {
                             await Promise.all(pages.map(dismissOverlays));
                         }
                         if (view === 'budgets') {
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('.bv-btn-new').click();
+                                await page.locator('label:has(#budgetTypeSavings)').click();
+                                await expect(page.locator('#newBudgetPeriod')).toHaveValue('indefinite');
+                                await expect(page.locator('#budgetFormPreview .bv-detail-empty').first()).toBeVisible();
+                            }));
+                            await capturePair(pages,pairs,id+'-savings-preview','#budgetFormPreview');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.BudgetsView.closeUnifiedModal())));
+
                             const selector = 'article.bv-env[data-budget-id="73"]';
                             const bars = await Promise.all(pages.map(page => page.locator(selector).evaluate(card =>
                                 [...card.querySelectorAll('.bv-env-bar span')].map(el => {

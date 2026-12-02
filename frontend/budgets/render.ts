@@ -1,7 +1,8 @@
 import {controllerMethods} from '../controllerMethods';
 import {envelopeBarFill, envelopeTotals, savingsAfterOverflow} from './envelopeTotals';
 
-interface Envelope {
+export interface Envelope {
+    monthly_amount?: number;
     id:number; name:string; budget_amount?:number; spent_to_date?:number; spent?:number; planned?:number;
     expected_percent?:number; status?:string; is_fixed_charges?:boolean; period?:string; start_date?:string; end_date?:string;
     is_locked?:boolean; is_closed?:boolean; is_project?:boolean; envelope_type?:string; categories?:string[]; account_ids?:number[];
@@ -30,13 +31,7 @@ function groupByAccounts(list:Envelope[]) {
     }
     return groups;
 }
-function t(key:string, fallback:string) {return window.i18n?.t(key) || fallback;}
-function tp(key:string, params:Record<string,string|number>, fallback:string) {
-    let value = t(key, fallback);
-    for (const [k,v] of Object.entries(params)) value = value.split(`{${k}}`).join(String(v));
-    return value;
-}
-function esc(value:unknown) {return window.escapeHtml(String(value ?? ''));}
+import {t, tp, esc} from './labels';
 
 export const budgetRender = controllerMethods<Host>()({
     _buildAccountSelect(selectId: string, hostedPerAccount: Record<string,number>) {

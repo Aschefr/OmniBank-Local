@@ -1,8 +1,32 @@
-// static/js/views/budgets/budgets_modals.js
-// Enveloppes Budgétaires v2 — Modals, Forms & Allocation Management
+import {categoryConflicts} from './conflicts';
+import {controllerMethods} from '../controllerMethods';
+import {errorMessage} from '../banking/vault';
+import {withButtonLoading} from '../common/progress';
+import type {Category} from '../categories/types';
+import type {Envelope,budgetRender} from './render';
+import {t, tp, esc} from './labels';
+import {savingsAfterOverflow} from './envelopeTotals';
 
-window.BudgetsView = Object.assign(window.BudgetsView || {}, {
-    renderAccountCheckboxes(selected = []) {
+interface Operation {date:string; description:string; amount:number; is_income:boolean; category:string}
+interface Allocation {id:number; account_id?:number; date:string; amount:number; note?:string}
+interface OperationRow {date:string; label:string; amount:number; isIncome:boolean; category?:string; sign?:string; action?:string; added?:boolean}
+interface Action {id:number; action_id?:number; deleted_count:number}
+interface PeriodOptions {isProject?:boolean; startDate?:string | null; endDate?:string | null; year?:number | null}
+interface Host {
+    accounts:NonNullable<Window['app']['accounts']>; budgets:Envelope[]; categories:Category[];
+    selectedCategories:string[]; catAverages:Record<string,{yearly_average:number}>;
+    getSelectedAccounts():number[]; _showOtherCatTypes?:boolean; _periodBeforeSavings?:string | null;
+    _currentDetailYear?:number; _currentDetailMonth?:number; _detailArgs?:[number,string,number,number];
+    _previewKey?:string | null; _previewTimer?:number; _unifiedKeyHandler?:(e:KeyboardEvent)=>void;
+    _pendingHighlightName?:string; _directEdit:boolean; monthlyMonth:string; yearlyYear:number;
+    statusData?:{budgets:Envelope[]}; periodInfo?:{kind:string;start:string;end:string};
+    customPeriod?:{enabled:boolean;start:string | null;end:string | null};
+    savingsOverflow?:{total_savings:number;overflow_amount:number}; _envGroups?:Record<string,Envelope[]>;
+    isPinned(id:number):boolean; loadAutopilotSuggestions?():Promise<void>; loadBudgets():Promise<void>; loadStatus():Promise<void>;
+}
+
+export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_bvIcon' | '_envGauge' | '_envBarHtml' | '_buildAccountSelect'>>()({
+    renderAccountCheckboxes(selected: number[] = []) {
         const container = document.getElementById('budgetAccountCheckboxes');
         if (!container || !this.accounts) return;
 
@@ -27,45 +51,31 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     _catConflicts() {
         const isOrg = window.app?.config?.enable_org_mode === 'true';
         return this._conflictsFor({
-            id: parseInt(document.getElementById('budgetEditId')?.value || 0),
-            period: document.getElementById('newBudgetPeriod')?.value || 'monthly',
-            start: document.getElementById('newBudgetStartDate')?.value,
-            end: document.getElementById('newBudgetEndDate')?.value,
+            id: parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value || '0'),
+            period: document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly',
+            start: document.querySelector<HTMLInputElement>('#newBudgetStartDate')?.value,
+            end: document.querySelector<HTMLInputElement>('#newBudgetEndDate')?.value,
             accounts: isOrg ? this.getSelectedAccounts() : [],
         });
     },
 
-    _conflictsFor({ id = 0, period, start, end, accounts = [] }) {
-        const win = (p, s, e) => (p === 'custom' && s && e) ? [s, e] : ['0000-01-01', '9999-12-31'];
-        const [s1, e1] = win(period, start, end);
-        const acc1 = new Set(accounts);
-        const map = {};
-        for (const b of (this.budgets || [])) {
-            if (b.id === id || b.is_closed || b.is_project || (b.envelope_type || 'spending') !== 'spending') continue;
-            const [s2, e2] = win(b.period, b.start_date, b.end_date);
-            if (s1 > e2 || s2 > e1) continue;
-            const acc2 = new Set(b.account_ids || []);
-            if (acc1.size && acc2.size && ![...acc1].some(a => acc2.has(a))) continue;
-            for (const c of (b.categories || [])) (map[c] = map[c] || []).push(b.name);
-        }
-        return map;
+    _conflictsFor(query: Parameters<typeof categoryConflicts>[1]) {
+        return categoryConflicts(this.budgets || [], query);
     },
 
-    renderCatCheckboxes(selected = []) {
+    renderCatCheckboxes(selected: string[] = []) {
         const container = document.getElementById('budgetCatCheckboxes');
         if (!container) return;
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        const period = document.getElementById('newBudgetPeriod')?.value || 'monthly';
+        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly';
         const taken = this._catConflicts();
 
         // Dépenses d'abord ; revenus, neutres et autres repliés tant qu'on ne les cherche pas ;
         // les catégories déjà suivies ailleurs sont rassemblées à part, en fin de liste
         const order = ['expense_var', 'expense_fixed', 'income', 'neutral', 'other'];
-        const isSpendType = (type) => type === 'expense_var' || type === 'expense_fixed';
-        const term = document.getElementById('budgetCatSearch')?.value || '';
+        const isSpendType = (type:string) => type === 'expense_var' || type === 'expense_fixed';
+        const term = document.querySelector<HTMLInputElement>('#budgetCatSearch')?.value || '';
         const visible = (this.categories || []).filter(c => !term || window.permissiveMatch(c.name, term));
-        const groups = {};
+        const groups:Record<string,Category[]> = {};
         const takenList = [];
         for (const c of visible) {
             if (taken[c.name]) { takenList.push(c); continue; }
@@ -74,12 +84,12 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
         const showOthers = this._showOtherCatTypes || !!term
             || selected.some(n => { const c = (this.categories || []).find(x => x.name === n); return c && !isSpendType(c.type); });
-        const avgFor = (name) => {
+        const avgFor = (name:string) => {
             const a = this.catAverages?.[name]?.yearly_average || 0;
             return period === 'yearly' ? a * 12 : a;
         };
         const unit = period === 'yearly' ? t('bv_form_per_year', '/an') : t('bv_form_per_month', '/mois');
-        const row = (c) => {
+        const row = (c:Category) => {
             const on = selected.includes(c.name);
             const owners = taken[c.name];
             const avg = avgFor(c.name);
@@ -109,7 +119,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 </div>`;
         }
         if (hidden) {
-            html += `<button type="button" class="bv-link-btn" onclick="window.BudgetsView._showOtherCatTypes = true; window.BudgetsView.renderCatCheckboxes(window.BudgetsView.selectedCategories)">${t('bv_form_cat_more', 'Afficher les revenus et autres catégories ({count})').split('{count}').join(hidden)}</button>`;
+            html += `<button type="button" class="bv-link-btn" onclick="window.BudgetsView._showOtherCatTypes = true; window.BudgetsView.renderCatCheckboxes(window.BudgetsView.selectedCategories)">${t('bv_form_cat_more', 'Afficher les revenus et autres catégories ({count})').split('{count}').join(String(hidden))}</button>`;
         }
         if (takenList.length) {
             // Regroupées par enveloppe qui les suit, pour les repérer d'un coup d'œil
@@ -128,8 +138,6 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     renderSelectedCats() {
         const box = document.getElementById('budgetCatSelected');
         if (!box) return;
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const sel = this.selectedCategories || [];
         this._schedulePreview();
         if (!sel.length) {
@@ -137,9 +145,9 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             return;
         }
         const taken = this._catConflicts();
-        const period = document.getElementById('newBudgetPeriod')?.value || 'monthly';
+        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly';
         // Une catégorie de recettes (remboursement, aide) vient en déduction des dépenses
-        const isIncomeCat = (n) => (this.categories || []).find(c => c.name === n)?.type === 'income';
+        const isIncomeCat = (n:string) => (this.categories || []).find(c => c.name === n)?.type === 'income';
         const monthly = sel.reduce((s, n) => s + (isIncomeCat(n) ? -1 : 1) * (this.catAverages?.[n]?.yearly_average || 0), 0);
         const avg = period === 'yearly' ? monthly * 12 : monthly;
         const canUse = avg > 0 && (period === 'monthly' || period === 'yearly');
@@ -156,12 +164,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // Libellé de la période dont on montre les opérations (détail et aperçu du formulaire)
-    _envPeriodLabel(period, { isProject = false, startDate = null, endDate = null, year = null } = {}) {
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const lang = (window.i18n?.currentLang || window.i18n?.lang || 'fr') === 'en' ? 'en-US' : 'fr-FR';
-        const fmtDay = (iso) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short' }) : '';
-        const fmtDate = (iso) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '?';
-        const range = (s, e) => t('bv_dated_range', 'Du {start} au {end}').split('{start}').join(fmtDate(s)).split('{end}').join(fmtDate(e));
+    _envPeriodLabel(period:string, { isProject = false, startDate = null, endDate = null, year = null }: PeriodOptions = {}) {
+        const lang = (window.i18n?.currentLang || 'fr') === 'en' ? 'en-US' : 'fr-FR';
+        const fmtDay = (iso:string | null) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short' }) : '';
+        const fmtDate = (iso:string | null) => iso ? new Date(iso + 'T00:00:00').toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '?';
+        const range = (s:string | null, e:string | null) => t('bv_dated_range', 'Du {start} au {end}').split('{start}').join(fmtDate(s)).split('{end}').join(fmtDate(e));
         if (isProject) return t('bv_form_type_project', 'Projet');
         if (!period || period === 'monthly') {
             const p = this.periodInfo;
@@ -169,16 +176,14 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             if (p?.kind === 'cycle') return t('bv_period_cycle', 'Cycle du {start} au {end}').split('{start}').join(fmtDay(p.start)).split('{end}').join(fmtDay(p.end));
             return p ? new Date(p.start + 'T00:00:00').toLocaleDateString(lang, { month: 'long', year: 'numeric' }) : '';
         }
-        if (period === 'yearly') return t('bv_detail_year', 'Année {year}').split('{year}').join(year || new Date().getFullYear());
+        if (period === 'yearly') return t('bv_detail_year', 'Année {year}').split('{year}').join(String(year || new Date().getFullYear()));
         if (period === 'custom') return range(startDate, endDate);
         return t('bv_detail_all_time', 'Toutes périodes');
     },
 
     // Ligne d'opération (détail de l'enveloppe et aperçu du formulaire)
-    _opRowHtml(it) {
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        const lang = (window.i18n?.currentLang || window.i18n?.lang || 'fr') === 'en' ? 'en-US' : 'fr-FR';
+    _opRowHtml(it:OperationRow) {
+        const lang = (window.i18n?.currentLang || 'fr') === 'en' ? 'en-US' : 'fr-FR';
         const d = new Date(it.date + 'T00:00:00');
         const dateText = d.toLocaleDateString(lang, d.getFullYear() === new Date().getFullYear()
             ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
@@ -199,19 +204,17 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     // Aperçu du formulaire : opérations que suivraient les catégories cochées, mis à jour à chaque changement
     _schedulePreview() {
         clearTimeout(this._previewTimer);
-        this._previewTimer = setTimeout(() => this._renderFormPreview(), 250);
+        this._previewTimer = window.setTimeout(() => this._renderFormPreview(), 250);
     },
 
     // Projet et tirelire : opérations rattachées à la main (et dépôts / retraits), ou comment les rattacher
-    async _renderLinkedPreview(box) {
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        const isSavings = document.getElementById('budgetTypeSavings')?.checked;
-        const editId = parseInt(document.getElementById('budgetEditId')?.value || 0);
+    async _renderLinkedPreview(box:HTMLElement) {
+        const isSavings = document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked;
+        const editId = parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value || '0');
         const key = `linked:${isSavings ? 'savings' : 'project'}:${editId}`;
         if (key === this._previewKey) return;
         this._previewKey = key;
-        const head = (sub) => `
+        const head = (sub:string) => `
             <div class="bv-preview-head">
                 <h4 class="bv-ops-title">${isSavings ? t('bv_form_preview_savings_title', 'Dépôts et retraits') : t('bv_form_preview_project_title', 'Opérations rattachées')}</h4>
             </div>${sub || ''}`;
@@ -225,20 +228,20 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             return;
         }
         box.classList.add('is-loading');
-        let txs = [], allocs = [];
+        let txs:Operation[] = [], allocs:Allocation[] = [];
         try {
             [txs, allocs] = await Promise.all([
-                API.get(`/api/budgets/${editId}/transactions`),
-                isSavings ? API.get(`/api/budgets/${editId}/allocations`).catch(() => []) : Promise.resolve([]),
+                API.get<Operation[]>(`/api/budgets/${editId}/transactions`),
+                isSavings ? API.get<Allocation[]>(`/api/budgets/${editId}/allocations`).catch(() => []) : Promise.resolve([]),
             ]);
         } catch (e) {
-            if (key === this._previewKey) box.innerHTML = head(`<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(e.message)}</p>`);
+            if (key === this._previewKey) box.innerHTML = head(`<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(errorMessage(e))}</p>`);
             return;
         } finally {
             if (key === this._previewKey) box.classList.remove('is-loading');
         }
         if (key !== this._previewKey) return;
-        const items = txs.map(tx => ({ date: tx.date, label: esc(tx.description), amount: tx.amount, isIncome: tx.is_income, category: tx.category }));
+        const items:OperationRow[] = txs.map(tx => ({ date: tx.date, label: esc(tx.description), amount: tx.amount, isIncome: tx.is_income, category: tx.category }));
         for (const a of allocs) {
             const note = a.note || (a.amount > 0 ? t('budget_savings_deposit', 'Dépôt') : t('budget_savings_withdrawal', 'Retrait'));
             items.push({ date: a.date, label: esc(note), amount: a.amount, isIncome: a.amount > 0, sign: '−' });
@@ -251,7 +254,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         // Projet : ce qui a été dépensé ; tirelire : ce qui y est mis de côté
         const net = items.reduce((sum, it) => sum + (it.isIncome ? 1 : -1) * Math.abs(it.amount), 0);
         const total = isSavings ? net : -net;
-        const count = t(items.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', items.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(items.length);
+        const count = t(items.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', items.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(String(items.length));
         box.innerHTML = head(`<p class="bv-preview-sum"><span>${count}</span><strong class="privacy-blur">${formatCurrency(total)}</strong></p>
             <ul class="bv-ops">${items.slice(0, 150).map(it => this._opRowHtml(it)).join('')}</ul>`);
     },
@@ -259,24 +262,22 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     async _renderFormPreview() {
         const box = document.getElementById('budgetFormPreview');
         if (!box || box.hidden || document.getElementById('budgetFormSection')?.style.display !== 'block') return;
-        if (document.getElementById('budgetTypeProject')?.checked || document.getElementById('budgetTypeSavings')?.checked) {
+        if (document.querySelector<HTMLInputElement>('#budgetTypeProject')?.checked || document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked) {
             return this._renderLinkedPreview(box);
         }
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const cats = [...(this.selectedCategories || [])];
-        const period = document.getElementById('newBudgetPeriod')?.value || 'monthly';
-        const startDate = document.getElementById('newBudgetStartDate')?.value || '';
-        const endDate = document.getElementById('newBudgetEndDate')?.value || '';
+        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly';
+        const startDate = document.querySelector<HTMLInputElement>('#newBudgetStartDate')?.value || '';
+        const endDate = document.querySelector<HTMLInputElement>('#newBudgetEndDate')?.value || '';
         const isOrg = window.app?.config?.enable_org_mode === 'true';
         const accIds = isOrg ? this.getSelectedAccounts() : [];
         const p = this.periodInfo;
         const year = period === 'yearly' ? this.yearlyYear : (this._currentDetailYear || (p ? parseInt(p.start.slice(0, 4)) : new Date().getFullYear()));
         const month = this._currentDetailMonth || (p ? parseInt(p.start.slice(5, 7)) : new Date().getMonth() + 1);
 
-        const params = new URLSearchParams({ period, year, month });
+        const params = new URLSearchParams({period, year:String(year), month:String(month)});
         cats.forEach(c => params.append('categories', c));
-        accIds.forEach(a => params.append('account_ids', a));
+        accIds.forEach(a => params.append('account_ids', String(a)));
         if (period === 'monthly') {
             const s = this.customPeriod?.enabled ? this.customPeriod.start : p?.start;
             const e = this.customPeriod?.enabled ? this.customPeriod.end : p?.end;
@@ -288,7 +289,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (key === this._previewKey) return;
         this._previewKey = key;
 
-        const head = (sub) => `
+        const head = (sub:string) => `
             <div class="bv-preview-head">
                 <h4 class="bv-ops-title">${t('bv_form_preview_title', 'Opérations suivies')}</h4>
                 <span class="bv-preview-period">${esc(this._envPeriodLabel(period, { startDate, endDate, year }))}</span>
@@ -304,9 +305,9 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         box.classList.add('is-loading');
         let txs;
         try {
-            txs = await API.get(`/api/budgets/preview_transactions?${key}`);
+            txs = await API.get<Operation[]>(`/api/budgets/preview_transactions?${key}`);
         } catch (e) {
-            if (key === this._previewKey) box.innerHTML = head(`<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(e.message)}</p>`);
+            if (key === this._previewKey) box.innerHTML = head(`<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(errorMessage(e))}</p>`);
             return;
         } finally {
             if (key === this._previewKey) box.classList.remove('is-loading');
@@ -314,7 +315,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         if (key !== this._previewKey) return;
 
         // Opérations des catégories ajoutées depuis l'ouverture du formulaire : repérées par un liseré
-        const editId = parseInt(document.getElementById('budgetEditId')?.value || 0);
+        const editId = parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value || '0');
         const saved = editId ? ((this.budgets || []).find(b => b.id === editId)?.categories || []) : null;
         const total = txs.reduce((s, tx) => s + (tx.is_income ? -Math.abs(tx.amount) : Math.abs(tx.amount)), 0);
         const MAX = 150;
@@ -322,45 +323,45 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             date: tx.date, label: esc(tx.description), amount: tx.amount, isIncome: tx.is_income, category: tx.category,
             added: !!saved && !saved.includes(tx.category),
         }));
-        const count = t(txs.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', txs.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(txs.length);
+        const count = t(txs.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', txs.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(String(txs.length));
         const summary = txs.length
             ? `<p class="bv-preview-sum"><span>${count}</span><strong class="privacy-blur">${formatCurrency(total)}</strong></p>`
             : '';
         box.innerHTML = head(summary + (txs.length
             ? `<ul class="bv-ops">${items.map(it => this._opRowHtml(it)).join('')}</ul>
-               ${txs.length > MAX ? `<p class="bv-detail-empty">${t('bv_form_preview_more', '… et {count} de plus').split('{count}').join(txs.length - MAX)}</p>` : ''}
+               ${txs.length > MAX ? `<p class="bv-detail-empty">${t('bv_form_preview_more', '… et {count} de plus').split('{count}').join(String(txs.length - MAX))}</p>` : ''}
                ${items.some(it => it.added) ? `<p class="bv-preview-legend"><span class="bv-preview-swatch" aria-hidden="true"></span>${t('bv_form_preview_added', 'Opérations apportées par les catégories ajoutées')}</p>` : ''}`
             : `<p class="bv-detail-empty">${t('bv_form_preview_none', 'Aucune opération sur cette période.')}</p>`));
     },
 
-    removeSelectedCat(name) {
+    removeSelectedCat(name:string) {
         this.selectedCategories = (this.selectedCategories || []).filter(c => c !== name);
         this.renderCatCheckboxes(this.selectedCategories);
     },
 
-    useCatAverage(value) {
-        const input = document.getElementById('newBudgetAmount');
+    useCatAverage(value:number) {
+        const input = document.querySelector<HTMLInputElement>('#newBudgetAmount');
         if (!input) return;
         input.value = value.toFixed(2);
         input.focus();
     },
 
     onPeriodChange() {
-        const period = document.getElementById('newBudgetPeriod')?.value;
+        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value;
         const customDates = document.getElementById('budgetCustomDates');
         if (customDates) customDates.style.display = period === 'custom' ? '' : 'none';
         this.renderCatCheckboxes(this.selectedCategories);
     },
 
     toggleType() {
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const isProject = document.getElementById('budgetTypeProject')?.checked;
-        const isSavings = document.getElementById('budgetTypeSavings')?.checked;
-        const show = (id, visible) => { const el = document.getElementById(id); if (el) el.style.display = visible ? '' : 'none'; };
+        const isProject = document.querySelector<HTMLInputElement>('#budgetTypeProject')?.checked;
+        const isSavings = document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked;
+        const show = (id:string, visible:boolean) => { const el = document.getElementById(id); if (el) el.style.display = visible ? '' : 'none'; };
         show('budgetCatSection', !isProject && !isSavings);
         show('budgetPeriodField', !isSavings);
         show('budgetLockSection', !isSavings);
-        const periodSel = document.getElementById('newBudgetPeriod');
+        const periodSel = document.querySelector<HTMLSelectElement>('#newBudgetPeriod');
+        if (!periodSel) return;
         if (isSavings) {
             if (periodSel.value !== 'indefinite') this._periodBeforeSavings = periodSel.value;
             periodSel.value = 'indefinite';
@@ -387,7 +388,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         }
     },
 
-    async showDetail(budgetId, budgetName, year, month) {
+    async showDetail(budgetId:number, budgetName:string, year:number, month:number) {
         this._currentDetailYear = year;
         this._currentDetailMonth = month;
         this._detailArgs = [budgetId, budgetName, year, month];
@@ -399,17 +400,10 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
         const detailSec = document.getElementById('budgetDetailSection');
         const formSec = document.getElementById('budgetFormSection');
 
-        if (!modal) return;
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const tp = (k, params, fb) => {
-            let s = t(k, fb);
-            for (const [key, v] of Object.entries(params || {})) s = s.split(`{${key}}`).join(v);
-            return s;
-        };
-        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        if (!modal || !title || !editBtn || !detailSec || !formSec || !graph || !list) return;
 
         title.textContent = budgetName;
-        document.getElementById('budgetEditId').value = budgetId;
+        document.querySelector<HTMLInputElement>('#budgetEditId')!.value = String(budgetId);
         editBtn.hidden = false;
 
         detailSec.style.display = 'block';
@@ -437,35 +431,28 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             } else if (isMonthlyEnv && this.periodInfo) {
                 txUrl += `&date_start=${this.periodInfo.start}&date_end=${this.periodInfo.end}`;
             }
-            const txs = await API.get(txUrl);
+            const txs = await API.get<Operation[]>(txUrl);
 
-            const opRow = (it) => this._opRowHtml(it);
-            const opsHtml = (items) => items.length
+            const opRow = (it:OperationRow) => this._opRowHtml(it);
+            const opsHtml = (items:OperationRow[]) => items.length
                 ? `<h4 class="bv-ops-title">${window.i18n.tp('budget_operations_count', { count: items.length })}</h4>
                    <ul class="bv-ops">${items.map(opRow).join('')}</ul>`
                 : `<p class="bv-detail-empty">${t('budget_no_operations', 'Aucune opération sur cette période.')}</p>`;
 
             if (isSavings) {
-                let allocs = [];
-                try { allocs = await API.get(`/api/budgets/${budgetId}/allocations`); } catch(e) {}
+                let allocs:Allocation[] = [];
+                try { allocs = await API.get<Allocation[]>(`/api/budgets/${budgetId}/allocations`); } catch(e) {}
 
                 const funded = budget?.funded || 0;
                 const withdrawn = budget?.withdrawn || 0;
                 const balance = budget?.balance || 0;
                 const goal = budget?.budget_amount || 0;
 
-                const overflow = this.savingsOverflow;
-                let tempWithdrawn = 0;
-                if (overflow && overflow.total_savings > 0 && !budget?.is_closed) {
-                    const proportion = balance / overflow.total_savings;
-                    tempWithdrawn = Math.min(balance, overflow.overflow_amount * proportion);
-                }
-
-                const effectiveBalance = balance - tempWithdrawn;
+                const {effective:effectiveBalance} = savingsAfterOverflow(balance, budget?.is_closed ? undefined : this.savingsOverflow);
                 const pct = goal > 0 ? Math.min((effectiveBalance / goal) * 100, 100) : 0;
                 const goalReached = balance >= goal && goal > 0;
 
-                const hostedPerAccount = {};
+                const hostedPerAccount:Record<string,number> = {};
                 for (const a of allocs) {
                     const key = a.account_id || 'main';
                     hostedPerAccount[key] = (hostedPerAccount[key] || 0.0) + a.amount;
@@ -494,7 +481,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     </div>
                 </div>`;
 
-                const items = txs.map(tx => ({
+                const items:OperationRow[] = txs.map(tx => ({
                     date: tx.date, label: esc(tx.description), amount: tx.amount,
                     isIncome: tx.is_income, category: tx.category,
                 }));
@@ -557,7 +544,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 .map(tx => ({ date: tx.date, label: esc(tx.description), amount: tx.amount, isIncome: tx.is_income, category: tx.category }));
             list.innerHTML = opsHtml(items);
         } catch(e) {
-            graph.innerHTML = `<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(e.message)}</p>`;
+            graph.innerHTML = `<p class="bv-detail-error">${t('title_error', 'Erreur')} : ${esc(errorMessage(e))}</p>`;
         }
     },
 
@@ -582,132 +569,133 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
     },
 
     // Remplit le formulaire avec une enveloppe existante (le type ne se change plus après la création)
-    _fillForm(b) {
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        document.getElementById('budgetEditId').value = b.id;
-        document.getElementById('newBudgetName').value = b.name;
-        document.getElementById('newBudgetAmount').value = Number(b.monthly_amount || 0).toFixed(2);
-        document.getElementById('newBudgetPeriod').value = b.period;
-        document.getElementById('newBudgetStartDate').value = b.start_date || '';
-        document.getElementById('newBudgetEndDate').value = b.end_date || '';
-        document.getElementById('budgetCustomDates').style.display = b.period === 'custom' ? '' : 'none';
-        if (b.is_project) document.getElementById('budgetTypeProject').checked = true;
-        else if ((b.envelope_type || 'spending') === 'savings') document.getElementById('budgetTypeSavings').checked = true;
-        else document.getElementById('budgetTypeCategory').checked = true;
-        document.getElementById('budgetTypeRow').style.display = 'none';
+    _fillForm(b:Envelope) {
+        document.querySelector<HTMLInputElement>('#budgetEditId')!.value = String(b.id);
+        document.querySelector<HTMLInputElement>('#newBudgetName')!.value = b.name;
+        document.querySelector<HTMLInputElement>('#newBudgetAmount')!.value = Number(b.monthly_amount || 0).toFixed(2);
+        document.querySelector<HTMLSelectElement>('#newBudgetPeriod')!.value = b.period || 'monthly';
+        document.querySelector<HTMLInputElement>('#newBudgetStartDate')!.value = b.start_date || '';
+        document.querySelector<HTMLInputElement>('#newBudgetEndDate')!.value = b.end_date || '';
+        document.getElementById('budgetCustomDates')!.style.display = b.period === 'custom' ? '' : 'none';
+        if (b.is_project) document.querySelector<HTMLInputElement>('#budgetTypeProject')!.checked = true;
+        else if ((b.envelope_type || 'spending') === 'savings') document.querySelector<HTMLInputElement>('#budgetTypeSavings')!.checked = true;
+        else document.querySelector<HTMLInputElement>('#budgetTypeCategory')!.checked = true;
+        document.getElementById('budgetTypeRow')!.style.display = 'none';
         this._periodBeforeSavings = null;
         this.toggleType();
         this.renderAccountCheckboxes(b.account_ids || []);
-        document.getElementById('budgetCatSearch').value = '';
+        document.querySelector<HTMLInputElement>('#budgetCatSearch')!.value = '';
         this._showOtherCatTypes = false;
         this.selectedCategories = [...(b.categories || [])];
         this.renderCatCheckboxes(this.selectedCategories);
-        document.getElementById('budgetIsLocked').checked = !!b.is_locked;
-        document.getElementById('budgetArchiveSection').style.display = '';
-        document.getElementById('budgetToggleCloseText').textContent = b.is_closed
+        document.querySelector<HTMLInputElement>('#budgetIsLocked')!.checked = !!b.is_locked;
+        document.getElementById('budgetArchiveSection')!.style.display = '';
+        document.getElementById('budgetToggleCloseText')!.textContent = b.is_closed
             ? t('bv_form_reopen', "Rouvrir l'enveloppe")
             : t('bv_form_archive', "Archiver l'enveloppe");
     },
 
     showAddForm() {
-        document.getElementById('budgetUnifiedTitle').textContent = window.i18n.t('budget_new') || 'Nouvelle enveloppe';
-        document.getElementById('budgetUnifiedEditBtn').hidden = true;
-        document.getElementById('budgetDetailSection').style.display = 'none';
+        document.getElementById('budgetUnifiedTitle')!.textContent = window.i18n.t('budget_new') || 'Nouvelle enveloppe';
+        document.getElementById('budgetUnifiedEditBtn')!.hidden = true;
+        document.getElementById('budgetDetailSection')!.style.display = 'none';
 
-        document.getElementById('budgetEditId').value = '';
-        document.getElementById('newBudgetName').value = '';
-        document.getElementById('newBudgetAmount').value = '';
-        document.getElementById('newBudgetPeriod').value = 'monthly';
-        document.getElementById('newBudgetStartDate').value = '';
-        document.getElementById('newBudgetEndDate').value = '';
-        document.getElementById('budgetCustomDates').style.display = 'none';
-        document.getElementById('budgetTypeCategory').checked = true;
-        document.getElementById('budgetTypeRow').style.display = '';
+        document.querySelector<HTMLInputElement>('#budgetEditId')!.value = '';
+        document.querySelector<HTMLInputElement>('#newBudgetName')!.value = '';
+        document.querySelector<HTMLInputElement>('#newBudgetAmount')!.value = '';
+        document.querySelector<HTMLSelectElement>('#newBudgetPeriod')!.value = 'monthly';
+        document.querySelector<HTMLInputElement>('#newBudgetStartDate')!.value = '';
+        document.querySelector<HTMLInputElement>('#newBudgetEndDate')!.value = '';
+        document.getElementById('budgetCustomDates')!.style.display = 'none';
+        document.querySelector<HTMLInputElement>('#budgetTypeCategory')!.checked = true;
+        document.getElementById('budgetTypeRow')!.style.display = '';
         this._periodBeforeSavings = null;
         this.toggleType();
         this.renderAccountCheckboxes([]);
-        document.getElementById('budgetCatSearch').value = '';
+        document.querySelector<HTMLInputElement>('#budgetCatSearch')!.value = '';
         this._showOtherCatTypes = false;
         this.selectedCategories = [];
         this.renderCatCheckboxes(this.selectedCategories);
-        document.getElementById('budgetIsLocked').checked = false;
-        document.getElementById('budgetArchiveSection').style.display = 'none';
+        document.querySelector<HTMLInputElement>('#budgetIsLocked')!.checked = false;
+        document.getElementById('budgetArchiveSection')!.style.display = 'none';
 
-        document.getElementById('budgetFormSection').style.display = 'block';
+        document.getElementById('budgetFormSection')!.style.display = 'block';
         this._previewKey = null;
         this._schedulePreview();
         const modal = document.getElementById('budgetUnifiedModal');
+        if (!modal) return;
         modal.style.display = 'flex';
         modal.scrollTop = 0;
         this._bindUnifiedKeys();
-        document.getElementById('newBudgetName').focus();
+        document.querySelector<HTMLInputElement>('#newBudgetName')!.focus();
     },
 
     closeUnifiedModal() {
         clearTimeout(this._previewTimer);
         this._previewKey = null;
         document.querySelector('#budgetUnifiedModal .budget-unified-panel')?.classList.remove('is-split');
-        document.getElementById('budgetUnifiedModal').style.display = 'none';
-        document.getElementById('budgetFormSection').style.display = 'none';
-        document.getElementById('budgetDetailSection').style.display = 'none';
+        document.getElementById('budgetUnifiedModal')!.style.display = 'none';
+        document.getElementById('budgetFormSection')!.style.display = 'none';
+        document.getElementById('budgetDetailSection')!.style.display = 'none';
         this._directEdit = false;
     },
 
     // Annuler : retour au détail si on venait de lui, sinon fermeture
     hideEditSection() {
-        if (!document.getElementById('budgetEditId').value || this._directEdit) {
+        if (!document.querySelector<HTMLInputElement>('#budgetEditId')!.value || this._directEdit) {
             this.closeUnifiedModal();
         } else {
-            document.getElementById('budgetFormSection').style.display = 'none';
-            document.getElementById('budgetDetailSection').style.display = 'block';
+            document.getElementById('budgetFormSection')!.style.display = 'none';
+            document.getElementById('budgetDetailSection')!.style.display = 'block';
             document.querySelector('#budgetUnifiedModal .budget-unified-panel')?.classList.remove('is-split');
-            if (this._detailArgs) document.getElementById('budgetUnifiedTitle').textContent = this._detailArgs[1];
-            document.getElementById('budgetUnifiedEditBtn').hidden = false;
+            if (this._detailArgs) document.getElementById('budgetUnifiedTitle')!.textContent = this._detailArgs[1];
+            document.getElementById('budgetUnifiedEditBtn')!.hidden = false;
         }
     },
 
     // Depuis le détail : le formulaire prend sa place
     showEditSection() {
         this._directEdit = false;
-        const id = document.getElementById('budgetEditId').value;
-        const b = this.budgets.find(x => x.id == id);
+        const id = document.querySelector<HTMLInputElement>('#budgetEditId')!.value;
+        const b = this.budgets.find(x => x.id === Number(id));
         if (!b) return;
         this._fillForm(b);
-        document.getElementById('budgetUnifiedTitle').textContent = window.i18n.t('budget_edit_envelope') || "Modifier l'enveloppe";
-        document.getElementById('budgetUnifiedEditBtn').hidden = true;
-        document.getElementById('budgetDetailSection').style.display = 'none';
-        document.getElementById('budgetFormSection').style.display = 'block';
+        document.getElementById('budgetUnifiedTitle')!.textContent = window.i18n.t('budget_edit_envelope') || "Modifier l'enveloppe";
+        document.getElementById('budgetUnifiedEditBtn')!.hidden = true;
+        document.getElementById('budgetDetailSection')!.style.display = 'none';
+        document.getElementById('budgetFormSection')!.style.display = 'block';
         this._previewKey = null;
         this._schedulePreview();
-        document.getElementById('budgetUnifiedModal').scrollTop = 0;
+        document.getElementById('budgetUnifiedModal')!.scrollTop = 0;
     },
 
-    editBudget(id) {
+    editBudget(id:number) {
         const b = this.budgets.find(x => x.id === id);
         if (!b) return;
         this._directEdit = true;
         this._fillForm(b);
-        document.getElementById('budgetUnifiedTitle').textContent = window.i18n.t('budget_edit_envelope') || "Modifier l'enveloppe";
-        document.getElementById('budgetUnifiedEditBtn').hidden = true;
-        document.getElementById('budgetDetailSection').style.display = 'none';
-        document.getElementById('budgetFormSection').style.display = 'block';
+        document.getElementById('budgetUnifiedTitle')!.textContent = window.i18n.t('budget_edit_envelope') || "Modifier l'enveloppe";
+        document.getElementById('budgetUnifiedEditBtn')!.hidden = true;
+        document.getElementById('budgetDetailSection')!.style.display = 'none';
+        document.getElementById('budgetFormSection')!.style.display = 'block';
         this._previewKey = null;
         this._schedulePreview();
         const modal = document.getElementById('budgetUnifiedModal');
+        if (!modal) return;
         modal.style.display = 'flex';
         modal.scrollTop = 0;
         this._bindUnifiedKeys();
     },
 
-    async saveForm(triggerBtn) {
-        const btn = triggerBtn || document.getElementById('budgetSaveBtn') || document.querySelector('#budgetFormSection button[data-i18n="budget_btn_save"]');
-        return window.withButtonLoading(btn, async () => {
-            const id = document.getElementById('budgetEditId').value;
-            const name = document.getElementById('newBudgetName').value.trim();
-            const amount = parseFloat(document.getElementById('newBudgetAmount').value);
-            const period = document.getElementById('newBudgetPeriod').value;
-            const isProject = document.getElementById('budgetTypeProject').checked;
-            const isSavings = document.getElementById('budgetTypeSavings')?.checked;
+    async saveForm(triggerBtn?:HTMLElement) {
+        const btn = triggerBtn || document.getElementById('budgetSaveBtn') || document.querySelector<HTMLButtonElement>('#budgetFormSection button[data-i18n="budget_btn_save"]');
+        return withButtonLoading(btn, async () => {
+            const id = document.querySelector<HTMLInputElement>('#budgetEditId')!.value;
+            const name = document.querySelector<HTMLInputElement>('#newBudgetName')!.value.trim();
+            const amount = parseFloat(document.querySelector<HTMLInputElement>('#newBudgetAmount')!.value);
+            const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')!.value;
+            const isProject = document.querySelector<HTMLInputElement>('#budgetTypeProject')!.checked;
+            const isSavings = document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked;
             const categories = (isProject || isSavings) ? [] : this.selectedCategories;
 
             if (!name) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_name_required'));
@@ -717,27 +705,27 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             }
             if (isNaN(amount) || amount < 0) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_invalid_amount'));
 
-            const startDate = period === 'custom' ? (document.getElementById('newBudgetStartDate')?.value || null) : null;
-            const endDate = period === 'custom' ? (document.getElementById('newBudgetEndDate')?.value || null) : null;
+            const startDate = period === 'custom' ? (document.querySelector<HTMLInputElement>('#newBudgetStartDate')?.value || null) : null;
+            const endDate = period === 'custom' ? (document.querySelector<HTMLInputElement>('#newBudgetEndDate')?.value || null) : null;
             if (period === 'custom' && (!startDate || !endDate)) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_custom_dates_required') || 'Please select start and end dates.');
-            
+
             const envelope_type = isSavings ? 'savings' : 'spending';
             const account_ids = window.app?.config?.enable_org_mode === 'true' ? this.getSelectedAccounts() : null;
-            const isLocked = document.getElementById('budgetIsLocked')?.checked || false;
+            const isLocked = document.querySelector<HTMLInputElement>('#budgetIsLocked')?.checked || false;
             const payload = { name, monthly_amount: amount, period, is_project: isProject, categories, start_date: startDate, end_date: endDate, account_ids, envelope_type, is_locked: isLocked };
 
             try {
                 let savedId = id;
                 let actionId = null;
                 if (id) {
-                    const res = await API.put(`/api/budgets/${id}`, payload);
+                    const res = await API.put<Action>(`/api/budgets/${id}`, payload);
                     actionId = res.action_id;
                 } else {
-                    const res = await API.post('/api/budgets/', payload);
-                    savedId = res.id;
+                    const res = await API.post<Action>('/api/budgets/', payload);
+                    savedId = String(res.id);
                     actionId = res.action_id;
                 }
-                
+
                 if (!id) this._pendingHighlightName = name;
 
                 // Early closing : fermer la modale immédiatement dès confirmation API
@@ -745,7 +733,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                 if (isDirectOrNew) {
                     this.closeUnifiedModal();
                 } else {
-                    document.getElementById('budgetFormSection').style.display = 'none';
+                    document.getElementById('budgetFormSection')!.style.display = 'none';
                 }
 
                 const toastMsg = id ? window.i18n.t('msg_envelope_updated') : window.i18n.t('msg_envelope_created');
@@ -768,7 +756,7 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     if (y && m) {
                         await this.showDetail(parseInt(savedId), name, y, m);
                     } else {
-                        const monthVal = document.getElementById('budgetMonthInput')?.value || this.monthlyMonth;
+                        const monthVal = document.querySelector<HTMLInputElement>('#budgetMonthInput')?.value || this.monthlyMonth;
                         if (monthVal) {
                             const [yyyy, mm] = monthVal.split('-');
                             await this.showDetail(parseInt(savedId), name, parseInt(yyyy), parseInt(mm));
@@ -776,71 +764,71 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
                     }
                 }
             } catch(e) {
-                showToast(e.message || window.i18n.t('budget_ai_create_fail'), 'error', 5000);
+                showToast(errorMessage(e) || window.i18n.t('budget_ai_create_fail'), 'error', 5000);
             }
         });
     },
 
-    async updateAmount(id, val) {
-        const amount = parseFloat(val);
+    async updateAmount(id:number, val:string | number) {
+        const amount = parseFloat(String(val));
         if (isNaN(amount) || amount < 0) return;
         try {
-            const res = await API.put(`/api/budgets/${id}`, { monthly_amount: amount });
+            const res = await API.put<Action>(`/api/budgets/${id}`, { monthly_amount: amount });
             await this.loadStatus();
             window.app.refreshSidebar();
             if (res && res.action_id) {
                 showUndoToast(window.i18n.t('msg_envelope_updated'), res.action_id, () => this.loadBudgets().then(() => this.loadStatus()));
             }
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_info'), window.i18n.tp('msg_update_error', {error: e.message}));
+            showInlineMessage(window.i18n.t('title_info'), window.i18n.tp('msg_update_error', {error: errorMessage(e)}));
         }
     },
 
-    async toggleClose(id) {
+    async toggleClose(id:number) {
         const b = this.budgets.find(x => x.id === id);
         if (!b) return;
         const action = b.is_closed ? window.i18n.t('budget_reopen_action') : window.i18n.t('budget_close_action');
         if (!await showInlineConfirm(window.i18n.t('title_confirmation'), window.i18n.tp('budget_confirm_toggle', {action}))) return;
         try {
-            const res = await API.put(`/api/budgets/${id}`, { is_closed: !b.is_closed });
+            const res = await API.put<Action>(`/api/budgets/${id}`, { is_closed: !b.is_closed });
             await this.loadBudgets();
             await this.loadStatus();
             window.app.refreshSidebar();
             showUndoToast(window.i18n.t('msg_envelope_updated'), res.action_id, () => this.loadBudgets().then(() => this.loadStatus()));
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_error'), e.message);
+            showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
     },
 
     async toggleCloseFromModal() {
-        const id = parseInt(document.getElementById('budgetEditId')?.value);
+        const id = parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value ?? '');
         if (!id) return;
         this.closeUnifiedModal();
         await this.toggleClose(id);
     },
 
-    async toggleLock(id) {
+    async toggleLock(id:number) {
         const b = this.budgets.find(x => x.id === id);
         if (!b) return;
         const newLocked = !b.is_locked;
         try {
-            const res = await API.put(`/api/budgets/${id}`, { is_locked: newLocked });
+            const res = await API.put<Action>(`/api/budgets/${id}`, { is_locked: newLocked });
             await this.loadBudgets();
             await this.loadStatus();
             window.app.refreshSidebar();
-            const toastMsg = newLocked 
+            const toastMsg = newLocked
                 ? (window.i18n.t('budget_locked_toast') || 'Enveloppe verrouillée (exclue du recalibrage automatique)')
                 : (window.i18n.t('budget_unlocked_toast') || 'Enveloppe déverrouillée (éligible au recalibrage automatique)');
             showUndoToast(toastMsg, res.action_id, () => this.loadBudgets().then(() => this.loadStatus()));
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_error'), e.message);
+            showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
     },
 
-    async deleteBudget(id) {
+    async deleteBudget(id:number) {
         if (!await showInlineConfirm(window.i18n.t('title_deletion'), window.i18n.t('confirm_delete_envelope'))) return;
         try {
-            const res = await API.del(`/api/budgets/${id}`);
+            const res = await API.del<Action>(`/api/budgets/${id}`);
             await this.loadBudgets();
             if (typeof this.loadAutopilotSuggestions === 'function') {
                 await this.loadAutopilotSuggestions();
@@ -849,20 +837,20 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             window.app.refreshSidebar();
             showUndoToast(window.i18n.t('msg_envelope_deleted') || 'Budget supprimé', res.action_id, () => Promise.all([this.loadBudgets(), this.loadAutopilotSuggestions ? this.loadAutopilotSuggestions() : Promise.resolve()]).then(() => this.loadStatus()));
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_info'), e.message);
+            showInlineMessage(window.i18n.t('title_info'), errorMessage(e));
         }
     },
 
-    async showAllocationForm(budgetId) {
+    async showAllocationForm(budgetId:number) {
         const existing = document.getElementById('allocationInlineForm');
         if (existing) existing.remove();
 
         const card = document.querySelector(`[data-budget-id="${budgetId}"]`);
         if (!card) return;
 
-        let hostedPerAccount = {};
+        let hostedPerAccount:Record<string,number> = {};
         try {
-            const allocs = await API.get(`/api/budgets/${budgetId}/allocations`);
+            const allocs = await API.get<Allocation[]>(`/api/budgets/${budgetId}/allocations`);
             for (const a of allocs) {
                 const key = a.account_id || 'main';
                 hostedPerAccount[key] = (hostedPerAccount[key] || 0.0) + a.amount;
@@ -888,19 +876,19 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </div>
         `;
         card.appendChild(form);
-        document.getElementById('allocAmount')?.focus();
+        document.querySelector<HTMLInputElement>('#allocAmount')?.focus();
     },
 
-    async addAllocation(budgetId, sign) {
-        const amountInput = document.getElementById('allocAmount');
-        const noteInput = document.getElementById('allocNote');
-        const accSelect = document.getElementById('allocAccountId');
-        const amount = parseFloat(amountInput?.value);
+    async addAllocation(budgetId:number, sign:number) {
+        const amountInput = document.querySelector<HTMLInputElement>('#allocAmount');
+        const noteInput = document.querySelector<HTMLInputElement>('#allocNote');
+        const accSelect = document.querySelector<HTMLSelectElement>('#allocAccountId');
+        const amount = parseFloat(amountInput?.value ?? '');
         if (isNaN(amount) || amount <= 0) return;
         const account_id = accSelect && accSelect.value ? parseInt(accSelect.value) : null;
 
         try {
-            const res = await API.post(`/api/budgets/${budgetId}/allocations`, {
+            const res = await API.post<Action>(`/api/budgets/${budgetId}/allocations`, {
                 amount: amount * sign,
                 note: noteInput?.value || null,
                 date: new Date().toISOString().split('T')[0],
@@ -912,11 +900,11 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             const toastMsg = sign > 0 ? `↑ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_deposit').toLowerCase()}` : `↓ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_withdrawal').toLowerCase()}`;
             showUndoToast(toastMsg, res.action_id, () => this.loadStatus());
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_error'), e.message);
+            showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
     },
 
-    async breakPiggyBank(id) {
+    async breakPiggyBank(id:number) {
         if (!await showInlineConfirm('🔨 ' + window.i18n.t('budget_savings_break_action'), window.i18n.t('budget_savings_break_confirm'))) return;
         try {
             await API.put(`/api/budgets/${id}`, { is_closed: true });
@@ -925,27 +913,27 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             window.app.refreshSidebar();
             showToast('🏦 ' + window.i18n.t('budget_savings_broken'), 'success', 4000);
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_error'), e.message);
+            showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
     },
 
-    async deleteAllocation(budgetId, allocId, budgetName, year, month) {
+    async deleteAllocation(budgetId:number, allocId:number, budgetName:string, year:number, month:number) {
         try {
-            const res = await API.del(`/api/budgets/${budgetId}/allocations/${allocId}`);
+            const res = await API.del<Action>(`/api/budgets/${budgetId}/allocations/${allocId}`);
             await this.loadStatus();
             window.app.refreshSidebar();
             await this.showDetail(budgetId, budgetName, year, month);
             showUndoToast(window.i18n.t('msg_allocation_deleted') || 'Allocation supprimée', res.action_id, () => this.loadStatus().then(() => this.showDetail(budgetId, budgetName, year, month)));
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_error'), e.message);
+            showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
     },
 
-    async addAllocationFromDetail(budgetId, sign, budgetName, year, month) {
-        const amountInput = document.getElementById('detailAllocAmount');
-        const noteInput = document.getElementById('detailAllocNote');
-        const accSelect = document.getElementById('detailAllocAccountId');
-        const amount = parseFloat(amountInput?.value);
+    async addAllocationFromDetail(budgetId:number, sign:number, budgetName:string, year:number, month:number) {
+        const amountInput = document.querySelector<HTMLInputElement>('#detailAllocAmount');
+        const noteInput = document.querySelector<HTMLInputElement>('#detailAllocNote');
+        const accSelect = document.querySelector<HTMLSelectElement>('#detailAllocAccountId');
+        const amount = parseFloat(amountInput?.value ?? '');
         if (isNaN(amount) || amount <= 0) return;
         const account_id = accSelect && accSelect.value ? parseInt(accSelect.value) : null;
 
@@ -961,16 +949,14 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             showToast(sign > 0 ? `↑ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_deposit').toLowerCase()}` : `↓ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_withdrawal').toLowerCase()}`, 'success');
             await this.showDetail(budgetId, budgetName, year, month);
         } catch(e) {
-            showInlineMessage(window.i18n.t('title_error'), e.message);
+            showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
     },
 
     // Suppression groupée : un choix par groupe de la page, rien de coché au départ, le total sur le bouton
     openBulkDelete() {
-        const t = (k, fb) => (window.i18n && window.i18n.t(k)) || fb;
-        const esc = (x) => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const g = this._envGroups || {};
-        const groups = [
+        const groups = ([
             ['cycle', this.periodInfo?.kind === 'cycle' ? t('bv_section_cycle', 'Dépenses du cycle') : t('bv_section_month', 'Dépenses du mois'), g.cycle],
             ['yearly', t('bv_section_yearly', 'Enveloppes annuelles'), g.yearly],
             ['fixed', t('bv_section_fixed', 'Charges prévues'), g.fixed],
@@ -978,9 +964,9 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             ['long', t('bv_section_long', 'Suivis long terme'), g.long],
             ['projects', t('bv_section_projects', 'Projets'), g.projects],
             ['savings', t('budget_savings_section', 'Tirelires'), g.savings],
-        ].filter(([, , list]) => list && list.length);
+        ] as [string,string,Envelope[]][]).filter(([, , list]) => list && list.length);
         const total = groups.reduce((n, [, , list]) => n + list.length, 0);
-        const names = (list) => {
+        const names = (list:Envelope[]) => {
             const shown = list.slice(0, 3).map(b => esc(b.name)).join(', ');
             return list.length > 3 ? `${shown} +${list.length - 3}` : shown;
         };
@@ -1020,42 +1006,44 @@ window.BudgetsView = Object.assign(window.BudgetsView || {}, {
             </div>`;
 
         const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
-        const onKey = (e) => { if (e.key === 'Escape') close(); };
-        const boxes = () => [...overlay.querySelectorAll('input[data-group]')];
+        const onKey = (e:KeyboardEvent) => { if (e.key === 'Escape') close(); };
+        const boxes = () => [...overlay.querySelectorAll<HTMLInputElement>('input[data-group]')];
         const selectedIds = () => boxes().filter(x => x.checked)
-            .flatMap(x => groups.find(([key]) => key === x.dataset.group)[2].map(b => b.id));
+            .flatMap(x => groups.find(([key]) => key === x.dataset.group)?.[2].map(b => b.id) ?? []);
         const refresh = () => {
             const n = selectedIds().length;
-            const all = overlay.querySelector('#bvBulkAll');
+            const all = overlay.querySelector<HTMLInputElement>('#bvBulkAll');
+            if (!all) return;
             const checked = boxes().filter(x => x.checked).length;
             all.checked = checked === boxes().length;
             all.indeterminate = checked > 0 && !all.checked;
-            const btn = overlay.querySelector('#bvBulkConfirm');
+            const btn = overlay.querySelector<HTMLButtonElement>('#bvBulkConfirm')!;
             btn.disabled = n === 0;
             btn.textContent = n === 0 ? t('bv_bulk_btn_none', 'Supprimer')
-                : (n > 1 ? t('bv_bulk_btn_many', 'Supprimer {count} enveloppes') : t('bv_bulk_btn_one', 'Supprimer {count} enveloppe')).split('{count}').join(n);
-            overlay.querySelector('#bvBulkWarn').hidden = !boxes().some(x => x.checked && x.dataset.group === 'savings');
+                : (n > 1 ? t('bv_bulk_btn_many', 'Supprimer {count} enveloppes') : t('bv_bulk_btn_one', 'Supprimer {count} enveloppe')).split('{count}').join(String(n));
+            overlay.querySelector<HTMLElement>('#bvBulkWarn')!.hidden = !boxes().some(x => x.checked && x.dataset.group === 'savings');
         };
-        overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('[data-close]')) close(); });
+        overlay.addEventListener('click', (e) => { if (e.target === overlay || (e.target instanceof Element && e.target.closest('[data-close]'))) close(); });
         overlay.addEventListener('change', (e) => {
-            if (e.target.id === 'bvBulkAll') boxes().forEach(x => { x.checked = e.target.checked; });
+            const target = e.target;
+            if (target instanceof HTMLInputElement && target.id === 'bvBulkAll') boxes().forEach(x => { x.checked = target.checked; });
             refresh();
         });
-        overlay.querySelector('#bvBulkConfirm')?.addEventListener('click', (e) => window.withButtonLoading(e.currentTarget, async () => {
+        overlay.querySelector('#bvBulkConfirm')?.addEventListener('click', (e) => withButtonLoading(e.currentTarget as HTMLButtonElement, async () => {
             try {
-                const res = await API.post('/api/budgets/bulk_delete', { budget_ids: selectedIds() });
+                const res = await API.post<Action>('/api/budgets/bulk_delete', { budget_ids: selectedIds() });
                 close();
                 await this._reloadAfterBulkDelete();
                 const n = res.deleted_count;
-                const msg = (n > 1 ? t('bv_bulk_done_many', '{count} enveloppes supprimées') : t('bv_bulk_done_one', '{count} enveloppe supprimée')).split('{count}').join(n);
+                const msg = (n > 1 ? t('bv_bulk_done_many', '{count} enveloppes supprimées') : t('bv_bulk_done_one', '{count} enveloppe supprimée')).split('{count}').join(String(n));
                 showUndoToast(msg, res.action_id, () => this._reloadAfterBulkDelete());
             } catch (err) {
-                showInlineMessage(t('title_error', 'Erreur'), err.message);
+                showInlineMessage(t('title_error', 'Erreur'), errorMessage(err));
             }
         }));
         document.addEventListener('keydown', onKey);
         document.body.appendChild(overlay);
-        overlay.querySelector('[data-close]')?.focus();
+        overlay.querySelector<HTMLElement>('[data-close]')?.focus();
     },
 
     async _reloadAfterBulkDelete() {

@@ -48,7 +48,7 @@ function BudgetForm({ t, actions, org }: BudgetProps) {
             <div id="budgetTypeRow" className="bv-field"><span className="bv-field-label">{t('bv_form_type')}</span>
                 <div className="bv-seg">{[
                     ['category','budgetTypeCategory','bv_form_type_cat'], ['project','budgetTypeProject','bv_form_type_project'], ['savings','budgetTypeSavings','bv_form_type_savings'],
-                ].map(([value,id,label]) => <label key={id} className="bv-seg-opt"><input type="radio" name="budgetType" id={id} value={value} defaultChecked={value === 'category'} onChange={() => actions.toggleType()} /><span>{t(label)}</span></label>)}</div>
+                ].map(([value,id,label]) => <label key={id} className="bv-seg-opt"><input type="radio" name="budgetType" id={id} value={value} defaultChecked={value === 'category'} onClick={() => actions.toggleType()} /><span>{t(label)}</span></label>)}</div>
                 <p id="budgetTypeHint" className="bv-field-hint" /></div>
             <label className="bv-field"><span className="bv-field-label">{t('budget_label_name')}</span><input id="newBudgetName" type="text" className="inline-input" maxLength={80} placeholder={t('bv_form_name_ph')} /></label>
             <div className="bv-field-row"><label className="bv-field"><span className="bv-field-label" id="budgetAmountLabel">{t('bv_detail_limit')}</span>

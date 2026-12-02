@@ -1,3 +1,4 @@
+import {categoryConflicts} from './conflicts';
 import {budgetSuggestions} from './suggestions';
 import {suggestionImpact} from './autopilot';
 import {envelopeBarFill} from './envelopeTotals';
@@ -73,5 +74,21 @@ export const AnnualProposal: StoryObj = {
     },
     play: async ({canvas}) => {
         await expect(canvas.getByText('Voyage · 147.75 € / an · 12.31 € / mois')).toBeVisible();
+    },
+};
+
+export const CategoryOverlap: StoryObj = {
+    render: () => {
+        const conflicts = categoryConflicts([
+            {id:1,name:'Trajets',categories:['Train'],account_ids:[1],period:'custom',start_date:'2026-01-01',end_date:'2026-01-31'},
+            {id:2,name:'Autre compte',categories:['Train'],account_ids:[2]},
+            {id:3,name:'Ancienne',categories:['Bus'],is_closed:true},
+        ], {period:'custom',start:'2026-01-31',end:'2026-02-28',accounts:[1]});
+        return <ul>{Object.entries(conflicts).map(([category,owners]) =>
+            <li key={category}>{category} · {owners.join(', ')}</li>)}</ul>;
+    },
+    play: async ({canvas}) => {
+        await expect(canvas.getAllByRole('listitem')).toHaveLength(1);
+        await expect(canvas.getByText('Train · Trajets')).toBeVisible();
     },
 };

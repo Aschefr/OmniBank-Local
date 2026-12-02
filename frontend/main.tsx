@@ -1,3 +1,4 @@
+import {budgetModals} from './budgets/modals';
 import {pendingActions} from './banking/pendingActions';
 import {pendingSummary} from './banking/pendingSummary';
 import {syncController} from './banking/sync';
@@ -381,7 +382,7 @@ Object.assign(window, {AiModelPicker: modelPicker});
 
 Object.assign(window.ConfigView, aiSettings, exchangeRates, settingsController, profileSettings, backupDownloads, backupRestore, maintenanceActions);
 
-Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender, budgetAutopilot, budgetSuggestions);
+Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender, budgetModals, budgetAutopilot, budgetSuggestions);
 
 Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities, chatMessageControls, chatActionPreviews, chatActionControls, chatStream, {formatMessageContent, renderHistory})});
 installAutoScrollPreference(window.ChatView!);

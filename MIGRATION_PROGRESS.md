@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->86.62% of production frontend lines are TypeScript (45,078 TS/TSX and 6,962 JavaScript). The target is 100% by LOC. At the current total of 52,040 nonblank lines, 6,962 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->88.53% of production frontend lines are TypeScript (46,075 TS/TSX and 5,972 JavaScript). The target is 100% by LOC. At the current total of 52,047 nonblank lines, 5,972 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Budget forms, previews, detail panels, bulk actions and savings allocations now use TypeScript. Forms and cards share label formatting and savings overflow calculations. A Storybook example checks category conflicts at a date boundary across accounts. Reopening the form exposed a savings radio that left the period set to monthly. The activation handler now updates the period on repeated visits. All eight Budgets and Cockpit comparisons, 141 Storybook tests and 40 budget backend tests passed. Instrumented Storybook line coverage was 9.01% (1,923 of 21,333). The strict build passed.
 
 Profile selection, session locking, recovery and organisation user switching now run in TypeScript. Both user pickers share active-user loading, session persistence and change notifications. The React lock cards support keyboard selection, retain the French labels and translate access status in English. All 12 browser comparisons passed, including selecting a protected profile and opening the PIN form. All 140 Storybook tests and 24 profile and PIN backend tests passed. Storybook line coverage was 9.21% (1,911 of 20,732). The strict build passed.
 
