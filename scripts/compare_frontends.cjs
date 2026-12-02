@@ -514,6 +514,36 @@ async function leaveChatDuringGeneration(page) {
     }
 }
 
+async function compareDisplayPreferences(pages, pairs, id, width) {
+    const mobile = width === 390;
+    async function toggle(page) {
+        if (mobile) await page.locator('.tabbar-more').click();
+        for (const [key, label] of [['compact', 'compact'], ['privacy', 'privacy']]) {
+            const button = mobile ? page.locator('.mobile-quick-btn').filter({has:page.locator('[data-i18n="mobile_action_' + label + '"]')}) : page.locator('#' + key + 'Toggle');
+            await button.click();
+        }
+    }
+    async function verify(page, enabled) {
+        for (const key of ['privacy', 'compact']) {
+            await expect.poll(() => page.evaluate(key => document.body.classList.contains(key + '-mode'), key)).toBe(enabled);
+            assert.equal(await page.evaluate(key => window.ProfileStorage.get('omni_' + key), key), String(enabled));
+        }
+        await expect(page.locator('#compactToggle rect')).toHaveCount(enabled ? 4 : 3);
+        await expect(page.locator('#privacyToggle')).toHaveText(enabled ? '🙈' : '👁️');
+    }
+    await Promise.all(pages.map(async page => { await toggle(page); await verify(page, true); }));
+    await capturePair(pages, pairs, id, mobile ? '.mobile-quick-actions-grid' : '.header-actions');
+    await Promise.all(pages.map(async page => {
+        await page.reload();
+        await dismissOverlays(page);
+        await verify(page, true);
+        await toggle(page);
+        await verify(page, false);
+        if (mobile) await page.locator('#sidebarCloseBtn').click();
+    }));
+    console.log('PASS', id);
+}
+
 async function compareNavigation(pages, pairs, id, width) {
     const mobile = width === 390;
     const targets = await Promise.all(pages.map(async page => {
@@ -1782,7 +1812,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'display_preferences') {
+                            await compareDisplayPreferences(pages, pairs, view+'-'+lang+'-'+width, width);
+                            continue;
+                        }
                         if (view === 'navigation') {
                             await compareNavigation(pages,pairs,view+'-'+lang+'-'+width,width);
                             continue;

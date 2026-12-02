@@ -1,3 +1,4 @@
+import {DisplayPreferences} from './layout/displayPreferences';
 import {HeaderHistoryState, type HistoryAction, type HistoryStatus} from './history/headerState';
 import {renderQuickReview, type QuickReviewProps, type ReviewTransaction} from './autopilot/QuickReviewDialog';
 import type {SettingsCallbacks} from './settings/SettingsPage';
@@ -57,6 +58,10 @@ export interface App extends Session, Sidebar, NotificationMethods, Changelog, L
 
 export class App {
     readonly headerHistory = new HeaderHistoryState();
+    readonly displayPreferences = new DisplayPreferences(() => {
+        window.TimelineView?._vt?.refresh();
+        window.AllOperationsView?._vt?.refresh();
+    });
     private historyRequest = 0;
     config:Config = {}; profiles:Profile[] = []; activeProfileId = '';
     accounts:NonNullable<Window['app']['accounts']> = []; currentUser:string | null = null;
@@ -340,53 +345,7 @@ export class App {
             }
         }
 
-        // Privacy toggle
-        const privacyToggle = document.getElementById('privacyToggle');
-        if (privacyToggle) {
-            if (ProfileStorage.get('omni_privacy') === 'true') {
-                document.body.classList.add('privacy-mode');
-                privacyToggle.textContent = '🙈';
-                privacyToggle.classList.add('toggle-active');
-            }
-
-            privacyToggle.addEventListener('click', () => {
-                document.body.classList.toggle('privacy-mode');
-                const isPrivate = document.body.classList.contains('privacy-mode');
-                privacyToggle.textContent = isPrivate ? '🙈' : '👁️';
-                privacyToggle.classList.toggle('toggle-active', isPrivate);
-                ProfileStorage.set('omni_privacy', isPrivate);
-            });
-        }
-
-        // Compact mode toggle
-        const compactToggle = document.getElementById('compactToggle');
-        const svgNormal = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect y="2" width="16" height="2.5" rx="1"/><rect y="7" width="16" height="2.5" rx="1"/><rect y="12" width="16" height="2.5" rx="1"/></svg>';
-        const svgCompact = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect y="1" width="16" height="1.5" rx=".75"/><rect y="5" width="16" height="1.5" rx=".75"/><rect y="9" width="16" height="1.5" rx=".75"/><rect y="13" width="16" height="1.5" rx=".75"/></svg>';
-        if (compactToggle) {
-            const savedCompact = (typeof ProfileStorage !== 'undefined' && ProfileStorage.get) ? ProfileStorage.get('omni_compact') : localStorage.getItem('omni_compact');
-            if (savedCompact === 'true') {
-                document.body.classList.add('compact-mode');
-                compactToggle.innerHTML = svgCompact;
-                compactToggle.classList.add('toggle-active');
-            }
-
-            compactToggle.addEventListener('click', () => {
-                document.body.classList.toggle('compact-mode');
-                const isCompact = document.body.classList.contains('compact-mode');
-                compactToggle.innerHTML = isCompact ? svgCompact : svgNormal;
-                compactToggle.classList.toggle('toggle-active', isCompact);
-                if (typeof ProfileStorage !== 'undefined' && ProfileStorage.set) {
-                    ProfileStorage.set('omni_compact', isCompact);
-                }
-                localStorage.setItem('omni_compact', String(isCompact));
-                // Re-measure row height and refresh active VirtualTable
-                [window.TimelineView, window.AllOperationsView].forEach(v => {
-                    if (v && v._vt) {
-                        v._vt.refresh();
-                    }
-                });
-            });
-        }
+        this.displayPreferences.load();
 
         // Language dropdown
         const langToggleBtn = document.getElementById('langToggleBtn');

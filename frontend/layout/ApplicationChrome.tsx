@@ -1,3 +1,4 @@
+import {HeaderDisplayControls} from './HeaderDisplayControls';
 import {useLayoutEffect, useState} from 'react';
 import {DesktopNavigation, RouteButtons} from './DesktopNavigation';
 import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
@@ -88,8 +89,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                             </div>
                         </div>
                     </div>
-                <button id="compactToggle" data-i18n-title="tooltip_compact_mode" title="Affichage compact" style={{fontSize: '15px', lineHeight: '1'}}><svg id="compactIcon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect y="2" width="16" height="2.5" rx="1" /><rect y="7" width="16" height="2.5" rx="1" /><rect y="12" width="16" height="2.5" rx="1" /></svg></button>
-                <button id="privacyToggle" data-i18n-title="tooltip_hide_amounts" title="Masquer les montants">👁️</button>
+                <HeaderDisplayControls preferences={app.displayPreferences}/>
                 <div id="themeMenuWrapper">
                     <button id="themeToggle" data-i18n-title="tooltip_theme_manager" title="Changer le thème" onClick={() => theme.toggleMenu()}>🌓</button>
                     <div id="themeMenu"></div>
@@ -118,8 +118,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     <RouteButtons mobile navigate={navigate}/>
                     <div className="mobile-quick-actions-grid">
                         <button id="mobileThemeBtn" onClick={() => theme.cycleTheme()} className="btn btn-secondary mobile-quick-btn" title="Changer le thème">🌓 <span data-i18n="mobile_action_theme">Thème</span></button>
-                        <button onClick={() => document.getElementById('compactToggle')?.click()} className="btn btn-secondary mobile-quick-btn" title="Affichage compact">📐 <span data-i18n="mobile_action_compact">Compact</span></button>
-                        <button onClick={() => document.getElementById('privacyToggle')?.click()} className="btn btn-secondary mobile-quick-btn" title="Masquer les montants">👁️ <span data-i18n="mobile_action_privacy">Masquer</span></button>
+                        <HeaderDisplayControls preferences={app.displayPreferences} mobile/>
                         <button onClick={() => server.openModal()} className="btn btn-secondary mobile-quick-btn" title="Connexion au serveur">📡 <span data-i18n="mobile_action_server">Serveur</span></button>
                     </div>
                     <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
