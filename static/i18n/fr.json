@@ -3072,6 +3072,8 @@
   "rec_popover_automation_skip_ready": "Délai écoulé. L'échéance sera automatiquement sautée dès la prochaine synchronisation bancaire.",
   "rec_popover_automation_skip_scheduled": "Auto-saut programmé le {date} si l'échéance n'est pas débitée et le solde bancaire conforme.",
   "rec_popover_automation_title": "Automatisme actif",
+  "rec_segment_uncertain": "Rapprochement incertain ({conf}%)",
+  "rec_segment_verify": "Score sous le seuil d'autonomie. Vérifiez et confirmez.",
   "rec_popover_title": "Options de l'échéance",
   "rec_quarterly": "Trimestrielle",
   "rec_reopen_btn": "Rouvrir l'abonnement",

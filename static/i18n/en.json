@@ -3072,6 +3072,8 @@
   "rec_popover_automation_skip_ready": "Grace period elapsed. Forecast will be automatically skipped on next bank sync.",
   "rec_popover_automation_skip_scheduled": "Auto-skip scheduled for {date} if forecast is not charged and bank balance matches.",
   "rec_popover_automation_title": "Active Automation",
+  "rec_segment_uncertain": "Uncertain reconciliation ({conf}%)",
+  "rec_segment_verify": "Score below the automatic reconciliation threshold. Check and confirm.",
   "rec_popover_title": "Occurrence options",
   "rec_quarterly": "Quarterly",
   "rec_reopen_btn": "Reopen Subscription",

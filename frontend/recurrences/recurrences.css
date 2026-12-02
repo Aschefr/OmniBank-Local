@@ -314,3 +314,9 @@
 .rec-detail-actions .reopen:hover {background:#10b981}
 .rec-detail-actions .close-series:hover {background:#f59e0b}
 .rec-detail-actions .btn-delete:hover {background:var(--danger,#ff5630)}
+
+.rec-segment-banner {border:1px solid;border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px;line-height:1.35}
+.rec-segment-banner strong {font-weight:700;display:flex;align-items:center;gap:4px;margin-bottom:2px}
+.rec-segment-banner.review {background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35);color:#b45309}
+.rec-segment-banner.automation {background:rgba(139,92,246,.08);border-color:rgba(139,92,246,.25);color:var(--text-main)}
+.rec-segment-banner.automation strong {color:#8b5cf6}

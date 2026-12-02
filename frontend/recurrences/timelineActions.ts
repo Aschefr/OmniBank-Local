@@ -1,8 +1,12 @@
+import {renderSegmentMenu} from './SegmentMenu';
+import {containerRoot} from '../containerRoot';
 import {occurrenceFlags} from './series';
 import {controllerMethods} from '../controllerMethods';
 import {reconciliationActions} from '../transactions/reconciliation';
 import type {Occurrence, Series} from './series';
 interface TimelineHost {
+    toggleSkipInDetails(id:number, template:number):void; restoreForecastAmount(id:number):void;
+    reopenTemplate(id:number):void; showCloseModal(id:number):void;
     templates: Series[]; lastDisplayTemplates?: Series[]; allTransactions: Occurrence[];
     selectedYear: number; sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
     _popoverClickHandler?: ((event: MouseEvent) => void) | null;
@@ -60,109 +64,30 @@ export const timelineActions = controllerMethods<TimelineHost>()({
         const tx = (this.allTransactions || []).find(t => t.id === txId);
         if (!tx) return;
         
-        const {skipped:isSkipped,reconciled:isReconciled,adjusted:isAutoAdjusted,autoSkipped}=occurrenceFlags(tx);
-        
-        const datePart = tx.date_operation.split('T')[0];
-        const formattedDate = datePart.split('-').reverse().join('/');
-        
         const popover = document.createElement('div');
         popover.className = 'gantt-popover';
         popover.id = 'ganttPopoverActive';
         popover.style.padding = '8px';
         popover.style.width = '260px';
         
-        let skipActionHtml = '';
-        if (!isReconciled) {
-            if (isSkipped) {
-                skipActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.toggleSkipInDetails(${txId}, ${templateId})">↩️ ${window.i18n.t('rec_popover_action_unskip') || 'Rétablir l\'échéance'}</button>`;
-            } else {
-                skipActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.toggleSkipInDetails(${txId}, ${templateId})">⏭️ ${window.i18n.t('rec_popover_action_skip') || 'Ignorer l\'échéance'}</button>`;
-            }
-        }
-        
-        let reconcileActionHtml = '';
-        if (isReconciled) {
-            reconcileActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.toggleReconciliationInDetails(${txId}, ${templateId})">🔓 ${window.i18n.t('rec_popover_action_unreconcile') || 'Annuler le rapprochement'}</button>`;
-        } else if (!isSkipped) {
-            reconcileActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.toggleReconciliationInDetails(${txId}, ${templateId})">✅ ${window.i18n.t('rec_popover_action_reconcile') || 'Rapprocher (Pointer)'}</button>`;
-        }
-        
-        // Pass complete transaction object to FormView.openEdit by resolving it from memory
-        const editActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.openEditForTx(${txId})">✏️ ${window.i18n.t('rec_popover_action_edit') || 'Modifier l\'opération'}</button>`;
-        
-        let restoreActionHtml = '';
-        if (isAutoAdjusted) {
-            restoreActionHtml = `<button class="gantt-popover-item" style="color: #6366f1; font-weight: 600;" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.restoreForecastAmount(${txId})">↩️ ${window.i18n.t('rec_popover_action_restore_forecast') || 'Rétablir le montant prévu'}</button>`;
-        }
+        const template = this.templates.find(t => t.id === templateId);
+        const {skipped, reconciled} = occurrenceFlags(tx);
+        const dismissThen = (action: () => void) => () => {
+            this.closeSegmentPopover();
+            action();
+        };
+        renderSegmentMenu(popover, {
+            tx, closed: template && !!template.is_closed,
+            automation: !skipped && !reconciled ? this.getAutoSkipStatus(tx, template)?.popoverText : undefined,
+            t: key => window.i18n.t(key), money: formatCurrency,
+            confirm: dismissThen(() => this.confirmReconciliation(txId, templateId)),
+            skip: dismissThen(() => this.toggleSkipInDetails(txId, templateId)),
+            reconcile: dismissThen(() => this.toggleReconciliationInDetails(txId, templateId)),
+            restore: dismissThen(() => this.restoreForecastAmount(txId)),
+            edit: dismissThen(() => this.openEditForTx(txId)),
+            toggleClosed: dismissThen(() => template?.is_closed ? this.reopenTemplate(templateId) : this.showCloseModal(templateId)),
+        });
 
-        const tpl = (this.templates || []).find(t => t.id === templateId);
-        let closeSubActionHtml = '';
-        if (tpl) {
-            if (tpl.is_closed) {
-                closeSubActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.reopenTemplate(${templateId})">🔓 ${window.i18n.t('rec_popover_action_reopen_sub') || 'Rouvrir l\'abonnement'}</button>`;
-            } else {
-                closeSubActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.showCloseModal(${templateId})">🛑 ${window.i18n.t('rec_popover_action_close_sub') || 'Clôturer l\'abonnement'}</button>`;
-            }
-        }
-        
-        let autoBadgeHtml = '';
-        if (isAutoAdjusted) {
-            autoBadgeHtml = `<span style="display: inline-block; font-size: 12px; background: rgba(99, 102, 241, 0.15); color: #6366f1; padding: 1px 6px; border-radius: 4px; margin-left: 6px;">⚡ Auto-ajusté</span>`;
-        } else if (autoSkipped) {
-            autoBadgeHtml = `<span style="display: inline-block; font-size: 12px; background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 1px 6px; border-radius: 4px; margin-left: 6px;">⏭️ Auto-sauté</span>`;
-        }
-
-        const autoSkipInfo = (!isSkipped && !isReconciled && this.getAutoSkipStatus) ? this.getAutoSkipStatus(tx, tpl) : null;
-        let autoBannerHtml = '';
-        if (autoSkipInfo) {
-            autoBannerHtml = `
-                <div style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 12px; line-height: 1.35; color: var(--text-main);">
-                    <div style="font-weight: 700; color: #8b5cf6; display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
-                        <span>⚙️</span>
-                        <span>${window.i18n.t('rec_popover_automation_title') || 'Automatisme actif'}</span>
-                    </div>
-                    <div>${autoSkipInfo.popoverText}</div>
-                </div>
-            `;
-        }
-
-        let confirmActionHtml = '';
-        let reviewBannerHtml = '';
-        if (isReconciled && tx.needs_review) {
-            const conf = Math.round(tx.confidence_score || 0);
-            reviewBannerHtml = `
-                <div style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 12px; line-height: 1.35; color: #b45309;">
-                    <div style="font-weight: 700; display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
-                        <span>⚠️</span>
-                        <span>Rapprochement incertain (${conf}%)</span>
-                    </div>
-                    <div>Score sous le seuil d'autonomie. Vérifiez et confirmez.</div>
-                </div>
-            `;
-            confirmActionHtml = `<button class="gantt-popover-item" style="color: #10b981; font-weight: 700; background: rgba(16, 185, 129, 0.08);" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.confirmReconciliation(${txId}, ${templateId})">✅ ${window.i18n.t('rec_popover_action_confirm_recon') || 'Confirmer ce rapprochement (C\'est OK)'}</button>`;
-        }
-
-        popover.innerHTML = `
-            <div style="padding: 6px 10px; border-bottom: 1px solid var(--border-color); margin-bottom: 4px;">
-                <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: space-between;">
-                    <span>${window.i18n.t('rec_popover_title') || 'Options de l\'échéance'}</span>
-                    ${autoBadgeHtml}
-                </div>
-                <div style="font-size: 12px; font-weight: 600; color: var(--text-main); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(tx.description)}</div>
-                <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">📅 ${formattedDate} • <span class="privacy-blur">${formatCurrency(tx.amount)}</span></div>
-                ${reviewBannerHtml}
-                ${autoBannerHtml}
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-                ${confirmActionHtml}
-                ${skipActionHtml}
-                ${reconcileActionHtml}
-                ${restoreActionHtml}
-                ${editActionHtml}
-                ${closeSubActionHtml}
-            </div>
-        `;
-        
         document.body.appendChild(popover);
         
         // Position relative to segmentEl
@@ -188,7 +113,7 @@ export const timelineActions = controllerMethods<TimelineHost>()({
                     this.closeSegmentPopover();
                 }
             };
-            document.addEventListener('click', this._popoverClickHandler, { once: true });
+            document.addEventListener('click', this._popoverClickHandler);
         }, 50);
     },
 
@@ -201,7 +126,10 @@ export const timelineActions = controllerMethods<TimelineHost>()({
 
     closeSegmentPopover() {
         const existing = document.getElementById('ganttPopoverActive');
-        if (existing) existing.remove();
+        if (existing) {
+            containerRoot(existing).unmount();
+            existing.remove();
+        }
         if (this._popoverClickHandler) {
             document.removeEventListener('click', this._popoverClickHandler);
             this._popoverClickHandler = null;

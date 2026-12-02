@@ -20,7 +20,10 @@ CHART = re.compile(r"(<!-- migration-chart:start -->).*?(<!-- migration-chart:en
 INVENTORY = re.compile(r"(<!-- migration-handlers:start -->).*?(<!-- migration-handlers:end -->)", re.S)
 # Keep the nine-event series comparable with the first React ownership audit.
 TRACKED_EVENTS = {'click', 'change', 'input', 'keydown', 'submit', 'mouseover', 'mouseout', 'blur', 'focus'}
-QUOTED_HANDLER = re.compile(r'''\son([a-z]+)\s*=\s*["']''', re.I)
+ORIGINAL_HANDLER = re.compile(r'''\son([a-z]+)\s*=\s*["']''', re.I)
+# A controller can construct an attribute at the beginning of a string, without a leading space.
+QUOTED_HANDLER = re.compile(r"""(?<![\w-])on([a-z]+)\s*=\s*["']""", re.I)
+
 
 
 def handler_inventory(counts, html):
@@ -90,8 +93,9 @@ def measure():
             continue
         source = path.read_text(encoding="utf-8-sig")
         events = QUOTED_HANDLER.findall(source)
+        original = ORIGINAL_HANDLER.findall(source)
         if events:
-            handlers.append((name, sum(event.lower() in TRACKED_EVENTS for event in events), len(events)))
+            handlers.append((name, sum(event.lower() in TRACKED_EVENTS for event in original), len(events)))
         count = sum(bool(line.strip()) for line in source.splitlines())
         if language == "ts":
             ts += count

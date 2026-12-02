@@ -1,0 +1,59 @@
+import type {CSSProperties} from 'react';
+import {renderContainer} from '../containerRoot';
+import {occurrenceFlags, type Occurrence} from './series';
+
+interface SegmentProps {
+    tx: Occurrence;
+    closed?: boolean;
+    automation?: string;
+    money(value: number): string;
+    t(key: string): string;
+    confirm(): void;
+    skip(): void;
+    reconcile(): void;
+    restore(): void;
+    edit(): void;
+    toggleClosed(): void;
+}
+
+function Action({icon, label, onClick, style}: {icon: string; label: string; onClick(): void; style?: CSSProperties}) {
+    return <button className="gantt-popover-item" style={style} onClick={onClick}>{icon} {label}</button>;
+}
+
+export function SegmentMenu({tx, closed, automation, money, t, ...actions}: SegmentProps) {
+    const {skipped, reconciled, adjusted, autoSkipped} = occurrenceFlags(tx);
+    const review = reconciled && tx.needs_review;
+    const date = tx.date_operation.split('T')[0].split('-').reverse().join('/');
+    const label = (name: string) => t('rec_popover_action_' + name);
+    const confidence = Math.round(tx.confidence_score || 0);
+    return <>
+        <div style={{padding:'6px 10px',borderBottom:'1px solid var(--border-color)',marginBottom:4}}>
+            <div style={{fontSize:12,fontWeight:700,color:'var(--text-muted)',textTransform:'uppercase',letterSpacing:0.5,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                <span>{t('rec_popover_title')}</span>
+                {(adjusted || autoSkipped) && <span style={{display:'inline-block',fontSize:12,background:adjusted ? 'rgba(99,102,241,.15)' : 'rgba(245,158,11,.15)',
+                    color:adjusted ? '#6366f1' : '#f59e0b',padding:'1px 6px',borderRadius:4,marginLeft:6}}>
+                    {adjusted ? '⚡ '+t('rec_status_auto_adjusted') : '⏭️ '+t('rec_status_auto_skipped')}</span>}
+            </div>
+            <div style={{fontSize:12,fontWeight:600,color:'var(--text-main)',marginTop:4,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{tx.description}</div>
+            <div style={{fontSize:12,color:'var(--text-muted)',marginTop:2}}>📅 {date} • <span className="privacy-blur">{money(tx.amount)}</span></div>
+            {review && <div className="rec-segment-banner review">
+                <strong><span>⚠️</span><span>{t('rec_segment_uncertain').replace('{conf}', String(confidence))}</span></strong>
+                <div>{t('rec_segment_verify')}</div></div>}
+            {automation && <div className="rec-segment-banner automation">
+                <strong><span>⚙️</span><span>{t('rec_popover_automation_title')}</span></strong>
+                <div>{automation}</div></div>}
+        </div>
+        <div style={{display:'flex',flexDirection:'column',gap:2}}>
+            {review && <Action icon="✅" label={label('confirm_recon')} onClick={actions.confirm} style={{color:'#10b981',fontWeight:700,background:'rgba(16,185,129,.08)'}}/>}
+            {!reconciled && <Action icon={skipped ? '↩️' : '⏭️'} label={label(skipped ? 'unskip' : 'skip')} onClick={actions.skip}/>}
+            {!skipped && <Action icon={reconciled ? '🔓' : '✅'} label={label(reconciled ? 'unreconcile' : 'reconcile')} onClick={actions.reconcile}/>}
+            {adjusted && <Action icon="↩️" label={label('restore_forecast')} onClick={actions.restore} style={{color:'#6366f1',fontWeight:600}}/>}
+            <Action icon="✏️" label={label('edit')} onClick={actions.edit}/>
+            {closed !== undefined && <Action icon={closed ? '🔓' : '🛑'} label={label(closed ? 'reopen_sub' : 'close_sub')} onClick={actions.toggleClosed}/>}
+        </div>
+    </>;
+}
+
+export function renderSegmentMenu(host: HTMLElement, props: SegmentProps) {
+    renderContainer(host, <SegmentMenu {...props}/>);
+}

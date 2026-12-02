@@ -2236,6 +2236,16 @@ async function main() {
                                 await expect(page.locator('#rec_amount_2')).toBeEnabled();
                             }));
                             await capturePair(pages, pairs, id + '-annual-details', '#details_content_92');
+                            for (const [row, state] of [[0, 'reconciled'], [1, 'pending']]) {
+                                await Promise.all(pages.map(page => page.locator('#details_content_92 .badge').nth(row).click()));
+                                const labels = await Promise.all(pages.map(page => page.locator('#ganttPopoverActive button').allTextContents()));
+                                assert.deepEqual(labels[1], labels[0], id + ' ' + state + ' actions');
+                                await capturePair(pages, pairs, id + '-menu-' + state, '#ganttPopoverActive');
+                                await Promise.all(pages.map(async page => {
+                                    await page.locator('#recYearDisplay').click();
+                                    await expect(page.locator('#ganttPopoverActive')).toHaveCount(0);
+                                }));
+                            }
                             await Promise.all(pages.map(async page => {
                                 await page.locator('#rec_amount_2').fill('-103.75');
                                 await page.locator('#rec_amount_2').press('Tab');
