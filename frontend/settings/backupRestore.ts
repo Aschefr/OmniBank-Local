@@ -1,3 +1,4 @@
+import {attachmentUpload} from '../import/attachments';
 import {errorMessage} from '../banking/vault';
 
 import {askRestoreSecrets, type ProtectedProfile, type RestoreSecrets} from './RestoreSecrets';
@@ -114,21 +115,8 @@ export const backupRestore = {
                         return;
                     }
 
-                    const files = Array.from(input.files);
-                    const formDataUpload = new FormData();
-                    const paths = [];
-
-                    for (const att of attachments) {
-                        const expectedName = att.replace(/\\/g, '/').split('/').pop() || '';
-                        const matchedFile = files.find(f => f.name === expectedName || f.webkitRelativePath.endsWith(expectedName));
-                        if (matchedFile) {
-                            formDataUpload.append("files", matchedFile);
-                            paths.push(att);
-                        }
-                    }
-
-                    if (paths.length > 0) {
-                        formDataUpload.append("relative_paths", JSON.stringify(paths));
+                    const formDataUpload = attachmentUpload(input.files, attachments);
+                    if (formDataUpload) {
                         try {
                             const upRes = await fetch('/api/csv/upload_attachments', {
                                 method: 'POST',

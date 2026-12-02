@@ -84,7 +84,7 @@ declare global {
             vaultStatus?: {is_unlocked?:boolean}; getVaultToken():string | null;
             promptMasterPassword: typeof import('./banking/dialogs').bankDialogs.promptMasterPassword;
             setButtonsState(state:string):void; _startSyncPollingTracker?():void;
-            openReviewModal?():void;
+            openReviewModal?(connectionId?: string, preview?: object):void;
             ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             renderGhostBox(host:HTMLElement):void;
             ensureSyncButtonsVisibility():void;
@@ -93,7 +93,7 @@ declare global {
             ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;
             loadLocalAccounts(): Promise<void>; loadVaultStatus(): Promise<void>; openAddModal(): void;
             chooseAddMethod(method: string): void; openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): Promise<boolean | undefined>; renderVaultStatusBar?():void; loadAutoSyncSettings?():Promise<void>;
-            pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(): Promise<void>};
+            pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(force?: boolean): Promise<void>};
     }
     const DOMPurify: {sanitize(html: string): string};
     const marked: {parse(markdown: string): string};

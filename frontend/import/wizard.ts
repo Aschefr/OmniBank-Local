@@ -1,7 +1,70 @@
-window.ImportWizard = {
-    selectedFile: null,
-    fileBalance: null,
-    descriptions: {},
+import {attachmentUpload} from './attachments';
+import {renderImportFeedback} from './ImportFeedback';
+import {categoryPicker} from '../categories/categoryPicker';
+import {errorMessage} from '../banking/vault';
+
+export interface ImportRow {
+    csv_id?: string;
+    date_operation?: string;
+    date?: string;
+    description?: string;
+    raw_description?: string;
+    db_description?: string | null;
+    amount: string | number;
+    category?: string | null;
+    is_reconciled?: boolean;
+    already_reconciled?: boolean;
+    matched_db_id?: string | number | null;
+    attachments?: string | null;
+    check_slip_number?: string | null;
+}
+
+interface ImportAlerts {
+    all_duplicate?: boolean;
+    is_old_file?: boolean;
+    has_gap?: boolean;
+    is_old_compared_to_today?: boolean;
+    latest_import_date?: string;
+    latest_db_date?: string;
+    oldest_import_date?: string;
+}
+
+interface ImportResult {
+    detail?: string;
+    transactions?: ImportRow[];
+    accounts?: unknown[];
+    alerts?: ImportAlerts;
+    _csvAlerts?: ImportAlerts;
+    _fileBalance?: number | null;
+    file_balance?: number | null;
+    _autopilot_summary?: {status: string; total: number; pending: number; auto_reconciled: number; auto_committed: number; auto_close_sas?: boolean};
+}
+
+function analysisRequest(file: File, section: string | null) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+    if (accountId) formData.append('account_id', accountId);
+    if (section) formData.append('section_title', section);
+    return {formData, accountId};
+}
+
+export const importWizard = {
+    selectedFile: null as File | null,
+    targetAccountId: null as number | null,
+    _pendingAIResult: null as ImportResult | null,
+    _pendingAIAccountId: null as string | null | undefined,
+    _aiAbortController: null as AbortController | null,
+    _aiAborted: false,
+    _aiDismissed: false,
+    _bgTimer: undefined as number | undefined,
+    detectedSections: [] as string[],
+    recommendedSection: null as string | null,
+    sectionConfidence: 100,
+    currentFilter: 'all',
+    _lastAnalyzedAccountId: undefined as string | null | undefined,
+    fileBalance: null as number | null,
+    descriptions: {} as Record<string,{category?: string}>,
 
     async loadDescriptions() {
         try {
@@ -11,18 +74,18 @@ window.ImportWizard = {
                 dataList.innerHTML = Object.keys(this.descriptions).map(d => `<option value="${window.escapeHtml(d)}">`).join('');
             }
         } catch (e) {
-            console.error('Failed to load descriptions', e);
+            console.error('Échec du chargement des libellés', e);
         }
     },
 
-    onDescriptionInput(input) {
+    onDescriptionInput(input: HTMLInputElement) {
         const desc = input.value;
         if (this.descriptions && this.descriptions[desc]) {
             const data = this.descriptions[desc];
             if (data.category) {
                 const tr = input.closest('tr');
                 if (tr) {
-                    const catSelect = tr.querySelector('.import-cat');
+                    const catSelect = tr.querySelector<HTMLInputElement>('.import-cat');
                     if (catSelect) {
                         catSelect.value = data.category;
                     }
@@ -31,8 +94,8 @@ window.ImportWizard = {
         }
     },
 
-    open(targetAccountId = null) {
-        this.targetAccountId = targetAccountId ? parseInt(targetAccountId, 10) : null;
+    open(targetAccountId: number | string | null = null) {
+        this.targetAccountId = targetAccountId ? parseInt(String(targetAccountId), 10) : null;
         if (this._pendingAIResult) {
             this._openWithPendingAI();
             return;
@@ -40,14 +103,14 @@ window.ImportWizard = {
         // If AI analysis is in progress, re-open modal with loading view
         if (this._aiAbortController && !this._aiAborted) {
             this._aiDismissed = false;
-            document.getElementById('importDataModal').style.display = 'flex';
+            document.getElementById('importDataModal')!.style.display = 'flex';
             return;
         }
-        document.getElementById('globalCsvFileInput').click();
+        document.getElementById('globalCsvFileInput')!.click();
     },
 
     // ── Adaptateur CSV → previewData → Cockpit Unifié ──────────────────
-    openReviewFromCSV(result, accountId) {
+    openReviewFromCSV(result: ImportResult, accountId?: string | null) {
         // Jalon 3.9 & 5.5 : Si l'Auto-Pilote / Automatismes a traité 100% des opérations (pending === 0)
         const autoSummary = result._autopilot_summary;
         const shouldAutoClose = autoSummary?.auto_close_sas ?? (window.app?.config?.auto_close_empty_import_sas === 'true');
@@ -59,9 +122,9 @@ window.ImportWizard = {
             // Toast informatif bilingue avec bilan chiffré
             const rawToast = window.i18n?.t('autopilot_import_complete_toast') || '🎉 Importation terminée : {total} opérations importées et traitées avec succès ({reconciled} rapprochées, {committed} enregistrées).';
             const toastMsg = rawToast
-                .replace('{total}', autoSummary.total)
-                .replace('{reconciled}', autoSummary.auto_reconciled)
-                .replace('{committed}', autoSummary.auto_committed);
+                .replace('{total}', String(autoSummary.total))
+                .replace('{reconciled}', String(autoSummary.auto_reconciled))
+                .replace('{committed}', String(autoSummary.auto_committed));
 
             if (typeof showToast === 'function') {
                 showToast(toastMsg, 'success', 5000);
@@ -82,18 +145,18 @@ window.ImportWizard = {
             previewData = {
                 _source: 'csv_import',
                 _csvAlerts: result._csvAlerts || {},
-                _fileBalance: result._fileBalance || null,
+                _fileBalance: result._fileBalance ?? null,
                 accounts: result.accounts
             };
         } else {
             // Ancien format mono-compte (fallback / AI import)
             const txs = result.transactions || [];
-            const acc = (window.app?.accounts || []).find(a => a.id == accountId);
+            const acc = (window.app?.accounts || []).find(a => a.id === Number(accountId));
             const accName = acc ? acc.name : 'Compte';
 
             // Transformer chaque ligne CSV en format cockpit
             const cockpitTxs = txs.map((tx, i) => {
-                const rawAmt = parseFloat(tx.amount || 0);
+                const rawAmt = parseFloat(String(tx.amount || 0));
                 return {
                     csv_id: tx.csv_id || `csv_import_${i}`,
                     date_operation: tx.date_operation || tx.date || null,
@@ -116,7 +179,7 @@ window.ImportWizard = {
             previewData = {
                 _source: 'csv_import',
                 _csvAlerts: result.alerts || {},
-                _fileBalance: result.file_balance || null,
+                _fileBalance: result.file_balance ?? null,
                 accounts: [{
                     account_id: accountId ? parseInt(accountId) : null,
                     account_name: accName,
@@ -128,7 +191,7 @@ window.ImportWizard = {
         }
 
         // Fermer le pré-wizard d'import
-        document.getElementById('importDataModal').style.display = 'none';
+        document.getElementById('importDataModal')!.style.display = 'none';
 
         // Rafraîchir immédiatement le sas d'attente pour que les opérations fantômes s'affichent
         if (window.BankSyncView && window.BankSyncView.loadPendingSync) {
@@ -136,20 +199,21 @@ window.ImportWizard = {
         }
 
         // Ouvrir le cockpit unifié avec le preview multi-comptes
-        window.BankSyncView.openReviewModal('csv_import', previewData);
+        window.BankSyncView?.openReviewModal?.('csv_import', previewData);
     },
 
-    async onFileSelected(event) {
-        this.selectedFile = event.target.files[0];
+    async onFileSelected(event: Event) {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        this.selectedFile = event.target.files?.[0] ?? null;
         if (!this.selectedFile) return;
-        
+
         const file = this.selectedFile;
         event.target.value = ''; // reset input so same file can be re-selected if needed
 
         // Réinitialiser les états et masquer les sous-composants préliminaires
         this.fileBalance = null;
-        document.getElementById('importDataTable').style.display = 'none';
-        document.getElementById('importDataBody').innerHTML = '';
+        document.getElementById('importDataTable')!.style.display = 'none';
+        document.getElementById('importDataBody')!.innerHTML = '';
         const summaryDiv = document.getElementById('importSummaryText');
         if (summaryDiv) summaryDiv.style.display = 'none';
         const alertBox = document.getElementById('importAlertBox');
@@ -162,18 +226,18 @@ window.ImportWizard = {
         if (saveBtns) saveBtns.style.display = 'none';
         const analysisBtns = document.getElementById('importAnalysisButtons');
         if (analysisBtns) analysisBtns.style.display = 'none';
-        const accSelectBox = document.getElementById('importAccountSelect')?.parentElement;
+        const accSelectBox = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.parentElement;
         if (accSelectBox) accSelectBox.style.display = 'none';
 
         // Afficher l'indicateur d'analyse
         this.showImportLoading('direct');
-        document.getElementById('importDataModal').style.display = 'flex';
+        document.getElementById('importDataModal')!.style.display = 'flex';
 
         // Ingestion directe multi-comptes dans le Sas d'attente
         const formData = new FormData();
         formData.append("file", file);
         if (this.targetAccountId) {
-            formData.append("account_id", this.targetAccountId);
+            formData.append("account_id", String(this.targetAccountId));
             this.targetAccountId = null;
         }
 
@@ -182,9 +246,9 @@ window.ImportWizard = {
                 method: 'POST',
                 body: formData
             });
-            const result = await res.json();
+            const result: ImportResult = await res.json();
             if (res.ok) {
-                this.fileBalance = result._fileBalance || result.file_balance || null;
+                this.fileBalance = result._fileBalance ?? result.file_balance ?? null;
                 // Ouvrir immédiatement le cockpit unifié avec tous les comptes et rapprochements
                 this.openReviewFromCSV(result);
             } else {
@@ -198,54 +262,23 @@ window.ImportWizard = {
         }
     },
 
-    _setAnalysisButtonsEnabled(enabled) {
-        const btns = document.querySelectorAll('#importAnalysisButtons button:not([data-i18n="btn_cancel"]):not([data-i18n="btn_hide"])');
+    _setAnalysisButtonsEnabled(enabled: boolean) {
+        const btns = document.querySelectorAll<HTMLButtonElement>('#importAnalysisButtons button:not([data-i18n="btn_cancel"]):not([data-i18n="btn_hide"])');
         btns.forEach(btn => { btn.disabled = !enabled; btn.style.opacity = enabled ? '' : '0.5'; });
     },
 
-    showImportLoading(mode) {
-        const descEl = document.getElementById('importDataDesc');
+    showImportLoading(mode: 'ai' | 'direct') {
+        renderImportFeedback({state:'loading',mode});
         const isAI = mode === 'ai';
-        descEl.style.display = 'block';
-        descEl.style.color = '';
-        descEl.innerHTML = `
-            <div class="import-loading-box">
-                <div class="import-spinner"></div>
-                <div class="import-loading-text">${isAI ? window.i18n.t('msg_ai_analyzing') : window.i18n.t('msg_analyzing')}</div>
-                <div class="import-loading-hint">${isAI ? window.i18n.t('msg_ai_analyzing_hint') : window.i18n.t('msg_analyzing_hint')}</div>
-            </div>
-        `;
         this._setAnalysisButtonsEnabled(false);
         // Show hide button during AI analysis
         const hideBtn = document.getElementById('btnImportHide');
         if (hideBtn) hideBtn.style.display = isAI ? 'inline-block' : 'none';
     },
 
-    showImportError(mode, detail) {
-        const descEl = document.getElementById('importDataDesc');
-        const isAI = mode === 'ai';
-        const tipKey = isAI ? 'msg_ai_error_tip' : 'msg_heuristic_error_tip';
-        descEl.style.display = 'block';
-        descEl.style.color = '';
-        const aiAvailable = window.app && window.app.config && window.app.config.enable_ai === 'true';
-        let aiOptionHtml = '';
-        if (!isAI && aiAvailable) {
-            aiOptionHtml = `
-                <div style="margin-top: 12px;">
-                    <button class="btn btn-primary" onclick="window.ImportWizard.analyzeAI()" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
-                        <span>🧠</span> <span>${window.i18n ? window.i18n.t('btn_analyze_ai') || 'Essayer l\'Analyse IA' : 'Essayer l\'Analyse IA'}</span>
-                    </button>
-                </div>
-            `;
-        }
-        descEl.innerHTML = `
-            <div class="import-error-box">
-                <div class="import-error-title">⚠️ ${isAI ? window.i18n.t('msg_ai_error_title') : window.i18n.t('msg_heuristic_error_title')}</div>
-                <div class="import-error-detail">${detail || window.i18n.t('msg_unknown_error')}</div>
-                <div class="import-error-tip">💡 ${window.i18n.t(tipKey)}</div>
-                ${aiOptionHtml}
-            </div>
-        `;
+    showImportError(mode: 'ai' | 'direct', detail?: string) {
+        renderImportFeedback({state:'error',mode,detail,
+            retry:mode === 'direct' && window.app?.config.enable_ai === 'true' ? () => this.analyzeAI() : undefined});
         const analysisBtns = document.getElementById('importAnalysisButtons');
         if (analysisBtns) analysisBtns.style.display = 'flex';
         this._setAnalysisButtonsEnabled(true);
@@ -253,28 +286,19 @@ window.ImportWizard = {
 
     async analyzeHeuristic() {
         if (!this.selectedFile) return;
-        
-        const formData = new FormData();
-        formData.append("file", this.selectedFile);
-        
-        const accountId = document.getElementById('importAccountSelect')?.value;
-        if (accountId) {
-            formData.append("account_id", accountId);
-        }
-        if (this.detectedSections && this.detectedSections.length > 1 && this.recommendedSection) {
-            formData.append("section_title", this.recommendedSection);
-        }
-        
+
+        const {formData, accountId} = analysisRequest(this.selectedFile, this.detectedSections.length > 1 ? this.recommendedSection : null);
+
         this.showImportLoading('direct');
-        
+
         try {
             const res = await fetch('/api/csv/import_to_pending', {
                 method: 'POST',
                 body: formData
             });
-            const result = await res.json();
+            const result: ImportResult = await res.json();
             if (res.ok) {
-                this.fileBalance = result._fileBalance || result.file_balance || null;
+                this.fileBalance = result._fileBalance ?? result.file_balance ?? null;
                 // Déléguer au cockpit unifié
                 this.openReviewFromCSV(result, accountId);
             } else {
@@ -285,47 +309,42 @@ window.ImportWizard = {
             this.showImportError('direct', window.i18n.t('msg_network_error'));
         }
     },
-    
+
     async analyzeAI() {
         if (!this.selectedFile) return;
-        
-        const formData = new FormData();
-        formData.append("file", this.selectedFile);
-        
-        const accountId = document.getElementById('importAccountSelect')?.value;
-        if (accountId) {
-            formData.append("account_id", accountId);
-        }
-        if (this.detectedSections && this.detectedSections.length > 1 && this.recommendedSection) {
-            formData.append("section_title", this.recommendedSection);
-        }
-        
+
+        const {formData, accountId} = analysisRequest(this.selectedFile, this.detectedSections.length > 1 ? this.recommendedSection : null);
+
         this.showImportLoading('ai');
         this._aiDismissed = false;
         this._aiAborted = false;
-        this._aiAbortController = new AbortController();
+        this._aiAbortController?.abort();
+        clearTimeout(this._bgTimer);
+        const controller = new AbortController();
+        this._aiAbortController = controller;
         this._setImportBtnState('working');
-        
+
         // Auto-hide modal after 5s if still open
-        this._bgTimer = setTimeout(() => {
+        this._bgTimer = window.setTimeout(() => {
             const modal = document.getElementById('importDataModal');
             if (modal && modal.style.display !== 'none' && !this._aiAborted) {
                 this.hideImportModal();
             }
         }, 5000);
-        
+
         try {
-            const res = await fetch('/api/ai/import_csv', { 
+            const res = await fetch('/api/ai/import_csv', {
                 method: 'POST',
                 body: formData,
-                signal: this._aiAbortController.signal
+                signal: controller.signal
             });
-            const result = await res.json();
-            
+            const result: ImportResult = await res.json();
+
+            if (controller.signal.aborted) return;
             if (res.ok) {
                 if (this._aiDismissed) {
                     this._pendingAIResult = result;
-                    this._pendingAIAccountId = document.getElementById('importAccountSelect')?.value;
+                    this._pendingAIAccountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
                     this._setImportBtnState('ready');
                     showToast(window.i18n.t('msg_ai_ready'), 'success', 8000);
                     if (window.BankSyncView && window.BankSyncView.loadPendingSync) {
@@ -333,9 +352,9 @@ window.ImportWizard = {
                     }
                 } else {
                     this._setImportBtnState('idle');
-                    this.fileBalance = result.file_balance || null;
+                    this.fileBalance = result.file_balance ?? null;
                     // Déléguer au cockpit unifié
-                    const accountId = document.getElementById('importAccountSelect')?.value;
+                    const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
                     this.openReviewFromCSV(result, accountId);
                 }
             } else {
@@ -347,7 +366,7 @@ window.ImportWizard = {
                 }
             }
         } catch (e) {
-            if (e.name === 'AbortError') {
+            if (controller.signal.aborted || (e instanceof Error && e.name === 'AbortError')) {
                 // User cancelled — no action needed
                 return;
             }
@@ -359,10 +378,12 @@ window.ImportWizard = {
                 this.showImportError('ai', window.i18n.t('msg_ai_network_error'));
             }
         } finally {
-            clearTimeout(this._bgTimer);
-            this._aiAbortController = null;
-            const hideBtn = document.getElementById('btnImportHide');
-            if (hideBtn) hideBtn.style.display = 'none';
+            if (this._aiAbortController === controller) {
+                clearTimeout(this._bgTimer);
+                this._aiAbortController = null;
+                const hideBtn = document.getElementById('btnImportHide');
+                if (hideBtn) hideBtn.style.display = 'none';
+            }
         }
     },
 
@@ -377,18 +398,18 @@ window.ImportWizard = {
         this._pendingAIResult = null;
         const hideBtn = document.getElementById('btnImportHide');
         if (hideBtn) hideBtn.style.display = 'none';
-        document.getElementById('importDataModal').style.display = 'none';
+        document.getElementById('importDataModal')!.style.display = 'none';
     },
 
     hideImportModal() {
         this._aiDismissed = true;
-        document.getElementById('importDataModal').style.display = 'none';
+        document.getElementById('importDataModal')!.style.display = 'none';
         if (!this._aiAborted) {
             showToast(window.i18n.t('msg_ai_background'), 'info', 5000);
         }
     },
 
-    _setImportBtnState(state) {
+    _setImportBtnState(state: 'idle' | 'ready' | 'working') {
         const btn = document.getElementById('btnImportStatement');
         if (!btn) return;
         btn.classList.remove('btn-ai-working', 'btn-ai-ready');
@@ -406,13 +427,13 @@ window.ImportWizard = {
         this._pendingAIResult = null;
         this._pendingAIAccountId = null;
         this._setImportBtnState('idle');
-        
-        this.fileBalance = result.file_balance || null;
+
+        this.fileBalance = result.file_balance ?? null;
         // Déléguer au cockpit unifié
         this.openReviewFromCSV(result, accountId);
     },
 
-    async renderImportTable(txs, alerts = {}) {
+    async renderImportTable(txs: ImportRow[], alerts: ImportAlerts = {}) {
         if (!window.app.categoriesList || window.app.categoriesList.length === 0) {
             try {
                 window.app.categoriesList = await API.get('/api/categories/');
@@ -426,23 +447,23 @@ window.ImportWizard = {
             summaryDiv.style.display = 'block';
             summaryDiv.textContent = window.i18n.tp('msg_analysis_complete', {count: txs.length});
         }
-        document.getElementById('importDataDesc').style.display = 'none';
-        document.getElementById('importDataTable').style.display = 'table';
-        document.getElementById('btnSaveImport').style.display = 'inline-block';
-        
+        document.getElementById('importDataDesc')!.style.display = 'none';
+        document.getElementById('importDataTable')!.style.display = 'table';
+        document.getElementById('btnSaveImport')!.style.display = 'inline-block';
+
         const filtersContainer = document.getElementById('importFiltersContainer');
         if (filtersContainer) {
             filtersContainer.style.display = 'flex';
         }
         this.currentFilter = 'all';
         this.updateFilterButtons();
-        
+
         const analysisBtns = document.getElementById('importAnalysisButtons');
         if (analysisBtns) analysisBtns.style.display = 'none';
         const saveBtns = document.getElementById('importSaveButtons');
         if (saveBtns) saveBtns.style.display = 'flex';
-        
-        const btnCatAll = document.getElementById('btnCategorizeAllAI');
+
+        const btnCatAll = document.querySelector<HTMLButtonElement>('#btnCategorizeAllAI');
         if (btnCatAll) {
             if (window.app.config && window.app.config.enable_ai === 'true') {
                 btnCatAll.style.display = 'flex';
@@ -450,7 +471,7 @@ window.ImportWizard = {
                 btnCatAll.style.display = 'none';
             }
         }
-        
+
         const cfg = window.app && window.app.config ? window.app.config : {};
         const enableAttach = cfg.enable_attachments === 'true';
         let hasAttachments = enableAttach && txs.some(tx => tx.attachments);
@@ -463,25 +484,26 @@ window.ImportWizard = {
                 </div>
             `;
         }
-        
+
         if (summaryDiv) {
             summaryDiv.style.display = 'block';
             summaryDiv.innerHTML = window.i18n.tp('msg_analysis_complete_attachments', {count: txs.length, attachHtml: attachmentsCheckHtml});
         }
-        
+
         const tbody = document.getElementById('importDataBody');
+        if (!tbody) return;
         tbody.innerHTML = '';
-        
+
         // Store account used for these alerts
-        const currentAccountId = document.getElementById('importAccountSelect')?.value;
+        const currentAccountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
         this._lastAnalyzedAccountId = currentAccountId || null;
-        
+
         // Render alert box
         const alertBox = document.getElementById('importAlertBox');
         if (alertBox) {
             alertBox.style.display = 'none';
             alertBox.innerHTML = '';
-            
+
             const warningMsgs = [];
             if (alerts.all_duplicate) {
                 warningMsgs.push(`⚠️ ${window.i18n.t('import_alert_all_duplicate')}`);
@@ -492,12 +514,12 @@ window.ImportWizard = {
                     .replace('{date_db}', formatDate(alerts.latest_db_date))}`);
             }
             if (alerts.has_gap) {
-                const dbD = new Date(alerts.latest_db_date);
-                const impD = new Date(alerts.oldest_import_date);
-                const diffTime = Math.abs(impD - dbD);
+                const dbD = new Date(alerts.latest_db_date ?? '');
+                const impD = new Date(alerts.oldest_import_date ?? '');
+                const diffTime = Math.abs(impD.getTime() - dbD.getTime());
                 const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
                 warningMsgs.push(`⚠️ ${window.i18n.t('import_alert_gap')
-                    .replace('{jours}', diffDays)
+                    .replace('{jours}', String(diffDays))
                     .replace('{date_db}', formatDate(alerts.latest_db_date))
                     .replace('{date_import_debut}', formatDate(alerts.oldest_import_date))}`);
             }
@@ -505,23 +527,23 @@ window.ImportWizard = {
                 warningMsgs.push(`⚠️ ${window.i18n.t('import_alert_obsolete')
                     .replace('{date_import}', formatDate(alerts.latest_import_date))}`);
             }
-            
+
             if (warningMsgs.length > 0) {
                 alertBox.style.display = 'block';
                 alertBox.innerHTML = warningMsgs.map(m => `<div style="margin-bottom: 5px; line-height: 1.4;">${m}</div>`).join('');
             }
         }
-        
+
         // Reset scroll to top so the first row is always visible
         const tableContainer = document.getElementById('importTableContainer');
         if (tableContainer) tableContainer.scrollTop = 0;
-        
+
         // Enrichissement Smart Label sur les opérations importées
         const unrecTxs = txs.filter(t => !t.is_reconciled && t.description);
         if (unrecTxs.length > 0) {
             try {
                 const rawList = unrecTxs.map(t => t.raw_description || t.description);
-                const smartRes = await API.post('/api/smart-labels/resolve-batch', { labels: rawList });
+                const smartRes = await API.post<{results: Record<string,{source: string; description: string; category?: string}>}>('/api/smart-labels/resolve-batch', { labels: rawList });
                 if (smartRes && smartRes.results) {
                     txs.forEach(t => {
                         const raw = t.raw_description || t.description;
@@ -545,11 +567,11 @@ window.ImportWizard = {
         txs.forEach((tx, i) => {
             const isRec = tx.is_reconciled;
             const alreadyRec = tx.already_reconciled;
-            
+
             let statusHtml = '';
             let actionText = '';
             let actionColor = '';
-            
+
             if (isRec && alreadyRec) {
                 statusHtml = `<span class="badge" style="background:var(--bg-surface);color:var(--text-muted);border:1px solid var(--border-color);">${window.i18n.t('import_status_reconciled')}</span>`;
                 actionText = `Ignorée<br>(déjà traitée)`;
@@ -563,24 +585,24 @@ window.ImportWizard = {
                 actionText = `Sera ajoutée`;
                 actionColor = `color: var(--color-expense);`;
             }
-            
+
             const dbDescValue = (tx.db_description || '').replace(/"/g, '&quot;');
             const mappedDescValue = (tx.description || tx.db_description || '').replace(/"/g, '&quot;');
-            
+
             const rawDescHtml = dbDescValue ? `<div style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; white-space: pre-wrap; line-height: 1.2;">${dbDescValue}</div>` : '';
-            
-            const descInputStr = isRec ? 
-                `${rawDescHtml}<input type="text" class="import-desc inline-input" value="${mappedDescValue}" style="width: 100%; border: 1px solid transparent; background: transparent; padding: 5px; color: var(--text-muted);" readonly title="Existant en DB">` : 
+
+            const descInputStr = isRec ?
+                `${rawDescHtml}<input type="text" class="import-desc inline-input" value="${mappedDescValue}" style="width: 100%; border: 1px solid transparent; background: transparent; padding: 5px; color: var(--text-muted);" readonly title="Existant en DB">` :
                 `${rawDescHtml}<input type="text" class="import-desc inline-input" value="${mappedDescValue}" list="importDescList" oninput="window.ImportWizard.onDescriptionInput(this)" style="width: 100%; border: 1px solid var(--border-color); padding: 5px;">`;
-                
-            const amtVal = parseFloat(tx.amount || 0);
+
+            const amtVal = parseFloat(String(tx.amount || 0));
             const isDebit = amtVal < 0;
             const allowedTypes = isDebit ? ['expense_var', 'expense_fixed'] : ['income'];
             const direction = isDebit ? 'debit' : 'credit';
 
             let catInputStr = '';
             if (!isRec) {
-                const catPickerHtml = window.CategoryPicker.renderTriggerHtml({
+                const catPickerHtml = categoryPicker.renderTriggerHtml({
                     id: `import_cat_${i}`,
                     value: tx.category || '',
                     allowedTypes: allowedTypes,
@@ -589,10 +611,10 @@ window.ImportWizard = {
                     placeholder: '-- Catégorie --',
                     onChangeName: `(val) => { tx.category = val; }`
                 });
-                
-                const aiBtnHtml = (window.app.config && window.app.config.enable_ai === 'true') ? 
+
+                const aiBtnHtml = (window.app.config && window.app.config.enable_ai === 'true') ?
                     `<button class="btn btn-secondary" onclick="window.ImportWizard.categorizeRow(this)" style="padding: 4px 6px; border: none; background: transparent; cursor: pointer; font-size: 13px;" title="${window.i18n.t('tooltip_categorize_ai')}">🧠</button>` : '';
-                    
+
                 catInputStr = `
                     <div style="display: flex; align-items: center; gap: 5px;">
                         <div style="flex: 1;">
@@ -604,7 +626,7 @@ window.ImportWizard = {
             } else {
                 catInputStr = `<span style="color: var(--text-muted); font-size: 12px; font-style: italic;">${window.i18n.t('import_already_in_db')}</span><input type="hidden" class="import-cat" id="import_cat_${i}" value="">`;
             }
-            
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td style="border-bottom: 1px solid var(--border-color);">
@@ -644,20 +666,20 @@ window.ImportWizard = {
             `;
             tbody.appendChild(tr);
         });
-        
+
         this.updateImportSummary();
     },
-    
+
     updateImportSummary() {
-        const rows = document.querySelectorAll('#importDataBody tr');
+        const rows = document.querySelectorAll<HTMLTableRowElement>('#importDataBody tr');
         let newCount = 0;
         let recCount = 0;
         let ignoredCount = 0;
-        
+
         rows.forEach(tr => {
-            const isRec = tr.querySelector('.import-reconciled').value === 'true';
-            const alreadyRec = tr.querySelector('.import-already-rec').value === 'true';
-            
+            const isRec = tr.querySelector<HTMLInputElement>('.import-reconciled')!.value === 'true';
+            const alreadyRec = tr.querySelector<HTMLInputElement>('.import-already-rec')!.value === 'true';
+
             if (isRec && alreadyRec) {
                 ignoredCount++;
             } else if (isRec) {
@@ -666,43 +688,43 @@ window.ImportWizard = {
                 newCount++;
             }
         });
-        
+
         const summaryDiv = document.getElementById('importSummaryText');
         if (summaryDiv) {
             summaryDiv.style.display = rows.length > 0 ? 'block' : 'none';
             let summaryHtml = `<strong style="font-size: 14px; margin-bottom: 8px; display: block;">Si vous validez cet import :</strong><ul style="margin: 0 0 0 20px; padding: 0; line-height: 1.6;">`;
-            
+
             if (newCount > 0) {
                 summaryHtml += `<li><span style="color: var(--color-expense); font-weight: bold;">${newCount} opération(s)</span> seront ajoutées comme <strong>nouvelles</strong>.</li>`;
             } else {
                 summaryHtml += `<li><span style="color: var(--text-muted);">Aucune nouvelle opération ne sera ajoutée.</span></li>`;
             }
-            
+
             if (recCount > 0) {
                 summaryHtml += `<li><span style="color: var(--color-income); font-weight: bold;">${recCount} opération(s)</span> seront <strong>rapprochées</strong> (marquées comme validées). <em>Aucun doublon.</em></li>`;
             }
-            
+
             if (ignoredCount > 0) {
                 summaryHtml += `<li><span style="color: var(--text-muted); font-weight: bold;">${ignoredCount} opération(s)</span> seront <strong>ignorées</strong> (déjà rapprochées).</li>`;
             }
-            
+
             summaryHtml += `</ul>`;
             summaryDiv.innerHTML = summaryHtml;
         }
-        
+
         this.updateBalanceVerification();
     },
-    
+
     updateBalanceVerification() {
         const box = document.getElementById('balanceVerificationBox');
         if (!box) return;
-        
+
         if (this.selectedFile) {
             this.reinspectFileSections();
         }
-        
-        const accountId = document.getElementById('importAccountSelect')?.value;
-        
+
+        const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+
         // Handle account changed warnings
         const alertBox = document.getElementById('importAlertBox');
         if (alertBox) {
@@ -714,33 +736,33 @@ window.ImportWizard = {
                 alertBox.innerHTML = '';
             }
         }
-        
+
         if (!accountId) {
             box.style.display = 'none';
             return;
         }
-        
-        const account = window.app.accounts.find(a => a.id == accountId);
+
+        const account = window.app.accounts?.find(a => a.id === Number(accountId));
         if (!account) return;
-        
-        const rows = document.querySelectorAll('#importDataBody tr');
+
+        const rows = document.querySelectorAll<HTMLTableRowElement>('#importDataBody tr');
         let newAmountSum = 0;
-        
+
         rows.forEach(tr => {
-            const alreadyRec = tr.querySelector('.import-already-rec').value === 'true';
-            
+            const alreadyRec = tr.querySelector<HTMLInputElement>('.import-already-rec')!.value === 'true';
+
             // The `account.balance` only includes transactions that are ALREADY reconciled in the DB.
-            // If the user hits Save, any transaction in this list that is NOT `alreadyRec` 
+            // If the user hits Save, any transaction in this list that is NOT `alreadyRec`
             // (meaning it's either a NEW transaction, or a PENDING transaction being reconciled)
             // will now be part of the reconciled balance.
             if (!alreadyRec) {
-                const amt = parseFloat(tr.querySelector('.import-amt').value) || 0;
+                const amt = parseFloat(tr.querySelector<HTMLInputElement>('.import-amt')!.value) || 0;
                 newAmountSum += amt;
             }
         });
-        
+
         const finalDbBalance = account.balance + newAmountSum;
-        
+
         box.style.display = 'block';
         if (this.fileBalance === null) {
             box.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
@@ -759,22 +781,23 @@ window.ImportWizard = {
             }
         }
     },
-    
-    async categorizeRow(btn) {
+
+    async categorizeRow(btn: HTMLButtonElement) {
         const tr = btn.closest('tr');
-        const desc = tr.querySelector('.import-desc').value;
-        const catInput = tr.querySelector('.import-cat');
-        
+        if (!tr) return;
+        const desc = tr.querySelector<HTMLInputElement>('.import-desc')!.value;
+        const catInput = tr.querySelector<HTMLInputElement>('.import-cat');
+
         if (!desc) return;
-        
+
         btn.innerHTML = '⏳';
         btn.disabled = true;
-        
+
         try {
-            const res = await API.post('/api/ai/categorize', { description: desc });
+            const res = await API.post<{category?: string}>('/api/ai/categorize', { description: desc });
             if (res.category && catInput) {
-                if (window.CategoryPicker && catInput.id) {
-                    window.CategoryPicker.setValue(catInput.id, res.category, true);
+                if (categoryPicker && catInput.id) {
+                    categoryPicker.setValue(catInput.id, res.category, true);
                 } else {
                     catInput.value = res.category;
                 }
@@ -786,37 +809,39 @@ window.ImportWizard = {
             btn.disabled = false;
         }
     },
-    
+
     async categorizeAllNew() {
-        const rows = Array.from(document.querySelectorAll('#importDataBody tr')).filter(tr => {
-            const isRec = tr.querySelector('.import-reconciled').value === 'true';
-            const catInput = tr.querySelector('.import-cat');
+        const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('#importDataBody tr')).filter(tr => {
+            const isRec = tr.querySelector<HTMLInputElement>('.import-reconciled')!.value === 'true';
+            const catInput = tr.querySelector<HTMLInputElement>('.import-cat');
             return !isRec && catInput && !catInput.value;
         });
-        
+
         if (rows.length === 0) {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_all_categorized'));
             return;
         }
-        
-        const btnAll = document.getElementById('btnCategorizeAllAI');
+
+        const btnAll = document.querySelector<HTMLButtonElement>('#btnCategorizeAllAI');
+        if (!btnAll) return;
         const originalHtml = btnAll.innerHTML;
         btnAll.innerHTML = '<span style="font-size: 14px;">⏳</span> Traitement...';
         btnAll.disabled = true;
-        
-        const descriptions = rows.map(tr => tr.querySelector('.import-desc').value);
-        
+
+        const descriptions = rows.map(tr => tr.querySelector<HTMLInputElement>('.import-desc')!.value);
+
         try {
-            const res = await API.post('/api/ai/categorize_batch', { descriptions });
-            if (res.categories) {
+            const res = await API.post<{categories?: Record<string,string>}>('/api/ai/categorize_batch', { descriptions });
+            const categories = res.categories;
+            if (categories) {
                 rows.forEach(tr => {
-                    const desc = tr.querySelector('.import-desc').value;
-                    const cat = res.categories[desc];
+                    const desc = tr.querySelector<HTMLInputElement>('.import-desc')!.value;
+                    const cat = categories[desc];
                     if (cat) {
-                        const catInput = tr.querySelector('.import-cat');
+                        const catInput = tr.querySelector<HTMLInputElement>('.import-cat');
                         if (catInput) {
-                            if (window.CategoryPicker && catInput.id) {
-                                window.CategoryPicker.setValue(catInput.id, cat, true);
+                            if (categoryPicker && catInput.id) {
+                                categoryPicker.setValue(catInput.id, cat, true);
                             } else {
                                 catInput.value = cat;
                             }
@@ -834,20 +859,20 @@ window.ImportWizard = {
     },
 
     async saveImport() {
-        const rows = document.querySelectorAll('#importDataBody tr');
-        const txs = [];
+        const rows = document.querySelectorAll<HTMLTableRowElement>('#importDataBody tr');
+        const txs: ImportRow[] = [];
         rows.forEach(tr => {
-            const date = tr.querySelector('.import-date').value;
-            const desc = tr.querySelector('.import-desc').value;
-            const rawDesc = tr.querySelector('.import-raw-desc')?.value || desc;
-            const amt = parseFloat(tr.querySelector('.import-amt').value);
-            const isRec = tr.querySelector('.import-reconciled').value === 'true';
-            const matchId = tr.querySelector('.import-matched-id').value;
-            const attachments = tr.querySelector('.import-attachments').value;
-            const check = tr.querySelector('.import-check').value;
-            const catSelect = tr.querySelector('.import-cat');
+            const date = tr.querySelector<HTMLInputElement>('.import-date')!.value;
+            const desc = tr.querySelector<HTMLInputElement>('.import-desc')!.value;
+            const rawDesc = tr.querySelector<HTMLInputElement>('.import-raw-desc')?.value || desc;
+            const amt = parseFloat(tr.querySelector<HTMLInputElement>('.import-amt')!.value);
+            const isRec = tr.querySelector<HTMLInputElement>('.import-reconciled')!.value === 'true';
+            const matchId = tr.querySelector<HTMLInputElement>('.import-matched-id')!.value;
+            const attachments = tr.querySelector<HTMLInputElement>('.import-attachments')!.value;
+            const check = tr.querySelector<HTMLInputElement>('.import-check')!.value;
+            const catSelect = tr.querySelector<HTMLInputElement>('.import-cat');
             const cat = catSelect ? catSelect.value : null;
-            
+
             if (date && !isNaN(amt)) {
                 txs.push({
                     date_operation: date,
@@ -862,49 +887,35 @@ window.ImportWizard = {
                 });
             }
         });
-        
+
         if (txs.length === 0) {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_no_transactions'));
             return;
         }
-        
-        const accountId = document.getElementById('importAccountSelect')?.value || null;
+
+        const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value || null;
         if (!accountId) {
             showInlineMessage(window.i18n.t('title_error'), window.i18n.t('msg_select_account'));
             return;
         }
-        
-        const importAttachments = document.getElementById('importAttachmentsCheck')?.checked;
+
+        const importAttachments = document.querySelector<HTMLInputElement>('#importAttachmentsCheck')?.checked;
         const txsWithAttachments = txs.filter(t => t.attachments);
-        
+
         if (importAttachments && txsWithAttachments.length > 0) {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_select_attachment_folder'));
             const input = document.createElement('input');
             input.type = 'file';
             input.webkitdirectory = true;
-            input.onchange = async (e) => {
-                if (!e.target.files.length) {
+            input.onchange = async () => {
+                if (!input.files?.length) {
                     this.finalizeSave(txs, accountId);
                     return;
                 }
-                const files = Array.from(e.target.files);
-                const formData = new FormData();
-                const paths = [];
-                
-                for (const tx of txsWithAttachments) {
-                    const expectedName = tx.attachments.replace(/\\/g, '/').split('/').pop();
-                    const matchedFile = files.find(f => f.name === expectedName || f.webkitRelativePath.endsWith(expectedName));
-                    if (matchedFile) {
-                        formData.append("files", matchedFile);
-                        paths.push(tx.attachments);
-                    }
-                }
-                
-                if (paths.length > 0) {
-                    formData.append("relative_paths", JSON.stringify(paths));
+                const formData = attachmentUpload(input.files, txsWithAttachments.map(tx => tx.attachments));
+                if (formData) {
                     try {
-                        document.getElementById('importDataDesc').textContent = window.i18n.t('msg_uploading_attachments');
-                        document.getElementById('importDataDesc').style.display = 'block';
+                        renderImportFeedback({state:'uploading'});
                         const res = await fetch('/api/csv/upload_attachments', {
                             method: 'POST',
                             body: formData
@@ -928,15 +939,15 @@ window.ImportWizard = {
             input.click();
             return;
         }
-        
+
         this.finalizeSave(txs, accountId);
     },
-    
+
     populateSectionsDropdown() {
-        const select = document.getElementById('importSectionSelect');
+        const select = document.querySelector<HTMLSelectElement>('#importSectionSelect');
         if (!select) return;
         select.innerHTML = '';
-        
+
         this.detectedSections.forEach(sec => {
             const opt = document.createElement('option');
             opt.value = sec;
@@ -949,50 +960,50 @@ window.ImportWizard = {
     },
 
     onSectionChanged() {
-        const select = document.getElementById('importSectionSelect');
+        const select = document.querySelector<HTMLSelectElement>('#importSectionSelect');
         if (select) {
             this.recommendedSection = select.value;
         }
-        
-        document.getElementById('importDataTable').style.display = 'none';
-        document.getElementById('importDataBody').innerHTML = '';
+
+        document.getElementById('importDataTable')!.style.display = 'none';
+        document.getElementById('importDataBody')!.innerHTML = '';
         this.fileBalance = null;
-        document.getElementById('balanceVerificationBox').style.display = 'none';
-        
+        document.getElementById('balanceVerificationBox')!.style.display = 'none';
+
         const alertBox = document.getElementById('importAlertBox');
         if (alertBox) {
             alertBox.style.display = 'none';
             alertBox.innerHTML = '';
         }
-        
-        document.getElementById('btnSaveImport').style.display = 'none';
-        
+
+        document.getElementById('btnSaveImport')!.style.display = 'none';
+
         const saveBtns = document.getElementById('importSaveButtons');
         if (saveBtns) saveBtns.style.display = 'none';
-        
+
         const analysisBtns = document.getElementById('importAnalysisButtons');
         if (analysisBtns) analysisBtns.style.display = 'flex';
-        
+
         const filtersContainer = document.getElementById('importFiltersContainer');
         if (filtersContainer) {
             filtersContainer.style.display = 'none';
         }
-        
+
         this._setAnalysisButtonsEnabled(true);
     },
-    
+
     async reinspectFileSections() {
         if (!this.selectedFile) return;
-        
+
         const sectionContainer = document.getElementById('importSectionContainer');
-        const accountId = document.getElementById('importAccountSelect')?.value;
-        
+        const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+
         const formData = new FormData();
         formData.append("file", this.selectedFile);
         if (accountId) {
             formData.append("account_id", accountId);
         }
-        
+
         try {
             const res = await fetch("/api/csv/inspect_file", {
                 method: "POST",
@@ -1003,9 +1014,9 @@ window.ImportWizard = {
                 this.detectedSections = data.sections || [];
                 this.recommendedSection = data.recommended_section || null;
                 this.sectionConfidence = data.confidence || 100;
-                
+
                 this.populateSectionsDropdown();
-                
+
                 if (this.detectedSections.length > 1) {
                     if (this.sectionConfidence < 50) {
                         if (sectionContainer) {
@@ -1023,19 +1034,19 @@ window.ImportWizard = {
                 }
             }
         } catch (e) {
-            console.error("Error inspecting file sections:", e);
+            console.error("Erreur d’analyse des sections du fichier :", e);
         }
     },
-    
-    setFilter(type) {
+
+    setFilter(type: 'all' | 'add' | 'reconcile') {
         this.currentFilter = type;
         this.updateFilterButtons();
-        
-        const rows = document.querySelectorAll('#importDataBody tr');
+
+        const rows = document.querySelectorAll<HTMLTableRowElement>('#importDataBody tr');
         rows.forEach(tr => {
-            const isRec = tr.querySelector('.import-reconciled').value === 'true';
-            const alreadyRec = tr.querySelector('.import-already-rec').value === 'true';
-            
+            const isRec = tr.querySelector<HTMLInputElement>('.import-reconciled')!.value === 'true';
+            const alreadyRec = tr.querySelector<HTMLInputElement>('.import-already-rec')!.value === 'true';
+
             if (type === 'all') {
                 tr.style.display = '';
             } else if (type === 'add') {
@@ -1045,29 +1056,29 @@ window.ImportWizard = {
             }
         });
     },
-    
+
     updateFilterButtons() {
         const btnAll = document.getElementById('btnFilterAll');
         const btnAdd = document.getElementById('btnFilterAdd');
         const btnRec = document.getElementById('btnFilterReconcile');
         if (!btnAll || !btnAdd || !btnRec) return;
-        
-        const resetBtn = (btn) => {
+
+        const resetBtn = (btn: HTMLElement) => {
             btn.style.background = 'transparent';
             btn.style.color = 'var(--text-muted)';
             btn.style.borderColor = 'var(--border-color)';
         };
-        
-        const activeBtn = (btn) => {
+
+        const activeBtn = (btn: HTMLElement) => {
             btn.style.background = 'var(--accent)';
             btn.style.color = 'white';
             btn.style.borderColor = 'var(--accent)';
         };
-        
+
         resetBtn(btnAll);
         resetBtn(btnAdd);
         resetBtn(btnRec);
-        
+
         if (this.currentFilter === 'all') {
             activeBtn(btnAll);
         } else if (this.currentFilter === 'add') {
@@ -1076,17 +1087,17 @@ window.ImportWizard = {
             activeBtn(btnRec);
         }
     },
-    
-    async finalizeSave(txs, accountId) {
+
+    async finalizeSave(txs: ImportRow[], accountId: string) {
         try {
-            const res = await API.post('/api/csv/save_batch', {
+            const res = await API.post<{imported:number}>('/api/csv/save_batch', {
                 transactions: txs,
                 account_id: accountId,
                 user_name: window.app?.currentUser || null,
                 lang: window.i18n?.currentLang || 'fr'
             });
             showInlineMessage(window.i18n.t('title_info'), window.i18n.tp('msg_import_done', {count: res.imported}));
-            document.getElementById('importDataModal').style.display = 'none';
+            document.getElementById('importDataModal')!.style.display = 'none';
             if (window.BankSyncView && typeof window.BankSyncView.refreshActiveViews === 'function') {
                 await window.BankSyncView.refreshActiveViews();
             } else if (window.app && typeof window.app.loadView === 'function') {

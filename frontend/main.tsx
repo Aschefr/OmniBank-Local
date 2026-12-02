@@ -1,3 +1,4 @@
+import {importWizard} from './import/wizard';
 import * as commonDialogs from './common/dialogs';
 import * as commonToasts from './common/toasts';
 import * as commonFormat from './common/format';
@@ -438,4 +439,4 @@ Object.assign(window, {ConfigSmartLabels:smartLabels});
 import {sidebar} from './accounts/sidebar';
 Object.assign(window.AppModules, {sidebar});
 
-Object.assign(window, commonDialogs, commonToasts, commonFormat, {appBaseCurrency:'EUR', appDateFormat:'DD/MM/YYYY'});
+Object.assign(window, {ImportWizard:importWizard}, commonDialogs, commonToasts, commonFormat, {appBaseCurrency:'EUR', appDateFormat:'DD/MM/YYYY'});

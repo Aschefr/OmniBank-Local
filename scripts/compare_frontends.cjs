@@ -1501,6 +1501,37 @@ async function main() {
                             await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
                         }
                         if (view === 'bank_sync') {
+                            const csvInput = {name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from('date,description,amount\n2026-11-01,Tram,-12.75')};
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/csv/import_to_pending', route => route.fulfill({status:422,json:{detail:'CSV · montant'}}));
+                                await page.locator('#globalCsvFileInput').setInputFiles(csvInput);
+                                await expect(page.locator('.import-error-detail')).toHaveText('CSV · montant');
+                            }));
+                            await capturePair(pages, pairs, id + '-csv-error', '#importDataDesc');
+                            await Promise.all(pages.map(async (page, index) => {
+                                await page.unroute('**/api/csv/import_to_pending');
+                                await page.route('**/api/csv/import_to_pending', route => route.fulfill({json:{
+                                    file_balance:0,transactions:[{description:'Tram',amount:-12.75,date:'2026-11-01'}]
+                                }}));
+                                await page.evaluate(() => {
+                                    const bank = window.BankSyncView;
+                                    const open = bank.openReviewModal;
+                                    window.csvPreview = new Promise(resolve => {
+                                        bank.openReviewModal = (source, preview) => {
+                                            bank.openReviewModal = open;
+                                            resolve({source, preview});
+                                        };
+                                    });
+                                });
+                                await page.locator('#globalCsvFileInput').setInputFiles(csvInput);
+                                const {source,preview} = await page.evaluate(() => window.csvPreview);
+                                assert.equal(source, 'csv_import');
+                                assert.equal(preview.accounts[0].transactions[0].raw_amount, -12.75);
+                                assert.equal(preview.accounts[0].transactions[0].amount, 12.75);
+                                if (index === 1) assert.equal(preview._fileBalance, 0);
+                                await expect(page.locator('#importDataModal')).toBeHidden();
+                                await page.unroute('**/api/csv/import_to_pending');
+                            }));
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const bank = window.BankSyncView;
