@@ -1984,6 +1984,20 @@ async function main() {
                                 if (width>1024) {
                                     await capturePair(pages,pairs,id+'-pending-operations','#ghostRowsBox');
                                     await Promise.all(pages.map(async page=>{
+                                        await page.evaluate(()=>{
+                                            const bank=window.BankSyncView;
+                                            bank.pendingAccounts[0].bank_balance=100.01;
+                                            bank.renderGhostBox(document.getElementById('timelineGhostBox'));
+                                        });
+                                        await expect(page.locator('.ghost-balance-bar button')).toContainText('+0.01 €');
+                                    }));
+                                    await capturePair(pages,pairs,id+'-balance-discrepancy','#ghostRowsBox');
+                                    await Promise.all(pages.map(async page=>{
+                                        await page.locator('.ghost-balance-bar button').click();
+                                        await expect(page.locator('#balanceAdjustModalHeader')).toContainText('+0.01 €');
+                                        await page.evaluate(()=>window.BankSyncView.closeBalanceAdjustModal());
+                                    }));
+                                    await Promise.all(pages.map(async page=>{
                                         await page.locator('#ghostRowsBox').getByText('▼',{exact:true}).click();
                                         await expect(page.locator('#ghostBoxContent')).toBeHidden();
                                     }));

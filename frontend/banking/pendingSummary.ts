@@ -1,3 +1,4 @@
+import {mountPendingOperations,type PendingBalance} from './PendingOperations';
 import {mountPendingControls} from './PendingControls';
 import {controllerMethods} from '../controllerMethods';
 
@@ -28,7 +29,9 @@ interface PendingHost {
     _lastPendingSyncData?: PendingData | null;
     _ghostBoxManualCollapse?: boolean;
     pendingMatches: Record<string,PendingOperation>;
-    reconcileAllPending():void; commitAllGhosts():void; openPendingReviewModal(trigger:HTMLElement):void;
+    reconcileAllPending():void; commitAllGhosts():void; openPendingReviewModal(trigger:HTMLElement,id?:number):void;
+    openBalanceAdjustModal(id:number|null,name:string,bank:number,local:number,delta:number):void;
+    validateGhostRow(id:string):void; openLinkGhostModal(id:string):void; editGhostRow(id:string):void; dismissGhostRow(id:string):void;
     clearAllCaches(): Promise<void>;
 }
 
@@ -289,8 +292,8 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         if (header) header.classList.toggle('has-pending', hasPending);
     },
 
-    _renderSmartOriginIcon(g: PendingOperation) {
-        if (!g || !g.smart_suggested) return '';
+    smartOrigin(g: PendingOperation) {
+        if (!g.smart_suggested) return;
         const conf = typeof g.smart_confidence === 'number' ? Math.round(g.smart_confidence * 100) : 85;
         let icon = '💡';
         let tip = window.i18n ? window.i18n.t('smart_label_suggested') || 'Suggéré d’après votre historique' : 'Suggéré d’après votre historique';
@@ -319,8 +322,7 @@ export const pendingSummary = controllerMethods<PendingHost>()({
             tip = (window.i18n && window.i18n.t('smart_review_badge_fallback_cat_tip')) || '🛡️ Catégorie filet de sécurité (Fourre-tout)';
         }
 
-        const safeTip = (tip || '').replace(/"/g, '&quot;');
-        return `<span class="smart-origin-icon" title="${safeTip}" style="cursor:help; font-size: 12px; margin-left: 2px;">${icon}</span>`;
+        return {icon,tip};
     },
 
     renderGhostBox(container: HTMLElement | null, accountFilter: string | number | null = null) {
@@ -375,7 +377,7 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         // Masquer si aucune opération fantôme, aucun écart de solde ET aucun rapprochement confirmé
         if (!hasGhosts && !hasDiscrepancy && confirmedMatchCount === 0) {
             box.style.display = 'none';
-            box.innerHTML = '';
+            mountPendingOperations(box,null);
             if (container) container.style.display = 'none';
             return;
         }
@@ -392,189 +394,19 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         // Réinitialiser le flag de résolution delta sur les fantômes
         ghosts.forEach(g => { g._resolves_diff = false; });
 
-        const balanceBarsHtml = relevantAccounts.map(acc => {
-            const accName = acc.account_name || acc.name || '';
-            const status = this.computeAccountBalanceSyncStatus(acc, ghosts);
-            if (!status.hasBalances) return '';
-            const { bankBal, localBal, delta } = status;
+        const balances:PendingBalance[] = [];
+        const accounts = window.app?.accounts || [];
+        for (const account of relevantAccounts) {
+            const status = this.computeAccountBalanceSyncStatus(account,ghosts);
+            if (!status.hasBalances) continue;
+            const name = account.account_name || account.name || '';
+            balances.push({
+                ...status,name,color:accounts.find(a=>a.id===account.account_id)?.color || '#3366ff',
+                review:button=>this.openPendingReviewModal(button,account.account_id),
+                adjust:()=>this.openBalanceAdjustModal(account.account_id ?? null,name,status.bankBal,status.localBal,status.delta),
+            });
+        }
 
-            let statusBadge = '';
-            if (status.isSynced) {
-                statusBadge = `<span class="badge" style="background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 600; padding: 0 10px; height: 26px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box;" title="${(window.i18n ? window.i18n.t('bank_sync_balance_tooltip_synced') : 'Le solde de votre banque correspond au centime près à votre solde rapproché dans OmniBank.').replace(/"/g, '&quot;')}">✓ ${window.i18n ? window.i18n.t('bank_sync_balance_synced') : 'Soldes conformes'}</span>`;
-            } else if (status.isResolvedBySync) {
-                const deltaTip = (window.i18n ? window.i18n.t('bank_sync_delta_resolved_by_sync_tip') || "L'écart sera automatiquement comblé lors de l'enregistrement de vos opérations sélectionnées." : "L'écart sera automatiquement comblé lors de l'enregistrement de vos opérations sélectionnées.").replace(/"/g, '&quot;');
-                statusBadge = `<span class="badge" style="background: rgba(99, 102, 241, 0.12); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.35); font-weight: 600; padding: 0 10px; height: 26px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; cursor: pointer;" onclick="window.BankSyncView.openPendingReviewModal ? window.BankSyncView.openPendingReviewModal(this, ${acc.account_id}) : null" title="${deltaTip}">💡 ${window.i18n ? window.i18n.t('bank_sync_balance_will_sync') || 'Conforme après validation' : 'Conforme après validation'}</span>`;
-            } else if (status.isExplainedByComing) {
-                const comingTip = (window.i18n && typeof window.i18n.tp === 'function' ? window.i18n.tp('bank_sync_delta_explained_by_coming', { count: status.accComingCount ?? 0 }) : `L'écart de ${(delta > 0 ? '+' : '') + delta.toFixed(2)} € correspond aux ${status.accComingCount} opération(s) en attente.`).replace(/"/g, '&quot;');
-                statusBadge = `<span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 600; padding: 0 10px; height: 26px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box;" title="${comingTip}">⏳ ${window.i18n ? window.i18n.t('bank_sync_balance_explained_coming') || 'Expliqué par opérations en attente' : 'Expliqué par opérations en attente'}</span>`;
-            } else {
-                const diffFormatted = (delta > 0 ? '+' : '') + delta.toFixed(2) + ' €';
-                statusBadge = `
-                    <button type="button" class="badge" onclick="window.BankSyncView.openBalanceAdjustModal(${acc.account_id}, ${window.jsArg(accName)}, ${bankBal}, ${localBal}, ${delta})" style="background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35); font-weight: 700; padding: 0 10px; height: 26px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.15s ease; box-sizing: border-box;" title="${(window.i18n ? window.i18n.t('bank_sync_balance_adjust_tooltip') : 'Cliquer pour ajuster le solde et combler l\'écart').replace(/"/g, '&quot;')}">
-                        <span>⚠️ ${window.i18n ? window.i18n.t('bank_sync_balance_diff') : 'Écart'} : ${diffFormatted}</span>
-                        <span style="background: rgba(239, 68, 68, 0.2); padding: 2px 6px; border-radius: 4px; font-size: 12px;">${window.i18n ? window.i18n.t('bank_sync_balance_adjust_btn') || '⚡ Ajuster' : '⚡ Ajuster'}</span>
-                    </button>
-                `;
-            }
-
-            const accObj = (window.app?.accounts || []).find(x => x.id === acc.account_id);
-            const accColor = accObj?.color || '#3366ff';
-            const accPrefix = accName ? `<span style="display:inline-flex; align-items:center; gap:6px;"><span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:${accColor}; flex-shrink:0;"></span><strong style="color:var(--text-main); font-weight:700;">${window.escapeHtml ? window.escapeHtml(accName) : accName} :</strong></span> ` : '';
-
-            return `
-            <div class="ghost-balance-bar" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px;">
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    ${accPrefix}
-                    <span>🏦 ${window.i18n ? window.i18n.t('bank_sync_balance_bank') : 'Solde banque'} : <strong style="color: var(--text-main);">${bankBal.toFixed(2)} €</strong></span>
-                    <span style="color: var(--text-muted); opacity: 0.5;">•</span>
-                    <span>💻 ${window.i18n ? window.i18n.t('bank_sync_balance_local') : 'Solde rapproché'} : <strong style="color: var(--text-main);">${localBal.toFixed(2)} €</strong></span>
-                </div>
-                <div>${statusBadge}</div>
-            </div>
-            `;
-        }).filter(Boolean).join('');
-
-        const rowsHtml = ghosts.map(g => {
-            const rawAmt = signedAmount(g);
-            const absAmt = Math.abs(parseFloat(String(g.amount)) || rawAmt || 0);
-            const isPositive = rawAmt >= 0;
-            const amtFormatted = (isPositive ? '+ ' : '- ') + absAmt.toFixed(2) + ' €';
-            const amtColor = isPositive ? 'var(--accent-success, #10b981)' : 'var(--text-main, #f87171)';
-            const dateStr = g.date_operation ? String(g.date_operation).substring(0, 10) : '';
-            const isSuggested = g.smart_suggested;
-            const suggestedTip = (window.i18n ? window.i18n.t('smart_label_suggested') || 'Suggéré d’après votre historique' : 'Suggéré d’après votre historique').replace(/"/g, '&quot;');
-
-            const comingBadge = g.is_coming
-                ? `<span class="badge coming-badge" style="background: rgba(99, 102, 241, 0.15); color: #6366f1; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap;" title="${(window.i18n ? window.i18n.t('bank_sync_coming_tooltip') : 'Opération non encore imputée par la banque').replace(/"/g, '&quot;')}">⏳ ${window.i18n ? window.i18n.t('bank_sync_coming_badge') : 'À venir'}</span>`
-                : '';
-
-            const resolvesBadge = g._resolves_diff
-                ? `<span class="badge resolves-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap;" title="${(window.i18n ? window.i18n.t('bank_sync_resolves_diff_tooltip') : 'La validation de cette opération permettra d\'aligner le solde OmniBank sur celui de la banque.').replace(/"/g, '&quot;')}">🎯 ${window.i18n ? window.i18n.t('bank_sync_resolves_diff') : 'Résout l\'écart'}</span>`
-                : '';
-
-            const rowStyle = g._resolves_diff
-                ? 'background: rgba(16, 185, 129, 0.05); border-left: 3px solid #10b981; transition: background 0.15s ease;'
-                : 'background: rgba(245, 158, 11, 0.04); border-left: 3px dashed #f59e0b; transition: background 0.15s ease;'
-
-            const showRaw = g.raw_description && g.raw_description !== g.description;
-            const rawSubHtml = showRaw ? `<div style="font-size: 12px; color: var(--text-muted); font-style: italic; margin-top: 2px; font-weight: normal; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">🏦 ${window.escapeHtml(g.raw_description ?? '')}</div>` : '';
-
-            const gAccObj = (window.app?.accounts || []).find(x => x.id === g.account_id || x.name === g.account_name);
-            const gAccColor = gAccObj?.color || '#3366ff';
-            const gAccBadge = g.account_name ? `<span class="account-badge" style="border-color:${gAccColor}40; background:${gAccColor}18; color:${gAccColor}; max-width: 100%; display: inline-flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${window.escapeHtml ? window.escapeHtml(g.account_name) : g.account_name}"><span class="acc-badge-dot" style="background:${gAccColor}; flex-shrink: 0;"></span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml ? window.escapeHtml(g.account_name) : g.account_name}</span></span>` : '';
-
-            return `
-            <tr id="ghostRow_${g.csv_id}" class="ghost-row" style="${rowStyle}">
-                <td class="ghost-col-status" style="padding: 8px 10px; font-size: 12px;">
-                    <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
-                        <span class="badge ghost-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap;">👻 ${window.i18n ? window.i18n.t('ghost_badge') || 'En ligne' : 'En ligne'}</span>
-                        ${comingBadge}
-                        ${resolvesBadge}
-                    </div>
-                </td>
-                <td class="ghost-col-date" style="padding: 8px 10px; font-size: 12px; white-space: nowrap; color: var(--text-muted);">${dateStr}</td>
-                <td class="ghost-col-desc" style="padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--text-main); overflow: hidden;">
-                    <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
-                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;" title="${window.escapeHtml(g.description ?? '')}">
-                            ${window.escapeHtml(g.description ?? '')}
-                        </span>
-                        ${this._renderSmartOriginIcon(g)}
-                    </div>
-                    ${rawSubHtml}
-                </td>
-                <td class="ghost-col-account" style="padding: 8px 10px; font-size: 12px; overflow: hidden;">${gAccBadge}</td>
-                <td class="ghost-col-category" style="padding: 8px 10px; font-size: 12px; overflow: hidden;">
-                    ${g.category ? `<span style="background: rgba(99, 102, 241, 0.12); color: var(--accent, #6366f1); padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; max-width: 100%; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${window.escapeHtml ? window.escapeHtml(g.category) : g.category}">🏷️ ${window.escapeHtml ? window.escapeHtml(g.category) : g.category}</span>` : `<span style="color: var(--text-muted); font-size: 12px; font-style: italic;">Sans catégorie</span>`}
-                </td>
-                <td class="ghost-col-amount" style="padding: 8px 10px; font-size: 12px; font-weight: 700; text-align: right; color: ${amtColor}; white-space: nowrap;">${amtFormatted}</td>
-                <td class="ghost-col-actions" style="padding: 8px 10px; text-align: right; white-space: nowrap;">
-                    <div style="display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end;">
-                        <button class="btn btn-primary" onclick="window.BankSyncView.validateGhostRow('${g.csv_id}')" title="${window.i18n ? window.i18n.t('ghost_validate_single') || 'Valider' : 'Valider'}" style="font-size: 12px; padding: 0 8px; border-radius: 6px; height: 26px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap;">
-                            ✔ ${window.i18n ? window.i18n.t('ghost_validate_single') || 'Valider' : 'Valider'}
-                        </button>
-                        <button class="btn-action-icon" onclick="window.BankSyncView.openLinkGhostModal('${g.csv_id}')" title="${window.i18n ? window.i18n.t('ghost_link_single') || 'Lier à une opération existante' : 'Lier à une opération existante'}">
-                            🔗
-                        </button>
-                        <button class="btn-action-icon" onclick="window.BankSyncView.editGhostRow('${g.csv_id}')" title="${window.i18n ? window.i18n.t('ghost_edit_single') || 'Modifier' : 'Modifier'}">
-                            ✏️
-                        </button>
-                        <button class="btn-action-del" onclick="window.BankSyncView.dismissGhostRow('${g.csv_id}')" title="${window.i18n ? window.i18n.t('ghost_dismiss_single') || 'Ignorer' : 'Ignorer'}">
-                            ✕
-                        </button>
-                    </div>
-                </td>
-            </tr>
-            `;
-        }).join('');
-
-        const cardsHtml = ghosts.map(g => {
-            const rawAmt = signedAmount(g);
-            const absAmt = Math.abs(parseFloat(String(g.amount)) || rawAmt || 0);
-            const isPositive = rawAmt >= 0;
-            const amtFormatted = (isPositive ? '+ ' : '- ') + absAmt.toFixed(2) + ' €';
-            const amtColor = isPositive ? 'var(--accent-success, #10b981)' : 'var(--text-main, #f87171)';
-            const dateStr = g.date_operation ? String(g.date_operation).substring(0, 10) : '';
-            const isSuggested = g.smart_suggested;
-            const suggestedTip = (window.i18n ? window.i18n.t('smart_label_suggested') || 'Suggéré d’après votre historique' : 'Suggéré d’après votre historique').replace(/"/g, '&quot;');
-
-            const comingBadge = g.is_coming
-                ? `<span class="badge coming-badge" style="background: rgba(99, 102, 241, 0.15); color: #6366f1; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-left: 4px;" title="${(window.i18n ? window.i18n.t('bank_sync_coming_tooltip') : 'Opération non encore imputée par la banque').replace(/"/g, '&quot;')}">⏳ ${window.i18n ? window.i18n.t('bank_sync_coming_badge') : 'À venir'}</span>`
-                : '';
-
-            const resolvesBadge = g._resolves_diff
-                ? `<span class="badge resolves-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-left: 4px;" title="${(window.i18n ? window.i18n.t('bank_sync_resolves_diff_tooltip') : 'La validation de cette opération permettra d\'aligner le solde OmniBank sur celui de la banque.').replace(/"/g, '&quot;')}">🎯 ${window.i18n ? window.i18n.t('bank_sync_resolves_diff') : 'Résout l\'écart'}</span>`
-                : '';
-
-            const cardBorder = g._resolves_diff
-                ? 'border-left: 3px solid #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3);'
-                : 'border-left: 3px dashed #f59e0b;';
-
-            const showRaw = g.raw_description && g.raw_description !== g.description;
-            const rawSubHtml = showRaw ? `<div style="font-size: 12px; color: var(--text-muted); font-style: italic; margin-top: 2px; font-weight: normal; opacity: 0.85;">🏦 ${window.escapeHtml(g.raw_description ?? '')}</div>` : '';
-
-            const gAccObj = (window.app?.accounts || []).find(x => x.id === g.account_id || x.name === g.account_name);
-            const gAccColor = gAccObj?.color || '#3366ff';
-            const gAccBadge = g.account_name ? `<span class="account-badge" style="border-color:${gAccColor}40; background:${gAccColor}18; color:${gAccColor};"><span class="acc-badge-dot" style="background:${gAccColor};"></span>${window.escapeHtml ? window.escapeHtml(g.account_name) : g.account_name}</span>` : '';
-
-            return `
-            <div id="ghostCard_${g.csv_id}" class="ghost-mobile-card" style="background: var(--bg-surface); border: 1px solid var(--border-color); ${cardBorder} border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow-sm);">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span class="badge ghost-badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px;">👻 ${window.i18n ? window.i18n.t('ghost_badge') || 'En ligne' : 'En ligne'}</span>${comingBadge}${resolvesBadge}
-                        <span style="font-size: 12px; color: var(--text-muted);">${dateStr}</span>
-                    </div>
-                    <span style="font-size: 13px; font-weight: 800; color: ${amtColor};">${amtFormatted}</span>
-                </div>
-                <div style="font-size: 13px; font-weight: 600; color: var(--text-main); line-height: 1.3;">
-                    <div style="display: flex; align-items: center; gap: 4px;">
-                        <span>${window.escapeHtml(g.description ?? '')}</span>
-                        ${this._renderSmartOriginIcon(g)}
-                    </div>
-                    ${rawSubHtml}
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px;">
-                    ${gAccBadge}
-                    ${g.category ? `<span style="background: rgba(99, 102, 241, 0.12); color: var(--accent, #6366f1); padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 600;">🏷️ ${window.escapeHtml ? window.escapeHtml(g.category) : g.category}</span>` : `<span style="color: var(--text-muted); font-size: 12px; font-style: italic;">Sans catégorie</span>`}
-                </div>
-                <div style="display: flex; gap: 6px; align-items: center; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--border-color);">
-                    <button class="btn btn-primary" onclick="window.BankSyncView.validateGhostRow('${g.csv_id}')" style="flex: 1; font-size: 12px; padding: 6px 8px; border-radius: 6px; font-weight: 700; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
-                        ✔ ${window.i18n ? window.i18n.t('ghost_validate_single') || 'Valider' : 'Valider'}
-                    </button>
-                    <button class="btn btn-secondary" onclick="window.BankSyncView.openLinkGhostModal('${g.csv_id}')" style="font-size: 12px; padding: 6px 10px; border-radius: 6px; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" title="${window.i18n ? window.i18n.t('ghost_link_single') || 'Lier' : 'Lier'}">
-                        🔗 ${window.i18n ? window.i18n.t('ghost_link_single_short') || 'Lier' : 'Lier'}
-                    </button>
-                    <button class="btn btn-secondary" onclick="window.BankSyncView.editGhostRow('${g.csv_id}')" style="font-size: 12px; padding: 6px 10px; border-radius: 6px; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;" title="${window.i18n ? window.i18n.t('ghost_edit_single') || 'Modifier' : 'Modifier'}">
-                        ✏️
-                    </button>
-                    <button class="btn btn-secondary" onclick="window.BankSyncView.dismissGhostRow('${g.csv_id}')" style="font-size: 12px; padding: 6px 10px; border-radius: 6px; height: 32px; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center;" title="${window.i18n ? window.i18n.t('ghost_dismiss_single') || 'Ignorer' : 'Ignorer'}">
-                        ✕
-                    </button>
-                </div>
-            </div>
-            `;
-        }).join('');
-
-        // ── Résumé pour l'en-tête replié ─────────────────────────────
         let difference:string|undefined;
         if (hasDiscrepancy) {
             let total = 0;
@@ -586,62 +418,23 @@ export const pendingSummary = controllerMethods<PendingHost>()({
             difference = (total > 0 ? '+' : '') + total.toFixed(2) + ' €';
         }
 
-        const containerBg = hasGhosts
-            ? 'background: rgba(245, 158, 11, 0.06);'
-            : 'background: rgba(99, 102, 241, 0.06);';
-        const containerBorder = hasGhosts
-            ? 'border: 1px dashed rgba(245, 158, 11, 0.35);'
-            : 'border: 1px solid rgba(99, 102, 241, 0.25);';
-        box.innerHTML = `
-        <div class="ghost-rows-container" style="${containerBg} ${containerBorder} border-radius: 12px; padding: 12px 14px; margin-bottom: 4px;">
-            <div data-pending-header></div>
-            <div id="ghostBoxContent" style="${isCollapsed ? 'display: none;' : 'margin-top: 10px; max-height: min(45vh, 400px); overflow-y: auto; overflow-x: hidden; padding-right: 4px;'}">
-                ${balanceBarsHtml}
-                ${!hasGhosts && confirmedMatchCount > 0 ? `
-                <div style="padding: 10px 14px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 8px; font-size: 12.5px; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span>✨</span>
-                        <span><strong>${confirmedMatchCount}</strong> opération(s) rapprochée(s) avec succès. Cliquez sur <strong>Rapprocher (${confirmedMatchCount})</strong> ci-dessus pour finaliser la validation.</span>
-                    </div>
-                </div>
-                ` : ''}
-                ${hasGhosts ? `
-            <!-- Vue Tableau Desktop -->
-            <div class="ghost-desktop-table-wrapper">
-                <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-                    <thead>
-                        <tr style="border-bottom: 1px solid rgba(245, 158, 11, 0.2); text-align: left; color: var(--text-muted); font-size: 12px;">
-                            <th class="ghost-col-status" style="padding: 6px 10px; width: 140px;">${(window.i18n && window.i18n.t('th_status')) || 'Statut'}</th>
-                            <th class="ghost-col-date" style="padding: 6px 10px; width: 95px;">${(window.i18n && window.i18n.t('th_date')) || 'Date'}</th>
-                            <th class="ghost-col-desc" style="padding: 6px 10px;">${(window.i18n && window.i18n.t('col_description')) || 'Description'}</th>
-                            <th class="ghost-col-account" style="padding: 6px 10px; width: 130px;">${(window.i18n && window.i18n.t('th_account')) || 'Compte'}</th>
-                            <th class="ghost-col-category" style="padding: 6px 10px; width: 130px;">${(window.i18n && window.i18n.t('col_category')) || 'Catégorie'}</th>
-                            <th class="ghost-col-amount" style="padding: 6px 10px; width: 100px; text-align: right;">${(window.i18n && window.i18n.t('col_amount')) || 'Montant'}</th>
-                            <th class="ghost-col-actions" style="padding: 6px 10px; width: 165px; text-align: right;">${(window.i18n && window.i18n.t('th_actions')) || 'Actions'}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${rowsHtml}
-                    </tbody>
-                </table>
-            </div>
-            <!-- Vue Cartes Mobile -->
-            <div class="ghost-mobile-cards-wrapper">
-                ${cardsHtml}
-            </div>
-                ` : ''}
-            </div>
-        </div>
-        `;
-        const header = box.querySelector<HTMLElement>('[data-pending-header]');
-        if (header) mountPendingControls(header,{
-            confirmed:confirmedMatchCount, fresh:totalCount, reviewVisible:true,
-            confirmedItems:this.getConfirmedMatchesList(this._lastPendingSyncData), freshItems:ghosts,
-            ...this.pendingControlsActions(),
-            disclosure:{collapsed:isCollapsed,difference,toggle:() => {
-                this._ghostBoxManualCollapse = !isCollapsed;
-                this.renderGhostBox(container,accountFilter);
-            }},
+        mountPendingOperations(box,{
+            header:{
+                confirmed:confirmedMatchCount, fresh:totalCount, reviewVisible:true,
+                confirmedItems:this.getConfirmedMatchesList(this._lastPendingSyncData), freshItems:ghosts,
+                ...this.pendingControlsActions(),
+                disclosure:{collapsed:isCollapsed,difference,toggle:() => {
+                    this._ghostBoxManualCollapse = !isCollapsed;
+                    this.renderGhostBox(container,accountFilter);
+                }},
+            },
+            balances,
+            rows:ghosts.map(operation=>({
+                operation, origin:this.smartOrigin(operation),
+                color:accounts.find(a=>a.id===operation.account_id || a.name===operation.account_name)?.color || '#3366ff',
+            })),
+            actions:{validate:id=>this.validateGhostRow(id),link:id=>this.openLinkGhostModal(id),
+                edit:id=>this.editGhostRow(id),dismiss:id=>this.dismissGhostRow(id)},
         });
     },
 

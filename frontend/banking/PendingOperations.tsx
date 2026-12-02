@@ -1,0 +1,69 @@
+import type {ComponentProps,CSSProperties} from 'react';
+import {renderContainer} from '../containerRoot';
+import {GhostOperation,type GhostActions} from './GhostOperation';
+import {PendingControls} from './PendingControls';
+
+export interface PendingBalance {
+    name:string; color:string; bankBal:number; localBal:number; delta:number;
+    isSynced:boolean; isResolvedBySync:boolean; isExplainedByComing:boolean; accComingCount?:number;
+    review(trigger:HTMLElement):void; adjust():void;
+}
+type Header = ComponentProps<typeof PendingControls>;
+interface Props {
+    header:Omit<Header,'t'>; balances:PendingBalance[];
+    rows:Pick<ComponentProps<typeof GhostOperation>,'operation'|'color'|'origin'>[];
+    actions:GhostActions; t:Header['t']; tp(key:string,params:Record<string,number>):string;
+}
+
+const align = {display:'flex',alignItems:'center',flexWrap:'wrap'} as const;
+
+function BalanceStatus({balance:b,t,tp}:{balance:PendingBalance;t:Props['t'];tp:Props['tp']}) {
+    const base:CSSProperties={fontWeight:600,padding:'0 10px',height:26,borderRadius:6,fontSize:12,display:'inline-flex',alignItems:'center',gap:5,boxSizing:'border-box'};
+    if(b.isSynced) return <span className="badge" style={{...base,background:'rgba(16,185,129,0.1)',color:'#10b981',border:'1px solid rgba(16,185,129,0.3)',gap:4}}
+        title={t('bank_sync_balance_tooltip_synced')}>✓ {t('bank_sync_balance_synced')}</span>;
+    if(b.isResolvedBySync) return <button className="badge" style={{...base,background:'rgba(99,102,241,0.12)',color:'#818cf8',border:'1px solid rgba(99,102,241,0.35)',cursor:'pointer'}}
+        title={t('bank_sync_delta_resolved_by_sync_tip')} onClick={e=>b.review(e.currentTarget)}>💡 {t('bank_sync_balance_will_sync')}</button>;
+    if(b.isExplainedByComing) return <span className="badge" style={{...base,background:'rgba(245,158,11,0.12)',color:'#d97706',border:'1px solid rgba(245,158,11,0.35)'}}
+        title={tp('bank_sync_delta_explained_by_coming',{count:b.accComingCount ?? 0})}>⏳ {t('bank_sync_balance_explained_coming')}</span>;
+    return <button type="button" className="badge" onClick={b.adjust} title={t('bank_sync_balance_adjust_tooltip')}
+        style={{...base,background:'rgba(239,68,68,0.12)',color:'#ef4444',border:'1px solid rgba(239,68,68,0.35)',fontWeight:700,gap:6,cursor:'pointer',transition:'all 0.15s ease'}}>
+        <span>⚠️ {t('bank_sync_balance_diff')} : {b.delta>0 ? '+' : ''}{b.delta.toFixed(2)} €</span>
+        <span style={{background:'rgba(239,68,68,0.2)',padding:'2px 6px',borderRadius:4,fontSize:12}}>{t('bank_sync_balance_adjust_btn')}</span>
+    </button>;
+}
+
+const columns = [
+    ['status','th_status',140],['date','th_date',95],['desc','col_description',undefined],
+    ['account','th_account',130],['category','col_category',130],['amount','col_amount',100],['actions','th_actions',165],
+] as const;
+
+export function PendingOperations({header,balances,rows,actions,t,tp}:Props) {
+    const hasRows=rows.length>0;
+    const operations=(mobile:boolean)=>rows.map((row,i)=><GhostOperation key={row.operation.csv_id ?? i} {...row} actions={actions} mobile={mobile} t={t}/>);
+    return <div className="ghost-rows-container" style={{background:hasRows ? 'rgba(245,158,11,0.06)' : 'rgba(99,102,241,0.06)',
+        border:hasRows ? '1px dashed rgba(245,158,11,0.35)' : '1px solid rgba(99,102,241,0.25)',borderRadius:12,padding:'12px 14px',marginBottom:4}}>
+        <PendingControls {...header} t={t}/>
+        <div id="ghostBoxContent" style={header.disclosure?.collapsed ? {display:'none'} : {marginTop:10,maxHeight:'min(45vh, 400px)',overflowY:'auto',overflowX:'hidden',paddingRight:4}}>
+            {balances.map((b,i)=><div key={i} className="ghost-balance-bar" style={{...align,background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:8,padding:'6px 12px',marginBottom:10,justifyContent:'space-between',gap:8,fontSize:12}}>
+                <div style={{...align,gap:10}}>
+                    {b.name && <span style={{display:'inline-flex',alignItems:'center',gap:6}}><span style={{display:'inline-block',width:7,height:7,borderRadius:'50%',background:b.color,flexShrink:0}}/><strong style={{color:'var(--text-main)',fontWeight:700}}>{b.name} :</strong></span>}
+                    <span>🏦 {t('bank_sync_balance_bank')} : <strong style={{color:'var(--text-main)'}}>{b.bankBal.toFixed(2)} €</strong></span>
+                    <span style={{color:'var(--text-muted)',opacity:0.5}}>•</span>
+                    <span>💻 {t('bank_sync_balance_local')} : <strong style={{color:'var(--text-main)'}}>{b.localBal.toFixed(2)} €</strong></span>
+                </div><div><BalanceStatus balance={b} t={t} tp={tp}/></div>
+            </div>)}
+            {!hasRows && header.confirmed>0 && <div style={{...align,padding:'10px 14px',background:'rgba(16,185,129,0.08)',border:'1px solid rgba(16,185,129,0.25)',borderRadius:8,fontSize:12.5,color:'var(--text-main)',justifyContent:'space-between',gap:10}}>
+                <div style={{display:'flex',alignItems:'center',gap:8}}><span>✨</span><span><strong>{header.confirmed}</strong> {t('bank_pending_confirmed_detail')} <strong>{t('bank_pending_reconcile_short')} ({header.confirmed})</strong> {t('bank_pending_finalize_detail')}</span></div>
+            </div>}
+            {hasRows && <><div className="ghost-desktop-table-wrapper"><table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
+                <thead><tr style={{borderBottom:'1px solid rgba(245,158,11,0.2)',textAlign:'left',color:'var(--text-muted)',fontSize:12}}>
+                    {columns.map(([name,key,width])=><th key={name} className={'ghost-col-'+name} style={{padding:'6px 10px',width,textAlign:name==='amount'||name==='actions' ? 'right' : undefined}}>{t(key)}</th>)}
+                </tr></thead><tbody>{operations(false)}</tbody>
+            </table></div><div className="ghost-mobile-cards-wrapper">{operations(true)}</div></>}
+        </div>
+    </div>;
+}
+
+export function mountPendingOperations(host:HTMLElement,props:Omit<Props,'t'|'tp'>|null) {
+    renderContainer(host,props && <PendingOperations {...props} t={key=>window.i18n.t(key)} tp={(key,params)=>window.i18n.tp(key,params)}/>);
+}

@@ -497,7 +497,7 @@ export const pendingActions = controllerMethods<PendingHost>()({
     _adjustBankBalance: 0,
     _adjustLocalBalance: 0,
 
-    openBalanceAdjustModal(accountId: number, accountName: string, bankBalance: number, localBalance: number, delta: number) {
+    openBalanceAdjustModal(accountId: number | null, accountName: string, bankBalance: number, localBalance: number, delta: number) {
         this.ensureModalsExist();
         this._adjustTargetAccountId = accountId;
         this._adjustDelta = delta;
