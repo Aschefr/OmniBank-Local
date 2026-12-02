@@ -1322,6 +1322,13 @@ async function main() {
                                 await candidate.unroute(orphanPreview);
                             }
                             for (const [tool, button, preview, events] of [
+                                ['abandoned_recurrences','btnApplyAbandoned',{count:2,templates:[
+                                    {id:52,description:'Sans activité',amount:-12,frequency:'Yearly',reason:'Inactif',unpointed_count:0},
+                                    {id:51,description:'Eau <local>',amount:-32.45,frequency:'Monthly',reason:'Inactif',unpointed_count:1,
+                                        suspicious_ops:[{id:31,amount:-32.45,date_operation:'2026-03-01',description:'Retrait <local>'}],
+                                        recent_confirmed_sample:[{id:31,description:'Retrait <local>'},{id:33,amount:-22,date_operation:'2026-02-01',description:'Confirmée'}],
+                                        phantom_ops:[{id:32,amount:-32.45,date_operation:'2026-04-01',description:'Prévision'}]}]},
+                                    ['recurrences-changed','transactions-changed','stats-changed','app:data-changed']],
                                 ['misplaced_categories','btnApplyMisplaced',{count:1,total_tx_mismatches:1,categories:[
                                     {name:'Eau <local>',current_type:'income',suggested_type:'expense_var',total_txs:2,templates_count:0,reason:'Débit'}],
                                     mismatches:[{kind:'direction_conflict',action_label:'Protéger',date:'2026-03-01',amount:-32.45,description:'Mars <local>',
@@ -1348,6 +1355,17 @@ async function main() {
                                     await page.evaluate(()=>window.API._invalidateInflight());
                                     await page.locator('#cleanupCard_' + tool).click();
                                     await expect(page.locator('#' + button)).toBeVisible();
+                                    if (tool === 'abandoned_recurrences') {
+                                        await expect(page.locator('.cleanup-abandoned-cb').first()).toHaveValue('51');
+                                        await expect(page.locator('#cleanupInspectBtn_51')).toHaveText(/Masquer.*3/);
+                                        await expect(page.locator('#cleanupInspectBox_51').getByText('Retrait <local>',{exact:true})).toHaveCount(1);
+                                        await page.locator('#cleanupInspectBtn_51').click();
+                                        await expect(page.locator('#cleanupInspectBox_51')).toBeHidden();
+                                        await page.locator('#abandonedSelectAll').uncheck();
+                                        await expect(page.locator('#btnApplyAbandoned')).toBeDisabled();
+                                        await page.locator('.cleanup-abandoned-cb[value="51"]').check();
+                                        await page.locator('#cleanupUnlinkMismatched').uncheck();
+                                    }
                                     if (tool === 'misplaced_categories') {
                                         await page.locator('#btnToggleMismatchesDetails').click();
                                         await expect(page.locator('#cleanupMismatchesList td').nth(1)).toHaveText('Mars <local>');
@@ -1367,6 +1385,11 @@ async function main() {
                                         for (const name of names) window.addEventListener(name,()=>window.compareCleanupEvents.push(name),{once:true});
                                     },events);
                                 }));
+                                if (tool === 'abandoned_recurrences') {
+                                    await Promise.all(pages.map(page=>page.locator('#cleanupInspectBtn_51').click()));
+                                    await capturePair(pages,pairs,id + '-abandoned-inspection','#cleanupInspectBox_51');
+                                    await Promise.all(pages.map(page=>page.locator('#cleanupInspectBtn_51').click()));
+                                }
                                 await capturePair(pages,pairs,id + '-' + tool,'#cleanupDetailPanel');
                                 await Promise.all(pages.map(async page=>{
                                     await page.locator('#' + button).click();
@@ -1376,6 +1399,9 @@ async function main() {
                                     await page.unroute(applyUrl);
                                 }));
                                 assert.equal(bodies[1],bodies[0]);
+                                if (tool === 'abandoned_recurrences') assert.deepEqual(JSON.parse(bodies[1]),{
+                                    template_ids:[51],purge_unreconciled:true,unlink_mismatched:false,
+                                });
                                 if (tool === 'misplaced_categories') assert.deepEqual(JSON.parse(bodies[1]),{
                                     fixes:[{category:'Eau <local>',new_type:'income'}],sync_all_tx_types:false,
                                 });

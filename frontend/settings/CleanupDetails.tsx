@@ -1,4 +1,4 @@
-import {useState, type ReactNode} from 'react';
+import {useState, type CSSProperties, type ReactNode} from 'react';
 import {renderContainer} from '../containerRoot';
 
 export function renderEmptyCleanup(host:HTMLElement, title:string, description:string) {
@@ -9,14 +9,14 @@ export function renderEmptyCleanup(host:HTMLElement, title:string, description:s
     </div>);
 }
 interface ActionProps {id:string; icon:string; label:string; busy:string; apply():Promise<boolean>}
-export function CleanupButton({id,icon,label,busy,apply,danger=false,disabled=false}:ActionProps & {danger?:boolean;disabled?:boolean}) {
+export function CleanupButton({id,icon,label,busy,apply,danger=false,disabled=false,style}:ActionProps & {danger?:boolean;disabled?:boolean;style?:CSSProperties}) {
     const [status,setStatus] = useState<'idle'|'busy'|'retry'>('idle');
     async function submit() {
         setStatus('busy');
         setStatus(await apply() ? 'idle' : 'retry');
     }
     return <button type="button" id={id} className={'btn ' + (danger ? 'btn-danger' : 'btn-primary')} disabled={disabled || status === 'busy'} onClick={submit}
-            style={{display:'flex',alignItems:'center',gap:8,padding:'8px 18px',fontWeight:700}}>
+            style={{display:'flex',alignItems:'center',gap:8,padding:'8px 18px',fontWeight:700,...style}}>
             <span>{status === 'busy' ? '⏳' : icon}</span>{' '}<span id={id + 'Text'}>{status === 'busy' ? busy : status === 'retry' ? 'Réessayer' : label}</span>
         </button>;
 }
@@ -134,4 +134,12 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
 }
 export function renderOrphanDetail(host: HTMLElement, props: OrphanProps) {
     renderContainer(host, <OrphanDetail {...props} />);
+}
+
+export function renderCleanupStatus(host:HTMLElement,error?:string) {
+    renderContainer(host,error === undefined
+        ? <div role="status" style={{display:'flex',alignItems:'center',justifyContent:'center',height:180,color:'var(--text-muted)',fontSize:13,gap:8}}>
+            <span>⏳</span> <span>Chargement de l'outil...</span></div>
+        : <div role="alert" style={{padding:20,color:'#ef4444',background:'rgba(239,68,68,0.1)',borderRadius:10,border:'1px solid rgba(239,68,68,0.25)'}}>
+            <strong>Erreur de chargement :</strong> {error}</div>);
 }

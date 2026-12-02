@@ -1,10 +1,9 @@
+import {renderAbandonedDetail,type Template} from './AbandonedDetail';
 import {renderMisplacedDetail,type MisplacedPreview,type CategoryFix} from './MisplacedDetail';
-import {renderEmptyCleanup,renderMismatchDetail,renderOrphanDetail,renderZeroedDetail} from './CleanupDetails';
+import {renderCleanupStatus,renderEmptyCleanup,renderMismatchDetail,renderOrphanDetail,renderZeroedDetail} from './CleanupDetails';
 import {cleanupTools, renderCleanupDialog, type CleanupOverview, type CleanupTool} from './CleanupTools';
 // static/js/views/config/data_cleanup_modal.js — Boîte à Outils d'Assainissement & Santé des Données
 interface Operation {id:number; amount:number; description:string; date_operation:string; category?:string}
-interface Template {id:number; amount:number; description:string; reason:string; frequency:string; unpointed_count:number;
-    suspicious_ops:Operation[]; phantom_ops:Operation[]; recent_confirmed_sample:Operation[]}
 interface Group {template_description:string; transactions:Operation[]; fallback_amount:number; is_closed:boolean}
 function notifyChanges(...events: string[]) {
     for (const event of events) window.dispatchEvent(new CustomEvent(event));
@@ -70,11 +69,7 @@ export const dataCleanup = {
         const container = document.createElement('div');
         panel.replaceChildren(container);
 
-        container.innerHTML = `
-            <div style="display:flex; align-items:center; justify-content:center; height:180px; color:var(--text-muted); font-size:13px; gap:8px;">
-                <span>⏳</span> <span>Chargement de l'outil...</span>
-            </div>
-        `;
+        renderCleanupStatus(container);
 
         try {
             switch (toolId) {
@@ -96,11 +91,7 @@ export const dataCleanup = {
             }
         } catch (e) {
             console.error(`[DataCleanupModal] Erreur chargement détail ${toolId}:`, e);
-            container.innerHTML = `
-                <div style="padding:20px; color:#ef4444; background:rgba(239,68,68,0.1); border-radius:10px; border:1px solid rgba(239,68,68,0.25);">
-                    <strong>Erreur de chargement :</strong> ${window.escapeHtml((e instanceof Error ? e.message : String(e)))}
-                </div>
-            `;
+            if (container.isConnected) renderCleanupStatus(container,e instanceof Error ? e.message : String(e));
         }
     },
 
@@ -129,242 +120,12 @@ export const dataCleanup = {
             return 0;
         });
 
-        const templatesHtml = sortedTemplates.map(tpl => {
-            const freqLabel = tpl.frequency === 'Monthly' ? 'Mensuel' : (tpl.frequency === 'Yearly' ? 'Annuel' : tpl.frequency);
-            const amtStr = formatCurrency(tpl.amount);
-            const phantomCount = tpl.unpointed_count || 0;
-            const phantomBadge = phantomCount > 0
-                ? `<span style="background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3); padding:3px 9px; border-radius:6px; font-size:12px; font-weight:700;">🗑️ ${phantomCount} prévision(s) fantômes à purger</span>`
-                : `<span style="background:rgba(16,185,129,0.12); color:#10b981; padding:3px 9px; border-radius:6px; font-size:12px; font-weight:600;">0 prévision en attente</span>`;
-
-            const suspiciousOps = tpl.suspicious_ops || [];
-            const phantomOps = tpl.phantom_ops || [];
-            const confirmedOps = (tpl.recent_confirmed_sample || []).filter(c => !suspiciousOps.some(s => s.id === c.id));
-            const hasSuspicious = suspiciousOps.length > 0;
-            const totalOps = suspiciousOps.length + confirmedOps.length + phantomOps.length;
-
-            // Suspicious real operations (PRESERVED)
-            const suspiciousRowsHtml = suspiciousOps.map(op => `
-                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:8px 12px; background:var(--bg-surface); border-radius:8px; border:1px solid rgba(245,158,11,0.35); font-size:12px;">
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <span style="color:var(--text-muted); font-family:monospace; font-size:12px;">${op.date_operation}</span>
-                        <strong style="color:var(--text-main); font-size:12.5px;">${window.escapeHtml(op.description)}</strong>
-                        <span style="background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.4); padding:2px 7px; border-radius:4px; font-weight:700; font-size:12px;">
-                            ⚠️ Rattachée par erreur
-                        </span>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <strong style="color:var(--text-main); font-size:13px;">${formatCurrency(op.amount)}</strong>
-                        <span style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.35); padding:3px 8px; border-radius:6px; font-size:12px; font-weight:700;">
-                            🛡️ Réelle • CONSERVÉE en compte
-                        </span>
-                    </div>
-                </div>
-            `).join('');
-
-            // Standard confirmed real operations (PRESERVED)
-            const confirmedRowsHtml = confirmedOps.map(op => `
-                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:7px 10px; background:var(--bg-surface); border-radius:6px; border:1px solid var(--border-color); font-size:12px;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="color:var(--text-muted); font-family:monospace; font-size:12px;">${op.date_operation}</span>
-                        <span style="color:var(--text-main); font-weight:500;">${window.escapeHtml(op.description)}</span>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <strong style="color:var(--text-main); font-size:12.5px;">${formatCurrency(op.amount)}</strong>
-                        <span style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.25); padding:2px 7px; border-radius:4px; font-size:12px; font-weight:600;">
-                            🛡️ Réelle • CONSERVÉE
-                        </span>
-                    </div>
-                </div>
-            `).join('');
-
-            // Phantom future operations (PURGED)
-            const phantomRowsHtml = phantomOps.map(p => `
-                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:6px 10px; background:var(--bg-surface); border-radius:6px; border:1px solid var(--border-color); font-size:12px;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="color:var(--text-muted); font-family:monospace; font-size:12px;">${p.date_operation}</span>
-                        <span style="color:var(--text-main); font-weight:500;">${window.escapeHtml(p.description)}</span>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <strong style="color:#ef4444; font-size:12px;">${formatCurrency(p.amount)}</strong>
-                        <span style="background:rgba(239,68,68,0.12); color:#ef4444; border:1px solid rgba(239,68,68,0.25); padding:2px 6px; border-radius:4px; font-size:12px; font-weight:600;">
-                            🗑️ Prévision non pointée (sera supprimée)
-                        </span>
-                    </div>
-                </div>
-            `).join('');
-
-            return `
-                <div class="cleanup-template-card" style="background:var(--bg-body); border:1px solid var(--border-color); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; flex-shrink:0;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:700; font-size:14px; color:var(--text-main);">
-                            <input type="checkbox" class="cleanup-abandoned-cb" value="${tpl.id}" checked style="width:17px; height:17px; accent-color:var(--accent); cursor:pointer;">
-                            <span>${window.escapeHtml(tpl.description)}</span>
-                            <span style="font-size:12px; font-weight:500; color:var(--text-muted); padding:2px 8px; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:6px;">
-                                ${freqLabel} • ${amtStr}
-                            </span>
-                        </label>
-                        ${phantomBadge}
-                    </div>
-
-                    <div style="font-size:12.5px; color:#f59e0b; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                        <div style="display:flex; align-items:center; gap:6px;">
-                            <span>⚠️</span>
-                            <span>${window.escapeHtml(tpl.reason)}</span>
-                        </div>
-                        <button type="button" class="cleanup-inspect-btn" id="cleanupInspectBtn_${tpl.id}" data-total-ops="${totalOps}" onclick="window.DataCleanupModal.toggleInspect(${tpl.id})">
-                            ${hasSuspicious ? '🙈 Masquer le détail (' + totalOps + ')' : '👁️ Voir les opérations (' + totalOps + ')'}
-                        </button>
-                    </div>
-
-                    <!-- Inspection Box (Visible by default if suspicious op detected) -->
-                    <div id="cleanupInspectBox_${tpl.id}" class="cleanup-inspect-box" style="display:${hasSuspicious ? 'flex' : 'none'};">
-                        <!-- Reassuring Header Banner -->
-                        <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:9px 12px; display:flex; align-items:center; gap:8px; font-size:12px; color:#10b981; font-weight:600;">
-                            <span>🛡️</span>
-                            <span>Garantie d'intégrité : Aucune opération réelle confirmée n'est supprimée. Vos soldes et calculs bancaires restent 100% exacts.</span>
-                        </div>
-
-                        <!-- Suspicious Operations Section -->
-                        ${hasSuspicious ? `
-                        <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
-                            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                                <div style="display:flex; align-items:center; gap:6px; font-weight:700; color:#f59e0b; font-size:12px;">
-                                    <span>⚠️</span> <span>Opération(s) suspecte(s) rattachée(s) par erreur lors d'un import</span>
-                                </div>
-                                <span style="font-size:12px; color:#10b981; font-weight:700;">NE SERONT PAS SUPPRIMÉES</span>
-                            </div>
-                            <p style="margin:0 0 6px 0; font-size:12px; color:var(--text-muted); line-height:1.4;">
-                                Cette opération bancaire bien réelle (ex. <em>Retrait liquide</em>) a été associée par erreur à ce modèle après une longue interruption. <strong>Elle reste intacte sur votre compte</strong> : seul le lien avec le modèle est retiré pour vous permettre de clôturer la récurrence en toute sécurité.
-                            </p>
-                            <div style="display:flex; flex-direction:column; gap:5px;">
-                                ${suspiciousRowsHtml}
-                            </div>
-                        </div>` : ''}
-
-                        <!-- Real confirmed operations section -->
-                        ${confirmedOps.length > 0 ? `
-                        <div style="background:rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.22); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
-                            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                                <div style="display:flex; align-items:center; gap:6px; font-weight:700; color:#10b981; font-size:12px;">
-                                    <span>🛡️</span> <span>Historique des opérations réelles confirmées (${confirmedOps.length})</span>
-                                </div>
-                                <span style="font-size:12px; color:#10b981; font-weight:700;">NE SERONT PAS SUPPRIMÉES</span>
-                            </div>
-                            <p style="margin:0 0 4px 0; font-size:12px; color:var(--text-muted); line-height:1.4;">
-                                Ces opérations correspondent aux paiements passés réguliers. Elles sont conservées pour votre comptabilité.
-                            </p>
-                            <div style="display:flex; flex-direction:column; gap:4px; max-height:140px; overflow-y:auto; padding-right:4px;">
-                                ${confirmedRowsHtml}
-                            </div>
-                        </div>` : ''}
-
-                        <!-- Phantom operations section -->
-                        ${phantomOps.length > 0 ? `
-                        <div style="background:rgba(239,68,68,0.06); border:1px solid rgba(239,68,68,0.25); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
-                            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                                <div style="display:flex; align-items:center; gap:6px; font-weight:700; color:#ef4444; font-size:12px;">
-                                    <span>🗑️</span> <span>Opérations prévisionnelles fantômes (${phantomOps.length} non pointées à supprimer)</span>
-                                </div>
-                                <span style="font-size:12px; color:var(--text-muted);">Générées pour les mois futurs</span>
-                            </div>
-                            <p style="margin:0 0 6px 0; font-size:12px; color:var(--text-muted); line-height:1.4;">
-                                Ces échéances n'ont jamais été rapprochées sur vos relevés. Ce sont de simples prévisions créées automatiquement qui encombrent inutilement votre calendrier futur.
-                            </p>
-                            <div style="display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto; padding-right:4px;">
-                                ${phantomRowsHtml}
-                            </div>
-                        </div>` : ''}
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        container.innerHTML = `
-            <div style="display:flex; flex-direction:column; gap:16px; flex-shrink:0;">
-                <!-- Header Info -->
-                <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border-color); padding-bottom:12px; flex-shrink:0;">
-                    <div>
-                        <h4 style="margin:0 0 4px 0; font-size:15px; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-                            <span>🛑</span> <span>Clôture des Récurrences Abandonnées & Purge des Fantômes</span>
-                        </h4>
-                        <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.4;">
-                            Ces modèles sont inactifs depuis des mois/années ou terminés par des échéances à 0,00 €. Les clôturer supprime leurs prévisions futures sans altérer vos opérations réelles.
-                        </p>
-                    </div>
-                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:600; color:var(--accent);">
-                        <input type="checkbox" id="abandonedSelectAll" checked onchange="document.querySelectorAll('.cleanup-abandoned-cb').forEach(cb => { cb.checked = this.checked; window.DataCleanupModal._updateAbandonedCount(); })">
-                        <span>Tout sélectionner (${preview.count})</span>
-                    </label>
-                </div>
-
-                <!-- Template Cards List (natural flow, no double scrollbar) -->
-                <div style="display:flex; flex-direction:column; gap:12px; flex-shrink:0;">
-                    ${templatesHtml}
-                </div>
-
-                <!-- Safe Options & Apply Action with Generous Padding -->
-                <div style="border-top:1px solid var(--border-color); padding-top:22px; margin-top:14px; padding-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; flex-shrink:0;">
-                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; color:var(--text-main); font-weight:500;">
-                        <input type="checkbox" id="cleanupUnlinkMismatched" checked style="accent-color:var(--accent); width:18px; height:18px; cursor:pointer;">
-                        <span>Délier les opérations confirmées incompatibles (ex. retrait liquide sur virement)</span>
-                    </label>
-
-                    <button class="btn btn-primary" id="btnApplyAbandoned" onclick="window.DataCleanupModal.applyAbandonedFix()" style="display:flex; align-items:center; gap:10px; padding:12px 26px; font-size:14px; font-weight:700; background:linear-gradient(135deg, #ef4444, #dc2626); border-color:#dc2626; box-shadow:0 6px 18px rgba(239,68,68,0.28); border-radius:10px; cursor:pointer;">
-                        <span>🗑️</span> <span id="btnApplyAbandonedText">Clôturer et purger la sélection (${preview.count})</span>
-                    </button>
-                </div>
-            </div>
-        `;
-
-        // Attach change listeners to update count
-        document.querySelectorAll<HTMLInputElement>('.cleanup-abandoned-cb').forEach(cb => {
-            cb.addEventListener('change', () => this._updateAbandonedCount());
-        });
+        renderAbandonedDetail(container,{count:preview.count,templates:sortedTemplates,currency:formatCurrency,
+            apply:(ids,unlink)=>this.applyAbandonedFix(ids,unlink)});
     },
 
-    toggleInspect(tplId:number) {
-        const box = document.getElementById(`cleanupInspectBox_${tplId}`);
-        const btn = document.getElementById(`cleanupInspectBtn_${tplId}`);
-        if (!box) return;
-        const isHidden = box.style.display === 'none';
-        box.style.display = isHidden ? 'flex' : 'none';
-        if (btn) {
-            const countText = btn.dataset.totalOps ? ` (${btn.dataset.totalOps})` : '';
-            btn.innerHTML = isHidden ? `🙈 Masquer le détail${countText}` : `👁️ Voir les opérations${countText}`;
-        }
-        if (isHidden) {
-            // Smoothly scroll the newly unfolded inspection box into view
-            setTimeout(() => {
-                box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }, 60);
-        }
-    },
-
-    _updateAbandonedCount() {
-        const checked = document.querySelectorAll<HTMLInputElement>('.cleanup-abandoned-cb:checked').length;
-        const btnText = document.querySelector<HTMLButtonElement>('#btnApplyAbandonedText');
-        const btn = document.querySelector<HTMLButtonElement>('#btnApplyAbandoned');
-        if (btnText) btnText.textContent = `Clôturer et purger la sélection (${checked})`;
-        if (btn) btn.disabled = checked === 0;
-    },
-
-    async applyAbandonedFix() {
-        const checkboxes = document.querySelectorAll<HTMLInputElement>('.cleanup-abandoned-cb:checked');
-        const selectedIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
-
-        if (selectedIds.length === 0) {
-            showToast("Veuillez sélectionner au moins un modèle à clôturer.", "info");
-            return;
-        }
-
-        const unlinkMismatched = document.querySelector<HTMLInputElement>('#cleanupUnlinkMismatched')?.checked ?? true;
-        const btn = document.querySelector<HTMLButtonElement>('#btnApplyAbandoned');
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '⏳ Clôture & purge en cours...';
-        }
-
+    async applyAbandonedFix(selectedIds:number[],unlinkMismatched:boolean) {
+        if (!selectedIds.length) return true;
         try {
             const res = await API.post<{message:string}>('/api/maintenance/abandoned_recurrences/apply', {
                 template_ids: selectedIds,
@@ -380,14 +141,11 @@ export const dataCleanup = {
 
             // Re-run overview analysis automatically
             await this.runOverviewAnalysis();
-
+            return true;
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyAbandonedFix:', e);
             showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '🗑️ Réessayer';
-            }
+            return false;
         }
     },
 
