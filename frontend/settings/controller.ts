@@ -263,10 +263,6 @@ export const settingsController = controllerMethods<SettingsPanels>()({
 
             // Phase 9: Refresh org users panel + header switcher visibility
             this._refreshOrgUsersPanel();
-            const switcher = document.getElementById('userSwitcher');
-            if (switcher) {
-                switcher.style.display = data.enable_org_mode === 'true' ? 'block' : 'none';
-            }
             if (data.enable_org_mode === 'true') {
                 // Ensure default user exists and set it as current if none selected
                 const curUser = (window.ProfileSessionStorage ?? sessionStorage).getItem('omni_current_user');
@@ -280,15 +276,14 @@ export const settingsController = controllerMethods<SettingsPanels>()({
                         }
                     } catch(e) {}
                 }
-                // Update header label
-                const label = document.getElementById('currentUserLabel');
-                const userName = (window.ProfileSessionStorage ?? sessionStorage).getItem('omni_current_user');
-                if (label && userName) label.textContent = userName;
+                if (window.app) window.app.currentUser = (window.ProfileSessionStorage ?? sessionStorage).getItem('omni_current_user');
             } else {
                 if (window.ProfileSessionStorage) window.ProfileSessionStorage.removeItem('omni_current_user');
                 else sessionStorage.removeItem('omni_current_user');
                 if (window.app) window.app.currentUser = null;
             }
+
+            window.app?._initUserSwitcher?.();
 
             if (btn) {
                 const originalText = btn.textContent;

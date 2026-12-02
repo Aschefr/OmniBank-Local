@@ -1,3 +1,5 @@
+import {renderOrganizationBadges, renderOrganizationSwitcher} from './OrganizationUsers';
+import {renderContainer} from '../containerRoot';
 import {showRecoveryCodeDialog} from './RecoveryCodeDialog';
 import {mountProfileSelector} from './ProfileSelector';
 import {controllerMethods} from '../controllerMethods';
@@ -7,6 +9,7 @@ import {mountLockProfiles} from './LockProfiles';
 import {errorMessage} from '../banking/vault';
 
 interface SessionHost {
+    _initUserSwitcher(): void;
     profiles: Profile[]; activeProfileId: string; currentView: string; currentUser: string | null;
     config: Record<string,unknown>; _initUI():Promise<void>; loadView(view:string):void;
     _pendingLockProfileId?:string | null; _pendingSwitchProfileId?:string | null; _pinRequiredPending?:boolean;
@@ -33,8 +36,7 @@ function rememberUser(host: SessionHost, name:string | null) {
     const storage = window.ProfileSessionStorage ?? sessionStorage;
     if (name === null) storage.removeItem('omni_current_user');
     else storage.setItem('omni_current_user', name);
-    const label = document.getElementById('currentUserLabel');
-    if (label) label.textContent = name ?? '—';
+    host._initUserSwitcher();
 }
 
 function translate(key:string, fallback:string) {
@@ -56,113 +58,41 @@ export const sessionProfiles = controllerMethods<SessionHost>()({
 
         const badges = document.getElementById('userPickerBadges');
         if (!badges) return;
-        badges.innerHTML = users.map(u => `
-            <div class="user-picker-badge" data-user="${window.escapeHtml(u.name)}">
-                <div class="user-picker-badge-avatar">👤</div>
-                <div class="user-picker-badge-name">${window.escapeHtml(u.name)}</div>
-            </div>
-        `).join('');
-
         overlay.style.display = 'flex';
-
-        return new Promise<void>(resolve => {
-            badges.querySelectorAll('.user-picker-badge').forEach(badge => {
-                badge.addEventListener('click', () => {
-                    const name = badge.getAttribute('data-user');
-                    if (name === null) return;
-                    rememberUser(this, name);
-
-                    // Fade out overlay
-                    overlay.style.transition = 'opacity 0.3s';
-                    overlay.style.opacity = '0';
-                    setTimeout(async () => {
-                        overlay.style.display = 'none';
-                        overlay.style.opacity = '1';
-                        await this._initUI();
+        return new Promise<void>((resolve, reject) => {
+            renderOrganizationBadges(badges, users, name => {
+                rememberUser(this, name);
+                overlay.style.transition = 'opacity 0.3s';
+                overlay.style.opacity = '0';
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    overlay.style.opacity = '1';
+                    renderContainer(badges, null);
+                    this._initUI().then(() => {
                         notifyUserChange(this.currentView, name);
                         resolve();
-                    }, 300);
-                });
+                    }).catch(reject);
+                }, 300);
             });
         });
     },
 
-    async _initUserSwitcher() {
-        const isOrg = this.config && this.config.enable_org_mode === 'true';
-        const switcher = document.getElementById('userSwitcher');
-        if (!switcher) return;
-
-        if (!isOrg) {
-            switcher.style.display = 'none';
-            return;
-        }
-
-        switcher.style.display = 'block';
-
-        // Set current user label
-        const label = document.getElementById('currentUserLabel');
-        if (label) label.textContent = this.currentUser || '—';
-
-        // Toggle menu
-        const btn = document.getElementById('userSwitcherBtn');
-        const menu = document.getElementById('userSwitcherMenu');
-
-        if (!btn || !menu) return;
-        btn.onclick = async (e) => {
-            e.stopPropagation();
-            if (menu.style.display === 'none') {
-                // Fetch users and populate
-                const users = await activeUsers();
-
-                let itemsHtml = users.map(u => `
-                    <div class="user-switcher-item ${u.name === this.currentUser ? 'active' : ''}" data-user="${window.escapeHtml(u.name)}">
-                        ${u.name === this.currentUser ? '<span class="user-item-dot"></span>' : '<span style="width:8px"></span>'}
-                        <span>👤 ${window.escapeHtml(u.name)}</span>
-                    </div>
-                `).join('');
-
-                const lockText = window.i18n ? window.i18n.t('user_switcher_lock') : 'Verrouiller la session';
-                itemsHtml += `
-                    <div class="user-switcher-item user-switcher-lock" id="userSwitcherLockBtn">
-                        <span style="font-size:12px;">🔒</span>
-                        <span data-i18n="user_switcher_lock">${lockText}</span>
-                    </div>
-                `;
-
-                menu.innerHTML = itemsHtml;
-
-                menu.querySelectorAll('.user-switcher-item:not(.user-switcher-lock)').forEach(item => {
-                    item.addEventListener('click', () => {
-                        const name = item.getAttribute('data-user');
-                        if (name === null) return;
-                        rememberUser(this, name);
-                        menu.style.display = 'none';
-                        notifyUserChange(this.currentView, name);
-                    });
-                });
-
-                const lockBtn = document.getElementById('userSwitcherLockBtn');
-                if (lockBtn) {
-                    lockBtn.addEventListener('click', async (evt) => {
-                        evt.stopPropagation();
-                        menu.style.display = 'none';
-                        rememberUser(this, null);
-                        await this._showUserPicker();
-                    });
-                }
-
-                menu.style.display = 'block';
-            } else {
-                menu.style.display = 'none';
-            }
-        };
-
-        // Close on outside click
-        document.addEventListener('click', (e) => {
-            if (e.target instanceof Node && !switcher.contains(e.target)) {
-                menu.style.display = 'none';
-            }
-        });
+    _initUserSwitcher() {
+        const host = document.getElementById('userSwitcher');
+        if (!host) return;
+        renderOrganizationSwitcher(host, this.config?.enable_org_mode === 'true' ? {
+            current: this.currentUser,
+            load: activeUsers,
+            select: name => {
+                rememberUser(this, name);
+                notifyUserChange(this.currentView, name);
+            },
+            lock: () => {
+                rememberUser(this, null);
+                void this._showUserPicker();
+            },
+            lockLabel: translate('user_switcher_lock', 'Verrouiller la session'),
+        } : null);
     },
 
     editCurrentProfile() {

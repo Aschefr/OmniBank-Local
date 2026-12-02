@@ -59,8 +59,8 @@ body.theme-titanium-light .main-nav .nav-btn.active {
     box-shadow: var(--shadow-sm);
 }
 
-body.theme-titanium-dark .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.profile-badge):not(#profileBtn):not(#langToggleBtn),
-body.theme-titanium-light .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.profile-badge):not(#profileBtn):not(#langToggleBtn) {
+body.theme-titanium-dark .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.profile-badge):not(#profileBtn):not(#langToggleBtn),
+body.theme-titanium-light .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.profile-badge):not(#profileBtn):not(#langToggleBtn) {
     width: 32px;
     height: 32px;
     border-radius: 6px;
@@ -74,8 +74,8 @@ body.theme-titanium-light .header-actions button:not(#notifMenu *):not(#themeMen
     transition: all 0.12s ease;
 }
 
-body.theme-titanium-dark .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.profile-badge):not(#profileBtn):not(#langToggleBtn):hover,
-body.theme-titanium-light .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.profile-badge):not(#profileBtn):not(#langToggleBtn):hover {
+body.theme-titanium-dark .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.profile-badge):not(#profileBtn):not(#langToggleBtn):hover,
+body.theme-titanium-light .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.profile-badge):not(#profileBtn):not(#langToggleBtn):hover {
     color: var(--text-main);
     border-color: var(--accent-border);
     background: var(--bg-surface-hover);

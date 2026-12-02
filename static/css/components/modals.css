@@ -1647,6 +1647,8 @@
     gap: 16px;
 }
 .user-picker-badge {
+    font-family: inherit;
+    color: inherit;
     display: flex;
     flex-direction: column;
     align-items: center;

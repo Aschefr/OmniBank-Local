@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,856 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,856 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,855 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,855 nonblank lines.<!-- migration-loc:end -->
+
+The organization switcher and sign-in picker now use React buttons. Each menu opening reloads active members and dismissing the menu removes its document listener. Four comparisons against v1.13.0 verified active-member filtering, literal names containing markup characters, session locking, one notification per choice and the selected user after reload. Screenshot comparison caught an eight-pixel menu height difference, corrected by restoring the release line height. All 256 Storybook tests, strict TypeScript, Vite and the static Storybook build passed. Of eight screenshot pairs, 8 had matching dimensions and 4 had identical RGB pixels. Storybook covered 3,842 of 23,936 instrumented lines (16.05%).
 
 React now owns the mobile operation menu, its trigger, outside dismissal and action callbacks. It reflects visibility, disabled state and confirmation labels from the editor controls and calls the same form actions directly. The release and candidate each waited for the second tap before sending exactly one DELETE for fixture transaction 1001. The menu stayed hidden on desktop. Four release comparisons, 254 Storybook tests, strict TypeScript, Vite and static Storybook passed. Of four screenshot pairs, 4 had matching dimensions and 2 had identical RGB pixels. Storybook covered 3,817 of 23,948 instrumented lines (15.93%).
 
@@ -128,7 +130,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 0 quoted handlers across 0 production modules. Scanning all event names finds 0 occurrences in 0 modules. The separate .ts controller scan finds 2 direct event-property assignments in 2 modules. It checks click, change, input, submit and keydown, including assignments that clear a handler.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 0 quoted handlers across 0 production modules. Scanning all event names finds 0 occurrences in 0 modules. The separate .ts controller scan finds 1 direct event-property assignments in 1 modules. It checks click, change, input, submit and keydown, including assignments that clear a handler.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

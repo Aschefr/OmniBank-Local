@@ -28,14 +28,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
             </nav>
             <div className="header-actions">
                 <div id="profileSelector" className="profile-selector" style={{display: 'none'}}/>
-                <div id="userSwitcher" className="user-switcher" style={{display: 'none'}}>
-                    <button id="userSwitcherBtn" className="user-switcher-btn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style={{flexShrink: '0'}}><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" /></svg>
-                        <span id="currentUserLabel" className="user-switcher-name">—</span>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style={{opacity: '0.5', flexShrink: '0'}}><path d="M7 10l5 5 5-5z" /></svg>
-                    </button>
-                    <div id="userSwitcherMenu" className="user-switcher-menu" style={{display: 'none'}}></div>
-                </div>
+                <div id="userSwitcher" className="user-switcher" style={{display: 'none'}}/>
                 <HeaderHistoryControls state={app.headerHistory} apply={action => app.applyHeaderHistory(action)} />
                     <div id="notifBackdrop" className="notif-backdrop" style={{display: 'none'}} onClick={() => app.closeNotifMenu()}></div>
                     <div className="notifications-dropdown" style={{position: 'relative', display: 'inline-block'}}>

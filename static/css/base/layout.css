@@ -25,7 +25,7 @@
     flex-shrink: 0;
 }
 
-.header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn) {
+.header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn) {
     background: rgba(145, 158, 171, 0.12);
     border: none;
     font-size: 18px;
@@ -40,7 +40,7 @@
     height: 32px;
 }
 
-.header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn):hover {
+.header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn):hover {
     background: rgba(145, 158, 171, 0.24);
 }
 
@@ -570,6 +570,12 @@ h3 {
     to   { opacity: 1; transform: translateY(0); }
 }
 .user-switcher-item {
+    line-height: 1.5;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-family: inherit;
     display: flex;
     align-items: center;
     gap: 8px;

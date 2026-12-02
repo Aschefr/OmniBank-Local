@@ -1032,7 +1032,7 @@
         flex-wrap: wrap;
     }
 
-    .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn) {
+    .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn) {
         width: 28px;
         height: 28px;
         font-size: 14px;
@@ -1376,7 +1376,7 @@
         white-space: nowrap !important;
     }
 
-    .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn) {
+    .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn) {
         width: 28px !important;
         height: 28px !important;
         font-size: 14px !important;

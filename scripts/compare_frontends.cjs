@@ -512,6 +512,55 @@ async function leaveChatDuringGeneration(page) {
     }
 }
 
+async function compareOrganizationUsers(pages, pairs, id) {
+    const usersUrl = url => url.pathname === '/api/org_users/';
+    const configUrl = url => url.pathname === '/api/config/';
+    const users = [{name:'Alex', is_active:true}, {name:"L'équipe <A>", is_active:true}, {name:'Inactive', is_active:false}];
+    await Promise.all(pages.map(async page => {
+        await page.route(usersUrl, route => route.fulfill({json:users}));
+        await page.route(configUrl, async route => {
+            const response = await route.fetch();
+            await route.fulfill({response, json:{...await response.json(), enable_org_mode:'true'}});
+        });
+        await page.evaluate(() => {
+            window.app.config.enable_org_mode = 'true';
+            window.app.currentUser = 'Alex';
+            window.app._initUserSwitcher();
+            window.organizationSelections = [];
+            window.EventBus.on('user_changed', ({user}) => window.organizationSelections.push(user));
+        });
+        await page.locator('#userSwitcherBtn').dispatchEvent('click');
+        await expect(page.locator('.user-switcher-item[data-user]')).toHaveCount(2);
+        await expect(page.locator('.user-switcher-item.active')).toHaveAttribute('data-user','Alex');
+    }));
+    if (await pages[0].locator('#userSwitcherMenu').isVisible()) {
+        await capturePair(pages, pairs, id+'-menu', '#userSwitcherMenu');
+    }
+    await Promise.all(pages.map(async page => {
+        await page.locator('.user-switcher-item[data-user]').nth(1).dispatchEvent('click');
+        await expect(page.locator('#currentUserLabel')).toHaveText(users[1].name);
+        await page.locator('#userSwitcherBtn').dispatchEvent('click');
+        await page.locator('#userSwitcherLockBtn').dispatchEvent('click');
+        await expect(page.locator('.user-picker-badge')).toHaveCount(2);
+        assert.equal(await page.evaluate(() => window.ProfileSessionStorage.getItem('omni_current_user')), null);
+    }));
+    await capturePair(pages, pairs, id+'-picker', '#userPickerBadges');
+    await Promise.all(pages.map(async page => {
+        await page.locator('.user-picker-badge').first().click();
+        await expect(page.locator('#userPickerOverlay')).toBeHidden();
+        await expect.poll(() => page.evaluate(() => window.organizationSelections)).toEqual([users[1].name,'Alex']);
+        await page.reload();
+        await expect(page.locator('#currentUserLabel')).toHaveText('Alex');
+        await expect(page.locator('#userPickerOverlay')).toBeHidden();
+        await page.unroute(usersUrl);
+        await page.unroute(configUrl);
+        await page.evaluate(() => window.ProfileSessionStorage.removeItem('omni_current_user'));
+        await page.reload();
+        await expect(page.locator('#userSwitcher')).toBeHidden();
+    }));
+    console.log('PASS', id);
+}
+
 async function capturePair(pages, pairs, id, selector) {
     const files = [id + '-before.png', id + '-after.png'];
     await Promise.all(pages.map(page => page.mouse.move(0, 0)));
@@ -1555,7 +1604,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'setup', 'import_preview']) {
+                        if (view === 'organization_users') {
+                            await compareOrganizationUsers(pages, pairs, view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'setup') {
                             const id = view + '-' + lang + '-' + width;
                             await Promise.all(pages.map(page => page.evaluate(() => window.SetupWizard.show())));

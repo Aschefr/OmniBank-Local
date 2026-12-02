@@ -52,7 +52,7 @@ declare global {
         app: {
             _initUI?():Promise<void>; _uiInitialized?:boolean; showRecoveryCode?(code:string):Promise<void>;
             navigateToDiagnostics():void;
-            _showUserPicker?(): Promise<void>; updateNavToggles?(): void;
+            _initUserSwitcher?(): void; _showUserPicker?(): Promise<void>; updateNavToggles?(): void;
             _accelerateSyncWatcher?(): void;
             currentUser?: string | null;
             sidebarBudgetItems?: {key:string;label:string}[];
