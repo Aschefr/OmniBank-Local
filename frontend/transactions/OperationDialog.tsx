@@ -1,3 +1,4 @@
+import {OperationMenu} from './OperationMenu';
 import type {operationForm} from './formController';
 import type {mobileOpForm} from '../layout/mobileHeader';
 
@@ -10,7 +11,7 @@ interface Props {
         'showNewCatInput' | 'toggleAutopilotMode' |
         'toggleCrossProfile' | 'toggleForeignCurrency' | 'toggleSkipState' |
         'updateInferredType'>;
-    mobile: Pick<typeof mobileOpForm, 'toggleAdvanced' | 'toggleMenu'>;
+    mobile: Pick<typeof mobileOpForm, 'toggleAdvanced'>;
     open?: boolean;
 }
 
@@ -35,9 +36,8 @@ export function OperationDialog({form, mobile, open = false}: Props) {
                     <button type="button" id="op_autopilot_toggle_btn" className="btn btn-secondary btn-sm" onClick={() => form.toggleAutopilotMode()} style={{display: 'none', fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '6px', whiteSpace: 'nowrap', gap: '4px', alignItems: 'center'}} title="Basculer le mode Auto-Pilote pour lier cette opération ou apprendre une règle">🤖 <span id="op_autopilot_toggle_btn_text">Mode Auto-Pilote</span></button>
                     <div id="op_autopilot_badge" className="badge" style={{display: 'none', background: 'rgba(99,102,241,0.2)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.4)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap', flexShrink: '0'}}>🤖 Auto-Pilote</div>
                     <div id="op_inferred_type_display" className="op-inferred-type-badge" style={{backgroundColor: 'var(--accent)', color: 'white', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: '0'}}>neutral</div>
-                    <button type="button" id="op_m_more" className="btn btn-secondary op-m-only" onClick={() => mobile.toggleMenu()} aria-expanded="false" data-i18n-title="label_more_actions" title="Plus d'actions">⋯</button>
+                    <OperationMenu form={form} />
                     <button type="button" id="op_m_close" className="btn btn-secondary op-m-only" onClick={() => form.close()} data-i18n-title="btn_close" title="Fermer">✕</button>
-                    <div id="op_m_menu" className="op-m-menu" hidden></div>
                 </div>
             </div>
             <div style={{padding: '20px 24px', overflowY: 'auto', flex: '1'}}>

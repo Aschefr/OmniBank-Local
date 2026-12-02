@@ -66,9 +66,6 @@ document.addEventListener('click', (e) => {
 // Operation form on mobile: full-screen sheet, compact pickers, advanced fields folded,
 // secondary actions (duplicate, skip, delete) in the header "⋯" menu.
 export const mobileOpForm = {
-    // Footer buttons mirrored in the "⋯" menu; their own logic and labels stay the source of truth
-    _menuSources: ['op_autopilot_toggle_btn', 'op_dup_btn', 'op_skip_btn', 'op_undo_last_btn'],
-
     // Visible rows of the direct-pick lists on desktop (same values as index.html)
     _desktopListSizes: { op_from_account: 4, op_to_account: 4, op_category: 5 },
 
@@ -99,8 +96,6 @@ export const mobileOpForm = {
         const used = checked('op_is_recurrent') || checked('op_is_salary') || checked('op_keep_open') ||
             !!val('op_budget_id') || !!val('op_recon_date') || !!val('op_check_slip') || !!val('op_attachments');
         this.setAdvanced(used);
-        this.closeMenu();
-        this._syncMoreButton();
     },
 
     setAdvanced(open: boolean) {
@@ -114,64 +109,7 @@ export const mobileOpForm = {
         this.setAdvanced(!document.getElementById('operationModal')?.classList.contains('op-m-adv-open'));
     },
 
-    _visibleSources() {
-        return this._menuSources.map(id => document.getElementById(id))
-            .filter((b): b is HTMLElement => !!b && b.style.display !== 'none');
-    },
 
-    _syncMoreButton() {
-        const more = document.getElementById('op_m_more');
-        if (more) more.hidden = this._visibleSources().length === 0;
-    },
-
-    _renderMenu() {
-        const menu = document.getElementById('op_m_menu');
-        if (!menu) return;
-        menu.innerHTML = '';
-        this._visibleSources().forEach(src => {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = 'op-m-menu-item' + (src.id === 'op_undo_last_btn' ? ' is-danger' : '');
-            item.textContent = [...src.childNodes].map(n => n.textContent?.trim()).filter(Boolean).join(' ');
-            item.onclick = (e) => {
-                e.stopPropagation();
-                src.click();
-                // Delete asks for a second tap and skip toggles its label: refresh in place
-                setTimeout(() => {
-                    if (document.getElementById('operationModal')?.style.display === 'none') return this.closeMenu();
-                    this._renderMenu();
-                    this._syncMoreButton();
-                }, 50);
-            };
-            menu.appendChild(item);
-        });
-    },
-
-    toggleMenu() {
-        const menu = document.getElementById('op_m_menu');
-        if (!menu) return;
-        if (menu.hidden) {
-            this._renderMenu();
-            menu.hidden = false;
-            document.getElementById('op_m_more')?.setAttribute('aria-expanded', 'true');
-            const close = (e: MouseEvent) => {
-                if (!(e.target instanceof Element)) return;
-                if (menu.contains(e.target) || e.target.id === 'op_m_more') return;
-                this.closeMenu();
-                document.removeEventListener('click', close, true);
-            };
-            setTimeout(() => document.addEventListener('click', close, true), 0);
-        } else {
-            this.closeMenu();
-        }
-    },
-
-    closeMenu() {
-        const menu = document.getElementById('op_m_menu');
-        if (menu) menu.hidden = true;
-        const more = document.getElementById('op_m_more');
-        if (more) more.setAttribute('aria-expanded', 'false');
-    }
 };
 
 // Every open path (new, edit, duplicate, bank operation) ends by showing the modal

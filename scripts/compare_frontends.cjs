@@ -812,6 +812,39 @@ async function compareEditorFields(pages, pairs, id) {
         await page.unroute(lookup);await page.unroute(link);
     }));
     for(const writes of posted) assert.deepEqual(writes,[{target_forecast_id:74,adjust_amount:false,learn_rule:true,amount:-10.01}]);
+    const phone = pages[0].viewportSize().width <= 768;
+    await Promise.all(pages.map(async page => {
+        await page.evaluate(tx => window.FormView.openEdit(tx), tx);
+        const more = page.locator('#op_m_more');
+        if (!phone) {await expect(more).toBeHidden(); return;}
+        await more.click();
+        await expect(page.locator('#op_m_menu .is-danger')).toBeVisible();
+        await page.locator('#op_modal_title').click();
+        await expect(page.locator('#op_m_menu')).toBeHidden();
+        await more.click();
+    }));
+    await capturePair(pages,pairs,id+'-operation-menu',phone ? '#op_m_menu' : '#op_modal_title');
+    await Promise.all(pages.map(async page => {
+        if (!phone) {await page.evaluate(() => window.FormView.close()); return;}
+        const endpoint = url => url.pathname === '/api/transactions/1001';
+        const writes = [];
+        await page.route(endpoint, route => {
+            writes.push(route.request().method());
+            return route.fulfill({json:{ok:true}});
+        });
+        try {
+            const danger = page.locator('#op_m_menu .is-danger');
+            await danger.click();
+            if (await page.locator('#op_m_menu').isHidden()) await page.locator('#op_m_more').click();
+            await expect(danger).toContainText('Confirmer');
+            assert.deepEqual(writes,[]);
+            await danger.click();
+            await expect(page.locator('#operationModal')).toBeHidden();
+            assert.deepEqual(writes,['DELETE']);
+        } finally {
+            await page.unroute(endpoint);
+        }
+    }));
     console.log('PASS', id);
 }
 
