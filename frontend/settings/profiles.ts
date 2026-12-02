@@ -590,15 +590,7 @@ export const profileSettings = {
     },
 
     async _regenerateRecoveryCode(profileId: string) {
-        const inputEl = document.querySelector<HTMLInputElement>('#promptInput');
-        const prevType = inputEl ? inputEl.type : 'text';
-        if (inputEl) inputEl.type = 'password';
-        let currentPin;
-        try {
-            currentPin = await showInlinePrompt('Code PIN actuel (l\'ancien code de récupération deviendra invalide)', '');
-        } finally {
-            if (inputEl) inputEl.type = prevType;
-        }
+        const currentPin = await showInlinePrompt("Code PIN actuel (l'ancien code de récupération deviendra invalide)", '', 'password');
         if (!currentPin) return;
         try {
             const res = await API.post<{recovery_code: string}>(`/api/profiles/${profileId}/pin/recovery-code`, { current_pin: currentPin });

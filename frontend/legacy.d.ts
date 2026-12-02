@@ -124,7 +124,7 @@ declare global {
     function escapeHtml(value: string): string;
     function showToast(message: string, kind?: string, duration?: number, options?: {action:{text:string;callback():void} | null}): void;
     function showUndoToast(message: string, actionId?: number | null, callback?: () => void): void;
-    function showInlinePrompt(title: string, initial?: string): Promise<string | null>;
+    function showInlinePrompt(title: string, initial?: string, inputType?: 'text' | 'password'): Promise<string | null>;
     function showInlineMessage(title: string, message: string): Promise<void>;
     function showInlineConfirm(title: string, message: string | HTMLElement): Promise<boolean>;
 }

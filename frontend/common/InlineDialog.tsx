@@ -1,0 +1,78 @@
+import {useLayoutEffect, useRef} from 'react';
+import {flushSync} from 'react-dom';
+import {containerRoot} from '../containerRoot';
+
+interface Common {
+    title: string;
+    okLabel: string;
+    cancelLabel: string;
+}
+type Prompt = Common & {
+    kind: 'prompt';
+    initialValue: string;
+    inputType: 'text' | 'password';
+    finish(value: string | null): void;
+};
+type Confirmation = Common & {
+    kind: 'confirm' | 'message';
+    message: string | HTMLElement;
+    finish(value: boolean): void;
+};
+type Dialog = Prompt | Confirmation;
+
+function Message({value}: {value: string | HTMLElement}) {
+    const host = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        if (value instanceof HTMLElement) host.current?.replaceChildren(value);
+    }, [value]);
+    if (typeof value !== 'string') return <div id="confirmMessage" ref={host} />;
+    if (value.includes('<') && window.DOMPurify) {
+        return <div id="confirmMessage" dangerouslySetInnerHTML={{__html: window.DOMPurify.sanitize(value)}} />;
+    }
+    return <div id="confirmMessage">{value}</div>;
+}
+
+export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
+    const input = useRef<HTMLInputElement>(null);
+    const prompt = dialog.kind === 'prompt';
+    const prefix = prompt ? 'prompt' : 'confirm';
+    const accept = () => {
+        if (dialog.kind === 'prompt') dialog.finish(input.current?.value ?? '');
+        else dialog.finish(true);
+    };
+    return <div id={prompt ? 'inlinePrompt' : 'inlineConfirm'} className="modal-overlay"
+        role="dialog" aria-modal="true" aria-labelledby={prefix + 'Title'}
+        style={{display: open ? 'flex' : 'none', zIndex: prompt ? 10001 : 10100}}>
+        <div className="modal" style={prompt ? undefined : {maxWidth: 650}}>
+            <h3 id={prefix + 'Title'}>{dialog.title}</h3>
+            {dialog.kind === 'prompt'
+                ? <div style={{margin: '15px 0'}}>
+                    <input ref={input} id="promptInput" className="inline-input" type={dialog.inputType}
+                        autoFocus aria-labelledby="promptTitle" defaultValue={dialog.initialValue}
+                        style={{border:'1px solid var(--border-color)', padding:8, width:'100%', boxSizing:'border-box'}}
+                        onKeyDown={event => { if (event.key === 'Enter') accept(); }}/>
+                </div>
+                : <Message value={dialog.message} />}
+            <div className="modal-actions">
+                {dialog.kind !== 'message' && <button id={prefix + 'Cancel'} className="btn btn-secondary"
+                    onClick={() => dialog.kind === 'prompt' ? dialog.finish(null) : dialog.finish(false)}>
+                    {dialog.cancelLabel}
+                </button>}
+                <button id={prefix + 'Ok'} className={prompt ? 'btn btn-primary' : 'btn btn-danger'} onClick={accept}>
+                    {dialog.okLabel}
+                </button>
+            </div>
+        </div>
+    </div>;
+}
+
+let serial = 0;
+export function presentDialog(dialog: Dialog) {
+    const host = document.getElementById(dialog.kind === 'prompt' ? 'promptMount' : 'confirmMount');
+    if (!host) throw new Error('Conteneur de dialogue introuvable');
+    const key = ++serial;
+    const root = containerRoot(host);
+    const render = (open: boolean) => flushSync(() => root.render(<InlineDialog key={key} dialog={dialog} open={open}/>));
+    render(true);
+    return () => render(false);
+}

@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,184 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,184 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,195 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,195 nonblank lines.<!-- migration-loc:end -->
+
+React now renders the shared confirmation, information and text-entry dialogs. Their promise-based services stay in TypeScript and the recovery-code flow requests a password input explicitly. The Storybook prompt test runs the production component, including focus, Enter and cancellation. All 146 stories, twelve shell, Auto-Pilot and Settings browser comparisons, five escaping tests and the strict build passed. Instrumented Storybook line coverage was 7.84% (1,967 of 25,086).
 
 All 14 routes mount React components, including Settings where React controls sit inside a controller-rendered page. The app now has 83 production TSX files and 74 Storybook files. The header brand and version controls use native buttons with React callbacks. The entry HTML now has 124 inline event attributes, down from 129, plus three inline scripts. A source scan found direct innerHTML assignments in 64 production frontend modules, including both interactive templates and simple clearing operations. These are separate measures from the TypeScript LOC chart. The strict build, eight shell and Overview comparisons and 146 Storybook tests passed. The four header-brand screenshot pairs were pixel-identical. Instrumented Storybook line coverage was 7.8% (1,960 of 25,118).
 

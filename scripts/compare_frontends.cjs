@@ -1341,7 +1341,7 @@ async function main() {
                                 await page.evaluate(() => { window.promptAnswer = showInlinePrompt('Libellé', formatCurrency(12.75)); });
                                 await expect(page.locator('#promptInput')).toBeFocused();
                             }));
-                            await capturePair(pages, pairs, view + '-' + lang + '-' + width + '-prompt', '#inlinePrompt .modal');
+                            await capturePair(pages, pairs, view + '-' + lang + '-' + width + '-react-prompt', '#inlinePrompt .modal');
                             const answers = await Promise.all(pages.map(async page => {
                                 await page.locator('#promptInput').press('Enter');
                                 return page.evaluate(() => window.promptAnswer);
