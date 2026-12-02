@@ -217,8 +217,12 @@ def label_paid_elsewhere(db: Session, candidate_tx: Transaction, bank_label: Opt
     seen = cache[key]
     if not seen:
         return False
-    return not any(cat == candidate_tx.category or (candidate_tx.recurrence_id and rec == candidate_tx.recurrence_id)
-                   for cat, rec in seen)
+    if any(cat == candidate_tx.category for cat, _ in seen):
+        return False
+    # Un rattachement isolé dans une autre catégorie peut être une erreur de pointage.
+    if any(rec == candidate_tx.recurrence_id for _, rec in seen):
+        return known_bank_label_score(db, candidate_tx.recurrence_id, bank_label) < 20
+    return True
 
 
 def evaluate_candidate(

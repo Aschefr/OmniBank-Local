@@ -17,7 +17,8 @@ from app.services.bank_sync.import_engine import re_evaluate_preview_data
 from app.services.reconciliation_engine import check_reconciliation
 
 PAYPAL = "PayPal Europe S.a.r.l. et Cie S.C.A"
-TODAY = date.today()
+# Proche du 5 : le score temporel seul suffirait à proposer la mauvaise prévision.
+TODAY = date(2026, 12, 2)
 
 
 @pytest.fixture
@@ -76,6 +77,16 @@ def test_subscription_paid_by_paypal_keeps_its_link(db):
     db.commit()
     res = check_reconciliation(db, TODAY, -2.85, matched_ids=set(), account_id=1, is_coming=False,
                                bank_label=PAYPAL, csv_id="woob_t_1_v9")
+    assert res and res.get("id") == forecast.id, res
+
+
+def test_recategorized_subscription_keeps_its_confirmed_creditor(db):
+    _recurrence(db, 9, "Vidéo en ligne", 2.79, "Loisir")
+    _row(db, 9, "Vidéo en ligne", 2.79, TODAY - timedelta(days=30), PAYPAL, "woob_t_1_old", category="Abonnements")
+    forecast = _row(db, 9, "Vidéo en ligne", 2.79, TODAY, reconciled=False, category="Loisir")
+    db.commit()
+    res = check_reconciliation(db, TODAY, -2.79, matched_ids=set(), account_id=1, is_coming=True,
+                               bank_label=PAYPAL, csv_id="woob_coming_t_1_new")
     assert res and res.get("id") == forecast.id, res
 
 
