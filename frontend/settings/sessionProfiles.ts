@@ -1,3 +1,4 @@
+import {showRecoveryCodeDialog} from './RecoveryCodeDialog';
 import {mountProfileSelector} from './ProfileSelector';
 import {controllerMethods} from '../controllerMethods';
 import {api as API} from '../common/api';
@@ -419,30 +420,7 @@ export const sessionProfiles = controllerMethods<SessionHost>()({
 
     /** Affiche le code de récupération une seule fois ; se résout quand l'utilisateur confirme l'avoir noté. */
     showRecoveryCode(code:string) {
-        return new Promise<void>(resolve => {
-            const esc = window.escapeHtml || (s => s);
-            const wrap = document.createElement('div');
-            wrap.style.cssText = 'position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; padding:20px;';
-            wrap.innerHTML = `
-                <div style="max-width:440px; width:100%; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:16px; padding:24px; color:var(--text-main); text-align:center;">
-                    <div style="font-size:36px; margin-bottom:8px;">🗝️</div>
-                    <h3 style="margin:0 0 8px 0;">${esc(translate('profiles_recovery_title', 'Code de récupération'))}</h3>
-                    <p style="font-size:13px; color:var(--text-muted); margin:0 0 16px 0;">${esc(translate('profiles_recovery_hint', 'Notez ce code et gardez-le en lieu sûr. Il permet de réinitialiser le PIN si vous l\'oubliez. Il ne sera plus affiché.'))}</p>
-                    <div data-recovery-code style="font-family:monospace; font-size:22px; font-weight:700; letter-spacing:2px; padding:12px; border-radius:10px; background:var(--bg-base); border:1px dashed var(--border-color); user-select:all; margin-bottom:16px;">${esc(code)}</div>
-                    <div style="display:flex; gap:10px;">
-                        <button class="btn btn-secondary" style="flex:1;" data-copy>${esc(translate('btn_copy', 'Copier'))}</button>
-                        <button class="btn btn-primary" style="flex:1;" data-confirm>${esc(translate('profiles_recovery_confirm', 'J\'ai noté ce code'))}</button>
-                    </div>
-                </div>`;
-            wrap.querySelector<HTMLButtonElement>('[data-copy]')!.onclick = () => {
-                if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
-            };
-            wrap.querySelector<HTMLButtonElement>('[data-confirm]')!.onclick = () => {
-                wrap.remove();
-                resolve();
-            };
-            document.body.appendChild(wrap);
-        });
+        return showRecoveryCodeDialog(code, translate);
     },
 
     async submitLockPin(explicitPin?: string | null) {

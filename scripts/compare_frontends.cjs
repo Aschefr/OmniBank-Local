@@ -2077,13 +2077,13 @@ async function main() {
                                     return route.fulfill({json:{ok:true}});
                                 });
                                 try {
-                                    await page.evaluate(async () => {
+                                    await expect.poll(() => page.evaluate(async () => {
                                         window.API._invalidateInflight();
                                         await window.app.updateHeaderHistoryState();
-                                    });
-                                    await expect(undo).toBeEnabled();
-                                    await expect(undo).toHaveAttribute('title', /Loyer/);
-                                    await expect(redo).toBeDisabled();
+                                        const undo = document.getElementById('headerUndoBtn');
+                                        const redo = document.getElementById('headerRedoBtn');
+                                        return undo.title.includes('Loyer') && !undo.disabled && redo.disabled;
+                                    })).toBe(true);
                                     await undo.click();
                                     await expect(redo).toBeEnabled();
                                     await expect(undo).toBeDisabled();
@@ -2094,6 +2094,26 @@ async function main() {
                                     await page.unroute('**/api/history/*_last');
                                     await page.unroute('**/api/history/status*');
                                 }
+                            }));
+                            const sampleCode = 'DEMO-1234-ABCD';
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(code => {
+                                    window.recoveryTest = {copied: [], confirmed: false};
+                                    Object.defineProperty(navigator, 'clipboard', {configurable:true,
+                                        value:{writeText:async value => {window.recoveryTest.copied.push(value);}}});
+                                    window.app.showRecoveryCode(code).then(() => {window.recoveryTest.confirmed = true;});
+                                }, sampleCode);
+                                await expect(page.locator('[data-recovery-code]')).toHaveText(sampleCode);
+                                await page.locator('[data-copy]').click();
+                                expect(await page.evaluate(() => window.recoveryTest)).toEqual({copied:[sampleCode], confirmed:false});
+                            }));
+                            await expect(pages[1].locator('[data-confirm]')).toHaveText(lang === 'en' ? 'I have saved this code' : "J'ai noté ce code");
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-recovery-code','[data-recovery-code] >> xpath=..');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('[data-confirm]').click();
+                                await page.waitForFunction(() => window.recoveryTest.confirmed);
+                                await expect(page.locator('[data-recovery-code]')).toHaveCount(0);
+                                await page.evaluate(() => {delete navigator.clipboard; delete window.recoveryTest;});
                             }));
                             await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-history-controls',
                                 width <= 1024 ? '.app-header' : '#headerUndoBtn >> xpath=..');
