@@ -1,3 +1,4 @@
+import {renderEnvelopeCards,type EnvelopeActions,type EnvelopeCardModel} from './EnvelopeCards';
 import {renderMonthlyPeriod,renderYearNavigation,type MonthlyPeriodProps} from './BudgetPeriod';
 import {openPreferences} from './BudgetDialogs';
 import {controllerMethods} from '../controllerMethods';
@@ -12,7 +13,7 @@ export interface Envelope {
 }
 interface Gauge {pct:number; plannedPct:number; showPace?:boolean; expected?:number}
 interface TotalGroup {period:string; key:string; list:Envelope[]; withoutFixed:boolean}
-interface Host {
+interface Host extends EnvelopeActions {
     stepMonthly(delta:number):void; stepYearly(delta:number):void; goTodayMonthly():void;
     onCustomPeriodToggle(enabled:boolean):void; onCustomPeriodChange(start:string|null,end:string|null):void;
     accounts: (NonNullable<Window['app']['accounts']>[number] & {is_main?:boolean})[];
@@ -35,7 +36,7 @@ function groupByAccounts(list:Envelope[]) {
     }
     return groups;
 }
-import {t, tp, esc} from './labels';
+import {t, tp} from './labels';
 
 export const budgetRender = controllerMethods<Host>()({
     // Icônes au trait (même famille que le reste de l'interface), héritent de currentColor
@@ -85,7 +86,7 @@ export const budgetRender = controllerMethods<Host>()({
         if (!shared.length) return null;
         if (shared.length > 1) return t('bv_env_shared_many', '{count} catégories sont aussi suivies ailleurs : leurs dépenses comptent deux fois.').split('{count}').join(String(shared.length));
         return t('bv_env_shared_one', '« {category} » est aussi suivie par {names} : ses dépenses comptent deux fois.')
-            .split('{category}').join(esc(shared[0])).split('{names}').join(esc(owners[shared[0]].join(', ')));
+            .split('{category}').join(shared[0]).split('{names}').join(owners[shared[0]].join(', '));
     },
 
     // Une seule fois, pour les profils qui avaient déjà des enveloppes avant la nouvelle page
@@ -308,61 +309,26 @@ export const budgetRender = controllerMethods<Host>()({
         const placedTotals = new Set();
 
         // ── Ligne d'enveloppe ──
-        const renderRow = (b:Envelope) => {
+        const spendingCard = (b:Envelope):EnvelopeCardModel => {
             const gauge = this._envGauge(b);
-            const { limit, spent, tone, statusText } = gauge;
-
-            const cats = b.categories || [];
-            // Changement tout juste appliqué depuis les suggestions : catégories ajoutées en tête et marquées
-            const change = this.recentChange ? this.recentChange(b.id) : null;
-            const added = change?.added || [];
-            const ordered = [...cats.filter(c => added.includes(c)), ...cats.filter(c => !added.includes(c))];
-            const shown = ordered.slice(0, 3).map(c => added.includes(c) ? `<mark class="bv-changed-cat">${c}</mark>` : c);
-            const catText = ordered.length > 3 ? `${shown.join(', ')} +${ordered.length - 3}` : shown.join(', ');
-            const meta = b.period === 'custom'
-                ? tp('bv_dated_range', { start: fmtDate(b.start_date), end: fmtDate(b.end_date) }, 'Du {start} au {end}')
-                : catText;
-
-            const autoSugg = (this.autopilotSuggestions || []).find(s => s.type !== 'creation' && s.budget_id === b.id);
-            const suggHtml = autoSugg ? `
-                <button type="button" class="bv-env-sugg" onclick="event.stopPropagation(); window.BudgetsView.openReviewModalForBudget(${b.id})">
-                    ${this._bvIcon('bulb', 14)}
-                    <span>${tp('bv_sugg', { amount: formatCurrency(autoSugg.suggested_amount) }, 'Plafond proposé : {amount}')}</span>
-                </button>` : '';
-
-            const y = b.period === 'yearly' ? this.yearlyYear : (period ? parseInt(period.start.slice(0, 4)) : new Date().getFullYear());
-            const issue = this._envIssue(b);
-            const m = period ? parseInt(period.start.slice(5, 7)) : new Date().getMonth() + 1;
-            return `
-            <article class="bv-env bv-tone-${tone}${b.is_closed ? ' bv-env--closed' : ''}${change ? ' bv-env--changed' : ''}" data-budget-id="${b.id}" tabindex="0"
-                     onclick="window.BudgetsView.showDetail(${b.id}, ${window.jsArg(b.name)}, ${y}, ${m})"
-                     onkeydown="if(event.key==='Enter'&&event.target===this){window.BudgetsView.showDetail(${b.id}, ${window.jsArg(b.name)}, ${y}, ${m})}">
-                <div class="bv-env-head">
-                    <div class="bv-env-name">
-                        <strong>${window.escapeHtml(b.name)}</strong>
-                        ${b.is_locked ? `<span class="bv-env-lock" title="${t('bv_locked', "Verrouillée : pas d'ajustement automatique")}">${this._bvIcon('lock', 13)}</span>` : ''}
-                        ${prefs.pinned.includes(b.id) ? `<span class="bv-env-lock" title="${t('bv_pinned', 'Épinglée dans la barre latérale')}">${this._bvIcon('pin', 13)}</span>` : ''}
-                    </div>
-                    <div class="bv-env-figures privacy-blur"><strong>${formatCurrency(spent)}</strong><span${change ? ' class="bv-changed-value"' : ''}> / ${formatCurrency(limit)}</span></div>
-                    <div class="bv-env-actions" onclick="event.stopPropagation()">
-                        <button type="button" class="bv-icon-btn" onclick="window.BudgetsView.editBudget(${b.id})" aria-label="${t('tooltip_edit', 'Modifier')} ${window.escapeHtml(b.name)}" title="${t('tooltip_edit', 'Modifier')}">${this._bvIcon('pencil')}</button>
-                        <button type="button" class="bv-icon-btn bv-icon-btn--danger" onclick="window.BudgetsView.deleteBudget(${b.id})" aria-label="${t('tooltip_delete', 'Supprimer')} ${window.escapeHtml(b.name)}" title="${t('tooltip_delete', 'Supprimer')}">${this._bvIcon('trash')}</button>
-                    </div>
-                </div>
-                ${this._envBarHtml(gauge)}
-                <div class="bv-env-foot">
-                    <span class="bv-env-meta">${meta}</span>
-                    <span class="bv-env-status privacy-blur">${statusText}</span>
-                </div>
-                ${change ? `<p class="bv-env-change privacy-blur">${change.kind === 'created'
-                    ? t('bv_change_created', 'Nouvelle enveloppe')
-                    : change.kind === 'adjusted'
-                        ? tp('bv_change_adjusted', { from: formatCurrency(change.from), to: formatCurrency(change.to) }, 'Plafond ajusté : {from} → {to}')
-                        : tp('bv_change_completed', { from: formatCurrency(change.from), to: formatCurrency(change.to) }, 'Complétée : plafond {from} → {to}')}</p>` : ''}
-                ${issue ? `<button type="button" class="bv-env-sugg bv-env-issue" onclick="event.stopPropagation(); window.BudgetsView.editBudget(${b.id})">${this._bvIcon('alert', 14)}<span>${issue}</span></button>` : ''}
-                ${suggHtml}
-            </article>`;
+            const change = this.recentChange?.(b.id);
+            const suggestion = this.autopilotSuggestions?.find(s=>s.type !== 'creation' && s.budget_id === b.id);
+            return {id:b.id,name:b.name,tone:gauge.tone,closed:b.is_closed,locked:b.is_locked,pinned:prefs.pinned.includes(b.id),
+                amount:formatCurrency(gauge.spent),limit:formatCurrency(gauge.limit),status:gauge.statusText,
+                meta:b.period==='custom' ? tp('bv_dated_range',{start:fmtDate(b.start_date),end:fmtDate(b.end_date)},'Du {start} au {end}') : undefined,
+                categories:b.categories,added:change?.added,pct:gauge.pct,plannedPct:gauge.plannedPct,pace:gauge.showPace ? gauge.expected : undefined,
+                change:!change ? undefined : change.kind==='created' ? t('bv_change_created','Nouvelle enveloppe') :
+                    change.kind==='adjusted' ? tp('bv_change_adjusted',{from:formatCurrency(change.from),to:formatCurrency(change.to)},'Plafond ajusté : {from} → {to}') :
+                    tp('bv_change_completed',{from:formatCurrency(change.from),to:formatCurrency(change.to)},'Complétée : plafond {from} → {to}'),
+                issue:this._envIssue(b),suggestion:suggestion ? tp('bv_sugg',{amount:formatCurrency(suggestion.suggested_amount)},'Plafond proposé : {amount}') : undefined,
+                year:b.period==='yearly' ? this.yearlyYear : (period ? Number(period.start.slice(0,4)) : new Date().getFullYear()),
+                month:period ? Number(period.start.slice(5,7)) : new Date().getMonth()+1};
         };
+        const cardLists:EnvelopeCardModel[][]=[];
+        function cardList(cards:EnvelopeCardModel[],className:string) {
+            const index=cardLists.push(cards)-1;
+            return `<div class="${className}" data-budget-card-list="${index}"></div>`;
+        }
 
         const sectionTotals = (list:Envelope[]) => {
             // Un total n'a de sens que pour des enveloppes de même période (pas mensuel + annuel)
@@ -386,7 +352,7 @@ export const budgetRender = controllerMethods<Host>()({
             return `
             <section class="bv-section" data-budget-period="${key}">
                 ${head}
-                <div class="bv-env-list">${list.map(renderRow).join('')}</div>
+                ${cardList(list.map(spendingCard),'bv-env-list')}
             </section>`;
         };
 
@@ -453,7 +419,7 @@ export const budgetRender = controllerMethods<Host>()({
                     </div>`).join('')}
                 </summary>
                 <p class="bv-section-hint bv-fold-hint">${t('bv_section_fixed_hint', "Rangées ici automatiquement : l'essentiel de leurs dépenses vient de vos récurrences (prêt, assurance, abonnements…). Quand une récurrence apparaît, change de montant ou s'arrête, leur plafond suit, si l'Auto-Pilote applique seul les recalibrages et que l'enveloppe n'est pas verrouillée. Seul un dépassement est signalé.")}</p>
-                <div class="bv-env-list">${groups.fixed.map(renderRow).join('')}</div>
+                ${cardList(groups.fixed.map(spendingCard),'bv-env-list')}
             </details>`;
         }
         html += renderSection('indefinite', t('bv_section_long', 'Suivis long terme'), groups.long);
@@ -463,7 +429,7 @@ export const budgetRender = controllerMethods<Host>()({
             html += `
             <section class="bv-section" data-budget-period="savings">
                 <header class="bv-section-head"><h3>${t('budget_savings_section', 'Tirelires')}</h3></header>
-                <div class="bv-card-grid">${savingsBudgets.map(b => this._renderSavingsCard(b)).join('')}</div>
+                ${cardList(savingsBudgets.map(b => this._savingsCard(b)),'bv-card-grid')}
             </section>`;
         }
 
@@ -488,6 +454,8 @@ export const budgetRender = controllerMethods<Host>()({
             if (monthHost && month) renderMonthlyPeriod(monthHost,month);
             container.querySelectorAll<HTMLElement>('[data-budget-year-navigation]').forEach(host=>
                 renderYearNavigation(host,{year:this.yearlyYear,current:isThisYear,step:delta=>this.stepYearly(delta)}));
+            container.querySelectorAll<HTMLElement>('[data-budget-card-list]').forEach(host=>
+                renderEnvelopeCards(host,cardLists[Number(host.dataset.budgetCardList)],this));
             this.renderRecommendations();
         }
 
@@ -507,7 +475,7 @@ export const budgetRender = controllerMethods<Host>()({
 
     },
 
-    _renderSavingsCard(b:Envelope) {
+    _savingsCard(b:Envelope):EnvelopeCardModel {
         const balance = b.balance || 0;
         const goal = b.budget_amount || 0;
         const funded = b.funded || 0;
@@ -516,25 +484,11 @@ export const budgetRender = controllerMethods<Host>()({
         const pct = goal > 0 ? Math.min((effectiveBalance / goal) * 100, 100) : 0;
         const goalReached = balance >= goal && goal > 0;
         const now = new Date();
-        return `
-            <article class="bv-env bv-env--savings${goalReached ? ' bv-tone-near' : ' bv-tone-ok'}${b.is_closed ? ' bv-env--closed' : ''}" data-budget-id="${b.id}" tabindex="0"
-                     onclick="window.BudgetsView.showDetail(${b.id}, ${window.jsArg(b.name)}, ${now.getFullYear()}, ${now.getMonth() + 1})"
-                     onkeydown="if(event.key==='Enter'&&event.target===this){window.BudgetsView.showDetail(${b.id}, ${window.jsArg(b.name)}, ${now.getFullYear()}, ${now.getMonth() + 1})}">
-                <div class="bv-env-head">
-                    <div class="bv-env-name"><strong>${window.escapeHtml(b.name)}</strong></div>
-                    <div class="bv-env-figures privacy-blur"><strong>${formatCurrency(effectiveBalance)}</strong><span> / ${formatCurrency(goal)}</span></div>
-                    <div class="bv-env-actions" onclick="event.stopPropagation()">
-                        ${!b.is_closed ? `<button type="button" class="bv-icon-btn" onclick="window.BudgetsView.showAllocationForm(${b.id})" aria-label="${t('budget_savings_add_funds', 'Alimenter')}" title="${t('budget_savings_add_funds', 'Alimenter')}">${this._bvIcon('plus')}</button>` : ''}
-                        <button type="button" class="bv-icon-btn" onclick="window.BudgetsView.editBudget(${b.id})" aria-label="${t('tooltip_edit', 'Modifier')}" title="${t('tooltip_edit', 'Modifier')}">${this._bvIcon('pencil')}</button>
-                        <button type="button" class="bv-icon-btn bv-icon-btn--danger" onclick="window.BudgetsView.deleteBudget(${b.id})" aria-label="${t('tooltip_delete', 'Supprimer')}" title="${t('tooltip_delete', 'Supprimer')}">${this._bvIcon('trash')}</button>
-                    </div>
-                </div>
-                <div class="bv-env-bar"><span class="bv-env-fill" style="width:${pct}%"></span></div>
-                <div class="bv-env-foot">
-                    <span class="bv-env-meta privacy-blur">${formatCurrency(funded)} ${t('budget_savings_funded', 'versés')}${withdrawn > 0 ? ` · ${formatCurrency(withdrawn)} ${t('budget_savings_withdrawn', 'retirés')}` : ''}</span>
-                    <span class="bv-env-status privacy-blur">${goalReached ? t('budget_savings_goal_reached', 'Objectif atteint') : `${formatCurrency(Math.max(goal - balance, 0))} ${t('budget_savings_remaining', 'restants')}`}</span>
-                </div>
-            </article>`;
+        return {id:b.id,name:b.name,savings:true,closed:b.is_closed,tone:goalReached ? 'near' : 'ok',
+            year:now.getFullYear(),month:now.getMonth()+1,pct,plannedPct:0,amount:formatCurrency(effectiveBalance),limit:formatCurrency(goal),
+            meta:formatCurrency(funded)+' '+t('budget_savings_funded','versés')+(withdrawn>0 ? ' · '+formatCurrency(withdrawn)+' '+t('budget_savings_withdrawn','retirés') : ''),
+            status:goalReached ? t('budget_savings_goal_reached','Objectif atteint') :
+                formatCurrency(Math.max(goal-balance,0))+' '+t('budget_savings_remaining','restants')};
     },
 
     _highlightByName(budgetName:string) {

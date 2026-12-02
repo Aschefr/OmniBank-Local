@@ -67,15 +67,6 @@ window.escapeHtml = function(str: unknown) {
 };
 
 /**
- * Texte passé en argument d'un gestionnaire en ligne : onclick="f(${jsArg(nom)})", sans guillemets autour.
- * escapeHtml seul ne suffit pas dans un onclick : le navigateur décode &#39; en ' avant d'exécuter le JS, et
- * « Livret d'épargne » casse alors la chaîne (ou un libellé de banque y glisse du code).
- */
-window.jsArg = function(value: unknown) {
-    return window.escapeHtml(JSON.stringify(value === null || value === undefined ? '' : String(value)));
-};
-
-/**
  * EventBus réactif et universel pour la synchronisation automatique des vues et de la sidebar.
  */
 export const EventBus = {

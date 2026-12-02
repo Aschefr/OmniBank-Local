@@ -37,9 +37,9 @@ def test_api_docs_keep_working_without_the_policy():
     assert "content-security-policy" not in TestClient(app).get("/docs").headers
 
 
-def test_inline_handlers_receive_text_through_jsarg():
+def test_inline_handlers_avoid_unsafe_string_interpolation():
     """Dans un onclick="f('${x}')", ni .replace(/'/g, "\\'") ni escapeHtml ne protègent la chaîne : le navigateur
-    décode &#39; en ' avant d'exécuter le JS, et une barre oblique inverse annule l'échappement. window.jsArg le fait."""
+    décode &#39; en ' avant d'exécuter le JS, et une barre oblique inverse annule l'échappement."""
     bad = [
         re.compile(r"'\$\{[^{}]*\.replace\(/'/g"),           # '${x.replace(/'/g, "\\'")}'
         re.compile(r"'\$\{(?:window\.)?escapeHtml\([^{}]*\)\}'"),  # '${escapeHtml(x)}' dans un gestionnaire
@@ -49,13 +49,12 @@ def test_inline_handlers_receive_text_through_jsarg():
         for n, line in enumerate(open(path, encoding="utf-8"), 1):
             if re.search(r"\son[a-z]+=\"", line) and any(p.search(line) for p in bad):
                 found.append(f"{os.path.relpath(path, STATIC_JS)}:{n}")
-    assert not found, "Texte passé à un gestionnaire en ligne sans window.jsArg : " + ", ".join(found)
+    assert not found, "Interpolation non sûre dans un gestionnaire en ligne : " + ", ".join(found)
 
 
-def test_escape_helpers_are_defined_once_in_browser_state():
+def test_escape_html_is_defined_in_browser_state():
     src = open(os.path.join(STATIC_JS, "../../frontend/common/browserState.ts"), encoding="utf-8").read()
     assert "window.escapeHtml = function" in src
-    assert "window.jsArg = function" in src
     # 0 et false s'affichent, seuls null et undefined deviennent vides
     assert "if (str === null || str === undefined) return '';" in src
 
@@ -64,7 +63,8 @@ def test_known_sinks_stay_escaped():
     """Endroits trouvés exécutant du HTML lors de l'audit du 23/11/2026 (données piégées dans chaque champ)."""
     expected = {
         "../../frontend/transactions/TransactionRow.tsx": ['<span className="desc-text">{tx.description}</span>'],
-        "../../frontend/notifications/controller.ts": ["${window.escapeHtml(displayTitle)}", "${window.escapeHtml(displayContent)}"],
+        "../../frontend/notifications/NoticeList.tsx": [">{n.title}</span>", 'className="notif-card-content">{n.content}</div>'],
+        "../../frontend/budgets/EnvelopeCards.tsx": ["<strong>{card.name}</strong>", '<mark className="bv-changed-cat">{c}</mark>'],
         "../../frontend/banking/BankSyncScreen.tsx": [">{conn.label}</h4>", "⚠️ {error}</div>"],
         "../../frontend/history/HistoryScreen.tsx": ['className="col-history-detail">{r.detail}</td>'],
         "../../frontend/common/toasts.ts": ["${window.escapeHtml(message)}"],

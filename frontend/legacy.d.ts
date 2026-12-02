@@ -20,7 +20,6 @@ declare global {
         OverviewView?: {loadData?():Promise<void>; _transactions?:import('./transactions/TransactionRow').LedgerTransaction[]; _renderUnreconciled?(transactions: import('./transactions/TransactionRow').LedgerTransaction[]):void; _accountsMap?:Record<number,{name:string}>;_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
-        jsArg(value: string): string;
         appBaseCurrency: string; appDateFormat: string;
         formatDate(value: string): string;
         __TAURI_INTERNALS__?: {invoke(command: "get_app_version"): Promise<string>; invoke(command: string, args: {path: string}): Promise<unknown>};

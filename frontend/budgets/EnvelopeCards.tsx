@@ -1,0 +1,68 @@
+import {Fragment,type ReactNode} from 'react';
+import {renderContainer} from '../containerRoot';
+import {BudgetIcon} from './BudgetIcon';
+import {gaugeWidths} from './envelopeTotals';
+import {t,tp} from './labels';
+
+export interface EnvelopeCardModel {
+    id:number; name:string; tone:string; closed?:boolean; savings?:boolean; locked?:boolean; pinned?:boolean;
+    amount:string; limit:string; status:string; meta?:string; categories?:string[]; added?:string[];
+    pct:number; plannedPct:number; pace?:number; change?:string; issue?:string|null; suggestion?:string;
+    year:number; month:number;
+}
+export interface EnvelopeActions {
+    showDetail(id:number,name:string,year:number,month:number):void;
+    editBudget(id:number):void; deleteBudget(id:number):void; showAllocationForm(id:number):void; openReviewModalForBudget(id:number):void;
+}
+function IconButton({icon,title,label=title,onClick}:{icon:string;title:string;label?:string;onClick():void}) {
+    return <button type="button" className={'bv-icon-btn' + (icon === 'trash' ? ' bv-icon-btn--danger' : '')}
+        onClick={onClick} aria-label={label} title={title}><BudgetIcon name={icon}/></button>;
+}
+function CardNote({issue=false,onClick,children}:{issue?:boolean;onClick():void;children:ReactNode}) {
+    return <button type="button" className={'bv-env-sugg' + (issue ? ' bv-env-issue' : '')}
+        onClick={event=>{event.stopPropagation();onClick();}}><BudgetIcon name={issue?'alert':'bulb'} size={14}/><span>{children}</span></button>;
+}
+function CategorySummary({categories,added=[]}:{categories:string[];added?:string[]}) {
+    const ordered=[...categories.filter(c=>added.includes(c)),...categories.filter(c=>!added.includes(c))];
+    return <>{ordered.slice(0,3).map((c,index)=><Fragment key={index}>{index>0 && ', '}{added.includes(c) ? <mark className="bv-changed-cat">{c}</mark> : c}</Fragment>)}
+        {ordered.length>3 && ' +' + (ordered.length-3)}</>;
+}
+export function EnvelopeGauge({pct,plannedPct,pace,savings}:Pick<EnvelopeCardModel,'pct'|'plannedPct'|'pace'|'savings'>) {
+    const {fill,preview}=gaugeWidths(pct,plannedPct);
+    return <div className="bv-env-bar" role={savings?undefined:'img'} aria-label={savings?undefined:tp('bv_bar_label',{pct:Math.round(pct)},'{pct} % utilisés')}>
+        <span className="bv-env-fill" style={{width:fill+'%'}}/>
+        {preview>0 && <span className="bv-env-planned" style={{left:fill+'%',width:preview+'%'}}/>}
+        {pace!==undefined && <span className="bv-env-pace" style={{left:Math.min(pace,100)+'%'}}
+            title={tp('bv_pace_marker',{pct:Math.round(pace)},"Rythme attendu aujourd'hui : {pct} %")}/>}
+    </div>;
+}
+export function EnvelopeCard({card,actions}:{card:EnvelopeCardModel;actions:EnvelopeActions}) {
+    const open=()=>actions.showDetail(card.id,card.name,card.year,card.month);
+    const edit=t('tooltip_edit','Modifier'), remove=t('tooltip_delete','Supprimer');
+    const suffix=card.savings ? '' : ' ' + card.name;
+    return <article data-budget-id={card.id} tabIndex={0}
+        className={'bv-env' + (card.savings?' bv-env--savings':'') + ' bv-tone-' + card.tone + (card.closed?' bv-env--closed':'') + (card.change?' bv-env--changed':'')}
+        onClick={open} onKeyDown={event=>{if(event.key==='Enter' && event.currentTarget===event.target) open();}}>
+        <div className="bv-env-head">
+            <div className="bv-env-name"><strong>{card.name}</strong>
+                {card.locked && <span className="bv-env-lock" title={t('bv_locked',"Verrouillée : pas d'ajustement automatique")}><BudgetIcon name="lock" size={13}/></span>}
+                {card.pinned && <span className="bv-env-lock" title={t('bv_pinned','Épinglée dans la barre latérale')}><BudgetIcon name="pin" size={13}/></span>}
+            </div>
+            <div className="bv-env-figures privacy-blur"><strong>{card.amount}</strong><span className={card.change?'bv-changed-value':undefined}> / {card.limit}</span></div>
+            <div className="bv-env-actions" onClick={event=>event.stopPropagation()}>
+                {card.savings && !card.closed && <IconButton icon="plus" title={t('budget_savings_add_funds','Alimenter')} onClick={()=>actions.showAllocationForm(card.id)}/>}
+                <IconButton icon="pencil" title={edit} label={edit+suffix} onClick={()=>actions.editBudget(card.id)}/>
+                <IconButton icon="trash" title={remove} label={remove+suffix} onClick={()=>actions.deleteBudget(card.id)}/>
+            </div>
+        </div>
+        <EnvelopeGauge {...card}/>
+        <div className="bv-env-foot"><span className={'bv-env-meta' + (card.savings?' privacy-blur':'')}>{card.meta ?? <CategorySummary categories={card.categories ?? []} added={card.added}/>}</span>
+            <span className="bv-env-status privacy-blur">{card.status}</span></div>
+        {card.change && <p className="bv-env-change privacy-blur">{card.change}</p>}
+        {card.issue && <CardNote issue onClick={()=>actions.editBudget(card.id)}>{card.issue}</CardNote>}
+        {card.suggestion && <CardNote onClick={()=>actions.openReviewModalForBudget(card.id)}>{card.suggestion}</CardNote>}
+    </article>;
+}
+export function renderEnvelopeCards(host:HTMLElement,cards:EnvelopeCardModel[],actions:EnvelopeActions) {
+    renderContainer(host,<>{cards.map(card=><EnvelopeCard key={card.id} card={card} actions={actions}/>)}</>);
+}

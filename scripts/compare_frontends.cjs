@@ -932,6 +932,41 @@ async function compareSidebar(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareEnvelopeCards(pages,pairs,id) {
+    const results=await Promise.all(pages.map(async page=>{
+        await page.evaluate(()=>{
+            const v=window.BudgetsView;
+            v.statusData={budgets:[
+                {id:991,name:"Livret d'épargne <A>",period:'monthly',budget_amount:100,spent:90,planned:25,expected_percent:80,categories:['Tram'],is_locked:true},
+                {id:992,name:'Voyage',period:'indefinite',envelope_type:'savings',budget_amount:300,balance:150,funded:180,withdrawn:30},
+            ]};
+            v.savingsOverflow={total_savings:300,overflow_amount:30};
+            v.autopilotSuggestions=[{type:'recalibration',budget_id:991,suggested_amount:120}];
+            v.renderStatus();
+            window.cardCalls=[];
+            for(const method of ['editBudget','deleteBudget','showDetail','showAllocationForm','openReviewModalForBudget'])
+                v[method]=(...args)=>window.cardCalls.push([method,...args]);
+        });
+        const spending=page.locator('article[data-budget-id="991"]'),savings=page.locator('article[data-budget-id="992"]');
+        await expect(spending.locator('.bv-env-name strong')).toHaveText("Livret d'épargne <A>");
+        await expect(spending.locator('.bv-env-planned')).toHaveCSS('width',/.+/);
+        await spending.focus();
+        await page.keyboard.press('Enter');
+        await spending.locator('.bv-env-actions button').first().click();
+        await spending.locator('.bv-env-sugg').last().click();
+        await savings.locator('.bv-env-actions button').first().click();
+        await savings.locator('.bv-env-actions button').last().click();
+        return {calls:await page.evaluate(()=>window.cardCalls),savings:await savings.innerText(),spending:await spending.innerText(),
+            planned:await spending.locator('.bv-env-planned').evaluate(el=>[el.style.left,el.style.width])};
+    }));
+    assert.deepEqual(results[1],results[0]);
+    assert.deepEqual(results[1].planned,['90%','10%']);
+    assert.deepEqual(results[1].calls.map(c=>c[0]),['showDetail','editBudget','openReviewModalForBudget','showAllocationForm','deleteBudget']);
+    await capturePair(pages,pairs,id+'-spending-card','article[data-budget-id="991"]');
+    await capturePair(pages,pairs,id+'-savings-card','article[data-budget-id="992"]');
+    await Promise.all(pages.map(async page=>{await page.reload();await dismissOverlays(page);}));
+}
+
 async function compareBudgetPeriods(pages,pairs,id) {
     const statusUrl = url=>url.pathname==='/api/budgets/status';
     const snapshots = await Promise.all(pages.map(async page=>{
@@ -1874,6 +1909,7 @@ async function main() {
                         }
                         if (view === 'budgets') {
                             await compareBudgetPeriods(pages,pairs,id);
+                            await compareEnvelopeCards(pages,pairs,id);
                             await Promise.all(pages.map(async page => {
                                 await page.locator('.bv-btn-new').click();
                                 await page.evaluate(()=>{
