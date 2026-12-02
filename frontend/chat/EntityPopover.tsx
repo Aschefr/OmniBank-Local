@@ -1,3 +1,4 @@
+import {ChatSpinner} from './ChatSpinner';
 import type {CSSProperties} from 'react';
 import {renderContainer} from '../containerRoot';
 
@@ -69,7 +70,7 @@ export function renderEntityLoading(host:HTMLElement,kind:EntityKind,name:string
     renderContainer(host,<><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10,borderBottom:'1px solid var(--border-color)',paddingBottom:8}}>
         <div style={{...ellipsis,display:'flex',alignItems:'center',gap:6,fontWeight:700,fontSize:13,color:main}}><span>{icons[kind]}</span><span title={name}>{name}</span></div>
         <span style={{...badge,background:'rgba(99,102,241,0.15)',color:'var(--accent)',textTransform:'uppercase',fontWeight:600}}>{kind}</span></div>
-        <div style={{textAlign:'center',padding:'15px 0',fontSize:12,color:muted}}><span className="spinner-border-sm" style={{display:'inline-block',width:14,height:14,border:'2px solid',borderRightColor:'transparent',borderRadius:'50%',animation:'spin 0.7s linear infinite'}}/>
+        <div style={{textAlign:'center',padding:'15px 0',fontSize:12,color:muted}}><ChatSpinner size={14} duration={0.7}/>
             <span style={{marginLeft:6}}>{window.i18n.t('budget_loading')}</span></div></>);
 }
 export function renderEntityError(host:HTMLElement,kind:EntityKind,name:string,history?:()=>void) {

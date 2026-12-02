@@ -1,3 +1,5 @@
+import {ChatSpinner} from './ChatSpinner';
+import type {SyncState} from './actionControls';
 import {useEffect,useLayoutEffect,useReducer,useRef,useState} from 'react';
 import {flushSync} from 'react-dom';
 import type {Difference} from './actionPreviews';
@@ -5,7 +7,7 @@ import type {Action,ActionCard,Message,ReplyContent} from './messageContent';
 
 export interface ReplyActions {
     actionDifferences(action:Action):Promise<Difference[]>;
-    prepareReply(msg:Message):ReplyContent;openActionModal(id:string):void;
+    prepareReply(msg:Message):ReplyContent;openActionModal(id:string, change?:(state:SyncState)=>void): Promise<void> | void;
     recoverActionsForMessage(id:number):Promise<void>;sendQuickSuggestion(prompt:string):void;
 }
 type T=(key:string)=>string;
@@ -25,6 +27,25 @@ function ActionDiff({card,actions}:{card:ActionCard;actions:ReplyActions}) {
             <span aria-hidden="true">➔</span><span style={{color:'var(--accent)',fontWeight:600}}>{row.after}</span></div>)}</div>;
 }
 
+function BankSyncButton({card, actions, t}: {card:ActionCard; actions:ReplyActions; t:T}) {
+    const [state, setState] = useState<SyncState>('idle');
+    const [busy, setBusy] = useState(false);
+    const started = state === 'started';
+    const color = started ? 'var(--success, #28a745)' : undefined;
+    async function sync() {
+        if (busy || started) return;
+        setBusy(true);
+        try { await actions.openActionModal(card.id, setState); }
+        finally { setBusy(false); }
+    }
+    return <button type="button" className="btn btn-primary" data-action-id={card.id} disabled={busy || started}
+        style={{padding:'6px 12px', fontSize:12, background:color, borderColor:color}} onClick={sync}>
+        {state === 'syncing' ? <><ChatSpinner style={{verticalAlign:'middle', marginRight:6}}/>{t('chat_sync_in_progress')}</> :
+            started ? <>✔ {t('chat_sync_success_btn')}</> :
+            <><span style={{marginRight:4}}>🏦</span>{state === 'retry' ? t('chat_btn_sync_retry') : card.label}</>}
+    </button>;
+}
+
 function Recommendation({card,actions,t}:{card:ActionCard;actions:ReplyActions;t:T}) {
     const green='var(--success, #28a745)';
     return <div className={'ai-action-box'+(card.applied ? ' ai-action-box-applied' : '')} style={{marginTop:15,padding:15,borderRadius:8,
@@ -36,8 +57,8 @@ function Recommendation({card,actions,t}:{card:ActionCard;actions:ReplyActions;t
         <div style={{fontSize:12,marginBottom:card.applied ? 4 : 12,color:card.applied ? 'var(--text-muted)' : undefined}} dangerouslySetInnerHTML={{__html:card.description+'.'}}/>
         {card.applied ? <div style={{fontSize:11,color:green,fontWeight:500}}>✓ {t('chat_action_applied_feedback')}</div> :
             <>{card.showDiff && <ActionDiff card={card} actions={actions}/>}
-                <button type="button" className="btn btn-primary" data-action-id={card.id} style={{padding:'6px 12px',fontSize:12}} onClick={()=>actions.openActionModal(card.id)}>
-                    {card.bank && <span style={{marginRight:4}}>🏦</span>}{card.label}</button></>}</div>;
+                {card.bank ? <BankSyncButton {...{card,actions,t}}/> : <button type="button" className="btn btn-primary" data-action-id={card.id} style={{padding:'6px 12px',fontSize:12}} onClick={()=>actions.openActionModal(card.id)}>
+                    {card.label}</button>}</>}</div>;
 }
 function Recovery({id,actions,t}:{id:number;actions:ReplyActions;t:T}) {
     const [busy,setBusy]=useState(false);
@@ -50,7 +71,7 @@ function Recovery({id,actions,t}:{id:number;actions:ReplyActions;t:T}) {
         <div className="ai-missing-action-info"><span className="ai-missing-action-icon">💡</span>
             <div className="ai-missing-action-text"><strong>{t('chat_missing_action_title')}</strong><br/><span>{t('chat_missing_action_desc')}</span></div></div>
         <button type="button" className="ai-btn-recover-action" disabled={busy} onClick={recover}>
-            {busy ? <span className="spinner-border-sm" style={{width:12,height:12,border:'2px solid',borderRightColor:'transparent',borderRadius:'50%',animation:'spin 0.7s linear infinite',display:'inline-block'}}/> : <span>🪄</span>}
+            {busy ? <ChatSpinner duration={0.7}/> : <span>🪄</span>}
             {' '}<span>{t(busy ? 'budget_loading' : 'chat_btn_recover_action')}</span></button></div>;
 }
 
@@ -76,7 +97,7 @@ export function FormattedReply({msg,actions,t}:{msg:Message;actions:ReplyActions
                 onClick={()=>actions.sendQuickSuggestion(prompt)}><span className="chat-suggestion-chip-icon">👉</span>{' '}<span className="chat-suggestion-chip-text">{label}</span></button>)}</div></div>}</>;
     return <div ref={ref} data-message-content="" style={{display:'contents'}}>{msg.role!=='user' && msg.status ?
         <><div className="ai-status-indicator" style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:12,color:'var(--accent)',padding:'4px 8px',background:'rgba(51,102,255,0.1)',borderRadius:12,marginBottom:8}}>
-            <span className="spinner-border-sm" style={{width:10,height:10,border:'2px solid',borderRightColor:'transparent',borderRadius:'50%',animation:'spin 0.75s linear infinite',display:'inline-block',boxSizing:'border-box'}}/>{' '}<span>{msg.status}</span></div>
+            <ChatSpinner size={10} style={{boxSizing:'border-box'}}/>{' '}<span>{msg.status}</span></div>
             <div style={{marginTop:4}}>{content}</div></> : content}</div>;
 }
 

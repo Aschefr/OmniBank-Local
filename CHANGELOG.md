@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Chat now disables the bank-sync button while the vault unlocks, preventing repeated taps from opening the prompt twice.
 - Journal and All Operations cards open the editor when tapped on mobile. Budget, attachment and reconciliation controls work independently and support keyboard activation.
 - Organization members can use the keyboard to switch users or sign in. Repeated activation during sign-in selects the user once.
 - The CSV import wizard keeps the attachment option available when it refreshes the transaction summary.

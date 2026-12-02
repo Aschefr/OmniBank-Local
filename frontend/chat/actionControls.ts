@@ -3,6 +3,9 @@ import type { Action } from './messageContent';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
 
+export type SyncState = 'idle' | 'syncing' | 'started' | 'retry';
+type SyncChange = (state: SyncState) => void;
+
 type Id = string | number;
 interface Host {
     activeSessionId: number | null;
@@ -28,13 +31,13 @@ export async function submitChatAction(action:Action, actionId:Id | undefined, u
 }
 
 export const chatActionControls = controllerMethods<Host>()({
-    async openActionModal(txId:Id) {
+    async openActionModal(txId:Id, syncChange?:SyncChange) {
         const actionObj = this.pendingActions[txId];
         if (!actionObj) return;
 
         // One-Click Direct Execution for safe/read-only actions like trigger_bank_sync
         if (actionObj.action === 'trigger_bank_sync') {
-            await this.executeDirectAction(txId, actionObj);
+            await this.executeDirectAction(txId, actionObj, syncChange);
             return;
         }
 
@@ -223,29 +226,27 @@ export const chatActionControls = controllerMethods<Host>()({
         }
     },
 
-    async executeDirectAction(actionId:Id, actionObj:Action) {
-        const btn = document.querySelector<HTMLButtonElement>(`button[data-action-id="${actionId}"]`);
+    async executeDirectAction(actionId:Id, actionObj:Action, change?:SyncChange) {
+        let submitted = false;
         const bankSync = window.BankSyncView;
-        // Relevé demandé depuis le chat : comme « Relever en ligne », cet appareil doit être déverrouillé
-        if (actionObj.action === 'trigger_bank_sync' && bankSync && typeof bankSync.promptMasterPassword === 'function') {
-            await bankSync.loadVaultStatus();
-            if (!(bankSync.vaultStatus && bankSync.vaultStatus.is_unlocked && bankSync.getVaultToken())) {
-                const pw = await bankSync.promptMasterPassword(
-                    window.i18n.t('bank_sync_run_background_btn') || 'Relever en ligne',
-                    window.i18n.t('bank_sync_vault_prompt_msg') || 'Entrez votre mot de passe maître pour autoriser le relevé en tâche de fond :',
-                    { forSync: true, forcePrompt: true }
-                );
-                if (!pw) return;
-            }
-        }
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border-sm" style="width:12px; height:12px; border:2px solid; border-right-color:transparent; border-radius:50%; animation: spin 0.75s linear infinite; display: inline-block; vertical-align: middle; margin-right: 6px;"></span>${window.i18n.t('chat_sync_in_progress') || 'Synchronisation en cours...'}`;
-        }
-
         try {
+            // Relevé demandé depuis le chat : comme « Relever en ligne », cet appareil doit être déverrouillé
+            if (actionObj.action === 'trigger_bank_sync' && bankSync && typeof bankSync.promptMasterPassword === 'function') {
+                await bankSync.loadVaultStatus();
+                if (!(bankSync.vaultStatus && bankSync.vaultStatus.is_unlocked && bankSync.getVaultToken())) {
+                    const pw = await bankSync.promptMasterPassword(
+                        window.i18n.t('bank_sync_run_background_btn') || 'Relever en ligne',
+                        window.i18n.t('bank_sync_vault_prompt_msg') || 'Entrez votre mot de passe maître pour autoriser le relevé en tâche de fond :',
+                        { forSync: true, forcePrompt: true }
+                    );
+                    if (!pw) return;
+                }
+            }
+            change?.('syncing');
             const token = bankSync?.getVaultToken?.();
             const result = await submitChatAction({...actionObj, params:actionObj.params || {}},actionId,this.getActiveUserName(),token);
+            submitted = true;
+            change?.('started');
             if (result.already_applied) {
                 await this.loadMessages();
                 return;
@@ -254,12 +255,6 @@ export const chatActionControls = controllerMethods<Host>()({
             if (actionObj.action === 'trigger_bank_sync' && bankSync && typeof bankSync._startSyncPollingTracker === 'function') {
                 bankSync.setButtonsState('syncing');
                 bankSync._startSyncPollingTracker();
-            }
-
-            if (btn) {
-                btn.innerHTML = `✔ ${window.i18n.t('chat_sync_success_btn') || 'Relevé lancé avec succès'}`;
-                btn.style.background = 'var(--success, #28a745)';
-                btn.style.borderColor = 'var(--success, #28a745)';
             }
 
             // Zero F5 custom event & views refresh
@@ -273,10 +268,7 @@ export const chatActionControls = controllerMethods<Host>()({
                 : `✅ L'action **${actionTitle}** a été exécutée avec succès. Le relevé bancaire et le rapprochement Auto-Pilote sont en cours en arrière-plan.`;
             await this.recordFeedback(successMsg);
         } catch (error) {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = `<span style="margin-right: 4px;">🏦</span>${window.i18n.t('chat_btn_sync_retry') || 'Réessayer la synchronisation'}`;
-            }
+            if (!submitted) change?.('retry');
             showInlineMessage(window.i18n.t('title_error') || 'Erreur', errorMessage(error));
         }
     }

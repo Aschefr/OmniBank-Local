@@ -514,6 +514,87 @@ async function leaveChatDuringGeneration(page) {
     }
 }
 
+async function compareChatBankSync(pages, pairs, id) {
+    const endpoint = '**/api/chat/apply-action';
+    const feedback = '**/api/chat/sessions/*/system-message';
+    const button = 'button[data-action-id="act_msg_9801_0"]';
+    const requests = [[], []];
+    const release = [];
+    const feedbackWrites = [0, 0];
+    await Promise.all(pages.map(async (page, index) => {
+        await page.route(endpoint, async route => {
+            const request = route.request();
+            requests[index].push({body:request.postDataJSON(), token:request.headers()['x-omnibank-vault-token']});
+            if (requests[index].length === 1) return route.fulfill({status:503, json:{detail:'fixture indisponible'}});
+            await new Promise(resolve => { release[index] = resolve; });
+            return route.fulfill({json:{}});
+        });
+        await page.route(feedback, route => { feedbackWrites[index]++; return route.fulfill({json:{}}); });
+        await page.evaluate(() => window.app.loadView('chat'));
+        await expect(page.locator('#chatMessages')).toBeVisible();
+        await expect(page.locator('#chatMessages')).toContainText('Prévision mensuelle');
+        await page.evaluate(() => {
+            const chat = window.ChatView, bank = window.BankSyncView;
+            window.syncTest = {prompts:0, polls:0, unlocked:false};
+            bank.loadVaultStatus = async () => { bank.vaultStatus = {is_unlocked:window.syncTest.unlocked}; };
+            bank.promptMasterPassword = () => {
+                window.syncTest.prompts++;
+                return new Promise(resolve => { window.syncTest.cancel = () => resolve(null); });
+            };
+            bank.getVaultToken = () => window.syncTest.unlocked ? 'fixture-token' : null;
+            bank._startSyncPollingTracker = () => { window.syncTest.polls++; };
+            bank.setButtonsState = () => {};
+            chat.loadMessages = async () => {};
+            chat.messages.push({role:'assistant',id:9801,content:'{"action":"trigger_bank_sync","params":{}}'});
+            chat.renderHistory();
+        });
+        const trigger = page.locator(button);
+        await trigger.click();
+        await expect.poll(() => page.evaluate(() => window.syncTest.prompts)).toBe(1);
+        if (index === 1) {
+            await expect(trigger).toBeDisabled();
+            await trigger.evaluate(node => node.click());
+            assert.equal(await page.evaluate(() => window.syncTest.prompts),1);
+        }
+        await page.evaluate(() => window.syncTest.cancel());
+        await expect(trigger).toBeEnabled();
+        assert.equal(requests[index].length, 0);
+        await page.evaluate(() => {window.syncTest.unlocked = true;});
+        await trigger.click();
+        await expect(page.locator('#confirmMessage')).toContainText('fixture indisponible');
+        await page.locator('#confirmOk').click();
+        await expect(trigger).toHaveText(/🏦/);
+        await expect(trigger).toContainText(await page.evaluate(() => window.i18n.t('chat_btn_sync_retry')));
+        await trigger.click();
+        await expect(trigger).toBeDisabled();
+        await expect(trigger).toContainText(await page.evaluate(() => window.i18n.t('chat_sync_in_progress')));
+        await expect.poll(() => typeof release[index]).toBe('function');
+    }));
+    await capturePair(pages, pairs, id+'-pending', button);
+    release.forEach(resume => resume());
+    await Promise.all(pages.map(async (page,index) => {
+        await expect(page.locator(button)).toContainText(await page.evaluate(() => window.i18n.t('chat_sync_success_btn')));
+        await expect(page.locator(button)).toBeDisabled();
+        assert.equal(requests[index].length,2);
+        for (const {body,token} of requests[index]) {
+            assert.equal(body.action, 'trigger_bank_sync');
+            assert.equal(body.message_id,9801);
+            assert.equal(body.action_id,'act_msg_9801_0');
+            assert.equal(token,'fixture-token');
+        }
+        await expect.poll(() => feedbackWrites[index]).toBe(1);
+        assert.equal(await page.evaluate(() => window.syncTest.polls),1);
+    }));
+    await capturePair(pages, pairs, id+'-started', button);
+    await Promise.all(pages.map(async page => {
+        await page.unroute(endpoint);
+        await page.unroute(feedback);
+        await page.reload();
+        await dismissOverlays(page);
+    }));
+    console.log('PASS',id);
+}
+
 async function compareChatConfirmation(pages, pairs, id) {
     const endpoint = '**/api/chat/apply-action';
     const tx = '**/api/transactions/42';
@@ -1644,7 +1725,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'chat_bank_sync') {
+                            await compareChatBankSync(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'chat_confirmation') {
                             await compareChatConfirmation(pages, pairs, view+'-'+lang+'-'+width);
                             continue;

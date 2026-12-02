@@ -27,3 +27,26 @@ export const RecoverAction:StoryObj<typeof FormattedReply>={
         await expect(actions.recoverActionsForMessage).toHaveBeenCalledWith(903);
     },
 };
+export const BankSyncRetry:StoryObj<typeof FormattedReply>={
+    args:{actions:{...actions,
+        prepareReply:()=>({html:'',prompts:[],cards:[{action:{action:'trigger_bank_sync'},id:'bank',applied:false,
+            description:'Relevé bancaire',label:'Synchroniser',bank:true,showDiff:false}]}),
+        openActionModal:fn(),
+    }},
+    play:async({canvas,userEvent,args})=>{
+        const request = args.actions.openActionModal as ReturnType<typeof fn<ReplyActions['openActionModal']>>;
+        request.mockImplementationOnce(async (_id, change) => {change?.('retry');});
+        let finish = () => {};
+        request.mockImplementationOnce(async (_id, change) => {
+            change?.('syncing');
+            await new Promise<void>(resolve => {finish=resolve;});
+            change?.('started');
+        });
+        await userEvent.click(canvas.getByRole('button',{name:/Synchroniser/}));
+        await userEvent.click(await canvas.findByRole('button',{name:/chat_btn_sync_retry/}));
+        await expect(canvas.getByRole('button',{name:/chat_sync_in_progress/})).toBeDisabled();
+        finish();
+        await expect(await canvas.findByRole('button',{name:/chat_sync_success_btn/})).toBeDisabled();
+        await expect(request).toHaveBeenCalledTimes(2);
+    },
+};
