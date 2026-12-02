@@ -1,5 +1,5 @@
 import {mountReviewAccountTabs,mountReviewSummary,type ReviewBalance} from './ReviewSummary';
-import {renderTablePickers, type TriggerOptions} from '../categories/CategoryTrigger';
+import {mountReviewRows} from './ReviewRow';
 import {categoryPicker} from '../categories/categoryPicker';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from './vault';
@@ -7,7 +7,7 @@ import type {bankSync} from './controller';
 import type {PendingData, PendingAccount, PendingOperation} from './pendingSummary';
 
 interface Alerts {all_duplicate?:boolean; is_old_file?:boolean; latest_import_date?:string;latest_db_date?:string;has_gap?:boolean}
-interface ReviewOperation extends Omit<PendingOperation,'matched_db_id' | 'db_description'> {
+export interface ReviewOperation extends Omit<PendingOperation,'matched_db_id' | 'db_description'> {
     csv_id:string; date_operation:string; description:string; amount:number|string; raw_amount?:number;
     matched_db_id?:number | null; attachments?:string | null; check_slip_number?:string | null; db_description?:string | null;
     _ai_analyzing?:boolean; _ai_just_updated?:boolean;
@@ -40,6 +40,23 @@ type Cache = Pick<typeof bankSync,'getRejectedMatches'|'getForceMatches'|'saveCa
 
 export function ignoredInReview(tx: PendingOperation | ReviewOperation) {
     return Boolean(tx._excluded || tx.is_dismissed || tx.is_auto_dismissed || (tx.is_reconciled && tx.already_reconciled && !tx.is_coming));
+}
+
+function visibleInReview(tx:ReviewOperation,filter:string) {
+    const isIgnoredOrExcluded = ignoredInReview(tx);
+    if (filter === 'pending') {
+        // Affiche uniquement les opérations à rapprocher, en attente et nouvelles (exclut les ignorées et déjà en base)
+        return !isIgnoredOrExcluded;
+    }
+    if (filter === 'all') return true;
+    if (filter === 'coming') return !!(tx.is_coming || tx.audit_is_coming);
+    if (filter === 'ignored') return isIgnoredOrExcluded || tx.audit_status === 'dismissed' || tx.audit_status === 'auto_dismissed';
+    if (filter === 'reconcile') return (tx.is_reconciled && !tx.already_reconciled && !tx.is_coming && !tx._excluded && !tx.is_dismissed);
+    if (filter === 'add') return (!tx.is_reconciled && !tx.is_coming && !tx._excluded && !tx.is_dismissed && !tx.is_auto_dismissed);
+    if (filter === 'auto_reconciled') return tx.audit_status === 'auto_reconciled' || (tx.is_reconciled && !tx.already_reconciled && !tx.is_coming);
+    if (filter === 'auto_committed') return tx.audit_status === 'auto_committed';
+    if (filter === 'already_in_db') return tx.audit_status === 'already_reconciled' || (tx.is_reconciled && tx.already_reconciled);
+    return true;
 }
 
 function reviewCounts(transactions:ReviewOperation[]) {
@@ -933,99 +950,6 @@ export const bankReview = controllerMethods<Host & Cache>()({
         this.renderReviewTable();
     },
 
-    _renderSmartBadge(tx:ReviewOperation) {
-        if (!tx || (!tx.smart_suggested && !tx._ai_analyzing)) return '';
-
-        if (tx._ai_analyzing) {
-            const badgeText = (window.i18n && window.i18n.t('smart_review_badge_analyzing')) || '🧠 Analyse IA...';
-            const badgeTip = ((window.i18n && window.i18n.t('smart_review_badge_analyzing_tip')) || "🧠 Opération en cours d'analyse par l'IA locale (Ollama)...").replace(/"/g, '&quot;');
-            return `<span class="badge smart-label-origin-badge review-smart-badge-analyzing" style="background: rgba(236, 72, 153, 0.15); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.4);" title="${badgeTip}"><span>${badgeText}</span></span>`;
-        }
-
-        const conf = typeof tx.smart_confidence === 'number' ? Math.round(tx.smart_confidence * 100) : 100;
-        let badgeText = '';
-        let badgeTip = '';
-        let badgeBg = '';
-        let badgeColor = '';
-        let badgeBorder = '';
-
-        if (tx.smart_is_new_category) {
-            badgeText = (window.i18n && window.i18n.t('smart_review_badge_new_cat')) || '✨ Nouvelle catégorie';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_new_cat_tip')) ||
-                "✨ Nouvelle catégorie proposée par l'IA\n• Logique : Aucune catégorie existante ne convenait. Cette catégorie sera créée en base lors de la validation.\n• En cas d'erreur : Modifiez la catégorie ci-contre avant de valider.";
-            badgeBg = 'rgba(236, 72, 153, 0.15)';
-            badgeColor = '#ec4899';
-            badgeBorder = 'rgba(236, 72, 153, 0.35)';
-        } else if (tx.smart_is_fallback || tx.smart_source === 'fallback') {
-            badgeText = (window.i18n && window.i18n.t('smart_review_badge_fallback_cat')) || '🛡️ Fourre-tout';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_fallback_cat_tip')) ||
-                "🛡️ Catégorie filet de sécurité\n• Logique : Opération courante non reconnue affectée par défaut au fourre-tout pour garantir un Sas fluide.\n• En cas d'erreur : Modifiez la catégorie ci-contre à tout moment.";
-            badgeBg = 'rgba(107, 114, 128, 0.15)';
-            badgeColor = 'var(--text-muted, #9ca3af)';
-            badgeBorder = 'rgba(107, 114, 128, 0.35)';
-        } else if (tx.smart_is_manual) {
-            badgeText = (window.i18n && window.i18n.t('smart_review_badge_manual')) || '🛡️ Règle manuelle';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_manual_tip')) ||
-                "🏷️ Règle manuelle sanctuarisée\n• Logique : Nom et catégorie appliqués selon vos réglages personnalisés.\n• En cas d'erreur : Modifiez ou supprimez cette règle dans Paramètres > IA & Automatisation > Règles de correspondance.";
-            badgeBg = 'rgba(16, 185, 129, 0.12)';
-            badgeColor = '#10b981';
-            badgeBorder = 'rgba(16, 185, 129, 0.35)';
-        } else if (tx.smart_is_multi_category || tx.smart_source === 'multi_category') {
-            badgeText = (window.i18n && window.i18n.t('smart_review_badge_multi')) || '🔀 Multi-catégories';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_multi_tip')) ||
-                "🔀 Marchand multi-catégories\n• Logique : Commerçant caméléon reconnu (supermarché, Amazon, etc.). Le nom est nettoyé mais aucune catégorie n'est imposée pour éviter les erreurs d'affectation.\n• Action : Sélectionnez simplement la catégorie appropriée ci-contre pour cet achat.";
-            badgeBg = 'rgba(168, 85, 247, 0.12)';
-            badgeColor = '#a855f7';
-            badgeBorder = 'rgba(168, 85, 247, 0.35)';
-        } else if (tx.smart_is_provisional) {
-            badgeText = (window.i18n && window.i18n.t('smart_review_badge_provisional')) || '⚠️ Provisoire (1ère fois)';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_provisional_tip')) ||
-                "⚠️ Suggestion provisoire (confiance 60%)\n• Logique : Déduite d'une seule occurrence passée.\n• En cas d'erreur : Choisissez une autre catégorie ci-contre pour corriger immédiatement sans polluer vos règles, ou validez pour confirmer définitivement.";
-            badgeBg = 'rgba(245, 158, 11, 0.12)';
-            badgeColor = '#d97706';
-            badgeBorder = 'rgba(245, 158, 11, 0.35)';
-        } else if (tx.smart_source === 'rule') {
-            badgeText = (window.i18n && window.i18n.t('smart_review_badge_learned')) || '🤖 Règle apprise';
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_learned_tip')) ||
-                "🤖 Règle auto-apprise\n• Logique : Confirmée automatiquement après plusieurs validations identiques pour ce marchand.\n• En cas d'erreur : Changez la catégorie ci-contre (le système réapprendra lors de la validation), ou gérez vos règles dans Paramètres > IA.";
-            badgeBg = 'rgba(99, 102, 241, 0.12)';
-            badgeColor = '#6366f1';
-            badgeBorder = 'rgba(99, 102, 241, 0.35)';
-        } else if (tx.smart_source === 'ai') {
-            badgeText = (window.i18n && window.i18n.tp)
-                ? window.i18n.tp('smart_review_badge_ai', { confidence: conf })
-                : `🤖 Suggestion IA (${conf}%)`;
-            badgeTip = (window.i18n && window.i18n.tp)
-                ? window.i18n.tp('smart_review_badge_ai_tip', { confidence: conf })
-                : `🤖 Nommé et classé par l'IA locale (${conf}%)\n• Logique : L'IA locale a analysé le libellé brut et déduit le commerçant et la catégorie selon vos habitudes.\n• En cas d'erreur : Modifiez le nom ou la catégorie à tout moment.`;
-            badgeBg = 'rgba(236, 72, 153, 0.12)';
-            badgeColor = '#ec4899';
-            badgeBorder = 'rgba(236, 72, 153, 0.35)';
-        } else if (tx.smart_source === 'history') {
-            badgeText = (window.i18n && window.i18n.tp)
-                ? window.i18n.tp('smart_review_badge_history', { confidence: conf })
-                : `🕒 Historique (${conf}%)`;
-            badgeTip = (window.i18n && window.i18n.tp)
-                ? window.i18n.tp('smart_review_badge_history_tip', { confidence: conf })
-                : `🕒 Déduit de l'historique (${conf}%)\n• Logique : Correspondance statistique trouvée dans vos transactions passées similaires.\n• En cas d'erreur : Choisissez la bonne catégorie ci-contre (la validation créera une nouvelle règle propre).`;
-            badgeBg = 'rgba(14, 165, 233, 0.12)';
-            badgeColor = '#0ea5e9';
-            badgeBorder = 'rgba(14, 165, 233, 0.35)';
-        } else {
-            badgeText = (window.i18n && window.i18n.tp)
-                ? window.i18n.tp('smart_review_badge_fallback', { confidence: conf })
-                : `💡 Suggéré (${conf}%)`;
-            badgeTip = (window.i18n && window.i18n.t('smart_review_badge_fallback_tip')) ||
-                "💡 Suggestion automatique\n• Logique : Déduite de vos opérations passées.\n• En cas d'erreur : Modifiez le nom ou la catégorie ci-contre.";
-            badgeBg = 'rgba(107, 114, 128, 0.12)';
-            badgeColor = 'var(--text-muted, #9ca3af)';
-            badgeBorder = 'rgba(107, 114, 128, 0.3)';
-        }
-
-        const tipSafe = badgeTip.replace(/"/g, '&quot;');
-        return `<span class="badge smart-label-origin-badge" style="background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder};" title="${tipSafe}" onclick="window.BankSyncView && window.BankSyncView.onSmartBadgeClick && window.BankSyncView.onSmartBadgeClick('${tx.csv_id}')"><span>${badgeText}</span></span>`;
-    },
-
     onSmartBadgeClick(csvId:string) {
         const toastMsg = (window.i18n ? window.i18n.t('smart_review_badge_toast_help') : null) ||
             "💡 Suggestion intelligente : Vous pouvez ajuster la catégorie directement ci-contre (l'apprentissage s'adaptera lors de la validation), ou gérer vos règles permanentes dans Paramètres > IA & Automatisation.";
@@ -1038,12 +962,12 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const tbody = document.getElementById('bankSyncReviewBody');
         if (!tbody || !this.previewData || !this.previewData.accounts) return;
 
-        renderTablePickers(tbody, categoryPicker, []);
+        const props = {index:this.currentAccountIndex,statement:this.reviewMode==='statement',aiEnabled:this.isAIEnabled(),scores:this.showMatchScores,actions:this,labels:window.i18n,money:formatCurrency};
         this._renderSuspiciousBanner();
 
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
         if (!currentAcc || !currentAcc.transactions) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 40px; color: var(--text-muted);">${window.i18n.t('bank_sync_no_transactions')}</td></tr>`;
+            mountReviewRows(tbody,[],props,{text:window.i18n.t('bank_sync_no_transactions'),columns:6});
             return;
         }
 
@@ -1052,8 +976,6 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const delta = (bankBal !== null && localBal !== null) ? Math.round((bankBal - localBal) * 100) / 100 : null;
 
         const txs = currentAcc.transactions;
-        const categories = window.app?.categoriesList || [];
-        const aiEnabled = this.isAIEnabled();
 
         // Identifier les opérations qui résolvent l'écart
         txs.forEach(tx => {
@@ -1066,332 +988,19 @@ export const bankReview = controllerMethods<Host & Cache>()({
             }
         });
 
-        const isStatementMode = (this.reviewMode === 'statement');
-
-        let visibleTxs = txs.filter(tx => {
-            const isIgnoredOrExcluded = ignoredInReview(tx);
-            if (this.currentFilter === 'pending') {
-                // Affiche uniquement les opérations à rapprocher, en attente et nouvelles (exclut les ignorées et déjà en base)
-                return !isIgnoredOrExcluded;
-            }
-            if (this.currentFilter === 'all') return true;
-            if (this.currentFilter === 'coming') return !!(tx.is_coming || tx.audit_is_coming);
-            if (this.currentFilter === 'ignored') return isIgnoredOrExcluded || tx.audit_status === 'dismissed' || tx.audit_status === 'auto_dismissed';
-            if (this.currentFilter === 'reconcile') return (tx.is_reconciled && !tx.already_reconciled && !tx.is_coming && !tx._excluded && !tx.is_dismissed);
-            if (this.currentFilter === 'add') return (!tx.is_reconciled && !tx.is_coming && !tx._excluded && !tx.is_dismissed && !tx.is_auto_dismissed);
-            if (this.currentFilter === 'auto_reconciled') return tx.audit_status === 'auto_reconciled' || (tx.is_reconciled && !tx.already_reconciled && !tx.is_coming);
-            if (this.currentFilter === 'auto_committed') return tx.audit_status === 'auto_committed';
-            if (this.currentFilter === 'already_in_db') return tx.audit_status === 'already_reconciled' || (tx.is_reconciled && tx.already_reconciled);
-            return true;
-        });
+        const visibleTxs = txs.filter(tx=>visibleInReview(tx,this.currentFilter));
 
         // Tri chronologique décroissant (les opérations les plus récentes en haut)
         visibleTxs.sort((a, b) => (b.date_operation || '').localeCompare(a.date_operation || ''));
 
         if (visibleTxs.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 40px; color: var(--text-muted);">${window.i18n.t('bank_sync_no_transactions_filter')}</td></tr>`;
+            mountReviewRows(tbody,[],props,{text:window.i18n.t('bank_sync_no_transactions_filter'),columns:7});
             this.updateReviewSummary();
             this._updateMasterCheckboxState();
             return;
         }
 
-        const lblInDb = window.i18n.t('bank_sync_in_db') || 'En base :';
-        const lblAutoCat = window.i18n.t('bank_sync_auto_cat') || '(Automatique)';
-        const lblSelectCat = window.i18n.t('bank_sync_select_category') || '-- Catégorie --';
-        const lblIgnoreRow = window.i18n.t('bank_sync_ignore_row_tooltip') || 'Ignorer cette ligne';
-        const lblUnlink = (window.i18n && window.i18n.t('bank_sync_unlink_tooltip')) || 'Annuler ce rapprochement automatique';
-        const lblRelink = (window.i18n && window.i18n.t('bank_sync_relink_tooltip')) || 'Associer manuellement à une opération en base';
-        const lblRowCheck = (window.i18n && window.i18n.t('bank_sync_row_check_tooltip')) || 'Inclure cette opération dans la synchronisation';
-
-        tbody.innerHTML = visibleTxs.map((tx) => {
-            const isRec = tx.is_reconciled;
-            const alreadyRec = tx.already_reconciled;
-            const isExcluded = !!tx._excluded;
-
-            let statusBadge = '';
-            let actionText = '';
-            let actionColor = '';
-
-            const resolvesBadge = tx._resolves_diff
-                ? `<span class="badge resolves-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px;" title="${(window.i18n ? window.i18n.t('bank_sync_resolves_diff_tooltip') : 'La validation de cette opération permettra d\'aligner le solde OmniBank sur celui de la banque.').replace(/"/g, '&quot;')}"><span>🎯</span> <span>${window.i18n ? window.i18n.t('bank_sync_resolves_diff') : 'Résout l\'écart'}</span></span>`
-                : '';
-
-            if (isStatementMode && tx.audit_needs_review) {
-                const label = ((window.i18n ? window.i18n.t('bank_sync_status_pending_review') : null) || 'À vérifier').replace(/^⚡\s*/, '');
-                statusBadge = `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"><span>⚡</span> <span>${label}</span></span>`;
-                actionText = window.i18n ? window.i18n.t('bank_sync_action_pending_review') || 'À vérifier dans l\'Auto-Pilote' : 'À vérifier dans l\'Auto-Pilote';
-                actionColor = `color: #d97706; font-weight: 600;`;
-            } else if (isStatementMode && tx.audit_status === 'auto_reconciled') {
-                const label = ((window.i18n ? window.i18n.t('bank_sync_status_auto_reconciled') : null) || 'Auto-rapprochée').replace(/^🤖\s*/, '');
-                statusBadge = `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"><span>🤖</span> <span>${label}</span></span>`;
-                actionText = window.i18n ? window.i18n.t('bank_sync_action_auto_reconciled') || 'Rapprochée automatiquement' : 'Rapprochée automatiquement';
-                actionColor = `color: #10b981; font-weight: 600;`;
-            } else if (isStatementMode && tx.audit_status === 'auto_committed') {
-                const label = ((window.i18n ? window.i18n.t('bank_sync_status_auto_committed') : null) || 'Auto-enregistrée').replace(/^🤖\s*/, '');
-                statusBadge = `<span class="badge" style="background: rgba(99, 102, 241, 0.15); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.35); font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"><span>🤖</span> <span>${label}</span></span>`;
-                actionText = window.i18n ? window.i18n.t('bank_sync_action_auto_committed') || 'Écriture enregistrée' : 'Écriture enregistrée';
-                actionColor = `color: var(--accent); font-weight: 600;`;
-            } else if (isStatementMode && tx.audit_status === 'pending_review') {
-                const label = ((window.i18n ? window.i18n.t('bank_sync_status_arbitrage') : null) || 'À arbitrer').replace(/^⚡\s*/, '');
-                statusBadge = `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;"><span>⚡</span> <span>${label}</span></span>`;
-                actionText = 'À arbitrer dans le sas';
-                actionColor = `color: #d97706; font-weight: 600;`;
-            } else if (tx.is_dismissed || (isStatementMode && tx.audit_status === 'dismissed')) {
-                const badgeLabel = (window.i18n && window.i18n.t('bank_sync_status_dismissed')) || '🚫 Ignorée';
-                const badgeTip = (window.i18n ? window.i18n.t('bank_sync_dismissed_tooltip') || 'Opération ignorée manuellement.' : 'Opération ignorée manuellement.').replace(/"/g, '&quot;');
-                statusBadge = `<span class="badge" style="background:var(--bg-surface); color:var(--text-muted); border:1px solid var(--border-color); cursor:help; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;" title="${badgeTip}">${badgeLabel}</span>`;
-                actionText = (window.i18n && window.i18n.t('bank_sync_action_dismissed')) || 'Ignorée (manuelle)';
-                actionColor = `color: var(--text-muted);`;
-            } else if (tx.is_auto_dismissed || (isStatementMode && tx.audit_status === 'auto_dismissed')) {
-                const badgeLabel = (window.i18n && window.i18n.t('bank_sync_status_conformed_ignored')) || '🛡️ Solde conforme';
-                const badgeTip = (window.i18n ? window.i18n.t('bank_sync_conformed_balance_tip') || 'Compte déjà conforme : ancienne opération ignorée automatiquement.' : 'Compte déjà conforme : ancienne opération ignorée automatiquement.').replace(/"/g, '&quot;');
-                statusBadge = `<span class="badge" style="background:rgba(16, 185, 129, 0.12); color:#10b981; border:1px solid rgba(16, 185, 129, 0.35); font-weight:600; cursor:help; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;" title="${badgeTip}">${badgeLabel}</span>`;
-                actionText = (window.i18n && window.i18n.t('bank_sync_action_conformed_ignored')) || 'Ignorée (solde conforme)';
-                actionColor = `color: #10b981;`;
-            } else if (isRec && tx.is_orphan_transfer_link) {
-                const targetName = tx.orphan_account_name || 'autre compte';
-                const badgeLabel = window.i18n.t('bank_sync_orphan_transfer_badge') || 'Liaison virement';
-                const badgeTip = (window.i18n.t('bank_sync_orphan_transfer_tooltip') || 'Une écriture isolée du même montant existe déjà sur un autre compte. La validation fusionnera ces écritures en un virement interne sans créer de doublon.').replace(/"/g, '&quot;');
-                statusBadge = `<span class="badge" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3); font-weight: 700; cursor: help; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;" title="${badgeTip}"><span>🔗</span> <span>${badgeLabel}</span></span>`;
-                actionText = (window.i18n.tp ? window.i18n.tp('bank_sync_orphan_transfer_action', { account: targetName }) : `Lier au compte ${targetName}`);
-                actionColor = `color: #8b5cf6; font-weight: 600;`;
-            } else if (isRec && alreadyRec) {
-                if (tx.is_mirror_transfer) {
-                    const badgeLabel = window.i18n.t('bank_sync_mirror_transfer_badge') || 'Virement miroir';
-                    const badgeTip = (window.i18n.t('bank_sync_mirror_transfer_tooltip') || 'Écriture miroir d\'un virement interne déjà enregistré.').replace(/"/g, '&quot;');
-                    statusBadge = `<span class="badge" style="background:rgba(99,102,241,0.12); color:var(--accent); border:1px solid rgba(99,102,241,0.3); cursor:help; white-space: nowrap; display:inline-flex; align-items:center; gap:4px;" title="${badgeTip}"><span>🔗 ${badgeLabel}</span> <span style="font-size:12px; opacity:0.8;">ℹ️</span></span>`;
-                    actionText = window.i18n.t('bank_sync_mirror_transfer_action') || 'Ignorée (miroir de virement)';
-                    actionColor = `color: var(--text-muted);`;
-                } else if (tx.is_coming) {
-                    const badgeLabel = window.i18n.t('bank_sync_discrepancy_badge') || 'Rapprochée / En attente banque';
-                    const badgeTip = (window.i18n.t('bank_sync_discrepancy_tooltip') || 'Cette opération a déjà été rapprochée dans OmniBank, mais la banque l\'affiche encore dans ses opérations en attente / autorisations.').replace(/"/g, '&quot;');
-                    statusBadge = `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700; cursor: help; white-space: nowrap; display:inline-flex; align-items:center; gap:4px;" title="${badgeTip}"><span>⏳ ${badgeLabel}</span></span>`;
-                    actionText = window.i18n.t('bank_sync_discrepancy_action') || 'Ignorée (déjà rapprochée en local)';
-                    actionColor = `color: #d97706; font-weight: 500;`;
-                } else {
-                    const alreadyLabel = window.i18n.t('bank_sync_status_already_reconciled') || '✅ Déjà rapprochée';
-                    statusBadge = `<span class="badge" style="background:var(--bg-surface); color:var(--text-muted); border:1px solid var(--border-color); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">${alreadyLabel}</span>`;
-                    actionText = window.i18n.t('bank_sync_action_ignored_duplicate') || 'Ignorée (doublon)';
-                    actionColor = `color: var(--text-muted);`;
-                }
-            } else if (isRec && !alreadyRec) {
-                if (tx.is_coming) {
-                    const badgeLabel = window.i18n.t('bank_sync_coming_to_reconcile') || '⏳ En attente banque';
-                    const badgeTip = (window.i18n.t('bank_sync_coming_to_reconcile_tooltip') || 'Opération en attente banque correspondant à une opération locale non encore rapprochée. Elle reste non rapprochée jusqu\'à son débit effectif.').replace(/"/g, '&quot;');
-                    statusBadge = `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700; cursor: help; white-space: nowrap; display:inline-flex; align-items:center; gap:4px;" title="${badgeTip}"><span>${badgeLabel}</span></span>`;
-                    actionText = window.i18n.t('bank_sync_action_coming_matched') || 'En attente banque (non rapprochée)';
-                    actionColor = `color: #d97706; font-weight: 500;`;
-                } else {
-                    const reconLabel = window.i18n.t('bank_sync_status_to_reconcile') || '⚡ À rapprocher';
-                    statusBadge = `<span class="badge" style="background:var(--color-income, #10b981); color:white; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">${reconLabel}</span>`;
-                    actionText = window.i18n.t('bank_sync_action_will_reconcile') || 'Sera rapprochée';
-                    actionColor = `color: var(--color-income, #10b981);`;
-                }
-            } else if (!isRec && tx.is_coming) {
-                const badgeLabel = window.i18n.t('bank_sync_coming_new') || '⏳ En attente (Nouvelle)';
-                statusBadge = `<span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 700; white-space: nowrap; display:inline-flex; align-items:center; gap:4px;"><span>${badgeLabel}</span></span>`;
-                actionText = window.i18n.t('bank_sync_action_coming_new') || window.i18n.t('bank_sync_coming_action') || 'Nouvelle (en attente banque)';
-                actionColor = `color: #6366f1;`;
-            } else {
-                const newLabel = window.i18n.t('bank_sync_status_to_add') || '🆕 Nouvelle opération';
-                statusBadge = `<span class="badge" style="background:var(--color-expense, #6366f1); color:white; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">${newLabel}</span>`;
-                actionText = window.i18n.t('bank_sync_action_new_operation') || 'Nouvelle opération';
-                actionColor = `color: var(--color-expense, #6366f1);`;
-            }
-
-            const showRaw = tx.raw_description && tx.raw_description !== tx.description;
-            const smartBadgeHtml = this._renderSmartBadge(tx);
-            let descSublineHtml = '';
-            if (showRaw || smartBadgeHtml) {
-                const rawLabelEscaped = window.escapeHtml ? window.escapeHtml(tx.raw_description ?? '') : (tx.raw_description || '');
-                const rawTip = (window.i18n ? window.i18n.t('bank_raw_label_tooltip') || 'Libellé brut d\'origine transmis par votre banque' : 'Libellé brut d\'origine transmis par votre banque').replace(/"/g, '&quot;');
-                descSublineHtml = `
-                    <div class="review-desc-subline" style="font-size: 12px; margin-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                        ${showRaw ? `
-                            <div class="review-raw-desc" style="color: var(--text-muted); font-style: italic; opacity: 0.85; display: inline-flex; align-items: center; gap: 4px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${rawTip} : ${window.escapeHtml(tx.raw_description || '')}">
-                                <span>🏛️</span> <span>${rawLabelEscaped}</span>
-                            </div>
-                        ` : '<span></span>'}
-                        ${smartBadgeHtml ? `<div class="review-smart-badge-wrap">${smartBadgeHtml}</div>` : ''}
-                    </div>
-                `;
-            }
-
-            const dbDesc = (tx.db_description && tx.db_description !== tx.description)
-                ? `<div class="review-db-desc" style="font-size: 12px; color: var(--text-muted); margin-bottom: 3px;">${lblInDb} ${window.escapeHtml ? window.escapeHtml(tx.db_description) : tx.db_description}</div>`
-                : '';
-
-            const descInput = isRec
-                ? `${dbDesc}<input type="text" class="sync-desc input-styled" value="${window.escapeHtml(tx.description || '')}" style="width: 100%; border: 1px solid transparent; background: transparent; padding: 4px; color: var(--text-muted);" readonly>${descSublineHtml}`
-                : `${dbDesc}<input type="text" class="sync-desc input-styled" list="bankSyncDescList" value="${window.escapeHtml(tx.description || '')}" style="width: 100%; padding: 4px;" oninput="window.BankSyncView.onSyncDescInput(${this.currentAccountIndex}, '${tx.csv_id}', this)" onchange="window.BankSyncView.updateTxDesc(${this.currentAccountIndex}, '${tx.csv_id}', this.value)">${descSublineHtml}`;
-
-            const isDebit = Number(tx.raw_amount) < 0;
-
-            const aiBtnTitle = aiEnabled
-                ? (window.i18n ? (window.i18n.t('smart_label_ai_classify_tooltip') || 'Nommer et classifier avec l\'IA') : 'Nommer et classifier avec l\'IA')
-                : (window.i18n ? (window.i18n.t('smart_label_auto_classify_tooltip') || 'Suggérer la catégorie automatiquement') : 'Suggérer la catégorie automatiquement');
-
-            const aiButtonHtml = (!isRec) ? `
-                <button class="btn btn-secondary review-ai-btn" style="padding: 3px 6px; font-size: 12px; border-radius: 6px;" onclick="window.BankSyncView.classifyRowWithAI('${tx.csv_id}', this)" title="${window.escapeHtml(aiBtnTitle)}">✨</button>
-            ` : '';
-
-            const catSelect = isRec
-                ? `<span class="review-cat-auto" style="color: var(--text-muted); font-size: 12px; font-style: italic;">${lblAutoCat}</span>`
-                : `
-                <div class="review-cat-wrap" style="display: flex; gap: 4px; align-items: center;">
-                    <span class="review-picker-host" style="display:contents"></span>
-                    ${aiButtonHtml}
-                </div>
-                `;
-
-            const amtVal = (typeof tx.amount === 'number' && !isNaN(tx.amount))
-                ? tx.amount
-                : (typeof tx.raw_amount !== 'undefined' ? Math.abs(parseFloat(String(tx.raw_amount)) || 0) : 0);
-            const amountColor = isDebit ? 'var(--text-main)' : '#10b981';
-            const amountInput = isRec
-                ? `<span class="review-amount-text" style="font-weight: 700; color: ${amountColor};">${(isDebit ? '-' : '+')} ${formatCurrency(amtVal)}</span>`
-                : `<input type="number" step="0.01" class="input-styled review-amount-input" value="${amtVal.toFixed(2)}" style="width: 80px; text-align: right; padding: 4px; font-weight: 700; color: ${amountColor};" onchange="window.BankSyncView.updateTxAmount(${this.currentAccountIndex}, '${tx.csv_id}', this.value)">`;
-
-            const directionPillHtml = `
-                <span class="direction-pill ${isDebit ? 'direction-debit' : 'direction-credit'}" style="font-size: 12px; padding: 1px 6px; margin-top: 3px;">
-                    ${isDebit ? '🔴 Sortie' : '🟢 Entrée'}
-                </span>
-            `;
-
-            let rowStyle = 'border-bottom: 1px solid var(--border-color); transition: opacity 0.2s ease, filter 0.2s ease, background 0.3s ease;';
-            let extraClass = '';
-            if (tx._ai_analyzing) {
-                extraClass += ' is-ai-analyzing';
-            } else if (tx._ai_just_updated) {
-                extraClass += ' is-ai-updated';
-            }
-            if (isExcluded || tx.is_dismissed || tx.is_auto_dismissed) {
-                rowStyle += ' opacity: 0.4; filter: grayscale(0.7);';
-            } else if (tx.is_coming) {
-                rowStyle += ' background: rgba(245, 158, 11, 0.05); border-left: 3px solid #f59e0b;';
-            } else if (alreadyRec) {
-                rowStyle += ' opacity: 0.6;';
-            }
-
-            const comingDateIcon = tx.is_coming
-                ? `<span class="review-coming-icon" title="${(window.i18n ? window.i18n.t('bank_sync_coming_badge') : 'Opération à venir / En attente banque').replace(/"/g, '&quot;')}" style="color: #f59e0b; font-weight: 700; margin-right: 4px; cursor: help;">⏳</span>`
-                : '';
-
-            let linkActionBtn = '';
-            if (isRec && !alreadyRec) {
-                linkActionBtn = `<button class="btn-action-icon" style="color: #f59e0b;" onclick="window.BankSyncView.unlinkReviewRow('${tx.csv_id}')" title="${lblUnlink}"><span>⛓️‍💥</span></button>`;
-            } else if (!isRec && !alreadyRec && !tx.is_dismissed && !tx.is_auto_dismissed) {
-                linkActionBtn = `<button class="btn-action-icon" style="color: var(--accent, #6366f1);" onclick="window.BankSyncView.openLinkFromReview('${tx.csv_id}')" title="${lblRelink}"><span>🔗</span></button>`;
-            }
-
-            let scoreBadge = '';
-            if (this.showMatchScores && isRec && typeof tx.match_score === 'number' && tx.match_score > 0) {
-                const s = tx.match_score;
-                let sColor = '#10b981';
-                let sBg = 'rgba(16, 185, 129, 0.15)';
-                let sIcon = '🟢';
-                if (s < 50) {
-                    sColor = '#ef4444';
-                    sBg = 'rgba(239, 68, 68, 0.15)';
-                    sIcon = '🔴';
-                } else if (s < 65) {
-                    sColor = '#d97706';
-                    sBg = 'rgba(245, 158, 11, 0.15)';
-                    sIcon = '🟡';
-                }
-                const scoreTip = (window.i18n && window.i18n.tp) ? window.i18n.tp('bank_sync_score_tooltip', { score: s }) : `Score de confiance : ${s}/100`;
-                scoreBadge = `<span class="badge" style="background:${sBg}; color:${sColor}; border:1px solid ${sColor}40; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:2px; margin-left:4px; padding:2px 5px; border-radius:4px;" title="${scoreTip}"><span>${sIcon}</span> <span>${s}</span></span>`;
-            }
-
-            let deleteOrRestoreBtn = '';
-            if (tx.is_dismissed || tx.is_auto_dismissed || isExcluded) {
-                const lblRestore = (window.i18n && window.i18n.t('bank_sync_btn_restore')) || 'Rétablir';
-                deleteOrRestoreBtn = `<button class="btn btn-secondary review-restore-btn" style="font-size: 12px; padding: 2px 8px; border-radius: 6px; height: 24px; display: inline-flex; align-items: center; gap: 4px; color: var(--accent);" onclick="window.BankSyncView.restoreReviewRow('${tx.csv_id}')" title="${lblRestore}"><span>↩️</span> <span>${lblRestore}</span></button>`;
-            } else {
-                deleteOrRestoreBtn = `<button class="btn-action-del" onclick="window.BankSyncView.removeTxRow('${tx.csv_id}')" title="${lblIgnoreRow}">✕</button>`;
-            }
-
-            // Cellules personnalisées selon le mode (Sas d'attente vs Consultation du relevé)
-            let checkCellHtml = '';
-            let dateCellHtml = '';
-            let descCellHtml = '';
-            let catCellHtml = '';
-            let amountCellHtml = '';
-            let actionBtnsHtml = '';
-
-            if (isStatementMode) {
-                checkCellHtml = `<span style="opacity: 0.7; font-size: 14px;" title="${window.i18n ? window.i18n.t('bank_sync_mode_statement', 'Mode consultation') : 'Mode consultation'}">📋</span>`;
-                dateCellHtml = `<div class="review-date-wrap" style="font-weight: 500; color: var(--text-main);">${comingDateIcon}${tx.date_operation || ''}</div>`;
-                descCellHtml = `${dbDesc}<span class="sync-desc" style="display: block; font-weight: 500; color: var(--text-main); padding: 4px 0;">${window.escapeHtml ? window.escapeHtml(tx.description || '') : (tx.description || '')}</span>${descSublineHtml}`;
-                const displayCategory = tx.category || tx.audit_category || tx.db_category || '--';
-                catCellHtml = `<span class="badge" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); color: var(--text-main); font-size: 12px; padding: 3px 8px; border-radius: 6px;">${window.escapeHtml ? window.escapeHtml(displayCategory) : displayCategory}</span>`;
-                amountCellHtml = `<span class="review-amount-text" style="font-weight: 700; color: ${amountColor};">${(isDebit ? '-' : '+')} ${formatCurrency(amtVal)}</span>`;
-                const inspectId = tx.audit_matched_id || tx.audit_created_id || tx.matched_db_id;
-                if (inspectId) {
-                    actionBtnsHtml = `<button class="btn-action-icon" style="color: var(--accent); padding: 3px 6px; font-size: 13px;" onclick="window.BankSyncView.viewTransactionInApp(${inspectId})" title="${window.i18n ? window.i18n.t('bank_sync_view_tx_tooltip', 'Voir cette opération dans l\'historique') : 'Voir cette opération dans l\'historique'}"><span>👁️</span></button>`;
-                }
-            } else {
-                checkCellHtml = `<input type="checkbox" class="sync-row-check" ${isExcluded ? '' : 'checked'} onchange="window.BankSyncView.toggleTxCheck(${this.currentAccountIndex}, '${tx.csv_id}', this.checked)" title="${lblRowCheck}" style="cursor: pointer; transform: scale(1.15);">`;
-                dateCellHtml = `<div class="review-date-wrap">${comingDateIcon}<input type="date" class="input-styled sync-date" value="${tx.date_operation}" style="width: 120px; padding: 4px;" ${isRec ? 'disabled' : ''} onchange="window.BankSyncView.updateTxDate(${this.currentAccountIndex}, '${tx.csv_id}', this.value)"></div>`;
-                descCellHtml = descInput;
-                catCellHtml = catSelect;
-                amountCellHtml = amountInput;
-                actionBtnsHtml = `${linkActionBtn}${deleteOrRestoreBtn}`;
-            }
-
-            return `
-            <tr id="syncRow_${tx.csv_id}" class="review-tx-row ${isExcluded ? 'is-excluded' : ''} ${tx.is_coming ? 'is-coming' : ''} ${alreadyRec ? 'is-already-rec' : ''}${extraClass}" style="${rowStyle}">
-                <td class="review-cell-check" style="padding: 10px 14px; text-align: center;">
-                    ${checkCellHtml}
-                </td>
-                <td class="review-cell-date" style="padding: 10px 14px; white-space: nowrap;">
-                    ${dateCellHtml}
-                </td>
-                <td class="review-cell-desc" style="padding: 10px 14px;">${descCellHtml}</td>
-                <td class="review-cell-cat" style="padding: 10px 14px;">${catCellHtml}</td>
-                <td class="review-cell-amount" style="padding: 10px 14px; text-align: right;">
-                    <div style="display: flex; flex-direction: column; align-items: flex-end;">
-                        ${amountCellHtml}
-                        ${directionPillHtml}
-                    </div>
-                </td>
-                <td class="review-cell-status">
-                    <div class="review-status-wrap">
-                        <div class="review-status-badges">
-                            ${statusBadge}
-                            ${resolvesBadge}
-                        </div>
-                        ${scoreBadge ? `<div class="review-score-wrap">${scoreBadge}</div>` : ''}
-                    </div>
-                </td>
-                <td class="review-cell-actions">
-                    <div class="review-actions-wrap">
-                        <span class="review-action-text" style="${actionColor}">${actionText}</span>
-                        <div class="review-action-btns">
-                            ${actionBtnsHtml}
-                        </div>
-                    </div>
-                </td>
-            </tr>
-            `;
-        }).join('');
-        const accountIndex = this.currentAccountIndex;
-        const targets: {host:HTMLElement; options:TriggerOptions}[] = [];
-        Array.from(tbody.children).forEach((row, index) => {
-            const host = row.querySelector<HTMLElement>('.review-picker-host');
-            if (!host) return;
-            const tx = visibleTxs[index];
-            const debit = Number(tx.raw_amount) < 0;
-            targets.push({host, options:{
-                id:'catSel_' + tx.csv_id, value:tx.category || '',
-                allowedTypes:debit ? ['expense_var','expense_fixed'] : ['income'],
-                direction:debit ? 'debit' : 'credit', inputClass:'input-styled sync-cat',
-                placeholder:lblSelectCat, onChange:value => this.updateTxCat(accountIndex,tx.csv_id,value),
-            }});
-        });
-
-
-        renderTablePickers(tbody, categoryPicker, targets);
+        mountReviewRows(tbody,visibleTxs,props);
         this.updateReviewSummary();
         this._updateMasterCheckboxState();
     },
@@ -1402,19 +1011,6 @@ export const bankReview = controllerMethods<Host & Cache>()({
         if (!tx) return;
 
         tx._excluded = !isChecked;
-
-        const row = document.getElementById(`syncRow_${csvId}`);
-        if (row) {
-            if (tx._excluded) {
-                row.style.opacity = '0.4';
-                row.style.filter = 'grayscale(0.7)';
-                row.classList.add('is-excluded');
-            } else {
-                row.style.opacity = (tx.already_reconciled) ? '0.6' : '1';
-                row.style.filter = 'none';
-                row.classList.remove('is-excluded');
-            }
-        }
 
         this._updateMasterCheckboxState();
         this.updateReviewSummary();
@@ -1427,16 +1023,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         if (!currentAcc || !currentAcc.transactions) return;
 
         const txs = currentAcc.transactions;
-        let visibleTxs = txs.filter(tx => {
-            const isIgnoredOrExcluded = ignoredInReview(tx);
-            if (this.currentFilter === 'pending') return !isIgnoredOrExcluded;
-            if (this.currentFilter === 'all') return true;
-            if (this.currentFilter === 'coming') return !!tx.is_coming;
-            if (this.currentFilter === 'ignored') return isIgnoredOrExcluded;
-            if (this.currentFilter === 'reconcile') return (tx.is_reconciled && !tx.already_reconciled && !tx.is_coming && !tx._excluded && !tx.is_dismissed);
-            if (this.currentFilter === 'add') return (!tx.is_reconciled && !tx.is_coming && !tx._excluded && !tx.is_dismissed && !tx.is_auto_dismissed);
-            return true;
-        });
+        const visibleTxs = txs.filter(tx=>visibleInReview(tx,this.currentFilter));
 
         visibleTxs.forEach(tx => {
             tx._excluded = !isChecked;
@@ -1469,16 +1056,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
         if (!currentAcc || !currentAcc.transactions) return;
 
-        let visibleTxs = currentAcc.transactions.filter(tx => {
-            const isIgnoredOrExcluded = ignoredInReview(tx);
-            if (this.currentFilter === 'pending') return !isIgnoredOrExcluded;
-            if (this.currentFilter === 'all') return true;
-            if (this.currentFilter === 'coming') return !!tx.is_coming;
-            if (this.currentFilter === 'ignored') return isIgnoredOrExcluded;
-            if (this.currentFilter === 'reconcile') return (tx.is_reconciled && !tx.already_reconciled && !tx.is_coming);
-            if (this.currentFilter === 'add') return (!tx.is_reconciled && !tx.is_coming);
-            return true;
-        });
+        const visibleTxs = currentAcc.transactions.filter(tx=>visibleInReview(tx,this.currentFilter));
 
         const chks = [masterCheck, masterCheckMobile].filter((input):input is HTMLInputElement => input !== null);
         if (chks.length === 0) return;

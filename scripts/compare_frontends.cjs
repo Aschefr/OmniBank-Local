@@ -1781,6 +1781,7 @@ async function main() {
                                 await expect(page.locator('#bankSyncReviewModal')).toBeVisible();
                                 await expect(page.locator('#syncRow_preview1')).toBeAttached();
                             }));
+                            await capturePair(pages,pairs,id+'-statement-row','#syncRow_preview1');
                             await capturePair(pages,pairs,id+'-statement-tabs','#reviewAccountTabs');
                             await Promise.all(pages.map(async page=>{
                                 await page.evaluate(()=>{
@@ -1793,6 +1794,30 @@ async function main() {
                             }));
                             await capturePair(pages,pairs,id+'-multiple-accounts','#reviewAccountTabs');
                             await capturePair(pages,pairs,id+'-statement-balance','#reviewSummaryBox');
+                            await Promise.all(pages.map(async page=>{
+                                await page.route('**/api/bank-sync/update-pending',route=>route.fulfill({json:{ok:true}}));
+                                await page.evaluate(()=>{
+                                    const bank=window.BankSyncView;
+                                    bank.switchReviewMode('pending');
+                                    bank.switchAccountTab(0);
+                                    bank.descriptions={'Tram & bus':{category:'Transport'}};
+                                });
+                                const row=page.locator('#syncRow_preview1');
+                                await row.locator('.sync-desc').fill('Tram & bus');
+                                await row.locator('.review-amount-input').fill('0.01');
+                                await row.locator('.review-amount-input').blur();
+                                await row.locator('.sync-date').fill('2026-11-02');
+                                const actual=await page.evaluate(()=>{
+                                    const tx=window.BankSyncView.previewData.accounts[0].transactions[0];
+                                    return [tx.description,tx.amount,tx.raw_amount,tx.date_operation,tx.category];
+                                });
+                                assert.deepEqual(actual,['Tram & bus',0.01,-0.01,'2026-11-02','Transport']);
+                                await page.evaluate(()=>window.BankSyncView.renderReviewTable());
+                                await expect(row.locator('.review-amount-input')).toHaveValue('0.01');
+                                await expect.poll(()=>row.locator('.category-picker-trigger').evaluate(el=>el.style.boxShadow)).toBe('');
+                            }));
+                            await capturePair(pages,pairs,id+'-editable-row','#syncRow_preview1');
+                            await Promise.all(pages.map(page=>page.unroute('**/api/bank-sync/update-pending')));
                             await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeReviewModal())));
 
                             await Promise.all(pages.map(async page => {

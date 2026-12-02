@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {createPortal, flushSync} from 'react-dom';
+import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 import type {categoryPicker} from './categoryPicker';
 
@@ -50,18 +50,4 @@ export function mountCategoryTrigger(host:HTMLElement,picker:Picker,options:Trig
         picker={picker} options={options}/>));
     const input = host.querySelector<HTMLInputElement>('input');
     if (input && input.value !== (options.value || '')) updateTriggerValue(input,options.value || '');
-}
-
-// The reconciliation table replaces its row hosts together. Render their pickers in one React commit.
-const tableHosts = new WeakMap<HTMLElement, HTMLElement>();
-export function renderTablePickers(table: HTMLElement, picker: Picker, targets: {host:HTMLElement; options:TriggerOptions}[]) {
-    let rootHost = tableHosts.get(table);
-    if (!rootHost) {
-        if (!targets.length) return;
-        rootHost = document.createElement('div');
-        tableHosts.set(table,rootHost);
-    }
-    const root = containerRoot(rootHost);
-    flushSync(() => root.render(targets.map(({host,options}) =>
-        createPortal(<CategoryTrigger picker={picker} options={options}/>, host, options.id))));
 }
