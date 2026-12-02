@@ -44,9 +44,14 @@ def measure():
         path = ROOT / name
         if not path.is_file():
             continue
-        if name.startswith("frontend/") and name.endswith((".ts", ".tsx")) and not name.endswith(".d.ts") and ".stories." not in name:
+        if (".stories." in name or ".test." in name or ".spec." in name
+                or name.endswith((".d.ts", ".d.mts", ".d.cts")) or name == "frontend/vite.config.mts"
+                or {"vendor", "node_modules"}.intersection(Path(name).parts)
+                or name.startswith("static/js/react/")):
+            continue
+        if path.suffix in {".ts", ".tsx", ".mts", ".cts"}:
             language = "ts"
-        elif name.startswith("static/js/") and name.endswith(".js") and not {"react", "vendor"}.intersection(Path(name).parts):
+        elif path.suffix in {".js", ".jsx", ".mjs", ".cjs"}:
             language = "js"
         else:
             continue
@@ -72,6 +77,8 @@ def main():
                + (f"At the current total of {total:,} nonblank lines, {gap:,} more lines would need to move to TypeScript."
                   if gap else f"The target has been reached across {total:,} nonblank lines."))
     print(summary)
+    if args.check and js:
+        parser.exit(1, f"Handwritten production JavaScript LOC: {js:,}. The migration target is 100% TypeScript.\n")
     if not (args.update or args.check):
         return
     for path in (HTML, LOG):
