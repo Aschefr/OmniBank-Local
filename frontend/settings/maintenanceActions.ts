@@ -1,12 +1,5 @@
+import {reviewRecurrences,type MaintenanceTransaction,type RecurrenceGroup} from './MaintenanceReview';
 import {errorMessage} from '../banking/vault';
-
-interface MaintenanceTransaction {
-    id: number;
-    date_operation: string;
-    description: string;
-    category: string;
-    amount: number;
-}
 
 interface TypePreview {
     count: number;
@@ -26,34 +19,6 @@ interface CategoryPreview {
         templates_count: number;
         sample: {date: string; description: string; amount: number}[];
     }[];
-}
-
-interface RecurrenceGroup {
-    template_description: string;
-    transactions: MaintenanceTransaction[];
-}
-
-interface GroupPreview<T extends RecurrenceGroup> {
-    count: number;
-    groups: T[];
-}
-
-function transactionRows(transactions: MaintenanceTransaction[], kind: 'orphan' | 'convert') {
-    const hover = kind === 'orphan' ? 'rgba(239,68,68,0.04)' : 'rgba(99,102,241,0.04)';
-    return transactions.map(tx => `
-                            <label style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border-color);cursor:pointer;transition:background 0.15s;" onmouseover="this.style.background='${hover}'" onmouseout="this.style.background=''">
-                                <input type="checkbox" class="${kind}-tx-cb" value="${tx.id}" checked style="width:16px;height:16px;flex-shrink:0;">
-                                <span style="flex:1;font-size:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                                    <span style="color:var(--text-muted);min-width:85px;">${tx.date_operation.split('T')[0]}</span>
-                                    <span style="font-weight:500;flex:1;min-width:120px;">${window.escapeHtml(tx.description)}</span>
-                                    <span style="color:var(--text-muted);font-size:12px;">${window.escapeHtml(tx.category || '')}</span>
-                                    <span style="font-weight:700;min-width:80px;text-align:right;">${formatCurrency(tx.amount)}</span>
-                                </span>
-                            </label>`).join('');
-}
-
-function selectedIdsFor(kind: 'orphan' | 'convert') {
-    return Array.from(document.querySelectorAll<HTMLInputElement>(`.${kind}-tx-cb:checked`), cb => Number(cb.value));
 }
 
 export const maintenanceActions = {
@@ -353,7 +318,7 @@ export const maintenanceActions = {
         const btn = document.querySelector<HTMLButtonElement>('#btnCleanOrphanRecurrences');
         if (btn) { btn.disabled = true; btn.textContent = '⏳ Analyse...'; }
         try {
-            const preview = await API.get<GroupPreview<RecurrenceGroup & {is_closed: boolean}>>('/api/maintenance/orphan_recurrences/preview');
+            const preview = await API.get<{count:number;groups:RecurrenceGroup[]}>('/api/maintenance/orphan_recurrences/preview');
             if (btn) { btn.disabled = false; btn.innerHTML = '🧹 ' + (window.i18n.t('maintenance_orphan_btn') || 'Clean up orphan recurrences'); }
 
             if (preview.count === 0) {
@@ -361,69 +326,8 @@ export const maintenanceActions = {
                 return;
             }
 
-            // Build per-transaction review modal with checkboxes
-            let contentHtml = `
-                <div style="max-height:60vh;overflow-y:auto;">
-                    <div style="background:var(--bg-surface);border-radius:10px;padding:14px;margin-bottom:14px;border:1px solid var(--border-color);">
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-                            <span style="font-size:20px;">🔍</span>
-                            <strong style="font-size:14px;">${window.i18n.t('maintenance_orphan_summary') || "Résumé de l'analyse"}</strong>
-                        </div>
-                        <p style="margin:0;font-size:13px;color:var(--text-muted);line-height:1.5;">
-                            <strong style="color:var(--text-main);">${preview.count}</strong>
-                            ${window.i18n.t('maintenance_orphan_summary_desc') || "opération(s) générées automatiquement pour des récurrences qui n'ont aucune transaction rapprochée la même année. Ces opérations ont probablement été créées par erreur."}
-                        </p>
-                    </div>
-
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <span style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;">
-                            ${window.i18n.t('maintenance_orphan_select_label') || 'Select transactions to delete'}
-                        </span>
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--primary-color);">
-                            <input type="checkbox" id="orphanSelectAll" checked onchange="document.querySelectorAll('.orphan-tx-cb').forEach(cb => { cb.checked = this.checked; })">
-                            ${window.i18n.t('wizard_tooltip_select_all') || 'Select all'}
-                        </label>
-                    </div>`;
-
-            preview.groups.forEach(group => {
-                const closedBadge = group.is_closed
-                    ? `<span style="background:rgba(239,68,68,0.15);color:#ef4444;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700;margin-left:8px;">${window.i18n.t('badge_closed') || 'Closed'}</span>`
-                    : '';
-
-                contentHtml += `
-                    <div style="margin-bottom:12px;border:1px solid var(--border-color);border-radius:10px;overflow:hidden;">
-                        <div style="padding:10px 14px;background:var(--bg-surface);border-bottom:1px solid var(--border-color);display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:14px;">🔄</span>
-                            <strong style="font-size:13px;">${window.escapeHtml(group.template_description)}</strong>
-                            ${closedBadge}
-                            <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">${group.transactions.length} op.</span>
-                        </div>
-                        <div style="padding:0;">`;
-
-                contentHtml += transactionRows(group.transactions, 'orphan');
-
-                contentHtml += `
-                        </div>
-                    </div>`;
-            });
-
-            contentHtml += `
-                    <div style="padding:10px;background:rgba(239,68,68,0.06);border-radius:8px;border:1px solid rgba(239,68,68,0.2);margin-top:8px;">
-                        <p style="font-size:12px;color:#ef4444;margin:0;font-weight:500;">
-                            ⚠️ ${window.i18n.t('maintenance_orphan_warning') || 'Checked transactions will be permanently deleted. Reconciled transactions can never be deleted.'}
-                        </p>
-                    </div>
-                </div>`;
-
-            const ok = await showInlineConfirm(
-                window.i18n.t('maintenance_orphan_preview_title') || 'Orphan recurrence cleanup',
-                contentHtml
-            );
-            if (!ok) return;
-
-            // Gather selected IDs
-            const selectedIds = selectedIdsFor('orphan');
-
+            const selectedIds=await reviewRecurrences({kind:'orphan',...preview,t:key=>window.i18n.t(key),money:formatCurrency});
+            if (!selectedIds) return;
             if (selectedIds.length === 0) {
                 showToast(window.i18n.t('maintenance_orphan_none_selected') || 'No transaction selected.', 'info');
                 return;
@@ -450,7 +354,7 @@ export const maintenanceActions = {
         const btn = document.querySelector<HTMLButtonElement>('#btnConvertZeroedToSkipped');
         if (btn) { btn.disabled = true; btn.textContent = '⏳ Analyse...'; }
         try {
-            const preview = await API.get<GroupPreview<RecurrenceGroup & {template_id: number; fallback_amount: number | null}>>('/api/maintenance/convert_zeroed_to_skipped/preview');
+            const preview = await API.get<{count:number;groups:RecurrenceGroup[]}>('/api/maintenance/convert_zeroed_to_skipped/preview');
             if (btn) { btn.disabled = false; btn.innerHTML = '🔄 ' + (window.i18n.t('maintenance_convert_zeroed_btn') || 'Convert 0€ transactions to Skipped'); }
 
             if (preview.count === 0) {
@@ -458,112 +362,19 @@ export const maintenanceActions = {
                 return;
             }
 
-            // Build per-transaction review modal with checkboxes
-            const actionText = (window.i18n.t('maintenance_convert_zeroed_action_desc') || "En cochant ces transactions ({count} détectée(s)), elles seront converties en échéances proprement « Ignorées » (passées/suspendues). Cela permet à votre récurrence de rester active et de continuer à générer les mois suivants à leur montant normal.")
-                .replace('{count}', String(preview.count));
-            const opsSuffix = window.i18n.t('maintenance_convert_zeroed_ops') || 'op.';
-
-            let contentHtml = `
-                <div style="max-height:60vh;overflow-y:auto; text-align: left;">
-                    <div style="background:var(--bg-surface);border-radius:10px;padding:14px;margin-bottom:14px;border:1px solid var(--border-color);line-height:1.4;">
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-                            <span style="font-size:20px;">💡</span>
-                            <strong style="font-size:14px;color:var(--accent);">${window.i18n.t('maintenance_convert_zeroed_why') || 'Pourquoi cette action ?'}</strong>
-                        </div>
-                        <p style="margin:0 0 10px 0;font-size:13px;color:var(--text-muted);">
-                            ${window.i18n.t('maintenance_convert_zeroed_desc_1') || "Auparavant, pour suspendre temporairement un abonnement ou une récurrence (ex. Audible mis en pause pendant 3 mois), la seule solution consistait à mettre manuellement à 0,00 € le montant de l'échéance."}
-                        </p>
-                        <p style="margin:0 0 10px 0;font-size:13px;color:var(--text-muted);">
-                            ${window.i18n.t('maintenance_convert_zeroed_desc_2') || "Cependant, ces montants à 0 € induisent en erreur les algorithmes de maintenance qui croient que la récurrence est définitivement fermée/abandonnée, provoquant des auto-clôtures ou de fausses détections d'orphelines."}
-                        </p>
-                        <p style="margin:0;font-size:13px;color:var(--text-muted);">
-                            <strong>${window.i18n.t('maintenance_convert_zeroed_action_label') || 'Action de la conversion :'}</strong> ${actionText}
-                        </p>
-                    </div>
-
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                        <span style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;">
-                            ${window.i18n.t('maintenance_convert_zeroed_select_label') || 'Sélectionnez les transactions à convertir'}
-                        </span>
-                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--primary-color);">
-                            <input type="checkbox" id="convertSelectAll" checked onchange="document.querySelectorAll('.convert-tx-cb').forEach(cb => { cb.checked = this.checked; })">
-                            ${window.i18n.t('maintenance_convert_zeroed_select_all') || 'Tout sélectionner'}
-                        </label>
-                    </div>`;
-
-            preview.groups.forEach(group => {
-                const fallbackHtml = group.fallback_amount != null
-                    ? `<span style="margin-left:8px;font-size:12px;color:var(--success-color);font-weight:500;">→ ${formatCurrency(group.fallback_amount)}</span>`
-                    : '';
-                contentHtml += `
-                    <div style="margin-bottom:12px;border:1px solid var(--border-color);border-radius:10px;overflow:hidden;" id="wizard-group-${group.template_id}">
-                        <div style="padding:10px 14px;background:var(--bg-surface);border-bottom:1px solid var(--border-color);display:flex;align-items:center;gap:8px;">
-                            <span style="font-size:14px;">🔄</span>
-                            <strong style="font-size:13px;">${window.escapeHtml(group.template_description)}</strong>
-                            ${fallbackHtml}
-                            <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">${group.transactions.length} ${opsSuffix}</span>
-                            <button type="button" class="wizard-close-tpl-btn" data-tpl-id="${group.template_id}" data-tpl-name="${window.escapeHtml(group.template_description)}" title="${window.i18n.t('maintenance_close_recurrence_tooltip') || 'Fermer définitivement cette récurrence. Elle ne générera plus de nouvelles échéances.'}" style="margin-left:8px;background:none;border:1px solid var(--danger-color);color:var(--danger-color);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap;" onmouseover="this.style.background='var(--danger-color)';this.style.color='#fff'" onmouseout="this.style.background='none';this.style.color='var(--danger-color)'"
-                            >🚫 ${window.i18n.t('maintenance_close_recurrence') || 'Fermer'}</button>
-                        </div>
-                        <div style="padding:0;">`;
-
-                contentHtml += transactionRows(group.transactions, 'convert');
-
-                contentHtml += `
-                        </div>
-                    </div>`;
-            });
-
-            contentHtml += `</div>`;
-
-            // Attach close-recurrence button handlers via event delegation on the modal
-            const _attachCloseHandlers = () => {
-                document.querySelectorAll<HTMLButtonElement>('.wizard-close-tpl-btn').forEach(btn => {
-                    btn.onclick = async (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const tplId = btn.dataset.tplId;
-                        const tplName = btn.dataset.tplName;
-                        btn.disabled = true;
-                        btn.textContent = '⏳...';
-                        try {
-                            await API.post(`/api/maintenance/close_template/${tplId}`);
-                            const groupEl = document.getElementById(`wizard-group-${tplId}`);
-                            if (groupEl) {
-                                groupEl.style.transition = 'opacity 0.3s, max-height 0.3s';
-                                groupEl.style.opacity = '0';
-                                groupEl.style.maxHeight = '0';
-                                groupEl.style.overflow = 'hidden';
-                                groupEl.style.marginBottom = '0';
-                                groupEl.style.borderWidth = '0';
-                                setTimeout(() => groupEl.remove(), 350);
-                                // Uncheck removed transactions from select-all logic
-                                groupEl.querySelectorAll<HTMLInputElement>('.convert-tx-cb').forEach(cb => cb.checked = false);
-                            }
-                            showToast(
-                                (window.i18n.t('maintenance_close_recurrence_confirm') || 'La récurrence « {name} » a été fermée.')
-                                    .replace('{name}', tplName ?? ''),
-                                'success', 4000
-                            );
-                        } catch (err) {
-                            console.error(err);
-                            btn.disabled = false;
-                            btn.textContent = '🚫 ' + (window.i18n.t('maintenance_close_recurrence') || 'Fermer');
-                            showToast('Erreur', 'error');
-                        }
-                    };
-                });
-            };
-            // Queue handler attachment after DOM render
-            setTimeout(_attachCloseHandlers, 50);
-
-            const ok = await showInlineConfirm(
-                window.i18n.t('maintenance_convert_zeroed_title') || "Assainir les échéances suspendues à 0 €",
-                contentHtml
-            );
-            if (!ok) return;
-
-            const selectedIds = selectedIdsFor('convert');
+            const selectedIds=await reviewRecurrences({kind:'convert',...preview,t:key=>window.i18n.t(key),money:formatCurrency,
+                closeTemplate:async group=>{
+                    try {
+                        await API.post('/api/maintenance/close_template/'+group.template_id);
+                        showToast(window.i18n.t('maintenance_close_recurrence_confirm').replace('{name}',group.template_description),'success',4000);
+                        return true;
+                    } catch(err) {
+                        console.error('[Maintenance] Échec de la fermeture de la récurrence',err);
+                        showToast(window.i18n.t('title_error'),'error');
+                        return false;
+                    }
+                }});
+            if (!selectedIds) return;
             if (selectedIds.length === 0) {
                 showToast('Aucune transaction sélectionnée.', 'info');
                 return;

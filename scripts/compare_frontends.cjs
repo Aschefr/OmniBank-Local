@@ -995,6 +995,43 @@ async function compareOverviewAccounts(pages,pairs,id) {
     }));
 }
 
+async function compareRecurrenceReviews(pages,pairs,id) {
+    for(const [kind,method,endpoint,apply] of [
+        ['orphan','cleanOrphanRecurrences','orphan_recurrences','cleanup'],
+        ['convert','convertZeroedToSkipped','convert_zeroed_to_skipped','apply'],
+    ]) {
+        const groups=[41,42].map(k=>({template_id:k,template_description:'Club <'+k+'>',is_closed:true,fallback_amount:32.45,
+            transactions:[{id:k+10,date_operation:'2026-11-01',description:'Billet '+k,category:'Sport',amount:kind==='orphan'?-32.45:0}]}));
+        const preview='**/api/maintenance/'+endpoint+'/preview*',commit='**/api/maintenance/'+endpoint+'/'+apply+'*',
+            close='**/api/maintenance/close_template/41*';
+        const actions=[[],[]];
+        await Promise.all(pages.map(async(page,index)=>{
+            await page.route(preview,r=>r.fulfill({json:{count:2,groups}}));
+            await page.route(commit,r=>{actions[index].push(r.request().postDataJSON());return r.fulfill({json:{deleted:1,converted:1}});});
+            await page.route(close,r=>{actions[index].push('close41');return r.fulfill({json:{}});});
+            const open=()=>page.evaluate(method=>{window.API._invalidateInflight();void window.ConfigView[method]();},method);
+            await open();
+            await expect(page.locator('.'+kind+'-tx-cb')).toHaveCount(2);
+            await page.locator('#confirmCancel').click();
+            assert.deepEqual(actions[index],[]);
+            await open();
+            await expect(page.locator('#confirmMessage')).toContainText('Club <42>');
+            if(kind==='convert') {
+                await page.locator('.wizard-close-tpl-btn').first().click();
+                await expect(page.locator('#wizard-group-41')).toHaveCount(0);
+            } else {
+                await page.locator('.orphan-tx-cb').first().uncheck();
+            }
+        }));
+        await capturePair(pages,pairs,id+'-legacy-'+kind,'#inlineConfirm .modal');
+        await Promise.all(pages.map(async(page,index)=>{
+            await page.locator('#confirmOk').click();
+            await expect.poll(()=>actions[index]).toEqual(kind==='convert'?['close41',[52]]:[[52]]);
+            await page.unroute(preview);await page.unroute(commit);await page.unroute(close);
+        }));
+    }
+}
+
 async function compareBudgetSettings(pages, pairs, id) {
     const config = url => url.pathname === '/api/config/';
     const status = url => url.pathname === '/api/budgets/autopilot/status';
@@ -1708,6 +1745,7 @@ async function main() {
                                 await page.unroute('**/api/maintenance/overview*');
                                 await page.unroute('**/api/maintenance/*/preview*');
                             }));
+                            await compareRecurrenceReviews(pages,pairs,id);
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     window.ConfigView._askRestoreSecrets([{id:'fixture',name:'Association',encrypted:true,needs_new_pin:true}], 'Code incorrect');

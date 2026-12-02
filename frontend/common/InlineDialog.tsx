@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef} from 'react';
+import {useLayoutEffect, useRef, type ReactElement} from 'react';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 
@@ -15,17 +15,19 @@ type Prompt = Common & {
 };
 type Confirmation = Common & {
     kind: 'confirm' | 'message';
-    message: string | HTMLElement;
+    message: string | HTMLElement | ReactElement;
+    busy?:boolean;
     finish(value: boolean): void;
 };
 type Dialog = Prompt | Confirmation;
 
-function Message({value}: {value: string | HTMLElement}) {
+function Message({value}: {value: string | HTMLElement | ReactElement}) {
     const host = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         if (value instanceof HTMLElement) host.current?.replaceChildren(value);
     }, [value]);
-    if (typeof value !== 'string') return <div id="confirmMessage" ref={host} />;
+    if (value instanceof HTMLElement) return <div id="confirmMessage" ref={host} />;
+    if (typeof value !== 'string') return <div id="confirmMessage">{value}</div>;
     if (value.includes('<') && window.DOMPurify) {
         return <div id="confirmMessage" dangerouslySetInnerHTML={{__html: window.DOMPurify.sanitize(value)}} />;
     }
@@ -58,7 +60,7 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
                     onClick={() => dialog.kind === 'prompt' ? dialog.finish(null) : dialog.finish(false)}>
                     {dialog.cancelLabel}
                 </button>}
-                <button id={prefix + 'Ok'} className={prompt ? 'btn btn-primary' : 'btn btn-danger'} onClick={accept}>
+                <button id={prefix + 'Ok'} className={prompt ? 'btn btn-primary' : 'btn btn-danger'} disabled={!prompt && !!dialog.busy} onClick={accept}>
                     {dialog.okLabel}
                 </button>
             </div>
