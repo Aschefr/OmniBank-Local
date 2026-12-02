@@ -3196,7 +3196,16 @@ async function main() {
                             }));
                             await capturePair(pages, pairs, id + '-profile-cards', '#profilesListContainer');
                             await Promise.all(pages.map(async page => {
-                                await page.locator('.config-profile-card').first().locator('[data-i18n="profiles_btn_edit"]').click();
+                                await page.evaluate(() => {
+                                    window.app._renderProfileSelector();
+                                });
+                                await page.locator('#profileBtn').click();
+                                await expect(page.locator('#profileDropdown')).toBeVisible();
+                            }));
+                            await capturePair(pages,pairs,id+'-header-profile-menu','#profileDropdown');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('.profile-hdr-edit-btn').click();
+                                await expect(page.locator('#profileDropdown')).toBeHidden();
                                 await expect(page.locator('#masterProfileInlinePinBtnGroup button')).toHaveCount(2);
                             }));
                             await capturePair(pages,pairs,id+'-protected-pin-actions','#masterProfileInlinePinBtnGroup');

@@ -1,3 +1,4 @@
+import {mountProfileSelector} from './ProfileSelector';
 import {controllerMethods} from '../controllerMethods';
 import {api as API} from '../common/api';
 import type {Profile} from './profiles';
@@ -8,7 +9,7 @@ interface SessionHost {
     profiles: Profile[]; activeProfileId: string; currentView: string; currentUser: string | null;
     config: Record<string,unknown>; _initUI():Promise<void>; loadView(view:string):void;
     _pendingLockProfileId?:string | null; _pendingSwitchProfileId?:string | null; _pinRequiredPending?:boolean;
-    _autoLockTimeout?:number | null; _resetOnActivity?:()=>void; _profileClickOutsideBound?: boolean;
+    _autoLockTimeout?:number | null; _resetOnActivity?:()=>void;
 }
 
 async function activeUsers() {
@@ -167,9 +168,6 @@ export const sessionProfiles = controllerMethods<SessionHost>()({
         const activeProf = this.profiles ? this.profiles.find(p => p.id === this.activeProfileId) : null;
         if (!activeProf) return;
 
-        const dropdown = document.getElementById('profileDropdown');
-        if (dropdown) dropdown.style.display = 'none';
-
         if (window.ConfigView && typeof window.ConfigView._showEditProfileModal === 'function') {
             window.ConfigView._showEditProfileModal(activeProf.id, activeProf.name, activeProf.color, activeProf.icon, activeProf.currency, activeProf.pay_cycle_day, activeProf.date_format);
         } else {
@@ -184,119 +182,23 @@ export const sessionProfiles = controllerMethods<SessionHost>()({
 
     _renderProfileSelector() {
         const container = document.getElementById('profileSelector');
-        const btn = document.getElementById('profileBtn');
-        const dot = document.getElementById('profileDot');
-        const nameEl = document.getElementById('profileName');
-        const dropdown = document.getElementById('profileDropdown');
-
-        if (!container || !dropdown || !btn || !this.profiles) return;
-
+        if (!container || !this.profiles) return;
         container.style.display = 'inline-block';
-
-        const active = this.profiles.find(p => p.id === this.activeProfileId) || this.profiles[0] || { name: 'Mon Profil', color: '#6366f1', icon: '👤' };
-        if (dot) dot.style.backgroundColor = active.color || '#6366f1';
-        if (nameEl) nameEl.textContent = (active.icon ? active.icon + ' ' : '') + (active.name || 'Mon Profil');
-
-        let html = '';
-        this.profiles.forEach(p => {
-            const isActive = p.id === this.activeProfileId;
-            const lockIcon = p.has_pin ? '<span style="font-size:11px; opacity:0.7;">🔒</span>' : '';
-            const activeBadge = isActive ? '<span style="font-size:10px; opacity:0.6; margin-left:4px;">✓</span>' : '';
-            const safeName = window.escapeHtml ? window.escapeHtml(p.name ?? '') : p.name;
-            const pIcon = p.icon || '👤';
-            const editBtn = isActive ? `
-                <button class="profile-hdr-edit-btn" title="Éditer le profil" style="background:var(--accent-subtle); border:1px solid var(--accent-border); color:var(--text-main); font-size:12px; padding:3px 6px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s;" onclick="event.stopPropagation(); window.app.editCurrentProfile();">
-                    ✏️
-                </button>
-            ` : '';
-
-            html += `
-                <div class="profile-dropdown-item ${isActive ? 'active' : ''}" data-profile-id="${p.id}" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:8px; overflow:hidden;">
-                        <span class="profile-dot" style="background-color:${p.color || '#6366f1'};"></span>
-                        <span style="font-size:13px;">${pIcon}</span>
-                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${safeName}</span>
-                        ${activeBadge}
-                    </div>
-                    <div style="display:flex; align-items:center; gap:6px; margin-left:auto; flex-shrink:0;">
-                        ${lockIcon}
-                        ${editBtn}
-                    </div>
-                </div>
-            `;
-        });
-
-        const addText = window.i18n ? window.i18n.t('profiles_create') : 'Créer un profil';
-        html += `
-            <div class="profile-dropdown-add" id="profileAddBtn">
-                <span>➕</span>
-                <span data-i18n="profiles_create">${addText}</span>
-            </div>
-        `;
-
-        if (this.profiles && active && active.has_pin) {
-            const lockText = window.i18n ? window.i18n.t('profiles_lock_session') : 'Verrouiller la session';
-            html += `
-                <div class="profile-dropdown-add" id="profileLockBtn" style="border-top:1px solid var(--border-color); color:var(--text-muted); margin-top:2px;">
-                    <span>🔒</span>
-                    <span data-i18n="profiles_lock_session">${lockText}</span>
-                </div>
-            `;
-        }
-
-        dropdown.innerHTML = html;
-
-        btn.onclick = (e) => {
-            e.stopPropagation();
-            const isOpen = dropdown.style.display === 'block';
-            dropdown.style.display = isOpen ? 'none' : 'block';
-        };
-
-        dropdown.querySelectorAll<HTMLElement>('.profile-dropdown-item').forEach(item => {
-            item.onclick = async (e) => {
-                e.stopPropagation();
-                dropdown.style.display = 'none';
-                const targetId = item.getAttribute('data-profile-id');
-                if (!targetId || targetId === this.activeProfileId) return;
-
-                const targetProf = this.profiles.find(p => p.id === targetId);
-                if (targetProf && targetProf.has_pin) {
-                    this.openProfilePinModal(targetId);
-                } else {
-                    await this.switchProfile(targetId);
-                }
-            };
-        });
-
-        const addBtn = document.getElementById('profileAddBtn');
-        if (addBtn) {
-            addBtn.onclick = (e) => {
-                e.stopPropagation();
-                dropdown.style.display = 'none';
+        mountProfileSelector(container, {
+            profiles: this.profiles,
+            activeId: this.activeProfileId,
+            translate,
+            edit: () => this.editCurrentProfile(),
+            create: () => {
                 this.loadView('config');
-                setTimeout(() => {
-                    if (window.ConfigView && window.ConfigView._showCreateProfileModal) {
-                        window.ConfigView._showCreateProfileModal();
-                    }
-                }, 200);
-            };
-        }
-
-        const lockBtn = document.getElementById('profileLockBtn');
-        if (lockBtn) {
-            lockBtn.onclick = (e) => {
-                e.stopPropagation();
-                dropdown.style.display = 'none';
-                this.showLockScreen();
-            };
-        }
-
-        if (!this._profileClickOutsideBound) {
-            this._profileClickOutsideBound = true;
-            document.addEventListener('click', () => {
-                if (dropdown) dropdown.style.display = 'none';
-            });
-        }
+                setTimeout(() => window.ConfigView?._showCreateProfileModal?.(), 200);
+            },
+            lock: () => this.showLockScreen(),
+            select: profile => {
+                if (profile.has_pin) this.openProfilePinModal(profile.id);
+                else void this.switchProfile(profile.id);
+            },
+        });
     },
 
     // ── Auto-Lock & Lock Screen Manager ──

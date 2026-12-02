@@ -25,14 +25,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 <button data-view="config" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-gear-six" /></svg><span data-i18n="nav_configuration">Configuration</span></button>
             </nav>
             <div className="header-actions">
-                <div id="profileSelector" className="profile-selector" style={{display: 'none'}}>
-                    <button id="profileBtn" className="profile-badge" title="Changer de profil">
-                        <span id="profileDot" className="profile-dot" style={{backgroundColor: '#6366f1'}}></span>
-                        <span id="profileName" className="profile-name">Mon Profil</span>
-                        <span className="profile-chevron">▾</span>
-                    </button>
-                    <div id="profileDropdown" className="profile-dropdown" style={{display: 'none'}}></div>
-                </div>
+                <div id="profileSelector" className="profile-selector" style={{display: 'none'}}/>
                 <div id="userSwitcher" className="user-switcher" style={{display: 'none'}}>
                     <button id="userSwitcherBtn" className="user-switcher-btn">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style={{flexShrink: '0'}}><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" /></svg>

@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (50,355 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 50,355 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (50,333 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 50,333 nonblank lines.<!-- migration-loc:end -->
+
+React now renders the header profile menu, dispatches profile selection, edit, create and lock actions, and releases its outside-click listener when the menu closes. The settings comparisons opened the profile editor from the header and confirmed that editing dismisses the menu in both languages and widths. All 239 Storybook tests, strict TypeScript, Vite and the static Storybook build passed. All 4 screenshot pairs have matching dimensions and 1 match pixel-for-pixel. Storybook covered 3,504 of 24,317 instrumented lines (14.40%).
 
 The profile editor now renders set, change and remove PIN actions in React. All three use the same management callback. The release and candidate both requested the current PIN when removal was selected in French and English at 390 and 1440 pixels. Two stories exercise both protection states. All 238 Storybook tests, the backend profile PIN security test, strict TypeScript, Vite and the static Storybook build passed. All 4 screenshot pairs have matching dimensions and 4 match pixel-for-pixel. Storybook covered 3,481 of 24,343 instrumented lines (14.29%).
 
@@ -100,7 +102,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 14 quoted handlers across 7 production modules. Scanning all event names finds 14 occurrences in 7 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 13 quoted handlers across 6 production modules. Scanning all event names finds 13 occurrences in 6 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 
