@@ -1,14 +1,11 @@
-import {renderPickerResults} from './PickerResults';
+import {mountCategoryTrigger, updateTriggerValue, type TriggerOptions} from './CategoryTrigger';
+import {renderCategoryPopover} from './CategoryPopover';
 import type {Category} from './types';
-interface TriggerOptions {
-    id?: string; value?: string; placeholder?: string; inputClass?: string; allowedTypes?: string[] | string;
-    direction?: string; disabled?: boolean; extraDataAttrs?: string; onChangeName?: string;
-}
 interface PickerOptions {
     targetId?: string; allowedTypes?: string[]; currentValue?: string; direction?: string;
     onChange?(name: string, category: Category | null): void;
 }
-interface PickerSession {
+export interface PickerSession {
     triggerEl: HTMLElement; opts: PickerOptions; categories: Category[]; allCats: Category[]; allowedTypes: string[] | null;
     direction: string; targetId?: string; currentVal: string; activeTab: string; searchQuery: string; highlightIndex: number;
     onChange: PickerOptions['onChange'] | null; visibleItems?: Category[];
@@ -65,7 +62,7 @@ export const categoryPicker = {
                     const pop = document.getElementById('categoryPickerPopover');
                     const searchInput = pop?.querySelector<HTMLInputElement>('.cat-picker-search-input');
                     // Only intercept enter if popover is active
-                    if (document.activeElement === searchInput || pop?.contains(document.activeElement)) {
+                    if (document.activeElement === searchInput || document.activeElement?.getAttribute('role') === 'option') {
                         e.preventDefault();
                         categoryPicker._selectHighlighted();
                     }
@@ -87,56 +84,8 @@ export const categoryPicker = {
         return popover;
     },
 
-    /**
-     * Helper to render trigger HTML
-     * @param {Object} opts
-     *   id: string
-     *   value: string
-     *   allowedTypes: string[] | string (e.g. ['expense_var', 'expense_fixed'])
-     *   direction: 'debit' | 'credit' | 'transfer'
-     *   inputClass: string (e.g. 'sync-cat', 'import-cat')
-     *   placeholder: string
-     *   disabled: boolean
-     *   onChangeName: string (e.g. "window.BankSyncView.updateTxCat")
-     *   extraDataAttrs: string (e.g. "data-csv-id='123'")
-     */
-    renderTriggerHtml(opts: TriggerOptions = {}) {
-        const id = opts.id || ('cp_' + Math.random().toString(36).substring(2, 9));
-        const val = opts.value || '';
-        const placeholder = opts.placeholder || (window.i18n ? window.i18n.t('cat_picker_select') || '-- Catégorie --' : '-- Catégorie --');
-        const inputClass = opts.inputClass || 'cat-picker-input';
-        const allowedTypesStr = Array.isArray(opts.allowedTypes) ? opts.allowedTypes.join(',') : (opts.allowedTypes || '');
-        const direction = opts.direction || '';
-
-        const catObj = this._findCategory(val);
-        const typeClass = catObj ? `type-${catObj.type}` : '';
-
-        const escapedVal = (val || '').replace(/"/g, '&quot;');
-        const labelText = val ? (escapeHtml ? escapeHtml(val) : val) : placeholder;
-        const emptyClass = val ? '' : 'is-empty';
-
-        return `
-            <div class="category-picker-trigger ${opts.disabled ? 'is-disabled' : ''}" 
-                 id="${id}_trigger" 
-                 role="combobox"
-                 aria-expanded="false"
-                 data-target-id="${id}"
-                 data-allowed-types="${allowedTypesStr}"
-                 data-direction="${direction}"
-                 ${opts.extraDataAttrs || ''}
-                 onclick="window.CategoryPicker.open(this, { 
-                     currentValue: document.getElementById('${id}').value, 
-                     allowedTypes: '${allowedTypesStr}'.split(',').filter(Boolean),
-                     direction: '${direction}',
-                     targetId: '${id}',
-                     onChange: ${opts.onChangeName ? opts.onChangeName : 'null'}
-                 })">
-                <span class="cat-picker-color-dot ${typeClass}" id="${id}_dot"></span>
-                <span class="cat-picker-label ${emptyClass}" id="${id}_label">${labelText}</span>
-                <span class="cat-picker-arrow">▾</span>
-            </div>
-            <input type="hidden" id="${id}" class="${inputClass}" value="${escapedVal}" data-cat-name="${escapedVal}">
-        `;
+    mountTrigger(host: HTMLElement, options: TriggerOptions) {
+        mountCategoryTrigger(host, this, options);
     },
 
     /**
@@ -154,6 +103,7 @@ export const categoryPicker = {
         // Close any currently open trigger
         if (this._current && this._current.triggerEl) {
             this._current.triggerEl.classList.remove('is-open');
+            this._current.triggerEl.setAttribute('aria-expanded','false');
         }
 
         triggerEl.classList.add('is-open');
@@ -196,7 +146,7 @@ export const categoryPicker = {
             onChange: opts.onChange || null
         };
 
-        this._renderPopoverContent();
+        this._filterAndRenderItems();
         this._updatePosition();
         popover.style.display = 'flex';
 
@@ -215,6 +165,7 @@ export const categoryPicker = {
         const popover = document.getElementById('categoryPickerPopover');
         if (popover) {
             popover.style.display = 'none';
+            renderCategoryPopover(popover, null);
         }
         if (this._current && this._current.triggerEl) {
             this._current.triggerEl.classList.remove('is-open');
@@ -250,31 +201,10 @@ export const categoryPicker = {
             }
         }
 
-        if (hiddenInput instanceof HTMLInputElement) {
+        if (hiddenInput instanceof HTMLInputElement && !updateTriggerValue(hiddenInput, value || '')) {
             hiddenInput.value = value || '';
-            hiddenInput.setAttribute('data-cat-name', value || '');
+            hiddenInput.dataset.catName = value || '';
         }
-
-        if (triggerEl) {
-            const labelEl = triggerEl.querySelector<HTMLElement>('.cat-picker-label');
-            const dotEl = triggerEl.querySelector<HTMLElement>('.cat-picker-color-dot');
-            const catObj = this._findCategory(value);
-
-            if (labelEl) {
-                const placeholder = window.i18n ? window.i18n.t('cat_picker_select') || '-- Catégorie --' : '-- Catégorie --';
-                labelEl.textContent = value || placeholder;
-                if (value) {
-                    labelEl.classList.remove('is-empty');
-                } else {
-                    labelEl.classList.add('is-empty');
-                }
-            }
-
-            if (dotEl) {
-                dotEl.className = 'cat-picker-color-dot ' + (catObj ? `type-${catObj.type}` : '');
-            }
-        }
-
         if (triggerChange && hiddenInput) {
             hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
@@ -309,7 +239,8 @@ export const categoryPicker = {
      */
     async promptCreateCategory() {
         if (!this._current) return;
-        const { allowedTypes, direction } = this._current;
+        const session = this._current;
+        const { allowedTypes, direction } = session;
         
         let targetType = 'expense_var';
         if (allowedTypes && allowedTypes.length === 1) {
@@ -344,7 +275,7 @@ export const categoryPicker = {
                 }
 
                 // Select the newly created category
-                this.select(newCat.name);
+                if (this._current === session) this.select(newCat.name);
             } catch (e) {
                 console.error("Erreur création catégorie", e);
                 if (typeof showInlineMessage === 'function') {
@@ -385,115 +316,9 @@ export const categoryPicker = {
         popover.style.top = `${top}px`;
     },
 
-    _renderPopoverContent() {
-        const popover = document.getElementById('categoryPickerPopover');
-        if (!popover || !this._current) return;
-
-        const { allowedTypes, direction, categories } = this._current;
-
-        // 1. Direction / Type banner
-        let directionHtml = '';
-        if (direction === 'debit' || (allowedTypes && (allowedTypes.includes('expense_var') || allowedTypes.includes('expense_fixed')) && !allowedTypes.includes('income'))) {
-            directionHtml = `<span class="direction-pill direction-debit">🔴 ${window.i18n ? window.i18n.t('cat_direction_debit') || 'Sortie (Débit)' : 'Sortie (Débit)'}</span>`;
-        } else if (direction === 'credit' || (allowedTypes && allowedTypes.includes('income') && !allowedTypes.includes('expense_var'))) {
-            directionHtml = `<span class="direction-pill direction-credit">🟢 ${window.i18n ? window.i18n.t('cat_direction_credit') || 'Entrée (Crédit)' : 'Entrée (Crédit)'}</span>`;
-        } else if (direction === 'transfer' || (allowedTypes && allowedTypes.includes('transfer'))) {
-            directionHtml = `<span class="direction-pill direction-transfer">🔵 ${window.i18n ? window.i18n.t('cat_direction_transfer') || 'Virement' : 'Virement'}</span>`;
-        }
-
-        // 2. Segmented tabs if both expense_var and expense_fixed are allowed
-        let tabsHtml = '';
-        const hasVar = allowedTypes ? allowedTypes.includes('expense_var') : true;
-        const hasFixed = allowedTypes ? allowedTypes.includes('expense_fixed') : true;
-        if (hasVar && hasFixed && (!allowedTypes || !allowedTypes.includes('income'))) {
-            const varCount = categories.filter(c => c.type === 'expense_var').length;
-            const fixedCount = categories.filter(c => c.type === 'expense_fixed').length;
-            const allCount = categories.length;
-
-            const tAll = window.i18n ? window.i18n.t('cat_picker_all_types') || 'Tout' : 'Tout';
-            const tVar = window.i18n ? window.i18n.t('cat_picker_variable') || 'Variables' : 'Variables';
-            const tFixed = window.i18n ? window.i18n.t('cat_picker_fixed') || 'Fixes' : 'Fixes';
-
-            tabsHtml = `
-                <div class="cat-picker-type-tabs">
-                    <button class="cat-picker-tab-btn ${this._current.activeTab === 'all' ? 'active' : ''}" onclick="window.CategoryPicker._setTab('all')">${tAll} (${allCount})</button>
-                    <button class="cat-picker-tab-btn ${this._current.activeTab === 'expense_var' ? 'active' : ''}" onclick="window.CategoryPicker._setTab('expense_var')">${tVar} (${varCount})</button>
-                    <button class="cat-picker-tab-btn ${this._current.activeTab === 'expense_fixed' ? 'active' : ''}" onclick="window.CategoryPicker._setTab('expense_fixed')">${tFixed} (${fixedCount})</button>
-                </div>
-            `;
-        }
-
-        const phSearch = window.i18n ? window.i18n.t('cat_picker_search_placeholder') || 'Rechercher une catégorie...' : 'Rechercher une catégorie...';
-        const lblNoCat = window.i18n ? window.i18n.t('cat_picker_no_category') || 'Sans catégorie' : 'Sans catégorie';
-        const lblNewCat = window.i18n ? window.i18n.t('cat_picker_new_category') || '+ Nouvelle catégorie...' : '+ Nouvelle catégorie...';
-
-        popover.innerHTML = `
-            <div class="cat-picker-header">
-                <div class="cat-picker-direction-banner">
-                    ${directionHtml}
-                    <button class="cat-picker-clear-btn" onclick="window.CategoryPicker.clearSelection()" title="Désélectionner">✕ ${lblNoCat}</button>
-                </div>
-                ${tabsHtml}
-            </div>
-            <div class="cat-picker-search-wrap">
-                <span class="cat-picker-search-icon">🔍</span>
-                <input type="text" class="cat-picker-search-input" placeholder="${phSearch}" oninput="window.CategoryPicker._onSearch(this.value)">
-                <button class="cat-picker-search-clear" onclick="window.CategoryPicker._clearSearch()" style="display:none;">✕</button>
-            </div>
-            <div class="cat-picker-list" id="categoryPickerList"></div>
-            <div class="cat-picker-footer">
-                <button class="cat-picker-new-btn" onclick="window.CategoryPicker.promptCreateCategory()">
-                    <span>➕</span> <span>${lblNewCat}</span>
-                </button>
-            </div>
-        `;
-
-        this._filterAndRenderItems();
-    },
-
-    _setTab(tab: string) {
-        if (!this._current) return;
-        this._current.activeTab = tab;
-        this._current.highlightIndex = -1;
-
-        const popover = document.getElementById('categoryPickerPopover');
-        popover?.querySelectorAll<HTMLElement>('.cat-picker-tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('onclick')?.includes(`'${tab}'`));
-        });
-
-        this._filterAndRenderItems();
-    },
-
-    _onSearch(query: string) {
-        if (!this._current) return;
-        this._current.searchQuery = query || '';
-        this._current.highlightIndex = -1;
-
-        const popover = document.getElementById('categoryPickerPopover');
-        const clearBtn = popover?.querySelector<HTMLElement>('.cat-picker-search-clear');
-        if (clearBtn) {
-            clearBtn.style.display = query ? 'block' : 'none';
-        }
-
-        this._filterAndRenderItems();
-    },
-
-    _clearSearch() {
-        const popover = document.getElementById('categoryPickerPopover');
-        const searchInput = popover?.querySelector<HTMLInputElement>('.cat-picker-search-input');
-        if (searchInput) {
-            searchInput.value = '';
-            searchInput.focus();
-        }
-        this._onSearch('');
-    },
-
     _filterAndRenderItems() {
         if (!this._current) return;
-        const listEl = document.getElementById('categoryPickerList');
-        if (!listEl) return;
-
-        const { categories, activeTab, searchQuery, currentVal } = this._current;
+        const { categories, activeTab, searchQuery } = this._current;
 
         let visible = categories;
 
@@ -513,7 +338,21 @@ export const categoryPicker = {
         }
 
         this._current.visibleItems = visible;
-        renderPickerResults(listEl, {items:visible, current:currentVal, t:key => window.i18n.t(key), select:name => this.select(name)});
+        this._paintPopover();
+    },
+
+    _paintPopover() {
+        const host = document.getElementById('categoryPickerPopover');
+        const session = this._current;
+        if (!host || !session) return;
+        const updateFilter = (change: Partial<Pick<PickerSession,'activeTab' | 'searchQuery'>>) => {
+            Object.assign(session, change, {highlightIndex:-1});
+            this._filterAndRenderItems();
+        };
+        renderCategoryPopover(host, {session, t:key => window.i18n?.t(key) || '',
+            select:name => this.select(name), create:() => this.promptCreateCategory(),
+            search:searchQuery => updateFilter({searchQuery}), changeTab:activeTab => updateFilter({activeTab}),
+        });
     },
 
     _navigateHighlight(direction: number) {
@@ -529,15 +368,8 @@ export const categoryPicker = {
         const listEl = document.getElementById('categoryPickerList');
         if (!listEl) return;
 
-        const items = listEl.querySelectorAll<HTMLElement>('.cat-picker-item');
-        items.forEach((it, idx) => {
-            if (idx === nextIndex) {
-                it.classList.add('is-highlighted');
-                it.scrollIntoView({ block: 'nearest' });
-            } else {
-                it.classList.remove('is-highlighted');
-            }
-        });
+        this._paintPopover();
+        listEl.querySelector('.is-highlighted')?.scrollIntoView({block:'nearest'});
     },
 
     _selectHighlighted() {

@@ -1,10 +1,12 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,319 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,319 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,283 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,283 nonblank lines.<!-- migration-loc:end -->
+
+CSV import, bank reconciliation and Auto-Pilot now share a React category trigger with typed selection callbacks. Search, type tabs, results and keyboard selection render in one popover. Removing a CSV row preserves edits to other amounts. All 16 release comparisons, 158 Storybook tests, 12 CSV and vendor checks and the strict build passed. All four import dialogs matched pixel for pixel. The category popovers retained their dimensions, with up to 0.29% differing pixels. Instrumented Storybook line coverage was 9.31% (2,367 of 25,417).
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 436 quoted handlers across 44 production modules. Scanning all event names finds 441 occurrences in 44 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 425 quoted handlers across 42 production modules. Scanning all event names finds 430 occurrences in 42 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

@@ -253,8 +253,8 @@ export const pilotOverrides = controllerMethods<Host>()({
 
         // Render CategoryPicker trigger into container
         const catContainer = document.getElementById('overrideCategoryContainer');
-        if (catContainer && categoryPicker) {
-            catContainer.innerHTML = categoryPicker.renderTriggerHtml({
+        if (catContainer) {
+            categoryPicker.mountTrigger(catContainer, {
                 id: 'overrideCategory',
                 value: category || '',
                 allowedTypes: allowedTypes,
@@ -262,11 +262,7 @@ export const pilotOverrides = controllerMethods<Host>()({
                 inputClass: 'input-styled',
                 placeholder: window.i18n ? (window.i18n.t('cat_picker_select') || '-- Catégorie --') : '-- Catégorie --'
             });
-            categoryPicker.setValue('overrideCategory', category || '', false);
-        } else if (catContainer) {
-            catContainer.innerHTML = `
-                <input type="text" id="overrideCategory" class="input-styled" value="${escapeHtml(category || '')}" placeholder="${window.i18n ? window.i18n.t('autopilot_override_category_placeholder') : 'Catégorie'}">
-            `;
+
         }
 
         modal.style.display = 'flex';

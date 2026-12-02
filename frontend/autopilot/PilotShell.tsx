@@ -10,9 +10,8 @@ export interface PilotShellProps {
     };
     statement():void;
     t(key:string):string;
-    categoryTrigger:string;
 }
-export function PilotShell({actions,statement,t,categoryTrigger}:PilotShellProps) {
+export function PilotShell({actions,statement,t}:PilotShellProps) {
     return (
         <div className="autopilot-container" style={{maxWidth: "1440px", width: "100%", margin: "0 auto", paddingBottom: "40px", position: "relative"}}>
             {/* Cockpit Take Control / Engagement HUD Overlay */}
@@ -271,7 +270,7 @@ export function PilotShell({actions,statement,t,categoryTrigger}:PilotShellProps
                             </span>
                         </div>
                         <div style={{display: "flex", gap: "8px", alignItems: "center"}}>
-                            <div id="overrideCategoryContainer" style={{flex: "1"}} dangerouslySetInnerHTML={{__html:categoryTrigger}} />
+                            <div id="overrideCategoryContainer" style={{flex: "1"}} />
                             <button type="button"
                                     id="btnOverrideAiClassify"
                                     className="ap-override-ai-btn"

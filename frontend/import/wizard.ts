@@ -1,3 +1,4 @@
+import {renderImportRows} from './ImportPreviewRows';
 import {attachmentUpload} from './attachments';
 import {renderImportFeedback} from './ImportFeedback';
 import {categoryPicker} from '../categories/categoryPicker';
@@ -87,7 +88,7 @@ export const importWizard = {
                 if (tr) {
                     const catSelect = tr.querySelector<HTMLInputElement>('.import-cat');
                     if (catSelect) {
-                        catSelect.value = data.category;
+                        categoryPicker.setValue(catSelect.id, data.category);
                     }
                 }
             }
@@ -213,7 +214,7 @@ export const importWizard = {
         // Réinitialiser les états et masquer les sous-composants préliminaires
         this.fileBalance = null;
         document.getElementById('importDataTable')!.style.display = 'none';
-        document.getElementById('importDataBody')!.innerHTML = '';
+        renderImportRows(document.getElementById('importDataBody')!, null);
         const summaryDiv = document.getElementById('importSummaryText');
         if (summaryDiv) summaryDiv.style.display = 'none';
         const alertBox = document.getElementById('importAlertBox');
@@ -492,7 +493,7 @@ export const importWizard = {
 
         const tbody = document.getElementById('importDataBody');
         if (!tbody) return;
-        tbody.innerHTML = '';
+        renderImportRows(tbody, null);
 
         // Store account used for these alerts
         const currentAccountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
@@ -564,107 +565,10 @@ export const importWizard = {
             }
         }
 
-        txs.forEach((tx, i) => {
-            const isRec = tx.is_reconciled;
-            const alreadyRec = tx.already_reconciled;
-
-            let statusHtml = '';
-            let actionText = '';
-            let actionColor = '';
-
-            if (isRec && alreadyRec) {
-                statusHtml = `<span class="badge" style="background:var(--bg-surface);color:var(--text-muted);border:1px solid var(--border-color);">${window.i18n.t('import_status_reconciled')}</span>`;
-                actionText = `Ignorée<br>(déjà traitée)`;
-                actionColor = `color: var(--text-muted);`;
-            } else if (isRec && !alreadyRec) {
-                statusHtml = `<span class="badge" style="background:var(--color-income);color:white;">${window.i18n.t('import_status_to_reconcile')}</span>`;
-                actionText = `Sera rapprochée<br>(pas de doublon)`;
-                actionColor = `color: var(--color-income);`;
-            } else {
-                statusHtml = `<span class="badge" style="background:var(--color-expense);color:white;">${window.i18n.t('import_status_new')}</span>`;
-                actionText = `Sera ajoutée`;
-                actionColor = `color: var(--color-expense);`;
-            }
-
-            const dbDescValue = (tx.db_description || '').replace(/"/g, '&quot;');
-            const mappedDescValue = (tx.description || tx.db_description || '').replace(/"/g, '&quot;');
-
-            const rawDescHtml = dbDescValue ? `<div style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; white-space: pre-wrap; line-height: 1.2;">${dbDescValue}</div>` : '';
-
-            const descInputStr = isRec ?
-                `${rawDescHtml}<input type="text" class="import-desc inline-input" value="${mappedDescValue}" style="width: 100%; border: 1px solid transparent; background: transparent; padding: 5px; color: var(--text-muted);" readonly title="Existant en DB">` :
-                `${rawDescHtml}<input type="text" class="import-desc inline-input" value="${mappedDescValue}" list="importDescList" oninput="window.ImportWizard.onDescriptionInput(this)" style="width: 100%; border: 1px solid var(--border-color); padding: 5px;">`;
-
-            const amtVal = parseFloat(String(tx.amount || 0));
-            const isDebit = amtVal < 0;
-            const allowedTypes = isDebit ? ['expense_var', 'expense_fixed'] : ['income'];
-            const direction = isDebit ? 'debit' : 'credit';
-
-            let catInputStr = '';
-            if (!isRec) {
-                const catPickerHtml = categoryPicker.renderTriggerHtml({
-                    id: `import_cat_${i}`,
-                    value: tx.category || '',
-                    allowedTypes: allowedTypes,
-                    direction: direction,
-                    inputClass: 'import-cat inline-input',
-                    placeholder: '-- Catégorie --',
-                    onChangeName: `(val) => { tx.category = val; }`
-                });
-
-                const aiBtnHtml = (window.app.config && window.app.config.enable_ai === 'true') ?
-                    `<button class="btn btn-secondary" onclick="window.ImportWizard.categorizeRow(this)" style="padding: 4px 6px; border: none; background: transparent; cursor: pointer; font-size: 13px;" title="${window.i18n.t('tooltip_categorize_ai')}">🧠</button>` : '';
-
-                catInputStr = `
-                    <div style="display: flex; align-items: center; gap: 5px;">
-                        <div style="flex: 1;">
-                            ${catPickerHtml}
-                        </div>
-                        ${aiBtnHtml}
-                    </div>
-                `;
-            } else {
-                catInputStr = `<span style="color: var(--text-muted); font-size: 12px; font-style: italic;">${window.i18n.t('import_already_in_db')}</span><input type="hidden" class="import-cat" id="import_cat_${i}" value="">`;
-            }
-
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td style="border-bottom: 1px solid var(--border-color);">
-                    <input type="date" class="import-date inline-input" value="${tx.date_operation || tx.date}" style="width: 130px; border: 1px solid var(--border-color); padding: 5px;">
-                </td>
-                <td style="border-bottom: 1px solid var(--border-color);">
-                    ${descInputStr}
-                </td>
-                <td style="border-bottom: 1px solid var(--border-color);">
-                    ${catInputStr}
-                </td>
-                <td style="border-bottom: 1px solid var(--border-color); text-align: right;">
-                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px;">
-                        <input type="number" step="0.01" class="import-amt inline-input" value="${tx.amount || 0}" style="width: 80px; text-align:right; border: 1px solid var(--border-color); padding: 5px;">
-                        <span class="direction-pill ${isDebit ? 'direction-debit' : 'direction-credit'}" style="font-size: 9.5px; padding: 1px 6px;">
-                            ${isDebit ? '🔴 Sortie' : '🟢 Entrée'}
-                        </span>
-                    </div>
-                </td>
-                <td style="border-bottom: 1px solid var(--border-color); text-align: center;">
-                    ${statusHtml}
-                    <input type="hidden" class="import-raw-desc" value="${(tx.raw_description || tx.description || '').replace(/"/g, '&quot;')}">
-                    <input type="hidden" class="import-reconciled" value="${isRec ? 'true' : 'false'}">
-                    <input type="hidden" class="import-already-rec" value="${alreadyRec ? 'true' : 'false'}">
-                    <input type="hidden" class="import-matched-id" value="${tx.matched_db_id || ''}">
-                    <input type="hidden" class="import-attachments" value="${tx.attachments ? tx.attachments.replace(/"/g, '&quot;') : ''}">
-                    <input type="hidden" class="import-check" value="${tx.check_slip_number ? tx.check_slip_number.replace(/"/g, '&quot;') : ''}">
-                </td>
-                <td style="border-bottom: 1px solid var(--border-color);">
-                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 12px;">
-                        <div style="font-size: 11px; text-align: right; line-height: 1.2; ${actionColor}">
-                            ${actionText}
-                        </div>
-                        <button class="btn btn-danger" style="padding: 6px 10px; font-size: 14px; font-weight: bold; color: white;" onclick="this.closest('tr').remove(); window.ImportWizard.updateImportSummary();" title="Ignorer cette ligne">✕</button>
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
+        renderImportRows(tbody, {
+            rows:txs, ai:window.app.config?.enable_ai === 'true', t:key => window.i18n.t(key),
+            description:input => this.onDescriptionInput(input), categorize:button => this.categorizeRow(button),
+            changed:() => this.updateImportSummary(),
         });
 
         this.updateImportSummary();
@@ -966,7 +870,7 @@ export const importWizard = {
         }
 
         document.getElementById('importDataTable')!.style.display = 'none';
-        document.getElementById('importDataBody')!.innerHTML = '';
+        renderImportRows(document.getElementById('importDataBody')!, null);
         this.fileBalance = null;
         document.getElementById('balanceVerificationBox')!.style.display = 'none';
 

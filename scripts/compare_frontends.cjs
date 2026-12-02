@@ -1058,7 +1058,7 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'setup']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'setup', 'import_preview']) {
                         if (view === 'setup') {
                             const id = view + '-' + lang + '-' + width;
                             await Promise.all(pages.map(page => page.evaluate(() => window.SetupWizard.show())));
@@ -1131,6 +1131,38 @@ async function main() {
                                 await page.unroute(listUsers);
                             }));
                             console.log('PASS', id);
+                            continue;
+                        }
+                        if (view === 'import_preview') {
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/smart-labels/resolve-batch', route => route.fulfill({json:{results:{}}}));
+                                await page.evaluate(async () => {
+                                    document.getElementById('importDataModal').style.display = 'flex';
+                                    await window.ImportWizard.renderImportTable([
+                                        {date:'2026-11-26',description:'Market',amount:'-12.34',category:'Courses'},
+                                        {date:'2026-11-27',description:'Train',amount:'8.75',is_reconciled:true},
+                                    ]);
+                                });
+                                await expect(page.locator('#importDataBody tr')).toHaveCount(2);
+                                await expect(page.locator('#importDataBody .import-desc').last()).toHaveAttribute('readonly');
+                                await page.locator('#importDataBody .import-amt').first().fill('-12.35');
+                            }));
+                            const id = view + '-' + lang + '-' + width;
+                            await capturePair(pages,pairs,id,'#importDataModal .modal');
+                            await Promise.all(pages.map(page => page.locator('#importDataBody [role="combobox"]').click()));
+                            await capturePair(pages,pairs,id+'-category-picker','#categoryPickerPopover');
+                            const results = await Promise.all(pages.map(async page => {
+                                await page.keyboard.press('Escape');
+                                await page.locator('#importDataBody tr').last().getByTitle('Ignorer cette ligne').click();
+                                await expect(page.locator('#importDataBody tr')).toHaveCount(1);
+                                const amount = await page.locator('#importDataBody .import-amt').inputValue();
+                                const summary = await page.locator('#importSummaryText').innerText();
+                                await page.evaluate(() => { document.getElementById('importDataModal').style.display = 'none'; });
+                                return {amount,summary};
+                            }));
+                            assert.deepEqual(results[1],results[0]);
+                            assert.equal(results[1].amount,'-12.35');
+                            console.log('PASS',id);
                             continue;
                         }
                         if (view === 'exports') {
@@ -1225,7 +1257,8 @@ async function main() {
                                     const cats = window.app.categoriesList;
                                     try {
                                         window.app.categoriesList = [{id:1,name:'Fixture',type:'expense_var',is_closed:false}];
-                                        host.innerHTML = window.CategoryPicker.renderTriggerHtml({id:'parityCategory'});
+                                        if (window.CategoryPicker.mountTrigger) window.CategoryPicker.mountTrigger(host,{id:'parityCategory'});
+                                        else host.innerHTML = window.CategoryPicker.renderTriggerHtml({id:'parityCategory'});
                                         host.querySelector('[role=combobox]').click();
                                         document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
                                         document.querySelector('.cat-picker-search-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));

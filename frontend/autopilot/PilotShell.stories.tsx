@@ -10,7 +10,7 @@ const actions = {
     toggleMasterSwitch:fn(), toggleReviewSection:fn(), closeOverrideModal:fn(), classifyOverrideWithAI:fn(), submitOverride:fn(),
 };
 export default {title:'Écrans/Auto-Pilote/Centre de contrôle', component:PilotShell,
-    args:{actions,statement:fn(),categoryTrigger:'',t:key => (fr as Record<string,string>)[key] ?? key},
+    args:{actions,statement:fn(),t:key => (fr as Record<string,string>)[key] ?? key},
 } satisfies Meta<typeof PilotShell>;
 export const Navigation:StoryObj<typeof PilotShell> = {
     play:async ({canvas, userEvent,args}) => {

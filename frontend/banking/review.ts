@@ -1,3 +1,4 @@
+import {renderTablePickers, type TriggerOptions} from '../categories/CategoryTrigger';
 import {categoryPicker} from '../categories/categoryPicker';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from './vault';
@@ -1044,6 +1045,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const tbody = document.getElementById('bankSyncReviewBody');
         if (!tbody || !this.previewData || !this.previewData.accounts) return;
 
+        renderTablePickers(tbody, categoryPicker, []);
         this._renderSuspiciousBanner();
 
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
@@ -1230,19 +1232,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
                 ? `${dbDesc}<input type="text" class="sync-desc input-styled" value="${window.escapeHtml(tx.description || '')}" style="width: 100%; border: 1px solid transparent; background: transparent; padding: 4px; color: var(--text-muted);" readonly>${descSublineHtml}`
                 : `${dbDesc}<input type="text" class="sync-desc input-styled" list="bankSyncDescList" value="${window.escapeHtml(tx.description || '')}" style="width: 100%; padding: 4px;" oninput="window.BankSyncView.onSyncDescInput(${this.currentAccountIndex}, '${tx.csv_id}', this)" onchange="window.BankSyncView.updateTxDesc(${this.currentAccountIndex}, '${tx.csv_id}', this.value)">${descSublineHtml}`;
 
-            const isDebit = (Number(tx.raw_amount) < 0);
-            const allowedTypes = isDebit ? ['expense_var', 'expense_fixed'] : ['income'];
-            const direction = isDebit ? 'debit' : 'credit';
-
-            const catPickerHtml = categoryPicker.renderTriggerHtml({
-                id: `catSel_${tx.csv_id}`,
-                value: tx.category || '',
-                allowedTypes: allowedTypes,
-                direction: direction,
-                inputClass: 'input-styled sync-cat',
-                placeholder: lblSelectCat,
-                onChangeName: `(val) => window.BankSyncView.updateTxCat(${this.currentAccountIndex}, '${tx.csv_id}', val)`
-            });
+            const isDebit = Number(tx.raw_amount) < 0;
 
             const aiBtnTitle = aiEnabled
                 ? (window.i18n ? (window.i18n.t('smart_label_ai_classify_tooltip') || 'Nommer et classifier avec l\'IA') : 'Nommer et classifier avec l\'IA')
@@ -1256,7 +1246,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
                 ? `<span class="review-cat-auto" style="color: var(--text-muted); font-size: 12px; font-style: italic;">${lblAutoCat}</span>`
                 : `
                 <div class="review-cat-wrap" style="display: flex; gap: 4px; align-items: center;">
-                    ${catPickerHtml}
+                    <span class="review-picker-host" style="display:contents"></span>
                     ${aiButtonHtml}
                 </div>
                 `;
@@ -1392,7 +1382,23 @@ export const bankReview = controllerMethods<Host & Cache>()({
             </tr>
             `;
         }).join('');
+        const accountIndex = this.currentAccountIndex;
+        const targets: {host:HTMLElement; options:TriggerOptions}[] = [];
+        Array.from(tbody.children).forEach((row, index) => {
+            const host = row.querySelector<HTMLElement>('.review-picker-host');
+            if (!host) return;
+            const tx = visibleTxs[index];
+            const debit = Number(tx.raw_amount) < 0;
+            targets.push({host, options:{
+                id:'catSel_' + tx.csv_id, value:tx.category || '',
+                allowedTypes:debit ? ['expense_var','expense_fixed'] : ['income'],
+                direction:debit ? 'debit' : 'credit', inputClass:'input-styled sync-cat',
+                placeholder:lblSelectCat, onChange:value => this.updateTxCat(accountIndex,tx.csv_id,value),
+            }});
+        });
 
+
+        renderTablePickers(tbody, categoryPicker, targets);
         this.updateReviewSummary();
         this._updateMasterCheckboxState();
     },
