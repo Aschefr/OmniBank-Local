@@ -3192,54 +3192,32 @@ def test_csv_import_persists_when_no_bank_connections_exist():
 
 
 def test_cragr_session_reuse_hotfix():
-    """Vérifie que le hotfix Crédit Agricole réutilise la session detail-dav sans ré-authentification redondante."""
-    from app.services.bank_sync.woob_adapter import get_woob, _apply_module_hotfixes
+    """Le correctif doit rouvrir detail-dav uniquement quand le compte change."""
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app.services.bank_sync.woob_adapter import _apply_module_hotfixes
     from woob.capabilities.bank import Account as WoobAccount
 
-    w = get_woob()
-    _apply_module_hotfixes(w, "cragr")
-
-    mod = w.modules_loader.get_or_load_module("cragr")
-    browser_cls = mod.klass.BROWSER
-    assert getattr(browser_cls, "_cragr_session_reuse_v1", False) is True
-
-    acc1 = WoobAccount()
-    acc1.id = "123456789"
-    acc1.type = WoobAccount.TYPE_CHECKING
-
-    acc2 = WoobAccount()
-    acc2.id = "987654321"
-    acc2.type = WoobAccount.TYPE_CHECKING
-
-    class DummyBrowser(browser_cls):
-        region = "test_region"
-        url = "https://example.com/?code=123"
+    class Browser:
         def __init__(self):
-            pass
+            self.opened = []
 
-    mock_inst = DummyBrowser()
-    mock_inst.sso = type("MockURL", (), {"go": lambda *a, **kw: None})()
-    mock_inst.dav_fe = type("MockURL", (), {"go": lambda *a, **kw: None})()
-    mock_inst.dav_logout = type("MockURL", (), {"go": lambda *a, **kw: None})()
-    mock_inst.dav_user = type("MockURL", (), {"go": lambda *a, **kw: None})()
-    mock_inst.dav_config = type("MockURL", (), {"go": lambda *a, **kw: type("MockCfg", (), {"get_client_id": lambda *a: "cid"})()})()
-    mock_inst.authorize = type("MockURL", (), {"go": lambda *a, **kw: None})()
-    mock_inst.dav_login = type("MockURL", (), {"go": lambda *a, **kw: None})()
-    mock_inst.dav_context = type("MockURL", (), {"go": lambda *a, **kw: None})()
-    mock_inst.page = type("MockPage", (), {"get_context_id": lambda *a: "ctx1", "get_state": lambda *a: "st1"})()
+        def _open_detail_dav(self, account):
+            self.opened.append(account.id)
 
-    # 1. Premier appel : doit ouvrir detail-dav
-    mock_inst._open_detail_dav(acc1)
-    assert getattr(mock_inst, "_current_dav_account_id", None) == acc1.id
+    # Le chargement réseau du connecteur est indépendant du comportement du correctif.
+    loader = Mock()
+    loader.get_or_load_module.return_value = SimpleNamespace(klass=SimpleNamespace(BROWSER=Browser))
+    _apply_module_hotfixes(SimpleNamespace(modules_loader=loader), "cragr")
+    loader.get_or_load_module.assert_called_once_with("cragr")
 
-    # 2. Remplacer dav_logout par un bouchon qui échoue si appelé (prouve que le 2nd tour est évité)
-    def forbidden_logout(*a, **kw):
-        raise AssertionError("dav_logout ne doit pas être appelé lors d'une réutilisation de session")
-    mock_inst.dav_logout.go = forbidden_logout
-
-    # 3. Second appel pour le même compte : réutilise sans logout/relogin
-    mock_inst._open_detail_dav(acc1)
-    assert getattr(mock_inst, "_current_dav_account_id", None) == acc1.id
+    first, second = WoobAccount(), WoobAccount()
+    first.id, second.id = "123456789", "987654321"
+    browser = Browser()
+    for account in (first, first, second, second, first):
+        browser._open_detail_dav(account)
+        assert browser._current_dav_account_id == account.id
+    assert browser.opened == [first.id, second.id, first.id]
 
 
 def test_iter_history_early_stopping():
