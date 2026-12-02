@@ -514,6 +514,63 @@ async function leaveChatDuringGeneration(page) {
     }
 }
 
+async function compareNavigation(pages, pairs, id, width) {
+    const mobile = width === 390;
+    const targets = await Promise.all(pages.map(async page => {
+        await page.evaluate(() => window.app.loadView('dashboard'));
+        if (mobile) {
+            await page.locator('.tabbar-more').click();
+            await expect(page.locator('#sidebar')).toHaveClass(/mobile-open/);
+            await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+            await page.locator('#sidebarCloseBtn').click();
+            await expect(page.locator('#sidebar')).not.toHaveClass(/mobile-open/);
+            await page.locator('.tabbar-more').click();
+            await page.locator('#sidebarOverlay').dispatchEvent('click');
+            await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+            await page.locator('.tabbar-more').click();
+            return 'config';
+        }
+        const more = page.locator('.main-nav .nav-more-btn');
+        await expect(more).toBeVisible();
+        await expect(page.locator('.main-nav .active')).toBeVisible();
+        await more.click();
+        const hidden = page.locator('.main-nav .nav-overflowed');
+        const labels = await hidden.locator('[data-i18n]').allTextContents();
+        assert.deepEqual(await page.locator('.nav-more-item [data-i18n]').allTextContents(), labels);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.nav-more-menu')).toBeHidden();
+        await more.click();
+        await page.locator('#timelineHeader h2').click();
+        await expect(page.locator('.nav-more-menu')).toBeHidden();
+        await more.click();
+        return hidden.last().getAttribute('data-view');
+    }));
+    assert.equal(targets[1], targets[0]);
+    const target = targets[0];
+    await capturePair(pages, pairs, id, mobile ? '.mobile-nav' : '.nav-more-menu');
+    await Promise.all(pages.map(async (page,index) => {
+        if (mobile) await page.locator('.mobile-nav [data-view="'+target+'"]').click();
+        else await page.locator('.nav-more-item').last().click();
+        await expect.poll(() => page.evaluate(() => window.app.currentView)).toBe(target);
+        if (mobile) await expect(page.locator('#sidebar')).not.toHaveClass(/mobile-open/);
+        else {
+            await expect(page.locator('.nav-more-menu')).toBeHidden();
+            await expect(page.locator('.main-nav .active[data-view="'+target+'"]')).toBeVisible();
+            const hidden = page.locator('.main-nav .nav-overflowed');
+            const initialCount = await hidden.count();
+            await page.setViewportSize({width:1920,height:900});
+            await expect.poll(() => hidden.count()).toBeLessThan(initialCount);
+            await expect(page.locator('.main-nav .active')).toBeVisible();
+            await page.setViewportSize({width,height:900});
+        }
+        await page.reload();
+        await dismissOverlays(page);
+        await expect.poll(() => page.evaluate(() => window.app.currentView)).toBe(target);
+        if (index === 1) assert.ok(page.url().includes(target));
+    }));
+    console.log('PASS',id);
+}
+
 async function compareChatBankSync(pages, pairs, id) {
     const endpoint = '**/api/chat/apply-action';
     const feedback = '**/api/chat/sessions/*/system-message';
@@ -1725,7 +1782,11 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'navigation') {
+                            await compareNavigation(pages,pairs,view+'-'+lang+'-'+width,width);
+                            continue;
+                        }
                         if (view === 'chat_bank_sync') {
                             await compareChatBankSync(pages,pairs,view+'-'+lang+'-'+width);
                             continue;

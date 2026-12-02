@@ -357,9 +357,7 @@ export const ServerConfig = {
                     }
                     const sidebar = document.querySelector('.app-sidebar.mobile-open');
                     if (sidebar) {
-                        sidebar.classList.remove('mobile-open');
-                        const overlay = document.querySelector('.sidebar-overlay.active');
-                        if (overlay) overlay.classList.remove('active');
+                        document.getElementById('sidebarCloseBtn')?.click();
                         return;
                     }
                     if (window.app && window.app.currentView && window.app.currentView !== 'dashboard') {

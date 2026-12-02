@@ -203,7 +203,7 @@
     display: none;
 }
 
-/* Onglets rangés dans le menu « Plus » (voir js/app/nav_overflow.js) */
+/* Onglets rangés dans le menu « Plus » */
 .main-nav .nav-btn.nav-overflowed {
     display: none !important;
 }

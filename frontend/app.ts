@@ -413,56 +413,8 @@ export class App {
             });
         }
 
-        // Mobile Sidebar
-        const mobileBtn = document.getElementById('mobileMenuBtn');
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebarOverlay');
-        if (mobileBtn && sidebar && overlay) {
-            const closeSidebar = () => {
-                sidebar.classList.remove('mobile-open');
-                overlay.classList.remove('active');
-                document.body.style.overflow = '';
-            };
-
-            mobileBtn.addEventListener('click', () => {
-                const isOpen = sidebar.classList.contains('mobile-open');
-                if (isOpen) {
-                    closeSidebar();
-                } else {
-                    sidebar.classList.add('mobile-open');
-                    overlay.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                }
-            });
-            overlay.addEventListener('click', closeSidebar);
-            const closeBtn = document.getElementById('sidebarCloseBtn');
-            if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
-            // Close sidebar when clicking a nav button on mobile
-            document.querySelectorAll<HTMLElement>('.nav-btn[data-view]').forEach(btn => {
-                btn.addEventListener('click', closeSidebar);
-            });
-        }
-
         // Feature Toggles Nav Visibility
         this.updateNavToggles();
-
-        // Navigation
-        document.querySelectorAll<HTMLElement>('.nav-btn[data-view]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (btn.dataset.view) this.loadView(btn.dataset.view);
-            });
-        });
-
-        // Horizontal mouse-wheel scroll support on desktop main-nav
-        const mainNav = document.querySelector<HTMLElement>('.main-nav');
-        if (mainNav) {
-            mainNav.addEventListener('wheel', (e) => {
-                if (e.deltaY !== 0 && mainNav.scrollWidth > mainNav.clientWidth) {
-                    e.preventDefault();
-                    mainNav.scrollLeft += e.deltaY;
-                }
-            }, { passive: false });
-        }
 
         // Initial Load (Sidebar accounts, Pending bank sync & Bank connections in parallel)
         await Promise.allSettled([

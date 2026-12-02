@@ -1,31 +1,30 @@
+import {useLayoutEffect, useState} from 'react';
+import {DesktopNavigation, RouteButtons} from './DesktopNavigation';
 import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
 import {CommittedInput} from '../common/CommittedInput';
 import type {ShellActions} from '../layout/shellActions';
 
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    useLayoutEffect(() => {
+        if (!sidebarOpen) return;
+        const previous = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => { document.body.style.overflow = previous; };
+    }, [sidebarOpen]);
+    function navigate(view:string) {
+        setSidebarOpen(false);
+        app.loadView(view);
+    }
     return <>
         <div className="app-container" style={{opacity: '0', transition: 'opacity 0.3s ease'}}>
         <header className="app-header">
             <div style={{display: 'flex', alignItems: 'center', gap: '10px'}}>
-                <button id="mobileMenuBtn" className="mobile-only-btn" style={{display: 'none', fontSize: '20px', background: 'none', border: 'none', color: 'var(--text-main)', cursor: 'pointer'}}>☰</button>
+                <button id="mobileMenuBtn" aria-controls="sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)} className="mobile-only-btn" style={{display: 'none', fontSize: '20px', background: 'none', border: 'none', color: 'var(--text-main)', cursor: 'pointer'}}>☰</button>
                 <div className="logo" id="headerBrand"></div>
             </div>
-            <nav className="main-nav">
-                <button data-view="overview" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-gauge" /></svg><span data-i18n="nav_cockpit">Cockpit</span></button>
-                <button data-view="dashboard" className="nav-btn active"><svg className="nav-ico" aria-hidden="true"><use href="#ni-notebook" /></svg><span data-i18n="nav_dashboard">Journal</span></button>
-                <button data-view="all_operations" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-list-magnifying-glass" /></svg><span data-i18n="nav_history">Historique</span></button>
-                <button data-view="analytics" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-chart-pie-slice" /></svg><span data-i18n="nav_analytics">Synthèse</span></button>
-                <button data-view="budgets" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-target" /></svg><span data-i18n="nav_budgets">Budgets</span></button>
-                <button data-view="simulator" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-sliders-horizontal" /></svg><span data-i18n="nav_simulator">Simulateur</span></button>
-                <button data-view="chat" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-chats-circle" /></svg><span data-i18n="nav_chat">Chat IA</span></button>
-                <button data-view="recurrences" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-repeat" /></svg><span data-i18n="nav_recurrences">Récurrences</span></button>
-                <button data-view="categories" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-tag" /></svg><span data-i18n="nav_categories">Catégories</span></button>
-                <button data-view="accounts" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-bank" /></svg><span data-i18n="nav_accounts">Comptes</span></button>
-                <button data-view="autopilot" className="nav-btn"><svg className="nav-ico" id="autopilotNavIcon" aria-hidden="true"><use href="#ni-steering-wheel" /></svg><span data-i18n="nav_autopilot">Auto-Pilote</span></button>
-                <button data-view="history" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-clock-counter-clockwise" /></svg><span data-i18n="nav_history_actions">Actions</span></button>
-                <button data-view="config" className="nav-btn"><svg className="nav-ico" aria-hidden="true"><use href="#ni-gear-six" /></svg><span data-i18n="nav_configuration">Configuration</span></button>
-            </nav>
+            <DesktopNavigation navigate={navigate}/>
             <div className="header-actions">
                 <div id="profileSelector" className="profile-selector" style={{display: 'none'}}/>
                 <div id="userSwitcher" className="user-switcher" style={{display: 'none'}}/>
@@ -104,33 +103,19 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 </div>
             </div>
         </header>
-        <div id="sidebarOverlay" className="sidebar-overlay"></div>
+        <div id="sidebarOverlay" className={'sidebar-overlay' + (sidebarOpen ? ' active' : '')} onClick={() => setSidebarOpen(false)}></div>
         <div className="app-body">
-            <aside className="app-sidebar" id="sidebar">
+            <aside className={'app-sidebar' + (sidebarOpen ? ' mobile-open' : '')} id="sidebar">
                 <div className="mobile-sidebar-header">
                     <div style={{display: 'flex', alignItems: 'center', gap: '9px'}}>
                         <img src="/static/img/logo.png" alt="OmniBank Logo" className="app-logo-img" style={{width: '24px', height: '24px', borderRadius: '6px'}} />
                         <span style={{fontWeight: '800', fontSize: '14.5px', color: 'var(--text-main)', letterSpacing: '-0.3px'}}>OmniBank</span>
                     </div>
-                    <button id="sidebarCloseBtn" className="mobile-sidebar-close" onClick={() => document.getElementById('sidebarOverlay')?.click()} data-i18n-title="mobile_drawer_close" title="Fermer le menu">✕</button>
+                    <button id="sidebarCloseBtn" className="mobile-sidebar-close" onClick={() => setSidebarOpen(false)} data-i18n-title="mobile_drawer_close" title="Fermer le menu">✕</button>
                 </div>
                 <nav className="mobile-nav" style={{display: 'none', flexDirection: 'column', gap: '6px', marginBottom: '20px'}}>
                     <div className="sidebar-section-title" data-i18n="mobile_nav_menu">MENU</div>
-                    <button data-view="overview" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-gauge" /></svg><span data-i18n="nav_cockpit">Cockpit</span></button>
-                    <button data-view="dashboard" className="nav-btn active" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-notebook" /></svg><span data-i18n="nav_dashboard">Journal</span></button>
-                    <button data-view="all_operations" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-list-magnifying-glass" /></svg><span data-i18n="nav_history">Historique</span></button>
-                    <button data-view="analytics" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-chart-pie-slice" /></svg><span data-i18n="nav_analytics">Synthèse</span></button>
-                    <button data-view="budgets" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-target" /></svg><span data-i18n="nav_budgets">Budgets</span></button>
-                    <button data-view="simulator" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-sliders-horizontal" /></svg><span data-i18n="nav_simulator">Simulateur</span></button>
-                    <button data-view="chat" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-chats-circle" /></svg><span data-i18n="nav_chat">Chat IA</span></button>
-                    <button data-view="recurrences" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-repeat" /></svg><span data-i18n="nav_recurrences">Récurrences</span></button>
-                    <button data-view="categories" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-tag" /></svg><span data-i18n="nav_categories">Catégories</span></button>
-                    <button data-view="accounts" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-bank" /></svg><span data-i18n="nav_accounts">Comptes</span></button>
-                    <button data-view="autopilot" className="nav-btn" style={{textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                        <span style={{display: 'flex', alignItems: 'center', gap: '10px'}}><svg className="nav-ico" id="autopilotMobileNavIcon" aria-hidden="true"><use href="#ni-steering-wheel" /></svg><span data-i18n="nav_autopilot">Auto-Pilote</span></span>
-                    </button>
-                    <button data-view="history" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-clock-counter-clockwise" /></svg><span data-i18n="nav_history_actions">Actions</span></button>
-                    <button data-view="config" className="nav-btn" style={{textAlign: 'left'}}><svg className="nav-ico" aria-hidden="true"><use href="#ni-gear-six" /></svg><span data-i18n="nav_configuration">Configuration</span></button>
+                    <RouteButtons mobile navigate={navigate}/>
                     <div className="mobile-quick-actions-grid">
                         <button id="mobileThemeBtn" onClick={() => theme.cycleTheme()} className="btn btn-secondary mobile-quick-btn" title="Changer le thème">🌓 <span data-i18n="mobile_action_theme">Thème</span></button>
                         <button onClick={() => document.getElementById('compactToggle')?.click()} className="btn btn-secondary mobile-quick-btn" title="Affichage compact">📐 <span data-i18n="mobile_action_compact">Compact</span></button>
@@ -152,7 +137,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                         <span className="stat-label" style={{color: 'var(--text-main)', fontWeight: '600', fontSize: '11px', marginBottom: '6px', display: 'block', textTransform: 'uppercase'}} data-i18n="stat_unreconciled_before_pay">Dépenses non rapprochées avant paie</span>
                         <span className="stat-value privacy-blur" id="valUnreconciled" style={{color: '#ff9800'}}>0.00 €</span>
                     </div>
-                    <div className="stat-box" style={{borderColor: 'rgba(255, 152, 0, 0.3)', backgroundColor: 'rgba(255, 152, 0, 0.05)', cursor: 'pointer', display: 'none'}} id="plannedExpensesBox" onClick={() => app.loadView('all_operations')}>
+                    <div className="stat-box" style={{borderColor: 'rgba(255, 152, 0, 0.3)', backgroundColor: 'rgba(255, 152, 0, 0.05)', cursor: 'pointer', display: 'none'}} id="plannedExpensesBox" onClick={() => navigate('all_operations')}>
                         <span className="stat-label" style={{color: 'var(--text-main)', fontWeight: '600', fontSize: '11px', marginBottom: '6px', display: 'block', textTransform: 'uppercase'}} data-i18n="stat_planned_expenses">Dépenses prévues</span>
                         <span className="stat-value privacy-blur" id="valPlannedExpenses" style={{color: '#ff9800'}}>0.00 €</span>
                     </div>
@@ -217,23 +202,23 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
             </main>
         </div>
         <nav className="mobile-tabbar" aria-label="Navigation">
-            <button type="button" className="nav-btn tabbar-btn" data-view="overview">
+            <button type="button" className="nav-btn tabbar-btn" data-view="overview" onClick={() => navigate('overview')}>
                 <svg className="nav-ico" aria-hidden="true"><use href="#ni-gauge" /></svg>
                 <span data-i18n="nav_cockpit">Cockpit</span>
             </button>
-            <button type="button" className="nav-btn tabbar-btn" data-view="dashboard">
+            <button type="button" className="nav-btn tabbar-btn" data-view="dashboard" onClick={() => navigate('dashboard')}>
                 <svg className="nav-ico" aria-hidden="true"><use href="#ni-notebook" /></svg>
                 <span data-i18n="nav_dashboard">Journal</span>
             </button>
-            <button type="button" className="nav-btn tabbar-btn" data-view="autopilot">
+            <button type="button" className="nav-btn tabbar-btn" data-view="autopilot" onClick={() => navigate('autopilot')}>
                 <svg className="nav-ico" aria-hidden="true"><use href="#ni-steering-wheel" /></svg>
                 <span data-i18n="nav_autopilot">Auto-Pilote</span>
             </button>
-            <button type="button" className="nav-btn tabbar-btn" data-view="chat">
+            <button type="button" className="nav-btn tabbar-btn" data-view="chat" onClick={() => navigate('chat')}>
                 <svg className="nav-ico" aria-hidden="true"><use href="#ni-chats-circle" /></svg>
                 <span data-i18n="nav_chat">Chat IA</span>
             </button>
-            <button type="button" className="tabbar-btn tabbar-more" onClick={() => document.getElementById('mobileMenuBtn')?.click()}>
+            <button type="button" className="tabbar-btn tabbar-more" aria-controls="sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
                 <svg className="nav-ico" aria-hidden="true"><use href="#ni-list" /></svg>
                 <span data-i18n="nav_more">Plus</span>
             </button>

@@ -72,7 +72,6 @@ import { licenseSettings } from './settings/licenseSettings';
 import { licenseManager } from './settings/licenseManager';
 import { languageControls } from './locale/languageControls';
 import { changelog } from './layout/changelog';
-import { navOverflow } from './layout/navOverflow';
 import { floatingHeaders } from './layout/floatingHeaders';
 import { I18nManager } from './locale/I18nManager';
 import { iconMarkup } from './icons/iconMarkup';
@@ -359,8 +358,6 @@ Object.assign(window, { Icon: iconMarkup, i18n: new I18nManager(), GatewayHint: 
 
 Object.assign(window, {FloatingHeaders: floatingHeaders});
 
-Object.assign(window, {NavOverflow: navOverflow});
-document.addEventListener('DOMContentLoaded', () => navOverflow.init());
 
 Object.assign(window.AppModules ??= {}, {changelog});
 
