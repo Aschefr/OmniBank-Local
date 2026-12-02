@@ -1,3 +1,4 @@
+import {ChatToolsList} from './ChatToolsList';
 import { ChatSidebar, type SidebarState, type SessionActions } from './ChatSidebar';
 import chatStyles from './chat.css?inline';
 
@@ -128,7 +129,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                             <div className="chat-info-section">
                                 <h4>🔧 {t('chat_info_tools_title')}</h4>
                                 <p style={{ marginBottom: '12px' }}>{t('chat_info_tools_intro')}</p>
-                                <div id="chatInfoToolsList" style={{ overflowX: 'auto' }}></div>
+                                <div id="chatInfoToolsList" style={{ overflowX: 'auto' }}><ChatToolsList t={t}/></div>
                             </div>
 
                             <div className="chat-info-section" style={{ borderBottom: 'none', marginBottom: '0', paddingBottom: '0' }}>

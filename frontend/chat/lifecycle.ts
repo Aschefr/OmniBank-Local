@@ -6,7 +6,7 @@ interface ChatHost {
     _onVisualViewportChange?: (() => void) | null; _onChatVisibilityChange?: (() => void) | null;
     _onChatPageHide?: (() => void) | null; _onChatBeforeUnload?: (() => void) | null; _checkViewport?: () => void;
     openActionModal(id: number | string): void; sendMessage(): void;
-    loadEntityCache?(): void; loadSessions(): Promise<void>; populateInfoToolsList(): void;
+    loadEntityCache?(): void; loadSessions(): Promise<void>;
 }
 export const chatLifecycle = controllerMethods<ChatHost>()({
     sessions: [],
@@ -195,7 +195,6 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
 
         this.loadEntityCache?.();
         await this.loadSessions();
-        this.populateInfoToolsList();
     },
 
     sendQuickSuggestion(promptText: string) {

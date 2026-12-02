@@ -2354,17 +2354,51 @@ async function main() {
                                 document.body.click();
                             })));
                             await Promise.all(pages.map(async page => {
-                                await page.route('**/api/chat/facts*', route => route.fulfill({json:[
-                                    {id:17, session_id:73, fact_key:'Budget', fact_value:'200 EUR'},
-                                ]}));
+                                let facts=[
+                                    {id:17,session_id:73,fact_key:'Budget transport',fact_value:'200 EUR'},
+                                    {id:18,session_id:null,fact_key:'Loyer & charges',fact_value:'500 EUR'},
+                                ];
+                                await page.route('**/api/chat/facts*',async route=>{
+                                    if(route.request().method()==='POST'){
+                                        const payload=route.request().postDataJSON();
+                                        assert.equal(payload.session_id,73);
+                                        assert.equal(payload.private_to_session,true);
+                                        assert.equal(payload.fact_key,'Budget transport');
+                                        facts[0].fact_value=payload.fact_value;
+                                        return route.fulfill({json:{ok:true}});
+                                    }
+                                    return route.fulfill({json:facts});
+                                });
+                                await page.route('**/api/chat/facts/18',route=>{
+                                    assert.equal(route.request().method(),'DELETE');
+                                    facts=facts.filter(f=>f.id!==18);
+                                    return route.fulfill({json:{ok:true}});
+                                });
                                 await page.locator('#chatMemoryBtn').click();
                                 await expect(page.locator('#fact-input-17')).toHaveValue('200 EUR');
                                 await expect(page.locator('#new_fact_private')).toBeChecked();
+                                await expect(page.locator('#fact-row-17 .ai-memory-cell-key')).toHaveText('Budget transport');
+                                const saved=page.waitForResponse(resp=>resp.url().includes('/api/chat/facts') && resp.request().method()==='POST');
+                                await page.locator('#fact-input-17').fill('205.75 EUR');
+                                await page.locator('#fact-input-17').press('Tab');
+                                await saved;
+                                await expect(page.locator('#fact-input-17')).toHaveValue('205.75 EUR');
                             }));
-                            await capturePair(pages, pairs, id + '-memory', '#chatMemoryPanel');
-                            await Promise.all(pages.map(async page => {
-                                await page.evaluate(() => window.ChatView.toggleMemoryModal());
+                            await capturePair(pages,pairs,id+'-memory-scopes','#chatMemoryPanel .chat-info-modal');
+                            await Promise.all(pages.map(async page=>{
+                                page.once('dialog',dialog=>dialog.accept());
+                                await page.locator('#fact-row-18 button').click();
+                                await expect(page.locator('#fact-row-18')).toHaveCount(0);
+                                await expect(page.locator('#fact-input-17')).toHaveValue('205.75 EUR');
+                                await page.evaluate(()=>window.ChatView.toggleMemoryModal());
                                 await page.unroute('**/api/chat/facts*');
+                                await page.unroute('**/api/chat/facts/18');
+                                await page.evaluate(()=>window.ChatView.toggleInfoPanel());
+                                await expect(page.locator('#chatInfoToolsList .chat-info-group-card')).toHaveCount(6);
+                            }));
+                            await capturePair(pages,pairs,id+'-tool-catalog','#chatInfoToolsList .chat-info-group-card:first-child');
+                            await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>window.ChatView.toggleInfoPanel());
                             }));
                         }
                         if (view === 'analytics') {

@@ -1,8 +1,8 @@
+import {renderMemoryFacts,type Fact} from './MemoryFacts';
 import {controllerMethods} from '../controllerMethods';
 import type {Session, SidebarState} from './ChatSidebar';
 
 interface ChatSession extends Session {last_activity_at?: string; created_at?: string}
-interface Fact {id: number; session_id: number | null; fact_key: string; fact_value: string}
 interface Message {role: string; content: string}
 interface SessionHost extends Omit<SidebarState, 'groups'> {
     sessions: ChatSession[]; messages: Message[];
@@ -16,6 +16,7 @@ interface SessionHost extends Omit<SidebarState, 'groups'> {
     renderHistory(restore?: boolean): void; scrollToBottom(): void; updateAutoScrollUI?(): void;
     loadEntityCache?(): Promise<void>; _checkCompressionStatus(): void;
 }
+let factRequest=0;
 function currentUser() {
     return (window.ProfileSessionStorage ?? sessionStorage).getItem('omni_current_user') || '';
 }
@@ -62,59 +63,24 @@ export const chatSessions = controllerMethods<SessionHost>()({
         const container = document.getElementById('aiMemoryListContainer');
         if (!container) return;
 
+        const request=++factRequest;
         try {
             const activeUser = currentUser();
             const facts = await profileFacts(activeUser);
-            if (!facts || facts.length === 0) {
-                container.innerHTML = `
-                    <tr>
-                        <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 15px;" data-i18n="config_ai_memory_no_facts">
-                            ${window.i18n.t('config_ai_memory_no_facts')}
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
-
-            container.innerHTML = facts.map(f => {
-                const scopeLabel = f.session_id
-                    ? `<span class="badge" style="background: rgba(51, 102, 255, 0.1); color: var(--accent); font-size: 10px; padding: 2px 6px; border-radius: 4px;">${window.i18n.t('config_ai_memory_scope_session')} (ID: ${f.session_id})</span>`
-                    : `<span class="badge" style="background: rgba(0, 200, 83, 0.1); color: var(--color-income); font-size: 10px; padding: 2px 6px; border-radius: 4px;">${window.i18n.t('config_ai_memory_scope_global')}</span>`;
-
-                // Desktop: table row — Mobile: card via CSS classes
-                return `
-                    <tr id="fact-row-${f.id}" class="ai-memory-row">
-                        <td class="ai-memory-cell-key" data-label="${window.i18n.t('config_ai_memory_col_key')}">${window.escapeHtml(f.fact_key)}</td>
-                        <td class="ai-memory-cell-val" data-label="${window.i18n.t('config_ai_memory_col_value')}">
-                            <input type="text" id="fact-input-${f.id}" class="inline-input ai-memory-input" value="${window.escapeHtml(f.fact_value)}" onchange="window.ChatView.saveFactInline(${f.id})">
-                        </td>
-                        <td class="ai-memory-cell-scope" data-label="${window.i18n.t('config_ai_memory_col_scope')}">${scopeLabel}</td>
-                        <td class="ai-memory-cell-action">
-                            <button class="btn btn-secondary ai-memory-del-btn" onclick="window.ChatView.deleteFact(${f.id})">
-                                🗑️ ${window.i18n.t('config_ai_memory_btn_delete')}
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+            if (request !== factRequest || activeUser !== currentUser() || !container.isConnected) return;
+            renderMemoryFacts(container,{facts:facts || [],t:key=>window.i18n.t(key),
+                save:(fact,value)=>this.saveFactInline(fact,value,activeUser),remove:id=>this.deleteFact(id)});
         } catch (e) {
             console.error("[Assistant] Lecture des faits impossible", e);
         }
     },
 
-    async saveFactInline(id: number) {
-        const input = document.getElementById(`fact-input-${id}`) as HTMLInputElement | null;
-        if (!input) return;
-
+    async saveFactInline(fact:Fact,value:string,activeUser:string) {
+        if (activeUser !== currentUser()) return;
         try {
-            const activeUser = currentUser();
-            const facts = await profileFacts(activeUser);
-            const fact = facts.find(f => f.id === id);
-            if (!fact) return;
-
             await API.post('/api/chat/facts', {
                 fact_key: fact.fact_key,
-                fact_value: input.value,
+                fact_value: value,
                 session_id: fact.session_id,
                 private_to_session: !!fact.session_id,
                 user_name: activeUser
@@ -171,88 +137,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
             console.error("[Assistant] Ajout du fait impossible", e);
             showToast("Erreur d'ajout", "error", 2000);
         }
-    },
-
-    populateInfoToolsList() {
-        const container = document.getElementById('chatInfoToolsList');
-        if (!container) return;
-
-        const groups = [
-            {
-                emoji: '📊',
-                name: window.i18n.t('chat_group_analysis_name') || 'Analyse & Soldes',
-                access: 'readonly',
-                desc: window.i18n.t('chat_group_analysis_desc') || 'Consultation en temps réel du reste à vivre, du calendrier des dépenses à venir, du patrimoine net global, des soldes de comptes bancaires et de l\'état d\'avancement des enveloppes budgétaires.',
-                tools: 'get_financial_summary, get_upcoming_expenses, get_spending_trends, get_dashboard_synthesis, get_monthly_overview, get_net_worth, get_account_balances, get_spending_analytics, get_budgets_status, get_recurrence_templates, get_net_worth_history, get_recent_transactions'
-            },
-            {
-                emoji: '🔍',
-                name: window.i18n.t('chat_group_search_name') || 'Recherche & Classification',
-                access: 'readonly',
-                desc: window.i18n.t('chat_group_search_desc') || 'Recherche d\'opérations multicritères, audit de cohérence, suggestion intelligente de catégories, détection d\'anomalies ou abonnements et génération d\'exports CSV.',
-                tools: 'search_transactions, search_similar_past_spends, suggest_transaction_category, detect_anomalies_and_subscriptions, audit_transactions_integrity, generate_csv_export_link'
-            },
-            {
-                emoji: '📈',
-                name: window.i18n.t('chat_group_simulation_name') || 'Simulations & Projections',
-                access: 'readonly',
-                desc: window.i18n.t('chat_group_simulation_desc') || 'Projections de solde à 30/60/90 jours, simulation de scénarios What-If, impact d\'un achat sur un budget, calcul d\'amortissement de prêt et préconisations d\'épargne.',
-                tools: 'forecast_balances_history, simulate_financial_scenario, get_envelopes_impact, simulate_loan_amortization, get_saving_recommendations'
-            },
-            {
-                emoji: '📚',
-                name: window.i18n.t('chat_group_knowledge_name') || 'Documentation & Connaissances',
-                access: 'readonly',
-                desc: window.i18n.t('chat_group_knowledge_desc') || 'Consultation des règles financières OmniBank, formules exactes (reste à vivre, cadence), cycles de paie, enveloppes dynamiques EMA et fonctionnement de l\'Auto-Pilote.',
-                tools: 'get_application_knowledge'
-            },
-            {
-                emoji: '⚡',
-                name: window.i18n.t('chat_group_write_name') || 'Actions & Modifications',
-                access: 'validation',
-                desc: window.i18n.t('chat_group_write_desc') || 'Création, modification et suppression d\'enveloppes de budget, charges récurrentes, tirelires, enregistrement de virements prévisionnels et déclenchement du relevé bancaire en ligne. (Actions locales soumises à votre validation, réversibles à 100% via l\'historique).',
-                tools: 'apply_transaction_correction, delete_transaction, create_planned_transfer, trigger_bank_sync, create_budget_envelope, update_budget_envelope, delete_budget_envelope, allocate_savings_funds, create_recurrence_template, update_recurrence_template, close_recurrence_template, delete_recurrence_template, create_category, delete_category, set_predicted_paycheck'
-            },
-            {
-                emoji: '🧠',
-                name: window.i18n.t('chat_group_memory_name') || 'Mémoire',
-                access: 'memory',
-                desc: window.i18n.t('chat_group_memory_desc') || 'Mémorisation et oubli de faits financiers persistants à travers les conversations (loyer, objectifs d\'épargne, événements récurrents…).',
-                tools: 'store_financial_fact, forget_financial_fact'
-            }
-        ];
-
-
-        const rows = groups.map(g => {
-            const i18nKey = g.access === 'validation' ? 'chat_info_access_validation'
-                          : g.access === 'memory'     ? 'chat_info_access_memory'
-                          :                             'chat_info_access_readonly';
-            const accessBadge = `<span class="access-badge badge-${g.access}">
-                ${window.i18n.t(i18nKey)}
-            </span>`;
-
-
-            const toolsHtml = g.tools.split(', ').map(t => {
-                const toolLabel = (window.i18n && window.i18n.t(`tool_${t}`)) || t;
-                const toolDesc = (window.i18n && window.i18n.t(`tool_${t}_desc`)) || toolLabel;
-                return `<code title="${window.escapeHtml(toolDesc)}" class="chat-info-tool-code">${toolLabel}</code>`;
-            }).join(' ');
-
-            // Card layout (works both on desktop and mobile via CSS)
-            return `<div class="chat-info-group-card">
-                <div class="chat-info-group-header">
-                    <span class="chat-info-group-emoji">${g.emoji}</span>
-                    <div class="chat-info-group-meta">
-                        <strong class="chat-info-group-name">${window.escapeHtml(g.name)}</strong>
-                        ${accessBadge}
-                    </div>
-                </div>
-                <p class="chat-info-group-desc">${window.escapeHtml(g.desc)}</p>
-                <div class="chat-info-group-tools">${toolsHtml}</div>
-            </div>`;
-        }).join('');
-
-        container.innerHTML = `<div class="chat-info-groups-list">${rows}</div>`;
     },
 
     async loadSessions(preventSelectSession = false) {
