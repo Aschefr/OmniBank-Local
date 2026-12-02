@@ -1120,13 +1120,16 @@ async function main() {
                                 });
                                 await expect(page.locator('#wizUsersList')).toContainText('Camille');
                                 const heading = await page.locator('#wizardBody h2').innerText();
+                                return heading;
+                            }));
+                            assert.deepEqual(members[0], members[1]);
+                            await capturePair(pages, pairs, id + '-org-members', '.wizard-container');
+                            await Promise.all(pages.map(async page => {
                                 await page.locator('#wizardSkipBtn').click();
                                 await expect(page.locator('#setupWizardOverlay')).toHaveCount(0);
                                 await page.unroute(ensureDefault);
                                 await page.unroute(listUsers);
-                                return heading;
                             }));
-                            assert.deepEqual(members[0], members[1]);
                             console.log('PASS', id);
                             continue;
                         }

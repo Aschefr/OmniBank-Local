@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,291 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,291 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (53,315 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 53,315 nonblank lines.<!-- migration-loc:end -->
+
+React now renders the organization setup form and member list, with typed services for loading, adding and deactivating members. A Storybook interaction checks duplicate prevention, adding a name containing angle brackets, and removal. All 153 Storybook tests passed with 8.15% instrumented line coverage (2,072 of 25,414). All four bilingual setup comparisons and the isolated profile creation and activation browser test passed. The four member-form screenshot pairs retained their dimensions with 0.014–0.034% differing pixels.
 
 Ten bank dialog overlays now share a React frame. TSX renders their controls and TypeScript services continue to handle requests. All 12 setup, banking and Auto-Pilot browser comparisons, 152 Storybook tests, 15 banking backend tests and the strict build passed. Instrumented Storybook line coverage was 8.01% (2,035 of 25,395). A source scan still finds 467 quoted event handlers across 46 TypeScript modules.
 

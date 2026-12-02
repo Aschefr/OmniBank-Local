@@ -1,3 +1,4 @@
+import {mountOrganizationMembers} from './OrganizationMembers';
 import {mountWizardStep} from './WizardSteps';
 import {renderWizardProgress} from './WizardProgress';
 import {wizardBank} from './wizardBank';
@@ -8,7 +9,6 @@ import {licenseManager} from '../settings/licenseManager';
 import {themeManager} from '../layout/themeManager';
 
 interface Account {id:number; name:string; type:string; initial_balance:number; color?:string; currency?:string; is_closed?:boolean}
-interface User {id:number; name:string; is_active:boolean}
 interface SetupStatus {needs_setup:boolean; demo_active:boolean}
 export const setupWizard = {
     ...wizardBank,
@@ -17,7 +17,6 @@ export const setupWizard = {
     _demoSeeded: false,
     createdAccounts: [] as Account[],
     _mainAccountId: null as number | null,
-    _orgUsers: [] as User[],
     _orgMode: false,
     entryMode: 'manual',      // 'manual' | 'import' | 'sync'
     preferredHome: 'overview', // the app opens on the Cockpit
@@ -206,7 +205,7 @@ export const setupWizard = {
             case 2: this._stepAccounts(body); break;
             case 3:
                 if (this._orgMode) {
-                    this._stepUsers(body);
+                    this._disposeStep = mountOrganizationMembers(body, direction => this._nav(direction));
                 } else {
                     this._disposeStep = mountWizardStep(body, 'pay', this);
                 }
@@ -683,95 +682,6 @@ export const setupWizard = {
 
         this._nav(1);
     },
-
-    // ── Étape 3 (Mode Org) : Utilisateurs ──────────────────────────
-    async _stepUsers(body: HTMLElement) {
-        try { await API.post('/api/org_users/ensure_default'); } catch(e) {}
-        try { this._orgUsers = await API.get<User[]>('/api/org_users/'); } catch(e) { this._orgUsers = []; }
-
-        body.innerHTML = `
-            <div class="wizard-step-content">
-                <h2 class="wizard-step-title">${window.Icon('users', 22)} ${window.i18n.t('wizard_users_title')}</h2>
-                <p class="wizard-step-desc">${window.i18n.t('wizard_users_desc')}</p>
-
-                <div class="wizard-account-form">
-                    <div class="wizard-form-row">
-                        <div class="wizard-form-field" style="flex:2;">
-                            <label data-i18n="ph_user_name">${window.i18n.t('ph_user_name')}</label>
-                            <input type="text" id="wizUserName" class="wizard-input" placeholder="${window.i18n.t('ph_user_name')}">
-                        </div>
-                    </div>
-                    <button class="wizard-btn-secondary" onclick="window.SetupWizard._addWizUser()">
-                        + ${window.i18n.t('btn_add_user')}
-                    </button>
-                </div>
-
-                <div id="wizUsersList" class="wizard-accounts-list">
-                    ${this._renderWizUsersList()}
-                </div>
-
-                <div class="wizard-nav">
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(-1)">← ${window.i18n.t('wizard_btn_back')}</button>
-                    <button class="wizard-btn-primary" onclick="window.SetupWizard._nav(1)">
-                        ${window.i18n.t('wizard_btn_next')} →
-                    </button>
-                </div>
-            </div>
-        `;
-        setTimeout(() => {
-            const el = document.querySelector<HTMLInputElement>('#wizUserName');
-            if (el) el.focus();
-        }, 100);
-    },
-
-    _renderWizUsersList() {
-        if (!this._orgUsers || this._orgUsers.length === 0) {
-            return '<p class="wizard-empty-hint">—</p>';
-        }
-        return this._orgUsers.filter(u => u.is_active).map(u => `
-            <div class="wizard-account-card">
-                <div class="wizard-account-info">
-                    <strong>${window.Icon('user', 14)} ${window.escapeHtml(u.name)}</strong>
-                </div>
-                <button class="wizard-btn-remove" onclick="window.SetupWizard._removeWizUser(${u.id})">✕</button>
-            </div>
-        `).join('');
-    },
-
-    async _addWizUser() {
-        const input = document.querySelector<HTMLInputElement>('#wizUserName');
-        const name = input?.value.trim();
-        if (!name || !input) { showToast(window.i18n.t('wizard_toast_name_required'), 'error'); return; }
-        if (this._orgUsers.some(u => u.name.toLowerCase() === name.toLowerCase())) {
-            showToast(window.i18n.t('wizard_toast_duplicate'), 'error'); return;
-        }
-        try {
-            const created = await API.post<User>('/api/org_users/', { name });
-            this._orgUsers.push(created);
-            document.getElementById('wizUsersList')!.innerHTML = this._renderWizUsersList();
-            input.value = '';
-            input.focus();
-            showToast(window.i18n.t('toast_user_added'), 'success');
-        } catch(e) {
-            showToast(e instanceof Error ? e.message : 'Error', 'error');
-        }
-    },
-
-    async _removeWizUser(id: number) {
-        try {
-            await API.put(`/api/org_users/${id}`, { is_active: false });
-            this._orgUsers = this._orgUsers.filter(u => u.id !== id);
-            document.getElementById('wizUsersList')!.innerHTML = this._renderWizUsersList();
-            showToast(window.i18n.t('toast_user_deactivated'), 'success');
-        } catch(e) {
-            showToast(e instanceof Error ? e.message : 'Error', 'error');
-        }
-    },
-
-    // ── Étape 3 (Mode Standard) : Salaire & Reste à Vivre Cold-Start ──
-
-
-
 
     async _savePayDay() {
         const day = document.querySelector<HTMLInputElement>('#wizPayDay')?.value;

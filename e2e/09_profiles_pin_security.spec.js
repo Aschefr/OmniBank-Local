@@ -26,7 +26,7 @@ test.describe('Module C : Multi-Profils & Sécurité', () => {
     await page.locator('.config-tab-btn[data-tab="profiles"]').click();
 
     // Cliquer sur "Créer un profil"
-    const createProfileBtn = page.locator('button[onclick*="_showCreateProfileModal"]');
+    const createProfileBtn = page.locator('button:has([data-i18n="profiles_create"])');
     await expect(createProfileBtn).toBeVisible();
     await createProfileBtn.click();
 

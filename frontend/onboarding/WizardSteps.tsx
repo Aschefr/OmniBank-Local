@@ -7,7 +7,7 @@ interface StepActions {
     _savePayDay():void;
 }
 interface Common {actions:StepActions; t(key:string):string}
-function Icon({name, size}: {name:string; size:number}) {
+export function WizardIcon({name, size}: {name:string; size:number}) {
     return <svg className="ico" width={size} height={size} aria-hidden="true"><use href={'#ni-' + name}/></svg>;
 }
 
@@ -15,7 +15,7 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
     const [pin, setPin] = useState(false);
     return (
         <div className="wizard-step-content">
-                <h2 className="wizard-step-title"><Icon name="lock-simple" size={22}/> {t('wizard_profile_title') || 'Profil Maître & Sécurité'}</h2>
+                <h2 className="wizard-step-title"><WizardIcon name="lock-simple" size={22}/> {t('wizard_profile_title') || 'Profil Maître & Sécurité'}</h2>
                 <p className="wizard-step-desc">{t('wizard_profile_desc') || 'Nommez votre espace et protégez vos données financières locales.'}</p>
                 <div className="wizard-profile-card">
                     <div className="wizard-form-field">
@@ -27,7 +27,7 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
                 </div>
                 <div className="wizard-profile-card">
                     <label className="wizard-ai-toggle-row">
-                        <span style={{fontWeight: '600', fontSize: '13.5px'}}><Icon name="key" size={15}/> {t('wizard_profile_pin_enable') || 'Protéger ce profil par un code PIN'}</span>
+                        <span style={{fontWeight: '600', fontSize: '13.5px'}}><WizardIcon name="key" size={15}/> {t('wizard_profile_pin_enable') || 'Protéger ce profil par un code PIN'}</span>
                         <div className="wizard-toggle">
                             <input type="checkbox" id="wizPinToggle" onChange={event => setPin(event.currentTarget.checked)} />
                             <span className="wizard-toggle-slider"></span>
@@ -45,14 +45,14 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
                             </div>
                         </div>
                         <p className="wizard-hint" style={{marginTop: '8px'}}>
-                            <Icon name="lightbulb" size={15}/> En cas d'inactivité de plus de 5 minutes, OmniBank verrouillera l'écran pour protéger vos données.
+                            <WizardIcon name="lightbulb" size={15}/> En cas d'inactivité de plus de 5 minutes, OmniBank verrouillera l'écran pour protéger vos données.
                         </p>
                     </div>
                 </div>
                 <div className="wizard-profile-card">
                     <label className="wizard-ai-toggle-row">
                         <div>
-                            <span style={{fontWeight: '600', fontSize: '13.5px'}}><Icon name="floppy-disk" size={15}/> {t('wizard_autobackup_enable') || 'Sauvegarde automatique locale (recommandé)'}</span>
+                            <span style={{fontWeight: '600', fontSize: '13.5px'}}><WizardIcon name="floppy-disk" size={15}/> {t('wizard_autobackup_enable') || 'Sauvegarde automatique locale (recommandé)'}</span>
                             <p style={{fontSize: '11.5px', color: 'var(--text-muted)', margin: '3px 0 0 0'}}>{t('wizard_autobackup_hint') || 'Crée des sauvegardes ZIP horodatées chaque semaine sur votre disque.'}</p>
                         </div>
                         <div className="wizard-toggle">
@@ -75,7 +75,7 @@ export function PayCycle({actions, t, config}: Common & {config: Record<string, 
     const [twice, setTwice] = useState(config.base_pay_type === 'bimonthly' && String(config.enable_bimonthly) === 'true');
     return (
         <div className="wizard-step-content wizard-center">
-                <h2 className="wizard-step-title"><Icon name="coins" size={22}/> {t('wizard_pay_title')}</h2>
+                <h2 className="wizard-step-title"><WizardIcon name="coins" size={22}/> {t('wizard_pay_title')}</h2>
                 <p className="wizard-step-desc" data-i18n="wizard_pay_desc">{t('wizard_pay_desc')}</p>
                 <div className="wizard-pay-input-group">
                     <label data-i18n="wizard_pay_day_label">{t('wizard_pay_day_label')}</label>
@@ -113,12 +113,12 @@ export function PayCycle({actions, t, config}: Common & {config: Record<string, 
 export function OperationGuide({actions, t}: Common) {
     return (
         <div className="wizard-step-content">
-                <h2 className="wizard-step-title"><Icon name="note-pencil" size={22}/> {t('wizard_guide_title')}</h2>
+                <h2 className="wizard-step-title"><WizardIcon name="note-pencil" size={22}/> {t('wizard_guide_title')}</h2>
                 <p className="wizard-step-desc">{t('wizard_guide_desc')}</p>
                 <div className="wizard-guide-cards">
                     <div className="wizard-guide-card wizard-guide-expense">
                         <div className="wizard-guide-card-header">
-                            <span className="wizard-guide-icon"><Icon name="upload-simple" size={20}/></span>
+                            <span className="wizard-guide-icon"><WizardIcon name="upload-simple" size={20}/></span>
                             <strong>{t('wizard_guide_expense')}</strong>
                         </div>
                         <div className="wizard-guide-schema">
@@ -130,7 +130,7 @@ export function OperationGuide({actions, t}: Common) {
                     </div>
                     <div className="wizard-guide-card wizard-guide-income">
                         <div className="wizard-guide-card-header">
-                            <span className="wizard-guide-icon"><Icon name="download-simple" size={20}/></span>
+                            <span className="wizard-guide-icon"><WizardIcon name="download-simple" size={20}/></span>
                             <strong>{t('wizard_guide_income')}</strong>
                         </div>
                         <div className="wizard-guide-schema">
@@ -142,7 +142,7 @@ export function OperationGuide({actions, t}: Common) {
                     </div>
                     <div className="wizard-guide-card wizard-guide-transfer">
                         <div className="wizard-guide-card-header">
-                            <span className="wizard-guide-icon"><Icon name="arrows-clockwise" size={20}/></span>
+                            <span className="wizard-guide-icon"><WizardIcon name="arrows-clockwise" size={20}/></span>
                             <strong>{t('wizard_guide_transfer')}</strong>
                         </div>
                         <div className="wizard-guide-schema">
@@ -154,7 +154,7 @@ export function OperationGuide({actions, t}: Common) {
                     </div>
                     <div className="wizard-guide-card wizard-guide-neutral">
                         <div className="wizard-guide-card-header">
-                            <span className="wizard-guide-icon"><Icon name="clipboard-text" size={20}/></span>
+                            <span className="wizard-guide-icon"><WizardIcon name="clipboard-text" size={20}/></span>
                             <strong>{t('wizard_guide_neutral')}</strong>
                         </div>
                         <div className="wizard-guide-schema">
@@ -166,17 +166,17 @@ export function OperationGuide({actions, t}: Common) {
                     </div>
                 </div>
                 <div className="wizard-recon-section">
-                    <h3 className="wizard-subsection-title"><Icon name="check-circle" size={18}/> {t('wizard_recon_title')}</h3>
+                    <h3 className="wizard-subsection-title"><WizardIcon name="check-circle" size={18}/> {t('wizard_recon_title')}</h3>
                     <div className="wizard-recon-badges">
                         <div className="wizard-recon-badge">
-                            <span className="wizard-recon-badge-icon" style={{background: 'rgba(54,179,126,0.15)', color: 'var(--success)'}}><Icon name="coins" size={16}/></span>
+                            <span className="wizard-recon-badge-icon" style={{background: 'rgba(54,179,126,0.15)', color: 'var(--success)'}}><WizardIcon name="coins" size={16}/></span>
                             <div>
                                 <strong>{t('wizard_badge_rest_to_live')}</strong>
                                 <p>{t('wizard_badge_rest_to_live_desc')}</p>
                             </div>
                         </div>
                         <div className="wizard-recon-badge">
-                            <span className="wizard-recon-badge-icon" style={{background: 'rgba(255,86,48,0.15)', color: 'var(--danger)'}}><Icon name="warning" size={16}/></span>
+                            <span className="wizard-recon-badge-icon" style={{background: 'rgba(255,86,48,0.15)', color: 'var(--danger)'}}><WizardIcon name="warning" size={16}/></span>
                             <div>
                                 <strong>{t('wizard_badge_unreconciled')}</strong>
                                 <p>{t('wizard_badge_unreconciled_desc')}</p>
