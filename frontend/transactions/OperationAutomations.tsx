@@ -1,3 +1,4 @@
+import {AutomationDialog, DrivenBadge} from '../AutomationDialog';
 import { useEffect, useState } from 'react';
 
 const switches = [
@@ -25,12 +26,6 @@ export interface OperationAutomationProps {
     history(): Promise<Action[]>;
     save(payload: Payload): Promise<boolean>;
     close(): void;
-}
-
-function DrivenBadge({ t }: { t: Translate }) {
-    return <span className="badge" title={t('autopilot_badge_driven_hint')} style={{ fontSize:10, fontWeight:700, padding:'2px 7px',
-        borderRadius:4, background:'rgba(16,185,129,.15)', color:'#10b981', border:'1px solid rgba(16,185,129,.3)',
-        display:'inline-flex', alignItems:'center', gap:4 }}>🤖 {t('autopilot_badge_driven')}</span>;
 }
 
 function ActionRow({ action, t }: { action: Action; t: Translate }) {
@@ -70,28 +65,8 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
         history().then(rows => { if (current) setItems(rows || []); }, () => { if (current) setItems([]); });
         return () => { current = false; };
     }, [history]);
-    useEffect(() => {
-        const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
-        document.addEventListener('keydown', escape);
-        return () => document.removeEventListener('keydown', escape);
-    }, [close]);
-
-    return <div id="operationsAutomationsModal" className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) close(); }}
-        style={{ position:'fixed', inset:0, zIndex:10000, background:'rgba(15,23,42,.85)', backdropFilter:'blur(6px)', display:'flex',
-            alignItems:'center', justifyContent:'center', overflowY:'auto', padding:'clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px)', boxSizing:'border-box' }}>
-        <div className="modal op-automations-modal" role="dialog" aria-labelledby="opAutomationTitle" style={{ width:'96%', maxWidth:640, minWidth:0, maxHeight:'min(90vh, 90dvh)',
-            display:'flex', flexDirection:'column', background:'var(--bg-surface)', color:'var(--text-main)', border:'1px solid var(--border-color)', borderRadius:14,
-            boxShadow:'var(--shadow-md)', padding:0, overflow:'hidden', animation:'modalFadeIn 0.3s ease' }}>
-            <div className="automations-modal-header">
-                <div style={{ display:'flex', alignItems:'center', gap:12, flex:1, minWidth:0 }}>
-                    <div className="modal-header-icon-badge">⚙️</div>
-                    <div className="modal-header-info">
-                        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}><h3 id="opAutomationTitle" className="modal-header-title">{t('op_automations_title')}</h3>{active && <DrivenBadge t={t}/>}</div>
-                        <div className="modal-header-desc">{t('op_automations_desc')}</div>
-                    </div>
-                </div>
-                <button type="button" className="modal-close-btn" onClick={close} title={t('btn_close')} aria-label={t('btn_close')}>✕</button>
-            </div>
+    return <AutomationDialog id="operationsAutomationsModal" panelClass="op-automations-modal" titleId="opAutomationTitle"
+        title={t('op_automations_title')} description={t('op_automations_desc')} active={active} close={close} t={t}>
             <form id="opAutomationsForm" style={{ display:'flex', flexDirection:'column', flex:'1 1 auto', minHeight:0, overflow:'hidden', margin:0 }}
                 onSubmit={async event => {
                     event.preventDefault();
@@ -131,6 +106,5 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                 <div className="modal-footer-pinned"><button type="button" className="btn btn-secondary" onClick={close}>{t('btn_cancel')}</button>
                     <button type="submit" disabled={saving} className="btn btn-primary" style={{ fontWeight:600 }}>{t('btn_save')}</button></div>
             </form>
-        </div>
-    </div>;
+    </AutomationDialog>;
 }

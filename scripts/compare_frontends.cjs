@@ -1386,6 +1386,27 @@ async function main() {
                                 await expect(page.locator('#closeSubscriptionModal')).toHaveCount(0);
                                 await page.unroute('**/api/recurrences/92/close');
                             }));
+                            const configUrl = url => url.pathname === '/api/config/';
+                            const settings = {auto_pilot_enabled:'true',auto_promote_recurrences:'true',auto_promote_recurrences_since:'2026-01-15',
+                                auto_link_deviant_recurrences:'true',auto_skip_unreconciled_recurrences:'true',auto_close_unreconciled_recurrences:'true'};
+                            await Promise.all(pages.map(async page => {
+                                await page.route(configUrl,route=>route.fulfill({json:settings}));
+                                await page.evaluate(async()=>{API._invalidateInflight(); await window.RecurrenceView.openAutomationsModal();});
+                                await expect(page.locator('#cfg_auto_promote_recurrences_since')).toBeDisabled();
+                                await page.locator('#cfg_auto_link_deviant_recurrences').uncheck();
+                                await expect(page.locator('#cfg_auto_close_unreconciled_recurrences')).toBeDisabled();
+                            }));
+                            await capturePair(pages,pairs,'series_dialogs-'+lang+'-'+width+'-automation-dependencies','.rec-automations-modal');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#cfg_auto_promote_recurrences').uncheck();
+                                await page.locator('#cfg_auto_promote_recurrences_since').fill('2026-02-18');
+                                const written = page.waitForRequest(req=>req.method()==='POST' && configUrl(new URL(req.url())));
+                                await page.locator('#recurrenceAutomationsForm button[type=submit]').click();
+                                assert.deepEqual((await written).postDataJSON(),{auto_promote_recurrences:'false',auto_promote_recurrences_since:'2026-02-18',
+                                    auto_link_deviant_recurrences:'false',auto_propagate_recurrence_hikes:'false',auto_skip_unreconciled_recurrences:'false',auto_close_unreconciled_recurrences:'false'});
+                                await expect(page.locator('#recurrenceAutomationsModal')).toHaveCount(0);
+                                await page.unroute(configUrl);
+                            }));
                             console.log('PASS', view + '-' + lang + '-' + width);
                             continue;
                         }
