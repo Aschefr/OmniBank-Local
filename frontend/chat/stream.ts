@@ -58,6 +58,16 @@ function isDisconnect(host:Host,error:unknown) {
         /input stream|aborted|cancel|failed to fetch|networkerror|load failed/i.test(errorMessage(error));
 }
 
+function updateStreamingBody(chat:Pick<Host,'messages'|'formatMessageContent'|'renderMath'>,index:number) {
+    const body=document.querySelector<HTMLElement>(`#msg-${index} [data-message-content]`);
+    const msg=chat.messages[index];
+    if (!body || !msg) return;
+    const details=body.querySelector<HTMLDetailsElement>('.ai-think-details');
+    if (details) msg._thinkOpen=details.open;
+    body.innerHTML=chat.formatMessageContent(msg);
+    chat.renderMath();
+}
+
 export const chatStream = controllerMethods<Host>()({
     stopGeneration() {
         this.isStreaming = false;
@@ -585,15 +595,7 @@ export const chatStream = controllerMethods<Host>()({
                     this.messages[aiMsgIndex]._streaming = true;
                 }
 
-                const bubble = document.getElementById(`msg-${aiMsgIndex}`);
-                if (bubble) {
-                    const prevDetails = bubble.querySelector<HTMLDetailsElement>('.ai-think-details');
-                    if (prevDetails) {
-                        this.messages[aiMsgIndex]._thinkOpen = prevDetails.open;
-                    }
-                    bubble.innerHTML = this.formatMessageContent(this.messages[aiMsgIndex]);
-                    this.renderMath();
-                }
+                updateStreamingBody(this,aiMsgIndex);
 
                 if (!this.userHasScrolledUp && this.autoScrollEnabled) {
                     this.scrollToBottom();
@@ -635,15 +637,7 @@ export const chatStream = controllerMethods<Host>()({
             this.isStreaming = false;
             if (this.messages && this.messages[aiMsgIndex]) {
                 delete this.messages[aiMsgIndex]._streaming;
-                const bubble = document.getElementById(`msg-${aiMsgIndex}`);
-                if (bubble) {
-                    const prevDetails = bubble.querySelector<HTMLDetailsElement>('.ai-think-details');
-                    if (prevDetails) {
-                        this.messages[aiMsgIndex]._thinkOpen = prevDetails.open;
-                    }
-                    bubble.innerHTML = this.formatMessageContent(this.messages[aiMsgIndex]);
-                    if (typeof this.renderMath === 'function') this.renderMath();
-                }
+                updateStreamingBody(this,aiMsgIndex);
             }
         }
     }

@@ -185,7 +185,7 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
                 this.openActionModal(actId.startsWith('act_') ? actId : parseInt(actId));
                 return;
             }
-            const chip = e.target.closest('.chat-suggestion-chip');
+            const chip = e.target.closest('.chat-suggestion-chip:not(.chat-starter-chip)');
             if (chip) {
                 const prompt = chip.getAttribute('data-prompt');
                 if (prompt) this.sendQuickSuggestion(prompt);

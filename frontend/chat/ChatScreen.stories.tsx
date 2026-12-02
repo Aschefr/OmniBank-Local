@@ -2,7 +2,8 @@ import {streamLines} from './stream';
 import {submitChatAction} from './actionControls';
 import {closestTransaction} from './actionPreviews';
 import {installAutoScrollPreference} from './messageControls';
-import {variantControls, canResumeScroll} from './history';
+import {canResumeScroll} from './history';
+import {ReplyVersions} from './ChatTimeline';
 import {extractActions} from './messageContent';
 import {chatEntities} from './entities';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -94,21 +95,17 @@ export const TransactionCorrection: StoryObj = {
     },
 };
 
+const switchVersion=fn(),removeVersion=fn();
 export const OptimizedReply: StoryObj = {
-    beforeEach: () => {
-        const original = window.escapeHtml;
-        window.escapeHtml = text => {
-            const element = document.createElement('span');
-            element.textContent = text;
-            return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-        };
-        return () => { window.escapeHtml = original; };
-    },
-    render: () => <div dangerouslySetInnerHTML={{__html:variantControls({
+    render: () => <ReplyVersions msg={{
         id:42, role:'assistant', content:'', active_variant_index:1,
         variants:[{origin:'initial'}, {origin:'auto_correction', summary:'Correction', critique:'Montant vérifié'}],
-    })}}/>,
-    play: async ({canvas}) => {
+    }} t={key=>(fr as Record<string,string>)[key] || key} switchLabel={n=>'v'+n} select={switchVersion} remove={removeVersion}/>,
+    play: async ({canvas,userEvent}) => {
+        await userEvent.click(canvas.getAllByRole('tab')[0]);
+        await expect(switchVersion).toHaveBeenCalledWith(0);
+        await userEvent.click(canvas.getByRole('button',{name:'✕'}));
+        await expect(removeVersion).toHaveBeenCalledWith(1);
         await expect(canvas.getAllByRole('tab')).toHaveLength(2);
         await expect(canvas.getByRole('tab', {selected:true})).toHaveAttribute('title','Correction');
         await expect(canvas.getByText(/Montant vérifié/)).toBeVisible();

@@ -459,23 +459,14 @@ export const chatMessageControls = controllerMethods<Host>()({
     },
 
     // Starter questions shown on an empty conversation, adapted to its role (click = send)
-    _renderStarterQuestions() {
-        const session = (this.sessions || []).find(s => s.id === this.activeSessionId);
+    starterQuestions() {
+        const session = this.sessions.find(s => s.id === this.activeSessionId);
         const role = session && roles.includes(session.role) ? session.role : 'advisor';
-        const chips = [1, 2, 3, 4].map(n => {
-            const key = `chat_starter_${role}_${n}`;
-            const text = window.i18n.t(key);
-            if (!text || text === key) return '';
-            return `<button type="button" class="chat-suggestion-chip chat-starter-chip" data-prompt="${window.escapeHtml(text)}">
-                        <span class="chat-suggestion-chip-text">${window.escapeHtml(text)}</span>
-                    </button>`;
-        }).join('');
-        return `
-            <div class="chat-starters">
-                <p class="chat-starters-title">${window.escapeHtml(window.i18n.t('chat_starters_title'))}</p>
-                <p class="chat-starters-hint">${window.escapeHtml(window.i18n.t('chat_starters_hint'))}</p>
-                <div class="chat-starters-list">${chips}</div>
-            </div>`;
+        return [1,2,3,4].flatMap(n=>{
+            const key=`chat_starter_${role}_${n}`;
+            const prompt=window.i18n.t(key);
+            return prompt && prompt!==key ? [prompt] : [];
+        });
     },
 
     _formatToolFallback(t: string) {

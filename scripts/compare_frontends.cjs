@@ -2275,6 +2275,46 @@ async function main() {
                                 window.ChatView.messages.pop();
                                 window.ChatView.renderHistory();
                             })));
+                            await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>{
+                                    const chat=window.ChatView;
+                                    window.timelineBackup={messages:chat.messages,compressedContext:chat.compressedContext,
+                                        compressionStack:chat.compressionStack,bubbleAfterMsgId:chat.bubbleAfterMsgId,contextBubbleOpen:chat.contextBubbleOpen};
+                                    chat.messages=[{id:9701,role:'user',content:'Tram 12,75 €'},{id:9702,role:'assistant',content:'Budget confirmé'}];
+                                    chat.compressionStack=JSON.stringify([{context:'Premier résumé',after_id:9701}]);
+                                    chat.compressedContext='Transport : 12,75 €';
+                                    chat.bubbleAfterMsgId=9702;
+                                    chat.contextBubbleOpen=false;
+                                    chat.renderHistory();
+                                });
+                                await expect(page.locator('#msg-row-9701 + #context-bubble-stack-0')).toBeAttached();
+                                await page.locator('#context-bubble .context-bubble-title').click();
+                                await expect(page.locator('#context-bubble .context-bubble-text')).toBeVisible();
+                                await page.locator('#context-bubble .context-action-btn').first().click();
+                                await expect(page.locator('#editContextTextarea')).toHaveValue('Transport : 12,75 €');
+                            }));
+                            await capturePair(pages,pairs,id+'-context-editor','#context-bubble');
+                            await Promise.all(pages.map(async page=>{
+                                await page.locator('#context-bubble .context-bubble-body button').last().click();
+                                await page.locator('#context-bubble .context-action-btn.danger').click();
+                                await expect(page.locator('.context-delete-confirm')).toBeVisible();
+                                await page.locator('#context-bubble .context-bubble-actions button').last().click();
+                                const row=page.locator('#msg-row-9701');
+                                await row.hover();
+                                await row.locator('.chat-message-action-btn').first().click({force:true});
+                                await expect(page.locator('#editMsgTextarea-9701')).toBeFocused();
+                                await page.locator('#editMsgTextarea-9701').fill('Brouillon');
+                            }));
+                            await capturePair(pages,pairs,id+'-user-editor','#msg-row-9701');
+                            await Promise.all(pages.map(async page=>{
+                                await page.locator('#msg-row-9701 .chat-bubble-edit-container button').last().click();
+                                await expect(page.locator('#msg-row-9701 .chat-bubble')).toHaveText('Tram 12,75 €');
+                                await page.evaluate(()=>{
+                                    Object.assign(window.ChatView,window.timelineBackup);
+                                    delete window.timelineBackup;
+                                    window.ChatView.renderHistory();
+                                });
+                            }));
                             const histories = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const chat = window.ChatView;

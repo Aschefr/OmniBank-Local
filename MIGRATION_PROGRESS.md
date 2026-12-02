@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,354 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,354 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (52,224 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 52,224 nonblank lines.<!-- migration-loc:end -->
+
+React now renders the conversation timeline, reply version selector, message actions, starter questions and compressed-context editors. Both editors share save and cancel controls. Streaming updates target the formatted message body so reply controls remain mounted. Four French/English desktop/mobile chat comparisons passed, including fragmented UTF-8 streaming, reload persistence, edit cancellation, history ordering and memory changes. All four message editor screenshots matched exactly. Compressed-context editors had the same dimensions with 109–154 differing pixels. All 198 Storybook tests and both builds passed. Storybook exercised 11.43% of instrumented lines. Three of 150 backend chat tests require a funded Livret A. Those three failed against the empty test profile and all 150 passed after seeding an isolated profile with a checking account and synthetic savings.
 
 Chat now renders saved facts, their session or global scope, and all six tool groups in React. Editing a fact reuses the committed-input component and saves the selected fact without a second list request. Older profile responses cannot overwrite newer results. Four bilingual desktop/mobile comparisons passed, including editing 200 EUR to 205.75 EUR, posting the correct privacy scope and deleting only the selected fixture. Three tool catalog captures matched exactly and the fourth differed by 88 pixels. Memory dialog captures differed by 596–674 pixels. All 198 Storybook tests and seven AI feature backend tests passed, along with strict type checking, Vite and static Storybook builds. Storybook exercised 11.44% of instrumented frontend lines.
 
@@ -44,7 +46,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 211 quoted handlers across 25 production modules. Scanning all event names finds 213 occurrences in 25 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 192 quoted handlers across 24 production modules. Scanning all event names finds 194 occurrences in 24 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

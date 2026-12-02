@@ -1,0 +1,129 @@
+import {Fragment,useLayoutEffect,useRef,type ReactNode} from 'react';
+import {renderContainer} from '../containerRoot';
+import type {HistoryHost,HistoryMessage} from './history';
+
+type Translate=(key:string)=>string;
+interface VersionsProps {
+    msg:HistoryMessage;t:Translate;switchLabel(version:number):string;
+    select(index:number):void;remove(index:number):void;
+}
+export function ReplyVersions({msg,t,switchLabel,select,remove}:VersionsProps) {
+    if (msg.role==='user' || !msg.variants || msg.variants.length<2) return null;
+    const active=msg.active_variant_index || 0;
+    const current=msg.variants[active] || msg.variants[0];
+    const optimized=msg.variants.findIndex(v=>v.origin==='auto_correction');
+    return <><div className="chat-variant-bar-sticky">
+        <div className="chat-variant-bar-left"><span className="chat-variant-bar-title">{t('chat_variant_bar_title')}</span>
+            <div className="chat-variant-tabs" role="tablist">{msg.variants.map((v,i)=>{
+                const auto=v.origin==='auto_correction';
+                return <button key={i} type="button" role="tab" aria-selected={i===active} className={'chat-variant-tab '+(i===active ? 'active' : '')}
+                    onClick={()=>select(i)} title={v.summary || t(auto ? 'chat_variant_tab_tooltip_optimized' : 'chat_variant_tab_tooltip_initial')}>
+                    <span>v{i+1} · {t(auto ? 'chat_variant_badge_optimized' : 'chat_variant_badge_initial')}</span>{auto && <> <span className="variant-sparkle">✨</span></>}</button>;
+            })}</div></div>
+        <div className="chat-variant-bar-right">{current.summary && <span className="chat-variant-active-summary" title={current.summary}>{current.summary}</span>}
+            <button type="button" className="chat-variant-delete-btn" onClick={()=>remove(active)} title={t('chat_variant_delete_tooltip')}>✕</button></div></div>
+        {current.origin==='auto_correction' ? <div className="chat-variant-callout-banner"><span className="callout-icon">✨</span>
+            <span className="callout-text"><strong>{t('chat_variant_badge_optimized')} :</strong> {current.critique || t('chat_variant_auto_critique_default')}</span></div> :
+        optimized>=0 && active===0 && <div className="chat-variant-callout-banner callout-info"><span className="callout-icon">💡</span>
+            <span className="callout-text">{t('chat_variant_notice_initial')}</span>
+            <button type="button" className="btn btn-primary" style={{padding:'3px 10px',fontSize:11,marginLeft:6}} onClick={()=>select(optimized)}>{switchLabel(optimized+1)}</button></div>}</>;
+}
+
+function Editor({id,value,context=false,save,cancel,t}:{id:string;value:string;context?:boolean;save():void;cancel():void;t:Translate}) {
+    const style={fontSize:12,padding:'2px 8px'};
+    return <><textarea id={id} defaultValue={value} className="edit-textarea" style={context ? {minHeight:80} : undefined}/>
+        <div style={{display:'flex',gap:6,justifyContent:'flex-end',marginTop:context ? 8 : undefined}}>
+            <button type="button" className="btn btn-primary btn-sm" style={style} aria-label={t('btn_confirm')} onClick={save}>✓</button>
+            <button type="button" className="btn btn-secondary btn-sm" style={style} aria-label={t('btn_cancel')} onClick={cancel}>✕</button></div></>;
+}
+
+function ContextBubble({chat,context,index,t}:{chat:HistoryHost;context:string;index?:number;t:Translate}) {
+    const historical=index!==undefined;
+    const open=historical || chat.contextBubbleOpen || chat.editingContext;
+    const toggle=()=>{chat.contextBubbleOpen=!chat.contextBubbleOpen;chat.renderHistory();};
+    const edit=(value:boolean)=>{chat.editingContext=value;chat.renderHistory();};
+    const confirm=(value:boolean)=>{chat.confirmDeleteContext=value;chat.renderHistory();};
+    const title=<span>{historical || !open ? '▶' : '▼'} 🗜️ {t('chat_context_collapsed')} ({Math.ceil(context.length/3.6)} tokens){historical && ' · '+t('chat_context_superseded')}</span>;
+    return <div className={'context-bubble'+(historical ? ' context-bubble-stack' : '')} id={historical ? 'context-bubble-stack-'+index : 'context-bubble'}>
+        <div className="context-bubble-header" onClick={historical ? undefined : toggle}>
+            <div className="context-bubble-title" role={historical ? undefined : 'button'} tabIndex={historical ? undefined : 0}
+                aria-expanded={historical ? undefined : !!open} onKeyDown={e=>{if(!historical && (e.key==='Enter' || e.key===' ')){e.preventDefault();toggle();}}}>{title}</div>
+            {!historical && <div className="context-bubble-actions" onClick={e=>e.stopPropagation()}>
+                {chat.confirmDeleteContext ? <><span className="context-delete-confirm">{t('chat_context_delete_confirm')}</span>
+                    <button className="context-action-btn danger" onClick={()=>chat.deleteCompressedContext()}>{t('btn_confirm')}</button>
+                    <button className="context-action-btn" onClick={()=>confirm(false)}>{t('btn_cancel')}</button></> :
+                    <><button className="context-action-btn" title={t('chat_context_btn_edit')} onClick={()=>edit(true)}>✏️</button>
+                    <button className="context-action-btn danger" title={t('chat_context_btn_delete')} onClick={()=>confirm(true)}>🗑️</button>
+                    <button className="context-action-btn" title={t('chat_context_btn_regenerate')} onClick={()=>chat.showRegenerateModal()}>🔄</button></>}</div>}</div>
+        <div className={'context-bubble-body'+(open ? ' open' : '')}>{!historical && chat.editingContext ?
+            <Editor id="editContextTextarea" value={context} context save={()=>chat.saveContextEdit()} cancel={()=>edit(false)} t={t}/> :
+            <div className="context-bubble-text">{context}</div>}</div></div>;
+}
+
+function ToolsUsed({msg,chat,t}:{msg:HistoryMessage;chat:HistoryHost;t:Translate}) {
+    const tools=msg.content?.match(/<!--\s*TOOLS_USED:\s*([^>]+?)\s*-->/)?.[1].split(',').map(tool=>tool.trim()).filter(Boolean);
+    if(!tools?.length) return null;
+    return <span style={{marginLeft:4,display:'inline-flex',gap:4,flexWrap:'wrap'}}>{tools.map((tool,i)=>{
+        const key='tool_'+tool, label=t(key);
+        const name=label && label!==key ? label : chat._formatToolFallback(tool);
+        const desc=t(key+'_desc');
+        return <span key={i} className="tool-badge" title={desc && desc!==key+'_desc' ? desc : name}>{chat._toolEmojiMap?.[tool] || '⚙️'} {name}</span>;
+    })}</span>;
+}
+
+function MessageRow({msg,index,chat,t}:{msg:HistoryMessage;index:number;chat:HistoryHost;t:Translate}) {
+    const user=msg.role==='user',id=Number(msg.id),editing=msg.id!=null && chat.editingMsgId===msg.id;
+    const bubble=useRef<HTMLDivElement>(null);
+    useLayoutEffect(()=>{if(!editing && bubble.current) bubble.current.style.width='';},[editing]);
+    const confirming=msg.id!=null && chat.confirmDeleteMsgId===msg.id;
+    const time=msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString(window.i18n.lang || 'fr',{hour:'2-digit',minute:'2-digit'}) : '';
+    return <div className={'chat-message-row '+msg.role} id={'msg-row-'+(msg.id || index)}>
+        <div className="chat-message-meta" style={{display:'flex',justifyContent:'space-between',width:'100%',alignItems:'center',gap:10}}>
+            <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}><span>{user ? t('chat_label_you') : 'Ollama OmniBank'}</span>
+                {!user && <ToolsUsed chat={chat} msg={msg} t={t}/>}</div><span style={{fontSize:9,opacity:0.7}}>{time}</span></div>
+        <div ref={bubble} className={'chat-bubble '+(user ? 'user' : 'ai')+(msg._pending ? ' pending' : '')} id={'msg-'+index}>
+            <ReplyVersions msg={msg} t={t} switchLabel={num=>window.i18n.tp('chat_variant_btn_switch_v2',{num})}
+                select={i=>chat.switchMessageVariant(id,i)} remove={i=>chat.deleteMessageVariant(id,i)}/>
+            {msg._pending ? <div style={{display:'flex',alignItems:'center',gap:6}}><span style={{flex:1,opacity:0.5}}>{msg.content}</span>
+                <span className="pending-badge" data-i18n="chat_message_pending">{t('chat_message_pending')}</span></div> :
+            editing ? <div className="chat-bubble-edit-container"><Editor id={'editMsgTextarea-'+id} value={msg.content} save={()=>chat.saveEditedMessage(id)}
+                cancel={()=>{chat.editingMsgId=null;chat.renderHistory();}} t={t}/></div> :
+            <div data-message-content="" style={{display:'contents'}} dangerouslySetInnerHTML={{__html:chat.formatMessageContent(msg)}}/>}</div>
+        <div className={'chat-message-actions'+(confirming ? ' confirm-active' : '')} style={msg._pending ? {display:'none'} : undefined}>
+            {confirming ? <><span className="chat-delete-confirm-text">{t('chat_delete_msg_confirm')}</span>
+                <button className="chat-message-action-btn chat-delete-confirm-btn" onClick={()=>chat.executeDeleteMessage(id)}>{t('btn_confirm')}</button>
+                <button className="chat-message-action-btn" onClick={()=>chat.cancelDeleteMessage()}>{t('btn_cancel')}</button></> :
+                <>{user && <button className="chat-message-action-btn" title={t('chat_edit_msg')} onClick={()=>chat.startEditMessage(id)}>✏️</button>}
+                {!user && index===chat.messages.length-1 && <button className="chat-message-action-btn" title={t('chat_regenerate')} onClick={()=>chat.regenerateAiResponse()}>🔄</button>}
+                <button className="chat-message-action-btn" title={t('chat_delete_msg')} onClick={()=>chat.deleteMessage(id)}>🗑️</button></>}</div></div>;
+}
+
+interface StackEntry {context:string;after_id?:number}
+function priorContexts(serialized?:string):StackEntry[] {
+    try {
+        const value:unknown=JSON.parse(serialized || '[]');
+        return Array.isArray(value) ? value.filter(entry=>entry && typeof entry.context==='string') : [];
+    } catch {return [];}
+}
+export function renderTimeline(host:HTMLElement,chat:HistoryHost) {
+    const t:Translate=key=>window.i18n.t(key);
+    const insertions=new Map<number,ReactNode[]>();
+    const lastUser=chat.messages.map(msg=>msg.role).lastIndexOf('user');
+    function insert(context:string,after?:number,index?:number) {
+        const anchor=after ? chat.messages.findIndex(msg=>msg.id===after) : -1;
+        const pos=(anchor>=0 ? anchor : lastUser)+1;
+        const group=insertions.get(pos) || [];
+        group.push(<ContextBubble key={'context-'+(index ?? 'current')} context={context} index={index} chat={chat} t={t}/>);
+        insertions.set(pos,group);
+    }
+    priorContexts(chat.compressionStack).forEach((entry,i)=>insert(entry.context,entry.after_id,i));
+    if(chat.compressedContext!=null) insert(chat.compressedContext,chat.bubbleAfterMsgId || chat.lastCompressedMessageId);
+    renderContainer(host,<Fragment key={chat.activeSessionId}>{chat.messages.map((msg,index)=><Fragment key={msg.id ?? 'pending-'+index}>
+        {insertions.get(index)}<MessageRow msg={msg} index={index} chat={chat} t={t}/></Fragment>)}
+        {insertions.get(chat.messages.length)}
+        {!chat.messages.length && !insertions.size && <div className="chat-starters"><p className="chat-starters-title">{t('chat_starters_title')}</p>
+            <p className="chat-starters-hint">{t('chat_starters_hint')}</p><div className="chat-starters-list">{chat.starterQuestions().map(prompt=>
+                <button key={prompt} type="button" className="chat-suggestion-chip chat-starter-chip" data-prompt={prompt}
+                    onClick={e=>{e.stopPropagation();chat.sendQuickSuggestion(prompt);}}><span className="chat-suggestion-chip-text">{prompt}</span></button>)}</div></div>}
+    </Fragment>);
+}
