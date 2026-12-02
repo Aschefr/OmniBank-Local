@@ -1,3 +1,4 @@
+import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
 import {CommittedInput} from '../common/CommittedInput';
 import type {ShellActions} from '../layout/shellActions';
@@ -35,14 +36,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     </button>
                     <div id="userSwitcherMenu" className="user-switcher-menu" style={{display: 'none'}}></div>
                 </div>
-                <div style={{display: 'flex', alignItems: 'center', gap: '4px', marginRight: '6px'}}>
-                    <button id="headerUndoBtn" data-i18n-title="history_undo_toast" title="Annuler" style={{fontSize: '15px', lineHeight: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: '0.4', cursor: 'not-allowed', background: 'none', border: 'none', color: 'var(--text-main)', padding: '6px', borderRadius: '6px', transition: 'opacity 0.2s, background 0.2s'}} disabled>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>
-                    </button>
-                    <button id="headerRedoBtn" title="Rétablir" style={{fontSize: '15px', lineHeight: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: '0.4', cursor: 'not-allowed', background: 'none', border: 'none', color: 'var(--text-main)', padding: '6px', borderRadius: '6px', transition: 'opacity 0.2s, background 0.2s'}} disabled>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 7v6h-6" /><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" /></svg>
-                    </button>
-                </div>
+                <HeaderHistoryControls state={app.headerHistory} apply={action => app.applyHeaderHistory(action)} />
                     <div id="notifBackdrop" className="notif-backdrop" style={{display: 'none'}} onClick={() => app.closeNotifMenu()}></div>
                     <div className="notifications-dropdown" style={{position: 'relative', display: 'inline-block'}}>
                         <button onClick={event => {

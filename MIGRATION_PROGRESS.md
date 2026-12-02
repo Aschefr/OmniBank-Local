@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (50,000 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 50,000 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (50,031 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 50,031 nonblank lines.<!-- migration-loc:end -->
+
+React now owns the header undo and redo buttons, their availability and localized tooltips. The buttons share a request path and lock during a mutation. In French and English at 1440 pixels, both builds displayed the history entry, sent exactly one undo and one redo POST, and refreshed button availability. Both kept the controls hidden at 390 pixels. All 248 Storybook tests, three backend undo/redo tests, strict TypeScript, Vite and the static Storybook build passed. The direct event-property inventory fell from 21 to 19 across seven controllers. All 4 screenshot pairs have matching dimensions and 4 match pixel-for-pixel. Storybook covered 3,705 of 24,122 instrumented lines (15.35%).
 
 All 116 behavioral comparisons passed against v1.13.0 for candidate c51b6a36 in French and English at 390 and 1440 pixels. Of 680 screenshot pairs, 282 had identical RGB pixels, 371 had matching dimensions with pixel differences, and 27 had different dimensions. The largest height difference was the mobile chat budget popover (72 to 178 pixels). The later Overview change at 32f1bb49 was verified separately in four focused cases.
 
@@ -116,7 +118,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 0 quoted handlers across 0 production modules. Scanning all event names finds 0 occurrences in 0 modules. The separate .ts controller scan finds 21 direct event-property assignments in 8 modules. It checks click, change, input, submit and keydown, including assignments that clear a handler.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 0 quoted handlers across 0 production modules. Scanning all event names finds 0 occurrences in 0 modules. The separate .ts controller scan finds 19 direct event-property assignments in 7 modules. It checks click, change, input, submit and keydown, including assignments that clear a handler.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

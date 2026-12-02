@@ -1,3 +1,4 @@
+import {HeaderHistoryState, type HistoryAction, type HistoryStatus} from './history/headerState';
 import {renderQuickReview, type QuickReviewProps, type ReviewTransaction} from './autopilot/QuickReviewDialog';
 import type {SettingsCallbacks} from './settings/SettingsPage';
 import {mountApplicationShell} from './layout/ApplicationShell';
@@ -56,6 +57,8 @@ type Languages = ReturnType<typeof import('./locale/languageControls').languageC
 export interface App extends Session, Sidebar, NotificationMethods, Changelog, Languages {}
 
 export class App {
+    readonly headerHistory = new HeaderHistoryState();
+    private historyRequest = 0;
     config:Config = {}; profiles:Profile[] = []; activeProfileId = '';
     accounts:NonNullable<Window['app']['accounts']> = []; currentUser:string | null = null;
     mountedScreen:Mounted | null = null; navigate?:ReturnType<typeof startNavigation>;
@@ -564,47 +567,6 @@ export class App {
         // Initialize global bank sync & auto-pilot watcher
         this._initGlobalSyncWatcher();
 
-        // Setup Undo / Redo Header Buttons
-        const undoBtn = document.querySelector<HTMLButtonElement>('#headerUndoBtn');
-        const redoBtn = document.querySelector<HTMLButtonElement>('#headerRedoBtn');
-        if (undoBtn) {
-            undoBtn.onclick = async () => {
-                try {
-                    undoBtn.disabled = true;
-                    const res = await API.post<{ok:boolean;warning?:string}>('/api/history/undo_last');
-                    if (res.ok) {
-                        showToast(window.i18n.t('history_undo_success') || 'Action annulée', 'success');
-                        if (res.warning) {
-                            const warningMsg = window.i18n.t(`history_undo_warning_cascade`) || 'Warning: cascade entities modified.';
-                            setTimeout(() => showToast(warningMsg, 'info', 6000), 1000);
-                        }
-                        this.updateHeaderHistoryState();
-                        this.loadView(this.currentView);
-                        await this.refreshSidebar();
-                    }
-                } catch (e) {
-                    showToast(this._historyErrorMessage(e, 'history_undo_fail'), 'error');
-                    this.updateHeaderHistoryState();
-                }
-            };
-        }
-        if (redoBtn) {
-            redoBtn.onclick = async () => {
-                try {
-                    redoBtn.disabled = true;
-                    const res = await API.post<{ok:boolean;warning?:string}>('/api/history/redo_last');
-                    if (res.ok) {
-                        showToast(window.i18n.t('history_redo_success') || 'Action rétablie avec succès.', 'success');
-                        this.updateHeaderHistoryState();
-                        this.loadView(this.currentView);
-                        await this.refreshSidebar();
-                    }
-                } catch (e) {
-                    showToast(this._historyErrorMessage(e, 'history_redo_fail'), 'error');
-                    this.updateHeaderHistoryState();
-                }
-            };
-        }
         this.updateHeaderHistoryState();
         this.updateAutopilotBadge();
     }
@@ -1190,29 +1152,32 @@ export class App {
     }
 
     async updateHeaderHistoryState() {
+        const request = ++this.historyRequest;
         try {
-            const status = await API.get<{can_undo:boolean;can_redo:boolean;undo?:Parameters<typeof formatHistoryLabel>[0];redo?:Parameters<typeof formatHistoryLabel>[0]}>('/api/history/status', { silent: true });
-            const undoBtn = document.querySelector<HTMLButtonElement>('#headerUndoBtn');
-            const redoBtn = document.querySelector<HTMLButtonElement>('#headerRedoBtn');
+            const status = await API.get<HistoryStatus>('/api/history/status', {silent: true});
+            if (request !== this.historyRequest) return;
+            this.headerHistory.update(status, key => window.i18n.t(key), formatHistoryLabel);
+        } catch (error) {
+            console.warn("[Historique] Échec de l’actualisation", error);
+        }
+    }
 
-            if (undoBtn) {
-                undoBtn.disabled = !status.can_undo;
-                undoBtn.style.opacity = status.can_undo ? "1" : "0.4";
-                undoBtn.style.cursor = status.can_undo ? "pointer" : "not-allowed";
-                undoBtn.title = status.can_undo && status.undo
-                    ? `${window.i18n.t('history_undo_prefix')} : ${formatHistoryLabel(status.undo)}`
-                    : window.i18n.t('history_nothing_to_undo');
+    async applyHeaderHistory(action: HistoryAction) {
+        try {
+            const result = await API.post<{ok: boolean; warning?: string}>(`/api/history/${action}_last`);
+            if (result.ok) {
+                showToast(window.i18n.t(`history_${action}_success`), 'success');
+                if (action === 'undo' && result.warning) {
+                    const message = window.i18n.t('history_undo_warning_cascade');
+                    setTimeout(() => showToast(message, 'info', 6000), 1000);
+                }
+                this.loadView(this.currentView);
+                await this.refreshSidebar();
             }
-            if (redoBtn) {
-                redoBtn.disabled = !status.can_redo;
-                redoBtn.style.opacity = status.can_redo ? "1" : "0.4";
-                redoBtn.style.cursor = status.can_redo ? "pointer" : "not-allowed";
-                redoBtn.title = status.can_redo && status.redo
-                    ? `${window.i18n.t('history_redo_prefix')} : ${formatHistoryLabel(status.redo)}`
-                    : window.i18n.t('history_nothing_to_redo');
-            }
-        } catch (e) {
-            console.warn('[history] Failed to update header state', e);
+        } catch (error) {
+            showToast(this._historyErrorMessage(error, `history_${action}_fail`), 'error');
+        } finally {
+            await this.updateHeaderHistoryState();
         }
     }
 }

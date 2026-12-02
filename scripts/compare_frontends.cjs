@@ -2059,6 +2059,44 @@ async function main() {
                             continue;
                         }
                         if (view === 'shell_dialogs') {
+                            await Promise.all(pages.map(async page => {
+                                const undo = page.locator('#headerUndoBtn');
+                                const redo = page.locator('#headerRedoBtn');
+                                if (width <= 1024) {
+                                    await expect(undo).toBeHidden();
+                                    await expect(redo).toBeHidden();
+                                    return;
+                                }
+                                const calls = [];
+                                const label = {entity_type:'transaction',action_type:'create',name:'Loyer'};
+                                await page.route('**/api/history/status*', route => route.fulfill({json:{
+                                    can_undo:calls.length !== 1, can_redo:calls.length === 1, undo:label, redo:label,
+                                }}));
+                                await page.route('**/api/history/*_last', route => {
+                                    calls.push(route.request().method()+' '+new URL(route.request().url()).pathname);
+                                    return route.fulfill({json:{ok:true}});
+                                });
+                                try {
+                                    await page.evaluate(async () => {
+                                        window.API._invalidateInflight();
+                                        await window.app.updateHeaderHistoryState();
+                                    });
+                                    await expect(undo).toBeEnabled();
+                                    await expect(undo).toHaveAttribute('title', /Loyer/);
+                                    await expect(redo).toBeDisabled();
+                                    await undo.click();
+                                    await expect(redo).toBeEnabled();
+                                    await expect(undo).toBeDisabled();
+                                    await redo.click();
+                                    await expect(undo).toBeEnabled();
+                                    expect(calls).toEqual(['POST /api/history/undo_last','POST /api/history/redo_last']);
+                                } finally {
+                                    await page.unroute('**/api/history/*_last');
+                                    await page.unroute('**/api/history/status*');
+                                }
+                            }));
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-history-controls',
+                                width <= 1024 ? '.app-header' : '#headerUndoBtn >> xpath=..');
                             await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-header-brand','.app-header .logo');
                             await Promise.all(pages.map(async page => {
                                 await page.route('**/api/notifications?archived=false*', route => route.fulfill({json:[{
