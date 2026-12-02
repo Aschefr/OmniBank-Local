@@ -2258,8 +2258,10 @@ async function main() {
                                 })));
                                 assert.ok(canvases[0] === canvases[1], id + ' chart pixels differ in ' + mode);
                                 await capturePair(pages,pairs,id + '-sheet-chart-' + mode,'#ovSheetChartSection');
-                                if (mode === 'personal') await capturePair(pages,pairs,id + '-controller-sheet','#ovCockpitInfoSheetOverlay .cockpit-info-sheet');
-                                await Promise.all(pages.map(page => page.locator('#ovSheetCloseBtn').click()));
+                                await capturePair(pages,pairs,id+'-info-sheet-'+mode,'#ovCockpitInfoSheetOverlay .cockpit-info-sheet');
+                                if (mode==='personal') await Promise.all(pages.map(page=>page.keyboard.press('Escape')));
+                                else await Promise.all(pages.map(page=>page.locator('#ovSheetActionBtn').click()));
+                                await Promise.all(pages.map(page=>expect(page.locator('#ovCockpitInfoSheetOverlay')).not.toHaveClass(/active/)));
                                 await capturePair(pages,pairs,id + '-forecast-' + mode,'#ovCockpitForecast');
                                 const cardActions=await Promise.all(pages.map(async page=>{
                                     if(mode==='organisation') {
@@ -2308,6 +2310,21 @@ async function main() {
                                 for(const actual of gaugeActions) assert.deepEqual(actual,mode==='personal'?
                                     ['rav','expenses','cadence','late','skip']:['rav','expenses','cadence']);
                                 await capturePair(pages,pairs,id+'-gauges-'+mode,'#ovCockpitGauges');
+                                if (mode==='personal') {
+                                    const trends=await Promise.all(pages.map(async page=>{
+                                        await page.locator('#ovCockpitGauges [data-gauge="rav"]').click();
+                                        await page.locator('#ovSheetPeriodGroup [data-period="30d"]').click();
+                                        await expect(page.locator('#ovSheetPeriodGroup [data-period="30d"]')).toHaveClass(/active/);
+                                        return page.evaluate(()=>{
+                                            const c=window.OverviewView._infoSheetChart;
+                                            return {labels:c.data.labels,series:c.data.datasets.map(dataset=>dataset.data)};
+                                        });
+                                    }));
+                                    assert.deepEqual(trends[1],trends[0],id+' 30-day trend');
+                                    assert.ok(trends[1].labels.length>0);
+                                    await capturePair(pages,pairs,id+'-info-sheet-period','#ovSheetPeriodGroup');
+                                    await Promise.all(pages.map(page=>page.locator('#ovSheetCloseBtn').click()));
+                                }
                             }
                             const statusRoute=url => url.pathname==='/api/autopilot/status';
                             const decisionsRoute=url => url.pathname==='/api/autopilot/decisions';

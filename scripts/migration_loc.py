@@ -48,14 +48,17 @@ def handler_chart(current):
               f' since <code>{HANDLER_BASELINE_REV}</code>. Both bars use the all-event scan.</figcaption></figure>')
 
 
-def handler_inventory(counts, html):
+def handler_inventory(counts, html, direct):
+    direct_count = sum(n for _, n in direct)
+    direct_summary = (f"The separate .ts controller scan finds {direct_count} direct event-property assignments "
+                      f"in {len(direct)} modules. It checks click, change, input, submit and keydown, including assignments that clear a handler.")
     tracked = sum(old for _, old, _ in counts)
     modules = sum(old > 0 for _, old, _ in counts)
     all_events = sum(total for _, _, total in counts)
     summary = (f"The original nine-event scan finds {tracked} quoted handlers across {modules} production modules. "
                f"Scanning all event names finds {all_events} occurrences in {len(counts)} modules.")
     if not html:
-        return summary
+        return summary + " " + direct_summary
     by_area = Counter()
     for name, old, _ in counts:
         by_area[Path(name).parent.name] += old
@@ -63,13 +66,18 @@ def handler_inventory(counts, html):
     area_summary = f'<p>The largest areas in the original scan are {areas}.</p>' if areas else ''
     rows = ''.join(f'<tr><td><code>{escape(name)}</code></td><td>{old}</td><td>{total}</td></tr>'
                    for name, old, total in sorted(counts, key=lambda item: (-item[2], item[0])))
+    direct_rows = ''.join(f'<tr><td><code>{escape(name)}</code></td><td>{n}</td></tr>'
+                          for name, n in sorted(direct, key=lambda item: (-item[1], item[0])))
+    inventory = (f'<details><summary>Inspect {len(counts)} modules with quoted handlers</summary>'
+                 '<table><thead><tr><th>Module</th><th>Original scan</th><th>All event names</th></tr></thead>'
+                 '<tbody>' + rows + '</tbody></table></details>') if counts else ''
     return ('<section><h2>Remaining quoted event handlers</h2>' + handler_chart(all_events) + '<p>' + summary + '</p>'
             '<p>This source-text inventory includes matching examples in comments. Controls wired through '
             'DOM listeners require separate inspection. Counts describe source occurrences and cannot '
             'measure the share of the interface rendered by React.</p>'
-            f'{area_summary}<details><summary>Inspect modules</summary>'
-            '<table><thead><tr><th>Module</th><th>Original scan</th><th>All event names</th></tr></thead>'
-            '<tbody>' + rows + '</tbody></table></details></section>')
+            + area_summary + inventory + '<h3>Direct event-property assignments</h3><p>' + direct_summary + '</p>'
+            '<details><summary>Inspect controller assignments</summary><table><thead><tr><th>Module</th>'
+            '<th>Assignments</th></tr></thead><tbody>' + direct_rows + '</tbody></table></details></section>')
 
 
 def size_chart(ts, js):
@@ -97,6 +105,7 @@ def size_chart(ts, js):
 def measure():
     ts = js = 0
     handlers = []
+    direct = []
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "frontend", "static/js"], cwd=ROOT)
     for name in tracked.decode("utf-8").split("\0"):
         path = ROOT / name
@@ -114,6 +123,10 @@ def measure():
         else:
             continue
         source = path.read_text(encoding="utf-8-sig")
+        if path.suffix == ".ts":
+            assignments = len(re.findall(r"\.on(?:click|change|input|submit|keydown)\s*=(?!=)", source))
+            if assignments:
+                direct.append((name, assignments))
         events = QUOTED_HANDLER.findall(source)
         original = ORIGINAL_HANDLER.findall(source)
         if events:
@@ -123,7 +136,7 @@ def measure():
             ts += count
         else:
             js += count
-    return ts, js, handlers
+    return ts, js, handlers, direct
 
 
 def main():
@@ -132,7 +145,7 @@ def main():
     mode.add_argument("--update", action="store_true", help="Update the LOC measurement in both reports")
     mode.add_argument("--check", action="store_true", help="Fail if either report contains a stale measurement")
     args = parser.parse_args()
-    ts, js, handlers = measure()
+    ts, js, handlers, direct = measure()
     total = ts + js
     gap = js
     summary = (f"{100 * ts / total:.2f}% of production frontend lines are TypeScript "
@@ -140,7 +153,7 @@ def main():
                + (f"At the current total of {total:,} nonblank lines, {gap:,} more lines would need to move to TypeScript."
                   if gap else f"The target has been reached across {total:,} nonblank lines."))
     print(summary)
-    print(handler_inventory(handlers, False))
+    print(handler_inventory(handlers, False, direct))
     if args.check and js:
         parser.exit(1, f"Handwritten production JavaScript LOC: {js:,}. The migration target is 100% TypeScript.\n")
     if args.check:
@@ -162,7 +175,7 @@ def main():
         new = SPAN.sub(lambda m: m[1] + summary + m[2], old)
         if len(INVENTORY.findall(new)) != 1:
             parser.error(f"Expected one handler inventory in {path.name}")
-        new = INVENTORY.sub(lambda m: m[1] + handler_inventory(handlers, path == HTML) + m[2], new)
+        new = INVENTORY.sub(lambda m: m[1] + handler_inventory(handlers, path == HTML, direct) + m[2], new)
         if path == HTML:
             if len(CHART.findall(new)) != 1:
                 parser.error("Expected one codebase size chart in the HTML report")

@@ -1,4 +1,4 @@
-import {renderChartPeriods} from './ChartPeriods';
+import {infoSheet} from './InfoSheet';
 import type {Chart as ChartInstance, ChartDataset, ChartOptions} from 'chart.js';
 import {controllerMethods} from '../controllerMethods';
 import type {LedgerTransaction} from '../transactions/TransactionRow';
@@ -95,13 +95,10 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
         const isOrgMode = window.app?.config?.enable_org_mode === 'true' || window.app?.config?.enable_org_mode === true;
         const isPrivate = document.body.classList.contains('privacy-mode');
         const isForecastNextMonth = tileKey && tileKey.startsWith('next_month_');
-        const periodGroup = document.getElementById('ovSheetPeriodGroup');
 
         // ── CAS PARTICULIER : CAP SUR LE MOIS PROCHAIN (next_month_*) ──────────
         if (isForecastNextMonth) {
-            if (periodGroup) {
-                renderChartPeriods(periodGroup, [], period, () => {});
-            }
+            infoSheet.current?.periods(null);
 
             const today = new Date();
             const curY = today.getFullYear();
@@ -275,11 +272,9 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
         const projection = isCycleProjection && this._stats ? this._calculateProjection(this._stats) : null;
         const overdraftCurve = tileKey === 'hero_overdraft' ? (this._stats?.overdraft_warning?.curve || []) : null;
 
-        if (periodGroup && (isCycleProjection || overdraftCurve)) {
-            renderChartPeriods(periodGroup, [], period, () => {});
-        } else if (periodGroup) {
-            renderChartPeriods(periodGroup, periods, period, value => this._renderSheetChart(tileKey, value));
-        }
+        infoSheet.current?.periods(isCycleProjection || overdraftCurve ? null : {
+            periods,selected:period,select:value=>this._renderSheetChart(tileKey,value),
+        });
 
         // Calcul des dates début et fin
         const today = new Date();

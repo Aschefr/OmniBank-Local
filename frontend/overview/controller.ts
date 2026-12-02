@@ -1,3 +1,4 @@
+import {infoSheet} from './InfoSheet';
 import {refreshCompactBadge} from './CompactCards';
 import {controllerMethods} from '../controllerMethods';
 import {mountOverview} from './mountOverview';
@@ -340,151 +341,18 @@ export const overview = controllerMethods<{}>()({
 
     _openInfoSheet(data: Tile, tileKey: string) {
         this._currentSheetTileKey = tileKey;
-        let overlay = document.getElementById('ovCockpitInfoSheetOverlay');
-        if (!overlay) {
-            overlay = document.createElement('div');
-            overlay.id = 'ovCockpitInfoSheetOverlay';
-            overlay.className = 'cockpit-info-sheet-overlay';
-            overlay.innerHTML = `
-                <div class="cockpit-info-sheet" role="dialog" aria-modal="true">
-                    <div class="cockpit-info-sheet-handle"></div>
-                    <div class="cockpit-info-sheet-header">
-                        <div class="cockpit-info-sheet-title-group">
-                            <span class="cockpit-info-sheet-icon" id="ovSheetIcon">💡</span>
-                            <span class="cockpit-info-sheet-title" id="ovSheetTitle">Titre</span>
-                        </div>
-                        <button class="cockpit-info-sheet-close" id="ovSheetCloseBtn" aria-label="Fermer">✕</button>
-                    </div>
-                    <div class="cockpit-info-sheet-value-card" id="ovSheetValueCard">
-                        <div>
-                            <div class="cockpit-info-sheet-value privacy-blur" id="ovSheetValue">—</div>
-                            <div class="cockpit-gauge-detail privacy-blur" id="ovSheetSubtitle" style="margin-top: 4px;"></div>
-                        </div>
-                        <span id="ovSheetBadge" class="cockpit-card-badge"></span>
-                    </div>
-
-                    <!-- Mini-graphique temporel avec sélecteur de durée -->
-                    <div class="cockpit-info-sheet-chart-section" id="ovSheetChartSection" style="display:none;">
-                        <div class="cockpit-sheet-chart-header">
-                            <span class="cockpit-sheet-chart-title" id="ovSheetChartTitle">📈 Tendance</span>
-                            <div class="cockpit-sheet-period-segmented" id="ovSheetPeriodGroup"></div>
-                        </div>
-                        <div class="cockpit-sheet-chart-canvas-wrapper">
-                            <canvas id="ovSheetChartCanvas"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="cockpit-info-sheet-rows" id="ovSheetRows"></div>
-                    <div class="cockpit-info-sheet-text" id="ovSheetText"></div>
-                    <div class="cockpit-info-sheet-actions">
-                        <button class="cockpit-info-sheet-btn-secondary" id="ovSheetSecondaryBtn" style="display:none;"></button>
-                        <button class="cockpit-info-sheet-btn" id="ovSheetActionBtn">Compris</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(overlay);
-
-            // Close handlers
-            const closeBtn = document.getElementById('ovSheetCloseBtn');
-            const actionBtn = document.getElementById('ovSheetActionBtn');
-            if (closeBtn) closeBtn.onclick = () => this.closeInfoSheet();
-            if (actionBtn) actionBtn.onclick = () => this.closeInfoSheet();
-            overlay.onclick = (e) => {
-                if (e.target === overlay) this.closeInfoSheet();
-            };
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && overlay?.classList.contains('active')) {
-                    this.closeInfoSheet();
-                }
-            });
-        }
-
-        const t = (k: string, fb: string) => (window.i18n ? window.i18n.t(k) : null) || fb;
-        const iconEl = document.getElementById('ovSheetIcon');
-        const titleEl = document.getElementById('ovSheetTitle');
-        const valEl = document.getElementById('ovSheetValue');
-        const subEl = document.getElementById('ovSheetSubtitle');
-        const badgeEl = document.getElementById('ovSheetBadge');
-        const rowsEl = document.getElementById('ovSheetRows');
-        const textEl = document.getElementById('ovSheetText');
-        if (!iconEl || !titleEl || !valEl || !subEl || !badgeEl || !rowsEl || !textEl) return;
-        iconEl.textContent = data.icon || 'ℹ️';
-        titleEl.textContent = data.title || '';
-        valEl.textContent = data.value || '—';
-        valEl.className = `cockpit-info-sheet-value privacy-blur ${data.valueClass || ''}`;
-
-        if (data.subtitle) {
-            subEl.style.display = 'block';
-            subEl.textContent = data.subtitle;
-        } else {
-            subEl.style.display = 'none';
-        }
-
-        if (data.badge) {
-            badgeEl.style.display = 'inline-flex';
-            badgeEl.className = `cockpit-card-badge ${data.badgeClass || ''}`;
-            badgeEl.textContent = data.badge;
-        } else {
-            badgeEl.style.display = 'none';
-        }
-
-        // Rendu du mini-graphique
-        this._renderSheetChart(tileKey, 'current');
-
-        if (data.rows && data.rows.length > 0) {
-            rowsEl.style.display = 'flex';
-            rowsEl.innerHTML = data.rows.map(r => `
-                <div class="cockpit-info-sheet-row">
-                    <span class="cockpit-info-sheet-row-label">${window.escapeHtml(r.label)}</span>
-                    <span class="cockpit-info-sheet-row-value privacy-blur ${r.valueClass || ''}">${r.value}</span>
-                </div>
-            `).join('');
-        } else {
-            rowsEl.style.display = 'none';
-        }
-
-        if (data.text) {
-            textEl.style.display = 'block';
-            textEl.textContent = data.text;
-        } else {
-            textEl.style.display = 'none';
-        }
-
-        const secBtn = document.getElementById('ovSheetSecondaryBtn');
-        if (secBtn) {
-            if (data.onActionClick && data.actionBtnText) {
-                secBtn.style.display = 'flex';
-                secBtn.textContent = `${data.actionBtnText} ➔`;
-                secBtn.onclick = () => {
-                    this.closeInfoSheet();
-                    data.onActionClick?.();
-                };
-            } else {
-                secBtn.style.display = 'none';
-                secBtn.onclick = null;
-            }
-        }
-
-        const actionBtn = document.getElementById('ovSheetActionBtn');
-        if (actionBtn) {
-            actionBtn.textContent = t('cockpit_sheet_close', 'Compris');
-            actionBtn.onclick = () => this.closeInfoSheet();
-        }
-
-        requestAnimationFrame(() => {
-            overlay.classList.add('active');
+        infoSheet.current?.show({
+            tile:data,
+            renderChart:()=>this._renderSheetChart(tileKey,'current'),
+            destroyChart:()=>{
+                this._infoSheetChart?.destroy();
+                this._infoSheetChart=null;
+            },
         });
     },
 
     closeInfoSheet() {
-        if (this._infoSheetChart) {
-            this._infoSheetChart.destroy();
-            this._infoSheetChart = null;
-        }
-        const overlay = document.getElementById('ovCockpitInfoSheetOverlay');
-        if (overlay) {
-            overlay.classList.remove('active');
-        }
+        infoSheet.current?.close();
     },
 
     openSimulatorInCockpitMode() {

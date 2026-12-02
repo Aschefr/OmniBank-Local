@@ -1,3 +1,4 @@
+import {InfoSheet} from './InfoSheet';
 import {OverviewPilot} from './OverviewPilot';
 import {OverviewAccountSelect,type OverviewAccounts} from './OverviewAccountSelect';
 export interface TrackingProps {
@@ -62,6 +63,7 @@ export function OverviewScreen({ actions, t, sync, tracking, accounts, money }: 
         </div>
 
 
+        <InfoSheet t={t}/>
         <div className="cockpit-container" id="ovCockpitContainer">
             <div className="cockpit-gauges-row" id="ovCockpitGauges"></div>
             <section className="ov-point" id="ovPoint" aria-live="polite" hidden></section>
