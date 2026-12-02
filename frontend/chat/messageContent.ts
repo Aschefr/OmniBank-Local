@@ -153,7 +153,13 @@ export function extractActions(rawContent: string) {
     return {content: rawContent, actions};
 }
 
-export function formatMessageContent(this: Host, msg: Message) {
+export interface ActionCard {action:Action;id:string;applied:boolean;description:string;label:string;bank:boolean;showDiff:boolean}
+export interface ReplyContent {
+    html:string;text?:string;think?:{title:string;html:string};error?:string;cards:ActionCard[];recover?:number;
+    prompts:{label:string;prompt:string}[];
+}
+export function prepareReply(this: Host, msg: Message):ReplyContent {
+    const result:ReplyContent={html:'',cards:[],prompts:[]};
     const isStreamingMsg = !!(this.isStreaming || this._streamReader || window.ChatView?.isStreaming || window.ChatView?._streamReader || (msg && msg._streaming));
     const isUser = msg.role === 'user';
     let displayContent = msg.content;
@@ -221,7 +227,6 @@ export function formatMessageContent(this: Host, msg: Message) {
             .replace(/___THINK_START___/g, '<think>')
             .replace(/___THINK_END(?:_ACTIVE)?___/g, '</think>');
 
-        let thinkHtml = '';
         if (rawContent.includes('<think>')) {
             const thinkMatch = rawContent.match(/<think>([\s\S]*?)(?:<\/think>|$)/);
             if (thinkMatch) {
@@ -232,11 +237,11 @@ export function formatMessageContent(this: Host, msg: Message) {
                 const thinkTitle = isOpenThink
                     ? (window.i18n ? (window.i18n.t('chat_thinking_in_progress') || defaultInProgress) : defaultInProgress)
                     : (window.i18n ? (window.i18n.t('chat_thinking_phase') || defaultPhase) : defaultPhase);
-                const openAttr = (msg && msg._thinkOpen) ? "open" : "";
+
 
                 if (thinkContent) {
                     const parsedThinkContent = DOMPurify.sanitize(marked.parse(thinkContent));
-                    thinkHtml = `<details class="ai-think-details" ${openAttr}><summary class="ai-think-summary"><span>${thinkTitle}</span></summary><div class="ai-think-content">${parsedThinkContent}</div></details>`;
+                    result.think = {title:thinkTitle,html:parsedThinkContent};
                 }
                 rawContent = rawContent.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').trimStart();
             }
@@ -245,16 +250,8 @@ export function formatMessageContent(this: Host, msg: Message) {
         // Check if this content is a standard connection or stream error
         if (rawContent.includes('**Erreur:**') || (rawContent.startsWith('*') && rawContent.endsWith('*') && rawContent.includes('Erreur')) || rawContent.startsWith('⚠️')) {
             const cleanErr = rawContent.replace(/\*\*Erreur:\*\*/g, '').replace(/^\*/, '').replace(/\*$/, '').replace(/⚠️/g, '').trim();
-            const failedTitle = window.i18n ? window.i18n.t('chat_request_failed') : 'Échec de la requête';
-            displayContent = `
-                <div class="ai-error-box" style="padding: 12px 16px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #ef4444; display: flex; align-items: start; gap: 10px;">
-                    <span style="font-size: 18px; line-height: 1;">⚠️</span>
-                    <div style="flex: 1;">
-                       <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px;" data-i18n="chat_request_failed">${failedTitle}</div>
-                       <div style="font-size: 12px; opacity: 0.9;">${window.escapeHtml(cleanErr)}</div>
-                    </div>
-                </div>
-            `;
+            result.error=cleanErr;
+            displayContent='';
         } else {
             displayContent = DOMPurify.sanitize(marked.parse(rawContent));
 
@@ -304,10 +301,6 @@ export function formatMessageContent(this: Host, msg: Message) {
                 }
             }
 
-            if (thinkHtml) {
-                displayContent = thinkHtml + displayContent;
-            }
-
             for (let actionIdx = 0; actionIdx < actions.length; actionIdx++) {
                 const actionObj = actions[actionIdx];
                 const msgKey = (msg && msg.id) ? `msg_${msg.id}` : 'temp';
@@ -319,7 +312,7 @@ export function formatMessageContent(this: Host, msg: Message) {
                 const isApplied = !!(msg && Array.isArray(msg.applied_actions) && msg.applied_actions.includes(actionId));
 
                 let desc: string;
-                let btnIcon = '';
+                let bank = false;
                 let btnLabel = window.i18n.t('chat_btn_review_generic');
                 let showDiff = true;
                 if (actionObj.id !== undefined) {
@@ -384,34 +377,14 @@ export function formatMessageContent(this: Host, msg: Message) {
                     }
 
                     if (actionObj.action === 'trigger_bank_sync') {
-                        btnIcon = '<span style="margin-right: 4px;">🏦</span>';
+                        bank = true;
                         btnLabel = window.i18n.t('chat_btn_sync_now') || 'Synchroniser maintenant';
                     }
 
                 } else {
                     continue;
                 }
-                if (isApplied) {
-                    displayContent += `
-                        <div class="ai-action-box ai-action-box-applied" style="margin-top: 15px; padding: 15px; background: rgba(40, 167, 69, 0.08); border: 1px solid rgba(40, 167, 69, 0.4); border-radius: 8px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div style="font-weight: 600; color: var(--success, #28a745);">${window.i18n.t('chat_ai_recommendation')}</div>
-                                <span style="font-size: 11px; font-weight: 600; color: var(--success, #28a745); background: rgba(40, 167, 69, 0.15); padding: 2px 8px; border-radius: 4px;">✓ ${window.i18n.t('chat_action_already_applied') || 'Appliquée'}</span>
-                            </div>
-                            <div style="font-size: 12px; margin-bottom: 4px; color: var(--text-muted);">${desc}.</div>
-                            <div style="font-size: 11px; color: var(--success, #28a745); font-weight: 500;">✓ ${window.i18n.t('chat_action_applied_feedback') || 'Cette action a déjà été exécutée et enregistrée en base.'}</div>
-                        </div>
-                    `;
-                } else {
-                    displayContent += `
-                        <div class="ai-action-box" style="margin-top: 15px; padding: 15px; background: rgba(51, 102, 255, 0.08); border: 1px solid var(--accent); border-radius: 8px;">
-                            <div style="font-weight: 600; color: var(--accent); margin-bottom: 8px;">${window.i18n.t('chat_ai_recommendation')}</div>
-                            <div style="font-size: 12px; margin-bottom: 12px;">${desc}.</div>
-                            ${showDiff ? `<div class="ai-action-diff" data-diff-action-id="${actionId}"></div>` : ''}
-                            <button class="btn btn-primary" data-action-id="${actionId}" style="padding: 6px 12px; font-size: 12px;">${btnIcon}${btnLabel}</button>
-                        </div>
-                    `;
-                }
+                result.cards.push({action:actionObj,id:actionId,applied:isApplied,description:DOMPurify.sanitize(desc),label:btnLabel,bank,showDiff});
             }
 
             // Check if assistant promised an action in text but no action card was emitted
@@ -422,76 +395,25 @@ export function formatMessageContent(this: Host, msg: Message) {
             const wasStoppedByUser = rawContent.includes('🛑');
 
             if (!isStreamingMsg && hasValidPersistedId && !wasStoppedByUser && actions.length === 0 && this._hasPromisedAction(rawContent)) {
-                const msgId = msg.id;
-                const recTitle = window.i18n ? window.i18n.t('chat_missing_action_title') : "Action proposée non générée";
-                const recDesc = window.i18n ? window.i18n.t('chat_missing_action_desc') : "L'assistant a mentionné préparer une opération mais la carte d'action ne s'est pas affichée.";
-                const recBtn = window.i18n ? window.i18n.t('chat_btn_recover_action') : "Générer les cartes d'actions";
-                displayContent += `
-                    <div class="ai-missing-action-box" id="missing-action-${msgId}">
-                        <div class="ai-missing-action-info">
-                            <span class="ai-missing-action-icon">💡</span>
-                            <div class="ai-missing-action-text">
-                                <strong>${recTitle}</strong><br>
-                                <span>${recDesc}</span>
-                            </div>
-                        </div>
-                        <button class="ai-btn-recover-action" onclick="window.ChatView.recoverActionsForMessage(${msgId}, this)">
-                            <span>🪄</span>
-                            <span>${recBtn}</span>
-                        </button>
-                    </div>
-                `;
+                result.recover=Number(msg.id);
             }
         }
     } else {
-        displayContent = window.escapeHtml(displayContent);
+        result.text=displayContent;
+        return result;
     }
 
     if (!isUser) {
         displayContent = this.enrichWithEntityBadges(displayContent, msg.entity_snapshots);
 
-        // Render 1-click follow-up suggestions chips if present and not streaming
-
-        if (suggestions && suggestions.length > 0 && !isStreamingMsg) {
-            const suggestionsTitle = window.i18n ? window.i18n.t('chat_suggestions_title') : 'Suggestions de suite :';
-            let chipsHtml = '';
+        if (!isStreamingMsg) {
             for (const item of suggestions) {
-                const label = typeof item === 'string' ? item : (item.label || item.prompt || '');
-                const prompt = typeof item === 'string' ? item : (item.prompt || item.label || '');
-                if (!label.trim()) continue;
-                chipsHtml += `
-                    <button type="button" class="chat-suggestion-chip" data-prompt="${window.escapeHtml(prompt)}" onclick="window.ChatView.sendQuickSuggestion(this.getAttribute('data-prompt'))">
-                        <span class="chat-suggestion-chip-icon">👉</span>
-                        <span class="chat-suggestion-chip-text">${window.escapeHtml(label)}</span>
-                    </button>
-                `;
-            }
-            if (chipsHtml) {
-                displayContent += `
-                    <div class="chat-suggestions-container">
-                        <div class="chat-suggestions-header">
-                            <span class="chat-suggestions-icon">✨</span>
-                            <span class="chat-suggestions-title" data-i18n="chat_suggestions_title">${suggestionsTitle}</span>
-                        </div>
-                        <div class="chat-suggestions-list">
-                            ${chipsHtml}
-                        </div>
-                    </div>
-                `;
+                const label=typeof item==='string' ? item : item.label || item.prompt || '';
+                const prompt=typeof item==='string' ? item : item.prompt || item.label || '';
+                if (label.trim()) result.prompts.push({label,prompt});
             }
         }
     }
-
-    // Append status indicator if present AFTER entity enrichment to prevent badges inside status text
-    if (!isUser && msg.status) {
-        displayContent = `
-            <div class="ai-status-indicator" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); padding: 4px 8px; background: rgba(51, 102, 255, 0.1); border-radius: 12px; margin-bottom: 8px;">
-                <span class="spinner-border-sm" style="width:10px; height:10px; border:2px solid; border-right-color:transparent; border-radius:50%; animation: spin 0.75s linear infinite; display: inline-block; box-sizing: border-box;"></span>
-                <span>${window.escapeHtml(msg.status)}</span>
-            </div>
-            <div style="margin-top: 4px;">${displayContent}</div>
-        `;
-    }
-
-    return displayContent;
+    result.html=displayContent;
+    return result;
 }

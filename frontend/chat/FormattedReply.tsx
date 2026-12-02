@@ -1,0 +1,86 @@
+import {useEffect,useLayoutEffect,useReducer,useRef,useState} from 'react';
+import {flushSync} from 'react-dom';
+import type {Difference} from './actionPreviews';
+import type {Action,ActionCard,Message,ReplyContent} from './messageContent';
+
+export interface ReplyActions {
+    actionDifferences(action:Action):Promise<Difference[]>;
+    prepareReply(msg:Message):ReplyContent;openActionModal(id:string):void;
+    recoverActionsForMessage(id:number):Promise<void>;sendQuickSuggestion(prompt:string):void;
+}
+type T=(key:string)=>string;
+
+function ActionDiff({card,actions}:{card:ActionCard;actions:ReplyActions}) {
+    const [rows,setRows]=useState<Difference[]>([]);
+    const serialized=JSON.stringify(card.action);
+    useEffect(()=>{
+        let current=true;
+        actions.actionDifferences(JSON.parse(serialized)).then(value=>{if(current) setRows(value);});
+        return ()=>{current=false;};
+    },[actions,serialized]);
+    return <div className="ai-action-diff" data-diff-action-id={card.id} style={!rows.length ? undefined :
+        {marginBottom:12,padding:'8px 10px',background:'rgba(255,255,255,0.04)',borderRadius:6}}>
+        {rows.map((row,i)=><div key={i} style={{display:'flex',gap:8,alignItems:'baseline',flexWrap:'wrap',fontSize:12,marginBottom:4}}>
+            <span style={{fontWeight:600,minWidth:90}}>{row.label}</span><span style={{color:'var(--text-muted)',textDecoration:'line-through'}}>{row.before}</span>
+            <span aria-hidden="true">➔</span><span style={{color:'var(--accent)',fontWeight:600}}>{row.after}</span></div>)}</div>;
+}
+
+function Recommendation({card,actions,t}:{card:ActionCard;actions:ReplyActions;t:T}) {
+    const green='var(--success, #28a745)';
+    return <div className={'ai-action-box'+(card.applied ? ' ai-action-box-applied' : '')} style={{marginTop:15,padding:15,borderRadius:8,
+        background:card.applied ? 'rgba(40,167,69,0.08)' : 'rgba(51,102,255,0.08)',border:'1px solid '+(card.applied ? 'rgba(40,167,69,0.4)' : 'var(--accent)')}}>
+        {card.applied ? <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+            <div style={{fontWeight:600,color:green}}>{t('chat_ai_recommendation')}</div>
+            <span style={{fontSize:11,fontWeight:600,color:green,background:'rgba(40,167,69,0.15)',padding:'2px 8px',borderRadius:4}}>✓ {t('chat_action_already_applied')}</span></div> :
+            <div style={{fontWeight:600,color:'var(--accent)',marginBottom:8}}>{t('chat_ai_recommendation')}</div>}
+        <div style={{fontSize:12,marginBottom:card.applied ? 4 : 12,color:card.applied ? 'var(--text-muted)' : undefined}} dangerouslySetInnerHTML={{__html:card.description+'.'}}/>
+        {card.applied ? <div style={{fontSize:11,color:green,fontWeight:500}}>✓ {t('chat_action_applied_feedback')}</div> :
+            <>{card.showDiff && <ActionDiff card={card} actions={actions}/>}
+                <button type="button" className="btn btn-primary" data-action-id={card.id} style={{padding:'6px 12px',fontSize:12}} onClick={()=>actions.openActionModal(card.id)}>
+                    {card.bank && <span style={{marginRight:4}}>🏦</span>}{card.label}</button></>}</div>;
+}
+function Recovery({id,actions,t}:{id:number;actions:ReplyActions;t:T}) {
+    const [busy,setBusy]=useState(false);
+    async function recover() {
+        if(busy) return;
+        setBusy(true);
+        try {await actions.recoverActionsForMessage(id);} finally {setBusy(false);}
+    }
+    return <div className="ai-missing-action-box" id={'missing-action-'+id}>
+        <div className="ai-missing-action-info"><span className="ai-missing-action-icon">💡</span>
+            <div className="ai-missing-action-text"><strong>{t('chat_missing_action_title')}</strong><br/><span>{t('chat_missing_action_desc')}</span></div></div>
+        <button type="button" className="ai-btn-recover-action" disabled={busy} onClick={recover}>
+            {busy ? <span className="spinner-border-sm" style={{width:12,height:12,border:'2px solid',borderRightColor:'transparent',borderRadius:'50%',animation:'spin 0.7s linear infinite',display:'inline-block'}}/> : <span>🪄</span>}
+            {' '}<span>{t(busy ? 'budget_loading' : 'chat_btn_recover_action')}</span></button></div>;
+}
+
+export function FormattedReply({msg,actions,t}:{msg:Message;actions:ReplyActions;t:T}) {
+    const ref=useRef<HTMLDivElement>(null);
+    const [,refresh]=useReducer(n=>n+1,0);
+    useLayoutEffect(()=>{
+        const host=ref.current!;
+        host.addEventListener('chat:stream-content',refresh);
+        return ()=>host.removeEventListener('chat:stream-content',refresh);
+    },[]);
+    const reply=actions.prepareReply(msg);
+    const content=<>{reply.think && <details className="ai-think-details" open={!!msg._thinkOpen} onToggle={e=>{msg._thinkOpen=e.currentTarget.open;}}>
+        <summary className="ai-think-summary"><span>{reply.think.title}</span></summary><div className="ai-think-content" dangerouslySetInnerHTML={{__html:reply.think.html}}/></details>}
+        {reply.error!==undefined ? <div className="ai-error-box" style={{padding:'12px 16px',background:'rgba(239,68,68,0.08)',border:'1px solid rgba(239,68,68,0.3)',borderRadius:8,color:'#ef4444',display:'flex',alignItems:'start',gap:10}}>
+            <span style={{fontSize:18,lineHeight:1}}>⚠️</span><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13,marginBottom:4}} data-i18n="chat_request_failed">{t('chat_request_failed')}</div>
+            <div style={{fontSize:12,opacity:0.9}}>{reply.error}</div></div></div> : reply.text!==undefined ? reply.text : <div style={{display:'contents'}} dangerouslySetInnerHTML={{__html:reply.html}}/>}
+        {reply.cards.map(card=><Recommendation key={card.id} card={card} actions={actions} t={t}/>)}
+        {reply.recover!==undefined && <Recovery id={reply.recover} actions={actions} t={t}/>}
+        {!!reply.prompts.length && <div className="chat-suggestions-container"><div className="chat-suggestions-header"><span className="chat-suggestions-icon">✨</span>
+            <span className="chat-suggestions-title" data-i18n="chat_suggestions_title">{t('chat_suggestions_title')}</span></div>
+            <div className="chat-suggestions-list">{reply.prompts.map(({label,prompt},i)=><button key={i} type="button" className="chat-suggestion-chip" data-prompt={prompt}
+                onClick={()=>actions.sendQuickSuggestion(prompt)}><span className="chat-suggestion-chip-icon">👉</span>{' '}<span className="chat-suggestion-chip-text">{label}</span></button>)}</div></div>}</>;
+    return <div ref={ref} data-message-content="" style={{display:'contents'}}>{msg.role!=='user' && msg.status ?
+        <><div className="ai-status-indicator" style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:12,color:'var(--accent)',padding:'4px 8px',background:'rgba(51,102,255,0.1)',borderRadius:12,marginBottom:8}}>
+            <span className="spinner-border-sm" style={{width:10,height:10,border:'2px solid',borderRightColor:'transparent',borderRadius:'50%',animation:'spin 0.75s linear infinite',display:'inline-block',boxSizing:'border-box'}}/>{' '}<span>{msg.status}</span></div>
+            <div style={{marginTop:4}}>{content}</div></> : content}</div>;
+}
+
+export function refreshStreamingReply(index:number) {
+    const host=document.querySelector(`#msg-${index} [data-message-content]`);
+    if(host) flushSync(()=>host.dispatchEvent(new Event('chat:stream-content')));
+}

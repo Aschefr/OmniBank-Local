@@ -176,23 +176,6 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
             });
         }
 
-        // Event delegation for AI action boxes & suggestion chips
-        document.getElementById('chatMessages')?.addEventListener('click', (e) => {
-            if (!(e.target instanceof Element)) return;
-            const btn = e.target.closest<HTMLElement>('[data-action-id]');
-            if (btn?.dataset.actionId) {
-                const actId = btn.dataset.actionId;
-                this.openActionModal(actId.startsWith('act_') ? actId : parseInt(actId));
-                return;
-            }
-            const chip = e.target.closest('.chat-suggestion-chip:not(.chat-starter-chip)');
-            if (chip) {
-                const prompt = chip.getAttribute('data-prompt');
-                if (prompt) this.sendQuickSuggestion(prompt);
-                return;
-            }
-        });
-
         this.loadEntityCache?.();
         await this.loadSessions();
     },

@@ -1,3 +1,4 @@
+import {FormattedReply} from './FormattedReply';
 import {Fragment,useLayoutEffect,useRef,type ReactNode} from 'react';
 import {renderContainer} from '../containerRoot';
 import type {HistoryHost,HistoryMessage} from './history';
@@ -88,7 +89,7 @@ function MessageRow({msg,index,chat,t}:{msg:HistoryMessage;index:number;chat:His
                 <span className="pending-badge" data-i18n="chat_message_pending">{t('chat_message_pending')}</span></div> :
             editing ? <div className="chat-bubble-edit-container"><Editor id={'editMsgTextarea-'+id} value={msg.content} save={()=>chat.saveEditedMessage(id)}
                 cancel={()=>{chat.editingMsgId=null;chat.renderHistory();}} t={t}/></div> :
-            <div data-message-content="" style={{display:'contents'}} dangerouslySetInnerHTML={{__html:chat.formatMessageContent(msg)}}/>}</div>
+            <FormattedReply msg={msg} actions={chat} t={t}/>}</div>
         <div className={'chat-message-actions'+(confirming ? ' confirm-active' : '')} style={msg._pending ? {display:'none'} : undefined}>
             {confirming ? <><span className="chat-delete-confirm-text">{t('chat_delete_msg_confirm')}</span>
                 <button className="chat-message-action-btn chat-delete-confirm-btn" onClick={()=>chat.executeDeleteMessage(id)}>{t('btn_confirm')}</button>

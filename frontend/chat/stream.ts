@@ -1,3 +1,4 @@
+import {refreshStreamingReply} from './FormattedReply';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
 import type {HistoryMessage} from './history';
@@ -18,7 +19,7 @@ interface Host {
     compressedContext:string | null; compressionStack:string | null; lastCompressedMessageId:number | null;
     _compressionPollTimer:number | null; pendingMessage:string | null; _messageReleased:boolean;
     loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>; fetchFacts():void;
-    renderHistory():void; formatMessageContent(msg:HistoryMessage):string; renderMath():void;
+    renderHistory():void; renderMath():void;
     updateAutoScrollUI():void; scrollToBottom():void;
 }
 
@@ -56,16 +57,6 @@ function isDisconnect(host:Host,error:unknown) {
     return window._isPageUnloading || host._streamDetached || host._stopRequested ||
         (error instanceof Error && error.name === 'AbortError') ||
         /input stream|aborted|cancel|failed to fetch|networkerror|load failed/i.test(errorMessage(error));
-}
-
-function updateStreamingBody(chat:Pick<Host,'messages'|'formatMessageContent'|'renderMath'>,index:number) {
-    const body=document.querySelector<HTMLElement>(`#msg-${index} [data-message-content]`);
-    const msg=chat.messages[index];
-    if (!body || !msg) return;
-    const details=body.querySelector<HTMLDetailsElement>('.ai-think-details');
-    if (details) msg._thinkOpen=details.open;
-    body.innerHTML=chat.formatMessageContent(msg);
-    chat.renderMath();
 }
 
 export const chatStream = controllerMethods<Host>()({
@@ -595,7 +586,8 @@ export const chatStream = controllerMethods<Host>()({
                     this.messages[aiMsgIndex]._streaming = true;
                 }
 
-                updateStreamingBody(this,aiMsgIndex);
+                refreshStreamingReply(aiMsgIndex);
+                this.renderMath();
 
                 if (!this.userHasScrolledUp && this.autoScrollEnabled) {
                     this.scrollToBottom();
@@ -637,7 +629,8 @@ export const chatStream = controllerMethods<Host>()({
             this.isStreaming = false;
             if (this.messages && this.messages[aiMsgIndex]) {
                 delete this.messages[aiMsgIndex]._streaming;
-                updateStreamingBody(this,aiMsgIndex);
+                refreshStreamingReply(aiMsgIndex);
+                this.renderMath();
             }
         }
     }

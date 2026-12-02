@@ -1,3 +1,4 @@
+import type {ReplyActions} from './FormattedReply';
 import {renderTimeline} from './ChatTimeline';
 import type { Message } from './messageContent';
 
@@ -9,7 +10,7 @@ export interface HistoryMessage extends Message {
     _pending?: boolean;
     _isError?: boolean;
 }
-export interface HistoryHost {
+export interface HistoryHost extends ReplyActions {
     messages: HistoryMessage[];
     compressionStack?: string;
     compressedContext?: string;
@@ -29,7 +30,6 @@ export interface HistoryHost {
     _programmaticScrollTimer?: number;
     _toolEmojiMap?: Record<string,string>;
     _formatToolFallback(tool: string): string;
-    formatMessageContent(msg: Message): string;
     starterQuestions(): string[];
     sendQuickSuggestion(prompt:string):void;
     renderHistory():void; saveContextEdit():void; deleteCompressedContext():void; showRegenerateModal():void;

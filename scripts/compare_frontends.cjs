@@ -2333,39 +2333,53 @@ async function main() {
                                 window.ChatView.renderHistory();
                             })));
                             const replies = await Promise.all(pages.map(async page => {
+                                await page.route('**/api/transactions/42', route => route.fulfill({json:{id:42,amount:9.50}}));
                                 await page.evaluate(() => {
-                                    const fixture = document.createElement('div');
-                                    fixture.id = 'formattedChatComparison';
-                                    fixture.innerHTML = window.ChatView.formatMessageContent({
+                                    window.ChatView.messages.push({
                                         role:'assistant', id:903,
                                         content:'**Transport**\n\n{"id":42,"updates":{"amount":12.75}}\n\n```suggestions\n["Voir le budget"]\n```'
                                     });
-                                    document.getElementById('chatMessages').appendChild(fixture);
+                                    window.ChatView.renderHistory();
                                 });
-                                const reply = page.locator('#formattedChatComparison');
+                                const reply = page.locator('#msg-row-903 .chat-bubble');
                                 await expect(reply.locator('[data-action-id="act_msg_903_0"]')).toBeVisible();
                                 await expect(reply.locator('.chat-suggestion-chip')).toHaveAttribute('data-prompt','Voir le budget');
                                 return reply.innerText();
                             }));
                             assert.equal(replies[1],replies[0]);
                             await Promise.all(pages.map(async page => {
-                                await page.route('**/api/transactions/42', route => route.fulfill({json:{id:42,amount:9.50}}));
-                                await page.evaluate(() => window.ChatView.hydrateActionDiffs());
-                                const diff = page.locator('#formattedChatComparison .ai-action-diff');
+                                const diff = page.locator('#msg-row-903 .chat-bubble .ai-action-diff');
                                 await expect(diff).toContainText('9.50 €');
                                 await expect(diff).toContainText('12.75 €');
                             }));
-                            await capturePair(pages,pairs,id + '-action-diff','#formattedChatComparison .ai-action-diff');
+                            await capturePair(pages,pairs,id + '-action-diff','#msg-row-903 .chat-bubble .ai-action-diff');
                             await Promise.all(pages.map(async page => {
-                                await page.evaluate(() => window.ChatView.openActionModal('act_msg_903_0'));
+                                await page.locator('#msg-row-903 [data-action-id]').click();
                                 await expect(page.locator('#aiActionDetails')).toContainText('12.75');
                                 await expect(page.locator('#aiActionDetails')).toContainText('9.5');
                             }));
                             await capturePair(pages,pairs,id + '-review-action','#aiActionDetails');
                             await Promise.all(pages.map(page => page.evaluate(() => window.ChatView.closeActionModal())));
                             await Promise.all(pages.map(page => page.unroute('**/api/transactions/42')));
-                            await capturePair(pages,pairs,id + '-formatted-reply','#formattedChatComparison');
-                            await Promise.all(pages.map(page => page.locator('#formattedChatComparison').evaluate(el => el.remove())));
+                            await capturePair(pages,pairs,id + '-formatted-reply','#msg-row-903 .chat-bubble');
+                            await Promise.all(pages.map(page => page.evaluate(()=>{window.ChatView.messages.pop();window.ChatView.renderHistory();})));
+                            await Promise.all(pages.map(async page=>{
+                                await page.route('**/api/chat/messages/905/recover-actions?*',route=>route.fulfill({json:{
+                                    ok:true,actions:[{id:42}],new_content:'Montant récupéré : 12,75 €'}}));
+                                await page.evaluate(()=>{
+                                    window.ChatView.messages.push({id:905,role:'assistant',content:"J'ai préparé une correction."});
+                                    window.ChatView.renderHistory();
+                                });
+                                await expect(page.locator('#missing-action-905 button')).toBeEnabled();
+                            }));
+                            await capturePair(pages,pairs,id+'-recover-action','#missing-action-905');
+                            await Promise.all(pages.map(async page=>{
+                                await page.locator('#missing-action-905 button').click();
+                                await expect(page.locator('#msg-row-905 .chat-bubble')).toContainText('12,75 €');
+                                await expect(page.locator('#missing-action-905')).toHaveCount(0);
+                                await page.evaluate(()=>{window.ChatView.messages.pop();window.ChatView.renderHistory();});
+                                await page.unroute('**/api/chat/messages/905/recover-actions?*');
+                            }));
                             const entity = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const chat = window.ChatView;

@@ -25,7 +25,6 @@ interface Host {
     renderHistory(): void;
     loadMessages(): Promise<void>;
     handleStreamingResponse(response: Response, index: number): Promise<void>;
-    hydrateActionDiffs?(): void;
     sendMessage(): void;
 }
 const roles = ['advisor','simulator','alerts','optimizer','budget_planner','forecaster','auditor'];
@@ -232,8 +231,6 @@ export const chatMessageControls = controllerMethods<Host>()({
 
 
     renderMath() {
-        // Point d'entrée post-rendu commun (historique + streaming) : hydrate aussi les mini-diffs des cartes d'action
-        if (typeof this.hydrateActionDiffs === 'function') this.hydrateActionDiffs();
         if (window.renderMathInElement) {
             window.renderMathInElement(document.getElementById('chatMessages'), {
                 delimiters: [
@@ -368,13 +365,8 @@ export const chatMessageControls = controllerMethods<Host>()({
         return this._PROMISE_RE.test(rawContent.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/\bque je (?:vous )?prépare\b/gi, ''));
     },
 
-    async recoverActionsForMessage(msgId: number, btnElement: HTMLButtonElement | null = null) {
+    async recoverActionsForMessage(msgId:number) {
         if (!msgId) return;
-        if (btnElement) {
-            btnElement.disabled = true;
-            btnElement.innerHTML = `<span class="spinner-border-sm" style="width:12px; height:12px; border:2px solid; border-right-color:transparent; border-radius:50%; animation:spin 0.7s linear infinite; display:inline-block;"></span> <span>${window.i18n.t('budget_loading') || 'Extraction...'}</span>`;
-        }
-
         try {
             const res = await API.post<{ok:boolean;actions:unknown[];new_content:string}>(`/api/chat/messages/${msgId}/recover-actions?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`);
             if (res && res.ok && res.actions && res.actions.length > 0) {
@@ -390,18 +382,10 @@ export const chatMessageControls = controllerMethods<Host>()({
             } else {
                 const emptyMsg = window.i18n ? window.i18n.t('chat_action_recovery_empty') : "Aucune action spécifique n'a pu être extraite du message.";
                 if (window.showToast) window.showToast(emptyMsg, 'warning');
-                if (btnElement) {
-                    btnElement.disabled = false;
-                    btnElement.innerHTML = `<span>🪄</span> <span>${window.i18n ? window.i18n.t('chat_btn_recover_action') : "Générer les cartes d'actions"}</span>`;
-                }
             }
         } catch (e) {
             console.error('[Chat] Échec de la récupération des actions:', e);
             if (window.showToast) window.showToast(errorMessage(e) || "Erreur lors de la récupération des actions", "error");
-            if (btnElement) {
-                btnElement.disabled = false;
-                btnElement.innerHTML = `<span>🪄</span> <span>${window.i18n ? window.i18n.t('chat_btn_recover_action') : "Générer les cartes d'actions"}</span>`;
-            }
         }
     },
 

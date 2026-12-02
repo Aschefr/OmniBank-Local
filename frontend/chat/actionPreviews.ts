@@ -9,7 +9,7 @@ interface Entity extends Record<string, unknown> {
     date_operation?: string;
 }
 type State = Record<string,unknown>;
-interface Host {pendingActions: Record<string, Action>}
+export interface Difference {label:string;before:string;after:string}
 
 function normalize(value: unknown) {
     return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
@@ -47,13 +47,12 @@ export function closestTransaction(txs: Entity[], params: State) {
     return best;
 }
 
-export const chatActionPreviews = controllerMethods<Host>()({
+export const chatActionPreviews = controllerMethods<{}>()({
     /**
      * Mini-diff « Avant ➔ Après » affiché directement sur les cartes d'action en attente (audit #7).
      * Ne liste que les champs réellement modifiés ; silencieux si l'état actuel est introuvable.
      */
-    async hydrateActionDiffs() {
-        const nodes = document.querySelectorAll<HTMLElement>('.ai-action-diff[data-diff-action-id]:not([data-diff-done])');
+    async actionDifferences(actionObj:Action):Promise<Difference[]> {
         const labels: Record<string,string> = {
             category: window.i18n.t('field_label_category') || 'Catégorie',
             description: window.i18n.t('field_label_description') || 'Libellé',
@@ -80,44 +79,31 @@ export const chatActionPreviews = controllerMethods<Host>()({
             if (moneyKeys.includes(k) && !isNaN(parseFloat(String(v)))) return `${parseFloat(String(v)).toFixed(2)} €`;
             return String(v);
         };
-        for (const node of nodes) {
-            node.setAttribute('data-diff-done', '1');
-            try {
-                const actionObj = this.pendingActions?.[node.dataset.diffActionId || ''];
-                if (!actionObj) continue;
-                let current: State | undefined;
-                let changes: State = {};
-                if (actionObj.action === undefined && actionObj.id !== undefined) {
-                    const r = await fetch(`/api/transactions/${actionObj.id}`);
-                    if (r.ok) current = await r.json();
-                    changes = actionObj.updates || {};
-                } else {
-                    current = await this.resolveActionCurrentState(actionObj);
-                    const p = actionObj.params || {};
-                    changes = (p.updates && typeof p.updates === 'object') ? { ...p, ...p.updates } : p;
-                }
-                if (!current) continue;
-                const rows = [];
-                for (const [k, newVal] of Object.entries(changes)) {
-                    if (skipKeys.includes(k) || k === 'updates' || newVal === null || newVal === undefined) continue;
-                    let oldVal = current[k];
-                    if (oldVal === undefined && k === 'new_limit') oldVal = current.monthly_amount;
-                    if (oldVal === undefined && k === 'categories' && Array.isArray(current.categories)) oldVal = current.categories;
-                    const a = fmt(k, oldVal), b = fmt(k, newVal);
-                    if (a === b) continue;
-                    rows.push(`<div style="display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; font-size:12px; margin-bottom:4px;">
-                        <span style="font-weight:600; min-width:90px;">${window.escapeHtml(labels[k] || k)}</span>
-                        <span style="color:var(--text-muted); text-decoration:line-through;">${window.escapeHtml(a)}</span>
-                        <span aria-hidden="true">➔</span>
-                        <span style="color:var(--accent); font-weight:600;">${window.escapeHtml(b)}</span>
-                    </div>`);
-                }
-                if (rows.length) {
-                    node.style.cssText = 'margin-bottom:12px; padding:8px 10px; background:rgba(255,255,255,0.04); border-radius:6px;';
-                    node.innerHTML = rows.join('');
-                }
-            } catch (e) { /* le diff est un confort : jamais bloquant */ }
-        }
+        try {
+            let current: State | undefined;
+            let changes: State = {};
+            if (actionObj.action === undefined && actionObj.id !== undefined) {
+                const r = await fetch(`/api/transactions/${actionObj.id}`);
+                if (r.ok) current = await r.json();
+                changes = actionObj.updates || {};
+            } else {
+                current = await this.resolveActionCurrentState(actionObj);
+                const p = actionObj.params || {};
+                changes = (p.updates && typeof p.updates === 'object') ? { ...p, ...p.updates } : p;
+            }
+            if (!current) return [];
+            const rows = [];
+            for (const [k, newVal] of Object.entries(changes)) {
+                if (skipKeys.includes(k) || k === 'updates' || newVal === null || newVal === undefined) continue;
+                let oldVal = current[k];
+                if (oldVal === undefined && k === 'new_limit') oldVal = current.monthly_amount;
+                if (oldVal === undefined && k === 'categories' && Array.isArray(current.categories)) oldVal = current.categories;
+                const a = fmt(k, oldVal), b = fmt(k, newVal);
+                if (a === b) continue;
+                rows.push({label:labels[k] || k,before:a,after:b});
+            }
+            return rows;
+        } catch {return [];}
     },
 
     async resolveActionCurrentState(action: Action): Promise<State | undefined> {
