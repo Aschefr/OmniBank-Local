@@ -1,3 +1,4 @@
+import {mountProfilePinActions} from './ProfilePinActions';
 import {errorMessage} from '../banking/vault';
 import {backupDownloads} from './backupDownloads';
 import {mountProfileCards} from './ProfileCards';
@@ -356,26 +357,14 @@ export const profileSettings = {
         }
 
         if (inlinePinGroup) {
-            const btnChangePin = window.i18n ? window.i18n.t('profiles_btn_change_pin') : "✏️ Modifier PIN";
-            const btnRemovePin = window.i18n ? window.i18n.t('profiles_btn_remove_pin') : "🗑️ Supprimer PIN";
-            const btnSetPin = window.i18n ? window.i18n.t('profiles_btn_set_pin') : "🔒 Configurer un PIN";
-
-            if (hasPin) {
-                inlinePinGroup.innerHTML = `
-                    <button type="button" class="btn btn-secondary" style="font-size:12px; padding:4px 8px;" onclick="window.ConfigView.closeMasterProfileModal(); window.ConfigView._showManagePinModal('${profileId}', true)">
-                        ${btnChangePin}
-                    </button>
-                    <button type="button" class="btn btn-danger" style="font-size:12px; padding:4px 8px;" onclick="window.ConfigView.closeMasterProfileModal(); window.ConfigView._showManagePinModal('${profileId}', true)">
-                        ${btnRemovePin}
-                    </button>
-                `;
-            } else {
-                inlinePinGroup.innerHTML = `
-                    <button type="button" class="btn btn-secondary" style="font-size:12px; padding:4px 8px;" onclick="window.ConfigView.closeMasterProfileModal(); window.ConfigView._showManagePinModal('${profileId}', false)">
-                        ${btnSetPin}
-                    </button>
-                `;
-            }
+            mountProfilePinActions(inlinePinGroup, {
+                hasPin: Boolean(hasPin),
+                translate: (key, fallback) => window.i18n?.t(key) ?? fallback,
+                manage: () => {
+                    this.closeMasterProfileModal();
+                    this._showManagePinModal(profileId, Boolean(hasPin));
+                },
+            });
         }
 
         this._selectIconSwatch(pIcon);

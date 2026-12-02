@@ -3196,6 +3196,18 @@ async function main() {
                             }));
                             await capturePair(pages, pairs, id + '-profile-cards', '#profilesListContainer');
                             await Promise.all(pages.map(async page => {
+                                await page.locator('.config-profile-card').first().locator('[data-i18n="profiles_btn_edit"]').click();
+                                await expect(page.locator('#masterProfileInlinePinBtnGroup button')).toHaveCount(2);
+                            }));
+                            await capturePair(pages,pairs,id+'-protected-pin-actions','#masterProfileInlinePinBtnGroup');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#masterProfileInlinePinBtnGroup .btn-danger').click();
+                                await expect(page.locator('#masterProfileModal')).toBeHidden();
+                                await expect(page.locator('#masterProfileCurrentPinInput')).toBeVisible();
+                                await expect(page.locator('#masterProfileRemovePinBtn')).toBeVisible();
+                                await page.evaluate(() => window.ConfigView.closePinConfigModal());
+                            }));
+                            await Promise.all(pages.map(async page => {
                                 await page.route(url => url.pathname === '/api/org_users/ensure_default', route => route.fulfill({json:{}}));
                                 await page.route(url => url.pathname === '/api/org_users/', route => route.fulfill({json:[
                                     {id:4,name:"D'Artagnan & Co",is_active:true},{id:5,name:'Camille',is_active:false},
