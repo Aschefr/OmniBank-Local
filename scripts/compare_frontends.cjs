@@ -1319,6 +1319,9 @@ async function main() {
                                 await page.unroute('**/api/autopilot/review-queue*');
                             }));
 
+                            await Promise.all(pages.map(page => page.evaluate(() => window.ServerConfig.openModal())));
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-server-dialog','#serverConfigModal > div');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.ServerConfig.closeModal())));
                             const states = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/changelog?**', route => route.fulfill({json: {version:'1.0', notes:'## Notes'}}));
                                 await page.evaluate(() => { delete window.app.showChangelog; return window.app.showChangelog(); });

@@ -3,6 +3,8 @@ Tests de non-régression pour les dépendances vendor locales (Zero-Cloud / 100%
 Vérifie la présence physique, la distribution via FastAPI et l'absence de liens CDN externes résiduels.
 """
 
+from html.parser import HTMLParser
+from pathlib import Path
 import os
 import re
 from fastapi.testclient import TestClient
@@ -80,3 +82,12 @@ def test_no_external_cdn_in_html_files():
         for pattern in forbidden_cdn_patterns:
             matches = re.findall(pattern, content)
             assert len(matches) == 0, f"Lien CDN interdit '{pattern}' détecté dans {filename}"
+
+
+def test_entry_page_has_no_inline_event_handlers():
+    class EntryPage(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            handlers = [key for key, _ in attrs if re.fullmatch(r"on[a-z]+", key)]
+            assert not handlers, f"Passer les événements de <{tag}> à React : {handlers}"
+
+    EntryPage().feed((Path(STATIC_DIR) / "index.html").read_text(encoding="utf-8"))

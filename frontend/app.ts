@@ -1,3 +1,4 @@
+import {mountApplicationShell} from './layout/ApplicationShell';
 import {renderHeaderBrand} from './layout/HeaderBrand';
 import {guardModalBackdrop} from './layout/modalBackdrop';
 import {settingsTab} from './settings/SettingsControls';
@@ -10,10 +11,12 @@ import type {Profile} from './settings/profiles';
 import {SimulatorController, mountAnalytics, mountAutopilotPage, mountBudgets, mountCategories, mountChat, mountHistory, mountLedgerTable, mountSettings, mountTransactions, startNavigation} from './main';
 
 interface ShellBindings {
+    LicenseManager: typeof import('./settings/licenseManager').licenseManager;
+    ServerConfig: typeof import('./settings/serverConfig').ServerConfig;
     Chart: typeof import('chart.js').Chart;
     FormView: typeof import('./transactions/formController').operationForm;
     ChatView: typeof import('./chat/lifecycle').chatLifecycle & typeof import('./chat/sessions').chatSessions & typeof import('./chat/stream').chatStream & typeof import('./chat/entities').chatEntities & typeof import('./chat/actionControls').chatActionControls & typeof import('./chat/actionPreviews').chatActionPreviews & typeof import('./chat/messageControls').chatMessageControls;
-    ConfigView: typeof import('./settings/controller').settingsController;
+    ConfigView: typeof import('./settings/controller').settingsController & typeof import('./settings/profiles').profileSettings & typeof import('./settings/backupDownloads').backupDownloads;
     RecurrenceView: typeof import('./recurrences/controller').recurrenceController & typeof import('./recurrences/seriesDialogs').seriesDialogs;
     AnalyticsView: typeof import('./analytics/exportController').analyticsView;
     AllOperationsView: typeof import('./transactions/allOperations').allOperations;
@@ -52,9 +55,9 @@ type Sidebar = typeof import('./accounts/sidebar').sidebar;
 type NotificationMethods = typeof import('./notifications/controller').notifications;
 type Changelog = typeof import('./layout/changelog').changelog;
 type Languages = ReturnType<typeof import('./locale/languageControls').languageControls>;
-interface App extends Session, Sidebar, NotificationMethods, Changelog, Languages {}
+export interface App extends Session, Sidebar, NotificationMethods, Changelog, Languages {}
 
-class App {
+export class App {
     config:Config = {}; profiles:Profile[] = []; activeProfileId = '';
     accounts:NonNullable<Window['app']['accounts']> = []; currentUser:string | null = null;
     mountedScreen:Mounted | null = null; navigate?:ReturnType<typeof startNavigation>;
@@ -1231,6 +1234,11 @@ export function startApp() {
 
     const app = new App();
     Object.assign(window, {app});
+    const shell = document.getElementById('applicationShell');
+    if (shell) mountApplicationShell(shell, {
+        app, wizard: window.ImportWizard, settings: window.ConfigView, chat: window.ChatView,
+        license: window.LicenseManager, server: window.ServerConfig, theme: window.ThemeManager,
+    });
     app.renderHeaderBrand();
     window.SimulatorView = new SimulatorController({app, i18n:window.i18n, ProfileStorage, API, showToast, showInlineConfirm, Chart:window.Chart});
     window.navigateToDiagnostics = () => window.app?.navigateToDiagnostics();
