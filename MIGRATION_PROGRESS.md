@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->94.36% of production frontend lines are TypeScript (49,129 TS/TSX and 2,936 JavaScript). The target is 100% by LOC. At the current total of 52,065 nonblank lines, 2,936 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->97.55% of production frontend lines are TypeScript (50,832 TS/TSX and 1,276 JavaScript). The target is 100% by LOC. At the current total of 52,108 nonblank lines, 1,276 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Entry creation, editing, duplication, ghost entries, links, transfers and recurring saves use the typed editor. Undo and deletion share the sidebar and active-view refresh. Date offsets use UTC calendar arithmetic to preserve the selected day across time zones. A leap-day story, all 144 Storybook tests, 16 editor browser comparisons and 18 recurrence and transfer backend tests passed. The editor comparison repeats the fixture after reloading. The strict build passed. Instrumented Storybook line coverage was 7.99% (1,945 of 24,336).
 
 Bank statement review, row classification and commit now use typed preview and transaction records. Review modes share the rule for ignoring completed or dismissed operations while retaining pending authorisations. The strict build, eight browser comparisons, 143 Storybook tests and 31 bank reconciliation tests passed. Instrumented Storybook line coverage was 8.33% (1,941 of 23,277).
 

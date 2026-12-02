@@ -454,3 +454,6 @@ Object.assign(window.AppModules, {profiles:sessionProfiles});
 
 import {notifications} from './notifications/controller';
 Object.assign(window.AppModules, {notifications});
+
+import {operationForm} from './transactions/formController';
+Object.assign(window, {FormView:operationForm});

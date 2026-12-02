@@ -742,6 +742,7 @@ async function compareEditorFields(pages, pairs, id) {
         await exercise(page);
     }));
     await capturePair(pages, pairs, id, '#op_desc');
+    await capturePair(pages, pairs, id+'-typed-ghost', '#operationModal .modal');
     await Promise.all(pages.map(async page => {
         await page.reload();
         await dismissOverlays(page);

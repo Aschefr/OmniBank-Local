@@ -4,6 +4,7 @@ import type { iconMarkup } from './icons/iconMarkup';
 declare global {
     interface RequestInit {silent?: boolean}
     interface Window {
+        MobileOpForm?:{isMobile():boolean}; GatewayHint?:typeof import("./banking/gatewayHint").gatewayHint;
         EventBus: typeof import("./common/browserState").EventBus;
         GlobalProgress: typeof import("./common/progress").GlobalProgress;
         ServerConfig: typeof import("./settings/serverConfig").ServerConfig;
@@ -15,8 +16,8 @@ declare global {
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
         Capacitor?: {isNativePlatform?():boolean; Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
-        AutopilotView?: {refreshStatus?():void; _status?: {is_enabled?: boolean}};
-        OverviewView?: {_transactions?:import('./transactions/TransactionRow').LedgerTransaction[]; _renderUnreconciled?(transactions: import('./transactions/TransactionRow').LedgerTransaction[]):void; _accountsMap?:Record<number,{name:string}>;_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
+        AutopilotView?: {_reviewQueue?:{id:number;bank_amount?:number}[];refresh?():Promise<void>; refreshStatus?():void; _status?: {is_enabled?: boolean}};
+        OverviewView?: {loadData?():Promise<void>; _transactions?:import('./transactions/TransactionRow').LedgerTransaction[]; _renderUnreconciled?(transactions: import('./transactions/TransactionRow').LedgerTransaction[]):void; _accountsMap?:Record<number,{name:string}>;_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
         ImportWizard?: {open(id?: number): void};
         jsArg(value: string): string;
@@ -38,7 +39,7 @@ declare global {
         AccountsView?: typeof import('./accounts/controller').accountsController;
         API?: typeof API;
         AppModules: Record<string,object>;
-        RecurrenceView?: {scrollToAndHighlightTemplate?(id?:number):void;_pendingHighlightTemplateId?:number; searchQuery?:string;_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
+        RecurrenceView?: {openEditModal?(id:number):void; scrollToAndHighlightTemplate?(id?:number):void;_pendingHighlightTemplateId?:number; searchQuery?:string;_pendingFocus?: {year?: number; templateIds: number[]; txIds: number[]; backToView: string}};
         AllOperationsView?: {loadData?():Promise<void>; _pendingHighlightTxId?:number;_pendingHighlightCssClass?:string;getColSettings():Record<string,boolean>; openAutomationsModal():void; pendingFilter?: {search?:string;budgetEnvelopeName?:string;backToView: string; accountId?: number; category?:string; monthKey?:string; year?:string}};
         ProfileSessionStorage?: Pick<Storage,'setItem'|'getItem'|'removeItem'>;
         DOMPurify?: typeof DOMPurify;
@@ -66,7 +67,7 @@ declare global {
             accounts?: (import("./analytics/balancePlot").AnalyticsAccount & {name:string;is_closed?:boolean;color?:string;balance:number;type:string})[];
             switchView?(view:string):void;
             activeProfileId?: string; handlePinRequired?():void;
-            loadNotifications?(force:boolean):void;
+            loadNotifications?(force?:boolean):void;
             currentView: string;
             updateAutopilotBadge?(): void;
             refreshActiveView?(options?: {highlightTxId?: number | null}):Promise<void>; refreshAll?(): void;
@@ -90,7 +91,7 @@ declare global {
             promptMasterPassword: typeof import('./banking/dialogs').bankDialogs.promptMasterPassword;
             setButtonsState(state:string):void; _startSyncPollingTracker?():void;
             openReviewModal?(connectionId?: string, preview?: object):void;
-            ghostTransactions?: {account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
+            ghostTransactions?: {csv_id?:string;account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
             renderGhostBox(host:HTMLElement):void;
             syncConnection?(id:number|string):void; promptAndSync(id:number):void; unlockVaultManually():void; openPendingReviewModal(button:HTMLElement|null,account:number|null,connection?:number):void;
             ensureSyncButtonsVisibility():void;
