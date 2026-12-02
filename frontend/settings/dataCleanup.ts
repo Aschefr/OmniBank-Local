@@ -1,4 +1,4 @@
-import {renderEmptyCleanup,renderMismatchDetail,renderZeroedDetail} from './CleanupDetails';
+import {renderEmptyCleanup,renderMismatchDetail,renderOrphanDetail,renderZeroedDetail} from './CleanupDetails';
 import {cleanupTools, renderCleanupDialog, type CleanupOverview, type CleanupTool} from './CleanupTools';
 // static/js/views/config/data_cleanup_modal.js — Boîte à Outils d'Assainissement & Santé des Données
 interface Operation {id:number; amount:number; description:string; date_operation:string; category?:string}
@@ -406,92 +406,11 @@ export const dataCleanup = {
             return;
         }
 
-        let groupsHtml = preview.groups.map(group => {
-            const closedBadge = group.is_closed
-                ? `<span style="background:rgba(239,68,68,0.15); color:#ef4444; padding:2px 8px; border-radius:4px; font-size:12px; font-weight:700; margin-left:8px;">Clôturé</span>`
-                : '';
-
-            const txRows = group.transactions.map(tx => {
-                const dateStr = tx.date_operation ? tx.date_operation.split('T')[0] : '-';
-                return `
-                    <label style="display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--border-color); cursor:pointer; font-size:12px;">
-                        <input type="checkbox" class="cleanup-orphan-cb" value="${tx.id}" checked style="width:16px; height:16px; accent-color:var(--accent);">
-                        <span style="color:var(--text-muted); min-width:80px;">${dateStr}</span>
-                        <span style="font-weight:600; flex:1;">${window.escapeHtml(tx.description)}</span>
-                        <span style="color:var(--text-muted);">${window.escapeHtml(tx.category || '')}</span>
-                        <span style="font-weight:700; min-width:80px; text-align:right;">${formatCurrency(tx.amount)}</span>
-                    </label>
-                `;
-            }).join('');
-
-            return `
-                <div style="background:var(--bg-body); border:1px solid var(--border-color); border-radius:10px; overflow:hidden;">
-                    <div style="padding:10px 14px; background:var(--bg-surface); border-bottom:1px solid var(--border-color); display:flex; align-items:center; gap:8px;">
-                        <span>🔄</span>
-                        <strong style="font-size:13px; color:var(--text-main);">${window.escapeHtml(group.template_description)}</strong>
-                        ${closedBadge}
-                        <span style="margin-left:auto; font-size:12px; color:var(--text-muted);">${group.transactions.length} op.</span>
-                    </div>
-                    <div>${txRows}</div>
-                </div>
-            `;
-        }).join('');
-
-        container.innerHTML = `
-            <div style="display:flex; flex-direction:column; gap:14px; flex-shrink:0;">
-                <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
-                    <div>
-                        <h4 style="margin:0 0 4px 0; font-size:15px; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-                            <span>🧹</span> <span>Suppression des Échéances Orphelines</span>
-                        </h4>
-                        <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.4;">
-                            Ces opérations non pointées ont été générées automatiquement pour des modèles abandonnés ou sans transaction rapprochée la même année.
-                        </p>
-                    </div>
-                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:600; color:var(--accent);">
-                        <input type="checkbox" id="orphanSelectAll" checked onchange="document.querySelectorAll('.cleanup-orphan-cb').forEach(cb => { cb.checked = this.checked; window.DataCleanupModal._updateOrphanCount(); })">
-                        <span>Tout sélectionner (${preview.count})</span>
-                    </label>
-                </div>
-
-                <div style="display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto; padding-right:4px;">
-                    ${groupsHtml}
-                </div>
-
-                <div style="border-top:1px solid var(--border-color); padding-top:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-                    <div style="font-size:12px; color:#ef4444;">
-                        ⚠️ Les opérations rapprochées ne sont jamais supprimées.
-                    </div>
-                    <button class="btn btn-danger" id="btnApplyOrphans" onclick="window.DataCleanupModal.applyOrphanFix()" style="display:flex; align-items:center; gap:8px; padding:8px 18px; font-weight:700;">
-                        <span>🗑️</span> <span id="btnApplyOrphansText">Supprimer la sélection (${preview.count})</span>
-                    </button>
-                </div>
-            </div>
-        `;
-
-        document.querySelectorAll<HTMLInputElement>('.cleanup-orphan-cb').forEach(cb => {
-            cb.addEventListener('change', () => this._updateOrphanCount());
-        });
+        renderOrphanDetail(container,{count:preview.count,groups:preview.groups,currency:formatCurrency,apply:ids=>this.applyOrphanFix(ids)});
     },
 
-    _updateOrphanCount() {
-        const checked = document.querySelectorAll<HTMLInputElement>('.cleanup-orphan-cb:checked').length;
-        const btnText = document.querySelector<HTMLButtonElement>('#btnApplyOrphansText');
-        const btn = document.querySelector<HTMLButtonElement>('#btnApplyOrphans');
-        if (btnText) btnText.textContent = `Supprimer la sélection (${checked})`;
-        if (btn) btn.disabled = checked === 0;
-    },
-
-    async applyOrphanFix() {
-        const selectedIds = Array.from(document.querySelectorAll<HTMLInputElement>('.cleanup-orphan-cb:checked')).map(cb => parseInt(cb.value));
-        if (selectedIds.length === 0) {
-            showToast("Aucune opération sélectionnée.", "info");
-            return;
-        }
-
-        const btn = document.querySelector<HTMLButtonElement>('#btnApplyOrphans');
-        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Suppression en cours...'; }
-
+    async applyOrphanFix(selectedIds:number[]) {
+        if (!selectedIds.length) return true;
         try {
             const res = await API.post<{deleted:number}>('/api/maintenance/orphan_recurrences/cleanup', selectedIds);
             showToast(`${res.deleted} opération(s) orpheline(s) supprimée(s).`, "success");
@@ -500,10 +419,11 @@ export const dataCleanup = {
             if (window.app && window.app.refreshSidebar) window.app.refreshSidebar();
 
             await this.runOverviewAnalysis();
+            return true;
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyOrphanFix:', e);
             showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
-            if (btn) { btn.disabled = false; btn.innerHTML = '🗑️ Réessayer'; }
+            return false;
         }
     },
 

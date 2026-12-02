@@ -1322,6 +1322,9 @@ async function main() {
                                 await candidate.unroute(orphanPreview);
                             }
                             for (const [tool, button, preview, events] of [
+                                ['orphan_recurrences','btnApplyOrphans',{count:2,groups:[{template_description:'Eau <local>',is_closed:true,
+                                    transactions:[{id:31,date_operation:'2026-03-01',description:'Mars',amount:-32.45},{id:34,date_operation:'2026-04-01',description:'Avril',amount:-34.25}]}]},
+                                    ['transactions-changed','stats-changed','app:data-changed']],
                                 ['fix_type_mismatch','btnApplyTypeMismatch',{count:2,affected_categories:[{name:'Eau <local>',shared:true}]},
                                     ['transactions-changed','categories-changed','stats-changed','app:data-changed']],
                                 ['convert_zeroed_to_skipped','btnApplyZeroed',{count:2,groups:[{template_description:'Eau <local>',fallback_amount:32.45,
@@ -1329,17 +1332,23 @@ async function main() {
                                     ['recurrences-changed','transactions-changed','app:data-changed']],
                             ]) {
                                 const previewUrl = '**/api/maintenance/' + tool + '/preview*';
-                                const applyUrl = '**/api/maintenance/' + tool + '/apply*';
+                                const applyUrl = '**/api/maintenance/' + tool + (tool === 'orphan_recurrences' ? '/cleanup*' : '/apply*');
                                 const bodies = [];
                                 await Promise.all(pages.map(async (page,index) => {
                                     await page.route(previewUrl,r=>r.fulfill({json:preview}));
                                     await page.route(applyUrl,r=>{
                                         bodies[index] = r.request().postData();
-                                        return r.fulfill({json:{converted:1,message:'OK'}});
+                                        return r.fulfill({json:{converted:1,deleted:1,message:'OK'}});
                                     });
                                     await page.evaluate(()=>window.API._invalidateInflight());
                                     await page.locator('#cleanupCard_' + tool).click();
                                     await expect(page.locator('#' + button)).toBeVisible();
+                                    if (tool === 'orphan_recurrences') {
+                                        await page.locator('#orphanSelectAll').uncheck();
+                                        await expect(page.locator('#btnApplyOrphans')).toBeDisabled();
+                                        await page.locator('.cleanup-orphan-cb').last().check();
+                                        await expect(page.locator('#btnApplyOrphansText')).toContainText('(1)');
+                                    }
                                     if (tool === 'convert_zeroed_to_skipped') await page.locator('.cleanup-zeroed-cb').first().uncheck();
                                     await expect(page.locator('#cleanupDetailPanel')).toContainText('Eau <local>');
                                     await page.evaluate(names => {
@@ -1356,7 +1365,7 @@ async function main() {
                                     await page.unroute(applyUrl);
                                 }));
                                 assert.equal(bodies[1],bodies[0]);
-                                if (tool === 'convert_zeroed_to_skipped') assert.deepEqual(JSON.parse(bodies[1]),[34]);
+                                if (tool === 'convert_zeroed_to_skipped' || tool === 'orphan_recurrences') assert.deepEqual(JSON.parse(bodies[1]),[34]);
                             }
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.DataCleanupModal.close());

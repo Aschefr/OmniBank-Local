@@ -9,17 +9,16 @@ export function renderEmptyCleanup(host:HTMLElement, title:string, description:s
     </div>);
 }
 interface ActionProps {id:string; icon:string; label:string; busy:string; apply():Promise<boolean>}
-function CleanupAction({id,icon,label,busy,apply}:ActionProps) {
+function CleanupButton({id,icon,label,busy,apply,danger=false,disabled=false}:ActionProps & {danger?:boolean;disabled?:boolean}) {
     const [status,setStatus] = useState<'idle'|'busy'|'retry'>('idle');
     async function submit() {
         setStatus('busy');
         setStatus(await apply() ? 'idle' : 'retry');
     }
-    return <div style={{borderTop:'1px solid var(--border-color)',paddingTop:12,display:'flex',justifyContent:'flex-end'}}>
-        <button type="button" id={id} className="btn btn-primary" disabled={status === 'busy'} onClick={submit}
+    return <button type="button" id={id} className={'btn ' + (danger ? 'btn-danger' : 'btn-primary')} disabled={disabled || status === 'busy'} onClick={submit}
             style={{display:'flex',alignItems:'center',gap:8,padding:'8px 18px',fontWeight:700}}>
-            <span>{status === 'busy' ? '⏳' : icon}</span>{' '}<span>{status === 'busy' ? busy : status === 'retry' ? 'Réessayer' : label}</span>
-        </button></div>;
+            <span>{status === 'busy' ? '⏳' : icon}</span>{' '}<span id={id + 'Text'}>{status === 'busy' ? busy : status === 'retry' ? 'Réessayer' : label}</span>
+        </button>;
 }
 function Detail({title,description,children,...action}:ActionProps & {title:string;description:string;children:ReactNode}) {
     return <div style={{display:'flex',flexDirection:'column',gap:14,flexShrink:0}}>
@@ -27,7 +26,7 @@ function Detail({title,description,children,...action}:ActionProps & {title:stri
             <h4 style={{margin:'0 0 4px',fontSize:15,fontWeight:700,color:'var(--text-main)',display:'flex',alignItems:'center',gap:8}}>
                 <span>{action.icon}</span>{' '}<span>{title}</span></h4>
             <p style={{margin:0,fontSize:12.5,color:'var(--text-muted)',lineHeight:1.4}}>{description}</p>
-        </div>{children}<CleanupAction {...action}/></div>;
+        </div>{children}<div style={{borderTop:'1px solid var(--border-color)',paddingTop:12,display:'flex',justifyContent:'flex-end'}}><CleanupButton {...action}/></div></div>;
 }
 interface MismatchProps {count:number; categories:{name:string;shared:boolean}[];apply():Promise<boolean>}
 export function TypeMismatchDetail({count,categories,apply}:MismatchProps) {
@@ -66,4 +65,73 @@ export function ZeroedDetail({count,groups,currency,apply}:ZeroedProps) {
 }
 export function renderZeroedDetail(host:HTMLElement, props:ZeroedProps) {
     renderContainer(host,<ZeroedDetail {...props}/>);
+}
+
+interface OrphanProps {
+    count: number;
+    groups: {
+        template_description: string; is_closed: boolean; transactions: {
+            id: number; description: string; date_operation: string; category?: string; amount: number;
+        }[]
+    }[];
+    currency(amount: number): string;
+    apply(ids: number[]): Promise<boolean>;
+}
+export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
+    const ids = groups.flatMap(group => group.transactions.map(tx => tx.id));
+    const [selected, setSelected] = useState(ids);
+    function toggle(id: number, checked: boolean) {
+        setSelected(previous => checked ? [...previous, id] : previous.filter(value => value !== id));
+    }
+    return <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', flexShrink: '0' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+            <div>
+                <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>🧹</span> <span>Suppression des Échéances Orphelines</span>
+                </h4>
+                <p style={{ margin: '0', fontSize: '12.5px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
+                    Ces opérations non pointées ont été générées automatiquement pour des modèles abandonnés ou sans transaction rapprochée la même année.
+                </p>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', color: 'var(--accent)' }}>
+                <input type="checkbox" id="orphanSelectAll" checked={selected.length === ids.length}
+                    onChange={event => setSelected(event.target.checked ? ids : [])} />
+                <span>Tout sélectionner ({count})</span>
+            </label>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '360px', overflowY: 'auto', paddingRight: '4px' }}>
+            {groups.map(group => (
+                <div key={group.transactions[0]?.id ?? group.template_description} style={{ background: 'var(--bg-body)', border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden' }}>
+                    <div style={{ padding: '10px 14px', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>🔄</span>
+                        <strong style={{ fontSize: '13px', color: 'var(--text-main)' }}>{group.template_description}</strong>
+                        {group.is_closed && <span style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', marginLeft: '8px' }}>Clôturé</span>}
+                        <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--text-muted)' }}>{group.transactions.length} op.</span>
+                    </div>
+                    <div>{group.transactions.map(tx => (
+                        <label key={tx.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', borderBottom: '1px solid var(--border-color)', cursor: 'pointer', fontSize: '12px' }}>
+                            <input type="checkbox" className="cleanup-orphan-cb" value={tx.id} checked={selected.includes(tx.id)} onChange={event => toggle(tx.id, event.target.checked)} style={{ width: '16px', height: '16px', accentColor: 'var(--accent)' }} />
+                            <span style={{ color: 'var(--text-muted)', minWidth: '80px' }}>{tx.date_operation?.split('T')[0] || '-'}</span>
+                            <span style={{ fontWeight: '600', flex: '1' }}>{tx.description}</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{tx.category}</span>
+                            <span style={{ fontWeight: '700', minWidth: '80px', textAlign: 'right' }}>{currency(tx.amount)}</span>
+                        </label>
+                    ))}</div>
+                </div>
+            ))}
+        </div>
+
+        <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ fontSize: '12px', color: '#ef4444' }}>
+                ⚠️ Les opérations rapprochées ne sont jamais supprimées.
+            </div>
+            <CleanupButton id="btnApplyOrphans" icon="🗑️" danger disabled={!selected.length}
+                label={'Supprimer la sélection (' + selected.length + ')'} busy="Suppression en cours..."
+                apply={() => apply(ids.filter(id => selected.includes(id)))} />
+        </div>
+    </div>;
+}
+export function renderOrphanDetail(host: HTMLElement, props: OrphanProps) {
+    renderContainer(host, <OrphanDetail {...props} />);
 }
