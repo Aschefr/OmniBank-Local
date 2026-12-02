@@ -108,12 +108,6 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             { id: 'attachments', label: window.i18n.t('col_attachments') }
         ];
 
-        let colsHtml = allCols.map(c => `
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;">
-                <input type="checkbox" class="export-col-cb" value="${c.id}" ${savedCols.includes(c.id) ? 'checked' : ''} onchange="window.AnalyticsView.triggerLivePreviewUpdate()"> ${window.escapeHtml(c.label)}
-            </label>
-        `).join('');
-
         const isOrgMode = window.app && window.app.config && (window.app.config.enable_org_mode === 'true' || window.app.config.enable_org_mode === true);
         const savedHeaderTitle = ProfileStorage.get('print_header_title') || '';
         const savedLogoB64 = ProfileStorage.get('print_header_logo') || null;
@@ -197,31 +191,14 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
                 title: `📋 ${window.i18n.t('export_sec_type_tables') || 'Tableaux croisés par Type & Catégories'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_type_tables') !== 'false',
                 content: `
-                    <div style="margin-bottom:12px;">
-                        <h5 style="margin-bottom:6px;color:var(--text-muted);font-size:11px;text-transform:uppercase;">${window.i18n.t('export_annual_totals_section') || 'Colonnes de Totaux Annuels'}</h5>
-                        <div style="display:flex; gap:16px; flex-wrap:wrap;">
-                            ${availableYears.map(y => `
-                                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
-                                    <input type="checkbox" class="export-year-total-cb" value="${y}" ${savedYearsTotals.includes(y) ? 'checked' : ''} onchange="window.AnalyticsView.triggerLivePreviewUpdate();"> ${y}
-                                </label>
-                            `).join('')}
-                        </div>
-                    </div>
-                    <div style="margin-bottom:12px;">
-                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;">
-                            <input type="checkbox" id="exportIncludeInactive" ${ProfileStorage.get('print_settings_include_inactive') !== 'false' ? 'checked' : ''} onchange="window.AnalyticsView.triggerLivePreviewUpdate();">
-                            <span>👁 ${window.i18n.t('export_include_inactive_cats') || 'Inclure les catégories inactives sur la période (présentes dans les totaux annuels)'}</span>
-                        </label>
-                    </div>
+                    <div id="exportYearChoices"></div>
                     <div id="exportTypeFilters"></div>`
             },
             transactions_list: {
                 title: `📑 ${window.i18n.t('export_sec_transactions_list') || 'Détail des opérations'}`,
                 isEnabled: savedIncludeDetails,
                 content: `
-                    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));gap:10px;background:rgba(0,0,0,0.02);padding:10px;border-radius:8px;">
-                        ${colsHtml}
-                    </div>`
+                    <div id="exportColumnChoices" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));gap:10px;background:rgba(0,0,0,0.02);padding:10px;border-radius:8px;"></div>`
             },
             quitus_ag: {
                 title: `✍️ ${window.i18n.t('export_sec_quitus_ag') || 'Certification & Quitus d\'Assemblée Générale'}`,
@@ -387,26 +364,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
                         <!-- Options d'impression générales -->
                         <div style="padding-top:10px; border-top:1px solid var(--border-color);">
                             <h4 style="margin-bottom:8px;color:var(--text-muted);font-size:11px;text-transform:uppercase;">${window.i18n.t('export_font_sizes_section') || 'Tailles de polices'}</h4>
-                            <div style="display:flex;gap:20px;flex-wrap:wrap;">
-                                ${isOrgMode ? `
-                                <label style="font-size:13px; display:flex; align-items:center; gap:8px;">
-                                    <span>${window.i18n.t('export_title_font_size') || 'Titre :'}</span>
-                                    <select id="exportTitleFontSize" class="inline-input" style="width:140px;" onchange="ProfileStorage.set('print_settings_title_font_size', this.value); window.AnalyticsView.triggerLivePreviewUpdate();">
-                                        <option value="small" ${savedTitleFontSize === 'small' ? 'selected' : ''}>${window.i18n.t('export_font_size_small') || 'Petit'}</option>
-                                        <option value="medium" ${savedTitleFontSize === 'medium' ? 'selected' : ''}>${window.i18n.t('export_font_size_medium') || 'Moyen (Défaut)'}</option>
-                                        <option value="large" ${savedTitleFontSize === 'large' ? 'selected' : ''}>${window.i18n.t('export_font_size_large') || 'Grand'}</option>
-                                    </select>
-                                </label>
-                                ` : ''}
-                                <label style="font-size:13px; display:flex; align-items:center; gap:8px;">
-                                    <span>${window.i18n.t('export_table_font_size') || 'Tableaux :'}</span>
-                                    <select id="exportTableFontSize" class="inline-input" style="width:140px;" onchange="ProfileStorage.set('print_settings_table_font_size', this.value); window.AnalyticsView.triggerLivePreviewUpdate();">
-                                        <option value="small" ${savedTableFontSize === 'small' ? 'selected' : ''}>${window.i18n.t('export_font_size_small') || 'Petit'}</option>
-                                        <option value="medium" ${savedTableFontSize === 'medium' ? 'selected' : ''}>${window.i18n.t('export_font_size_medium') || 'Moyen (Défaut)'}</option>
-                                        <option value="large" ${savedTableFontSize === 'large' ? 'selected' : ''}>${window.i18n.t('export_font_size_large') || 'Grand'}</option>
-                                    </select>
-                                </label>
-                            </div>
+                            <div id="exportFontSizes" style="display:flex;gap:20px;flex-wrap:wrap;"></div>
                         </div>
                     </div>
 
@@ -438,6 +396,17 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
 
         document.body.insertAdjacentHTML('beforeend', modalHtml);
 
+        const update = () => this.triggerLivePreviewUpdate();
+        this.renderExportOptions({
+            columns:allCols, savedCols, years:availableYears, savedYears:savedYearsTotals,
+            includeInactive:ProfileStorage.get('print_settings_include_inactive') !== 'false',
+            titleSize:isOrgMode ? savedTitleFontSize : null, tableSize:savedTableFontSize,
+            t:key => window.i18n.t(key), update,
+            changeSize:(field,value) => {
+                ProfileStorage.set('print_settings_'+field+'_font_size',value);
+                update();
+            },
+        });
         this._renderExportTypeFilters(this.data.by_type,
             type => savedTypes.includes(type), cat => !savedCats || savedCats.includes(cat));
         this.switchExportTab(savedTabMode);

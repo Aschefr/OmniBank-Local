@@ -1621,6 +1621,16 @@ async function main() {
                             assert.deepEqual(selections[1],selections[0]);
                             assert.ok(selections[1].every(([,checked]) => checked));
                             await capturePair(pages,pairs,id + '-type-filters','#exportTypeFilters');
+                            const preferences = await Promise.all(pages.map(async page => {
+                                const inactive = page.locator('#exportIncludeInactive');
+                                await inactive.uncheck();
+                                await page.locator('#exportTableFontSize').selectOption('large');
+                                const font = await page.evaluate(() => ProfileStorage.get('print_settings_table_font_size'));
+                                assert.equal(font,'large');
+                                return {inactive:await inactive.isChecked(),font};
+                            }));
+                            assert.deepEqual(preferences[1],preferences[0]);
+                            await capturePair(pages,pairs,id + '-table-font','#exportTableFontSize');
                             await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
                         }
                         if (view === 'bank_sync') {

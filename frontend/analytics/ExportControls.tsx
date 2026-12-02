@@ -67,7 +67,67 @@ function BalanceChoice({account,update}: {account:Account; update():void}) {
     </label>;
 }
 
+type FontField = 'title' | 'table';
+interface ReportPreferences {
+    columns:{id:string; label:string}[];
+    savedCols:string[];
+    years:string[];
+    savedYears:string[];
+    includeInactive:boolean;
+    titleSize:string | null;
+    tableSize:string;
+    t(key:string):string;
+    update():void;
+    changeSize(field:FontField,value:string):void;
+}
+
+export function ReportFontSize({field,size,t,changeSize}:Pick<ReportPreferences,'t' | 'changeSize'> & {field:FontField;size:string}) {
+    const title = field === 'title';
+    return <label style={{fontSize:13,display:'flex',alignItems:'center',gap:8}}>
+        <span>{t('export_'+field+'_font_size') || (title ? 'Titre :' : 'Tableaux :')}</span>
+        <select id={title ? 'exportTitleFontSize' : 'exportTableFontSize'} className="inline-input"
+            style={{width:140}} defaultValue={size} onChange={event => changeSize(field,event.currentTarget.value)}>
+            <option value="small">{t('export_font_size_small') || 'Petit'}</option>
+            <option value="medium">{t('export_font_size_medium') || 'Moyen (Défaut)'}</option>
+            <option value="large">{t('export_font_size_large') || 'Grand'}</option>
+        </select>
+    </label>;
+}
+
+const optionLabel = {display:'flex',alignItems:'center',gap:8,cursor:'pointer',fontSize:12} as const;
+
 export const exportControls = {
+    renderExportOptions(options:ReportPreferences) {
+        const {columns,savedCols,years,savedYears,includeInactive,titleSize,tableSize,t,changeSize,update} = options;
+        const colHost = document.getElementById('exportColumnChoices');
+        const yearHost = document.getElementById('exportYearChoices');
+        const fontHost = document.getElementById('exportFontSizes');
+        if (colHost) renderContainer(colHost,columns.map(({id,label}) => <label key={id} style={optionLabel}>
+            <input type="checkbox" className="export-col-cb" value={id} defaultChecked={savedCols.includes(id)} onChange={update}/> {label}
+        </label>));
+        if (yearHost) renderContainer(yearHost,<>
+            <div style={{marginBottom:12}}>
+                <h5 style={{marginBottom:6,color:'var(--text-muted)',fontSize:11,textTransform:'uppercase'}}>
+                    {t('export_annual_totals_section') || 'Colonnes de Totaux Annuels'}
+                </h5>
+                <div style={{display:'flex',gap:16,flexWrap:'wrap'}}>
+                    {years.map(year => <label key={year} style={{...optionLabel,gap:6}}>
+                        <input type="checkbox" className="export-year-total-cb" value={year} defaultChecked={savedYears.includes(year)} onChange={update}/> {year}
+                    </label>)}
+                </div>
+            </div>
+            <div style={{marginBottom:12}}>
+                <label style={optionLabel}>
+                    <input type="checkbox" id="exportIncludeInactive" defaultChecked={includeInactive} onChange={update}/>
+                    <span>👁 {t('export_include_inactive_cats') || 'Inclure les catégories inactives sur la période (présentes dans les totaux annuels)'}</span>
+                </label>
+            </div>
+        </>);
+        if (fontHost) renderContainer(fontHost,<>
+            {titleSize !== null && <ReportFontSize field="title" size={titleSize} t={t} changeSize={changeSize}/>}
+            <ReportFontSize field="table" size={tableSize} t={t} changeSize={changeSize}/>
+        </>);
+    },
     renderExportTypes(host:HTMLElement, byType:Record<string,TypeData>, typeChecked:(type:string)=>boolean,
         catChecked:(name:string,type:string)=>boolean, actions:FilterActions) {
         renderContainer(host,Object.entries(byType).map(([type,data]) => {

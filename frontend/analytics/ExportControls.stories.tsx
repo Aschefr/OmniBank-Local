@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react-vite';
 import {expect, fn} from 'storybook/test';
-import {TypeFilters} from './ExportControls';
+import {ReportFontSize, TypeFilters} from './ExportControls';
 
 export default {
     title: 'Synthèse/Export PDF/Filtres',
@@ -29,3 +29,15 @@ export const EditSelection: StoryObj<typeof TypeFilters> = {
         await expect(args.changeBreak).toHaveBeenCalledWith('expense',true);
     },
 };
+
+export const TableTypography: StoryObj<typeof TypeFilters> = {
+    render:() => <ReportFontSize field="table" size="small" t={() => ''} changeSize={fontChanged}/>,
+    play:async ({canvas,userEvent}) => {
+        const size = canvas.getByRole('combobox',{name:'Tableaux :'});
+        await expect(size).toHaveValue('small');
+        await userEvent.selectOptions(size,'large');
+        await expect(fontChanged).toHaveBeenCalledWith('table','large');
+    },
+};
+
+const fontChanged = fn();
