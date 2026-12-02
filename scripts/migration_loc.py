@@ -102,10 +102,61 @@ def size_chart(ts, js):
               'Both bars use the same scale. Blue-grey shows JavaScript and teal shows TypeScript.</figcaption></figure>')
 
 
+# Count literal native listener registrations outside JSX in both revisions.
+CORE_EVENTS = {"click", "change", "input", "submit", "keydown"}
+UI_EVENTS = CORE_EVENTS | set("""
+    dblclick contextmenu beforeinput keyup keypress focus blur focusin focusout
+    pointerdown pointerup pointermove pointerenter pointerleave pointerover pointerout pointercancel
+    mousedown mouseup mousemove mouseover mouseout mouseenter mouseleave wheel scroll
+    touchstart touchmove touchend touchcancel dragstart dragenter dragover dragleave drop dragend
+    paste cut copy reset compositionstart compositionend
+""".split())
+BASELINE_UI_LISTENERS = 126  # v1.13.0, same event set and production scope
+LISTENER = re.compile(r"""\.addEventListener\(\s*['"]([^'"]+)['"]""")
+UI_CHART = re.compile(r"(<!-- migration-ui:start -->).*?(<!-- migration-ui:end -->)", re.S)
+
+
+def listener_chart(listeners):
+    def row(label, initial, events):
+        remaining = sum(count for (_, event), count in listeners.items() if event in events)
+        files = {name for name, event in listeners if event in events}
+        change = (initial - remaining) / initial
+        return (f'<div class="size-row"><div class="size-label"><b>{label}</b>'
+                f'<span>{initial} → {remaining} registrations</span></div>'
+                f'<div class="size-track" aria-hidden="true"><span class="size-ts" style="width:{max(0, change):.4%}"></span>'
+                f'<span class="size-js" style="flex:1"></span></div>'
+                f'<small>{change:.1%} net reduction since v1.13.0 · {remaining} remaining in {len(files)} files</small></div>')
+
+    rows = "".join(f'<tr><td><code>{escape(name)}</code></td><td>{count}</td></tr>'
+                   for name, count in listener_files(listeners).most_common())
+    return ('<figure class="size-chart" aria-labelledby="ui-progress-title"><h2 id="ui-progress-title">'
+            'Interactive UI migration to React</h2><p>Each full bar represents the number of native listener '
+            'registrations in v1.13.0. Teal shows the net reduction and blue-grey shows the remaining count.</p>'
+            + row("Interaction and scroll events", BASELINE_UI_LISTENERS, UI_EVENTS)
+            + row("Click, change, input, submit and keydown (subset)", 90, CORE_EVENTS)
+            + '<figcaption>A source registration can serve many controls. These percentages measure changes in '
+              'listener counts. The share of interactions owned by React still requires a screen-by-screen audit.</figcaption>'
+              '<details><summary>Counting rules and current files</summary><p>Both revisions use the same literal '
+              'addEventListener scan in handwritten non-JSX production modules under frontend and static/js. '
+              'It excludes generated bundles, vendors, stories and tests. Comments can match. Dynamic event names, '
+              'imperative code inside TSX, handler assignments and generated interactive markup need separate inspection. '
+              'The broader series includes these event names.</p><p><code>'
+            + ", ".join(sorted(UI_EVENTS)) + '</code></p><table><thead><tr><th>Current module</th><th>Registrations</th></tr>'
+              '</thead><tbody>' + rows + '</tbody></table></details></figure>')
+
+
+def listener_files(listeners):
+    by_file = Counter()
+    for (name, _), count in listeners.items():
+        by_file[name] += count
+    return by_file
+
+
 def measure():
     ts = js = 0
     handlers = []
     direct = []
+    listeners = Counter()
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "frontend", "static/js"], cwd=ROOT)
     for name in tracked.decode("utf-8").split("\0"):
         path = ROOT / name
@@ -123,6 +174,8 @@ def measure():
         else:
             continue
         source = path.read_text(encoding="utf-8-sig")
+        if path.suffix not in {".tsx", ".jsx"}:
+            listeners.update((name, event) for event in LISTENER.findall(source) if event in UI_EVENTS)
         if path.suffix == ".ts":
             assignments = len(re.findall(r"\.on(?:click|change|input|submit|keydown)\s*=(?!=)", source))
             if assignments:
@@ -136,7 +189,7 @@ def measure():
             ts += count
         else:
             js += count
-    return ts, js, handlers, direct
+    return ts, js, handlers, direct, listeners
 
 
 def main():
@@ -145,7 +198,7 @@ def main():
     mode.add_argument("--update", action="store_true", help="Update the LOC measurement in both reports")
     mode.add_argument("--check", action="store_true", help="Fail if either report contains a stale measurement")
     args = parser.parse_args()
-    ts, js, handlers, direct = measure()
+    ts, js, handlers, direct, listeners = measure()
     total = ts + js
     gap = js
     summary = (f"{100 * ts / total:.2f}% of production frontend lines are TypeScript "
@@ -180,6 +233,9 @@ def main():
             parser.error(f"Expected one handler inventory in {path.name}")
         new = INVENTORY.sub(lambda m: m[1] + handler_inventory(handlers, path == HTML, direct) + m[2], new)
         if path == HTML:
+            if len(UI_CHART.findall(new)) != 1:
+                parser.error("Expected one interactive UI migration chart in the HTML report")
+            new = UI_CHART.sub(lambda m: m[1] + listener_chart(listeners) + m[2], new)
             if len(CHART.findall(new)) != 1:
                 parser.error("Expected one codebase size chart in the HTML report")
             new = CHART.sub(lambda m: m[1] + size_chart(ts, js) + m[2], new)
