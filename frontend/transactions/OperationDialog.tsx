@@ -3,12 +3,12 @@ import type {mobileOpForm} from '../layout/mobileHeader';
 
 interface Props {
     form: Pick<typeof operationForm,
-        'adjustDate' | 'autoCategorizeCurrent' | 'cancelLinkSelection' | 'close' |
+        'adjustDate' | 'autoCategorizeCurrent' | 'close' |
         'convertForeignAmount' | 'createNewCategory' | 'duplicateCurrent' | 'fetchRateOnline' |
         'handleUndoDeleteBtn' | 'hideNewCatInput' | 'onClearAfterSaveToggle' | 'onCustomRateInput' |
-        'onKeepOpenToggle' | 'onLinkSearchInput' | 'renderCategories' | 'save' |
-        'searchLinkCandidates' | 'showNewCatInput' | 'submitLink' | 'toggleAutopilotMode' |
-        'toggleCrossProfile' | 'toggleForeignCurrency' | 'toggleLinkPanel' | 'toggleSkipState' |
+        'onKeepOpenToggle' | 'renderCategories' | 'save' |
+        'showNewCatInput' | 'toggleAutopilotMode' |
+        'toggleCrossProfile' | 'toggleForeignCurrency' | 'toggleSkipState' |
         'updateInferredType'>;
     mobile: Pick<typeof mobileOpForm, 'toggleAdvanced' | 'toggleMenu'>;
     open?: boolean;
@@ -189,44 +189,7 @@ export function OperationDialog({form, mobile, open = false}: Props) {
                         </div>
                     </label>
                 </div>
-                <div id="op_link_container" style={{display: 'none', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                        <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-                            <span style={{fontSize: '14px', color: 'var(--accent)'}}>🔗</span>
-                            <div>
-                                <span style={{fontSize: '12.5px', fontWeight: '700', color: 'var(--text-main)'}} data-i18n="op_link_forecast_title">Lier à une opération existante</span>
-                                <p style={{fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0 0'}} data-i18n="op_link_forecast_sub">Fusionne cette écriture avec une prévision ou facture déjà créée</p>
-                            </div>
-                        </div>
-                        <button type="button" id="op_link_toggle_btn" className="btn btn-secondary btn-sm" onClick={() => form.toggleLinkPanel()} style={{fontSize: '12px', fontWeight: '600', padding: '4px 10px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '5px'}}>
-                            <span id="op_link_toggle_icon">🔍</span> <span id="op_link_toggle_text" data-i18n="op_btn_find_existing">Rechercher en base</span>
-                        </button>
-                    </div>
-                    <div id="op_link_panel" style={{display: 'none', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)'}}>
-                        <div style={{display: 'flex', gap: '8px', marginBottom: '8px'}}>
-                            <input type="text" id="op_link_search_input" className="inline-input" placeholder="Filtrer par libellé ou montant..." style={{flex: '1', fontSize: '12px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)'}} onInput={() => form.onLinkSearchInput()} />
-                            <button type="button" className="btn btn-secondary btn-sm" style={{fontSize: '12px', padding: '6px 10px', borderRadius: '6px'}} onClick={() => form.searchLinkCandidates()}>Actualiser</button>
-                        </div>
-                        <div id="op_link_results" style={{maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px'}}>
-                        </div>
-                        <div id="op_link_confirm_box" style={{display: 'none', marginTop: '10px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(99, 102, 241, 0.08)', border: '1px solid var(--accent)'}}>
-                            <div style={{fontSize: '12px', fontWeight: '700', color: 'var(--accent)', marginBottom: '4px'}} data-i18n="op_link_confirm_title">Confirmer la fusion et liaison</div>
-                            <div id="op_link_confirm_desc" style={{fontSize: '12px', color: 'var(--text-main)', marginBottom: '8px', lineHeight: '1.4'}}></div>
-                            <div style={{display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '10px'}}>
-                                <label style={{display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', userSelect: 'none'}}>
-                                    <input type="checkbox" id="op_link_adjust_amount" defaultChecked style={{accentColor: 'var(--accent)'}} />
-                                    <span data-i18n="op_link_adjust_amount_label">Ajuster le montant de la prévision au montant bancaire</span>
-                                </label>
-                            </div>
-                            <div style={{display: 'flex', gap: '8px', justifyContent: 'flex-end'}}>
-                                <button type="button" className="btn btn-secondary btn-sm" onClick={() => form.cancelLinkSelection()} data-i18n="btn_cancel">Annuler</button>
-                                <button type="button" className="btn btn-primary btn-sm" id="op_link_confirm_btn" onClick={() => form.submitLink()} style={{background: 'var(--accent)', color: 'white', border: 'none', fontWeight: '700'}}>
-                                    🔗 Confirmer la liaison
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div id="op_link_container" style={{display: 'none', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px'}} />
             </div>
             </div>
             <div className="op-modal-footer" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', rowGap: '10px', padding: '10px 20px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-surface)', flexShrink: '0'}}>

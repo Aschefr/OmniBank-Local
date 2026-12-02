@@ -5,14 +5,14 @@ import {OperationDialog} from './OperationDialog';
 export default {title: 'Transactions/Operation dialog', component: OperationDialog} satisfies Meta<typeof OperationDialog>;
 export const ClearReconciliationDate: StoryObj<typeof OperationDialog> = {
     args: {form: {
-        adjustDate: fn(), autoCategorizeCurrent: fn(), cancelLinkSelection: fn(),
+        adjustDate: fn(), autoCategorizeCurrent: fn(),
         close: fn(), convertForeignAmount: fn(), createNewCategory: fn(),
         duplicateCurrent: fn(), fetchRateOnline: fn(), handleUndoDeleteBtn: fn(),
         hideNewCatInput: fn(), onClearAfterSaveToggle: fn(), onCustomRateInput: fn(),
-        onKeepOpenToggle: fn(), onLinkSearchInput: fn(), renderCategories: fn(),
-        save: fn(), searchLinkCandidates: fn(), showNewCatInput: fn(),
-        submitLink: fn(), toggleAutopilotMode: fn(), toggleCrossProfile: fn(),
-        toggleForeignCurrency: fn(), toggleLinkPanel: fn(), toggleSkipState: fn(),
+        onKeepOpenToggle: fn(), renderCategories: fn(),
+        save: fn(), showNewCatInput: fn(),
+        toggleAutopilotMode: fn(), toggleCrossProfile: fn(),
+        toggleForeignCurrency: fn(), toggleSkipState: fn(),
         updateInferredType: fn(),
     }, mobile: {toggleAdvanced: fn(), toggleMenu: fn()}, open: true},
     play: async ({canvasElement, userEvent}) => {

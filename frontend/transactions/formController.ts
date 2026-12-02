@@ -1,3 +1,4 @@
+import {mountOperationLinks} from './OperationLinkPanel';
 import {offsetDate} from './offsetDate';
 import {inferOperationType, mountOperationAttachments, mountOperationDescription, mountOperationEnvelope, mountOperationSchedule, mountPendingTransfers, mountPropagationDialog, mountSeriesActions, mountTransferDestination, occurrenceLimit, recurrenceFields, renderOperationAccounts, renderOperationCategories} from '../main';
 import {controllerMethods} from '../controllerMethods';
@@ -62,7 +63,7 @@ export const operationForm = controllerMethods<FormState>()({
     _ghostCsvId: null as string | null,
     _ghostConnId: null as number | null,
     autopilotContext: null as Context | null,
-    _selectedLinkTarget: null as Entry | null,
+    _linkSession: 0,
 
     _setupCategoriesListener() {
         if (this._categoriesListenerBound) return;
@@ -183,7 +184,6 @@ export const operationForm = controllerMethods<FormState>()({
         this.updateCurrencySymbolUI();
 
         this.autopilotContext = null;
-        this._selectedLinkTarget = null;
         this._applyAutopilotContextUI();
 
         document.getElementById('operationModal')!.style.display = 'flex';
@@ -340,7 +340,6 @@ export const operationForm = controllerMethods<FormState>()({
         this.currentTxId = tx.id;
         this.currentTxBase = tx;
         this.autopilotContext = options?.autopilotContext || null;
-        this._selectedLinkTarget = null;
 
         // Auto-détection automatique si l'opération est issue ou liée à l'Auto-Pilote
         if (!this.autopilotContext && tx?.id) {
@@ -581,7 +580,6 @@ export const operationForm = controllerMethods<FormState>()({
         this._ghostRawDesc = null;
         this._ghostIsComing = false;
         this.autopilotContext = null;
-        this._selectedLinkTarget = null;
         this._applyAutopilotContextUI();
 
 
@@ -1650,14 +1648,12 @@ export const operationForm = controllerMethods<FormState>()({
             }
             if (linkContainer) {
                 linkContainer.style.display = 'block';
-                const linkPanel = document.getElementById('op_link_panel');
-                if (linkPanel) linkPanel.style.display = 'none';
-                const confirmBox = document.getElementById('op_link_confirm_box');
-                if (confirmBox) confirmBox.style.display = 'none';
-                const searchInput = document.querySelector<HTMLInputElement>('#op_link_search_input');
-                if (searchInput) searchInput.value = '';
-                const toggleText = document.getElementById('op_link_toggle_text');
-                if (toggleText) toggleText.textContent = window.i18n ? (window.i18n.t('op_btn_find_existing') || 'Rechercher en base') : 'Rechercher en base';
+                mountOperationLinks(linkContainer,{
+                    t:key=>window.i18n.t(key), search:query=>this.findLinkCandidates(query),
+                    current:()=>({description:document.querySelector<HTMLInputElement>('#op_desc')?.value || this.currentTxBase?.description || 'Écriture courante',
+                        amount:document.querySelector<HTMLInputElement>('#op_amount')?.value || this.currentTxBase?.amount || 0}),
+                    save:(id,amount,adjust)=>this.submitLink(id,amount,adjust),
+                },++this._linkSession);
             }
             if (keepOpen) keepOpen.style.display = 'none';
             if (clearAfterSave) clearAfterSave.style.display = 'none';
@@ -1671,7 +1667,7 @@ export const operationForm = controllerMethods<FormState>()({
             }
             if (modalSubtitle) modalSubtitle.style.display = 'none';
             if (learnContainer) learnContainer.style.display = 'none';
-            if (linkContainer) linkContainer.style.display = 'none';
+            if (linkContainer) {linkContainer.style.display='none';mountOperationLinks(linkContainer,null,this._linkSession);}
             if (keepOpen) keepOpen.style.display = 'flex';
             if (this.keepOpen && clearAfterSave) clearAfterSave.style.display = 'inline-flex';
         }
@@ -1698,172 +1694,33 @@ export const operationForm = controllerMethods<FormState>()({
         }
     },
 
-    toggleLinkPanel() {
-        const panel = document.getElementById('op_link_panel');
-        if (!panel) return;
-        const isHidden = (panel.style.display === 'none' || !panel.style.display);
-        panel.style.display = isHidden ? 'block' : 'none';
-        const toggleIcon = document.getElementById('op_link_toggle_icon');
-        const toggleText = document.getElementById('op_link_toggle_text');
-        if (isHidden) {
-            if (toggleIcon) toggleIcon.textContent = '✕';
-            if (toggleText) toggleText.textContent = window.i18n ? (window.i18n.t('btn_cancel') || 'Fermer') : 'Fermer';
-            this.searchLinkCandidates();
-            // Point 1 : Auto-scroll vers la section de recherche / candidats
-            setTimeout(() => {
-                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                const searchInput = document.querySelector<HTMLInputElement>('#op_link_search_input');
-                if (searchInput) searchInput.focus();
-            }, 100);
-        } else {
-            if (toggleIcon) toggleIcon.textContent = '🔍';
-            if (toggleText) toggleText.textContent = window.i18n ? (window.i18n.t('op_btn_find_existing') || 'Rechercher en base') : 'Rechercher en base';
-            this.cancelLinkSelection();
+    async findLinkCandidates(query:string) {
+        const sourceTxId=this.autopilotContext?.txId || this.currentTxId;
+        const fromAccount=document.querySelector<HTMLSelectElement>('#op_from_account')?.value || this.currentTxBase?.from_account_id;
+        const params=new URLSearchParams();
+        if(!sourceTxId) {
+            params.set('limit','100');params.set('unreconciled_only','true');params.set('order','asc');
+            if(fromAccount) params.set('account_id',String(fromAccount));
         }
+        if(query) params.set('search',query);
+        const path=sourceTxId ? '/api/autopilot/link-candidates/'+sourceTxId : '/api/transactions/';
+        const rows=await API.get<Entry[]>(path+(params.size?'?'+params:'')) || [];
+        return sourceTxId ? rows : rows.filter(tx=>!tx.is_skipped);
     },
 
-    _linkSearchDebounce: null as number | null,
-    onLinkSearchInput() {
-        if (this._linkSearchDebounce) clearTimeout(this._linkSearchDebounce);
-        this._linkSearchDebounce = window.setTimeout(() => {
-            this.searchLinkCandidates();
-        }, 250);
-    },
-
-    async searchLinkCandidates() {
-        const resultsEl = document.getElementById('op_link_results');
-        if (!resultsEl) return;
-        resultsEl.innerHTML = `<div style="text-align: center; padding: 12px; color: var(--text-muted); font-size: 11.5px;">Chargement des opérations non pointées...</div>`;
-
-        const query = document.querySelector<HTMLInputElement>('#op_link_search_input')?.value?.trim() || '';
-        const fromAcc = document.querySelector<HTMLSelectElement>('#op_from_account')?.value || this.currentTxBase?.from_account_id;
-
-        try {
-            // Opération connue : le serveur trie par proximité de date et donne le montant prévu des prévisions
-            // qui portent déjà une ligne de la banque (elles affichent sinon le montant de cette ligne)
-            const sourceTxId = this.autopilotContext?.txId || this.currentTxId;
-            let candidates;
-            if (sourceTxId) {
-                let url = `/api/autopilot/link-candidates/${sourceTxId}`;
-                if (query) url += `?search=${encodeURIComponent(query)}`;
-                candidates = await API.get<Entry[]>(url) || [];
-            } else {
-                let url = `/api/transactions/?limit=100&unreconciled_only=true&order=asc`;
-                if (fromAcc) url += `&account_id=${fromAcc}`;
-                if (query) url += `&search=${encodeURIComponent(query)}`;
-                candidates = (await API.get<Entry[]>(url) || []).filter(tx => !tx.is_skipped);
-            }
-
-            if (candidates.length === 0) {
-                resultsEl.innerHTML = `<div style="text-align: center; padding: 14px; color: var(--text-muted); font-size: 11.5px;">${window.i18n ? (window.i18n.t('ghost_link_no_results') || 'Aucune opération non pointée trouvée.') : 'Aucune opération non pointée trouvée.'}</div>`;
-                return;
-            }
-
-            resultsEl.innerHTML = candidates.map(c => {
-                const isSelected = (this._selectedLinkTarget?.id === c.id);
-                const shownAmount = c.planned_amount != null ? c.planned_amount : c.amount;
-                const amt = Number(shownAmount || 0).toFixed(2);
-                const heldChip = c.holds_bank_line ? `<span title="${window.i18n ? window.i18n.t('link_candidate_held_tip') : ''}" style="font-size: 10.5px; font-weight: 600; color: #f59e0b; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 4px; padding: 1px 5px; margin-left: 6px; white-space: nowrap;">${window.i18n ? window.i18n.tp('link_candidate_held', { amount: Number(c.amount || 0).toFixed(2) + ' €' }) : ''}</span>` : '';
-                const dateStr = c.date_operation ? String(c.date_operation).substring(0, 10) : '—';
-                const catStr = c.category || (window.i18n ? window.i18n.t('no_category') : 'Sans catégorie');
-                const safeJson = JSON.stringify({
-                    id: c.id,
-                    description: c.description || '',
-                    amount: shownAmount || 0,
-                    category: c.category || '',
-                    date_operation: c.date_operation || ''
-                }).replace(/"/g, '&quot;');
-
-                return `
-                    <div class="candidate-link-card" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 6px; border: 1px solid ${isSelected ? 'var(--accent)' : 'var(--border-color)'}; background: ${isSelected ? 'rgba(99,102,241,0.12)' : 'var(--bg-surface)'}; cursor: pointer; transition: all 0.15s ease;" onclick="window.FormView.selectLinkCandidate(${safeJson})">
-                        <div style="flex: 1; min-width: 0; padding-right: 10px;">
-                            <div style="font-weight: 600; font-size: 12px; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${window.escapeHtml ? window.escapeHtml(c.description ?? '') : c.description}</div>
-                            <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 1px;">📅 ${dateStr} • 🏷️ ${window.escapeHtml ? window.escapeHtml(catStr) : catStr}${heldChip}</div>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                            <span style="font-weight: 700; font-size: 12.5px; color: var(--accent);">${amt} €</span>
-                            <button type="button" class="btn btn-sm ${isSelected ? 'btn-primary' : 'btn-secondary'}" style="font-size: 11px; padding: 3px 8px; border-radius: 4px;">${isSelected ? '✓ Choisi' : 'Choisir'}</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        } catch (e) {
-            resultsEl.innerHTML = `<div style="text-align: center; padding: 12px; color: #ef4444; font-size: 11.5px;">Erreur de recherche</div>`;
-        }
-    },
-
-    selectLinkCandidate(targetTx:Entry) {
-        this._selectedLinkTarget = targetTx;
-        const confirmBox = document.getElementById('op_link_confirm_box');
-        const confirmDesc = document.getElementById('op_link_confirm_desc');
-        if (!confirmBox || !confirmDesc) return;
-
-        const currentDesc = document.querySelector<HTMLInputElement>('#op_desc')?.value || this.currentTxBase?.description || 'Écriture courante';
-        const currentAmt = document.querySelector<HTMLInputElement>('#op_amount')?.value || this.currentTxBase?.amount || 0;
-        const targetAmt = Number(targetTx.amount || 0).toFixed(2);
-
-        confirmDesc.innerHTML = `
-            Fusionner l'écriture bancaire <strong>« ${window.escapeHtml ? window.escapeHtml(currentDesc) : currentDesc} »</strong> (${currentAmt} €)
-            avec la prévision <strong>« ${window.escapeHtml ? window.escapeHtml(targetTx.description ?? '') : targetTx.description} »</strong> (${targetAmt} €).<br>
-            <span style="color: var(--text-muted); font-size: 11px;">L'écriture doublon créée par l'Auto-Pilote sera supprimée et les métadonnées bancaires rattachées à la prévision.</span>
-        `;
-        confirmBox.style.display = 'block';
-
-        // Point 1 : Auto-scroll vers la boîte de confirmation
-        setTimeout(() => {
-            confirmBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 50);
-
-        this.searchLinkCandidates();
-    },
-
-    cancelLinkSelection() {
-        this._selectedLinkTarget = null;
-        const confirmBox = document.getElementById('op_link_confirm_box');
-        if (confirmBox) confirmBox.style.display = 'none';
-        this.searchLinkCandidates();
-    },
-
-    async submitLink() {
-        if (!this._selectedLinkTarget) return;
-        const btn = document.querySelector<HTMLButtonElement>('#op_link_confirm_btn');
-        const origText = btn ? btn.innerHTML : '🔗 Confirmer la liaison';
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = '⏳ Liaison en cours...';
-        }
-
-        const targetId = this._selectedLinkTarget.id;
-        const adjustAmount = document.querySelector<HTMLInputElement>('#op_link_adjust_amount')?.checked ?? true;
+    async submitLink(targetId:number,forecastAmount:number,adjustAmount:boolean) {
         const learnRule = document.querySelector<HTMLInputElement>('#op_autopilot_learn_rule')?.checked ?? true;
         const currentAmt = parseFloat(document.querySelector<HTMLInputElement>('#op_amount')?.value ?? '');
 
         try {
-            let res;
-            if (this.autopilotContext?.decisionId) {
-                res = await API.post<Saved>(`/api/autopilot/decisions/${this.autopilotContext.decisionId}/link`, {
-                    target_forecast_id: targetId,
-                    adjust_amount: adjustAmount,
-                    learn_rule: learnRule,
-                    amount: adjustAmount ? (isNaN(currentAmt) ? null : currentAmt) : this._selectedLinkTarget.amount
-                });
-            } else if (this.autopilotContext?.isReview && this.autopilotContext?.txId) {
-                res = await API.post<Saved>(`/api/autopilot/review/${this.autopilotContext.txId}/link`, {
-                    target_forecast_id: targetId,
-                    adjust_amount: adjustAmount,
-                    learn_rule: learnRule,
-                    amount: adjustAmount ? (isNaN(currentAmt) ? null : currentAmt) : this._selectedLinkTarget.amount
-                });
-            } else if (this.currentTxId) {
-                res = await API.post<Saved>(`/api/autopilot/review/${this.currentTxId}/link`, {
-                    target_forecast_id: targetId,
-                    adjust_amount: adjustAmount,
-                    learn_rule: learnRule,
-                    amount: adjustAmount ? (isNaN(currentAmt) ? null : currentAmt) : this._selectedLinkTarget.amount
-                });
-            } else {
-                throw new Error("Opération source introuvable.");
-            }
+            const decision=this.autopilotContext?.decisionId;
+            const review=(this.autopilotContext?.isReview && this.autopilotContext.txId) || this.currentTxId;
+            if(!decision && !review) throw new Error('Opération source introuvable.');
+            const path=decision ? '/api/autopilot/decisions/'+decision : '/api/autopilot/review/'+review;
+            const res=await API.post<Saved>(path+'/link',{
+                target_forecast_id:targetId, adjust_amount:adjustAmount, learn_rule:learnRule,
+                amount:adjustAmount ? (isNaN(currentAmt)?null:currentAmt) : forecastAmount,
+            });
 
             const successMsg = res?.message || (window.i18n ? window.i18n.t('autopilot_toast_link_success') : 'Opération liée avec succès');
             showToast(successMsg, 'success');
@@ -1889,11 +1746,6 @@ export const operationForm = controllerMethods<FormState>()({
             }
         } catch (e) {
             showToast(errorMessage(e) || (window.i18n ? window.i18n.t('autopilot_toast_link_error') : 'Erreur lors de la liaison'), 'error');
-        } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = origText;
-            }
         }
     }
 });

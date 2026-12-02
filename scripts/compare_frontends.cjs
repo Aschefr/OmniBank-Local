@@ -781,6 +781,37 @@ async function compareEditorFields(pages, pairs, id) {
         await page.evaluate(() => window.FormView.close());
         for (const url of Object.keys(fixtures)) await page.unroute(url);
     }));
+    const lookup=url=>url.pathname==='/api/autopilot/link-candidates/1001';
+    const link=url=>url.pathname==='/api/autopilot/review/1001/link';
+    const posted=[[],[]];
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.route(lookup,route=>{
+            const query=new URL(route.request().url()).searchParams.get('search');
+            return route.fulfill({json:query && query!=='Tram'?[]:[{id:74,description:'Tram <A>',category:'Tickets',amount:-14.95,
+                planned_amount:-10.01,holds_bank_line:true,date_operation:'2026-01-04'}]});
+        });
+        await page.route(link,route=>{posted[index].push(route.request().postDataJSON());return route.fulfill({json:{message:'OK'}});});
+        await page.evaluate(tx=>window.FormView.openEdit(tx,{autopilotContext:{isReview:true,txId:tx.id}}),tx);
+        await page.locator('#op_link_toggle_btn').click();
+        await page.locator('#op_link_search_input').fill('absent');
+        await expect(page.locator('#op_link_results')).not.toContainText('Tram');
+        await page.locator('#op_link_search_input').fill('Tram');
+        await expect(page.locator('.candidate-link-card')).toContainText('-10.01 €');
+        await expect(page.locator('.candidate-link-card')).toContainText('-14.95 €');
+    }));
+    await capturePair(pages,pairs,id+'-link-candidate','#op_link_results');
+    await Promise.all(pages.map(async page=>{
+        await page.locator('.candidate-link-card button').click();
+        await expect(page.locator('#op_link_confirm_desc')).toContainText('Tram <A>');
+        await page.locator('#op_link_adjust_amount').uncheck();
+    }));
+    await capturePair(pages,pairs,id+'-link-confirm','#op_link_confirm_box');
+    await Promise.all(pages.map(async page=>{
+        await page.locator('#op_link_confirm_btn').click();
+        await expect(page.locator('#operationModal')).toBeHidden();
+        await page.unroute(lookup);await page.unroute(link);
+    }));
+    for(const writes of posted) assert.deepEqual(writes,[{target_forecast_id:74,adjust_amount:false,learn_rule:true,amount:-10.01}]);
     console.log('PASS', id);
 }
 
