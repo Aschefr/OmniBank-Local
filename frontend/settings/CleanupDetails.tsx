@@ -9,7 +9,7 @@ export function renderEmptyCleanup(host:HTMLElement, title:string, description:s
     </div>);
 }
 interface ActionProps {id:string; icon:string; label:string; busy:string; apply():Promise<boolean>}
-function CleanupButton({id,icon,label,busy,apply,danger=false,disabled=false}:ActionProps & {danger?:boolean;disabled?:boolean}) {
+export function CleanupButton({id,icon,label,busy,apply,danger=false,disabled=false}:ActionProps & {danger?:boolean;disabled?:boolean}) {
     const [status,setStatus] = useState<'idle'|'busy'|'retry'>('idle');
     async function submit() {
         setStatus('busy');

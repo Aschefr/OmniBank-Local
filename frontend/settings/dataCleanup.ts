@@ -1,3 +1,4 @@
+import {renderMisplacedDetail,type MisplacedPreview,type CategoryFix} from './MisplacedDetail';
 import {renderEmptyCleanup,renderMismatchDetail,renderOrphanDetail,renderZeroedDetail} from './CleanupDetails';
 import {cleanupTools, renderCleanupDialog, type CleanupOverview, type CleanupTool} from './CleanupTools';
 // static/js/views/config/data_cleanup_modal.js — Boîte à Outils d'Assainissement & Santé des Données
@@ -5,8 +6,6 @@ interface Operation {id:number; amount:number; description:string; date_operatio
 interface Template {id:number; amount:number; description:string; reason:string; frequency:string; unpointed_count:number;
     suspicious_ops:Operation[]; phantom_ops:Operation[]; recent_confirmed_sample:Operation[]}
 interface Group {template_description:string; transactions:Operation[]; fallback_amount:number; is_closed:boolean}
-interface MisplacedCategory {name:string; current_type:string; suggested_type:string; templates_count:number; total_txs:number; reason:string}
-interface Mismatch {kind:string; action_label:string; date:string; amount:number; description:string; category:string; current_type:string; category_type:string; is_safe:boolean}
 function notifyChanges(...events: string[]) {
     for (const event of events) window.dispatchEvent(new CustomEvent(event));
 }
@@ -431,7 +430,7 @@ export const dataCleanup = {
     // 3. Tool: Misplaced Categories
     // ──────────────────────────────────────────────────────────────────────────
     async _renderMisplacedCategories(container:HTMLElement) {
-        const preview = await API.get<{count:number; total_tx_mismatches:number; categories:MisplacedCategory[]; mismatches:Mismatch[]}>('/api/maintenance/misplaced_categories/preview');
+        const preview = await API.get<MisplacedPreview>('/api/maintenance/misplaced_categories/preview');
         if (!container.isConnected) return;
 
         if (preview.count === 0 && (!preview.total_tx_mismatches || preview.total_tx_mismatches === 0)) {
@@ -441,186 +440,10 @@ export const dataCleanup = {
             return;
         }
 
-        const typeLabels: Record<string,string> = {
-            'expense_var': 'Dépense variable',
-            'expense_fixed': 'Charge fixe',
-            'income': 'Recette',
-            'transfer': 'Virement interne'
-        };
-
-        const cardsHtml = (preview.categories || []).map((c, idx) => {
-            const curLabel = typeLabels[c.current_type] || c.current_type;
-            const sugLabel = typeLabels[c.suggested_type] || c.suggested_type;
-
-            return `
-                <div style="background:var(--bg-body); border:1px solid var(--border-color); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                        <strong style="font-size:14px; color:var(--text-main);">🏷️ ${window.escapeHtml(c.name)}</strong>
-                        <span style="font-size:12px; color:var(--text-muted);">${c.total_txs} op. • ${c.templates_count} modèle(s)</span>
-                    </div>
-
-                    <div style="font-size:12px; color:#f59e0b; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:6px; padding:6px 10px;">
-                        ⚠️ ${window.escapeHtml(c.reason)}
-                    </div>
-
-                    <div style="display:flex; align-items:center; gap:16px; margin-top:2px; font-size:12px;">
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:700; color:#10b981;">
-                            <input type="radio" name="cleanup_misplaced_${idx}" value="${c.suggested_type}" checked data-cat="${window.escapeHtml(c.name)}">
-                            <span>Reclasser en « ${sugLabel} » (recommandé)</span>
-                        </label>
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--text-muted);">
-                            <input type="radio" name="cleanup_misplaced_${idx}" value="${c.current_type}" data-cat="${window.escapeHtml(c.name)}">
-                            <span>Garder actuel (${curLabel})</span>
-                        </label>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        const mismatches = preview.mismatches || [];
-        const transferCount = mismatches.filter(m => m.kind === 'transfer_neutral').length;
-        const subtypeCount = mismatches.filter(m => m.kind === 'subtype_mismatch').length;
-        const conflictCount = mismatches.filter(m => m.kind === 'direction_conflict').length;
-
-        const mismatchesRowsHtml = mismatches.map(m => {
-            const curTypeLabel = typeLabels[m.current_type] || m.current_type;
-            const catTypeLabel = typeLabels[m.category_type] || m.category_type;
-            const amountStr = typeof formatCurrency === 'function' ? formatCurrency(m.amount) : `${m.amount.toFixed(2)} €`;
-            const badgeStyle = m.is_safe
-                ? 'background:rgba(99,102,241,0.12); color:#6366f1; border:1px solid rgba(99,102,241,0.25);'
-                : 'background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.25);';
-
-            return `
-                <tr style="border-bottom:1px solid var(--border-color);">
-                    <td style="padding:6px 10px; color:var(--text-muted); font-size:12px; white-space:nowrap;">${m.date}</td>
-                    <td style="padding:6px 10px; font-weight:600; color:var(--text-main); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${window.escapeHtml(m.description)}">${window.escapeHtml(m.description)}</td>
-                    <td style="padding:6px 10px; text-align:right; font-weight:700; white-space:nowrap;">${amountStr}</td>
-                    <td style="padding:6px 10px; color:var(--text-muted); white-space:nowrap;">${curTypeLabel}</td>
-                    <td style="padding:6px 10px; white-space:nowrap;">
-                        <span style="font-weight:600;">${window.escapeHtml(m.category)}</span>
-                        <span style="font-size:12px; color:var(--text-muted);">(${catTypeLabel})</span>
-                    </td>
-                    <td style="padding:6px 10px; white-space:nowrap;">
-                        <span style="font-size:12px; padding:2px 8px; border-radius:4px; ${badgeStyle}">
-                            ${m.action_label}
-                        </span>
-                    </td>
-                </tr>
-            `;
-        }).join('');
-
-        const mismatchesSectionHtml = (preview.total_tx_mismatches > 0) ? `
-            <div style="background:var(--bg-body); border:1px solid var(--border-color); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; margin-top:4px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="font-size:16px;">⚡</span>
-                        <strong style="font-size:13.5px; color:var(--text-main);">
-                            ${preview.total_tx_mismatches} opération(s) isolées désynchronisées
-                        </strong>
-                    </div>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btnToggleMismatchesDetails" onclick="window.DataCleanupModal.toggleMismatchesList()" style="font-size:12px; padding:3px 9px; border-radius:6px;">
-                        👁️ Afficher les détails
-                    </button>
-                </div>
-
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span style="font-size:12px; padding:3px 8px; border-radius:6px; background:rgba(99,102,241,0.12); color:#6366f1; border:1px solid rgba(99,102,241,0.25); font-weight:600;">
-                        ${transferCount} virements internes
-                    </span>
-                    <span style="font-size:12px; padding:3px 8px; border-radius:6px; background:rgba(245,158,11,0.12); color:#f59e0b; border:1px solid rgba(245,158,11,0.25); font-weight:600;">
-                        ${subtypeCount} sous-types (fixes vs variables)
-                    </span>
-                    <span style="font-size:12px; padding:3px 8px; border-radius:6px; background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.25); font-weight:600;">
-                        🛡️ ${conflictCount} conflits de sens protégés
-                    </span>
-                </div>
-
-                <div style="font-size:12px; color:var(--text-muted); line-height:1.45; background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.2); border-radius:6px; padding:8px 10px;">
-                    🛡️ <strong>Sanctuarisation des flux :</strong> Le sens réel de vos flux d'argent (débits/crédits) est inviolable. Une dépense réelle associée par erreur à une catégorie de recettes (par exemple un remboursement fait à un ami) ne sera <em>JAMAIS</em> transformée en recette.
-                </div>
-
-                <div id="cleanupMismatchesList" style="display:none; max-height:260px; overflow-y:auto; border:1px solid var(--border-color); border-radius:8px; margin-top:2px;">
-                    <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
-                        <thead>
-                            <tr style="background:var(--bg-surface); border-bottom:1px solid var(--border-color); position:sticky; top:0; z-index:2;">
-                                <th style="padding:6px 10px; font-weight:600;">Date</th>
-                                <th style="padding:6px 10px; font-weight:600;">Description</th>
-                                <th style="padding:6px 10px; font-weight:600; text-align:right;">Montant</th>
-                                <th style="padding:6px 10px; font-weight:600;">Type actuel</th>
-                                <th style="padding:6px 10px; font-weight:600;">Catégorie</th>
-                                <th style="padding:6px 10px; font-weight:600;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${mismatchesRowsHtml}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        ` : '';
-
-        container.innerHTML = `
-            <div style="display:flex; flex-direction:column; gap:14px; flex-shrink:0;">
-                <div style="border-bottom:1px solid var(--border-color); padding-bottom:12px;">
-                    <h4 style="margin:0 0 4px 0; font-size:15px; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-                        <span>🏷️</span> <span>Diagnostic & Reclassement des Catégories</span>
-                    </h4>
-                    <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.4;">
-                        ${preview.count > 0
-                            ? `${preview.count} anomalie(s) détectée(s) : le type déclaré de la catégorie est en contradiction avec la direction réelle des flux.`
-                            : 'Vos catégories principales sont en conformité avec vos flux.'}
-                    </p>
-                </div>
-
-                ${preview.count > 0 ? `
-                    <div style="display:flex; flex-direction:column; gap:10px; max-height:300px; overflow-y:auto; padding-right:4px;">
-                        ${cardsHtml}
-                    </div>
-                ` : ''}
-
-                ${mismatchesSectionHtml}
-
-                <div style="border-top:1px solid var(--border-color); padding-top:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px;">
-                        <input type="checkbox" id="cleanupMisplacedSyncTx" checked style="accent-color:var(--accent);">
-                        <span>Harmoniser également les ${preview.total_tx_mismatches || 0} opération(s) isolées désynchronisées</span>
-                    </label>
-
-                    <button class="btn btn-primary" id="btnApplyMisplaced" onclick="window.DataCleanupModal.applyMisplacedFix(${preview.categories?.length || 0})" style="display:flex; align-items:center; gap:8px; padding:8px 18px; font-weight:700;">
-                        <span>✨</span> <span>Appliquer les reclassements</span>
-                    </button>
-                </div>
-            </div>
-        `;
+        renderMisplacedDetail(container,{preview,currency:formatCurrency,apply:(fixes,sync)=>this.applyMisplacedFix(fixes,sync)});
     },
 
-    toggleMismatchesList() {
-        const el = document.getElementById('cleanupMismatchesList');
-        const btn = document.getElementById('btnToggleMismatchesDetails');
-        if (!el) return;
-        const isHidden = (el.style.display === 'none');
-        el.style.display = isHidden ? 'block' : 'none';
-        if (btn) {
-            btn.innerHTML = isHidden ? '🙈 Masquer les détails' : '👁️ Afficher les détails';
-        }
-    },
-
-    async applyMisplacedFix(totalCategories:number) {
-        const fixes = [];
-        for (let idx = 0; idx < totalCategories; idx++) {
-            const radio = document.querySelector<HTMLInputElement>(`input[name="cleanup_misplaced_${idx}"]:checked`);
-            if (radio) {
-                fixes.push({
-                    category: radio.dataset.cat,
-                    new_type: radio.value
-                });
-            }
-        }
-
-        const syncAll = document.querySelector<HTMLInputElement>('#cleanupMisplacedSyncTx')?.checked ?? true;
-        const btn = document.querySelector<HTMLButtonElement>('#btnApplyMisplaced');
-        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Reclassement en cours...'; }
-
+    async applyMisplacedFix(fixes:CategoryFix[], syncAll:boolean) {
         try {
             const res = await API.post<{message:string}>('/api/maintenance/misplaced_categories/apply', {
                 fixes: fixes,
@@ -632,10 +455,11 @@ export const dataCleanup = {
             notifyChanges('categories-changed', 'transactions-changed', 'stats-changed', 'app:data-changed');
 
             await this.runOverviewAnalysis();
+            return true;
         } catch (e) {
             console.error('[DataCleanupModal] Erreur applyMisplacedFix:', e);
             showToast("Erreur : " + (e instanceof Error ? e.message : String(e)), "danger");
-            if (btn) { btn.disabled = false; btn.innerHTML = '✨ Réessayer'; }
+            return false;
         }
     },
 

@@ -1322,6 +1322,11 @@ async function main() {
                                 await candidate.unroute(orphanPreview);
                             }
                             for (const [tool, button, preview, events] of [
+                                ['misplaced_categories','btnApplyMisplaced',{count:1,total_tx_mismatches:1,categories:[
+                                    {name:'Eau <local>',current_type:'income',suggested_type:'expense_var',total_txs:2,templates_count:0,reason:'Débit'}],
+                                    mismatches:[{kind:'direction_conflict',action_label:'Protéger',date:'2026-03-01',amount:-32.45,description:'Mars <local>',
+                                        category:'Eau <local>',current_type:'expense_var',category_type:'income',is_safe:false}]},
+                                    ['categories-changed','transactions-changed','stats-changed','app:data-changed']],
                                 ['orphan_recurrences','btnApplyOrphans',{count:2,groups:[{template_description:'Eau <local>',is_closed:true,
                                     transactions:[{id:31,date_operation:'2026-03-01',description:'Mars',amount:-32.45},{id:34,date_operation:'2026-04-01',description:'Avril',amount:-34.25}]}]},
                                     ['transactions-changed','stats-changed','app:data-changed']],
@@ -1343,6 +1348,12 @@ async function main() {
                                     await page.evaluate(()=>window.API._invalidateInflight());
                                     await page.locator('#cleanupCard_' + tool).click();
                                     await expect(page.locator('#' + button)).toBeVisible();
+                                    if (tool === 'misplaced_categories') {
+                                        await page.locator('#btnToggleMismatchesDetails').click();
+                                        await expect(page.locator('#cleanupMismatchesList td').nth(1)).toHaveText('Mars <local>');
+                                        await page.locator('[name="cleanup_misplaced_0"][value="income"]').check();
+                                        await page.locator('#cleanupMisplacedSyncTx').uncheck();
+                                    }
                                     if (tool === 'orphan_recurrences') {
                                         await page.locator('#orphanSelectAll').uncheck();
                                         await expect(page.locator('#btnApplyOrphans')).toBeDisabled();
@@ -1365,6 +1376,9 @@ async function main() {
                                     await page.unroute(applyUrl);
                                 }));
                                 assert.equal(bodies[1],bodies[0]);
+                                if (tool === 'misplaced_categories') assert.deepEqual(JSON.parse(bodies[1]),{
+                                    fixes:[{category:'Eau <local>',new_type:'income'}],sync_all_tx_types:false,
+                                });
                                 if (tool === 'convert_zeroed_to_skipped' || tool === 'orphan_recurrences') assert.deepEqual(JSON.parse(bodies[1]),[34]);
                             }
                             await Promise.all(pages.map(async page => {
