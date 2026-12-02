@@ -12,7 +12,7 @@ export default { title: 'Écrans/Opérations', component: TransactionsScreen, ar
         { type: 'expense_var', amount: 9.99, from_account_id: 1 },
     ], 1), view: 'history', periodOpen: false, drilldown: true, t: key => (fr as Record<string,string>)[key] ?? key,
     config: {}, settings: transactionColumnSettings({}, null), toggle: fn(),
-    actions: { navigatePeriod: fn(), skipPeriod: fn(), back: fn(), pending: fn(), period: fn(), mobileActions: fn(), mobileFilters: fn(), importFile: fn(),
+    actions: { navigatePeriod: fn(), skipPeriod: fn(), back: fn(), pending: fn(), period: fn(), importFile: fn(),
         sync: fn(), automations: fn(), add: fn(), filter: fn(), changePeriod: fn(), navigateMonth: fn(), resetCategories: fn() },
 } } satisfies Meta<typeof TransactionsScreen>;
 type Story = StoryObj<typeof TransactionsScreen>;
@@ -54,5 +54,22 @@ export const HistoryFilterOptions: Story = {
         await userEvent.selectOptions(account, '3');
         await expect(account).toHaveDisplayValue('📑 Maison');
         await expect(args.actions.filter).toHaveBeenCalledOnce();
+    },
+};
+
+export const MobileToolbar: Story = {
+    args: {filterCount: 2},
+    play: async ({canvas, canvasElement, userEvent}) => {
+        const filters = canvasElement.querySelector<HTMLButtonElement>('.mobile-filters-toggle')!;
+        const menu = canvasElement.querySelector<HTMLButtonElement>('.mobile-actions-toggle')!;
+        await userEvent.click(menu);
+        await expect(menu).toHaveAttribute('aria-expanded','true');
+        await userEvent.click(filters);
+        await expect(menu).toHaveAttribute('aria-expanded','false');
+        await expect(filters).toHaveAttribute('aria-expanded','true');
+        await expect(filters).toHaveTextContent('2');
+        await userEvent.click(filters);
+        await expect(filters).toHaveAttribute('aria-expanded','false');
+        await expect(canvas.getByPlaceholderText(fr.ph_search)).toBeInTheDocument();
     },
 };

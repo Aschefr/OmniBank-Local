@@ -67,7 +67,7 @@ import { diagnosticsPanel } from './diagnostics/panel';
 import { errorReporter } from './diagnostics/errorReporter';
 import { containerRoot } from './containerRoot';
 import { themeManager } from './layout/themeManager';
-import { mobileHeader, mobileOpForm } from './layout/mobileHeader';
+import { mobileOpForm } from './layout/mobileHeader';
 import { licenseSettings } from './settings/licenseSettings';
 import { licenseManager } from './settings/licenseManager';
 import { languageControls } from './locale/languageControls';
@@ -152,6 +152,10 @@ export function mountTransactions(container: HTMLElement, props: TransactionsPro
     return { updatePeriod: (payPeriod: TransactionsProps['payPeriod']) => { basePeriod = payPeriod; update({ payPeriod }); },
         updateCategories: (values:string[]) => { items = values; setCategories(selected.filter(value => items.includes(value))); },
         selectedCategories: () => selected, setCategories,
+        updateFilterCount: (...active: (boolean | string | number)[]) => {
+            const filterCount = active.filter(Boolean).length;
+            if (filterCount !== (props.filterCount ?? 0)) update({filterCount});
+        },
         updateHistoryFilters: (...args: Parameters<typeof historyFilterChoices>) => update({ filterChoices:historyFilterChoices(...args) }),
         updatePeriodWindow: (start: string, oldest: string) => {
             if (basePeriod) update({ payPeriod: { ...basePeriod, start: start || basePeriod.start, oldest } });
@@ -366,7 +370,7 @@ Object.assign(window, {LicenseManager: licenseManager});
 
 Object.assign(window.ConfigView ??= {}, licenseSettings);
 
-Object.assign(window, {MobileHeader: mobileHeader, MobileOpForm: mobileOpForm});
+Object.assign(window, {MobileOpForm: mobileOpForm});
 
 Object.assign(window, {ThemeManager: themeManager});
 

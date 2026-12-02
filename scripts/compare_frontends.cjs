@@ -62,6 +62,7 @@ async function inspect(page, view, cold = false) {
         await categories.locator('.ms-search').fill('transport');
         await categories.getByRole('checkbox', { name:'Transports', exact:true }).check();
         await expect(categories.locator('.ms-label')).toHaveText('Transports');
+        await expect(filterButton.locator('.mobile-filters-count')).toHaveText('1');
         await expect(list.locator('tr[data-id]')).toHaveCount(2);
         await categories.locator('.ms-all input').check();
         await categories.locator('.multi-select-trigger').click();
@@ -77,6 +78,7 @@ async function inspect(page, view, cold = false) {
             await page.evaluate(() => window.AllOperationsView.loadData());
             await expect(month).toHaveValue(selectedMonth);
             await expect(account).toHaveValue('1');
+            await expect(filterButton.locator('.mobile-filters-count')).toHaveText('2');
             await expect(list.locator('tr[data-id]')).toHaveCount(2);
             await account.selectOption('');
             await month.selectOption('');
@@ -3201,6 +3203,24 @@ async function main() {
                                 if (await menu.isVisible()) await menu.click();
                             }));
                             const body = view === 'dashboard' ? '#timelineBody' : '#allOperationsBody';
+                            const header = view === 'dashboard' ? '#timelineHeader' : '#historyHeader';
+                            await Promise.all(pages.map(async page => {
+                                const filters = page.locator(header + ' .mobile-filters-toggle');
+                                if (width === 390) {
+                                    await page.locator(header + ' .mobile-actions-toggle').click();
+                                    await page.locator(header + ' h2').click();
+                                    await expect(page.locator(header + ' .mobile-actions-toggle')).toHaveAttribute('aria-expanded','false');
+                                    if (await filters.getAttribute('aria-expanded') !== 'true') await filters.click();
+                                }
+                                await page.locator(header + ' select[id$="TypeFilter"]').selectOption('expense_var');
+                                await expect(filters.locator('.mobile-filters-count')).toHaveText('1');
+                            }));
+                            await capturePair(pages, pairs, id + '-ledger-filters', header + ' .view-filter-bar');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator(header + ' select[id$="TypeFilter"]').selectOption('');
+                                await expect(page.locator(header + ' .mobile-filters-count')).toHaveText('0');
+                                if (width === 390) await page.locator(header + ' .mobile-filters-toggle').click();
+                            }));
                             await capturePair(pages, pairs, id + '-rows', body);
                             await Promise.all(pages.map(async page => {
                                 const row = page.locator(body + ' tr[data-id="1001"]');

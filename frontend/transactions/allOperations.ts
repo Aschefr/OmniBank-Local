@@ -4,7 +4,6 @@ import {transactionBudgetMaps} from './historyFilterChoices';
 import {transactionTotals} from './TransactionTotals';
 import {reconciliationActions} from './reconciliation';
 import {mountOperationAutomations} from '../main';
-import {mobileHeader} from '../layout/mobileHeader';
 import type {VirtualTable} from './VirtualTable';
 import type {LedgerTransaction} from './TransactionRow';
 interface Account {id:number; name:string; type?:string}
@@ -33,7 +32,6 @@ export const allOperations = {
 
     async init() {
         this.applyColSettings();
-        mobileHeader.bindFilterCount('historyFilterBar');
         // Lazily create VirtualTable
         if (!this._vt) {
             this._vt = window.app.mountLedgerTable('all_operations', this);
@@ -292,6 +290,8 @@ export const allOperations = {
         const unrecFilter = document.querySelector<HTMLInputElement>('#historyUnreconciledFilter');
         const unrecChecked = unrecFilter ? unrecFilter.checked : false;
 
+        window.app.mountedScreen?.updateFilterCount?.(tType, tAcc, tMonth, selectedCats.length, unrecChecked,
+            tAttach && window.app.config.enable_attachments === 'true');
         let filtered = filterTransactions(this.transactions, {
             view: 'history', query: q, type: tType, categories: selectedCats, withAttachments: tAttach,
             accounts: this.accountNames || {}, budgets: this.budgetsMap || {}, match: window.permissiveMatch,

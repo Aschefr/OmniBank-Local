@@ -2,35 +2,37 @@ import { CategoryFilter } from './CategoryFilter';
 import type { HistoryFilterChoices } from './historyFilterChoices';
 import { TransactionTotals, type Totals } from './TransactionTotals';
 import { transactionColumnCss } from './transactionColumnCss';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PayPeriod, type PayPeriodData, type PeriodDirection } from './PayPeriod';
 import { TransactionColumns, transactionColumns, type ColumnsProps } from './TransactionColumns';
 
 export interface TransactionsProps extends ColumnsProps {
     categoryFilter?: { items:string[]; selected:string[]; change(selected:string[]):void; matches(value:string, query:string):boolean };
+    filterCount?: number;
     filterChoices?: HistoryFilterChoices;
     payPeriod?: PayPeriodData | null; formatDate(value: string): string;
     totals?: Totals; money(value: number): string;
     drilldown: boolean; periodOpen: boolean;
     actions: {
         navigatePeriod(direction: PeriodDirection): void; skipPeriod(): void;
-        back(): void; pending(anchor: HTMLElement): void; period(): void; mobileActions(anchor: HTMLElement): void;
-        mobileFilters(anchor: HTMLElement): void; importFile(): void; sync(): void; automations(): void; add(): void;
+        back(): void; pending(anchor: HTMLElement): void; period(): void;
+        importFile(): void; sync(): void; automations(): void; add(): void;
         filter(): void; changePeriod(): void; navigateMonth(delta: number): void; resetCategories(): void;
     };
 }
 
 const monthButton = { display: 'none', padding: '0 6px', fontSize: 11, height: 26, lineHeight: 1, borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--bg-surface)', cursor: 'pointer' };
 const dateInput = { minWidth: 110, height: 36, fontSize: 12, padding: '2px 6px', borderRadius: 10 };
-function Filters({ view, t, config, actions, filterChoices, categoryFilter }: TransactionsProps) {
+function Filters({ view, t, config, actions, filterCount = 0, filterChoices, categoryFilter }: TransactionsProps) {
     const journal = view === 'timeline';
+    const [open, setOpen] = useState(false);
     const pillLabel = (icon: string, key: string) => <span className="filter-pill-label">{icon} <span>{t(key)}</span></span>;
     const monthNav = (delta: number) => <button id={delta < 0 ? 'historyMonthPrevBtn' : 'historyMonthNextBtn'} className="btn btn-secondary" style={monthButton} onClick={() => actions.navigateMonth(delta)}
         title={t(delta < 0 ? 'transaction_prev_month' : 'transaction_next_month')}>{delta < 0 ? '◀' : '▶'}</button>;
-    return <div id={view + 'FilterBar'} className="view-filter-bar" style={{ marginBottom: 0 }}>
+    return <div id={view + 'FilterBar'} className={'view-filter-bar' + (open ? ' mobile-filters-open' : '')} style={{ marginBottom: 0 }}>
         <div className="view-filter-group">
             <input id={view + 'Search'} className="inline-input" placeholder={t('ph_search')} onInput={actions.filter} style={{ minWidth: 140, maxWidth: journal ? 200 : 180, height: 36, fontSize: 12.5, padding: '0 10px', borderRadius: 10 }} />
-            <button type="button" className="btn btn-secondary mobile-filters-toggle" onClick={e => actions.mobileFilters(e.currentTarget)} aria-expanded="false"><span>{t('label_filters')}</span> <span className="mobile-filters-count" hidden>0</span></button>
+            <button type="button" className="btn btn-secondary mobile-filters-toggle" onClick={() => setOpen(!open)} aria-expanded={open}><span>{t('label_filters')}</span> <span className="mobile-filters-count" hidden={!filterCount}>{filterCount}</span></button>
             <div className="filter-pill" style={journal ? undefined : { padding: '0 6px 0 10px' }}>{pillLabel('📅','budget_label_period')}
                 {journal ? <select className="filter-pill-select" id="timelineReconciledPeriod" style={{ minWidth: 120 }} onChange={actions.changePeriod}>
                     {['current','plus_5','plus_15','plus_30','all'].map(key => <option key={key} value={key}>{t('filter_period_' + key)}</option>)}
@@ -68,6 +70,16 @@ function Filters({ view, t, config, actions, filterChoices, categoryFilter }: Tr
 export function TransactionsScreen(props: TransactionsProps) {
     const { view, periodOpen, drilldown, actions, t } = props;
     const journal = view === 'timeline';
+    const [actionsOpen, setActionsOpen] = useState(false);
+    const actionsTrigger = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (!actionsOpen) return;
+        const dismiss = (event: MouseEvent) => {
+            if (event.target instanceof Node && !actionsTrigger.current?.contains(event.target)) setActionsOpen(false);
+        };
+        document.addEventListener('click', dismiss, true);
+        return () => document.removeEventListener('click', dismiss, true);
+    }, [actionsOpen]);
     const [columnsOpen, setColumnsOpen] = useState(false);
     const [mobile, setMobile] = useState(() => matchMedia('(max-width: 768px)').matches);
     useEffect(() => {
@@ -83,7 +95,7 @@ export function TransactionsScreen(props: TransactionsProps) {
     return <>
         <style id={view + 'ColsStyle'}>{transactionColumnCss(props.settings)}</style>
         <TransactionColumns {...props} open={columnsOpen} onClose={() => setColumnsOpen(false)} />
-        <div id={view + 'Header'} className="view-header-sticky-container">
+        <div id={view + 'Header'} className={'view-header-sticky-container' + (actionsOpen ? ' mobile-actions-open' : '')}>
             <div className="view-header-bar" style={{ position: 'static', margin: 0, padding: '0 0 10px 0' }}>
                 <div className="view-header-title-group"><h2 className="view-header-title">{journal ? '📒' : '📋'} <span>{t(journal ? 'nav_timeline' : 'nav_history')}</span></h2>
                     {journal ? <>
@@ -92,7 +104,7 @@ export function TransactionsScreen(props: TransactionsProps) {
                         </button>
                         <button id="btnMobilePeriodToggle" hidden={!props.payPeriod} className={'btn btn-secondary btn-sm mobile-period-toggle' + (periodOpen ? ' is-open' : '')} aria-controls="timelinePaycheckWidget" aria-expanded={periodOpen} onClick={actions.period}><span>📅</span> <span>{t('label_period')}</span></button>
                     </> : <button id="btnHistoryBackToAnalytics" className={'btn btn-secondary toolbar-btn' + (drilldown ? ' visible' : '')} style={{ display: drilldown ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} title={t('btn_back')} onClick={actions.back}><span>⬅️</span> <span>{t('btn_back')}</span></button>}
-                    <button className="btn btn-secondary btn-sm mobile-actions-toggle" aria-expanded="false" aria-label={t('label_more_actions')} title={t('label_more_actions')} onClick={e => actions.mobileActions(e.currentTarget)}>⋯</button>
+                    <button className="btn btn-secondary btn-sm mobile-actions-toggle" ref={actionsTrigger} aria-expanded={actionsOpen} aria-label={t('label_more_actions')} title={t('label_more_actions')} onClick={() => setActionsOpen(!actionsOpen)}>⋯</button>
                 </div>
                 <div className="view-header-toolbar">
                     {journal && <button id="btnTimelinePendingMenu" className="btn btn-secondary toolbar-btn mobile-pending-menu-item" onClick={pending} title={t('bank_sync_pending_review_tooltip')}><span>📥</span> <span className="pending-menu-label">{t('bank_sync_pending_badge_short')}</span> <span className="pending-menu-count badge" /></button>}

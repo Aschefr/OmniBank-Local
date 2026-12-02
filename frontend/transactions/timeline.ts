@@ -4,7 +4,6 @@ import {reconciliationActions} from './reconciliation';
 import {transactionBudgetMaps} from './historyFilterChoices';
 import {filterTransactions} from './filterTransactions';
 import type {LedgerTransaction} from './TransactionRow';
-import {mobileHeader} from '../layout/mobileHeader';
 import type {VirtualTable} from './VirtualTable';
 
 interface Stats {next_pay_date?:string; next_pay_amount?:number; is_pay_validated?:boolean; logical_period?:string}
@@ -42,7 +41,6 @@ export const createTimeline = () => ({
 
     async init() {
         this.applyColSettings();
-        mobileHeader.bindFilterCount('timelineFilterBar');
 
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
@@ -314,6 +312,10 @@ export const createTimeline = () => ({
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
 
+        const periodFilter = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
+        const periodValue = periodFilter ? periodFilter.value : 'current';
+        window.app.mountedScreen?.updateFilterCount?.(tType, selectedCats.length, tAttach && cfg.enable_attachments === 'true',
+            !isOrgMode && unrecChecked, !isOrgMode && periodValue !== 'current');
         let startDateStr = '';
         let endDateStr = '';
 
@@ -323,9 +325,6 @@ export const createTimeline = () => ({
             startDateStr = startInput ? startInput.value : '';
             endDateStr = endInput ? endInput.value : '';
         } else {
-            const periodFilter = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
-            const periodValue = periodFilter ? periodFilter.value : 'current';
-
             let baseStartDateStr = '';
 
             const isHistory = this.currentPeriodIndex > 0;

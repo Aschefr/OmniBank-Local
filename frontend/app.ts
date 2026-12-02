@@ -26,7 +26,6 @@ interface ShellBindings {
     AutopilotView: typeof import('./autopilot/status').pilotStatus & typeof import('./autopilot/feed').pilotFeed & typeof import('./autopilot/overrides').pilotOverrides;
     BankSyncView: typeof import('./banking/controller').bankSync & typeof import('./banking/review').bankReview & typeof import('./banking/vault').bankVault & typeof import('./banking/connections').bankConnections & typeof import('./banking/sync').syncController & typeof import('./banking/pendingActions').pendingActions;
     BudgetsView: typeof import('./budgets/budgetCore').budgetCore & typeof import('./budgets/render').budgetRender & typeof import('./budgets/modals').budgetModals & typeof import('./budgets/suggestions').budgetSuggestions & typeof import('./budgets/autopilot').budgetAutopilot & {_pendingHighlightPeriod?:string; _pendingHighlightPeriodSub?:string};
-    MobileHeader: typeof import('./layout/mobileHeader').mobileHeader;
     ImportWizard: typeof import('./import/wizard').importWizard;
     ThemeManager: typeof import('./layout/themeManager').themeManager;
     ReconciliationStates: typeof import('./transactions/reconciliation').reconciliationStates;
@@ -997,8 +996,6 @@ export class App {
                     period: () => window.TimelineView.toggleMobilePeriod(),
                     navigatePeriod: direction => window.TimelineView.navigatePeriod(direction),
                     skipPeriod: () => this.skipPayPeriod(),
-                    mobileActions: anchor => window.MobileHeader.toggleActions(anchor),
-                    mobileFilters: anchor => window.MobileHeader.toggleFilters(anchor),
                     importFile: () => window.ImportWizard.open(),
                     sync: () => window.BankSyncView ? window.BankSyncView.triggerBackgroundSyncNow() : this.loadView('accounts'),
                     automations: () => view.openAutomationsModal(), add: () => window.TimelineView.showAddRow(),
