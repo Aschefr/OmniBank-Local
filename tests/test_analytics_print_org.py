@@ -120,6 +120,7 @@ def test_analytics_js_methods_and_architecture():
         method_name = method.split("(")[0]
         assert method_name in content, f"Méthode {method_name} absente de analytics.js"
 
+    content += Path('frontend/analytics/ExportDialog.tsx').read_text(encoding='utf-8')
     # Vérification du Split-view et des composants A4
     assert "export-modal-split" in content
     assert "export-modal-body-split" in content
@@ -193,11 +194,7 @@ def test_personal_mode_continuity_guarantees():
     js_path = Path("frontend/analytics/exportController.ts")
     content = js_path.read_text(encoding="utf-8")
 
-    # Vérifie que les sections org sont filtrées avec def.isOrgOnly && !isOrgMode
-    assert "if (def.isOrgOnly && !isOrgMode) return '';" in content
-
-    # Vérifie que les presets personnels sont bien conditionnés
-    assert "applyExportPreset('personal')" in content
-    assert "applyExportPreset('detailed')" in content
-    assert "applyExportPreset('ag')" in content
-    assert "applyExportPreset('ledger')" in content
+    dialog = Path("frontend/analytics/ExportDialog.tsx").read_text(encoding="utf-8")
+    assert "(!sectionDefs[id].isOrgOnly || isOrgMode)" in content
+    assert "org ? ['ag','ledger'] : ['personal','detailed']" in dialog
+    assert "onClick={() => preset(name)}" in dialog

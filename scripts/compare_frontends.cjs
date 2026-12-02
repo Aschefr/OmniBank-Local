@@ -365,7 +365,11 @@ async function inspect(page, view, cold = false) {
             period: document.querySelector('#analyticsPeriod').value,
             options: [...document.querySelector('#analyticsPeriod').options].map(o => o.text),
             status: document.querySelector('#analyticsReconciled').value,
-            values: document.querySelector('#analyticsContainer').innerText.trim(),
+            values: [...document.querySelectorAll('#analyticsContainer > [data-type]')].map(card=>({
+                heading:card.querySelector('.analytics-card-header').innerText.trim(),
+                rows:[...card.querySelectorAll('.analytics-table-scroll-container:not(.floating-head) tr')]
+                    .filter(row=>row.offsetHeight).map(row=>[...row.cells].map(cell=>cell.innerText.trim())),
+            })),
         }));
     }
     if (view === 'recurrences') {
@@ -981,7 +985,7 @@ async function main() {
                         months: ['2026-11', '2026-12'], years: [2026], by_type: { expense_var: {
                             categories: { Transports: { '2026-11': 19.55, '2026-12': 8.04 } },
                             totals_per_cat: { Transports: 27.59 }, totals_per_month: { '2026-11': 19.55, '2026-12': 8.04 },
-                            grand_total: 27.59, annual_by_cat: { Transports: { 2026: 27.59 } }, annual_totals_per_year: { 2026: 27.59 },
+                            grand_total: 27.59, inactive_by_cat:{'Ancien <local>':{2026:12.75}}, annual_by_cat: { Transports: { 2026: 27.59 } }, annual_totals_per_year: { 2026: 27.59 },
                         } },
                     } }));
                     await page.route('**/api/budgets/status?*', route => {
@@ -2594,6 +2598,38 @@ async function main() {
                             }));
                         }
                         if (view === 'analytics') {
+                            await Promise.all(pages.map(page=>expect(page.locator('.app-toast')).toHaveCount(0,{timeout:15000})));
+                            await capturePair(pages,pairs,id+'-default-table','#analyticsContainer [data-type=expense_var]');
+                            const heatmapState=await Promise.all(pages.map(async page=>{
+                                const card=page.locator('#analyticsContainer [data-type=expense_var]');
+                                await card.locator('.analytics-inactive-btn').click();
+                                await expect(card.locator('tr[data-inactive]')).toBeVisible();
+                                await card.locator('.analytics-slider').focus();
+                                await page.keyboard.press('End');
+                                await expect(card.locator('.reset-gradient-btn')).toBeVisible();
+                                await card.locator('input[type=color]').fill('#00aabb');
+                                await expect(card.locator('.reset-color-btn')).toBeVisible();
+                                return card.locator('tbody td[data-val]').evaluateAll(cells=>cells.map(c=>[c.textContent.trim(),getComputedStyle(c).backgroundColor]));
+                            }));
+                            assert.deepEqual(heatmapState[1],heatmapState[0]);
+                            await capturePair(pages,pairs,id+'-category-heatmap','#analyticsContainer [data-type=expense_var]');
+                            await Promise.all(pages.map(async page=>{
+                                const card=page.locator('#analyticsContainer [data-type=expense_var]');
+                                await card.locator('.reset-gradient-btn').click();
+                                await card.locator('.reset-color-btn').click();
+                                const drill=await page.evaluate(()=>{
+                                    const app=window.app, navigate=app.loadView;
+                                    const previous=window.AllOperationsView.pendingFilter;
+                                    let route;
+                                    try {
+                                        app.loadView=name=>{route=name;};
+                                        const cell=document.querySelector('#analyticsContainer tr[data-category="Ancien <local>"] td[data-col-type=year]');
+                                        cell.click();
+                                        return {route,filter:window.AllOperationsView.pendingFilter};
+                                    } finally {app.loadView=navigate;window.AllOperationsView.pendingFilter=previous;}
+                                });
+                                assert.deepEqual(drill,{route:'all_operations',filter:{category:'Ancien <local>',monthKey:'',year:'2026',backToView:'analytics'}});
+                            }));
                             const charts = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.AnalyticsView.setDisplayMode('charts'));
                                 await expect(page.locator('.an-rank')).toContainText('Transports');

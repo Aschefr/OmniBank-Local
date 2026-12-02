@@ -1,3 +1,4 @@
+import {printAnalyticsTable} from './AnalyticsTable';
 import {useState,type ComponentProps} from 'react';
 import {flushSync} from 'react-dom';
 import {renderContainer} from '../containerRoot';
@@ -100,6 +101,7 @@ const optionLabel = {display:'flex',alignItems:'center',gap:8,cursor:'pointer',f
 
 export const exportControls = {
     renderExportDialog,
+    printAnalyticsTable,
     renderLetterhead(host:HTMLElement,props:ComponentProps<typeof ReportLetterhead>) {
         renderContainer(host,<ReportLetterhead {...props}/>);
     },

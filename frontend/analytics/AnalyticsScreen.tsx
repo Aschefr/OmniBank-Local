@@ -1,8 +1,13 @@
 import {AccountBadges} from './AccountBadges';
-import { useEffect, useRef, useState } from 'react';
+import {AnalyticsTable,type TableProps} from './AnalyticsTable';
+import type {ReportData} from './report';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface Account { id: number; name: string; color?: string }
+export type AnalyticsContent = {kind:'empty'} | {kind:'error'; message:string} | {kind:'charts';data:ReportData} | {kind:'tables';tables:TableProps[]};
 export interface AnalyticsProps {
+    content?:AnalyticsContent;
+
     mode: string; period: string; reconciled: string; years: string[]; selectedYears: string[] | null;
     accounts: Account[]; selectedAccounts: number[] | null; customAllowed: boolean;
     custom: { enabled: boolean; start: string | null; end: string | null };
@@ -33,6 +38,30 @@ function Years({ years, selectedYears, t, actions }: AnalyticsProps) {
                     <input type="checkbox" className="analytics-year-cb" value={year} checked={!selectedYears || selectedYears.includes(year)} onChange={e => actions.onYearToggle(year, e.currentTarget.checked)} style={{ accentColor: 'var(--accent)', width: 14, height: 14, cursor: 'pointer' }} /><span>{year}</span>
                 </label>)}</> : <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{t('analytics_no_data')}</div>}
         </div>
+    </div>;
+}
+
+function AnalyticsResults({content,t}:Pick<AnalyticsProps,'content'|'t'>) {
+    const host=useRef<HTMLDivElement>(null);
+    useLayoutEffect(()=>{
+        if (content?.kind==='charts' && window.AnalyticsCharts) {
+            window.AnalyticsCharts.render(host.current!,content.data);
+            return ()=>window.AnalyticsCharts?.stop();
+        }
+        if (content?.kind==='tables') {
+            const specs=[...host.current!.querySelectorAll<HTMLElement>('[data-type]')].flatMap(card=>{
+                const box=card.querySelector<HTMLElement>('.analytics-table-scroll-container');
+                const head=box?.querySelector('thead');
+                return box && head ? [{card,box,head,wrapClass:'analytics-table-scroll-container'}] : [];
+            });
+            return window.FloatingHeaders?.attach(specs);
+        }
+    },[content]);
+    return <div ref={host} key={content?.kind} id="analyticsContainer" style={{overflowX:'auto',display:'flex',flexDirection:'column',gap:28}}>
+        {!content && <div style={{textAlign:'center',padding:40,color:'var(--text-muted)'}}>{t('loading')}</div>}
+        {content?.kind==='empty' && <p style={{color:'var(--text-muted)',padding:20}}>{t('analytics_no_data')}</p>}
+        {content?.kind==='error' && <p style={{color:'var(--color-expense)',padding:20}}>{t('title_error')} : {content.message}</p>}
+        {content?.kind==='tables' && content.tables.map(table=><AnalyticsTable key={table.type} {...table}/>)}
     </div>;
 }
 
@@ -75,7 +104,7 @@ export function AnalyticsScreen(props: AnalyticsProps) {
         </div>
         <div id="analyticsAccountBar" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}><AccountBadges accounts={props.accounts} selectedAccounts={props.selectedAccounts} allLabel={t('analytics_all_accounts')}
             toggle={id => id === null ? actions.toggleAllAccounts() : actions.toggleAccount(id)}/></div>
-        <div id="analyticsContainer" style={{ overflowX: 'auto', display: 'flex', flexDirection: 'column', gap: 28 }}><div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>{t('loading')}</div></div>
+        <AnalyticsResults content={props.content} t={t}/>
     </div>;
 }
 const dateStyle = { width: 130, height: 28, fontSize: 11, padding: '2px 6px' };
