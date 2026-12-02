@@ -1,3 +1,6 @@
+import {mountDemoBanner,mountSetupSummary} from './SetupSummary';
+import {mountWalkthrough} from './AutomationWalkthrough';
+import {mountAccountsStep,type AccountDraft,type EntryMode} from './AccountsStep';
 import {mountWelcome} from './WelcomeStep';
 import {mountOrganizationMembers} from './OrganizationMembers';
 import {mountWizardStep} from './WizardSteps';
@@ -16,16 +19,18 @@ export const setupWizard = {
     currentStep: 0,
     totalSteps: 8,
     _demoSeeded: false,
+    _recapAI:false,
+    _disposeBanner:null as (() => void) | null,
     createdAccounts: [] as Account[],
     _mainAccountId: null as number | null,
     _orgMode: false,
-    entryMode: 'manual',      // 'manual' | 'import' | 'sync'
+    entryMode:'manual' as EntryMode,
+    _accountsStep:null as ReturnType<typeof mountAccountsStep> | null,
     preferredHome: 'overview', // the app opens on the Cockpit
     _selectedTheme: 'dark',
     _activeProfileId: 'default',
     _activeProfileName: '',
     overlay: null as HTMLElement | null,
-    _scenesToken: 0,
     _shell: null as ReturnType<typeof mountWizardShell> | null,
     _disposeStep: null as null | (() => void),
 
@@ -62,6 +67,7 @@ export const setupWizard = {
 
     async show() {
         this.currentStep = 0;
+        this._recapAI = false;
         this.entryMode = 'manual';
         this.preferredHome = 'overview';
 
@@ -330,100 +336,30 @@ export const setupWizard = {
 
     // ── Étape 2 : Mode d'entrée & Comptes ──────────────────────────
     _stepAccounts(body: HTMLElement) {
-        const isManual = this.entryMode === 'manual';
-        const isImport = this.entryMode === 'import';
-        const isSync = this.entryMode === 'sync';
-        const isDemo = this.entryMode === 'demo';
+        const step = mountAccountsStep(body,this._accountStepProps());
+        this._accountsStep = step;
+        this._disposeStep = () => { this._accountsStep = null; step.unmount(); };
+        if (this.entryMode === 'sync') void this._refreshBankPanel();
+    },
 
-        body.innerHTML = `
-            <div class="wizard-step-content">
-                <h2 class="wizard-step-title">${window.Icon('bank', 22)} ${window.i18n.t('wizard_accounts_title')}</h2>
-                <p class="wizard-step-desc">${window.i18n.t('wizard_accounts_desc')}</p>
+    _accountStepProps() {
+        return {
+            mode:this.entryMode, accounts:this.createdAccounts, main:this._mainAccountId, currency:window.appBaseCurrency || 'EUR',
+            banks:this._bankConns.map(b => ({id:b.id,name:b.label || b.backend,count:this._linkedCount(b)})),
+            bankLoaded:this._bankLoaded, linked:this._hasLinkedBank(), t:(key:string) => window.i18n.t(key), money:formatCurrency,
+            changeMode:(mode:EntryMode) => {
+                this.entryMode = mode;
+                this._refreshAccountStep();
+                if (mode === 'sync') void this._refreshBankPanel();
+            },
+            connect:() => this._openBankConnect(), map:(id:number) => this._openBankMapping(id),
+            add:(draft:AccountDraft) => this._addAccount(draft), remove:(id:number) => this._removeAccount(id),
+            chooseMain:(id:number) => this._setMainAccount(id), back:() => this._nav(-1), next:() => this._goFromAccounts(),
+        };
+    },
 
-                <!-- Choix du mode d'entrée -->
-                <div class="wizard-entry-grid">
-                    <div class="wizard-entry-tile ${isSync ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('sync', this)" style="position:relative;">
-                        <span class="wizard-preset-badge" style="position:absolute; top:8px; right:8px;">${window.Icon('star', 12)} ${this._t('wizard_entry_recommended', 'Recommandé')}</span>
-                        <div class="wizard-entry-icon">${window.Icon('lightning', 28)}</div>
-                        <div class="wizard-entry-title">${this._t('wizard_entry_sync', 'Connecter ma banque')}</div>
-                        <div class="wizard-entry-desc">${this._t('wizard_entry_sync_desc', 'Vos opérations arrivent toutes seules. Lecture seule, chiffrées en local.')}</div>
-                    </div>
-                    <div class="wizard-entry-tile ${isImport ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('import', this)">
-                        <div class="wizard-entry-icon">${window.Icon('download-simple', 28)}</div>
-                        <div class="wizard-entry-title">${window.i18n.t('wizard_entry_import') || 'Importer un relevé'}</div>
-                        <div class="wizard-entry-desc">${window.i18n.t('wizard_entry_import_desc') || 'Chargez directement votre premier fichier (CSV, Excel, OFX).'}</div>
-                    </div>
-                    <div class="wizard-entry-tile ${isManual ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('manual', this)">
-                        <div class="wizard-entry-icon">${window.Icon('pencil-line', 28)}</div>
-                        <div class="wizard-entry-title">${window.i18n.t('wizard_entry_manual') || 'Saisie manuelle'}</div>
-                        <div class="wizard-entry-desc">${window.i18n.t('wizard_entry_manual_desc') || 'Créez vos comptes un par un avec leur solde initial.'}</div>
-                    </div>
-                    <div class="wizard-entry-tile ${isDemo ? 'active' : ''}" onclick="window.SetupWizard._setEntryMode('demo', this)">
-                        <div class="wizard-entry-icon">${window.Icon('flask', 28)}</div>
-                        <div class="wizard-entry-title">${this._t('wizard_entry_demo', 'Essayer avec une démo')}</div>
-                        <div class="wizard-entry-desc">${this._t('wizard_entry_demo_desc', 'Aucun compte à créer : 6 mois de données fictives, effaçables en un clic.')}</div>
-                    </div>
-                </div>
-
-                <!-- Formulaire manuel (si manual sélectionné) -->
-                <div id="wizManualAccountSection" style="${isManual ? 'display:block;' : 'display:none;'}">
-                    <div class="wizard-account-form">
-                        <div class="wizard-form-row">
-                            <div class="wizard-form-field" style="flex:2;">
-                                <label data-i18n="wizard_acc_name">${window.i18n.t('wizard_acc_name')}</label>
-                                <input type="text" id="wizAccName" class="wizard-input" placeholder="${window.i18n.t('wizard_acc_name_ph')}">
-                            </div>
-                            <div class="wizard-form-field" style="flex:1;">
-                                <label data-i18n="wizard_acc_type">${window.i18n.t('wizard_acc_type')}</label>
-                                <select id="wizAccType" class="wizard-input">
-                                    <option value="Compte courant">${window.i18n.t('wizard_type_checking')}</option>
-                                    <option value="Livret">${window.i18n.t('wizard_type_savings')}</option>
-                                    <option value="PEA">${window.i18n.t('wizard_type_pea')}</option>
-                                    <option value="Assurance Vie">${window.i18n.t('wizard_type_life_ins')}</option>
-                                    <option value="PER">${window.i18n.t('wizard_type_per')}</option>
-                                    <option value="Autre">${window.i18n.t('wizard_type_other')}</option>
-                                </select>
-                            </div>
-                            <div class="wizard-form-field" style="flex:0.8;">
-                                <label data-i18n="acc_th_currency">${window.i18n.t('acc_th_currency') || 'Devise'}</label>
-                                <select id="wizAccCurrency" class="wizard-input">
-                                    <option value="EUR" ${(window.appBaseCurrency || 'EUR') === 'EUR' ? 'selected' : ''}>EUR (€)</option>
-                                    <option value="USD" ${window.appBaseCurrency === 'USD' ? 'selected' : ''}>USD ($)</option>
-                                    <option value="GBP" ${window.appBaseCurrency === 'GBP' ? 'selected' : ''}>GBP (£)</option>
-                                    <option value="CHF" ${window.appBaseCurrency === 'CHF' ? 'selected' : ''}>CHF</option>
-                                    <option value="CAD" ${window.appBaseCurrency === 'CAD' ? 'selected' : ''}>CAD (CA$)</option>
-                                    <option value="JPY" ${window.appBaseCurrency === 'JPY' ? 'selected' : ''}>JPY (¥)</option>
-                                </select>
-                            </div>
-                            <div class="wizard-form-field" style="flex:1;">
-                                <label data-i18n="wizard_acc_balance">${window.i18n.t('wizard_acc_balance')}</label>
-                                <input type="number" id="wizAccBalance" class="wizard-input" step="0.01" placeholder="0.00">
-                            </div>
-                        </div>
-                        <button class="wizard-btn-secondary" onclick="window.SetupWizard._addAccount()">
-                            + ${window.i18n.t('wizard_btn_add_account')}
-                        </button>
-                    </div>
-
-                    <div id="wizAccountsList" class="wizard-accounts-list">
-                        ${this._renderAccountsList()}
-                    </div>
-                </div>
-
-                <!-- Message d'information si Import ou Synchro -->
-                <div id="wizAlternativeEntryNotice" style="${!isManual ? 'display:block;' : 'display:none;'}; background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; margin: 16px 0; text-align: left;">
-                    ${this._entryNoticeInner(this.entryMode)}
-                </div>
-
-                <div class="wizard-nav">
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(-1)">← ${window.i18n.t('wizard_btn_back')}</button>
-                    <button class="wizard-btn-primary" onclick="window.SetupWizard._goFromAccounts()">
-                        ${window.i18n.t('wizard_btn_next')} →
-                    </button>
-                </div>
-            </div>
-        `;
-        if (isSync && typeof this._refreshBankPanel === 'function') this._refreshBankPanel();
+    _refreshAccountStep() {
+        this._accountsStep?.update(this._accountStepProps());
     },
 
     _t(key: string, fallback: string) {
@@ -431,84 +367,14 @@ export const setupWizard = {
         return (v && v !== key) ? v : fallback;
     },
 
-    _entryNoticeInner(mode: string) {
-        const box = (title: string, desc: string, extra = '') => `
-            <div style="font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--accent);">${title}</div>
-            <p style="font-size: 12.5px; color: var(--text-muted); margin: 0; line-height: 1.5;">${desc}</p>${extra}`;
-        if (mode === 'import') {
-            return box(window.Icon('file-text', 16) + ' ' + this._t('wizard_notice_import_title', 'Importation immédiate à la fin du wizard'),
-                this._t('wizard_notice_import_desc', 'Dès la fin de l\'assistant, le cockpit d\'importation s\'ouvrira pour charger votre fichier. Vos comptes seront détectés automatiquement à partir des lignes du relevé.'));
-        }
-        if (mode === 'sync' && this._bankLoaded && typeof this._bankPanelHtml === 'function') {
-            return this._bankPanelHtml();
-        }
-        if (mode === 'sync') {
-            const bullets = [
-                ['wizard_notice_sync_b1', 'Aucun cloud : identifiants chiffrés dans un coffre-fort local', 'lock-simple'],
-                ['wizard_notice_sync_b2', 'Lecture seule : OmniBank ne peut jamais effectuer de paiement', 'eye'],
-                ['wizard_notice_sync_b3', 'Combinée à l\'Auto-Pilote, vos opérations se classent et se pointent seules', 'robot']
-            ].map(([k, f, ic]) => `<li style="list-style:none; display:flex; gap:7px; align-items:baseline;">${window.Icon(ic, 14)}<span>${this._t(k, f)}</span></li>`).join('');
-            return box(window.Icon('lightning', 16) + ' ' + this._t('wizard_notice_sync_title', 'Synchronisation bancaire : la voie royale'),
-                this._t('wizard_notice_sync_desc', 'Dès la fin de l\'assistant, nous vous guidons pour connecter votre banque via le coffre-fort sécurisé.'),
-                `<ul style="margin:10px 0 0; padding-left:0; font-size:12px; color:var(--text-muted); line-height:1.7;">${bullets}</ul>`);
-        }
-        if (mode === 'demo') {
-            return box(window.Icon('flask', 16) + ' ' + this._t('wizard_notice_demo_title', 'Mode découverte'),
-                this._t('wizard_notice_demo_desc', 'Un foyer fictif est chargé : 4 comptes, 6 mois d\'historique, budgets, récurrences et décisions de l\'Auto-Pilote. Un bandeau vous permettra de tout effacer en un clic pour repartir à neuf.'));
-        }
-        return '';
-    },
-
-    _setEntryMode(mode: string, tile?: HTMLElement) {
-        this.entryMode = mode;
-        const isManual = mode === 'manual';
-        const manualSec = document.getElementById('wizManualAccountSection');
-        const altNotice = document.getElementById('wizAlternativeEntryNotice');
-        if (manualSec) manualSec.style.display = isManual ? 'block' : 'none';
-        if (altNotice) {
-            altNotice.style.display = !isManual ? 'block' : 'none';
-            altNotice.innerHTML = this._entryNoticeInner(mode);
-        }
-
-        document.querySelectorAll('.wizard-entry-tile').forEach(t => t.classList.remove('active'));
-        tile?.classList.add('active');
-        if (mode === 'sync' && typeof this._refreshBankPanel === 'function') this._refreshBankPanel();
-    },
-
-    _renderAccountsList() {
-        if (this.createdAccounts.length === 0) {
-            return `<p class="wizard-empty-hint" data-i18n="wizard_no_accounts">${window.i18n.t('wizard_no_accounts')}</p>`;
-        }
-        return this.createdAccounts.map((acc, i) => {
-            const isMain = acc.id === this._mainAccountId;
-            const curr = acc.currency || window.appBaseCurrency || 'EUR';
-            return `
-            <div class="wizard-account-card">
-                <button class="wizard-star-btn ${isMain ? 'active' : ''}" onclick="window.SetupWizard._setMainAccount(${acc.id})" title="${window.i18n.t('acc_set_main')}">${window.Icon('star', 16)}</button>
-                <div class="wizard-account-info">
-                    <strong>${window.escapeHtml(acc.name)}</strong>
-                    <span class="wizard-account-type">${acc.type} <small style="opacity:0.8;">(${curr})</small></span>
-                </div>
-                <div class="wizard-account-balance">${formatCurrency(acc.initial_balance, curr)}</div>
-                <button class="wizard-btn-remove" onclick="window.SetupWizard._removeAccount(${i})">✕</button>
-            </div>
-            `;
-        }).join('');
-    },
-
-    async _addAccount() {
-        const name = document.querySelector<HTMLInputElement>('#wizAccName')!.value.trim();
-        const type = document.querySelector<HTMLSelectElement>('#wizAccType')!.value;
-        const balance = parseFloat(document.querySelector<HTMLInputElement>('#wizAccBalance')!.value) || 0;
-        const currency = document.querySelector<HTMLSelectElement>('#wizAccCurrency')?.value || window.appBaseCurrency || 'EUR';
-
+    async _addAccount({name,type,currency,initial_balance:balance}:AccountDraft):Promise<boolean> {
         if (!name) {
             showToast(window.i18n.t('wizard_toast_name_required'), 'error');
-            return;
+            return false;
         }
         if (this.createdAccounts.some(a => a.name.toLowerCase() === name.toLowerCase())) {
             showToast(window.i18n.t('wizard_toast_duplicate'), 'error');
-            return;
+            return false;
         }
 
         try {
@@ -518,30 +384,24 @@ export const setupWizard = {
             const created = await API.post<Account>('/api/accounts/', { name, type, initial_balance: balance, is_closed: false, color, currency });
             this.createdAccounts.push(created);
 
-            document.getElementById('wizAccountsList')!.innerHTML = this._renderAccountsList();
-            document.querySelector<HTMLInputElement>('#wizAccName')!.value = '';
-            document.querySelector<HTMLInputElement>('#wizAccBalance')!.value = '';
-            document.querySelector<HTMLInputElement>('#wizAccName')!.focus();
-
-            const nextBtn = document.querySelector<HTMLButtonElement>('.wizard-nav .wizard-btn-primary');
-            if (nextBtn) nextBtn.disabled = false;
-
+            this._refreshAccountStep();
             if (this.createdAccounts.length === 1 && !this._mainAccountId) {
                 await this._setMainAccount(created.id);
             }
             showToast(window.i18n.t('wizard_toast_account_added'), 'success');
+            return true;
         } catch (e) {
             console.error('[SetupWizard] Erreur création compte', e);
             showToast(window.i18n.t('wizard_toast_account_error'), 'error');
+            return false;
         }
     },
 
-    async _removeAccount(index: number) {
-        const acc = this.createdAccounts[index];
+    async _removeAccount(id: number) {
         try {
-            await API.del(`/api/accounts/${acc.id}`);
-            this.createdAccounts.splice(index, 1);
-            document.getElementById('wizAccountsList')!.innerHTML = this._renderAccountsList();
+            await API.del(`/api/accounts/${id}`);
+            this.createdAccounts = this.createdAccounts.filter(account => account.id !== id);
+            this._refreshAccountStep();
         } catch (e) {
             console.error('[SetupWizard] Erreur suppression compte', e);
         }
@@ -551,7 +411,7 @@ export const setupWizard = {
         try {
             await API.post(`/api/stats/main_account/${id}`);
             this._mainAccountId = id;
-            document.getElementById('wizAccountsList')!.innerHTML = this._renderAccountsList();
+            this._refreshAccountStep();
         } catch (e) {
             console.error('[SetupWizard] Erreur compte principal', e);
         }
@@ -1012,6 +872,7 @@ export const setupWizard = {
         if (Object.keys(configToSave).length > 0) {
             try {
                 await API.post('/api/config/', configToSave);
+                this._recapAI = configToSave.enable_ai === 'true';
             } catch (e) {
                 console.error('[SetupWizard] Erreur sauvegarde config IA', e);
             }
@@ -1030,7 +891,7 @@ export const setupWizard = {
     async _skipAI() {
         const apEnabled = document.querySelector<HTMLInputElement>('#wizAutopilotToggle')?.checked;
         // « Passer, je n'ai pas Ollama » : l'IA d'une configuration précédente ne doit pas rester active
-        try { await API.post('/api/config/', { enable_ai: 'false' }); } catch (e) {}
+        try { await API.post('/api/config/', { enable_ai: 'false' }); this._recapAI = false; } catch (e) {}
         try {
             await this._saveAutopilot(apEnabled);
         } catch (e) {}
@@ -1039,90 +900,18 @@ export const setupWizard = {
 
     // ── Étape 6 : Confirmation & Lancement ─────────────────────────
     _stepConfirm(body: HTMLElement) {
-        const aiEnabled = document.querySelector<HTMLInputElement>('#wizAIToggle')?.checked;
-
-        const accountsHtml = this.createdAccounts.map(a =>
-            `<div class="wizard-recap-item">
-                <span>${window.Icon('bank', 14)} <strong>${window.escapeHtml(a.name)}</strong> <em>(${a.type})</em></span>
-                <span>${formatCurrency(a.initial_balance)}</span>
-            </div>`
-        ).join('');
-
-        const themeNames: Record<string,string> = {
-            'dark': 'Sombre Classique',
-            'light': 'Clair Classique',
-            'titanium-dark': 'Titanium Exécutif',
-            'titanium-light': 'Albâtre Lumineux'
-        };
-
-        const homeName = window.i18n.t('nav_cockpit') || 'Cockpit';
-
-        const activeCount = Object.values(this._autopilotSubtoggles).filter(Boolean).length;
-        const presetNames: Record<string,string> = {
-            'balanced': window.i18n.t('autopilot_wizard_preset_balanced') || 'Mode Équilibré',
-            'full': window.i18n.t('autopilot_wizard_preset_full') || 'Autonomie Totale',
-            'custom': window.i18n.t('autopilot_wizard_preset_custom') || 'Personnalisé'
-        };
-        const selectedPresetName = presetNames[this._autopilotPreset] || this._autopilotPreset;
-
-        body.innerHTML = `
-            <div class="wizard-step-content wizard-center">
-                <div class="wizard-logo-anim wizard-logo-final">${window.Icon('rocket-launch', 56)}</div>
-                <h2 class="wizard-step-title" data-i18n="wizard_confirm_title">${window.i18n.t('wizard_confirm_title')}</h2>
-                <p class="wizard-step-desc" data-i18n="wizard_confirm_desc">${window.i18n.t('wizard_confirm_desc')}</p>
-
-                <div class="wizard-recap">
-                    <div class="wizard-recap-section">
-                        <h4>${window.Icon('palette', 16)} ${window.i18n.t('wizard_theme_title') || 'Apparence & Accueil'}</h4>
-                        <div class="wizard-recap-item">
-                            <span>Thème visuel</span>
-                            <strong>${themeNames[this._selectedTheme] || this._selectedTheme}</strong>
-                        </div>
-                        <div class="wizard-recap-item">
-                            <span>Écran d'accueil</span>
-                            <strong>${homeName}</strong>
-                        </div>
-                    </div>
-
-                    <div class="wizard-recap-section">
-                        <h4>${window.Icon('bank', 16)} ${window.i18n.t('wizard_recap_accounts')}</h4>
-                        ${accountsHtml || `<p style="color:var(--text-muted);">${window.i18n.t('wizard_no_accounts')}</p>`}
-                    </div>
-
-                    <div class="wizard-recap-section">
-                        <h4>${window.Icon('robot', 16)} ${window.i18n.t('autopilot_wizard_recap_title') || 'Auto-Pilote & Automatismes'}</h4>
-                        <div class="wizard-recap-item">
-                            <span>Statut</span>
-                            <strong>${this._autopilotEnabled ? window.Icon('check-circle', 15) + ' ' + (window.i18n.t('autopilot_wizard_recap_active') || 'Activé') : window.Icon('pause-circle', 15) + ' ' + (window.i18n.t('autopilot_wizard_recap_inactive') || 'En veille / Inactif')}</strong>
-                        </div>
-                        ${this._autopilotEnabled ? `
-                        <div class="wizard-recap-item">
-                            <span data-i18n="autopilot_wizard_recap_preset">${window.i18n.t('autopilot_wizard_recap_preset') || 'Profil d\'autonomie'}</span>
-                            <strong>${selectedPresetName} (${activeCount}/15)</strong>
-                        </div>
-                        <div class="wizard-recap-item">
-                            <span data-i18n="autopilot_wizard_recap_threshold">${window.i18n.t('autopilot_wizard_recap_threshold') || 'Seuil de confiance'}</span>
-                            <strong>${this._autopilotThreshold}%</strong>
-                        </div>
-                        ` : ''}
-                    </div>
-
-                    <div class="wizard-recap-section">
-                        <h4>${window.Icon('brain', 16)} ${window.i18n.t('wizard_recap_ai')}</h4>
-                        <p>${aiEnabled ? window.Icon('check-circle', 15) + ' ' + window.i18n.t('wizard_recap_ai_on') : window.Icon('skip-forward', 15) + ' ' + window.i18n.t('wizard_recap_ai_off')}</p>
-                    </div>
-                    ${this._firstStatementRecapHtml()}
-                </div>
-
-                <div style="display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; max-width:440px; margin: 0 auto;">
-                    ${this._launchButtonHtml()}
-
-                    ${this._demoSeeded ? '' : `<button class="wizard-btn-demo" onclick="window.SetupWizard._seedDemoAndLaunch()">
-                        ${window.Icon('flask', 16)} ${window.i18n.t('wizard_btn_demo') || 'Découvrir avec des données de démonstration'}
-                    </button>`}
-                </div>
-            </div>
-        `;
+        const sync = this.entryMode === 'sync';
+        const linked = this._hasLinkedBank();
+        this._disposeStep = mountSetupSummary(body,{
+            accounts:this.createdAccounts.map(account => ({...account,balance:formatCurrency(account.initial_balance, account.currency)})),
+            theme:this._t('wizard_theme_'+this._selectedTheme.replace('-','_'),this._selectedTheme),
+            home:window.i18n.t('nav_cockpit'), enabled:this._autopilotEnabled,
+            preset:this._t('autopilot_wizard_preset_'+this._autopilotPreset,this._autopilotPreset),
+            active:Object.values(this._autopilotSubtoggles).filter(Boolean).length,total:automationKeys.length,
+            threshold:this._autopilotThreshold, ai:this._recapAI, sync, linked, demo:this._demoSeeded,
+            t:key => window.i18n.t(key), launch:() => sync && linked ? this._launchWithFirstStatement() : this.dismiss(),
+            seedDemo:() => this._seedDemoAndLaunch(),
+        });
     },
 
     async _seedDemo() {
@@ -1213,41 +1002,9 @@ export const setupWizard = {
 
     _stepAutomations(body: HTMLElement) {
         this._ensureStyles();
-        const scenes = this._automationScenes().map((s, i) => `
-            <div class="wiz-scene" id="wizScene${i}">
-                <div class="wiz-scene-icon">${window.Icon(s.icon, 24)}</div>
-                <div>
-                    <div class="wiz-scene-title">${window.escapeHtml(s.title)}</div>
-                    <div class="wiz-scene-desc">${window.escapeHtml(s.desc)}</div>
-                    <span class="wiz-scene-tag">${window.Icon('robot', 13)} ${s.tagLabel}</span>
-                </div>
-            </div>`).join('');
-
-        body.innerHTML = `
-            <div class="wizard-step-content">
-                <h2 class="wizard-step-title">${window.Icon('lightning', 22)} ${this._t('wizard_auto_title', 'Vos finances sur pilote automatique')}</h2>
-                <p class="wizard-step-desc">${this._t('wizard_auto_desc', 'Voici ce qui se passe, jour après jour, quand l\'Auto-Pilote est activé. Vous réglerez son niveau d\'autonomie à l\'étape suivante.')}</p>
-                <div id="wizScenes">${scenes}</div>
-                <p class="wizard-hint">${window.Icon('shield-check', 14)} ${this._t('wizard_auto_reversible', 'Rien n\'est définitif : chaque décision est inscrite au journal Auto-Pilote et peut être annulée.')}</p>
-                <div class="wizard-nav">
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._nav(-1)">← ${window.i18n.t('wizard_btn_back')}</button>
-                    <button class="wizard-btn-ghost" onclick="window.SetupWizard._playScenes()">↻ ${this._t('wizard_auto_replay', 'Rejouer')}</button>
-                    <button class="wizard-btn-primary" onclick="window.SetupWizard._nav(1)">${window.i18n.t('wizard_btn_next')} →</button>
-                </div>
-            </div>
-        `;
-        this._playScenes();
-    },
-
-    _playScenes() {
-        const token = (this._scenesToken = (this._scenesToken || 0) + 1);
-        const n = this._automationScenes().length;
-        for (let i = 0; i < n; i++) document.getElementById(`wizScene${i}`)?.classList.remove('visible');
-        for (let i = 0; i < n; i++) {
-            setTimeout(() => {
-                if (token === this._scenesToken) document.getElementById(`wizScene${i}`)?.classList.add('visible');
-            }, 350 + i * 900);
-        }
+        this._disposeStep = mountWalkthrough(body,{
+            scenes:this._automationScenes(), t:key => window.i18n.t(key), nav:direction => this._nav(direction),
+        });
     },
 
     // ── Bandeau « Mode démo » + retour à zéro ────────────────────────────────
@@ -1256,7 +1013,7 @@ export const setupWizard = {
         try { active = (await API.get<SetupStatus>('/api/setup/status')).demo_active === true; } catch (e) { /* silencieux */ }
         const existing = document.getElementById('demoModeBanner');
         if (!active || sessionStorage.getItem('omni_demo_banner_hidden') === '1') {
-            if (existing) existing.remove();
+            if (existing) this._removeDemoBanner();
             return;
         }
         if (existing || this.overlay) return;
@@ -1264,19 +1021,22 @@ export const setupWizard = {
         const el = document.createElement('div');
         el.id = 'demoModeBanner';
         el.className = 'demo-banner';
-        el.innerHTML = `
-            <span class="demo-banner-text"><strong>${this._t('demo_banner_title', 'Mode démo')}</strong> — ${this._t('demo_banner_desc', 'vous explorez des données fictives.')}</span>
-            <span class="demo-banner-actions">
-                <button id="demoBannerReset" class="demo-banner-btn danger" onclick="window.SetupWizard.resetDemo()">↺ ${this._t('demo_banner_reset', 'Repartir à neuf')}</button>
-                <button id="demoBannerKeep" class="demo-banner-btn" onclick="window.SetupWizard.hideDemoBanner()">${this._t('demo_banner_keep', 'Garder et continuer')}</button>
-            </span>`;
+        this._disposeBanner = mountDemoBanner(el,{
+            t:key => window.i18n.t(key), reset:() => this.resetDemo(), keep:() => this.hideDemoBanner(),
+        });
         const header = document.querySelector('.app-header');
         if (header) header.after(el); else document.body.appendChild(el);
     },
 
+    _removeDemoBanner() {
+        this._disposeBanner?.();
+        this._disposeBanner = null;
+        document.getElementById('demoModeBanner')?.remove();
+    },
+
     hideDemoBanner() {
         sessionStorage.setItem('omni_demo_banner_hidden', '1');
-        document.getElementById('demoModeBanner')?.remove();
+        this._removeDemoBanner();
     },
 
     async resetDemo() {
@@ -1290,7 +1050,7 @@ export const setupWizard = {
             const res = await API.post<SetupStatus>('/api/setup/reset-demo', undefined, { headers });
             this._demoSeeded = false;
             sessionStorage.removeItem('omni_demo_banner_hidden');
-            document.getElementById('demoModeBanner')?.remove();
+            this._removeDemoBanner();
             showToast(this._t('demo_banner_reset_done', 'Données de démonstration supprimées.'), 'success');
             if (res.needs_setup) {
                 this.entryMode = 'manual';

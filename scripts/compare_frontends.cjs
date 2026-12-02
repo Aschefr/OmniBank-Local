@@ -1082,8 +1082,34 @@ async function main() {
                                     return [heading, (await body.locator('button,.wizard-theme-card').allTextContents()).map(label => label.trim().replace(/\s+/g, ' '))];
                                 }));
                                 assert.deepEqual(values[1], values[0], id + ' step ' + step);
+                                if (step === 2) {
+                                    await Promise.all(pages.map(async page => {
+                                        const tiles = page.locator('.wizard-entry-tile');
+                                        await tiles.nth(2).click();
+                                        await page.locator('#wizAccName').fill('Compte <local>');
+                                        await page.locator('#wizAccBalance').fill('-12.34');
+                                        await tiles.nth(0).click();
+                                        await expect(page.locator('#wizAlternativeEntryNotice ol')).toBeVisible();
+                                    }));
+                                    await capturePair(pages,pairs,id + '-bank-entry','#wizAlternativeEntryNotice');
+                                    await Promise.all(pages.map(async page => {
+                                        await page.locator('.wizard-entry-tile').nth(2).click();
+                                        await expect(page.locator('#wizAccName')).toHaveValue('Compte <local>');
+                                        await expect(page.locator('#wizAccBalance')).toHaveValue('-12.34');
+                                    }));
+                                    await capturePair(pages,pairs,id + '-manual-entry','#wizManualAccountSection');
+                                    await Promise.all(pages.map(page => page.locator('.wizard-entry-tile').nth(1).click()));
+                                }
                                 if (step === 0 || step === 1 || step === 3) await capturePair(pages, pairs, id + '-react-step-' + step, '.wizard-container');
                                 if (step === 2 || step === 6) await capturePair(pages, pairs, id + '-step-' + step, '.wizard-container');
+                                if (step === 5) {
+                                    await Promise.all(pages.map(async page => {
+                                        await page.locator('#wizardBody .wizard-nav button').nth(1).click();
+                                        await expect(page.locator('#wizScenes .visible')).toHaveCount(4);
+                                    }));
+                                    await capturePair(pages,pairs,id+'-automation-scenes','#wizScenes');
+                                }
+                                if (step === 7) await capturePair(pages,pairs,id+'-summary','.wizard-recap');
                             }
                             const writes = await Promise.all(pages.map(page => page.evaluate(async () => {
                                 const wizard = window.SetupWizard;

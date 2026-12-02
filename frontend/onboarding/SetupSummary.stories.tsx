@@ -1,0 +1,21 @@
+import type {Meta,StoryObj} from '@storybook/react-vite';
+import {expect,fn} from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import {SetupSummary} from './SetupSummary';
+
+export default {
+    title:'Assistant/Récapitulatif',component:SetupSummary,
+    args:{accounts:[{id:1,name:'Courant <USD>',type:'Compte courant',balance:'12,34 $'}],
+        theme:fr.wizard_theme_dark,home:fr.nav_cockpit,enabled:true,preset:fr.autopilot_wizard_preset_balanced,active:7,total:15,
+        threshold:85,ai:true,sync:true,linked:true,demo:true,t:key => (fr as Record<string,string>)[key] ?? key,launch:fn(),seedDemo:fn()},
+} satisfies Meta<typeof SetupSummary>;
+
+export const LaunchWithStatement:StoryObj<typeof SetupSummary> = {
+    play:async ({canvas,args,userEvent}) => {
+        await expect(canvas.getByText(fr.wizard_recap_ai_on)).toBeVisible();
+        await expect(canvas.getByText('Courant <USD>')).toBeVisible();
+        await expect(canvas.getByText('12,34 $')).toBeVisible();
+        await userEvent.click(canvas.getByRole('button',{name:fr.wizard_btn_launch_sync}));
+        await expect(args.launch).toHaveBeenCalledOnce();
+    },
+};
