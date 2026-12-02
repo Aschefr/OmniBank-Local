@@ -112,8 +112,6 @@ export const budgetCore = controllerMethods<BudgetHost>()({
     onCustomPeriodToggle(enabled: boolean) {
         this.customPeriod.enabled = enabled;
         ProfileStorage.set('budget_custom_enabled', enabled);
-        const inputs = document.querySelector<HTMLInputElement>('#budgetCustomPeriodInputs');
-        if (inputs) inputs.toggleAttribute('hidden', !enabled);
 
         if (enabled && !this.customPeriod.start) {
             const now = new Date();
@@ -126,9 +124,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
         this.loadStatusForType('monthly');
     },
 
-    onCustomPeriodChange() {
-        const start = document.querySelector<HTMLInputElement>('#budgetCustomStart')?.value || null;
-        const end   = document.querySelector<HTMLInputElement>('#budgetCustomEnd')?.value   || null;
+    onCustomPeriodChange(start:string|null,end:string|null) {
         this.customPeriod.start = start;
         this.customPeriod.end = end;
         if (start) ProfileStorage.set('budget_custom_start', start);

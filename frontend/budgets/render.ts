@@ -1,3 +1,4 @@
+import {renderMonthlyPeriod,renderYearNavigation,type MonthlyPeriodProps} from './BudgetPeriod';
 import {openPreferences} from './BudgetDialogs';
 import {controllerMethods} from '../controllerMethods';
 import {envelopeBarFill, envelopeTotals, savingsAfterOverflow} from './envelopeTotals';
@@ -12,6 +13,8 @@ export interface Envelope {
 interface Gauge {pct:number; plannedPct:number; showPace?:boolean; expected?:number}
 interface TotalGroup {period:string; key:string; list:Envelope[]; withoutFixed:boolean}
 interface Host {
+    stepMonthly(delta:number):void; stepYearly(delta:number):void; goTodayMonthly():void;
+    onCustomPeriodToggle(enabled:boolean):void; onCustomPeriodChange(start:string|null,end:string|null):void;
     accounts: (NonNullable<Window['app']['accounts']>[number] & {is_main?:boolean})[];
     statusData?: {budgets:Envelope[]}; yearlyYear:number; cycleOffset:number;
     periodInfo?:{kind:string;start:string;end:string;days_elapsed:number;days_total:number;days_left:number};
@@ -212,7 +215,7 @@ export const budgetRender = controllerMethods<Host>()({
 
         // ── Barre de période (enveloppes mensuelles : cycle de paie ou mois) ──
         const hasMonthly = groups.cycle.length > 0 || groups.fixed.some(isMonthly);
-        let periodHtml = '';
+        let month:MonthlyPeriodProps | undefined;
         if (hasMonthly && period) {
             const isCycle = period.kind === 'cycle';
             const title = this.customPeriod.enabled
@@ -228,30 +231,9 @@ export const budgetRender = controllerMethods<Host>()({
             } else if (!this.customPeriod.enabled) {
                 sub = t('bv_period_past', 'Période terminée');
             }
-            const customEnabled = this.customPeriod.enabled;
-            periodHtml = `
-            <section class="bv-period" aria-label="${t('bv_period_label', 'Période des enveloppes')}">
-                <div class="bv-period-nav">
-                    <button type="button" class="bv-icon-btn" onclick="window.BudgetsView.stepMonthly(-1)" ${customEnabled ? 'disabled' : ''} aria-label="${t('bv_period_prev', 'Période précédente')}">${this._bvIcon('chevronLeft', 18)}</button>
-                    <div class="bv-period-label">
-                        <strong>${title}</strong>
-                        ${sub ? `<span>${sub}</span>` : ''}
-                    </div>
-                    <button type="button" class="bv-icon-btn" onclick="window.BudgetsView.stepMonthly(1)" ${(customEnabled || isCurrentPeriod) ? 'disabled' : ''} aria-label="${t('bv_period_next', 'Période suivante')}">${this._bvIcon('chevronRight', 18)}</button>
-                </div>
-                <div class="bv-period-extra">
-                    ${(!isCurrentPeriod || customEnabled) ? `<button type="button" class="btn btn-secondary bv-btn-compact" onclick="window.BudgetsView.goTodayMonthly()">${t('btn_today', "Aujourd'hui")}</button>` : ''}
-                    <label class="bv-switch">
-                        <input type="checkbox" id="budgetCustomPeriodToggle" ${customEnabled ? 'checked' : ''} onchange="window.BudgetsView.onCustomPeriodToggle(this.checked)">
-                        <span>${t('budget_custom_period', 'Période personnalisée')}</span>
-                    </label>
-                    <div id="budgetCustomPeriodInputs" class="bv-custom-dates" ${customEnabled ? '' : 'hidden'}>
-                        <input type="date" id="budgetCustomStart" class="inline-input" value="${this.customPeriod.start || ''}" onchange="window.BudgetsView.onCustomPeriodChange()" aria-label="${t('bv_custom_start', 'Début')}">
-                        <span aria-hidden="true">→</span>
-                        <input type="date" id="budgetCustomEnd" class="inline-input" value="${this.customPeriod.end || ''}" onchange="window.BudgetsView.onCustomPeriodChange()" aria-label="${t('bv_custom_end', 'Fin')}">
-                    </div>
-                </div>
-            </section>`;
+            month = {title,sub,current:isCurrentPeriod,custom:this.customPeriod,
+                step:delta=>this.stepMonthly(delta),today:()=>this.goTodayMonthly(),
+                toggle:enabled=>this.onCustomPeriodToggle(enabled),dates:(start,end)=>this.onCustomPeriodChange(start,end)};
         }
 
         // ── Synthèse des points d'attention ──
@@ -409,12 +391,7 @@ export const budgetRender = controllerMethods<Host>()({
         };
 
         let html = '';
-        const yearNav = `
-            <span class="bv-year-nav" onclick="event.preventDefault(); event.stopPropagation();">
-                <button type="button" class="bv-icon-btn" onclick="window.BudgetsView.stepYearly(-1)" aria-label="${t('bv_year_prev', 'Année précédente')}">${this._bvIcon('chevronLeft', 14)}</button>
-                <span class="bv-year-label">${this.yearlyYear}</span>
-                <button type="button" class="bv-icon-btn" onclick="window.BudgetsView.stepYearly(1)" ${isThisYear ? 'disabled' : ''} aria-label="${t('bv_year_next', 'Année suivante')}">${this._bvIcon('chevronRight', 14)}</button>
-            </span>`;
+        const yearNav = '<span data-budget-year-navigation style="display:contents"></span>';
 
         if (isOrg) {
             // Mode organisation : pas de cycle de paie ; enveloppes regroupées par compte
@@ -503,10 +480,14 @@ export const budgetRender = controllerMethods<Host>()({
         const orphansHtml = orphans.length
             ? `<section class="bv-totals" aria-label="${t('bv_totals_label', 'Totaux des enveloppes')}">${orphans.map(g => renderTotal(g)).join('')}</section>`
             : '';
-        html = (all.length ? this._updateNoticeHtml(isOrg) : '') + '<div id="budgetRecommendations" style="display:contents"></div>' + periodHtml + orphansHtml + attnHtml + html;
+        html = (all.length ? this._updateNoticeHtml(isOrg) : '') + '<div id="budgetRecommendations" style="display:contents"></div>' + (month ? '<div data-budget-month-navigation style="display:contents"></div>' : '') + orphansHtml + attnHtml + html;
 
         if (container) {
             container.innerHTML = html;
+            const monthHost = container.querySelector<HTMLElement>('[data-budget-month-navigation]');
+            if (monthHost && month) renderMonthlyPeriod(monthHost,month);
+            container.querySelectorAll<HTMLElement>('[data-budget-year-navigation]').forEach(host=>
+                renderYearNavigation(host,{year:this.yearlyYear,current:isThisYear,step:delta=>this.stepYearly(delta)}));
             this.renderRecommendations();
         }
 

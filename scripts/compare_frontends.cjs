@@ -932,6 +932,65 @@ async function compareSidebar(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareBudgetPeriods(pages,pairs,id) {
+    const statusUrl = url=>url.pathname==='/api/budgets/status';
+    const snapshots = await Promise.all(pages.map(async page=>{
+        const requests = [];
+        await page.route(statusUrl,route=>{
+            const params = new URL(route.request().url()).searchParams;
+            params.delete('_t');
+            requests.push(Object.fromEntries(params));
+            const monthly = {budgets:[{id:901,name:'Transport',period:'monthly',budget_amount:120.35,spent:24.65,categories:['Tram']}]};
+            const yearly = {budgets:[{id:902,name:'Assurance',period:'yearly',budget_amount:320,spent:45.21,categories:['Assurance']}]};
+            const period = {kind:'cycle',start:params.get('date_start') || '2026-12-01',end:params.get('date_end') || '2026-12-31',
+                days_elapsed:2,days_total:31,days_left:29};
+            const type = params.get('period_filter');
+            return route.fulfill({json:type==='all' ? {period,budgets:monthly.budgets,statusByType:{monthly,yearly}}
+                : type==='yearly' ? yearly : {...monthly,period}});
+        });
+        await page.evaluate(async ()=>{
+            window.API._invalidateInflight();
+            const v=window.BudgetsView;
+            v.customPeriod={enabled:false,start:'2028-02-01',end:'2028-02-28'};
+            v.cycleOffset=0;
+            await v.loadStatusForType('all');
+        });
+        const steps=page.locator('.bv-period-nav button');
+        await expect(steps.last()).toBeDisabled();
+        await steps.first().click();
+        await expect(steps.last()).toBeEnabled();
+        await page.locator('#budgetCustomPeriodToggle').check();
+        await expect(steps.first()).toBeDisabled();
+        await page.locator('#budgetCustomEnd').fill('2028-02-29');
+        await expect.poll(()=>requests.some(r=>r.date_end==='2028-02-29')).toBe(true);
+        await expect(page.locator('.bv-period-label strong')).toContainText('29');
+        const y=page.locator('.bv-year-nav');
+        const current=Number(await y.locator('.bv-year-label').innerText());
+        await expect(y.locator('button').last()).toBeDisabled();
+        await y.locator('button').first().click();
+        await expect(y.locator('.bv-year-label')).toHaveText(String(current-1));
+        return {period:await page.locator('.bv-period').innerText(),year:await y.innerText(),
+            dates:requests.find(r=>r.date_end==='2028-02-29'),past:requests.some(r=>r.cycle_offset==='-1'),
+            annual:requests.some(r=>r.period_filter==='yearly' && r.year===String(current-1))};
+    }));
+    assert.deepEqual(snapshots[1],snapshots[0]);
+    assert.ok(snapshots[1].annual && snapshots[1].past);
+    await capturePair(pages,pairs,id+'-period-custom','.bv-period');
+    await capturePair(pages,pairs,id+'-period-year','.bv-year-nav');
+    await Promise.all(pages.map(async page=>{
+        await page.reload();
+        await dismissOverlays(page);
+        await expect(page.locator('#budgetCustomEnd')).toHaveValue('2028-02-29');
+        await expect(page.locator('#budgetCustomPeriodToggle')).toBeChecked();
+        await page.locator('.bv-period-extra button').click();
+        await expect(page.locator('#budgetCustomPeriodToggle')).not.toBeChecked();
+        await expect(page.locator('.bv-period-nav button').last()).toBeDisabled();
+        await page.unroute(statusUrl);
+        await page.reload();
+        await dismissOverlays(page);
+    }));
+}
+
 async function main() {
     const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
     const pairs = [];
@@ -1814,6 +1873,7 @@ async function main() {
                             await Promise.all(pages.map(dismissOverlays));
                         }
                         if (view === 'budgets') {
+                            await compareBudgetPeriods(pages,pairs,id);
                             await Promise.all(pages.map(async page => {
                                 await page.locator('.bv-btn-new').click();
                                 await page.evaluate(()=>{
