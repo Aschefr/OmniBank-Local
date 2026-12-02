@@ -23,6 +23,7 @@ function savedList(key:string):string[] | undefined {
 export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof exportControls>()({
     ...analyticsReport,
     ...analyticsTable,
+    _sectionControls:null as ReturnType<typeof exportControls.renderExportDialog> | null,
     _exportTabMode:'year',
     _exportAccountIds:null as number[] | null,
     _cachedPrintData:null as ReportData | null,
@@ -114,109 +115,58 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         const savedLogoLeft = ProfileStorage.get('print_logo_left') !== 'false';
         const savedLogoRight = ProfileStorage.get('print_logo_right') !== 'false';
 
-        const orgHeaderHtml = isOrgMode ? `
-        <div style="padding: 12px; background: rgba(99,102,241,0.06); border-radius: 8px; border: 1px solid rgba(99,102,241,0.2);">
-            <div style="display:flex;flex-direction:column;gap:10px;">
-                <input type="text" id="exportHeaderTitle" class="inline-input" list="exportTitlePresets" placeholder="${window.i18n.t('export_header_title_placeholder') || 'Titre du document'}" value="${window.escapeHtml(savedHeaderTitle)}" style="width:100%;" oninput="ProfileStorage.set('print_header_title', this.value); window.AnalyticsView.triggerLivePreviewUpdate();">
-                <datalist id="exportTitlePresets">
-                    <option value="${window.i18n.t('export_preset_annual') || 'Bilan Financier Annuel'}">
-                    <option value="${window.i18n.t('export_preset_result') || 'Compte de Résultat'}">
-                    <option value="${window.i18n.t('export_preset_cse') || 'Rapport de Trésorerie CSE / Association'}">
-                    <option value="${window.i18n.t('export_preset_personal') || 'Synthèse des Comptes Personnels'}">
-                </datalist>
-                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                    <button class="btn btn-secondary" style="font-size:12px;padding:6px 14px;" onclick="document.getElementById('exportLogoFileInput').click()">${window.i18n.t('export_header_logo_import') || 'Importer logo'}</button>
-                    <input type="file" id="exportLogoFileInput" accept="image/*" style="display:none;" onchange="window.AnalyticsView._handleLogoUpload(this)">
-                    ${savedLogoB64 ? `<button class="btn btn-danger" style="font-size:12px;padding:6px 14px;" onclick="ProfileStorage.remove('print_header_logo');document.getElementById('exportLogoPreview').outerHTML='<div id=\'exportLogoPreview\'></div>';this.remove();window.AnalyticsView.triggerLivePreviewUpdate();">${window.i18n.t('export_header_logo_remove') || 'Supprimer logo'}</button>` : ''}
-                </div>
-                ${savedLogoB64 ? `<img id="exportLogoPreview" src="${savedLogoB64}" style="max-height:60px;max-width:200px;border-radius:6px;border:1px solid var(--border-color);object-fit:contain;">` : '<div id="exportLogoPreview"></div>'}
-                <div style="display:flex;gap:16px;flex-wrap:wrap;">
-                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;">
-                        <input type="checkbox" id="exportLogoLeft" ${savedLogoLeft ? 'checked' : ''} style="accent-color:var(--accent);" onchange="ProfileStorage.set('print_logo_left', this.checked); window.AnalyticsView.triggerLivePreviewUpdate();">
-                        ${window.i18n.t('export_logo_position_left') || 'Logo à gauche'}
-                    </label>
-                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;">
-                        <input type="checkbox" id="exportLogoRight" ${savedLogoRight ? 'checked' : ''} style="accent-color:var(--accent);" onchange="ProfileStorage.set('print_logo_right', this.checked); window.AnalyticsView.triggerLivePreviewUpdate();">
-                        ${window.i18n.t('export_logo_position_right') || 'Logo à droite'}
-                    </label>
-                </div>
-            </div>
-        </div>` : '';
-
         // Définition de l'ensemble des sections disponibles
-        const sectionDefs:Record<string,{title:string;isEnabled:boolean;content:string;isOrgOnly?:boolean}> = {
+        const sectionDefs:Record<string,{title:string;isEnabled:boolean;isOrgOnly?:boolean}> = {
             header: {
                 title: `🏛️ ${window.i18n.t('export_sec_header') || 'En-tête & Titre du document'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_header') !== 'false',
-                content: orgHeaderHtml,
                 isOrgOnly: true
             },
             compte_resultat_ag: {
                 title: `📊 ${window.i18n.t('export_sec_compte_resultat_ag') || 'Compte de Résultat Simplifié (AG)'}`,
                 isEnabled: savedIncludeCompteResultat,
-                content: `<div style="font-size:12px;color:var(--text-muted);">${window.i18n.t('export_sec_compte_resultat_desc') || 'Présente la synthèse des Produits d\'exploitation, Charges d\'exploitation, l\'Excédent/Déficit net ainsi que la variation de trésorerie.'}</div>`,
                 isOrgOnly: true
             },
             kpi: {
                 title: `📌 ${window.i18n.t('export_sec_kpi') || 'Synthèse des indicateurs clés (Recettes, Dépenses, Résultat Net)'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_kpi') !== 'false',
-                content: ''
             },
             pie_chart: {
                 title: `📊 ${window.i18n.t('export_sec_pie_chart') || 'Graphique Camembert (Répartition des dépenses)'}`,
                 isEnabled: savedIncludePieChart,
-                content: ''
             },
             bar_chart: {
                 title: `📈 ${window.i18n.t('export_sec_bar_chart') || 'Graphique à Barres (Comparatif mensuel)'}`,
                 isEnabled: savedIncludeBarChart,
-                content: ''
             },
             balance_chart: {
                 title: `📉 ${window.i18n.t('export_sec_balance_chart') || 'Évolution du solde'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_balance_chart') === 'true',
-                content: ''
             },
             rhythm: {
                 title: `⏱️ ${window.i18n.t('export_sec_rhythm') || 'Moyennes et rythme'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_rhythm') === 'true',
-                content: ''
             },
             balances: {
                 title: `💳 ${window.i18n.t('export_sec_balances') || 'Situation des comptes & livrets'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_balances') !== 'false',
-                content: `<div id="exportBalanceCheckboxes" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:6px;background:rgba(0,0,0,0.02);padding:10px;border-radius:8px;"></div>`
             },
             type_tables: {
                 title: `📋 ${window.i18n.t('export_sec_type_tables') || 'Tableaux croisés par Type & Catégories'}`,
                 isEnabled: ProfileStorage.get('print_sec_enabled_type_tables') !== 'false',
-                content: `
-                    <div id="exportYearChoices"></div>
-                    <div id="exportTypeFilters"></div>`
             },
             transactions_list: {
                 title: `📑 ${window.i18n.t('export_sec_transactions_list') || 'Détail des opérations'}`,
                 isEnabled: savedIncludeDetails,
-                content: `
-                    <div id="exportColumnChoices" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));gap:10px;background:rgba(0,0,0,0.02);padding:10px;border-radius:8px;"></div>`
             },
             quitus_ag: {
                 title: `✍️ ${window.i18n.t('export_sec_quitus_ag') || 'Certification & Quitus d\'Assemblée Générale'}`,
                 isEnabled: savedIncludeQuitus,
-                content: `
-                    <div style="display:flex;flex-direction:column;gap:8px;">
-                        <label style="font-size:12px;display:flex;align-items:center;gap:8px;">
-                            <span>${window.i18n.t('export_org_ag_date_label') || 'Date de l\'Assemblée Générale :'}</span>
-                            <input type="date" id="exportAgDate" class="inline-input" value="${savedAgDate}" style="width:140px;" onchange="ProfileStorage.set('print_ag_date', this.value); window.AnalyticsView.triggerLivePreviewUpdate();">
-                        </label>
-                        <div style="font-size:11px;color:var(--text-muted);">${window.i18n.t('export_org_quitus_text') || 'Le présent rapport financier a été certifié conforme aux comptes et écritures d\'OmniBank et soumis à l\'approbation de l\'Assemblée Générale Ordinaire.'}</div>
-                    </div>`,
                 isOrgOnly: true
             },
             signature: {
                 title: `✍️ ${window.i18n.t('export_sec_signature') || 'Validation & Bloc de signature simple'}`,
                 isEnabled: savedIncludeSignature,
-                content: '',
                 isOrgOnly: true
             }
         };
@@ -228,175 +178,33 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         const savedOrder = savedList('print_sections_order') ?? defaultOrder.slice();
         defaultOrder.forEach(id => { if (!savedOrder.includes(id)) savedOrder.push(id); });
 
-        let sectionsCardsHtml = savedOrder.map(secId => {
-            if (secId.startsWith('page_break_')) {
-                return `
-                <div class="export-section-card page-break-card" data-section-id="${secId}" draggable="true" style="margin-bottom:10px; border:1px dashed var(--accent); border-radius:8px; background:rgba(99,102,241,0.04); overflow:hidden;">
-                    <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:grab;">
-                        <span class="drag-handle" style="cursor:grab; font-size:16px; color:var(--accent); padding:0 4px;" title="${window.i18n.t('export_drag_handle') || 'Glisser pour réordonner'}">☰</span>
-                        <strong style="font-size:13px; flex:1; color:var(--accent); user-select:none;">✂️ ${window.i18n.t('export_sec_page_break_card') || 'Saut de page de document'}</strong>
-                        <div style="display:flex; gap:4px; align-items:center;">
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.AnalyticsView._moveSectionCard('${secId}', -1)" title="${window.i18n.t('export_move_up') || 'Monter'}">▲</button>
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.AnalyticsView._moveSectionCard('${secId}', 1)" title="${window.i18n.t('export_move_down') || 'Descendre'}">▼</button>
-                            <button type="button" class="btn btn-secondary" style="font-size:11px; padding:2px 8px; margin-left:4px; color:#ef4444; border-color:rgba(239,68,68,0.3);" onclick="window.AnalyticsView._removePageBreakCard('${secId}')" title="${window.i18n.t('btn_delete') || 'Supprimer'}">🗑️</button>
-                        </div>
-                    </div>
-                </div>`;
-            }
-
-            const def = sectionDefs[secId];
-            if (!def) return '';
-            if (def.isOrgOnly && !isOrgMode) return '';
-
-            const isCollapsed = ProfileStorage.get(`print_sec_collapsed_${secId}`) !== 'false';
-            const hasContent = !!def.content;
-
-            return `
-            <div class="export-section-card" data-section-id="${secId}" draggable="true" style="margin-bottom:10px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-surface); overflow:hidden;">
-                <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; background:rgba(0,0,0,0.02); border-bottom:${hasContent && !isCollapsed ? '1px solid var(--border-color)' : 'none'}; cursor:grab;">
-                    <span class="drag-handle" style="cursor:grab; font-size:16px; color:var(--text-muted); padding:0 4px;" title="${window.i18n.t('export_drag_handle') || 'Glisser pour réordonner'}">☰</span>
-                    <input type="checkbox" id="sec_enable_${secId}" class="sec-enable-cb" ${def.isEnabled ? 'checked' : ''} style="accent-color:var(--accent); width:16px; height:16px;" onchange="window.AnalyticsView._onSectionEnableChange('${secId}', this.checked)">
-                    <strong style="font-size:13px; flex:1; user-select:none; cursor:${hasContent ? 'pointer' : 'default'};" ${hasContent ? `onclick="window.AnalyticsView._toggleSectionCard('${secId}')"` : ''}>${def.title}</strong>
-                    <div style="display:flex; gap:4px; align-items:center;">
-                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.AnalyticsView._moveSectionCard('${secId}', -1)" title="${window.i18n.t('export_move_up') || 'Monter'}">▲</button>
-                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.AnalyticsView._moveSectionCard('${secId}', 1)" title="${window.i18n.t('export_move_down') || 'Descendre'}">▼</button>
-                        ${hasContent ? `
-                        <button type="button" class="btn btn-secondary" style="font-size:11px; padding:2px 8px; margin-left:4px;" onclick="window.AnalyticsView._toggleSectionCard('${secId}')">
-                            <span id="sec_chev_${secId}">${isCollapsed ? '▶' : '▼'}</span>
-                        </button>` : ''}
-                    </div>
-                </div>
-                ${hasContent ? `<div id="sec_body_${secId}" style="padding:12px 14px; display:${isCollapsed ? 'none' : 'block'};">${def.content}</div>` : ''}
-            </div>`;
-        }).join('');
-
-        const modalHtml = `
-        <div id="exportPdfModal" class="modal-overlay" style="display:flex;z-index:10000;" onclick="if(event.target===this) this.remove()">
-            <div class="modal export-modal-split" style="display:flex; flex-direction:column;">
-                <!-- Header with Title, Mode Badge, Presets, Screen Toggle & Close -->
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border-color); flex-wrap:wrap; gap:10px;">
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <h3 style="margin:0;">${window.i18n.t('export_modal_title')}</h3>
-                        ${isOrgMode ? `<span class="badge" style="background:rgba(99,102,241,0.12); color:var(--accent); font-size:11px; font-weight:700; padding:2px 8px; border-radius:12px; border:1px solid rgba(99,102,241,0.3);">🏛️ ${window.i18n.t('export_badge_org_mode') || 'Mode Organisation'}</span>` : ''}
-                    </div>
-
-                    <!-- Presets 1-clic -->
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Modèles :</span>
-                        ${isOrgMode ? `
-                            <button type="button" class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="window.AnalyticsView.applyExportPreset('ag')" title="${window.i18n.t('export_preset_btn_ag_tooltip')}">
-                                ${window.i18n.t('export_preset_btn_ag')}
-                            </button>
-                            <button type="button" class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="window.AnalyticsView.applyExportPreset('ledger')" title="${window.i18n.t('export_preset_btn_ledger_tooltip')}">
-                                ${window.i18n.t('export_preset_btn_ledger')}
-                            </button>
-                        ` : `
-                            <button type="button" class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="window.AnalyticsView.applyExportPreset('personal')" title="${window.i18n.t('export_preset_btn_personal_tooltip')}">
-                                ${window.i18n.t('export_preset_btn_personal')}
-                            </button>
-                            <button type="button" class="btn btn-secondary" style="font-size:11px; padding:4px 10px;" onclick="window.AnalyticsView.applyExportPreset('detailed')" title="${window.i18n.t('export_preset_btn_detailed_personal_tooltip')}">
-                                ${window.i18n.t('export_preset_btn_detailed_personal')}
-                            </button>
-                        `}
-                    </div>
-
-                    <!-- Screen toggle for responsive mobile/tablet -->
-                    <div class="export-preview-screen-toggle">
-                        <button type="button" id="togglePaneConfig" class="btn btn-secondary btn-sm active" style="font-size:11px; padding:3px 8px;" onclick="window.AnalyticsView.switchPreviewPane('config')">${window.i18n.t('export_preview_tab_config') || '⚙️ Réglages'}</button>
-                        <button type="button" id="togglePanePreview" class="btn btn-secondary btn-sm" style="font-size:11px; padding:3px 8px;" onclick="window.AnalyticsView.switchPreviewPane('preview')">${window.i18n.t('export_preview_tab_preview') || '👁️ Aperçu (A4)'}</button>
-                    </div>
-
-                    <button class="btn btn-secondary" style="padding:4px 8px; border:none; font-size:16px; margin-left:auto;" onclick="document.getElementById('exportPdfModal').remove()">✕</button>
-                </div>
-
-                <!-- Split Body: Left Configuration & Right Live A4 Sheet -->
-                <div class="export-modal-body-split">
-                    <!-- Left Config Pane -->
-                    <div id="exportConfigPane" class="export-config-pane">
-                        <!-- Période du document -->
-                        <div style="padding:12px; background:rgba(0,0,0,0.02); border-radius:8px; border:1px solid var(--border-color);">
-                            <h4 style="margin-bottom:8px;color:var(--text-muted);font-size:11px;text-transform:uppercase;">${window.i18n.t('export_detailed_period') || 'Période du document'}</h4>
-                            <div style="display:flex; border-bottom:1px solid var(--border-color); margin-bottom:10px; gap:8px;">
-                                <button type="button" class="tab-btn" id="tabYear" onclick="window.AnalyticsView.switchExportTab('year')" style="padding:6px 14px; border:none; background:none; cursor:pointer; font-size:13px; outline:none; transition:all 0.2s;">${window.i18n.t('export_full_year') || 'Année complète'}</button>
-                                <button type="button" class="tab-btn" id="tabCustom" onclick="window.AnalyticsView.switchExportTab('custom')" style="padding:6px 14px; border:none; background:none; cursor:pointer; font-size:13px; outline:none; transition:all 0.2s;">${window.i18n.t('export_custom_range') || 'Période personnalisée'}</button>
-                            </div>
-
-                            <!-- Vue par année -->
-                            <div id="exportTabContentYear" style="display:flex; align-items:center; gap:12px;">
-                                <label style="font-size:13px;">${window.i18n.t('export_select_year') || 'Année :'}</label>
-                                <select id="exportSelectYear" class="inline-input" style="width:120px;" onchange="window.AnalyticsView.onExportYearChange(this.value)">
-                                    ${availableYears.map(y => `<option value="${y}" ${y === savedSelectedYear ? 'selected' : ''}>${y}</option>`).join('')}
-                                </select>
-                            </div>
-
-                            <!-- Vue par période personnalisée -->
-                            <div id="exportTabContentCustom" style="display:none; align-items:center; gap:12px; flex-wrap:wrap;">
-                                <label style="font-size:13px; display:flex; align-items:center; gap:6px;">
-                                    <span>${window.i18n.t('export_date_start') || 'Du :'}</span>
-                                    <input type="date" id="exportDateStart" class="inline-input" value="${savedCustomStart}" style="width:140px;" onchange="window.AnalyticsView.onExportCustomDatesChange()">
-                                </label>
-                                <label style="font-size:13px; display:flex; align-items:center; gap:6px;">
-                                    <span>${window.i18n.t('export_date_end') || 'Au :'}</span>
-                                    <input type="date" id="exportDateEnd" class="inline-input" value="${savedCustomEnd}" style="width:140px;" onchange="window.AnalyticsView.onExportCustomDatesChange()">
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- Filtre de comptes -->
-                        <div>
-                            <h4 style="margin-bottom:8px;color:var(--text-muted);font-size:11px;text-transform:uppercase;">${window.i18n.t('export_modal_accounts')}</h4>
-                            <div id="exportAccountBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-                        </div>
-
-                        <!-- Liste des sections réordonnables -->
-                        <div>
-                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-                                <h4 style="margin:0;color:var(--text-muted);font-size:11px;text-transform:uppercase;">${window.i18n.t('export_sections_order_title') || 'Sections du document'}</h4>
-                                <button type="button" class="btn btn-secondary" style="font-size:11px; padding:4px 10px; display:inline-flex; align-items:center; gap:6px; background:rgba(99,102,241,0.08); color:var(--accent); border:1px dashed var(--accent); cursor:pointer;" onclick="window.AnalyticsView._addPageBreakCard()">
-                                    ➕ ✂️ ${window.i18n.t('export_add_page_break') || 'Ajouter un saut de page'}
-                                </button>
-                            </div>
-                            <div id="exportSectionsList">
-                                ${sectionsCardsHtml}
-                            </div>
-                        </div>
-
-                        <!-- Options d'impression générales -->
-                        <div style="padding-top:10px; border-top:1px solid var(--border-color);">
-                            <h4 style="margin-bottom:8px;color:var(--text-muted);font-size:11px;text-transform:uppercase;">${window.i18n.t('export_font_sizes_section') || 'Tailles de polices'}</h4>
-                            <div id="exportFontSizes" style="display:flex;gap:20px;flex-wrap:wrap;"></div>
-                        </div>
-                    </div>
-
-                    <!-- Right Live Preview Pane -->
-                    <div id="exportPreviewPane" class="export-preview-pane">
-                        <div style="width:100%; max-width:820px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding:0 4px;">
-                            <div style="display:flex; align-items:center; gap:8px;">
-                                <span style="font-weight:700; font-size:12px; color:#475569; text-transform:uppercase; letter-spacing:0.5px;">👁️ ${window.i18n.t('export_preview_title') || 'Aperçu du document'}</span>
-                                <span id="exportPreviewStatus" style="font-size:11px; font-weight:600; color:#10b981; background:rgba(16,185,129,0.1); padding:2px 8px; border-radius:10px;">✓ ${window.i18n.t('export_preview_live_badge') || 'Temps réel'}</span>
-                            </div>
-                            <span id="exportPageCountBadge" style="font-size:11px; color:#64748b; font-weight:600;">Format Page A4</span>
-                        </div>
-                        <div id="exportPaperContainer" class="export-paper-container">
-                            <!-- Rendu A4 multi-pages dynamique injecté ici -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Footer Actions -->
-                <div class="modal-actions" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <div style="font-size:11px; color:var(--text-muted);">${window.i18n.t('export_modal_hint') || 'Prévisualisation dynamique du document au format A4. Cliquez sur Imprimer pour générer votre document ou PDF.'}</div>
-                    <div style="display:flex; gap:10px;">
-                        <button class="btn btn-secondary" onclick="document.getElementById('exportPdfModal').remove()">${window.i18n.t('export_modal_cancel')}</button>
-                        <button class="btn btn-primary" onclick="window.AnalyticsView.executePrint()">🖨️ ${window.i18n.t('export_modal_print')}</button>
-                    </div>
-                </div>
-            </div>
-        </div>`;
-
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        this._sectionControls = this.renderExportDialog({
+            sections:{
+                definitions:sectionDefs,
+                initialOrder:[...new Set(savedOrder)].filter(id => id.startsWith('page_break_') ||
+                    (Object.prototype.hasOwnProperty.call(sectionDefs,id) && (!sectionDefs[id].isOrgOnly || isOrgMode))),
+                collapsed:id => ProfileStorage.get('print_sec_collapsed_'+id) !== 'false',
+                saveCollapsed:(id,value) => ProfileStorage.set('print_sec_collapsed_'+id,value),
+                saveOrder:ids => { ProfileStorage.set('print_sections_order',JSON.stringify(ids)); this.triggerLivePreviewUpdate(); },
+                enable:(id,value) => this._onSectionEnableChange(id,value), date:savedAgDate,
+                setDate:value => { ProfileStorage.set('print_ag_date',value); this.triggerLivePreviewUpdate(); },
+                t:key => window.i18n.t(key),
+            },
+            org:isOrgMode, years:availableYears, year:savedSelectedYear, start:savedCustomStart ?? '', end:savedCustomEnd ?? '',
+            t:key => window.i18n.t(key), preset:name => this.applyExportPreset(name),
+            pane:name => this.switchPreviewPane(name), tab:name => this.switchExportTab(name),
+            changeYear:year => this.onExportYearChange(year), changeDates:() => this.onExportCustomDatesChange(),
+            addBreak:() => this._addPageBreakCard(), print:() => this.executePrint(), fitPreview:() => this._fitPreviewSheets(),
+        });
 
         const update = () => this.triggerLivePreviewUpdate();
+        const letterhead = document.getElementById('exportLetterhead');
+        if (letterhead) this.renderLetterhead(letterhead,{
+            title:savedHeaderTitle, logo:savedLogoB64, left:savedLogoLeft, right:savedLogoRight, t:key => window.i18n.t(key),
+            save:(key,value) => { ProfileStorage.set(key,value); update(); },
+            remove:() => { ProfileStorage.remove('print_header_logo'); update(); },
+            upload:(input,done) => this._handleLogoUpload(input,logo => { done(logo); update(); }),
+        });
         this.renderExportOptions({
             columns:allCols, savedCols, years:availableYears, savedYears:savedYearsTotals,
             includeInactive:ProfileStorage.get('print_settings_include_inactive') !== 'false',
@@ -413,7 +221,6 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         this._exportAccountIds = this.selectedAccountIds ? [...this.selectedAccountIds] : null;
         this._renderExportAccountBadges();
         this._renderExportBalanceCheckboxes();
-        this._initSectionDragAndDrop();
         const modalEl = document.getElementById('exportPdfModal');
         if (!modalEl) return;
         this._initExportModalListeners(modalEl);
@@ -455,10 +262,6 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     },
 
     _initExportModalListeners(modal: HTMLElement) {
-        const previewPane = modal.querySelector<HTMLElement>('#exportPreviewPane');
-        if (previewPane) new ResizeObserver(() => this._fitPreviewSheets()).observe(previewPane);
-
-        if (!modal) return;
         const configPane = modal.querySelector<HTMLElement>('#exportConfigPane');
         if (!configPane) return;
         const handleChange = (e:Event) => {
@@ -587,14 +390,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     },
 
     _reorderSectionCards(targetOrder: string[]) {
-        const list = document.getElementById('exportSectionsList');
-        if (!list) return;
-        targetOrder.forEach(secId => {
-            const card = list.querySelector<HTMLElement>(`.export-section-card[data-section-id="${secId}"]`);
-            if (card) list.appendChild(card);
-        });
-        this._saveSectionsOrder();
-        this._initSectionDragAndDrop();
+        this._sectionControls?.current?.reorder(targetOrder);
     },
 
     async onExportYearChange(year: string) {
@@ -950,89 +746,12 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         this._refreshExportData().then(() => this.triggerLivePreviewUpdate());
     },
 
-    _initSectionDragAndDrop() {
-        const list = document.getElementById('exportSectionsList');
-        if (!list) return;
-
-        let draggedCard:HTMLElement | null = null;
-
-        list.querySelectorAll<HTMLElement>('.export-section-card').forEach(card => {
-            // Empêcher le drag intempestif lorsqu'on clique sur un champ ou un bouton
-            card.querySelectorAll<HTMLElement>('input, button, select, textarea, label').forEach(el => {
-                el.setAttribute('draggable', 'false');
-            });
-
-            card.ondragstart = (e) => {
-                if (e.target instanceof Element && e.target.closest('input, button, select, textarea')) {
-                    e.preventDefault();
-                    return false;
-                }
-                if (!e.dataTransfer) return;
-                draggedCard = card;
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', card.getAttribute('data-section-id') || '');
-                card.classList.add('is-dragging');
-                setTimeout(() => {
-                    if (card && card.classList.contains('is-dragging')) {
-                        card.style.opacity = '0.4';
-                    }
-                }, 0);
-            };
-
-            card.ondragend = () => {
-                if (card) {
-                    card.classList.remove('is-dragging');
-                    card.style.opacity = '1';
-                }
-                draggedCard = null;
-                this._saveSectionsOrder();
-                this.triggerLivePreviewUpdate();
-            };
-
-            card.ondragover = (e) => {
-                e.preventDefault();
-                if (!e.dataTransfer) return;
-                e.dataTransfer.dropEffect = 'move';
-                if (!draggedCard || draggedCard === card) return;
-
-                const rect = card.getBoundingClientRect();
-                const midY = rect.top + rect.height / 2;
-                if (e.clientY < midY) {
-                    list.insertBefore(draggedCard, card);
-                } else {
-                    list.insertBefore(draggedCard, card.nextSibling);
-                }
-            };
-        });
+    _moveSectionCard(secId:string,direction:number) {
+        this._sectionControls?.current?.move(secId,direction);
     },
 
-    _moveSectionCard(secId: string, direction: number) {
-        const card = document.querySelector<HTMLElement>(`.export-section-card[data-section-id="${secId}"]`);
-        if (!card || !card.parentElement) return;
-        const parent = card.parentElement;
-        if (direction === -1 && card.previousElementSibling) {
-            parent.insertBefore(card, card.previousElementSibling);
-        } else if (direction === 1 && card.nextElementSibling) {
-            parent.insertBefore(card, card.nextElementSibling);
-        }
-        this._saveSectionsOrder();
-        this.triggerLivePreviewUpdate();
-    },
-
-    _saveSectionsOrder() {
-        const cards = document.querySelectorAll<HTMLElement>('.export-section-card');
-        const order = Array.from(cards).map(c => c.getAttribute('data-section-id'));
-        ProfileStorage.set('print_sections_order', JSON.stringify(order));
-    },
-
-    _toggleSectionCard(secId: string) {
-        const content = document.getElementById(`sec_body_${secId}`);
-        const chevron = document.getElementById(`sec_chev_${secId}`);
-        if (!content) return;
-        const isHidden = content.style.display === 'none';
-        content.style.display = isHidden ? 'block' : 'none';
-        if (chevron) chevron.textContent = isHidden ? '▼' : '▶';
-        ProfileStorage.set(`print_sec_collapsed_${secId}`, isHidden ? 'false' : 'true');
+    _toggleSectionCard(secId:string) {
+        this._sectionControls?.current?.toggle(secId);
     },
 
     _saveExportCategorySelection() {
@@ -1067,34 +786,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     },
 
     _addPageBreakCard() {
-        const list = document.getElementById('exportSectionsList');
-        if (!list) return;
-        const newId = `page_break_${Date.now()}`;
-        const cardHtml = `
-        <div class="export-section-card page-break-card" data-section-id="${newId}" draggable="true" style="margin-bottom:10px; border:1px dashed var(--accent); border-radius:8px; background:rgba(99,102,241,0.04); overflow:hidden;">
-            <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:grab;">
-                <span class="drag-handle" style="cursor:grab; font-size:16px; color:var(--accent); padding:0 4px;" title="${window.i18n.t('export_drag_handle') || 'Glisser pour réordonner'}">☰</span>
-                <strong style="font-size:13px; flex:1; color:var(--accent); user-select:none;">✂️ ${window.i18n.t('export_sec_page_break_card') || 'Saut de page de document'}</strong>
-                <div style="display:flex; gap:4px; align-items:center;">
-                    <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.AnalyticsView._moveSectionCard('${newId}', -1)" title="${window.i18n.t('export_move_up') || 'Monter'}">▲</button>
-                    <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.AnalyticsView._moveSectionCard('${newId}', 1)" title="${window.i18n.t('export_move_down') || 'Descendre'}">▼</button>
-                    <button type="button" class="btn btn-secondary" style="font-size:11px; padding:2px 8px; margin-left:4px; color:#ef4444; border-color:rgba(239,68,68,0.3);" onclick="window.AnalyticsView._removePageBreakCard('${newId}')" title="${window.i18n.t('btn_delete') || 'Supprimer'}">🗑️</button>
-                </div>
-            </div>
-        </div>`;
-        list.insertAdjacentHTML('beforeend', cardHtml);
-        this._initSectionDragAndDrop();
-        this._saveSectionsOrder();
-        this.triggerLivePreviewUpdate();
-    },
-
-    _removePageBreakCard(secId: string) {
-        const card = document.querySelector<HTMLElement>(`.export-section-card[data-section-id="${secId}"]`);
-        if (card) {
-            card.remove();
-            this._saveSectionsOrder();
-            this.triggerLivePreviewUpdate();
-        }
+        this._sectionControls?.current?.addBreak();
     },
 
     async executePrint() {
@@ -1189,7 +881,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     },
 
     /** Bug #8 : Gestion de l'import de logo — conversion en base64 et sauvegarde dans localStorage */
-    _handleLogoUpload(input: HTMLInputElement) {
+    _handleLogoUpload(input: HTMLInputElement, done:(logo:string)=>void) {
         const file = input.files && input.files[0];
         if (!file) return;
         // Vérification type
@@ -1221,11 +913,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
                 canvas.getContext('2d')?.drawImage(img, 0, 0, width, height);
                 const resizedB64 = canvas.toDataURL('image/png');
                 ProfileStorage.set('print_header_logo', resizedB64);
-                // Mettre à jour le preview dans la modale
-                const preview = document.getElementById('exportLogoPreview');
-                if (preview) {
-                    preview.outerHTML = `<img id="exportLogoPreview" src="${resizedB64}" style="max-height:60px;max-width:200px;border-radius:6px;border:1px solid var(--border-color);object-fit:contain;">`;
-                }
+                done(resizedB64);
                 showToast(window.i18n.t('analytics_logo_saved') || 'Logo importé et enregistré ✅', 'success');
             };
             img.src = b64;

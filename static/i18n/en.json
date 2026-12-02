@@ -2105,6 +2105,7 @@
   "export_modal_hint": "Dynamic A4 document preview. Click Print to generate your document or PDF.",
   "export_modal_print": "Print",
   "export_modal_tables": "Tables & Categories",
+  "export_models_caption": "Templates:",
   "export_modal_title": "📥 PDF Export Options",
   "export_modal_years": "Years to include",
   "export_move_down": "Move down",

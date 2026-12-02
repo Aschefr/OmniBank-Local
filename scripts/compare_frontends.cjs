@@ -1631,7 +1631,24 @@ async function main() {
                             }));
                             assert.deepEqual(preferences[1],preferences[0]);
                             await capturePair(pages,pairs,id + '-table-font','#exportTableFontSize');
-                            await Promise.all(pages.map(page => page.locator('#exportPdfModal').evaluate(modal => modal.remove())));
+                            await Promise.all(pages.map(async page => {
+                                const count = await page.locator('.page-break-card').count();
+                                await page.getByRole('button',{name:/➕ ✂️/}).click();
+                                const card = page.locator('.page-break-card').last();
+                                await expect(page.locator('.page-break-card')).toHaveCount(count+1);
+                                await card.getByRole('button',{name:'▲'}).click();
+                                assert.ok(await card.evaluate(el => !!el.nextElementSibling));
+                                await card.getByRole('button',{name:'🗑️'}).click();
+                                await expect(page.locator('.page-break-card')).toHaveCount(count);
+                            }));
+                            await capturePair(pages,pairs,id + '-dialog-header','#exportPdfModal .export-modal-split > div:first-child');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#exportPdfModal .modal-actions .btn-secondary').click();
+                                await expect(page.locator('#exportPdfModal')).toHaveCount(0);
+                                await page.evaluate(() => window.AnalyticsView.showExportModal());
+                                await expect(page.locator('#exportTableFontSize')).toHaveValue('large');
+                                await page.locator('#exportPdfModal .modal-actions .btn-secondary').click();
+                            }));
                         }
                         if (view === 'bank_sync') {
                             await Promise.all(pages.map(async page => {

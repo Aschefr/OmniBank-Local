@@ -1,0 +1,41 @@
+import {useRef,useState} from 'react';
+
+interface LetterheadProps {
+    title:string;
+    logo:string | null;
+    left:boolean;
+    right:boolean;
+    t(key:string):string;
+    save(key:string,value:string | boolean):void;
+    upload(input:HTMLInputElement,done:(logo:string)=>void):void;
+    remove():void;
+}
+
+export function ReportLetterhead(props:LetterheadProps) {
+    const {t,save,upload,remove} = props;
+    const input = useRef<HTMLInputElement>(null);
+    const [logo,setLogo] = useState(props.logo);
+    const logoButton = {fontSize:12,padding:'6px 14px'};
+    return <div style={{padding:12,background:'rgba(99,102,241,0.06)',borderRadius:8,border:'1px solid rgba(99,102,241,0.2)'}}>
+        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+            <input type="text" id="exportHeaderTitle" className="inline-input" list="exportTitlePresets" placeholder={t('export_header_title_placeholder')}
+                defaultValue={props.title} style={{width:'100%'}} onChange={event => save('print_header_title',event.currentTarget.value)}/>
+            <datalist id="exportTitlePresets">{['annual','result','cse','personal'].map(name => <option key={name} value={t('export_preset_'+name)}/>)}</datalist>
+            <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+                <button className="btn btn-secondary" style={logoButton} onClick={() => input.current?.click()}>{t('export_header_logo_import')}</button>
+                <input ref={input} type="file" id="exportLogoFileInput" accept="image/*" style={{display:'none'}} onChange={event => upload(event.currentTarget,setLogo)}/>
+                {logo && <button className="btn btn-danger" style={logoButton} onClick={() => {
+                    remove(); setLogo(null); if (input.current) input.current.value = '';
+                }}>{t('export_header_logo_remove')}</button>}
+            </div>
+            {logo ? <img id="exportLogoPreview" src={logo} alt="" style={{maxHeight:60,maxWidth:200,borderRadius:6,border:'1px solid var(--border-color)',objectFit:'contain'}}/> : <div id="exportLogoPreview"/>}
+            <div style={{display:'flex',gap:16,flexWrap:'wrap'}}>
+                {(['left','right'] as const).map(side => <label key={side} style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',fontSize:12}}>
+                    <input type="checkbox" id={side === 'left' ? 'exportLogoLeft' : 'exportLogoRight'} defaultChecked={props[side]}
+                        style={{accentColor:'var(--accent)'}} onChange={event => save('print_logo_'+side,event.currentTarget.checked)}/>
+                    {t('export_logo_position_'+side)}
+                </label>)}
+            </div>
+        </div>
+    </div>;
+}

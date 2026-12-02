@@ -1,6 +1,8 @@
-import {useState} from 'react';
+import {useState,type ComponentProps} from 'react';
 import {flushSync} from 'react-dom';
 import {renderContainer} from '../containerRoot';
+import {ReportLetterhead} from './ReportLetterhead';
+import {renderExportDialog} from './ExportDialog';
 import {AccountBadges} from './AccountBadges';
 import type {ReportAccount, TypeData} from './report';
 
@@ -97,6 +99,10 @@ export function ReportFontSize({field,size,t,changeSize}:Pick<ReportPreferences,
 const optionLabel = {display:'flex',alignItems:'center',gap:8,cursor:'pointer',fontSize:12} as const;
 
 export const exportControls = {
+    renderExportDialog,
+    renderLetterhead(host:HTMLElement,props:ComponentProps<typeof ReportLetterhead>) {
+        renderContainer(host,<ReportLetterhead {...props}/>);
+    },
     renderExportOptions(options:ReportPreferences) {
         const {columns,savedCols,years,savedYears,includeInactive,titleSize,tableSize,t,changeSize,update} = options;
         const colHost = document.getElementById('exportColumnChoices');
