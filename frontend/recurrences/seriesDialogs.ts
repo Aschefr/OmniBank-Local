@@ -1,3 +1,4 @@
+import {showCloseSeries} from './CloseSeries';
 import {requiredElement} from '../layout/requiredElement';
 import {controllerMethods} from '../controllerMethods';
 import type {SeriesEditorHost, Series, Occurrence} from './series';
@@ -18,130 +19,23 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
         const todayStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const endOfMonthStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(lastDayNum).padStart(2, '0')}`;
 
-        const modal = document.createElement('div');
-        modal.id = 'closeSubscriptionModal';
-        modal.className = 'modal-overlay';
-        modal.style.cssText = 'position: fixed; inset: 0; z-index: 10000; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px); box-sizing: border-box;';
-
-        modal.onclick = (e) => {
-            if (e.target === modal) modal.remove();
-        };
-
-        const escHandler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                modal.remove();
-                document.removeEventListener('keydown', escHandler);
-            }
-        };
-        document.addEventListener('keydown', escHandler);
-
-        const title = window.i18n.t('rec_close_title') || "Clôturer l'abonnement";
-        const explanation = window.i18n.t('rec_close_explanation') || "L'abonnement sera marqué comme clôturé et conservé dans vos archives. Les échéances futures non rapprochées strictement après la date choisie seront automatiquement supprimées.";
-        const dateLabel = window.i18n.t('rec_close_date_label') || "Date d'effet de la clôture";
-        const optToday = (window.i18n.t('rec_close_option_today') || "Aujourd'hui ({date})").replace('{date}', todayStr);
-        const optEndMonth = (window.i18n.t('rec_close_option_end_month') || "Fin du mois en cours ({date})").replace('{date}', endOfMonthStr);
-        const optCustom = window.i18n.t('rec_close_option_custom') || "Date personnalisée";
-        const confirmBtnText = window.i18n.t('rec_close_confirm_btn') || "Clôturer l'abonnement";
-
-        modal.innerHTML = `
-            <div class="modal" style="width: 100%; max-width: 520px; min-width: 0; max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); padding: clamp(16px, 3.5vw, 24px); display: flex; flex-direction: column; gap: 18px; animation: modalFadeIn 0.3s ease;">
-                <div class="modal-header" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(239, 68, 68, 0.02) 100%), var(--bg-surface);">
-                    <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
-                        <div class="modal-header-icon-badge badge-danger">
-                            🛑
-                        </div>
-                        <div class="modal-header-info">
-                            <h3 class="modal-header-title">${title}</h3>
-                            <div class="modal-header-desc">${escapeHtml(tpl.description)} (${formatCurrency(tpl.displayAmount || tpl.amount)})</div>
-                        </div>
-                    </div>
-                    <button type="button" class="modal-close-btn" onclick="document.getElementById('closeSubscriptionModal')?.remove()" aria-label="${window.i18n?.t('btn_close') || 'Fermer'}" title="${window.i18n?.t('btn_close') || 'Fermer'}">✕</button>
-                </div>
-                
-                <div style="font-size: 13px; color: var(--text-main); line-height: 1.5; background: rgba(245, 158, 11, 0.08); border-left: 4px solid #f59e0b; padding: 12px; border-radius: 6px;">
-                    ${explanation}
-                </div>
-
-                <form id="closeSubscriptionForm" style="display: flex; flex-direction: column; gap: 15px;" onsubmit="event.preventDefault(); window.RecurrenceView.submitCloseModal(${tpl.id})">
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <label style="font-size: 13px; font-weight: 600; color: var(--text-muted);">${dateLabel}</label>
-                        
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base);">
-                            <input type="radio" name="close_date_type" value="today" checked onchange="window.RecurrenceView.toggleCloseCustomDate(false)">
-                            <span>${optToday}</span>
-                        </label>
-                        
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base);">
-                            <input type="radio" name="close_date_type" value="end_month" onchange="window.RecurrenceView.toggleCloseCustomDate(false)">
-                            <span>${optEndMonth}</span>
-                        </label>
-                        
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base);">
-                            <input type="radio" name="close_date_type" value="custom" onchange="window.RecurrenceView.toggleCloseCustomDate(true)">
-                            <span>${optCustom}</span>
-                        </label>
-
-                        <div id="close_custom_date_container" style="display: none; margin-top: 5px; padding-left: 28px;">
-                            <input type="date" id="close_custom_date_input" value="${todayStr}" class="inline-input" style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-base); color: inherit; width: 100%;">
-                        </div>
-                    </div>
-
-                    <div class="modal-footer-pinned">
-                        <button type="button" class="btn btn-secondary" onclick="document.getElementById('closeSubscriptionModal')?.remove()">${window.i18n.t('btn_cancel') || 'Annuler'}</button>
-                        <button type="submit" class="btn btn-danger" style="background: var(--danger, #ff5630); color: #ffffff;">${confirmBtnText}</button>
-                    </div>
-                </form>
-            </div>
-        `;
-
-        document.body.appendChild(modal);
-    },
-
-    toggleCloseCustomDate(showCustom: boolean) {
-        const container = document.getElementById('close_custom_date_container');
-        if (container) {
-            container.style.display = showCustom ? 'block' : 'none';
-        }
-    },
-
-    async submitCloseModal(templateId: number) {
-        const selectedType = document.querySelector<HTMLInputElement>('input[name="close_date_type"]:checked')?.value || 'today';
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = now.getMonth();
-        let closureDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        
-        if (selectedType === 'end_month') {
-            const lastDayNum = new Date(y, m + 1, 0).getDate();
-            closureDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(lastDayNum).padStart(2, '0')}`;
-        } else if (selectedType === 'custom') {
-            closureDate = document.querySelector<HTMLInputElement>('#close_custom_date_input')?.value || closureDate;
-        }
-
-        const formBtn = document.querySelector<HTMLButtonElement>('#closeSubscriptionForm button[type="submit"]');
-        const originalText = formBtn ? formBtn.textContent : '';
-
-        try {
-            if (formBtn) {
-                formBtn.disabled = true;
-                formBtn.textContent = '⏳ ...';
-            }
-
-            const res = await API.post<{action_id?: number; deleted_count?: number}>(`/api/recurrences/${templateId}/close`, { closure_date: closureDate });
-            
-            document.getElementById('closeSubscriptionModal')?.remove();
-
-            await window.app.refreshSidebar();
-            await this.loadData();
-            showUndoToast(window.i18n.t('rec_closed_success') || 'Abonnement clôturé avec succès !', res.action_id, () => this.loadData());
-        } catch (e) {
-            console.error(e);
-            showToast("Erreur lors de la clôture de l'abonnement", "error");
-            if (formBtn) {
-                formBtn.disabled = false;
-                formBtn.textContent = originalText;
-            }
-        }
+        showCloseSeries({
+            description: `${tpl.description} (${formatCurrency(tpl.displayAmount || tpl.amount)})`,
+            today: todayStr, monthEnd: endOfMonthStr, t: key => window.i18n.t(key),
+            save: async date => {
+                try {
+                    const res = await API.post<{action_id?: number}>(`/api/recurrences/${templateId}/close`, {closure_date: date});
+                    await window.app.refreshSidebar();
+                    await this.loadData();
+                    showUndoToast(window.i18n.t('rec_closed_success'), res.action_id, () => this.loadData());
+                    return true;
+                } catch (error) {
+                    console.error(error);
+                    showToast("Erreur lors de la clôture de l'abonnement", "error");
+                    return false;
+                }
+            },
+        });
     },
 
     async reopenTemplate(templateId: number) {

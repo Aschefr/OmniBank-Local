@@ -1345,6 +1345,20 @@ async function main() {
                             assert.equal(results[0].selected, 'Fixture');
                             assert.equal(results[0].count, 1);
                             assert.equal(results[0].monthEnabled, true);
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.RecurrenceView.showCloseModal(92));
+                                await page.locator('input[name=close_date_type][value=custom]').check();
+                                await page.locator('#close_custom_date_input').fill('2028-02-29');
+                            }));
+                            await capturePair(pages, pairs, 'series_dialogs-' + lang + '-' + width + '-close-custom', '#closeSubscriptionModal .modal');
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/recurrences/92/close', route => route.fulfill({json:{action_id:167,deleted_count:2}}));
+                                const written = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname === '/api/recurrences/92/close');
+                                await page.locator('#closeSubscriptionForm [type=submit]').click();
+                                assert.deepEqual((await written).postDataJSON(), {closure_date:'2028-02-29'});
+                                await expect(page.locator('#closeSubscriptionModal')).toHaveCount(0);
+                                await page.unroute('**/api/recurrences/92/close');
+                            }));
                             console.log('PASS', view + '-' + lang + '-' + width);
                             continue;
                         }

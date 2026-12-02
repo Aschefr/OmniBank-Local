@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (51,962 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 51,962 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (51,945 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 51,945 nonblank lines.<!-- migration-loc:end -->
+
+The subscription closure dialog now uses TSX for date selection, submit, retry and dismissal. Budget and recurrence dialogs share the same React mounting and cleanup function. Six quoted handlers were removed. Strict TypeScript, the production build and static Storybook build passed. All 206 Storybook tests passed with 2,970 of 25,029 frontend lines covered (11.86%). Twelve release comparisons across recurrences, series dialogs and budgets passed in French and English at 390 and 1440 pixels. The dialog submitted the exact custom date 2028-02-29 to an intercepted API in both builds. Three closure screenshot pairs matched pixel-for-pixel. The French mobile pair had the same dimensions with differences confined to a four-pixel-wide strip near the right edge.
 
 React now renders the occurrence menu for the timeline and the annual editor. Nine quoted handlers were removed. The menu uses the shared occurrence rules to offer skip, restore, reconciliation, review and subscription actions. The broader inventory now also detects handlers at the start of a string, which exposed two additional occurrences in Overview. Both builds passed, and all 205 Storybook tests passed, including review confirmation and reopening a skipped subscription. Storybook executed 2,950 of 25,045 frontend lines (11.77%). Eight bilingual desktop/mobile browser cases passed, producing 20 screenshot pairs and checking identical action labels and outside-click dismissal. The eight menu pairs below have the same heights; reconciled menu crops differ by one pixel in width.
 
@@ -54,7 +56,7 @@ CSV import, bank reconciliation and Auto-Pilot now share a React category trigge
 
 React renders the welcome screen, language, theme, currency and organization choices, and the wizard navigation shell. Theme buttons support the keyboard. Currency and organization edits survive a language change. All 112 release comparisons passed with 352 screenshot pairs, along with all 156 Storybook tests, the static Storybook export, 39 license, theme and vendor checks, and the strict build. Instrumented Storybook line coverage was 8.62% (2,194 of 25,440). The report now lists remaining quoted handlers by file and refreshes this inventory with the LOC chart.
 
-<!-- migration-handlers:start -->The original nine-event scan finds 143 quoted handlers across 20 production modules. Scanning all event names finds 147 occurrences in 20 modules.<!-- migration-handlers:end -->
+<!-- migration-handlers:start -->The original nine-event scan finds 137 quoted handlers across 20 production modules. Scanning all event names finds 141 occurrences in 20 modules.<!-- migration-handlers:end -->
 
 The model catalog shared by Settings and first-run setup now renders its cards, download controls and ranking tables in TSX. Local services still handle model selection, downloads and polling. The release comparison caught and verified a correction to inline code formatting in translated study notes. All eight catalog and setup browser cases, 155 Storybook tests, 13 catalog and ranking tests and the strict build passed. Instrumented Storybook line coverage was 8.53% (2,170 of 25,421).
 

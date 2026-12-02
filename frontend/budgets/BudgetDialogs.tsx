@@ -1,23 +1,9 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {createRoot} from 'react-dom/client';
-import {flushSync} from 'react-dom';
+import {mountDialog} from '../mountDialog';
 import {BudgetIcon} from './BudgetIcon';
 import {CommittedInput} from '../CommittedInput';
 import {t,tp} from './labels';
 import type {Envelope} from './render';
-
-function mountDialog(content:(close:()=>void)=>ReactNode) {
-    const host=document.createElement('div');
-    document.body.appendChild(host);
-    const root=createRoot(host);
-    const close=()=>{
-        if (!host.isConnected) return;
-        root.unmount();
-        host.remove();
-    };
-    flushSync(()=>root.render(content(close)));
-    return close;
-}
 
 function Frame({id,title,className,close,children}:{id:string;title:string;className:string;close():void;children:ReactNode}) {
     const button=useRef<HTMLButtonElement>(null);
