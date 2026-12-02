@@ -1,3 +1,5 @@
+import {renderBackupStatus,type BackupStatus} from './BackupStatusPanel';
+import {backupDownloads} from './backupDownloads';
 import {attachmentUpload} from '../import/attachments';
 import {errorMessage} from '../banking/vault';
 
@@ -8,16 +10,6 @@ interface RestoreResponse {
     skipped?: string[];
     message?: string;
     recovery_codes?: Record<string, string>;
-}
-
-interface BackupStatus {
-    status?: {last_date?: string; last_size_bytes?: number; success: boolean; error?: string};
-    files?: {created: string; filename: string; size_bytes: number}[];
-    backups_dir?: string;
-}
-
-function backupSize(bytes: number) {
-    return (bytes / 1024 / 1024).toFixed(2) + ' MB';
 }
 
 export const backupRestore = {
@@ -218,65 +210,16 @@ export const backupRestore = {
 
         try {
             const data = await API.get<BackupStatus>('/api/backup/auto/status');
-            const status = data.status;
-            const files = data.files || [];
-            const dir = data.backups_dir || '';
-
-            if (!status && files.length === 0) {
-                panel.innerHTML = `<p style="color: var(--text-muted); font-size: 12px; font-style: italic;" data-i18n="config_auto_backup_none_yet">${window.i18n.t('config_auto_backup_none_yet')}</p>`;
-                return;
-            }
-
-            let html = '';
-
-            // Last backup status
-            if (status) {
-                const dateStr = status.last_date ? new Date(status.last_date).toLocaleString() : '-';
-                const sizeStr = status.last_size_bytes ? backupSize(status.last_size_bytes) : '-';
-                const statusIcon = status.success ? '✅' : '❌';
-                const statusLabel = status.success
-                    ? window.i18n.t('config_auto_backup_success')
-                    : (window.i18n.t('config_auto_backup_failed') + (status.error ? ': ' + window.escapeHtml(status.error) : ''));
-
-                html += `
-                <div style="background: var(--bg-main); border-radius: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--border-color);">
-                    <div style="display: flex; gap: 20px; flex-wrap: wrap; font-size: 12px;">
-                        <div>📅 <strong>${window.i18n.t('config_auto_backup_last')} :</strong> ${dateStr} — ${sizeStr}</div>
-                        <div>${statusIcon} ${statusLabel}</div>
-                    </div>
-                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
-                        📂 <strong>${window.i18n.t('config_auto_backup_path')} :</strong>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
-                        <input type="text" readonly value="${window.escapeHtml(dir)}" id="autoBackupPathInput" style="flex: 1; font-size: 12px; font-family: monospace; padding: 4px 8px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-main); cursor: text; min-width: 0;" onclick="this.select()">
-                        <button class="btn btn-secondary btn-xs" style="padding: 4px 10px; font-size: 12px; white-space: nowrap;" onclick="navigator.clipboard.writeText(document.getElementById('autoBackupPathInput').value).then(()=>showToast(window.i18n.t('config_auto_backup_copied'),'success',2000))" title="${window.i18n.t('config_auto_backup_copy_path')}">📋 ${window.i18n.t('config_auto_backup_copy_path')}</button>
-                    </div>
-                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 5px; font-style: italic;">
-                        🔒 ${window.i18n.t('config_auto_backup_path_hint')}
-                    </div>
-                </div>`;
-            }
-
-            // List available backups
-            if (files.length > 0) {
-                html += `<div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;" data-i18n="config_auto_backup_available">${window.i18n.t('config_auto_backup_available')}</div>`;
-                html += '<div style="display: flex; flex-direction: column; gap: 4px;">';
-                for (const f of files) {
-                    const fDate = new Date(f.created).toLocaleString();
-                    const fSize = backupSize(f.size_bytes);
-                    html += `
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--bg-main); border-radius: 6px; border: 1px solid var(--border-color); font-size: 12px;">
-                        <span>📦 ${window.escapeHtml(f.filename)} <span style="color: var(--text-muted);">(${fDate} — ${fSize})</span></span>
-                        <button class="btn btn-secondary" style="padding: 2px 8px; font-size: 12px;" onclick="window.ConfigView.downloadAutoBackup(${window.jsArg(f.filename)})">💾</button>
-                    </div>`;
-                }
-                html += '</div>';
-            }
-
-            panel.innerHTML = html;
+            renderBackupStatus(panel,{
+                data,t:key => window.i18n.t(key),download:backupDownloads.downloadAutoBackup,
+                copy:async path => {
+                    await navigator.clipboard.writeText(path);
+                    showToast(window.i18n.t('config_auto_backup_copied'),'success',2000);
+                },
+            });
         } catch (e) {
             console.error('[AutoBackup] Erreur chargement statut', e);
-            panel.innerHTML = '';
+            renderBackupStatus(panel,null);
         }
     },
 

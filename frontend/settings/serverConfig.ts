@@ -1,3 +1,4 @@
+import {renderServerResults,renderOfflineDemo,type FoundServer} from './ServerResults';
 // server_config.js - Remote Server, Local Network Auto-Discovery & Offline Store Demo Mode
 
 import {demoResponse, initialDemoState} from './offlineDemo';
@@ -26,10 +27,7 @@ export const ServerConfig = {
         const banner = document.createElement('div');
         banner.id = 'omniDemoModeBanner';
         banner.style.cssText = 'background:linear-gradient(90deg,#4f46e5,#0ea5e9);color:#fff;font-size:12px;font-weight:600;padding:6px 14px;display:flex;align-items:center;justify-content:center;gap:12px;z-index:9999;position:relative;';
-        banner.innerHTML = `
-            <span>✨ Mode Démo Hors-ligne (Données simulées)</span>
-            <button onclick="window.ServerConfig.disableDemoMode()" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer;">Connecter mon serveur</button>
-        `;
+        renderOfflineDemo(banner,key => window.i18n.t(key),() => this.disableDemoMode());
         document.body.prepend(banner);
     },
 
@@ -223,9 +221,11 @@ export const ServerConfig = {
         }
 
         if (discContainer) discContainer.style.display = 'block';
-        if (discList) discList.innerHTML = '<div style="font-size:12px; color:var(--text-muted); padding:8px;">Scan mDNS & sous-réseaux locaux en cours...</div>';
-
-        const found: {ip:string; port:string; name:string; version:string}[] = [];
+        const paint = (servers:FoundServer[] | null) => {
+            if (discList) renderServerResults(discList,{servers,t:key => window.i18n.t(key),connect:(host,port) => this.selectDiscovered(host,port)});
+        };
+        paint(null);
+        const found:FoundServer[] = [];
         const fetchFn = window._originalFetch || window.fetch;
 
         // Candidats prioritaires : mDNS .local et boucle locale
@@ -308,27 +308,14 @@ export const ServerConfig = {
                 statusEl.style.color = 'var(--success)';
                 statusEl.textContent = `🎉 ${found.length} serveur(s) OmniBank détecté(s) !`;
             }
-            if (discList) {
-                discList.innerHTML = found.map(s => `
-                    <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-base); padding:8px 12px; border-radius:8px; border:1px solid var(--border-color); cursor:pointer;" onclick="window.ServerConfig.selectDiscovered('${s.ip}', ${s.port})">
-                        <div>
-                            <div style="font-weight:700; font-size:13px; color:var(--text-main);">🟢 ${window.escapeHtml(s.name)} (${s.ip}:${s.port})</div>
-                            <div style="font-size:11px; color:var(--text-muted);">OmniBank v${s.version}</div>
-                        </div>
-                        <button class="btn btn-primary" style="font-size:11px; padding:4px 10px;">Connexion 1-Clic</button>
-                    </div>
-                `).join('');
-            }
         } else {
             if (statusEl) {
                 statusEl.style.background = 'rgba(245, 158, 11, 0.15)';
                 statusEl.style.color = '#f59e0b';
                 statusEl.textContent = 'Aucun serveur détecté sur le Wi-Fi. Saisissez l\'IP manuellement ou lancez le Mode Démo.';
             }
-            if (discList) {
-                discList.innerHTML = '<div style="font-size:12px; color:var(--text-muted); padding:8px;">Aucune instance détectée automatiquement.</div>';
-            }
         }
+        paint(found);
     },
 
     selectDiscovered(ip:string, port:number | string) {

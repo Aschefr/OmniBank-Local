@@ -51,7 +51,11 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 </div>
                     <div id="notifBackdrop" className="notif-backdrop" style={{display: 'none'}} onClick={() => app.closeNotifMenu()}></div>
                     <div className="notifications-dropdown" style={{position: 'relative', display: 'inline-block'}}>
-                        <button id="notifBellBtn" data-i18n-title="notif_title_notifications" title="Notifications" style={{fontSize: '16px', lineHeight: '1', position: 'relative'}}>
+                        <button onClick={event => {
+                            event.stopPropagation();
+                            if (document.getElementById('notifMenu')?.classList.contains('active')) app.closeNotifMenu();
+                            else app.openNotifMenu();
+                        }} id="notifBellBtn" data-i18n-title="notif_title_notifications" title="Notifications" style={{fontSize: '16px', lineHeight: '1', position: 'relative'}}>
                             🔔
                             <span id="notifCountBadge" style={{display: 'none', position: 'absolute', top: '-4px', right: '-4px', background: 'var(--accent)', color: 'white', fontSize: '8.5px', fontWeight: '700', padding: '2px 4.5px', borderRadius: '50%', lineHeight: '1'}}></span>
                         </button>
@@ -84,7 +88,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                                         </a>
                                     </div>
                                     <div id="notifArchivedActions" className="notif-header-actions" style={{display: 'none'}}>
-                                        <a id="clearArchivesBtn" href="#" onClick={event => { event.preventDefault(); app.clearArchives(event.nativeEvent); }} className="notif-action-btn btn-danger" title="Vider les archives">
+                                        <a id="clearArchivesBtn" href="#" onClick={event => { event.preventDefault(); app.clearArchives(); }} className="notif-action-btn btn-danger" title="Vider les archives">
                                             <span>🗑️</span> <span data-i18n="notif_btn_clear_archives">Vider les archives</span>
                                         </a>
                                     </div>

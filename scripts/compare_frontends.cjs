@@ -1409,6 +1409,24 @@ async function main() {
                             }));
                             await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-notice','#notifListContainer .notif-card');
                             await Promise.all(pages.map(async page => {
+                                await page.route('**/api/notifications?archived=true*',route => route.fulfill({json:[{
+                                    id:58,type:'system',is_read:true,title:'Archive <locale>',content:'{"summary":"12,75 €"}',
+                                    created_at:'2026-01-01T12:00:00Z',archived_at:'2026-01-02T12:00:00Z',
+                                }]}));
+                                await page.evaluate(async () => {window.API._invalidateInflight(); await window.app.loadNotifications();});
+                                await page.locator('#notifTabArchived').click();
+                                const group = page.locator('#notifListContainer .notif-group-header').first();
+                                await group.click();
+                                await expect(page.locator('#delete-notif-btn-58')).toBeHidden();
+                                await group.click();
+                                await expect(page.locator('#notifListContainer .notif-card-content')).toHaveText('12,75 €');
+                                await page.locator('#delete-notif-btn-58').click();
+                                await expect(page.locator('#delete-notif-btn-58')).toHaveText(lang === 'en' ? 'Confirm?' : 'Confirmer ?');
+                            }));
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-archive-confirm','#notifListContainer .notif-card');
+                            await Promise.all(pages.map(async page => {
+                                await page.unroute('**/api/notifications?archived=true*');
+                                await page.locator('#notifTabActive').click();
                                 await page.evaluate(() => window.app.closeNotificationsMenu());
                                 await page.unroute('**/api/notifications?archived=false*');
                             }));
@@ -1437,6 +1455,23 @@ async function main() {
 
                             await Promise.all(pages.map(page => page.evaluate(() => window.ServerConfig.openModal())));
                             await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-server-dialog','#serverConfigModal > div');
+                            await Promise.all(pages.map(page => page.evaluate(async () => {
+                                const server = window.ServerConfig;
+                                const {getLocalIPSubnets} = server;
+                                const original = window._originalFetch;
+                                try {
+                                    server.getLocalIPSubnets = async () => [];
+                                    document.getElementById('serverPortInput').value = '8434';
+                                    window._originalFetch = async url => new URL(url).hostname === 'localhost'
+                                        ? Response.json({name:'OmniBank <Local>',version:'1.0'}) : new Response('',{status:404});
+                                    await server.discoverServers();
+                                } finally {
+                                    server.getLocalIPSubnets = getLocalIPSubnets;
+                                    window._originalFetch = original;
+                                }
+                            })));
+                            await Promise.all(pages.map(page => expect(page.locator('#discoveredServersList')).toContainText('OmniBank <Local> (localhost:8434)')));
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-discovery','#discoveredServersList');
                             await Promise.all(pages.map(page => page.evaluate(() => window.ServerConfig.closeModal())));
                             const states = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/changelog?**', route => route.fulfill({json: {version:'1.0', notes:'## Notes'}}));
@@ -2189,6 +2224,22 @@ async function main() {
                                 await expect(page.locator('#exchangeRatesBody')).toContainText('0.95273');
                             }));
                             await capturePair(pages,pairs,id + '-exchange-rates','#exchangeRatesBody');
+                            await Promise.all(pages.map(async page => {
+                                await page.route('**/api/backup/auto/status*',route => route.fulfill({json:{
+                                    backups_dir:'/local/backup',status:{last_date:'2026-01-02T12:00:00Z',last_size_bytes:1048576,success:true},
+                                    files:[{filename:"archive '2026'.zip",created:'2026-01-02T12:00:00Z',size_bytes:1048576}],
+                                }}));
+                                await page.locator('#configTabsBar [data-tab="data"]').click();
+                                await page.evaluate(async () => {
+                                    window.ConfigView.toggleAutoBackup(true);
+                                    window.API._invalidateInflight();
+                                    await window.ConfigView._refreshAutoBackupStatus();
+                                });
+                                await expect(page.locator('#autoBackupPathInput')).toHaveValue('/local/backup');
+                                await expect(page.locator('#autoBackupStatusPanel')).toContainText("archive '2026'.zip");
+                            }));
+                            await capturePair(pages,pairs,id+'-backup-list','#autoBackupStatusPanel');
+                            await Promise.all(pages.map(page => page.locator('#configTabsBar [data-tab="advanced"]').click()));
                             const states = await Promise.all(pages.map(page => page.evaluate(async () => {
                                 window.ServerConfig.openModal();
                                 const host = document.getElementById('serverHostInput');

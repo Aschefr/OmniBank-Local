@@ -1,9 +1,10 @@
+import {noticeAction,noticeSummary} from './actions';
+import {renderNoticeList,type PendingTransfer} from './NoticeList';
 import {controllerMethods} from '../controllerMethods';
 import {api} from '../common/api';
 import {noticePresentation, noticeLink, type Notice, type Grouping} from './presentation';
 
 type Tab = 'active' | 'archived';
-interface PendingTransfer {amount:number; cross_profile_link_id:string; date_operation:string; from_account_name?:string; to_account_name?:string; origin_subject?:string}
 interface Host {
     currentView:string; loadView(view:string):void;
     _cachedActiveNotifs:Notice[]; _cachedArchivedNotifs:Notice[]; _cachedPendingTransfers:PendingTransfer[];
@@ -27,15 +28,6 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         this._cachedActiveNotifs = [];
         this._cachedArchivedNotifs = [];
         this._cachedPendingTransfers = [];
-
-        bellBtn.onclick = (e) => {
-            e.stopPropagation();
-            if (notifMenu.style.display === 'none') {
-                this.openNotificationsMenu();
-            } else {
-                this.closeNotificationsMenu();
-            }
-        };
 
         document.addEventListener('click', (e) => {
             if (e.target instanceof Node && !bellBtn.contains(e.target) && !notifMenu.contains(e.target)) {
@@ -132,13 +124,7 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         } else {
             this._collapsedNotifGroups.add(groupKey);
         }
-        const container = document.getElementById(`notif-group-items-${groupKey}`);
-        const chevron = document.getElementById(`notif-chevron-${groupKey}`);
-        if (container && chevron) {
-            const isCollapsed = this._collapsedNotifGroups.has(groupKey);
-            container.style.display = isCollapsed ? 'none' : 'flex';
-            chevron.classList.toggle('collapsed', isCollapsed);
-        }
+        this._renderNotificationList();
     },
 
     openNotificationsMenu() {
@@ -360,197 +346,29 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
             });
         }
 
-        if (rawNotifs.length === 0 && pendingTransfers.length === 0) {
-            const emptyMsg = isArchivedTab
-                ? (window.i18n ? window.i18n.t('notif_no_archived') || "Aucune notification archivée dans l'historique." : "Aucune notification archivée dans l'historique.")
-                : (window.i18n ? window.i18n.t('notif_no_active') || "Aucune notification active. Tout est à jour !" : "Aucune notification active. Tout est à jour !");
-            const emptyIcon = isArchivedTab ? '🗄️' : '📥';
-            container.innerHTML = `
-                <div style="padding: 30px 20px; text-align: center; color: var(--text-muted);">
-                    <div style="font-size: 28px; margin-bottom: 8px; opacity: 0.7;">${emptyIcon}</div>
-                    <div style="font-size: 12.5px; font-weight: 500;">${emptyMsg}</div>
-                </div>`;
-            return;
-        }
-
-        // Render Cross-profile pending transfers at top of active tab if no search query or matches query
-        let crossProfileHtml = '';
-        if (pendingTransfers.length > 0 && (!query || 'virement inter-profils transfer'.includes(query))) {
-            const acceptTxt = window.i18n ? window.i18n.t('cross_profile_btn_accept') || 'Accepter' : 'Accepter';
-            const rejectTxt = window.i18n ? window.i18n.t('cross_profile_btn_reject') || 'Refuser' : 'Refuser';
-            const detailsTxt = window.i18n ? window.i18n.t('cross_profile_btn_details') || 'Détails' : 'Détails';
-
-            crossProfileHtml = pendingTransfers.map(tx => {
-                const dateStr = tx.date_operation || '';
-                const fromAcc = tx.from_account_name || 'Autre compte';
-                const toAcc = tx.to_account_name || 'Ce compte';
-                const amt = Math.abs(tx.amount || 0);
-                const fmtAmt = amt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-                const origSub = tx.origin_subject ? `<div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px; font-style: italic;">« ${window.escapeHtml ? window.escapeHtml(tx.origin_subject) : tx.origin_subject} »</div>` : '';
-
-                return `
-                <div class="notif-card" style="border-left: 4px solid #10b981; background: rgba(16, 185, 129, 0.04);">
-                    <div class="notif-card-header">
-                        <span style="font-weight: 700; font-size: 13px; color: #10b981; display: inline-flex; align-items: center; gap: 4px;">
-                            <span>🔀</span> <span>${window.i18n ? window.i18n.t('cross_profile_notif_title') || 'Virement inter-profils en attente' : 'Virement inter-profils en attente'}</span>
-                        </span>
-                        <span class="notif-card-date">${dateStr}</span>
-                    </div>
-                    <div style="font-size: 12.5px; margin-top: 6px; line-height: 1.4; color: var(--text-main);">
-                        <div><strong>${window.escapeHtml ? window.escapeHtml(fromAcc) : fromAcc}</strong> ➔ <strong>${window.escapeHtml ? window.escapeHtml(toAcc) : toAcc}</strong></div>
-                        <div style="font-size: 13.5px; font-weight: 800; color: #10b981; margin-top: 4px;">+${fmtAmt}</div>
-                        ${origSub}
-                    </div>
-                    <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 10px;">
-                        <button class="btn btn-secondary btn-sm" style="font-size:12px; padding:0 12px; border-radius:8px; height:32px;" onclick="event.stopPropagation(); window.FormView.openPendingModal()">${detailsTxt}</button>
-                        <button class="btn btn-primary btn-sm" style="font-size:12px; padding:0 14px; border-radius:8px; height:32px; background:#10b981;" onclick="event.stopPropagation(); window.FormView.validatePendingTransfer('${tx.cross_profile_link_id}', 'accept')">${acceptTxt}</button>
-                        <button class="btn btn-secondary btn-sm" style="font-size:12px; padding:0 12px; border-radius:8px; height:32px; color:#ef4444;" onclick="event.stopPropagation(); window.FormView.validatePendingTransfer('${tx.cross_profile_link_id}', 'reject')">${rejectTxt}</button>
-                    </div>
-                </div>`;
-            }).join('');
-        }
-
-        // Grouping Engine
-        const groups = this._groupNotifications(rawNotifs, this._notifGroupBy);
-
-        let html = crossProfileHtml;
-
-        groups.forEach(group => {
-            if (group.items.length === 0) return;
-            const isCollapsed = this._collapsedNotifGroups ? this._collapsedNotifGroups.has(group.key) : false;
-            const chevronClass = isCollapsed ? 'notif-group-chevron collapsed' : 'notif-group-chevron';
-            const itemsDisplay = isCollapsed ? 'none' : 'flex';
-
-            html += `
-            <div style="display: flex; flex-direction: column;">
-                <div class="notif-group-header" onclick="window.app.toggleNotifGroup('${group.key}')">
-                    <div class="notif-group-title">
-                        <span>${group.icon}</span>
-                        <span>${window.escapeHtml(group.title)}</span>
-                        <span class="notif-group-badge">${group.items.length}</span>
-                    </div>
-                    <span id="notif-chevron-${group.key}" class="${chevronClass}">▼</span>
-                </div>
-                <div id="notif-group-items-${group.key}" style="display: ${itemsDisplay}; flex-direction: column;">
-                    ${group.items.map(n => this._renderSingleNotificationCard(n, isArchivedTab)).join('')}
-                </div>
-            </div>`;
-        });
-
-        container.innerHTML = html;
-    },
-
-    _renderSingleNotificationCard(n:Notice, isArchived:boolean) {
-        const lang = (window.i18n && window.i18n.lang) || 'fr';
-        const dateStr = this._parseNotifDate(n.created_at).toLocaleString(lang, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-        const unreadClass = (!n.is_read && !isArchived) ? 'unread' : '';
-        const isReport = n.type === 'ai_report';
-        const clickCallback = (!n.is_read && !isArchived)
-            ? `onclick="window.app.handleNotifClick(${n.id})" title="${window.i18n ? window.i18n.t('notif_btn_mark_read_tooltip') || 'Cliquer pour marquer comme lu' : 'Cliquer pour marquer comme lu'}" style="cursor: pointer;"`
-            : '';
-
-        const translated = this._translateNotification(n);
-        let displayTitle = translated.title;
-        let displayContent = translated.content || '';
-
-        if (displayContent.includes('"summary"') || displayContent.trim().startsWith('{') || displayContent.trim().startsWith('```')) {
-            try {
-                const cleaned = displayContent.replace(/```(?:json)?/g, '').trim();
-                const parsed = JSON.parse(cleaned);
-                if (parsed.summary) displayContent = parsed.summary;
-            } catch (e) {
-                const match = displayContent.match(/"summary"\s*:\s*"([^"]+)"/);
-                if (match && match[1]) displayContent = match[1];
-            }
-        }
-        displayContent = displayContent.replace(/\\n/g, '\n').trim();
-
-        // Context Action Button (e.g. Deepen AI report, Examine pending, Unlock vault, View accounts, Open Chat)
-        let contextActionBtn = '';
-        // Sans IA réglée (bilan du mode organisation calculé sans elle), rien à approfondir
+        const lang = window.i18n.lang || 'fr';
         const aiReady = window.app?.config?.enable_ai === 'true' && !!window.app?.config?.ollama_model;
-        if (isReport && aiReady) {
-            const lblDeepen = window.i18n ? window.i18n.t('notif_btn_deepen') || "Approfondir avec l'IA" : "Approfondir avec l'IA";
-            contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🤖 ${lblDeepen}</button>`;
-        } else if (n.link_data) {
-            try {
-                const linkObj = noticeLink(n.link_data);
-                const errStr = String(linkObj.error || n.content || '').toLowerCase();
-                const isVaultOrPasswordIssue = linkObj.action === 'unlock_vault' ||
-                    (n.type === 'bank_sync_error' && (
-                        errStr.includes('mot de passe') ||
-                        errStr.includes('password') ||
-                        errStr.includes('coffre') ||
-                        errStr.includes('vault') ||
-                        errStr.includes('verrouill') ||
-                        errStr.includes('identifiant')
-                    ));
-
-                const is2FA = n.type === 'bank_sync_2fa' || linkObj.action === 'bank_sync_2fa';
-                if (linkObj.session_id) {
-                    const lblChat = window.i18n ? window.i18n.t('notif_btn_open_chat') || 'Ouvrir la discussion' : 'Ouvrir la discussion';
-                    contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">💬 ${lblChat}</button>`;
-                } else if (is2FA) {
-                    const lbl2FA = window.i18n ? window.i18n.t('bank_sync_btn_validate_2fa') || 'Valider sur smartphone' : 'Valider sur smartphone';
-                    contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: none; color: #fff; font-weight: 600;" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">📱 ${lbl2FA}</button>`;
-                } else if (isVaultOrPasswordIssue) {
-                    const lblVault = window.i18n ? window.i18n.t('notif_btn_unlock_vault') || 'Déverrouiller le coffre' : 'Déverrouiller le coffre';
-                    contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🔐 ${lblVault}</button>`;
-                } else if (linkObj.action === 'open_pending' || linkObj.action === 'last_statement' || ((linkObj.matches ?? 0) > 0 || (linkObj.new_txs ?? 0) > 0) || (n.type === 'autopilot' && ((linkObj.auto_reconciled ?? 0) > 0 || (linkObj.auto_committed ?? 0) > 0))) {
-                    const lblExamine = window.i18n ? window.i18n.t('notif_btn_examine') || 'Examiner' : 'Examiner';
-                    contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🔍 ${lblExamine}</button>`;
-                } else if (linkObj.view === 'autopilot' || n.type === 'autopilot') {
-                    const lblAp = window.i18n ? window.i18n.t('notif_btn_view_autopilot') || "Voir l'Auto-Pilote" : "Voir l'Auto-Pilote";
-                    contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">🤖 ${lblAp}</button>`;
-                } else if (linkObj.view === 'accounts' || linkObj.view === 'accounts_manager' || linkObj.action === 'bank_sync' || n.type === 'bank_sync_error') {
-                    const lblAcc = (n.type === 'bank_sync_error')
-                        ? (window.i18n ? window.i18n.t('notif_btn_manage_connections') || 'Gérer les connexions' : 'Gérer les connexions')
-                        : (window.i18n ? window.i18n.t('notif_btn_view_accounts') || 'Voir les comptes' : 'Voir les comptes');
-                    const icon = (n.type === 'bank_sync_error') ? '⚙️' : '🏦';
-                    contextActionBtn = `<button class="btn-notif-action-main notif-action-btn" onclick="event.stopPropagation(); window.app.handleNotifAction(${n.id})">${icon} ${lblAcc}</button>`;
-                }
-            } catch (e) {
-                console.error("Error parsing link_data for notif action button", e);
-            }
-        }
-
-        // Archive / Unarchive / Delete buttons
-        let managementBtns = '';
-        let archivedMeta = '';
-
-        if (isArchived) {
-            const unarchiveLabel = window.i18n ? window.i18n.t('notif_btn_unarchive') || 'Désarchiver' : 'Désarchiver';
-            const deleteLabel = window.i18n ? window.i18n.t('notif_btn_delete_perm') || 'Supprimer' : 'Supprimer';
-
-            if (n.archived_at) {
-                const archDateStr = this._parseNotifDate(n.archived_at).toLocaleDateString(lang, { month: 'short', day: 'numeric' });
-                archivedMeta = `<span class="notif-card-archived-meta">${window.i18n ? window.i18n.tp('notif_archived_on', { date: archDateStr }) : `Archivé le ${archDateStr}`}</span>`;
-            }
-
-            managementBtns = `
-                <button class="btn-notif-unarchive notif-action-btn" onclick="event.stopPropagation(); window.app.unarchiveNotif(${n.id})" title="${unarchiveLabel}">${unarchiveLabel}</button>
-                <button id="delete-notif-btn-${n.id}" class="btn-notif-del-perm notif-action-btn" onclick="event.stopPropagation(); window.app.deleteNotif(${n.id}, event)" title="${deleteLabel}">🗑️</button>`;
-        } else {
-            const archiveLabel = window.i18n ? window.i18n.t('notif_btn_archive') || 'Archiver' : 'Archiver';
-            managementBtns = `
-                <button class="btn-notif-archive notif-action-btn" onclick="event.stopPropagation(); window.app.archiveNotif(${n.id})" title="${archiveLabel}">${archiveLabel}</button>`;
-        }
-
-        return `
-        <div class="notif-card ${unreadClass} ${isArchived ? 'archived' : ''}" ${clickCallback}>
-            <div class="notif-card-header">
-                <span class="notif-card-title" style="color: ${(!n.is_read && !isArchived) ? 'var(--accent)' : 'var(--text-main)'};">${window.escapeHtml(displayTitle)}</span>
-                <span class="notif-card-date">${dateStr}</span>
-            </div>
-            <div class="notif-card-content">${window.escapeHtml(displayContent)}</div>
-            <div class="notif-card-footer">
-                ${archivedMeta}
-                <div class="notif-card-actions">
-                    ${contextActionBtn}
-                    ${managementBtns}
-                </div>
-            </div>
-        </div>`;
+        const groups = this._groupNotifications(rawNotifs,this._notifGroupBy).filter(group => group.items.length);
+        renderNoticeList(container,{
+            groups:groups.map(group => ({
+                ...group,collapsed:this._collapsedNotifGroups.has(group.key),
+                items:group.items.map(n => {
+                    const translated = this._translateNotification(n);
+                    const archivedDate = isArchivedTab && n.archived_at ? this._parseNotifDate(n.archived_at).toLocaleDateString(lang,{month:'short',day:'numeric'}) : '';
+                    return {
+                        id:n.id,title:translated.title,content:noticeSummary(translated.content || ''),unread:!n.is_read && !isArchivedTab,
+                        date:this._parseNotifDate(n.created_at).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),
+                        archivedDate:archivedDate ? window.i18n.tp('notif_archived_on',{date:archivedDate}) : '',
+                        action:noticeAction(n,aiReady),
+                    };
+                }),
+            })),
+            transfers:!query || 'virement inter-profils transfer'.includes(query) ? pendingTransfers : [],
+            archived:isArchivedTab,lang,t:key => window.i18n.t(key),group:key => this.toggleNotifGroup(key),
+            read:id => this.handleNotifClick(id),act:id => this.handleNotifAction(id),archive:id => this.archiveNotif(id),
+            restore:id => this.unarchiveNotif(id),remove:id => this._deleteConfirmedNotice(id),
+            details:() => window.FormView?.openPendingModal(),transfer:(id,choice) => window.FormView?.validatePendingTransfer(id,choice),
+        });
     },
 
     async handleNotifClick(id:number) {
@@ -568,69 +386,32 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         }
 
         // 2. Perform the action
-        if (n.type === 'ai_report') {
-            if (window.app?.config?.enable_ai === 'true' && window.app?.config?.ollama_model) await this.deepenAIReportById(id);
-            return;
-        }
-
-        if (n.link_data) {
+        const action = noticeAction(n,window.app?.config?.enable_ai === 'true' && !!window.app?.config?.ollama_model);
+        if (action === 'report') { await this.deepenAIReportById(id); return; }
+        if (action) {
             try {
-                const linkObj = noticeLink(n.link_data);
-                const notifMenu = document.getElementById('notifMenu');
-
-                const errStr = String(linkObj.error || n.content || '').toLowerCase();
-                const isVaultOrPasswordIssue = linkObj.action === 'unlock_vault' ||
-                    (n.type === 'bank_sync_error' && (
-                        errStr.includes('mot de passe') ||
-                        errStr.includes('password') ||
-                        errStr.includes('coffre') ||
-                        errStr.includes('vault') ||
-                        errStr.includes('verrouill') ||
-                        errStr.includes('identifiant')
-                    ));
-
-                const is2FA = n.type === 'bank_sync_2fa' || linkObj.action === 'bank_sync_2fa';
-                if (linkObj.session_id) {
-                    if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(linkObj.session_id));
-                    else sessionStorage.setItem('chatActiveSessionId', String(linkObj.session_id));
-                    if (window.ChatView) {
-                        window.ChatView.activeSessionId = linkObj.session_id;
-                    }
-                    this.closeNotificationsMenu();
-                    this.loadView('chat');
-                } else if (is2FA) {
-                    this.closeNotificationsMenu();
-                    if (this.currentView !== 'accounts') {
-                        await this.loadView('accounts');
-                    }
-                    if (linkObj.conn_id && window.BankSyncView && typeof window.BankSyncView.promptAndSync === 'function') {
-                        window.BankSyncView.promptAndSync(linkObj.conn_id);
-                    }
-                } else if (isVaultOrPasswordIssue) {
-                    this.closeNotificationsMenu();
-                    if (window.BankSyncView && typeof window.BankSyncView.unlockVaultManually === 'function') {
-                        window.BankSyncView.unlockVaultManually();
-                    }
-                } else if (linkObj.view === 'autopilot' && linkObj.action === 'open_feed') {
-                    this.closeNotificationsMenu();
-                    if (this.currentView !== 'autopilot') {
-                        this.loadView('autopilot');
-                    }
-                } else if (linkObj.action === 'open_pending' || linkObj.action === 'last_statement' || ((linkObj.matches ?? 0) > 0 || (linkObj.new_txs ?? 0) > 0) || (n.type === 'autopilot' && ((linkObj.auto_reconciled ?? 0) > 0 || (linkObj.auto_committed ?? 0) > 0))) {
-                    this.closeNotificationsMenu();
-                    if (window.BankSyncView && window.BankSyncView.openPendingReviewModal) {
-                        window.BankSyncView.openPendingReviewModal(null, null, linkObj.conn_id);
-                    }
-                } else if (linkObj.view === 'autopilot' || n.type === 'autopilot') {
-                    this.closeNotificationsMenu();
-                    if (this.currentView !== 'autopilot') {
-                        this.loadView('autopilot');
-                    }
-                } else if (linkObj.view === 'accounts' || linkObj.view === 'accounts_manager' || linkObj.action === 'bank_sync' || n.type === 'bank_sync_error') {
-                    this.closeNotificationsMenu();
-                    if (this.currentView !== 'accounts') {
-                        this.loadView('accounts');
-                    }
+                const link = noticeLink(n.link_data);
+                this.closeNotificationsMenu();
+                switch (action) {
+                    case 'chat':
+                        if (link.session_id) {
+                            if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId',String(link.session_id));
+                            else sessionStorage.setItem('chatActiveSessionId',String(link.session_id));
+                            if (window.ChatView) window.ChatView.activeSessionId = link.session_id;
+                        }
+                        this.loadView('chat');
+                        break;
+                    case 'phone':
+                        if (this.currentView !== 'accounts') await this.loadView('accounts');
+                        if (link.conn_id) window.BankSyncView?.promptAndSync?.(link.conn_id);
+                        break;
+                    case 'vault': window.BankSyncView?.unlockVaultManually?.(); break;
+                    case 'review': window.BankSyncView?.openPendingReviewModal?.(null,null,link.conn_id); break;
+                    case 'autopilot':
+                        if (this.currentView !== 'autopilot') this.loadView('autopilot');
+                        break;
+                    default:
+                        if (this.currentView !== 'accounts') this.loadView('accounts');
                 }
             } catch (e) {
                 console.error("Failed to execute notif action", e);
@@ -707,36 +488,12 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         }
     },
 
-    async deleteNotif(id:number, event?:Event) {
-        const btn = event ? event.currentTarget : document.getElementById(`delete-notif-btn-${id}`);
-        if (!(btn instanceof HTMLElement)) return;
-
-        // 2-step confirmation per Rule G-08
-        if (btn.dataset.confirmState === "true") {
-            try {
-                await API.del(`/api/notifications/${id}`);
-                await this.loadNotifications();
-            } catch (e) {
-                console.error(e);
-            }
-        } else {
-            btn.dataset.confirmState = "true";
-            const originalText = btn.textContent;
-            btn.textContent = window.i18n && window.i18n.lang === 'en' ? "Confirm?" : "Confirmer ?";
-            btn.style.background = "#ff5630";
-            btn.style.color = "white";
-            btn.style.border = "1px solid #ff5630";
-
-            const resetBtn = () => {
-                if (btn && btn.dataset.confirmState === "true") {
-                    btn.dataset.confirmState = "false";
-                    btn.textContent = originalText;
-                    btn.style.background = "rgba(239,68,68,0.05)";
-                    btn.style.color = "#ef4444";
-                    btn.style.border = "1px solid rgba(239,68,68,0.2)";
-                }
-            };
-            setTimeout(resetBtn, 3000);
+    async _deleteConfirmedNotice(id:number) {
+        try {
+            await API.del(`/api/notifications/${id}`);
+            await this.loadNotifications();
+        } catch (error) {
+            console.error('Échec de la suppression de la notification',error);
         }
     },
 
