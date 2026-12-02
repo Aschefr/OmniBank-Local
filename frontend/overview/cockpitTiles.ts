@@ -3,7 +3,7 @@ import type {WidgetStatus} from './cockpitAutopilot';
 import {mountForecastCards, mountForecastLoading} from './ForecastCards';
 import {controllerMethods} from '../controllerMethods';
 import type {cockpitFinances, CockpitStats, MonthlyAverages} from './cockpitFinances';
-import type {cockpitGauges} from './cockpitGauges';
+import {mountGaugeCards,type GaugeNote,type InstallmentLink} from './GaugeCards';
 import type {LedgerTransaction} from '../transactions/TransactionRow';
 
 interface Installment {id: number; template_id: number; date: string}
@@ -59,7 +59,7 @@ function openForecastSimulator() {
     }
 }
 
-export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFinances & typeof cockpitGauges>()({
+export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFinances>()({
     _renderCockpit() {
         const gaugesContainer = document.getElementById('ovCockpitGauges');
         const cardsContainer = document.getElementById('ovCockpitCards');
@@ -212,12 +212,12 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         let ravDetailText = '';
         let gaugeTooltip = '';
         let plannedTooltip = '';
-        let plannedSubHtml = '';
+        let plannedSub:GaugeNote|undefined;
         let showPlannedArc = false;
         let ravColorClass = 'gauge-green';
         let plannedVariant = 'planned-green';
-        let ravProvisionalHtml = '';
-        let ravEcheancesHtml = '';
+        let ravProvisional:GaugeNote|undefined;
+        const links:InstallmentLink[]=[];
 
         // Variables Mode Organisation spécifiques
         let orgGrossBalance = this._liquidBalance(stats);
@@ -259,7 +259,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                     income: formatCurrency(orgPlannedIncome),
                     total: formatCurrency(orgAvailableWithIncome)
                 }, `+${formatCurrency(orgPlannedIncome)} attendus (→ ${formatCurrency(orgAvailableWithIncome)})`);
-                plannedSubHtml = `<div class="cockpit-gauge-planned privacy-blur" title="${plannedTooltip}">${subText}</div>`;
+                plannedSub={title:plannedTooltip,text:subText};
             } else {
                 gaugeTooltip = tp('cockpit_org_treasury_tooltip', {
                     available: formatCurrency(orgAvailableTreasury),
@@ -344,7 +344,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             if (tip) {
                 // Orange et rouge restent : le chiffre réel est sans doute encore plus bas. Seul le vert rassure à tort.
                 if (ravColorClass === 'gauge-green') ravColorClass = 'gauge-provisional';
-                ravProvisionalHtml = `<div class="cockpit-gauge-provisional" title="${tip}">⏳ ${t('cockpit_rav_provisional')}</div>`;
+                ravProvisional={title:tip,text:`⏳ ${t('cockpit_rav_provisional')}`};
                 gaugeTooltip = `${gaugeTooltip} ${tip}`.trim();
             }
 
@@ -352,20 +352,18 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             const lateEch = stats.late_echeances || {count:0,total:0,items:[]};
             const skipEch = stats.skip_pending_echeances || {count:0,total:0,items:[]};
             this._overdueEcheances = { late: lateEch.items || [], skip: skipEch.items || [] };
-            const echLine = (group:string, tipKey:string, textKey:string, ech:Installments) => `<div class="cockpit-gauge-detail cockpit-gauge-link privacy-blur" role="link" tabindex="0" title="${tp(tipKey, { count: ech.count })}" onclick="event.stopPropagation(); window.OverviewView.openOverdueEcheances('${group}')" onkeydown="if (event.key === 'Enter') { event.stopPropagation(); window.OverviewView.openOverdueEcheances('${group}'); }">${tp(textKey, { amount: formatCurrency(ech.total) })} →</div>`;
-            if (lateEch.total > 0) {
-                ravEcheancesHtml += echLine('late', 'cockpit_rav_late_echeances_tip', 'cockpit_rav_late_echeances', lateEch);
-            }
-            if (skipEch.total > 0) {
-                ravEcheancesHtml += echLine('skip', 'cockpit_rav_skip_pending_tip', 'cockpit_rav_skip_pending', skipEch);
-            }
+            const addLink=(group:'late'|'skip',tipKey:string,textKey:string,ech:Installments)=>{
+                if(ech.total>0) links.push({group,title:tp(tipKey,{count:ech.count}),text:tp(textKey,{amount:formatCurrency(ech.total)})});
+            };
+            addLink('late','cockpit_rav_late_echeances_tip','cockpit_rav_late_echeances',lateEch);
+            addLink('skip','cockpit_rav_skip_pending_tip','cockpit_rav_skip_pending',skipEch);
 
             showPlannedArc = plannedInc > 0 && plannedPercent > ravPercent;
             plannedVariant = ravWithInc >= 0 ? 'planned-green' : (plannedPercent >= 20 ? 'planned-orange' : 'planned-red');
 
             if (plannedInc > 0) {
                 const subText = tp('overview_rav_planned_income', { income: formatCurrency(plannedInc), total: formatCurrency(ravWithInc) }, `+${formatCurrency(plannedInc)} prévus (→ ${formatCurrency(ravWithInc)})`);
-                plannedSubHtml = `<div class="cockpit-gauge-planned privacy-blur" title="${plannedTooltip}">${subText}</div>`;
+                plannedSub={title:plannedTooltip,text:subText};
             }
         }
 
@@ -381,7 +379,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         let showComingArc = false;
         let expensesColorClass = 'gauge-indigo';
         let expensesTooltip = '';
-        let expensesComingSubHtml = '';
+        let expensesComingSub:GaugeNote|undefined;
         let expensesDetailText = '';
         let expensesSubText = '';
 
@@ -445,7 +443,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                         coming: formatCurrency(cycleComingExpenses),
                         total: formatCurrency(engagedExpenses)
                     }, `+${formatCurrency(cycleComingExpenses)} engagés (→ ${formatCurrency(engagedExpenses)})`);
-                    expensesComingSubHtml = `<div class="cockpit-gauge-planned privacy-blur" style="color: #a78bfa;" title="${expensesTooltip}">${comingSubText}</div>`;
+                    expensesComingSub={title:expensesTooltip,text:comingSubText};
                 }
                 if (expensesPercent >= 90) expensesColorClass = 'gauge-green';
                 else if (expensesPercent >= 50) expensesColorClass = 'gauge-indigo';
@@ -478,7 +476,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                     coming: formatCurrency(cycleComingExpenses),
                     total: formatCurrency(engagedExpenses)
                 }, `+${formatCurrency(cycleComingExpenses)} à venir (→ ${formatCurrency(engagedExpenses)})`);
-                expensesComingSubHtml = `<div class="cockpit-gauge-planned privacy-blur" style="color: #a78bfa;" title="${expensesTooltip}">${comingSubText}</div>`;
+                expensesComingSub={title:expensesTooltip,text:comingSubText};
             } else {
                 expensesTooltip = tp('cockpit_expenses_gauge_tooltip', {
                     reconciled: formatCurrency(cycleReconciledExpenses),
@@ -512,7 +510,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         let cadenceCenterAmount = '';
         let cadenceCenterSub = '';
         let analogLabels = null;
-        let cadenceProvisionalHtml = '';
+        let cadenceProvisional:GaugeNote|undefined;
 
         let runwayMonths = 0;
         let runwayMonthsStr = '0.0';
@@ -558,7 +556,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             }
 
             runwayMonthsStr = runwayMonths >= 10 ? Math.round(runwayMonths).toString() : runwayMonths.toFixed(1);
-            cadenceCenterAmount = `${runwayMonthsStr}<span class="cockpit-gauge-unit">${t('cockpit_org_runway_unit', 'm')}</span>`;
+            cadenceCenterAmount = runwayMonthsStr;
             cadenceCenterSub = tp('cockpit_org_runway_charges', { charges: formatCurrency(monthlyBurn) }, `Charges : ${formatCurrency(monthlyBurn)}/m`);
             cadenceSubText = t('cockpit_org_runway_sub', 'Autonomie financière');
             cadenceCycleText = `📅 ${cycleDetailText} (${cycleDayLabel})`;
@@ -641,7 +639,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                 cadenceColorClass = 'cadence-blue';
                 cadenceStatusClass = 'status-blue';
                 cadenceStatusText = t('cockpit_cadence_provisional');
-                cadenceProvisionalHtml = `<div class="cockpit-gauge-provisional" title="${cadenceTip}">⏳ ${t('cockpit_cadence_provisional_note')}</div>`;
+                cadenceProvisional={title:cadenceTip,text:`⏳ ${t('cockpit_cadence_provisional_note')}`};
             }
 
             cadenceDetailText = tp('cockpit_cadence_avg_ref', { avg: formatCurrency(dailyRef) }, `(Moyenne : ${formatCurrency(dailyRef)}/j)`);
@@ -650,61 +648,25 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                 : `📅 ${cycleDetailText} (${cycleDayLabel})`;
             cadenceTooltip = tp('cockpit_cadence_gauge_tooltip_analog', { dailySpent: formatCurrency(dailySpent), dailyRef: formatCurrency(dailyRef), status: cadenceStatusText, days: elapsedDays, totalSpent: formatCurrency(spent) }, `Cadence journalière : ${formatCurrency(dailySpent)}/j (Moyenne propre : ${formatCurrency(dailyRef)}/j — ${cadenceStatusText}). Dépenses courantes : ${formatCurrency(spent)} sur ${elapsedDays} jours.`);
 
-            if (cadenceProvisionalHtml) cadenceTooltip = `${cadenceTooltip} ${this._provisionalTip(stats)}`;
+            if (cadenceProvisional) cadenceTooltip = `${cadenceTooltip} ${this._provisionalTip(stats)}`;
 
-            cadenceCenterAmount = `${formatCurrency(dailySpent)}<span class="cockpit-gauge-unit">/j</span>`;
+            cadenceCenterAmount = formatCurrency(dailySpent);
             cadenceCenterSub = cadenceDetailText;
         }
 
-        // ── Build Gauges HTML ──
-        gaugesContainer.innerHTML = `
-            <div class="cockpit-gauge-card ${ravColorClass} clickable" data-gauge="rav" title="${gaugeTooltip}" onclick="window.OverviewView.showCockpitTileInfo('rav')">
-                <div class="cockpit-gauge-wrapper">
-                    ${this._buildGaugeSVG(ravPercent, 'rav', showPlannedArc ? plannedPercent : null, plannedTooltip, plannedVariant)}
-                    <div class="cockpit-gauge-center">
-                        <div class="cockpit-gauge-percent">${ravPercent}%</div>
-                        <div class="cockpit-gauge-sublabel">${ravLabel}</div>
-                    </div>
-                </div>
-                <div class="cockpit-gauge-caption">
-                    <div class="cockpit-gauge-amount privacy-blur" style="${ravAmount < 0 ? 'color: #ef4444;' : ''}">${formatCurrency(ravAmount)}</div>
-                    ${plannedSubHtml}
-                    <div class="cockpit-gauge-detail ${ravRef > 0 ? 'privacy-blur' : ''}">${ravDetailText}</div>
-                    ${ravEcheancesHtml}
-                    ${ravProvisionalHtml}
-                </div>
-            </div>
-            <div class="cockpit-gauge-card ${expensesColorClass} clickable" data-gauge="expenses" title="${expensesTooltip}" onclick="window.OverviewView.showCockpitTileInfo('expenses')">
-                <div class="cockpit-gauge-wrapper">
-                    ${this._buildGaugeSVG(expensesPercent, 'expenses', showComingArc ? expensesComingPercent : null, expensesTooltip, 'planned-purple')}
-                    <div class="cockpit-gauge-center">
-                        <div class="cockpit-gauge-percent">${expensesPercent}%</div>
-                        <div class="cockpit-gauge-sublabel">${expensesLabel}</div>
-                    </div>
-                </div>
-                <div class="cockpit-gauge-caption">
-                    <div class="cockpit-gauge-amount privacy-blur">${formatCurrency(expensesAmount)}</div>
-                    ${expensesComingSubHtml}
-                    <div class="cockpit-gauge-detail ${remainingToDebit > 0 ? 'privacy-blur' : ''}" style="font-weight:600; color:var(--text-main); margin-top:3px;">${expensesDetailText}</div>
-                    <div class="cockpit-gauge-detail ${remainingToDebit > 0 ? 'privacy-blur' : ''}" style="color:var(--text-muted); font-size:11px; margin-top:2px;">${expensesSubText}</div>
-                </div>
-            </div>
-            <div class="cockpit-gauge-card cockpit-analog-card ${cadenceColorClass} clickable" data-gauge="cadence" aria-label="${cadenceLabel}" title="${cadenceTooltip}" onclick="window.OverviewView.showCockpitTileInfo('cadence')">
-                <div class="cockpit-gauge-wrapper cockpit-analog-wrapper">
-                    ${this._buildAnalogGaugeSVG(needleAngle, 'cadence', cadenceColorClass, analogLabels)}
-                    <div class="cockpit-analog-center">
-                        <div class="cockpit-gauge-amount privacy-blur">${cadenceCenterAmount}</div>
-                        <div class="cockpit-gauge-sublabel privacy-blur">${cadenceCenterSub}</div>
-                    </div>
-                </div>
-                <div class="cockpit-gauge-caption">
-                    <div class="cockpit-cadence-status ${cadenceStatusClass}">${cadenceStatusText}</div>
-                    <div class="cockpit-gauge-detail" style="font-weight:600; color:var(--text-main); margin-top:3px;">${cadenceSubText}</div>
-                    <div class="cockpit-gauge-detail ${(!isOrgMode && stats.next_pay_date) ? 'privacy-blur' : ''}" style="color:var(--text-muted); font-size:11px; margin-top:2px;">${cadenceCycleText}</div>
-                    ${cadenceProvisionalHtml}
-                </div>
-            </div>
-        `;
+        mountGaugeCards(gaugesContainer,{
+            rav:{color:ravColorClass,label:ravLabel,tooltip:gaugeTooltip,percent:ravPercent,amount:formatCurrency(ravAmount),
+                negative:ravAmount<0,detail:ravDetailText,privateDetail:ravRef>0,planned:showPlannedArc?plannedPercent:null,
+                variant:plannedVariant,plannedTitle:plannedTooltip,note:plannedSub,provisional:ravProvisional,links},
+            expenses:{color:expensesColorClass,label:expensesLabel,tooltip:expensesTooltip,percent:expensesPercent,
+                amount:formatCurrency(expensesAmount),detail:expensesDetailText,sub:expensesSubText,privateDetail:remainingToDebit>0,
+                planned:showComingArc?expensesComingPercent:null,variant:'planned-purple',plannedTitle:expensesTooltip,note:expensesComingSub},
+            cadence:{color:cadenceColorClass,label:cadenceLabel,tooltip:cadenceTooltip,angle:needleAngle,labels:analogLabels,
+                amount:cadenceCenterAmount,unit:isOrgMode?t('cockpit_org_runway_unit','m'):'/j',center:cadenceCenterSub,
+                status:cadenceStatusText,statusClass:cadenceStatusClass,detail:cadenceSubText,
+                cycle:cadenceCycleText,privateCycle:!isOrgMode && !!stats.next_pay_date,provisional:cadenceProvisional},
+            open:key=>this.showCockpitTileInfo(key),installments:group=>this.openOverdueEcheances(group),
+        });
 
         // ── Build Cards HTML ──
         // Card 1: Projection Fin de Cycle / Fin de Mois
@@ -1015,30 +977,6 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
 
         this._renderCockpitForecast();
 
-        // ── Animate gauge arcs after DOM insert ──
-        requestAnimationFrame(() => {
-            const size = 180;
-            const strokeWidth = 12;
-            const radius = (size - strokeWidth) / 2;
-            const circumference = 2 * Math.PI * radius;
-
-            const updateArc = (id:string, percent:number, opacity:string) => {
-                const arc = document.getElementById(id);
-                if (!arc) return;
-                arc.style.strokeDashoffset = String(circumference - Math.max(0,percent) / 100 * circumference);
-                arc.style.opacity = percent > 0 ? opacity : '0';
-            };
-            updateArc('cockpitArc_rav', ravPercent, '1');
-            updateArc('cockpitArc_rav_planned', showPlannedArc ? plannedPercent : 0, '0.45');
-            updateArc('cockpitArc_expenses', expensesPercent, '1');
-            updateArc('cockpitArc_expenses_planned', showComingArc ? expensesComingPercent : 0, '0.45');
-
-            const cadenceNeedle = document.getElementById('cockpitNeedle_cadence');
-            if (cadenceNeedle) {
-                const targetAngle = parseFloat(cadenceNeedle.getAttribute('data-target-angle') || '-90');
-                cadenceNeedle.style.transform = `rotate(${targetAngle}deg)`;
-            }
-        });
     },
 
     _renderCockpitForecast() {

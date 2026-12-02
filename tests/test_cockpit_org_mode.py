@@ -54,7 +54,7 @@ def test_i18n_cockpit_org_mode_integrity():
 def test_cockpit_org_mode_frontend_architecture():
     """Vérifie que le cockpit implémente rigoureusement l'adaptation mode organisation."""
     content = "\n".join(Path(path).read_text(encoding="utf-8") for path in (
-        "frontend/overview/cockpitTiles.ts", "frontend/overview/cockpitGauges.ts",
+        "frontend/overview/cockpitTiles.ts", "frontend/overview/GaugeGraphics.tsx",
         "frontend/overview/CompactCards.tsx",
     ))
 

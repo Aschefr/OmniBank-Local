@@ -2013,6 +2013,8 @@ async function main() {
                                     await page.evaluate(mode => {
                                         const view = window.OverviewView;
                                         window.app.config.enable_org_mode = mode === 'organisation' ? 'true' : 'false';
+                                        view._stats={...view._stats,late_echeances:{count:1,total:19.95,items:[]},
+                                            skip_pending_echeances:{count:1,total:12.34,items:[]}};
                                         view._forecastSummary = {next_month:{month_label:'Décembre',projected_income:1350.37,
                                             fixed_charges:900.07,variable_expenses:500.03,projected_net:-49.73,
                                             projected_end_balance:102.17,seasonal_pct:-3,period_start:'2026-12-01',period_end:'2026-12-31'}};
@@ -2071,6 +2073,24 @@ async function main() {
                                 const expectedActions=mode==='personal'?['accounts','projection','dashboard']:['projection','audit','dashboard','unlock'];
                                 for(const actions of cardActions) assert.deepEqual(actions,expectedActions);
                                 await capturePair(pages,pairs,id+'-compact-'+mode,'#ovCockpitCards');
+                                const gaugeActions=await Promise.all(pages.map(page=>page.evaluate(mode=>{
+                                    const view=window.OverviewView,actions=[];
+                                    const info=view.showCockpitTileInfo,overdue=view.openOverdueEcheances;
+                                    try {
+                                        view.showCockpitTileInfo=key=>actions.push(key);
+                                        view.openOverdueEcheances=group=>actions.push(group);
+                                        for(const gauge of document.querySelectorAll('#ovCockpitGauges [data-gauge]')) gauge.click();
+                                        if(mode==='personal') {
+                                            const links=document.querySelectorAll('.cockpit-gauge-link');
+                                            links[0].click();
+                                            links[1].dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+                                        }
+                                        return actions;
+                                    } finally {view.showCockpitTileInfo=info;view.openOverdueEcheances=overdue;}
+                                },mode)));
+                                for(const actual of gaugeActions) assert.deepEqual(actual,mode==='personal'?
+                                    ['rav','expenses','cadence','late','skip']:['rav','expenses','cadence']);
+                                await capturePair(pages,pairs,id+'-gauges-'+mode,'#ovCockpitGauges');
                             }
                             await Promise.all(pages.map(page => page.reload()));
                             await Promise.all(pages.map(dismissOverlays));
