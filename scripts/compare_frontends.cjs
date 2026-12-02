@@ -2372,7 +2372,10 @@ async function main() {
                                     chat.initEntityPopover();
                                     const fixture = document.createElement('p');
                                     fixture.id = 'entityComparison';
-                                    fixture.innerHTML = chat.enrichWithEntityBadges('<span>Compte voyage</span> et <span>Transport test</span>', {
+                                    fixture.innerHTML = chat.enrichWithEntityBadges('<span>Compte voyage</span> et <span>Transport test</span>, Train régional, Pass annuel, Librairie', {
+                                        'category:Librairie':{snapshot_date:'2026-11-30',recent_txs:[{id:961,description:'Roman',amount:14.75,is_income:false,date:'2026-11-28'}]},
+                                        'recurrence:Pass annuel':{id:962,amount:120.50,frequency:'yearly',day_of_month:12,category:'Transport',from_account:'Courant'},
+                                        'transaction:Train régional':{id:963,amount:-22.75,date_operation:'2026-11-29',from_account:'Courant',category:'Transport',is_reconciled:true},
                                         'account:Compte voyage':{id:31,balance_reconciled:125.25,balance_projected:250.50,snapshot_date:'2026-11-30'},
                                         'budget:Transport test':{id:21,limit:250,spent:85.50,balance:164.5,period:'yearly',snapshot_year:2026},
                                     });
@@ -2389,6 +2392,16 @@ async function main() {
                             await expect(pages[1].locator('#aiEntityPopover')).toContainText('250');
                             await expect(pages[1].locator('#aiEntityPopover')).toContainText('85');
                             await capturePair(pages,pairs,id + '-budget-popover','#aiEntityPopover');
+                            for (const [kind,amount] of [['category',/14[.,]75/],['recurrence',/120[.,]50/],['transaction',/22[.,]75/]]) {
+                                const values=await Promise.all(pages.map(async page=>{
+                                    await page.locator('#entityComparison [data-entity-type="'+kind+'"]').evaluate(el=>el.click());
+                                    const pop=page.locator('#aiEntityPopover');
+                                    await expect(pop).toContainText(amount);
+                                    return (await pop.innerText()).replace(/\s+/g,' ').trim();
+                                }));
+                                assert.equal(values[1],values[0]);
+                                await capturePair(pages,pairs,id+'-'+kind+'-snapshot','#aiEntityPopover');
+                            }
                             await Promise.all(pages.map(page => page.evaluate(() => {
                                 document.getElementById('entityComparison').remove();
                                 document.body.click();
