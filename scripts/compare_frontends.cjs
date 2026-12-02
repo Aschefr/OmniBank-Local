@@ -1753,6 +1753,24 @@ async function main() {
                         }
                         if (view === 'bank_sync') {
                             await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => {
+                                    const bank = window.BankSyncView;
+                                    window.savedVaultFixture = {connections:bank.connections,vaultStatus:bank.vaultStatus,autoSyncSettings:bank.autoSyncSettings};
+                                    bank.connections = [{id:9801,backend:'demo',label:'Compte test'}];
+                                    bank.vaultStatus = {is_unlocked:false,server_unlocked:false,remaining_seconds:0,remaining_days:0};
+                                    bank.autoSyncSettings = {enabled:true,interval_hours:7};
+                                    bank.renderVaultStatusBar();
+                                });
+                                await expect(page.locator('#bankSyncAutoSyncCompact select')).toHaveValue('7');
+                                await expect(page.locator('#bankSyncAutoSyncCompact input')).toBeChecked();
+                            }));
+                            await capturePair(pages,pairs,id+'-locked-schedule','#bankSyncAutoSyncCompact');
+                            await Promise.all(pages.map(page => page.evaluate(() => {
+                                Object.assign(window.BankSyncView,window.savedVaultFixture);
+                                delete window.savedVaultFixture;
+                                window.BankSyncView.renderVaultStatusBar();
+                            })));
+                            await Promise.all(pages.map(async page => {
                                 await page.evaluate(async () => {
                                     const bank = window.BankSyncView;
                                     const preview = {_ai_analyzed:true, accounts:[{account_id:5, account_name:'Compte test',
@@ -1878,6 +1896,14 @@ async function main() {
                             }));
                             assert.deepEqual(mapping[0],mapping[1]);
                             await capturePair(pages,pairs,id + '-mapping','#mappingRowsContainer');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('.mapping-create-btn').last().click();
+                                const quickForm = page.locator('.mapping-quick-create-box:visible');
+                                await expect(quickForm.locator('input[type=text]')).toBeFocused();
+                                await quickForm.locator('input[type=text]').fill("Épargne <locale>");
+                            }));
+                            await capturePair(pages,pairs,id+'-quick-account','.mapping-quick-create-box:visible');
+                            await Promise.all(pages.map(page => page.locator('.mapping-quick-create-box:visible button.btn-secondary').click()));
                             const retry = await pages[1].evaluate(async () => {
                                 const {put,post} = API;
                                 const bank = window.BankSyncView;

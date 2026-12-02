@@ -1,3 +1,6 @@
+import {renderContainer} from '../containerRoot';
+import {renderBankChoices,renderBankCredentials,renderMappingLoading,renderConnectionError} from './ConnectionFeedback';
+import {bankAccountTypes,renderMapping} from './AccountMappingRows';
 import {controllerMethods} from '../controllerMethods';
 import {accountMapping} from '../accounts/accountMapping';
 import type {Connection, ConnectionsProps} from './BankSyncScreen';
@@ -6,8 +9,8 @@ import type {bankDialogs} from './dialogs';
 import {errorMessage, type bankVault, type VaultState} from './vault';
 
 interface Backend {name:string;uuid?:string;id?:string;description?:string;fields?:CredentialField[]}
-interface LocalAccount {id:number;name:string;type:string;is_closed?:boolean}
-interface RemoteAccount {id:string;label:string;balance:number;type?:string;number?:string;currency?:string}
+export interface LocalAccount {id:number;name:string;type:string;is_closed?:boolean}
+export interface RemoteAccount {id:string;label:string;balance:number;type?:string;number?:string;currency?:string}
 type Mapping = Record<string,number|string>;
 interface ConnectionHost {
     connections:Connection[]; _connectionsLoaded:boolean; vaultStatus:VaultState;
@@ -154,20 +157,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         const grid = document.getElementById('backendsGrid');
         if (!grid) return;
 
-        if (backendsList.length === 0) {
-            grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 20px; color: var(--text-muted);">${window.i18n.t('bank_sync_no_banks_found')}</div>`;
-            return;
-        }
-
-        grid.innerHTML = backendsList.map(b => `
-            <div class="backend-card" onclick="window.BankSyncView.selectBackend(${window.jsArg(b.name)})"
-                 style="padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 16px;">🏦</span>
-                <div style="font-size: 12px; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    ${window.escapeHtml(b.description || b.name)}
-                </div>
-            </div>
-        `).join('');
+        renderBankChoices(grid,backendsList,name => this.selectBackend(name));
     },
 
     selectBackend(backendName: string) {
@@ -179,51 +169,8 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         document.getElementById('stepCredentials')!.style.display = 'block';
         document.querySelector<HTMLButtonElement>('#btnSaveConnection')!.style.display = 'inline-block';
 
-        document.getElementById('selectedBankBanner')!.innerHTML = `
-            🏦 <strong>${backend.description || backend.name}</strong> (${window.escapeHtml(backend.name)})
-        `;
         document.querySelector<HTMLInputElement>('#connLabelInput')!.value = backend.description || backend.name;
-
-        // Configuration dynamique du step 3 mot de passe maître
-        const isUnlocked = this.vaultStatus?.is_unlocked;
-        const hasConnections = this.connections && this.connections.length > 0;
-        const masterPwContainer = document.getElementById('masterPwSection');
-
-        if (masterPwContainer) {
-            if (isUnlocked) {
-                masterPwContainer.innerHTML = `
-                    <div style="padding: 12px 14px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); border-radius: 10px; display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 22px;">🔓</span>
-                        <div style="font-size: 12px; color: var(--text-main); line-height: 1.4;">
-                            <strong style="color: #10b981;">${window.i18n.tp('bank_vault_unlocked_status', { days: this.vaultStatus?.remaining_days ?? 0 })}</strong><br/>
-                            <span style="color: var(--text-muted);" data-i18n="bank_sync_security_unlocked_desc">${window.i18n.t('bank_sync_security_unlocked_desc') || 'Vos identifiants seront automatiquement chiffrés avec votre mot de passe maître de coffre-fort.'}</span>
-                        </div>
-                    </div>
-                    <input type="password" id="connMasterPwInput" style="display: none;" />
-                `;
-            } else if (hasConnections) {
-                masterPwContainer.innerHTML = `
-                    <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 4px;" data-i18n="bank_sync_master_pw_title">
-                        ${window.i18n.t('bank_sync_master_pw_title')}
-                    </label>
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px 0; line-height: 1.4;">
-                        ${window.i18n.t('bank_sync_enter_master_pw')}
-                    </p>
-                    <input type="password" id="connMasterPwInput" class="input-styled" placeholder="${window.i18n.t('bank_sync_master_pw_field')}" autocomplete="current-password" />
-                `;
-            } else {
-                masterPwContainer.innerHTML = `
-                    <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-main); margin-bottom: 4px;" data-i18n="bank_sync_master_pw_title">
-                        ${window.i18n.t('bank_sync_master_pw_title')}
-                    </label>
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px 0; line-height: 1.4;" data-i18n="bank_sync_master_pw_desc">
-                        ${window.i18n.t('bank_sync_master_pw_desc')}
-                    </p>
-                    <input type="password" id="connMasterPwInput" class="input-styled" placeholder="${window.i18n.t('bank_sync_master_pw_field')}" autocomplete="new-password" />
-                `;
-            }
-        }
-
+        renderBankCredentials(backend,!!this.vaultStatus?.is_unlocked,!!this.connections?.length,this.vaultStatus?.remaining_days || 0);
         this.renderDynamicFields(backend.fields || []);
     },
 
@@ -245,12 +192,12 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         errDiv.style.display = 'none';
 
         if (!label) {
-            errDiv.innerText = window.i18n ? window.i18n.t('bank_sync_conn_name_required') : 'Veuillez saisir un nom pour cette connexion.';
+            renderContainer(errDiv,window.i18n ? window.i18n.t('bank_sync_conn_name_required') : 'Veuillez saisir un nom pour cette connexion.');
             errDiv.style.display = 'block';
             return;
         }
         if (!masterPw && !isUnlocked) {
-            errDiv.innerText = window.i18n ? window.i18n.t('bank_sync_master_pw_required') : 'Veuillez saisir le mot de passe maître pour chiffrer vos identifiants.';
+            renderContainer(errDiv,window.i18n ? window.i18n.t('bank_sync_master_pw_required') : 'Veuillez saisir le mot de passe maître pour chiffrer vos identifiants.');
             errDiv.style.display = 'block';
             return;
         }
@@ -309,23 +256,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
 
         } catch (err) {
             const rawMsg = errorMessage(err) || 'Erreur lors de la création de la connexion.';
-            errDiv.innerHTML = `
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
-                    <span style="font-weight: 700; color: #ef4444;">⚠️ Erreur :</span>
-                    <button class="btn btn-secondary" onclick="window.BankSyncView.closeAddModal(); if(window.app && window.app.navigateToDiagnostics) { window.app.navigateToDiagnostics(); } else if(window.app && window.app.loadView) { window.app.loadView('config'); }" style="font-size: 12px; padding: 2px 8px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-main); border: 1px solid var(--border-color); background: var(--bg-surface); cursor: pointer;">
-                        ⚙️ Configuration & Diagnostics
-                    </button>
-                </div>
-                <div style="margin-bottom: 8px; line-height: 1.4; color: var(--text-main); font-size: 12.5px;">${window.escapeHtml(rawMsg)}</div>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding-top: 6px; border-top: 1px dashed rgba(239,68,68,0.2);">
-                    <button class="btn btn-secondary" onclick="if(window.ErrorReporter) window.ErrorReporter.copyReportToClipboard(${window.jsArg(`Erreur création connexion: ${this.selectedBackend?.name || ''} - ${rawMsg}`)});" style="font-size: 12px; padding: 3px 8px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px;">
-                        📋 Copier le rapport
-                    </button>
-                    <button class="btn btn-secondary" onclick="if(window.ErrorReporter) window.ErrorReporter.openGitHubIssue(${window.jsArg(`Erreur création connexion: ${this.selectedBackend?.name || ''}`)});" style="font-size: 12px; padding: 3px 8px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px;">
-                        🐙 Créer une Issue GitHub
-                    </button>
-                </div>
-            `;
+            renderConnectionError(errDiv,{message:rawMsg,report:'Erreur création connexion: '+(this.selectedBackend?.name || ''),close:() => this.closeAddModal()});
             errDiv.style.display = 'block';
         } finally {
             btn.disabled = false;
@@ -354,17 +285,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             return;
         }
 
-        container.innerHTML = `
-            <div style="text-align: center; padding: 30px 20px; color: var(--text-muted);">
-                <div style="font-size: 28px; margin-bottom: 10px; animation: spin-reverse 1.5s linear infinite; display: inline-block;">🔄</div>
-                <div id="mappingModalLoadingText" style="font-size: 13px; font-weight: 600; color: var(--text-main);">
-                    Connexion sécurisée à votre banque...
-                </div>
-                <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">
-                    Récupération de la liste de vos comptes distants
-                </div>
-            </div>
-        `;
+        renderMappingLoading(container);
 
         // 2. Demander le mot de passe maître si le coffre n'est pas déverrouillé
         let pw = null;
@@ -455,32 +376,8 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
                 return;
             }
 
-            container.innerHTML = `
-                <div style="padding: 16px 18px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); border-radius: 12px; font-size: 13px; margin: 10px 0;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap;">
-                        <div style="font-weight: 700; color: #ef4444; display: flex; align-items: center; gap: 6px;">
-                            <span>⚠️</span> <span>${window.i18n.t('bank_sync_cannot_fetch_remote')}</span>
-                        </div>
-                        <button class="btn btn-secondary" onclick="window.BankSyncView.closeMappingModal(); if(window.app && window.app.navigateToDiagnostics) { window.app.navigateToDiagnostics(); } else if(window.app && window.app.loadView) { window.app.loadView('config'); }" style="font-size: 12px; padding: 4px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; color: var(--text-main); border: 1px solid var(--border-color); background: var(--bg-surface); cursor: pointer;" title="${window.i18n.t('bank_sync_btn_config_diag')}">
-                            ⚙️ ${window.i18n.t('bank_sync_btn_config_diag')}
-                        </button>
-                    </div>
-                    <div style="color: var(--text-main); font-size: 12.5px; line-height: 1.4; margin-bottom: 14px;">
-                        ${window.escapeHtml(errorMsg)}
-                    </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 10px; border-top: 1px dashed rgba(239,68,68,0.2);">
-                        <button class="btn btn-primary" onclick="window.BankSyncView.openMappingModal(${connId}, true)" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; font-weight: 600;">
-                            🔄 ${window.i18n.t('bank_sync_btn_retry')}
-                        </button>
-                        <button class="btn btn-secondary" onclick="if(window.ErrorReporter) window.ErrorReporter.copyReportToClipboard(${window.jsArg(`Erreur synchro bancaire: ${conn.backend || connId} - ${errorMsg}`)});" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px;" title="${window.i18n.t('bank_sync_btn_copy_report')}">
-                            📋 ${window.i18n.t('bank_sync_btn_copy_report')}
-                        </button>
-                        <button class="btn btn-secondary" onclick="if(window.ErrorReporter) window.ErrorReporter.openGitHubIssue(${window.jsArg(`Erreur synchro bancaire: ${conn.backend || connId}`)});" style="font-size: 12px; padding: 5px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px;" title="${window.i18n.t('bank_sync_btn_github_issue')}">
-                            🐙 ${window.i18n.t('bank_sync_btn_github_issue')}
-                        </button>
-                    </div>
-                </div>
-            `;
+            renderConnectionError(container,{message:errorMsg,report:'Erreur synchro bancaire: '+(conn.backend || connId),
+                close:() => this.closeMappingModal(),retry:() => this.openMappingModal(connId,true)});
         });
     },
 
@@ -497,110 +394,16 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         const container = document.getElementById('mappingRowsContainer');
         if (!container) return;
 
-        if (remoteAccounts.length === 0) {
-            container.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--text-muted);" data-i18n="bank_sync_no_remote_accounts">${window.i18n.t('bank_sync_no_remote_accounts') || 'Aucun compte trouvé sur votre banque.'}</div>`;
-            return;
-        }
-
-        const currentMapping = accountMapping(connection?.account_mapping);
-
-        const doNotSyncText = window.i18n ? window.i18n.t('bank_sync_do_not_sync') || 'Ne pas synchroniser' : 'Ne pas synchroniser';
-        const localAccOptions = `<option value="">-- ${doNotSyncText} --</option>` +
-            this.localAccounts.map(a => `<option value="${a.id}">${window.escapeHtml(a.name)} (${a.type})</option>`).join('');
-
-        const detectType = (r:RemoteAccount) => this._detectRemoteType(r);
-
-        const lblType = window.i18n ? window.i18n.t('bank_sync_lbl_type') || 'Type' : 'Type';
-        const lblNumber = window.i18n ? window.i18n.t('bank_sync_lbl_number') || 'N°' : 'N°';
-        const lblBalance = window.i18n ? window.i18n.t('bank_sync_lbl_balance') || 'Solde' : 'Solde';
-        const lblLinkedTo = window.i18n ? window.i18n.t('bank_sync_lbl_linked_to') || 'Lié à :' : 'Lié à :';
-        const btnCreateTitle = window.i18n ? window.i18n.t('bank_sync_btn_create_account_tooltip') || 'Personnaliser et créer ce compte dans OmniBank' : 'Personnaliser et créer ce compte dans OmniBank';
-        const btnCreateText = window.i18n ? window.i18n.t('bank_sync_btn_create_account') || 'Créer dans OmniBank' : 'Créer dans OmniBank';
-
-        const justLinked = this._justLinked;
-        const linkedText = window.i18n ? window.i18n.t('bank_sync_qc_linked_row') || 'Créé et associé : « {name} ». Association enregistrée.' : 'Créé et associé : « {name} ». Association enregistrée.';
-        container.innerHTML = this._bulkCreateHtml(remoteAccounts, currentMapping) + remoteAccounts.map(r => {
-            const mappedLocalId = currentMapping[r.id] || '';
-            const isJustLinked = justLinked && justLinked.remoteId === String(r.id);
-            const balStr = `${r.balance >= 0 ? '+' : ''}${r.balance.toFixed(2)} ${r.currency || '€'}`;
-            const balColor = r.balance < 0 ? '#ef4444' : '#10b981';
-            const detectedType = detectType(r);
-
-            return `
-            <div class="mapping-card-item" style="background: var(--bg-base); border: 1px solid ${isJustLinked ? 'var(--success, #10b981)' : 'var(--border-color)'}; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;">
-                <div class="mapping-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                    <div class="mapping-account-info">
-                        <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">${window.escapeHtml(r.label)}</div>
-                        <div style="font-size: 12px; color: var(--text-muted); display: flex; gap: 10px; margin-top: 2px; flex-wrap: wrap;">
-                            <span>${lblType}: <strong>${r.type}</strong></span>
-                            <span>${lblNumber}: <strong>${r.id}</strong></span>
-                            <span>${lblBalance}: <strong style="color: ${balColor};">${balStr}</strong></span>
-                        </div>
-                    </div>
-
-                    <div class="mapping-card-controls" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span class="mapping-linked-label" style="font-size: 12px; color: var(--text-muted); font-weight: 600;">${lblLinkedTo}</span>
-                        <select class="input-styled mapping-select" data-remote-id="${r.id}" style="min-width: 200px; padding: 6px 10px;">
-                            ${localAccOptions}
-                        </select>
-                        <button class="btn btn-secondary mapping-create-btn" onclick="window.BankSyncView.toggleQuickCreateForm('${r.id}')" style="font-size: 12px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;" title="${btnCreateTitle}">
-                            <span>➕</span> <span>${btnCreateText}</span>
-                        </button>
-                    </div>
-                </div>
-
-                ${isJustLinked ? `<div role="status" style="font-size: 12.5px; font-weight: 600; color: var(--success, #10b981);">✓ ${linkedText.replace('{name}', justLinked.name.replace(/</g, '&lt;'))}</div>` : ''}
-
-                <!-- Mini-formulaire in-line de création personnalisée -->
-                <div id="qcBox_${r.id}" class="mapping-quick-create-box" style="display: none; padding: 12px 14px; background: var(--bg-card); border: 1px dashed var(--accent-border, var(--border-color)); border-radius: 10px; margin-top: 4px;">
-                    <div style="font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                        <span>✨</span> <span data-i18n="bank_sync_custom_create_title">${window.i18n.t('bank_sync_custom_create_title')}</span>
-                    </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;">
-                        <div style="flex: 2; min-width: 150px;">
-                            <label style="font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 3px;" data-i18n="bank_sync_custom_create_name">${window.i18n.t('bank_sync_custom_create_name')}</label>
-                            <input type="text" id="qcName_${r.id}" class="input-styled" value="${window.escapeHtml(r.label)}" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px;">
-                        </div>
-                        <div style="flex: 1.5; min-width: 130px;">
-                            <label style="font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 3px;" data-i18n="bank_sync_custom_create_type">${window.i18n.t('bank_sync_custom_create_type')}</label>
-                            <select id="qcType_${r.id}" class="input-styled" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px;">
-                                <option value="Compte courant" ${detectedType === 'Compte courant' ? 'selected' : ''}>${window.i18n.t('wizard_type_checking')}</option>
-                                <option value="Livret" ${detectedType === 'Livret' ? 'selected' : ''}>${window.i18n.t('wizard_type_savings')}</option>
-                                <option value="PEA" ${detectedType === 'PEA' ? 'selected' : ''}>${window.i18n.t('wizard_type_pea')}</option>
-                                <option value="Assurance Vie" ${detectedType === 'Assurance Vie' ? 'selected' : ''}>${window.i18n.t('wizard_type_life_ins')}</option>
-                                <option value="PER" ${detectedType === 'PER' ? 'selected' : ''}>${window.i18n.t('wizard_type_per')}</option>
-                                <option value="Prêt / Emprunt" ${detectedType === 'Prêt / Emprunt' ? 'selected' : ''}>${window.i18n.t('wizard_type_loan') || 'Prêt / Emprunt'}</option>
-                            </select>
-                        </div>
-                        <div style="flex: 1; min-width: 100px;">
-                            <label style="font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 3px;" data-i18n="bank_sync_custom_create_balance">${window.i18n.t('bank_sync_custom_create_balance')}</label>
-                            <input type="number" step="0.01" id="qcBal_${r.id}" class="input-styled" value="${r.balance || 0}" style="width: 100%; height: 32px; padding: 0 8px; font-size: 12px;">
-                        </div>
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button class="btn btn-primary" onclick="window.BankSyncView.submitQuickCreate('${r.id}', '${r.currency || 'EUR'}')" style="height: 32px; padding: 0 12px; font-size: 12px; font-weight: 700; white-space: nowrap; border-radius: 6px;">
-                                <span data-i18n="bank_sync_custom_create_submit">${window.i18n.t('bank_sync_custom_create_submit')}</span>
-                            </button>
-                            <button class="btn btn-secondary" onclick="window.BankSyncView.toggleQuickCreateForm('${r.id}')" style="height: 32px; padding: 0 10px; font-size: 12px; white-space: nowrap; border-radius: 6px;">
-                                <span data-i18n="bank_sync_custom_create_cancel">${window.i18n.t('bank_sync_custom_create_cancel')}</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div style="font-size: 12px; color: var(--text-muted); font-style: italic; margin-top: 6px; line-height: 1.3;" data-i18n="bank_sync_custom_create_bal_hint">
-                        💡 ${window.i18n.t('bank_sync_custom_create_bal_hint')}
-                    </div>
-                </div>
-            </div>
-            `;
-        }).join('');
-
-        // Pré-sélectionner les options
-        container.querySelectorAll<HTMLSelectElement>('.mapping-select').forEach(sel => {
-            const remId = sel.getAttribute('data-remote-id');
-            if (remId && currentMapping[remId]) {
-                sel.value = String(currentMapping[remId]);
-            }
+        const mapping = accountMapping(connection?.account_mapping);
+        const translate = (key:string) => window.i18n.t(key);
+        renderMapping(container,{
+            bulk:{...this._bulkChoices(remoteAccounts,mapping),submit:() => this.submitBulkCreate(),t:translate},
+            cards:remoteAccounts.map(remote => ({
+                remote,mapped:String(mapping[remote.id] || ''),detected:this._detectRemoteType(remote),
+                linked:this._justLinked?.remoteId === String(remote.id) ? this._justLinked.name : undefined,
+                locals:this.localAccounts,t:translate,create:(id,currency) => this.submitQuickCreate(id,currency),
+            })),
         });
-        this._updateBulkButton();
     },
 
     _detectRemoteType(r: RemoteAccount) {
@@ -630,12 +433,8 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         return remoteAccounts.filter(r => !(mapping[r.id] && localIds.has(String(mapping[r.id]))));
     },
 
-    _bulkCreateHtml(remoteAccounts: RemoteAccount[], mapping: Mapping) {
+    _bulkChoices(remoteAccounts: RemoteAccount[], mapping: Mapping) {
         const unlinked = this._unlinkedRemote(remoteAccounts, mapping);
-        if (!unlinked.length) return '';
-        const esc = (s:unknown) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-        const typeKey = { 'Compte courant': 'wizard_type_checking', 'Livret': 'wizard_type_savings', 'PEA': 'wizard_type_pea',
-            'Assurance Vie': 'wizard_type_life_ins', 'PER': 'wizard_type_per', 'Prêt / Emprunt': 'wizard_type_loan' };
         // Des comptes OmniBank existent déjà sans être associés (saisis à la main avant la banque) : tout cocher
         // créerait des doublons. Seuls les homonymes exacts restent cochés, les autres sont à associer ou à cocher.
         const linked = new Set(Object.values(mapping).filter(Boolean).map(String));
@@ -649,48 +448,13 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             // Nom du compte à créer : deux comptes distants du même nom, le second prend la fin de son numéro
             const name = existing ? existing.name : (usedNames.has(r.label) ? `${r.label} (${String(r.id).slice(-4)})` : r.label);
             usedNames.add(name);
-            const checked = existing || !free.length;
             const bal = Number(r.balance || 0);
-            const balStr = `${bal >= 0 ? '+' : ''}${bal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${esc(r.currency || '€')}`;
-            const what = existing
-                ? t('bank_sync_bulk_links_existing', 'associé à votre compte « {name} »').replace('{name}', esc(existing.name))
-                : esc(t(typeKey[type], type));
-            return `
-                <label class="mapping-bulk-row" style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer;">
-                    <input type="checkbox" class="mapping-bulk-cb" data-remote-id="${esc(r.id)}" data-name="${esc(name)}" data-existing="${existing ? existing.id : ''}" ${checked ? 'checked' : ''} onchange="window.BankSyncView._updateBulkButton()" style="width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0;">
-                    <span style="flex: 1; min-width: 0;">
-                        <span style="display: block; font-weight: 700; font-size: 13px; color: var(--text-main);">${esc(name)}</span>
-                        <span style="display: block; font-size: 12px; color: var(--text-muted);">${what}</span>
-                    </span>
-                    <span style="font-size: 12.5px; font-weight: 700; white-space: nowrap; color: ${bal < 0 ? '#ef4444' : '#10b981'};">${balStr}</span>
-                </label>`;
-        }).join('');
-        const title = (unlinked.length > 1
-            ? t('bank_sync_bulk_title_many', '{n} comptes de votre banque ne sont pas encore dans OmniBank')
-            : t('bank_sync_bulk_title_one', '1 compte de votre banque n\'est pas encore dans OmniBank')).replace('{n}', String(unlinked.length));
-        return `
-            <div id="mappingBulkBox" style="background: var(--bg-card); border: 1px solid var(--accent-border, var(--border-color)); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">${esc(title)}</div>
-                <div style="font-size: 12.5px; color: var(--text-muted); line-height: 1.4;">${esc(t('bank_sync_bulk_desc', 'Décochez ceux que vous ne voulez pas suivre. Les autres sont créés avec leur nom, leur type et leur solde actuel, puis associés.'))}</div>
-                ${free.length ? `<div style="font-size: 12.5px; color: var(--warning, #f59e0b); line-height: 1.4;">${esc((free.length > 1
-                    ? t('bank_sync_bulk_free_many', 'Vous avez déjà {n} comptes OmniBank non associés : reliez-les avec les fiches ci-dessous, puis cochez seulement les comptes à créer.')
-                    : t('bank_sync_bulk_free_one', 'Vous avez déjà 1 compte OmniBank non associé : reliez-le avec sa fiche ci-dessous, puis cochez seulement les comptes à créer.')).replace('{n}', String(free.length)))}</div>` : ''}
-                <div style="display: flex; flex-direction: column; gap: 2px;">${rows}</div>
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 4px;">
-                    <button id="mappingBulkBtn" class="btn btn-primary" onclick="window.BankSyncView.submitBulkCreate()" style="font-size: 13px; padding: 8px 14px; border-radius: 8px; font-weight: 700;"></button>
-                    <span style="font-size: 12px; color: var(--text-muted);">${esc(t('bank_sync_bulk_hint', 'Pour relier un compte à un compte OmniBank existant ou changer son nom, utilisez les fiches ci-dessous.'))}</span>
-                </div>
-            </div>`;
-    },
-
-    _updateBulkButton() {
-        const btn = document.querySelector<HTMLButtonElement>('#mappingBulkBtn');
-        if (!btn) return;
-        const n = document.querySelectorAll('.mapping-bulk-cb:checked').length;
-        btn.disabled = n === 0;
-        btn.textContent = n === 0 ? t('bank_sync_bulk_btn_none', 'Aucun compte coché')
-            : n === 1 ? t('bank_sync_bulk_btn_one', 'Créer et associer 1 compte')
-            : t('bank_sync_bulk_btn_many', 'Créer et associer {n} comptes').replace('{n}', String(n));
+            const description = existing ? t('bank_sync_bulk_links_existing','associé à votre compte « {name} »').replace('{name}',existing.name)
+                : t(bankAccountTypes[type],type);
+            return {id:r.id,name,existing:existing?.id,selected:!!existing || !free.length,negative:bal < 0,description,
+                amount:(bal >= 0 ? '+' : '')+bal.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+(r.currency || '€')};
+        });
+        return {rows,free:free.length};
     },
 
     async submitBulkCreate() {
@@ -761,17 +525,6 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             return;
         }
         this.renderMappingRows(conn || { account_mapping: mapping }, remote);
-    },
-
-    toggleQuickCreateForm(remoteId: string) {
-        const box = document.getElementById(`qcBox_${remoteId}`);
-        if (!box) return;
-        const isHidden = box.style.display === 'none';
-        box.style.display = isHidden ? 'block' : 'none';
-        if (isHidden) {
-            const nameInput = document.getElementById(`qcName_${remoteId}`) as HTMLInputElement | null;
-            if (nameInput) nameInput.focus();
-        }
     },
 
     async submitQuickCreate(remoteId: string, currency = 'EUR') {

@@ -1,3 +1,4 @@
+import {renderVault,renderSync} from './VaultControls';
 // static/js/views/bank_sync_vault.js — Gestion du coffre-fort & relevé automatique
 // Enrichit window.BankSyncView via Object.assign()
 
@@ -82,40 +83,21 @@ export const bankVault = controllerMethods<BankHost>()({
         }
     },
 
-    getIntervalOptionsHtml(currentInterval: number | string) {
-        const standard = [3, 5, 8, 12, 24, 36, 48];
-        const val = parseInt(String(currentInterval)) || 24;
-        const list = standard.includes(val) ? standard : [...standard, val].sort((a, b) => a - b);
-        return list.map(h => `<option value="${h}" ${val === h ? 'selected' : ''}>${h}h</option>`).join('');
-    },
-
     updateVaultCountdownDisplay() {
-        if (!this.vaultStatus?.is_unlocked) return;
-
-        const timeStr = this.formatVaultRemaining(this.vaultStatus.remaining_seconds);
         const hasToken = !!this.getVaultToken();
-        const unlockedLabel = window.i18n ? window.i18n.t('bank_sync_vault_unlocked') : 'Déverrouillé';
-        const remoteLabel = window.i18n ? window.i18n.t('bank_sync_vault_unlocked_remote') || 'Actif sur serveur' : 'Actif sur serveur';
-        const label = hasToken ? unlockedLabel : remoteLabel;
-        const fullText = `${label} (${timeStr})`;
-        const tooltipTpl = hasToken
-            ? (window.i18n ? window.i18n.t('bank_sync_vault_unlocked_tooltip') : 'Coffre-fort déverrouillé en mémoire (reverrouillage automatique dans {time}). Cliquez pour verrouiller immédiatement.')
-            : (window.i18n ? window.i18n.t('bank_sync_vault_unlocked_remote_tooltip') : 'Le coffre-fort est déverrouillé sur le serveur (relevés automatiques opérationnels). Cliquez pour autoriser ce navigateur avec votre mot de passe maître.');
-        const tooltip = tooltipTpl.replace('{time}', timeStr);
-
-        document.querySelectorAll<HTMLElement>('.bank-sync-vault-pill-text, #bankSyncVaultPillText, #apVaultPillText').forEach(el => {
-            el.textContent = fullText;
+        const mode:'client' | 'server' | 'locked' = this.vaultStatus?.is_unlocked && hasToken ? 'client' :
+            this.vaultStatus?.server_unlocked || this.vaultStatus?.is_unlocked ? 'server' : 'locked';
+        const props = {
+            mode, time:this.formatVaultRemaining(this.vaultStatus?.remaining_seconds || 0),
+            t:(key:string) => window.i18n.t(key), activate:() => mode === 'client' ? this.lockVault() : this.unlockVaultManually(),
+        };
+        const connected = !!this.connections?.length;
+        document.querySelectorAll<HTMLElement>('#bankSyncVaultPill, #apVaultPill, .bank-sync-vault-wrapper').forEach(host => {
+            host.style.display = connected ? 'inline-flex' : 'none';
+            renderVault(host,props,connected);
         });
-        document.querySelectorAll<HTMLElement>('.bank-sync-vault-pill, #bankSyncVaultPillBtn, #apVaultPillBtn').forEach(el => {
-            el.title = tooltip;
-        });
-
-        const inlineVaultStatus = document.getElementById('apVaultStatusInline');
-        if (inlineVaultStatus) {
-            inlineVaultStatus.innerHTML = hasToken
-                ? `<span style="color: #10b981; font-weight: 700; cursor: pointer;" onclick="window.BankSyncView.lockVault()" title="Cliquez pour verrouiller">${window.Icon('lock-simple-open', 14)} Déverrouillé (${timeStr})</span>`
-                : `<span style="color: #6366f1; font-weight: 700; cursor: pointer;" onclick="window.BankSyncView.unlockVaultManually()" title="Cliquez pour autoriser ce navigateur">${window.Icon('globe', 14)} Actif serveur (${timeStr})</span>`;
-        }
+        const inline = document.getElementById('apVaultStatusInline');
+        if (inline) renderVault(inline,{...props,inline:true},connected);
     },
 
     // En en-tête : une URL finit en clair dans les journaux d'accès du serveur
@@ -145,7 +127,6 @@ export const bankVault = controllerMethods<BankHost>()({
     },
 
     renderVaultStatusBar() {
-        const pills = document.querySelectorAll<HTMLElement>('#bankSyncVaultPill, #apVaultPill, .bank-sync-vault-wrapper');
         const autoSyncBoxes = document.querySelectorAll<HTMLElement>('#bankSyncAutoSyncCompact, #apAutoSyncCompact, .bank-sync-auto-sync-widget-slot');
         const headerBtn = document.getElementById('btnHeaderBgSync');
 
@@ -160,80 +141,15 @@ export const bankVault = controllerMethods<BankHost>()({
             apBankGroup.style.display = hasConnections ? 'inline-flex' : 'none';
         }
 
-        const hasToken = !!this.getVaultToken();
-        const isClientUnlocked = !!(this.vaultStatus?.is_unlocked && hasToken);
         const isServerUnlocked = !!(this.vaultStatus?.server_unlocked || this.vaultStatus?.is_unlocked);
         const isAutoSyncEnabled = !!this.autoSyncSettings?.enabled;
         const interval = this.autoSyncSettings?.interval_hours || 24;
-        const optionsHtml = this.getIntervalOptionsHtml(interval);
+        this.updateVaultCountdownDisplay();
+        if (isServerUnlocked) this.startVaultCountdown(); else this.stopVaultCountdown();
 
-        // ── 1. GESTION DES BADGES D'ÉTAT DU COFFRE ──
-        pills.forEach((pill) => {
-            if (!hasConnections) {
-                pill.innerHTML = '';
-                pill.style.display = 'none';
-            } else {
-                pill.style.display = 'inline-flex';
-                if (isClientUnlocked) {
-                    const timeStr = this.formatVaultRemaining(this.vaultStatus?.remaining_seconds || 0);
-                    const unlockedLabel = window.i18n ? window.i18n.t('bank_sync_vault_unlocked') : 'Déverrouillé';
-                    const tooltipTpl = window.i18n ? window.i18n.t('bank_sync_vault_unlocked_tooltip') : 'Coffre-fort déverrouillé en mémoire (reverrouillage automatique dans {time}). Cliquez pour verrouiller immédiatement.';
-                    const lockNowTooltip = window.i18n ? window.i18n.t('bank_sync_vault_lock_now_tooltip') : 'Verrouiller immédiatement';
-                    pill.innerHTML = `
-                        <span class="bank-sync-vault-pill" style="font-size: 12px; font-weight: 600; background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); height: 36px; padding: 0 12px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s ease; box-sizing: border-box; line-height: 1;" onclick="window.BankSyncView.lockVault()" title="${tooltipTpl.replace('{time}', timeStr)}">
-                            ${window.Icon('lock-simple-open', 14)} <span class="bank-sync-vault-pill-text">${unlockedLabel} (${timeStr})</span> <span style="font-size: 12px; opacity: 0.75;" title="${lockNowTooltip}">${window.Icon('lock-simple', 13)}</span>
-                        </span>
-                    `;
-                } else if (isServerUnlocked && !isClientUnlocked) {
-                    // Session active en RAM sur le serveur Docker, mais non encore authentifiée sur ce navigateur
-                    const timeStr = this.formatVaultRemaining(this.vaultStatus?.remaining_seconds || 0);
-                    const remoteLabel = window.i18n ? window.i18n.t('bank_sync_vault_unlocked_remote') || 'Actif sur serveur' : 'Actif sur serveur';
-                    const remoteAction = window.i18n ? window.i18n.t('bank_sync_vault_unlocked_remote_action') || '(Autoriser ce poste)' : '(Autoriser ce poste)';
-                    const remoteTooltip = window.i18n ? window.i18n.t('bank_sync_vault_unlocked_remote_tooltip') || 'Le coffre-fort est déverrouillé sur le serveur (relevés automatiques opérationnels). Cliquez pour autoriser ce navigateur avec votre mot de passe maître.' : 'Le coffre-fort est déverrouillé sur le serveur (relevés automatiques opérationnels). Cliquez pour autoriser ce navigateur avec votre mot de passe maître.';
-                    pill.innerHTML = `
-                        <span class="bank-sync-vault-pill" style="font-size: 12px; font-weight: 600; background: rgba(99, 102, 241, 0.12); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.3); height: 36px; padding: 0 12px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s ease; box-sizing: border-box; line-height: 1;" onclick="window.BankSyncView.unlockVaultManually()" title="${remoteTooltip}">
-                            ${window.Icon('globe', 14)} <span class="bank-sync-vault-pill-text">${remoteLabel} (${timeStr})</span> <span style="font-size: 12px; text-decoration: underline; font-weight: 700;">${remoteAction}</span>
-                        </span>
-                    `;
-                } else {
-                    const lockedLabel = window.i18n ? window.i18n.t('bank_sync_vault_locked') : 'Coffre verrouillé';
-                    const unlockAction = window.i18n ? window.i18n.t('bank_sync_vault_unlock_action') : '(Déverrouiller)';
-                    const lockedTooltip = window.i18n ? window.i18n.t('bank_sync_vault_locked_tooltip') : 'Coffre verrouillé. Cliquez pour déverrouiller avec votre mot de passe maître.';
-                    pill.innerHTML = `
-                        <span class="bank-sync-vault-pill" style="font-size: 12px; font-weight: 600; background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); height: 36px; padding: 0 12px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s ease; box-sizing: border-box; line-height: 1;" onclick="window.BankSyncView.unlockVaultManually()" title="${lockedTooltip}">
-                            ${window.Icon('lock-simple', 14)} <span>${lockedLabel}</span> <span style="font-size: 12px; text-decoration: underline; font-weight: 700;">${unlockAction}</span>
-                        </span>
-                    `;
-                }
-            }
-        });
-
-        if (isClientUnlocked || isServerUnlocked) {
-            this.startVaultCountdown();
-        } else {
-            this.stopVaultCountdown();
-        }
-
-        // Mise à jour de l'indicateur textuel coffre (ex: colonne gauche Auto-Pilote)
-        const inlineVaultStatus = document.getElementById('apVaultStatusInline');
-        if (inlineVaultStatus) {
-            if (!hasConnections) {
-                inlineVaultStatus.innerHTML = '<span style="color: var(--text-muted);">Aucune banque connectée</span>';
-            } else if (isClientUnlocked) {
-                const timeStr = this.formatVaultRemaining(this.vaultStatus?.remaining_seconds || 0);
-                inlineVaultStatus.innerHTML = `<span style="color: #10b981; cursor: pointer; font-weight: 700;" onclick="window.BankSyncView.lockVault()" title="Cliquez pour verrouiller">${window.Icon('lock-simple-open', 14)} Déverrouillé (${timeStr})</span>`;
-            } else if (isServerUnlocked) {
-                const timeStr = this.formatVaultRemaining(this.vaultStatus?.remaining_seconds || 0);
-                inlineVaultStatus.innerHTML = `<span style="color: #6366f1; cursor: pointer; font-weight: 700;" onclick="window.BankSyncView.unlockVaultManually()" title="Cliquez pour autoriser ce navigateur">${window.Icon('globe', 14)} Actif serveur (${timeStr})</span>`;
-            } else {
-                inlineVaultStatus.innerHTML = `<span style="color: #f59e0b; cursor: pointer; font-weight: 700; text-decoration: underline;" onclick="window.BankSyncView.unlockVaultManually()" title="Cliquez pour déverrouiller">${window.Icon('lock-simple', 14)} Verrouillé (Déverrouiller)</span>`;
-            }
-        }
-
-        // ── 2. GESTION DES WIDGETS RELEVÉ AUTO ──
         autoSyncBoxes.forEach((autoSyncBox) => {
             if (!hasConnections) {
-                autoSyncBox.innerHTML = '';
+                renderSync(autoSyncBox,null);
                 autoSyncBox.style.display = 'none';
                 return;
             }
@@ -243,112 +159,27 @@ export const bankVault = controllerMethods<BankHost>()({
             const isAutopilotMasterEnabled = !!(window.AutopilotView && window.AutopilotView._status && window.AutopilotView._status.is_enabled);
             const isEffectiveAutoSyncActive = isAutopilot ? (isAutoSyncEnabled && isAutopilotMasterEnabled) : isAutoSyncEnabled;
 
-            const boxHeight = isAutopilot ? '40px' : '36px';
-            const boxRadius = '9px';
-            const boxPadding = '0 12px';
+            const warning = isEffectiveAutoSyncActive && !isServerUnlocked;
+            const active = warning || (isAutoSyncEnabled && isServerUnlocked);
+            renderSync(autoSyncBox,{
+                active,warning,interval,t:key => window.i18n.t(key),toggle:value => this.toggleAutoSync(value),
+                change:value => this.changeAutoSyncInterval(value),unlock:() => this.unlockVaultManually(),
+            });
 
-            const autoSyncLabel = window.i18n ? window.i18n.t('bank_sync_auto_sync_label') : 'Relevé auto';
-            const autoSyncActive = window.i18n ? window.i18n.t('bank_sync_auto_sync_active') : 'Actif';
-            const unlockBtnText = window.i18n ? window.i18n.t('bank_sync_auto_sync_unlock_btn') : 'Déverrouiller';
-
-            if (isEffectiveAutoSyncActive && !isServerUnlocked) {
-                // ÉTAT ALERTE CRITIQUE : Relevé auto programmé mais Coffre verrouillé !
-                autoSyncBox.className = 'bank-sync-auto-sync-widget is-locked-warning';
-                autoSyncBox.style.cssText = `
-                    display: inline-flex;
-                    height: ${boxHeight};
-                    align-items: center;
-                    gap: 8px;
-                    padding: ${boxPadding};
-                    background: rgba(245, 158, 11, 0.12);
-                    border: 1.5px dashed #f59e0b;
-                    border-radius: ${boxRadius};
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: #f59e0b;
-                    box-sizing: border-box;
-                    box-shadow: 0 0 12px rgba(245, 158, 11, 0.15);
-                    transition: all 0.25s ease;
-                `;
-                autoSyncBox.title = window.i18n ? window.i18n.t('bank_sync_auto_sync_warning_tooltip') : "Le relevé automatique est programmé mais NE FONCTIONNE PAS car le coffre est verrouillé ! Cliquez pour déverrouiller.";
-                autoSyncBox.innerHTML = `
-                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; white-space: nowrap;">
-                        <input type="checkbox" checked onchange="window.BankSyncView.toggleAutoSync(this.checked)" style="margin: 0; cursor: pointer; accent-color: #f59e0b; width: 15px; height: 15px;">
-                        <span style="display: inline-flex; align-items: center; gap: 4px;">
-                            ${window.Icon('warning', 15)} <strong style="color: #f59e0b;">${autoSyncLabel} :</strong>
-                        </span>
-                    </label>
-                    <select class="input-styled" style="height: 26px; font-size: 12px; padding: 0 8px; border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 6px; background: rgba(0,0,0,0.25); color: #f59e0b; font-weight: 700; cursor: pointer;" onchange="window.BankSyncView.changeAutoSyncInterval(this.value)">
-                        ${optionsHtml}
-                    </select>
-                    <button type="button" class="btn" onclick="window.BankSyncView.unlockVaultManually()" style="height: 26px; padding: 0 10px; font-size: 12px; font-weight: 700; background: #f59e0b; color: #1e1e2d; border-radius: 6px; border: none; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;" title="${window.i18n ? window.i18n.t('bank_sync_vault_locked_tooltip') : 'Déverrouiller le coffre pour autoriser les relevés automatiques'}">
-                        ${window.Icon('lock-simple-open', 14)} <span>${unlockBtnText}</span>
-                    </button>
-                `;
-            } else if (isAutoSyncEnabled && isServerUnlocked) {
-                // ÉTAT OPÉRATIONNEL : Coffre déverrouillé & Relevé auto actif
-                autoSyncBox.className = 'bank-sync-auto-sync-widget is-active';
-                autoSyncBox.style.cssText = `
-                    display: inline-flex;
-                    height: ${boxHeight};
-                    align-items: center;
-                    gap: 8px;
-                    padding: ${boxPadding};
-                    background: rgba(16, 185, 129, 0.08);
-                    border: 1px solid rgba(16, 185, 129, 0.4);
-                    border-radius: ${boxRadius};
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: var(--text-main);
-                    box-sizing: border-box;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-                    transition: all 0.25s ease;
-                `;
-                const activeTooltipTpl = window.i18n ? window.i18n.t('bank_sync_auto_sync_active_tooltip') : `Relevé automatique programmé toutes les {interval}h (coffre déverrouillé).`;
-                const pillTooltipTpl = window.i18n ? window.i18n.t('bank_sync_auto_sync_active_pill_tooltip') : `Le planificateur exécute un relevé toutes les {interval} heures.`;
-                autoSyncBox.title = activeTooltipTpl.replace('{interval}', String(interval));
-                autoSyncBox.innerHTML = `
-                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; white-space: nowrap;">
-                        <input type="checkbox" checked onchange="window.BankSyncView.toggleAutoSync(this.checked)" style="margin: 0; cursor: pointer; accent-color: #10b981; width: 15px; height: 15px;">
-                        <span style="display:inline-flex; align-items:center; gap:5px;">${window.Icon('alarm', 15)} <strong style="color: #10b981;">${autoSyncLabel}</strong></span>
-                    </label>
-                    <select class="input-styled" style="height: 26px; font-size: 12px; padding: 0 8px; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; background: rgba(0,0,0,0.15); color: var(--text-main); font-weight: 700; cursor: pointer;" onchange="window.BankSyncView.changeAutoSyncInterval(this.value)">
-                        ${optionsHtml}
-                    </select>
-                    <span style="font-size: 12px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.16); padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box;" title="${pillTooltipTpl.replace('{interval}', String(interval))}">
-                        <span style="width: 6px; height: 6px; background: #10b981; border-radius: 50%; display: inline-block;"></span> ${autoSyncActive}
-                    </span>
-                `;
-            } else {
-                // ÉTAT INACTIF : Relevé auto décoché
-                autoSyncBox.className = 'bank-sync-auto-sync-widget is-disabled';
-                autoSyncBox.style.cssText = `
-                    display: inline-flex;
-                    height: ${boxHeight};
-                    align-items: center;
-                    gap: 8px;
-                    padding: ${boxPadding};
-                    background: var(--bg-card);
-                    border: 1px solid var(--border-color);
-                    border-radius: ${boxRadius};
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: var(--text-muted);
-                    box-sizing: border-box;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-                    transition: all 0.25s ease;
-                `;
-                autoSyncBox.title = isServerUnlocked ? (window.i18n ? window.i18n.t('bank_sync_auto_sync_enable_tooltip') : "Activer le relevé automatique en arrière-plan.") : (window.i18n ? window.i18n.t('bank_sync_auto_sync_enable_locked_tooltip') : "Activer le relevé automatique (nécessite de déverrouiller le coffre).");
-                autoSyncBox.innerHTML = `
-                    <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; white-space: nowrap;">
-                        <input type="checkbox" onchange="window.BankSyncView.toggleAutoSync(this.checked)" style="margin: 0; cursor: pointer; accent-color: var(--accent); width: 15px; height: 15px;">
-                        <span style="display:inline-flex; align-items:center; gap:5px;">${window.Icon('alarm', 15)} <span>${autoSyncLabel}</span></span>
-                    </label>
-                    <select class="input-styled" style="height: 26px; font-size: 12px; padding: 0 8px; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-muted); font-weight: 600; cursor: pointer;" onchange="window.BankSyncView.changeAutoSyncInterval(this.value)">
-                        ${optionsHtml}
-                    </select>
-                `;
+            const state = warning ? 'locked-warning' : active ? 'active' : 'disabled';
+            autoSyncBox.classList.add('bank-sync-auto-sync-widget');
+            for (const variant of ['locked-warning','active','disabled']) {
+                autoSyncBox.classList.toggle('is-'+variant,state === variant);
             }
+            Object.assign(autoSyncBox.style,{
+                display:'inline-flex',height:isAutopilot ? '40px' : '36px',alignItems:'center',gap:'8px',padding:'0 12px',
+                background:warning ? 'rgba(245,158,11,0.12)' : active ? 'rgba(16,185,129,0.08)' : 'var(--bg-card)',
+                border:warning ? '1.5px dashed #f59e0b' : active ? '1px solid rgba(16,185,129,0.4)' : '1px solid var(--border-color)',
+                borderRadius:'9px',fontSize:'12px',fontWeight:'600',color:warning ? '#f59e0b' : active ? 'var(--text-main)' : 'var(--text-muted)',
+                boxSizing:'border-box',boxShadow:warning ? '0 0 12px rgba(245,158,11,0.15)' : '0 1px 3px rgba(0,0,0,0.08)',transition:'all 0.25s ease',
+            });
+            const tooltip = warning ? 'warning' : active ? 'active' : isServerUnlocked ? 'enable' : 'enable_locked';
+            autoSyncBox.title = window.i18n.t('bank_sync_auto_sync_'+tooltip+'_tooltip').replace('{interval}',String(interval));
         });
     },
 
