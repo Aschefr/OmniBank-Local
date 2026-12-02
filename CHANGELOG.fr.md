@@ -2,6 +2,16 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [1.14.0] - 2026-12-02
+
+### Ajouts & améliorations
+- **L'Auto-Pilote devient l'interrupteur général des automatismes 🧭** : en veille, plus rien ne tourne seul, même les cases cochées dans les fenêtres du Journal, des Récurrences, des Budgets ou des Catégories ; elles sont gardées pour la prochaine activation. Actif, il ne fait tourner que les cases cochées : un automatisme des opérations décoché à la main est désormais respecté, et un automatisme jamais réglé compte comme désactivé, comme la fenêtre l'affiche. Le relevé des comptes en arrière-plan et les suggestions d'enveloppes restent hors de l'interrupteur. À la mise à jour, chaque profil garde ce qui tournait réellement.
+- **Un seul nom pour l'Auto-Pilote partout 🏷️** : les boutons du Journal, des Récurrences, des Budgets et des Catégories s'appellent désormais « Auto-Pilote » et ouvrent « Auto-Pilote · Opérations et relevés / Récurrences / Enveloppes / Catégories ». Chaque automatisme porte le même nom dans ces fenêtres, le Centre de contrôle et l'assistant de démarrage. Une barre en haut de chaque fenêtre indique si l'Auto-Pilote est actif ; en veille, les cases sont grisées et un bouton permet de l'activer. Le Centre de contrôle compte les 12 automatismes soumis à l'interrupteur et range à part les 3 qui restent toujours actifs.
+
+### Corrections & ergonomie
+- **Une récurrence mensuelle arrêtée est clôturée après trois échéances sautées 🔚** : l'échéance du mois en cours, pas encore à sauter, gardait la série ouverte indéfiniment. Seules les échéances déjà jugeables (prélevées, sautées, ou au-delà de leur délai de saut) comptent désormais.
+- **Chat IA sur téléphone : la zone de saisie ne passe plus sous la barre d'onglets 📱** : le bas du chat, avec la zone de saisie, est maintenant au-dessus de la barre d'onglets du bas.
+
 ## [1.13.0] - 2026-11-30
 
 ### Ajouts & améliorations

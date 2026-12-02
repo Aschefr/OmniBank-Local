@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.14.0] - 2026-12-02
+
+### Added & Improved
+- **The Auto-Pilot is the master switch of automations 🧭**: On standby, nothing runs on its own any more, even boxes ticked in the Journal, Recurrences, Budgets or Categories windows; they are kept for the next activation. Active, it runs only the ticked boxes: an operation automation unticked by hand is now respected, and an automation never set counts as off, as the window shows it. Fetching statements in the background and envelope suggestions stay outside the switch. On update, every profile keeps what was really running.
+- **One name for the Auto-Pilot everywhere 🏷️**: The buttons of the Journal, Recurrences, Budgets and Categories now read "Auto-Pilot" and open "Auto-Pilot · Operations and statements / Recurrences / Envelopes / Categories". Each automation has the same name in these windows, the Control Center and the setup wizard. A bar at the top of each window says whether the Auto-Pilot is active; on standby, the boxes are greyed and a button activates it. The Control Center counts the 12 automations under the switch and shows the 3 that are always on in their own group.
+
+### Fixed & Ergonomics
+- **A monthly recurrence that stopped is closed after three skipped payments 🔚**: The payment of the current month, not yet due to be skipped, kept the series open for ever. Only payments that can already be judged (debited, skipped, or past their skip delay) now count.
+- **AI Chat on a phone: the input box no longer slips under the tab bar 📱**: The bottom of the chat, with the input box, is now above the bottom tab bar.
+
 ## [1.13.0] - 2026-11-30
 
 ### Added & Improved
