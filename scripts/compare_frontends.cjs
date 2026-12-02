@@ -1312,16 +1312,22 @@ async function main() {
                             const results = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.app.loadView('recurrences'));
                                 await expect(page.locator('#recurrencesTableContainer')).toContainText('Abonnement');
+                                await page.evaluate(() => window.RecurrenceView.openEditModal(92));
+                                const schedules = {};
+                                for (const frequency of ['Weekly','Bi-Weekly','Monthly','Bi-Monthly','Quarterly','Semi-Annually','Yearly']) {
+                                    await page.locator('#edit_freq').selectOption(frequency);
+                                    await expect(page.locator('#edit_preview_dates_list > div')).toHaveCount(6);
+                                    schedules[frequency] = await page.locator('#edit_preview_dates_list > div').allTextContents();
+                                }
+                                await page.locator('#edit_freq').selectOption('Yearly');
+                                await expect(page.locator('#edit_month')).toBeEnabled();
+                                await page.locator('#edit_max_occurrences').fill('2');
+                                await page.locator('#edit_amount').fill('-108.75');
+                                await expect(page.locator('#edit_preview_dates_list > div')).toHaveCount(2);
+                                const preview = await page.locator('#edit_preview_dates_list').innerText();
                                 const result = await page.evaluate(async () => {
                                     const view = window.RecurrenceView;
-                                    const id = view.templates[0].id;
-                                    await view.openEditModal(id);
-                                    const freq = document.getElementById('edit_freq');
-                                    freq.value = 'Yearly';
-                                    freq.dispatchEvent(new Event('change', {bubbles:true}));
-                                    const monthEnabled = !document.getElementById('edit_month').disabled;
-                                    const preview = document.getElementById('edit_preview_dates_list').textContent.trim();
-                                    document.getElementById('editRecurrenceModal').remove();
+                                    document.querySelector('#editRecurrenceModal .modal-close-btn').click();
                                     await view.showWizard();
                                     view.addWizardRow();
                                     const count = document.querySelectorAll('.wizard-new-row').length;
@@ -1336,15 +1342,36 @@ async function main() {
                                         host.querySelector('[role=combobox]').click();
                                         document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
                                         document.querySelector('.cat-picker-search-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
-                                        return {monthEnabled, preview, count, selected:document.getElementById('parityCategory').value};
+                                        return {count, selected:document.getElementById('parityCategory').value};
                                     } finally {window.CategoryPicker.close(); host.remove(); window.app.categoriesList = cats;}
                                 });
-                                return result;
+                                return {...result, preview, schedules};
                             }));
                             assert.deepEqual(results[1], results[0]);
                             assert.equal(results[0].selected, 'Fixture');
                             assert.equal(results[0].count, 1);
-                            assert.equal(results[0].monthEnabled, true);
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.RecurrenceView.openEditModal(92));
+                                await page.locator('#edit_freq').selectOption('Semi-Annually');
+                                await page.locator('#edit_month').selectOption('6');
+                                await page.locator('#edit_amount').fill('-108.75');
+                                await page.locator('#edit_max_occurrences').fill('2');
+                            }));
+                            await capturePair(pages,pairs,'series_dialogs-'+lang+'-'+width+'-series-edit','#editRecurrenceModal .modal');
+                            const updates = await Promise.all(pages.map(async page => {
+                                await page.route('**/api/recurrences/92', route => route.fulfill({json:{action_id:51}}));
+                                await page.route('**/api/recurrences/generate_to_end_of_year', route => route.fulfill({json:{}}));
+                                const put = page.waitForRequest(req=>req.method()==='PUT' && new URL(req.url()).pathname==='/api/recurrences/92');
+                                await page.locator('#editRecurrenceForm button[type=submit]').click();
+                                const body = (await put).postDataJSON();
+                                await expect(page.locator('#editRecurrenceModal')).toHaveCount(0);
+                                await page.unroute('**/api/recurrences/92');
+                                await page.unroute('**/api/recurrences/generate_to_end_of_year');
+                                return body;
+                            }));
+                            assert.deepEqual(updates[0],updates[1]);
+                            assert.equal(updates[1].amount,-108.75);
+                            assert.equal(updates[1].month_of_year,6);
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.RecurrenceView.showCloseModal(92));
                                 await page.locator('input[name=close_date_type][value=custom]').check();
