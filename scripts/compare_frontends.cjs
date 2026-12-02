@@ -2042,6 +2042,35 @@ async function main() {
                                 if (mode === 'personal') await capturePair(pages,pairs,id + '-controller-sheet','#ovCockpitInfoSheetOverlay .cockpit-info-sheet');
                                 await Promise.all(pages.map(page => page.locator('#ovSheetCloseBtn').click()));
                                 await capturePair(pages,pairs,id + '-forecast-' + mode,'#ovCockpitForecast');
+                                const cardActions=await Promise.all(pages.map(async page=>{
+                                    if(mode==='organisation') {
+                                        await page.evaluate(()=>{
+                                            const view=window.OverviewView;
+                                            view._apStatus={...view._apStatus,is_enabled:true,vault_unlocked:false,bank_auto_sync_enabled:true};
+                                            view._refreshCockpitAutopilotTile();
+                                        });
+                                        await expect(page.locator('#ovCockpitApBadge')).toHaveClass(/badge-warning/);
+                                    }
+                                    return page.evaluate(mode=>{
+                                        const view=window.OverviewView;
+                                        const cards=[...document.querySelectorAll('#ovCockpitCards .cockpit-compact-card')];
+                                        const calls=[];
+                                        const load=window.app.loadView,info=view.showCockpitTileInfo,unlock=window.BankSyncView.unlockVaultManually;
+                                        try {
+                                            window.app.loadView=key=>calls.push(key);
+                                            view.showCockpitTileInfo=key=>calls.push(key);
+                                            window.BankSyncView.unlockVaultManually=()=>calls.push('unlock');
+                                            for(const card of cards) card.click();
+                                            if(mode==='organisation') document.querySelector('#ovCockpitApBadge').click();
+                                        } finally {
+                                            window.app.loadView=load; view.showCockpitTileInfo=info; window.BankSyncView.unlockVaultManually=unlock;
+                                        }
+                                        return calls;
+                                    },mode);
+                                }));
+                                const expectedActions=mode==='personal'?['accounts','projection','dashboard']:['projection','audit','dashboard','unlock'];
+                                for(const actions of cardActions) assert.deepEqual(actions,expectedActions);
+                                await capturePair(pages,pairs,id+'-compact-'+mode,'#ovCockpitCards');
                             }
                             await Promise.all(pages.map(page => page.reload()));
                             await Promise.all(pages.map(dismissOverlays));

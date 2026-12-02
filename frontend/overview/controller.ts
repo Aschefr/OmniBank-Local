@@ -1,3 +1,4 @@
+import {refreshCompactBadge} from './CompactCards';
 import {controllerMethods} from '../controllerMethods';
 import {mountOverview} from './mountOverview';
 import {overviewPoint} from './overviewPoint';
@@ -402,42 +403,8 @@ export const overview = controllerMethods<{}>()({
         return (val && val !== key) ? val : fallback;
     },
 
-    _cockpitApVaultLocked() {
-        const ap = this._apStatus;
-        return !!(ap && ap.is_enabled && !ap.vault_unlocked && ap.bank_auto_sync_enabled !== false);
-    },
-
-    // Statut encore inconnu : rien plutôt qu'un « Veille » faux
-    _cockpitApBadgeHtml(opensPopover: boolean) {
-        const ap = this._apStatus;
-        if (!ap) return '<span id="ovCockpitApBadge"></span>';
-        const t = this._cockpitT;
-        const enabled = !!ap.is_enabled;
-        const locked = this._cockpitApVaultLocked();
-        const badgeClass = enabled ? (locked ? 'badge-warning' : 'badge-active') : 'badge-inactive';
-        const dotClass = enabled ? (locked ? 'warning' : 'active') : 'inactive';
-        const label = enabled
-            ? (locked ? t('cockpit_ap_active_vault_locked', 'Actif · 🔒 Verrouillé') : t('cockpit_ap_active', 'Actif'))
-            : t('cockpit_ap_inactive', 'Veille');
-        const tooltip = locked
-            ? t('cockpit_ap_vault_locked_tooltip', 'Auto-Pilote actif mais coffre-fort verrouillé : les relevés bancaires automatiques sont suspendus. Cliquez pour déverrouiller.')
-            : (enabled ? t('cockpit_ap_active_tooltip', 'Auto-Pilote actif : surveillance et automatisations opérationnelles.') : t('cockpit_ap_inactive_tooltip', 'Auto-Pilote en veille.'));
-        let click = '';
-        if (locked) {
-            click = `onclick="event.stopPropagation(); if (window.BankSyncView && typeof window.BankSyncView.unlockVaultManually === 'function') window.BankSyncView.unlockVaultManually(); else window.OverviewView.showAutopilotPopover();"`;
-        } else if (opensPopover) {
-            click = `onclick="event.stopPropagation(); window.OverviewView.showAutopilotPopover();"`;
-        }
-        return `<span id="ovCockpitApBadge" data-opens-popover="${opensPopover ? '1' : ''}" class="cockpit-card-badge ${badgeClass}" title="${tooltip}" ${click}>
-                            <span class="cockpit-ap-dot ${dotClass}"></span>
-                            <span>${label}</span>
-                        </span>`;
-    },
-
-    // Seule la tuile est réécrite : un rendu complet rejouerait l'animation des jauges
     _refreshCockpitAutopilotTile() {
-        const badge = document.getElementById('ovCockpitApBadge');
-        if (badge) badge.outerHTML = this._cockpitApBadgeHtml(badge.dataset.opensPopover === '1');
+        refreshCompactBadge(document.getElementById('ovCockpitCards'),this._apStatus);
     },
 
     _getCockpitUnreconciledCount() {

@@ -1,3 +1,5 @@
+import {mountCompactCards,type CompactCard,type CardBadge} from './CompactCards';
+import type {WidgetStatus} from './cockpitAutopilot';
 import {mountForecastCards, mountForecastLoading} from './ForecastCards';
 import {controllerMethods} from '../controllerMethods';
 import type {cockpitFinances, CockpitStats, MonthlyAverages} from './cockpitFinances';
@@ -40,7 +42,7 @@ export interface CockpitTileHost {
     _forecastSummary:{next_month?:ForecastMonth; trajectory_3m?:{months:ForecastMonth[]}; cycle_forecast?:ForecastMonth} | null;
     _cockpitGaugeContext:Record<string,number|string|boolean>;
     showCockpitTileInfo(key:string):void; enableAndOpenSimulator():void;
-    _getCockpitUnreconciledCount():number; _cockpitApBadgeHtml(opensPopover:boolean):string;
+    _getCockpitUnreconciledCount():number; _apStatus:WidgetStatus|null; showAutopilotPopover():void;
 }
 
 function t(key:string, fallback = '') {
@@ -719,23 +721,23 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         }
         candidateSum = Math.round(candidateSum * 100) / 100;
 
-        let projNetSubHtml = '';
+        let extra:CompactCard['extra'];
         if (candidateSum > 0) {
             const netProjAmount = Math.round((projAmount - candidateSum) * 100) / 100;
             const netSubText = tp('cockpit_proj_net_sub', { amount: formatCurrency(netProjAmount) }, `Net après charges récurrentes : ${formatCurrency(netProjAmount)}`);
             const netTooltip = tp('cockpit_proj_net_tooltip', { amount: formatCurrency(candidateSum) }, `Déduction faite de ${formatCurrency(candidateSum)} de charges récurrentes anticipées (abonnements)`);
-            projNetSubHtml = `<div class="cockpit-card-sub-extra privacy-blur" title="${netTooltip}">${netSubText}</div>`;
+            extra={title:netTooltip,text:netSubText};
         }
 
-        let projBadgeHtml = '';
+        let projectionBadge:CardBadge|undefined;
         if (stats.overdraft_warning) {
             if (stats.overdraft_warning.covered_by_income) {
-                projBadgeHtml = `<span class="cockpit-card-badge badge-warning" style="font-size: 10px; padding: 2px 7px;" title="${t('cockpit_vigilance_tooltip', 'Tension de trésorerie temporaire absorbée par les rentrées prévues')}">${t('cockpit_vigilance_badge', '⏳ Vigilance')}</span>`;
+                projectionBadge={className:'badge-warning',label:t('cockpit_vigilance_badge', '⏳ Vigilance'),title:t('cockpit_vigilance_tooltip', 'Tension de trésorerie temporaire absorbée par les rentrées prévues')};
             } else {
-                projBadgeHtml = `<span class="cockpit-card-badge badge-danger" style="font-size: 10px; padding: 2px 7px;" title="${t('cockpit_overdraft_tooltip', 'Risque de découvert sans rentrées supplémentaires')}">${t('cockpit_overdraft_badge', '⚠️ Risque')}</span>`;
+                projectionBadge={className:'badge-danger',label:t('cockpit_overdraft_badge', '⚠️ Risque'),title:t('cockpit_overdraft_tooltip', 'Risque de découvert sans rentrées supplémentaires')};
             }
         } else if (provisionalTip) {
-            projBadgeHtml = `<span class="cockpit-card-badge badge-warning" style="font-size: 10px; padding: 2px 7px;" title="${provisionalTip}">${t('cockpit_provisional_badge')}</span>`;
+            projectionBadge={className:'badge-warning',label:t('cockpit_provisional_badge'),title:provisionalTip};
         }
 
         // Cache tile information for mobile / click info sheets
@@ -758,18 +760,18 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         }
 
         const auditCardTitle = t('cockpit_org_audit_title', 'Conformité & Audit');
-        let auditBadgeHtml = '';
+        let auditBadge:CardBadge|undefined;
         let auditValue = missingAttachmentsCount > 0 ? String(missingAttachmentsCount) : (pendingCheckSlipsCount > 0 ? String(pendingCheckSlipsCount) : '0');
         let auditSubText = '';
 
         if (missingAttachmentsCount > 0) {
-            auditBadgeHtml = `<span class="cockpit-card-badge badge-warning" style="font-size: 10px; padding: 2px 7px;">⚠️ ${tp('cockpit_org_audit_missing_docs_short', { count: missingAttachmentsCount }, `${missingAttachmentsCount} sans justificatif`)}</span>`;
+            auditBadge={className:'badge-warning',label:`⚠️ ${tp('cockpit_org_audit_missing_docs_short', { count: missingAttachmentsCount }, `${missingAttachmentsCount} sans justificatif`)}`};
             auditSubText = tp('cockpit_org_audit_missing_docs', { count: missingAttachmentsCount, s: missingAttachmentsCount > 1 ? 's' : '' }, `${missingAttachmentsCount} justificatif${missingAttachmentsCount > 1 ? 's' : ''} manquant${missingAttachmentsCount > 1 ? 's' : ''}`);
         } else if (pendingCheckSlipsCount > 0) {
-            auditBadgeHtml = `<span class="cockpit-card-badge badge-info" style="font-size: 10px; padding: 2px 7px;">📋 ${tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount }, `${pendingCheckSlipsCount} chèques`)}</span>`;
+            auditBadge={className:'badge-info',label:`📋 ${tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount }, `${pendingCheckSlipsCount} chèques`)}`};
             auditSubText = tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount }, `${pendingCheckSlipsCount} remises en attente`);
         } else {
-            auditBadgeHtml = `<span class="cockpit-card-badge badge-success" style="font-size: 10px; padding: 2px 7px;">✨ ${t('cockpit_org_audit_ok', 'Comptabilité à jour')}</span>`;
+            auditBadge={className:'badge-success',label:`✨ ${t('cockpit_org_audit_ok', 'Comptabilité à jour')}`};
             auditSubText = t('cockpit_org_audit_ok', 'Comptabilité à jour');
         }
 
@@ -988,88 +990,27 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         // Card 3: Operations to reconcile
         const unreconciledCount = this._getCockpitUnreconciledCount();
 
-        if (isOrgMode) {
-            cardsContainer.innerHTML = `
-                <div class="cockpit-compact-card clickable" title="${proj.tooltipText}" onclick="window.OverviewView.showCockpitTileInfo('projection')">
-                    <div class="cockpit-card-header">
-                        <div class="cockpit-card-title">
-                            <span class="cockpit-card-icon">🔮</span>
-                            <span>${projTitle}</span>
-                        </div>
-                        ${projBadgeHtml}
-                    </div>
-                    <div class="cockpit-card-value privacy-blur ${projColorClass}">${formatCurrency(projAmount)}</div>
-                    <div class="cockpit-card-sub">${projSubText}</div>
-                    ${projNetSubHtml}
-                </div>
-                <div class="cockpit-compact-card clickable" title="${auditTooltip}" onclick="window.OverviewView.showCockpitTileInfo('audit')">
-                    <div class="cockpit-card-header">
-                        <div class="cockpit-card-title">
-                            <span class="cockpit-card-icon">🧾</span>
-                            <span>${auditCardTitle}</span>
-                        </div>
-                        ${auditBadgeHtml}
-                    </div>
-                    <div class="cockpit-card-value privacy-blur">${auditValue}</div>
-                    <div class="cockpit-card-sub">${auditSubText}</div>
-                    <span class="cockpit-card-arrow">→</span>
-                </div>
-                <div class="cockpit-compact-card clickable" onclick="window.app.loadView('dashboard')" title="${window.i18n ? (window.i18n.t('nav_dashboard') || 'Dashboard') : 'Dashboard'}">
-                    <div class="cockpit-card-header">
-                        <div class="cockpit-card-title">
-                            <span class="cockpit-card-icon">📋</span>
-                            <span>${t('cockpit_reconcile_title', 'À rapprocher')}</span>
-                        </div>
-                        ${this._cockpitApBadgeHtml(true)}
-                    </div>
-                    <div class="cockpit-card-value">${unreconciledCount}</div>
-                    <div class="cockpit-card-sub">${t('cockpit_reconcile_sub', 'opérations en attente')}</div>
-                    <span class="cockpit-card-arrow">→</span>
-                </div>
-            `;
+        const projection:CompactCard={id:'projection',icon:'🔮',title:projTitle,tooltip:proj.tooltipText,
+            value:formatCurrency(projAmount),color:projColorClass,subtitle:projSubText,badge:projectionBadge,extra,
+            open:()=>this.showCockpitTileInfo('projection')};
+        const reconcile:CompactCard={id:'dashboard',icon:'📋',title:t('cockpit_reconcile_title','À rapprocher'),
+            tooltip:t('nav_dashboard','Dashboard'),value:unreconciledCount,subtitle:t('cockpit_reconcile_sub','opérations en attente'),
+            open:()=>window.app.loadView('dashboard')};
+        if(isOrgMode) {
+            const audit:CompactCard={id:'audit',icon:'🧾',title:auditCardTitle,tooltip:auditTooltip,value:auditValue,
+                subtitle:auditSubText,badge:auditBadge,open:()=>this.showCockpitTileInfo('audit')};
+            mountCompactCards(cardsContainer,{cards:[projection,audit,reconcile],pilot:{status:this._apStatus,t,open:locked=>{
+                if(locked && typeof window.BankSyncView?.unlockVaultManually==='function') window.BankSyncView.unlockVaultManually();
+                else this.showAutopilotPopover();
+            }}});
         } else {
-            // Net worth (or the selected account's balance), moved here from the former full dashboard
-            const selAcc = this._selectedAccountId ? this._accountsMap[this._selectedAccountId] : null;
-            const netWorthLabel = selAcc
-                ? `${t('overview_balance', 'Solde')} (${escapeHtml(selAcc.name)})`
-                : t('overview_net_worth', 'Patrimoine net');
-            const netWorthValue = selAcc ? selAcc.balance : stats.net_worth;
-            cardsContainer.innerHTML = `
-                <div class="cockpit-compact-card clickable" onclick="window.app.loadView('accounts')">
-                    <div class="cockpit-card-header">
-                        <div class="cockpit-card-title">
-                            <span class="cockpit-card-icon">🏦</span>
-                            <span>${netWorthLabel}</span>
-                        </div>
-                    </div>
-                    <div class="cockpit-card-value privacy-blur">${formatCurrency(netWorthValue || 0)}</div>
-                    <div class="cockpit-card-sub">${selAcc ? t('cockpit_networth_sub_account', 'Solde actuel du compte') : t('cockpit_networth_sub', 'Tous comptes et livrets')}</div>
-                    <span class="cockpit-card-arrow">→</span>
-                </div>
-                <div class="cockpit-compact-card clickable" title="${proj.tooltipText}" onclick="window.OverviewView.showCockpitTileInfo('projection')">
-                    <div class="cockpit-card-header">
-                        <div class="cockpit-card-title">
-                            <span class="cockpit-card-icon">🔮</span>
-                            <span>${projTitle}</span>
-                        </div>
-                        ${projBadgeHtml}
-                    </div>
-                    <div class="cockpit-card-value privacy-blur ${projColorClass}">${formatCurrency(projAmount)}</div>
-                    <div class="cockpit-card-sub">${projSubText}</div>
-                    ${projNetSubHtml}
-                </div>
-                <div class="cockpit-compact-card clickable" onclick="window.app.loadView('dashboard')" title="${window.i18n ? (window.i18n.t('nav_dashboard') || 'Dashboard') : 'Dashboard'}">
-                    <div class="cockpit-card-header">
-                        <div class="cockpit-card-title">
-                            <span class="cockpit-card-icon">📋</span>
-                            <span>${t('cockpit_reconcile_title', 'À rapprocher')}</span>
-                        </div>
-                    </div>
-                    <div class="cockpit-card-value">${unreconciledCount}</div>
-                    <div class="cockpit-card-sub">${t('cockpit_reconcile_sub', 'opérations en attente')}</div>
-                    <span class="cockpit-card-arrow">→</span>
-                </div>
-            `;
+            const account=this._selectedAccountId ? this._accountsMap[this._selectedAccountId] : null;
+            const balance:CompactCard={id:'accounts',icon:'🏦',
+                title:account ? t('overview_balance','Solde')+' ('+account.name+')' : t('overview_net_worth','Patrimoine net'),
+                value:formatCurrency((account ? account.balance : stats.net_worth) || 0),
+                subtitle:account ? t('cockpit_networth_sub_account','Solde actuel du compte') : t('cockpit_networth_sub','Tous comptes et livrets'),
+                open:()=>window.app.loadView('accounts')};
+            mountCompactCards(cardsContainer,{cards:[balance,projection,reconcile]});
         }
 
         this._renderCockpitForecast();
