@@ -1,9 +1,46 @@
-// static/js/app/profiles.js
-// Gestion des profils utilisateurs, sélecteur, PIN de sécurité, auto-lock overlay et mode organisation
+import {controllerMethods} from '../controllerMethods';
+import {api as API} from '../common/api';
+import type {Profile} from './profiles';
+import {mountLockProfiles} from './LockProfiles';
+import {errorMessage} from '../banking/vault';
 
-window.AppModules = window.AppModules || {};
+interface SessionHost {
+    profiles: Profile[]; activeProfileId: string; currentView: string; currentUser: string | null;
+    config: Record<string,unknown>; _initUI():Promise<void>; loadView(view:string):void;
+    _pendingLockProfileId?:string | null; _pendingSwitchProfileId?:string | null; _pinRequiredPending?:boolean;
+    _autoLockTimeout?:number | null; _resetOnActivity?:()=>void; _profileClickOutsideBound?: boolean;
+}
 
-window.AppModules.profiles = {
+async function activeUsers() {
+    try {
+        const users = await API.get<{name:string; is_active:boolean}[]>('/api/org_users/');
+        return users.filter(user => user.is_active);
+    } catch (error) {
+        console.error('[Organisation] Erreur chargement utilisateurs', error);
+        return [];
+    }
+}
+
+function notifyUserChange(view:string, user:string) {
+    if (view === 'config' || view === 'configuration') window.ConfigView?.fetchFacts?.();
+    window.EventBus.emit('user_changed', {user});
+}
+
+function rememberUser(host: SessionHost, name:string | null) {
+    host.currentUser = name;
+    const storage = window.ProfileSessionStorage ?? sessionStorage;
+    if (name === null) storage.removeItem('omni_current_user');
+    else storage.setItem('omni_current_user', name);
+    const label = document.getElementById('currentUserLabel');
+    if (label) label.textContent = name ?? '—';
+}
+
+function translate(key:string, fallback:string) {
+    const label = window.i18n?.t(key);
+    return label && label !== key ? label : fallback;
+}
+
+export const sessionProfiles = controllerMethods<SessionHost>()({
     // ── Phase 9: User Picker (full-page splash) ──────────────────
     async _showUserPicker() {
         window.hideAppInitLoader();
@@ -13,15 +50,10 @@ window.AppModules.profiles = {
         // Translate overlay
         window.i18n.translateDOM(overlay);
 
-        let users = [];
-        try {
-            users = await API.get('/api/org_users/');
-            users = users.filter(u => u.is_active);
-        } catch (e) {
-            console.error('[Phase9] Erreur chargement utilisateurs', e);
-        }
+        const users = await activeUsers();
 
         const badges = document.getElementById('userPickerBadges');
+        if (!badges) return;
         badges.innerHTML = users.map(u => `
             <div class="user-picker-badge" data-user="${window.escapeHtml(u.name)}">
                 <div class="user-picker-badge-avatar">👤</div>
@@ -31,16 +63,12 @@ window.AppModules.profiles = {
 
         overlay.style.display = 'flex';
 
-        return new Promise(resolve => {
+        return new Promise<void>(resolve => {
             badges.querySelectorAll('.user-picker-badge').forEach(badge => {
                 badge.addEventListener('click', () => {
                     const name = badge.getAttribute('data-user');
-                    this.currentUser = name;
-                    if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('omni_current_user', name);
-                    else sessionStorage.setItem('omni_current_user', name);
-
-                    const label = document.getElementById('currentUserLabel');
-                    if (label) label.textContent = name;
+                    if (name === null) return;
+                    rememberUser(this, name);
 
                     // Fade out overlay
                     overlay.style.transition = 'opacity 0.3s';
@@ -49,10 +77,7 @@ window.AppModules.profiles = {
                         overlay.style.display = 'none';
                         overlay.style.opacity = '1';
                         await this._initUI();
-                        if ((this.currentView === 'config' || this.currentView === 'configuration') && window.ConfigView && typeof window.ConfigView.fetchFacts === 'function') {
-                            window.ConfigView.fetchFacts();
-                        }
-                        if (window.EventBus) window.EventBus.emit('user_changed', { user: name });
+                        notifyUserChange(this.currentView, name);
                         resolve();
                     }, 300);
                 });
@@ -80,15 +105,12 @@ window.AppModules.profiles = {
         const btn = document.getElementById('userSwitcherBtn');
         const menu = document.getElementById('userSwitcherMenu');
 
+        if (!btn || !menu) return;
         btn.onclick = async (e) => {
             e.stopPropagation();
             if (menu.style.display === 'none') {
                 // Fetch users and populate
-                let users = [];
-                try {
-                    users = await API.get('/api/org_users/');
-                    users = users.filter(u => u.is_active);
-                } catch (e) { console.error(e); }
+                const users = await activeUsers();
 
                 let itemsHtml = users.map(u => `
                     <div class="user-switcher-item ${u.name === this.currentUser ? 'active' : ''}" data-user="${window.escapeHtml(u.name)}">
@@ -110,15 +132,10 @@ window.AppModules.profiles = {
                 menu.querySelectorAll('.user-switcher-item:not(.user-switcher-lock)').forEach(item => {
                     item.addEventListener('click', () => {
                         const name = item.getAttribute('data-user');
-                        this.currentUser = name;
-                        if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('omni_current_user', name);
-                        else sessionStorage.setItem('omni_current_user', name);
-                        label.textContent = name;
+                        if (name === null) return;
+                        rememberUser(this, name);
                         menu.style.display = 'none';
-                        if ((this.currentView === 'config' || this.currentView === 'configuration') && window.ConfigView && typeof window.ConfigView.fetchFacts === 'function') {
-                            window.ConfigView.fetchFacts();
-                        }
-                        if (window.EventBus) window.EventBus.emit('user_changed', { user: name });
+                        notifyUserChange(this.currentView, name);
                     });
                 });
 
@@ -127,10 +144,7 @@ window.AppModules.profiles = {
                     lockBtn.addEventListener('click', async (evt) => {
                         evt.stopPropagation();
                         menu.style.display = 'none';
-                        this.currentUser = null;
-                        if (window.ProfileSessionStorage) window.ProfileSessionStorage.removeItem('omni_current_user');
-                        else sessionStorage.removeItem('omni_current_user');
-                        if (label) label.textContent = '—';
+                        rememberUser(this, null);
                         await this._showUserPicker();
                     });
                 }
@@ -143,7 +157,7 @@ window.AppModules.profiles = {
 
         // Close on outside click
         document.addEventListener('click', (e) => {
-            if (!switcher.contains(e.target)) {
+            if (e.target instanceof Node && !switcher.contains(e.target)) {
                 menu.style.display = 'none';
             }
         });
@@ -175,7 +189,7 @@ window.AppModules.profiles = {
         const nameEl = document.getElementById('profileName');
         const dropdown = document.getElementById('profileDropdown');
 
-        if (!container || !this.profiles) return;
+        if (!container || !dropdown || !btn || !this.profiles) return;
 
         container.style.display = 'inline-block';
 
@@ -188,7 +202,7 @@ window.AppModules.profiles = {
             const isActive = p.id === this.activeProfileId;
             const lockIcon = p.has_pin ? '<span style="font-size:11px; opacity:0.7;">🔒</span>' : '';
             const activeBadge = isActive ? '<span style="font-size:10px; opacity:0.6; margin-left:4px;">✓</span>' : '';
-            const safeName = window.escapeHtml ? window.escapeHtml(p.name) : p.name;
+            const safeName = window.escapeHtml ? window.escapeHtml(p.name ?? '') : p.name;
             const pIcon = p.icon || '👤';
             const editBtn = isActive ? `
                 <button class="profile-hdr-edit-btn" title="Éditer le profil" style="background:var(--accent-subtle); border:1px solid var(--accent-border); color:var(--text-main); font-size:12px; padding:3px 6px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s;" onclick="event.stopPropagation(); window.app.editCurrentProfile();">
@@ -238,12 +252,12 @@ window.AppModules.profiles = {
             dropdown.style.display = isOpen ? 'none' : 'block';
         };
 
-        dropdown.querySelectorAll('.profile-dropdown-item').forEach(item => {
+        dropdown.querySelectorAll<HTMLElement>('.profile-dropdown-item').forEach(item => {
             item.onclick = async (e) => {
                 e.stopPropagation();
                 dropdown.style.display = 'none';
                 const targetId = item.getAttribute('data-profile-id');
-                if (targetId === this.activeProfileId) return;
+                if (!targetId || targetId === this.activeProfileId) return;
 
                 const targetProf = this.profiles.find(p => p.id === targetId);
                 if (targetProf && targetProf.has_pin) {
@@ -309,7 +323,7 @@ window.AppModules.profiles = {
             this.showLockScreen();
         }
 
-        const resetTimer = () => this._resetAutoLockTimer();
+        const resetTimer = this._resetOnActivity ??= () => this._resetAutoLockTimer();
         ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(evt => {
             window.removeEventListener(evt, resetTimer);
             window.addEventListener(evt, resetTimer, { passive: true });
@@ -330,7 +344,7 @@ window.AppModules.profiles = {
         const minutes = parseInt(minutesStr || '5', 10);
         if (isNaN(minutes) || minutes <= 0) return;
 
-        this._autoLockTimeout = setTimeout(() => {
+        this._autoLockTimeout = window.setTimeout(() => {
             console.log(`[AutoLock] Inactivité détectée (${minutes} min). Verrouillage de l'application.`);
             this.showLockScreen();
         }, minutes * 60 * 1000);
@@ -372,44 +386,20 @@ window.AppModules.profiles = {
     },
 
     /** Cartes des profils de l'écran de verrouillage (et du choix du profil d'un nouvel appareil). */
-    _renderLockProfiles(list, markActive) {
-        if (!list) return;
-        let html = '';
-        this.profiles.forEach(p => {
-            const isActive = markActive && p.id === this.activeProfileId;
-            const safeName = window.escapeHtml ? window.escapeHtml(p.name) : p.name;
-            const lockBadge = p.has_pin ? '<span style="margin-left:auto; font-size:12px; opacity:0.8;">🔒 Protégé</span>' : '<span style="margin-left:auto; font-size:11px; opacity:0.5;">Accès libre</span>';
-            const activeTag = isActive ? '<span style="font-size:11px; font-weight:700; background:rgba(99,102,241,0.2); color:var(--accent); padding:2px 8px; border-radius:12px; margin-left:6px;">Actif</span>' : '';
-
-            html += `
-                <div class="lock-profile-card" data-profile-id="${p.id}" style="display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--bg-surface); border:1px solid ${isActive ? 'var(--accent)' : 'var(--border-color)'}; border-radius:12px; cursor:pointer; transition:all 0.2s;">
-                    <span class="profile-dot" style="background-color:${p.color || '#6366f1'}; width:12px; height:12px; border-radius:50%; flex-shrink:0;"></span>
-                    <div style="font-size:14px; font-weight:600; color:var(--text-main); display:flex; align-items:center;">
-                        ${safeName} ${activeTag}
-                    </div>
-                    ${lockBadge}
-                </div>
-            `;
-        });
-        list.innerHTML = html;
-
-        list.querySelectorAll('.lock-profile-card').forEach(card => {
-            card.onclick = () => {
-                const profId = card.getAttribute('data-profile-id');
-                this.selectLockProfile(profId);
-            };
-        });
+    _renderLockProfiles(list: HTMLElement | null, markActive: boolean) {
+        if (list) mountLockProfiles(list, {profiles:this.profiles, activeId:markActive ? this.activeProfileId : undefined,
+            activeLabel:translate('profiles_active','Actif'), protectedLabel:translate('profiles_protected','Protégé'),
+            openLabel:translate('profiles_open_access','Accès libre'), select:id => this.selectLockProfile(id)});
     },
 
     /** Nouvel appareil, plusieurs profils : la personne choisit le sien (PIN demandé s'il est protégé). */
     showProfilePicker() {
         const overlay = document.getElementById('appLockScreen');
         if (!overlay || !this.profiles || this.profiles.length === 0) return;
-        const t = (key, fallback) => (window.i18n && window.i18n.t && window.i18n.t(key) !== key) ? window.i18n.t(key) : fallback;
         const icon = document.getElementById('lockScreenIcon');
         const hint = document.getElementById('lockScreenHint');
         if (icon) icon.textContent = '👥';
-        if (hint) hint.textContent = t('profiles_picker_hint', 'Quel profil utiliser sur cet appareil ?');
+        if (hint) hint.textContent = translate('profiles_picker_hint', 'Quel profil utiliser sur cet appareil ?');
         ['lockScreenPinForm', 'lockScreenRecoverForm', 'lockScreenError'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
@@ -419,13 +409,13 @@ window.AppModules.profiles = {
         overlay.style.display = 'flex';
     },
 
-    selectLockProfile(profId) {
+    selectLockProfile(profId:string) {
         const target = this.profiles.find(p => p.id === profId);
         if (!target) return;
         this._pendingLockProfileId = profId;
 
         const pinForm = document.getElementById('lockScreenPinForm');
-        const pinInput = document.getElementById('lockScreenPinInput');
+        const pinInput = document.querySelector<HTMLInputElement>('#lockScreenPinInput');
         const label = document.getElementById('lockScreenSelectedProfileName');
         const errDiv = document.getElementById('lockScreenError');
         const recoverForm = document.getElementById('lockScreenRecoverForm');
@@ -460,7 +450,7 @@ window.AppModules.profiles = {
         try {
             API.setSessionToken('');
             if (!this.profiles || this.profiles.length === 0) {
-                const data = await API.get('/api/profiles/');
+                const data = await API.get<{profiles:Profile[]; active_profile_id:string}>('/api/profiles/');
                 this.profiles = data.profiles || [];
                 this.activeProfileId = data.active_profile_id;
             }
@@ -481,9 +471,9 @@ window.AppModules.profiles = {
         if (errDiv) errDiv.style.display = 'none';
         if (pinForm) pinForm.style.display = 'none';
         if (recoverForm) recoverForm.style.display = 'block';
-        const codeInput = document.getElementById('lockScreenRecoveryCode');
+        const codeInput = document.querySelector<HTMLInputElement>('#lockScreenRecoveryCode');
         if (codeInput) { codeInput.value = ''; setTimeout(() => codeInput.focus(), 100); }
-        const newPinInput = document.getElementById('lockScreenRecoverNewPin');
+        const newPinInput = document.querySelector<HTMLInputElement>('#lockScreenRecoverNewPin');
         if (newPinInput) newPinInput.value = '';
     },
 
@@ -496,14 +486,14 @@ window.AppModules.profiles = {
 
     async submitLockRecover() {
         const errDiv = document.getElementById('lockScreenError');
-        const code = (document.getElementById('lockScreenRecoveryCode') || {}).value || '';
-        const newPin = ((document.getElementById('lockScreenRecoverNewPin') || {}).value || '').trim();
+        const code = document.querySelector<HTMLInputElement>('#lockScreenRecoveryCode')?.value || '';
+        const newPin = (document.querySelector<HTMLInputElement>('#lockScreenRecoverNewPin')?.value || '').trim();
         const targetId = this._pendingLockProfileId || this.activeProfileId;
         if (!code.trim()) return;
 
         try {
             if (errDiv) errDiv.style.display = 'none';
-            const res = await API.post(`/api/profiles/${targetId}/pin/recover`, { recovery_code: code, new_pin: newPin || null });
+            const res = await API.post<{ok?:boolean; session_token?:string; recovery_code?:string; reload_required?:boolean}>(`/api/profiles/${targetId}/pin/recover`, { recovery_code: code, new_pin: newPin || null });
             API.setSessionToken(res.session_token || '', targetId);
             API.setProfileId(targetId);
             if (res.recovery_code) {
@@ -519,34 +509,33 @@ window.AppModules.profiles = {
             window.location.reload();
         } catch (e) {
             if (errDiv) {
-                errDiv.textContent = e.message || 'Code de récupération incorrect';
+                errDiv.textContent = errorMessage(e) || 'Code de récupération incorrect';
                 errDiv.style.display = 'block';
             }
         }
     },
 
     /** Affiche le code de récupération une seule fois ; se résout quand l'utilisateur confirme l'avoir noté. */
-    showRecoveryCode(code) {
-        return new Promise(resolve => {
+    showRecoveryCode(code:string) {
+        return new Promise<void>(resolve => {
             const esc = window.escapeHtml || (s => s);
-            const t = (key, fallback) => (window.i18n && window.i18n.t && window.i18n.t(key) !== key) ? window.i18n.t(key) : fallback;
             const wrap = document.createElement('div');
             wrap.style.cssText = 'position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; padding:20px;';
             wrap.innerHTML = `
                 <div style="max-width:440px; width:100%; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:16px; padding:24px; color:var(--text-main); text-align:center;">
                     <div style="font-size:36px; margin-bottom:8px;">🗝️</div>
-                    <h3 style="margin:0 0 8px 0;">${esc(t('profiles_recovery_title', 'Code de récupération'))}</h3>
-                    <p style="font-size:13px; color:var(--text-muted); margin:0 0 16px 0;">${esc(t('profiles_recovery_hint', 'Notez ce code et gardez-le en lieu sûr. Il permet de réinitialiser le PIN si vous l\'oubliez. Il ne sera plus affiché.'))}</p>
+                    <h3 style="margin:0 0 8px 0;">${esc(translate('profiles_recovery_title', 'Code de récupération'))}</h3>
+                    <p style="font-size:13px; color:var(--text-muted); margin:0 0 16px 0;">${esc(translate('profiles_recovery_hint', 'Notez ce code et gardez-le en lieu sûr. Il permet de réinitialiser le PIN si vous l\'oubliez. Il ne sera plus affiché.'))}</p>
                     <div data-recovery-code style="font-family:monospace; font-size:22px; font-weight:700; letter-spacing:2px; padding:12px; border-radius:10px; background:var(--bg-base); border:1px dashed var(--border-color); user-select:all; margin-bottom:16px;">${esc(code)}</div>
                     <div style="display:flex; gap:10px;">
-                        <button class="btn btn-secondary" style="flex:1;" data-copy>${esc(t('btn_copy', 'Copier'))}</button>
-                        <button class="btn btn-primary" style="flex:1;" data-confirm>${esc(t('profiles_recovery_confirm', 'J\'ai noté ce code'))}</button>
+                        <button class="btn btn-secondary" style="flex:1;" data-copy>${esc(translate('btn_copy', 'Copier'))}</button>
+                        <button class="btn btn-primary" style="flex:1;" data-confirm>${esc(translate('profiles_recovery_confirm', 'J\'ai noté ce code'))}</button>
                     </div>
                 </div>`;
-            wrap.querySelector('[data-copy]').onclick = () => {
+            wrap.querySelector<HTMLButtonElement>('[data-copy]')!.onclick = () => {
                 if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
             };
-            wrap.querySelector('[data-confirm]').onclick = () => {
+            wrap.querySelector<HTMLButtonElement>('[data-confirm]')!.onclick = () => {
                 wrap.remove();
                 resolve();
             };
@@ -554,8 +543,8 @@ window.AppModules.profiles = {
         });
     },
 
-    async submitLockPin(explicitPin = undefined) {
-        const pinInput = document.getElementById('lockScreenPinInput');
+    async submitLockPin(explicitPin?: string | null) {
+        const pinInput = document.querySelector<HTMLInputElement>('#lockScreenPinInput');
         const errDiv = document.getElementById('lockScreenError');
         const pin = (explicitPin !== undefined) ? explicitPin : (pinInput ? pinInput.value.trim() : null);
 
@@ -569,13 +558,13 @@ window.AppModules.profiles = {
             if (overlay) overlay.style.display = 'none';
         } catch (e) {
             if (errDiv) {
-                errDiv.textContent = e.message || (window.i18n ? window.i18n.t('profiles_pin_wrong') : 'Code PIN incorrect');
+                errDiv.textContent = errorMessage(e) || (window.i18n ? window.i18n.t('profiles_pin_wrong') : 'Code PIN incorrect');
                 errDiv.style.display = 'block';
             }
         }
     },
 
-    async switchProfile(profileId, pin = null) {
+    async switchProfile(profileId:string, pin:string | null = null) {
         try {
             // Afficher immédiatement l'overlay de chargement
             const loader = document.getElementById('appInitLoader');
@@ -595,7 +584,7 @@ window.AppModules.profiles = {
             const body = pin ? { pin } : {};
             // L'en-tête dit au serveur que ce navigateur choisit son profil : le profil par défaut,
             // celui des autres appareils, ne bouge pas (même au premier choix, sans profil encore rangé)
-            const res = await API.post(`/api/profiles/${profileId}/activate`, body, { headers: { 'X-OmniBank-Profile': profileId } });
+            const res = await API.post<{ok?:boolean; session_token?:string; recovery_code?:string; reload_required?:boolean}>(`/api/profiles/${profileId}/activate`, body, { headers: { 'X-OmniBank-Profile': profileId } });
             sessionStorage.removeItem('omni_is_locked');
             if (res.ok) {
                 if (res.session_token) API.setSessionToken(res.session_token, profileId);
@@ -624,15 +613,15 @@ window.AppModules.profiles = {
             }
         } catch (e) {
             window.hideAppInitLoader();
-            console.error("Failed to switch profile", e);
+            console.error("Échec du changement de profil", e);
             throw e;
         }
     },
 
-    openProfilePinModal(targetProfileId) {
+    openProfilePinModal(targetProfileId:string) {
         this._pendingSwitchProfileId = targetProfileId;
         const modal = document.getElementById('profilePinModal');
-        const input = document.getElementById('profilePinInput');
+        const input = document.querySelector<HTMLInputElement>('#profilePinInput');
         const err = document.getElementById('profilePinError');
         if (modal) {
             if (err) err.style.display = 'none';
@@ -649,23 +638,19 @@ window.AppModules.profiles = {
     },
 
     async submitProfilePin() {
-        const input = document.getElementById('profilePinInput');
+        const input = document.querySelector<HTMLInputElement>('#profilePinInput');
         const err = document.getElementById('profilePinError');
         const pin = input ? input.value : '';
-        if (!pin) return;
+        if (!pin || !this._pendingSwitchProfileId) return;
 
         try {
             if (err) err.style.display = 'none';
             await this.switchProfile(this._pendingSwitchProfileId, pin);
         } catch (e) {
             if (err) {
-                err.textContent = e.message || (window.i18n ? window.i18n.t('profiles_pin_wrong') : 'Code PIN incorrect');
+                err.textContent = errorMessage(e) || (window.i18n ? window.i18n.t('profiles_pin_wrong') : 'Code PIN incorrect');
                 err.style.display = 'block';
             }
         }
     }
-};
-
-if (window.App) {
-    Object.assign(window.App.prototype, window.AppModules.profiles);
-}
+});

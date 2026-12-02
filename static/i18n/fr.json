@@ -2912,6 +2912,8 @@
   "print_chart_monthly_compare": "Comparatif Mensuel Recettes vs Dépenses",
   "print_signature_audit_desc": "Document certifié exact et conforme aux écritures comptables enregistrées dans OmniBank Local.",
   "print_signature_audit_title": "Validation & Certificats de Trésorerie",
+  "profiles_protected": "Protégé",
+  "profiles_open_access": "Accès libre",
   "profiles_active": "Actif",
   "profiles_autolock_15m": "Après 15 minutes",
   "profiles_autolock_1m": "Après 1 minute",

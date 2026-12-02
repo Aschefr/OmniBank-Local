@@ -1877,6 +1877,22 @@ async function main() {
                                 await expect(page.locator('.config-profile-card').last().getByRole('button')).toHaveCount(1);
                             }));
                             await capturePair(pages, pairs, id + '-profile-cards', '#profilesListContainer');
+                            await Promise.all(pages.map(page => page.evaluate(() => {
+                                window.app.profiles = [
+                                    {id:'default',name:'Famille',color:'#6366f1',has_pin:true},
+                                    {id:'team',name:'Association',color:'#10b981',has_pin:false}
+                                ];
+                                window.app.showProfilePicker();
+                            })));
+                            await capturePair(pages,pairs,id+'-lock-profiles','#lockScreenProfilesList');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('.lock-profile-card[data-profile-id="default"]').click();
+                                await expect(page.locator('#lockScreenPinForm')).toBeVisible();
+                                await page.evaluate(() => {
+                                    window.app.cancelLockPinInput();
+                                    document.getElementById('appLockScreen').style.display = 'none';
+                                });
+                            }));
                             await Promise.all(pages.map(page => page.unroute('**/api/profiles/?*')));
                             const labels = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/smart-labels/simulate', route => route.fulfill({json:{

@@ -27,10 +27,11 @@ declare global {
         TimelineView?: {render():string; init():void;_pendingHighlightTxId?:number;pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;
-        BudgetsView: {_pendingHighlightId?:number;_pendingHighlightName?:string;aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
+        BudgetsView: {resetAiState?():void; _pendingHighlightId?:number;_pendingHighlightName?:string;aiEnabled?:boolean;backToView?:string;monthlyMonth?:string;showDetail?(id:number,name:string,year?:number,month?:number):void;statusData?:{budgets:{id:number;name:string}[]};loadStatus?():Promise<void>};
         _isPageUnloading?: boolean;
         FormView?: {openGhost?(ghost:import('./banking/pendingSummary').PendingOperation):void; open():void; openEdit(tx: import('./recurrences/series').Occurrence | import('./transactions/TransactionRow').LedgerTransaction,options?:{autopilotContext:{txId?:number;isReview?:boolean;decisionId?:number;batchId?:string;label?:string;category?:string}}): void; openDuplicate(tx: import('./transactions/TransactionRow').LedgerTransaction): void};
-        ConfigView: object;
+        hideAppInitLoader():void;
+        ConfigView: Partial<Pick<typeof import('./settings/profiles').profileSettings, '_showEditProfileModal' | '_showCreateProfileModal'>> & {fetchFacts?():void};
         DataCleanupModal?: {open(): void};
         SetupWizard?: { show():void; _onBankChanged():void };
         ErrorReporter?: typeof import('./diagnostics/errorReporter').errorReporter;
@@ -43,7 +44,7 @@ declare global {
         DOMPurify?: typeof DOMPurify;
         marked?: typeof marked;
         ChatView?: {_toolEmojiMap?:Record<string,string>;isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
-        ProfileStorage?: {getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
+        ProfileStorage?: {init?(id:string):void; getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
         SimulatorView?: {renderChart(): void};
         ThemeManager?: {renderMobileThemeList(): void};
         i18n: I18nManager;

@@ -2912,6 +2912,8 @@
   "print_chart_monthly_compare": "Monthly Comparison Income vs Expenses",
   "print_signature_audit_desc": "Document certified exact and compliant with accounting records stored in OmniBank Local.",
   "print_signature_audit_title": "Treasury Validation & Audit Certificate",
+  "profiles_protected": "Protected",
+  "profiles_open_access": "Open access",
   "profiles_active": "Active",
   "profiles_autolock_15m": "After 15 minutes",
   "profiles_autolock_1m": "After 1 minute",

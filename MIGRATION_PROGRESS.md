@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->85.49% of production frontend lines are TypeScript (44,478 TS/TSX and 7,548 JavaScript). The target is 100% by LOC. At the current total of 52,026 nonblank lines, 7,548 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->86.62% of production frontend lines are TypeScript (45,078 TS/TSX and 6,962 JavaScript). The target is 100% by LOC. At the current total of 52,040 nonblank lines, 6,962 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+Profile selection, session locking, recovery and organisation user switching now run in TypeScript. Both user pickers share active-user loading, session persistence and change notifications. The React lock cards support keyboard selection, retain the French labels and translate access status in English. All 12 browser comparisons passed, including selecting a protected profile and opening the PIN form. All 140 Storybook tests and 24 profile and PIN backend tests passed. Storybook line coverage was 9.21% (1,911 of 20,732). The strict build passed.
 
 The typed browser client now shares mutation handling across four HTTP verbs while retaining session tickets, profile storage, offline demo routing, progress feedback and mutation events. GET expiration checks the request identity before clearing a cached result. All 20 browser comparisons, 139 Storybook tests and 31 backend checks for escaping, sessions and profile isolation passed. The French desktop prompt and English mobile editor captures were pixel-identical. Storybook exercised 1,907 of 20,362 instrumented lines (9.36%). The strict production build passed.
 

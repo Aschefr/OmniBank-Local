@@ -446,3 +446,6 @@ Object.assign(window, {ImportWizard:importWizard}, commonDialogs, commonToasts, 
 
 import {installBrowserApi} from './common/browserApi';
 installBrowserApi();
+
+import {sessionProfiles} from './settings/sessionProfiles';
+Object.assign(window.AppModules, {profiles:sessionProfiles});
