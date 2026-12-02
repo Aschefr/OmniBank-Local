@@ -969,10 +969,14 @@ async function main() {
                     await page.route('**/api/recurrences/?include_closed=true*', route => route.fulfill({ json: [
                         { id: 92, description: 'Abonnement', amount: -100.05, type: 'expense', frequency: 'monthly', day_of_month: 1, start_date: year + '-01-01' },
                     ] }));
-                    await page.route('**/api/transactions/?has_recurrence=true&limit=5000*', route => route.fulfill({ json:
-                        [1, 2].map(month => ({ id: month, description: 'Abonnement', amount: -100.05,
-                            recurrence_id: 92, date_operation: year + '-0' + month + '-01', reconciliation_date: month === 1 ? year + '-01-03' : null })),
-                    }));
+                    const occurrences = [1, 2].map(month => ({ id: month, description: 'Abonnement', amount: -100.05,
+                        recurrence_id: 92, date_operation: year + '-0' + month + '-01', reconciliation_date: month === 1 ? year + '-01-03' : null }));
+                    await page.route('**/api/transactions/?has_recurrence=true&limit=5000*', route => route.fulfill({json: occurrences}));
+                    await page.route('**/api/transactions/2', route => {
+                        if (route.request().method() !== 'PUT') return route.fallback();
+                        Object.assign(occurrences[1], route.request().postDataJSON());
+                        return route.fulfill({json: occurrences[1]});
+                    });
                     await page.route('**/api/stats/categories_by_month?*', route => route.fulfill({ json: {
                         months: ['2026-11', '2026-12'], years: [2026], by_type: { expense_var: {
                             categories: { Transports: { '2026-11': 19.55, '2026-12': 8.04 } },
@@ -2226,6 +2230,32 @@ async function main() {
                                 return segments;
                             }));
                             assert.deepEqual(timelines[1], timelines[0], id + ' timeline');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#rec-row-92 .rec-c-desc').click();
+                                await expect(page.locator('#rec_date_1')).toBeDisabled();
+                                await expect(page.locator('#rec_amount_2')).toBeEnabled();
+                            }));
+                            await capturePair(pages, pairs, id + '-annual-details', '#details_content_92');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#rec_amount_2').fill('-103.75');
+                                await page.locator('#rec_amount_2').press('Tab');
+                                await expect(page.locator('#save_btn_92')).toBeVisible();
+                                await expect(page.locator('#rec_amount_2')).toHaveValue('-103.75');
+                            }));
+                            await capturePair(pages, pairs, id + '-annual-draft', '#details_content_92');
+                            await Promise.all(pages.map(async page => {
+                                const put = page.waitForRequest(req => req.method() === 'PUT' && new URL(req.url()).pathname === '/api/transactions/2');
+                                await page.locator('#save_btn_92').click();
+                                assert.equal((await put).postDataJSON().amount, -103.75);
+                                await page.reload();
+                                await page.locator('#rec-row-92 .rec-c-desc').click();
+                                await expect(page.locator('#rec_amount_2')).toHaveValue('-103.75');
+                                await page.locator('#rec_amount_2').fill('-100.05');
+                                await page.locator('#rec_amount_2').press('Tab');
+                                const restored = page.waitForResponse(res => res.request().method() === 'PUT' && new URL(res.url()).pathname === '/api/transactions/2');
+                                await page.locator('#save_btn_92').click();
+                                assert.equal((await restored).status(), 200);
+                            }));
                         }
                         if (view === 'chat') {
                             await Promise.all(pages.map(async page => {

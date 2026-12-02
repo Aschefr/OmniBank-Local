@@ -1,3 +1,4 @@
+import {occurrenceFlags} from './series';
 import { Fragment } from 'react';
 
 interface Transaction {
@@ -29,8 +30,7 @@ function dayLabel(day: number, count: number, language: string) {
 function MonthSegment({ txs, row, radius, screen }: { txs: Transaction[]; row: Template; radius?: string; screen: TimelineProps }) {
     const tx = txs[0];
     if (!tx) return <div className="gantt-segment gantt-segment-empty" />;
-    const skipped = tx.is_skipped === true || tx.is_skipped === 'true';
-    const reconciled = tx.reconciliation_date != null && !skipped;
+    const {skipped,reconciled}=occurrenceFlags(tx);
     const auto = !skipped && !reconciled ? screen.autoSkip(tx, row) : null;
     let status = 'pending';
     if (skipped) status = 'skipped';

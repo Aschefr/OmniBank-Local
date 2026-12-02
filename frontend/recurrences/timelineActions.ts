@@ -1,3 +1,4 @@
+import {occurrenceFlags} from './series';
 import {controllerMethods} from '../controllerMethods';
 import {reconciliationActions} from '../transactions/reconciliation';
 import type {Occurrence, Series} from './series';
@@ -59,8 +60,7 @@ export const timelineActions = controllerMethods<TimelineHost>()({
         const tx = (this.allTransactions || []).find(t => t.id === txId);
         if (!tx) return;
         
-        const isSkipped = tx.is_skipped === true || tx.is_skipped === 'true';
-        const isReconciled = tx.reconciliation_date != null && !isSkipped;
+        const {skipped:isSkipped,reconciled:isReconciled,adjusted:isAutoAdjusted,autoSkipped}=occurrenceFlags(tx);
         
         const datePart = tx.date_operation.split('T')[0];
         const formattedDate = datePart.split('-').reverse().join('/');
@@ -90,7 +90,6 @@ export const timelineActions = controllerMethods<TimelineHost>()({
         // Pass complete transaction object to FormView.openEdit by resolving it from memory
         const editActionHtml = `<button class="gantt-popover-item" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.openEditForTx(${txId})">✏️ ${window.i18n.t('rec_popover_action_edit') || 'Modifier l\'opération'}</button>`;
         
-        const isAutoAdjusted = tx.comment && (tx.comment.includes('Auto-ajusté') || tx.comment.includes('Auto-adjusted'));
         let restoreActionHtml = '';
         if (isAutoAdjusted) {
             restoreActionHtml = `<button class="gantt-popover-item" style="color: #6366f1; font-weight: 600;" onclick="window.RecurrenceView.closeSegmentPopover(); window.RecurrenceView.restoreForecastAmount(${txId})">↩️ ${window.i18n.t('rec_popover_action_restore_forecast') || 'Rétablir le montant prévu'}</button>`;
@@ -109,7 +108,7 @@ export const timelineActions = controllerMethods<TimelineHost>()({
         let autoBadgeHtml = '';
         if (isAutoAdjusted) {
             autoBadgeHtml = `<span style="display: inline-block; font-size: 12px; background: rgba(99, 102, 241, 0.15); color: #6366f1; padding: 1px 6px; border-radius: 4px; margin-left: 6px;">⚡ Auto-ajusté</span>`;
-        } else if (isSkipped && tx.comment && (tx.comment.includes('Auto-sauté') || tx.comment.includes('Auto-skipped'))) {
+        } else if (autoSkipped) {
             autoBadgeHtml = `<span style="display: inline-block; font-size: 12px; background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 1px 6px; border-radius: 4px; margin-left: 6px;">⏭️ Auto-sauté</span>`;
         }
 

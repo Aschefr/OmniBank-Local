@@ -1,7 +1,7 @@
 import type {TimelineProps} from './RecurrenceTimeline';
 type TimelineTransaction = TimelineProps['transactions'][number];
 export interface Occurrence extends TimelineTransaction {
-    category?: string | null; _original_amount?: number; _original_date?: string; comment?: string; confidence_score?: number; type?: string;
+    category?: string | null; comment?: string; confidence_score?: number; type?: string;
 }
 export interface Series {
     id: number; description: string; amount: number; frequency: string; type?: string;
@@ -12,4 +12,12 @@ export interface Series {
 export interface SeriesEditorHost {
     templates: Series[]; lastDisplayTemplates?: Series[]; allTransactions: Occurrence[];
     categories: import('../categories/types').Category[]; selectedYear: number; loadData(): Promise<void>;
+}
+
+export function occurrenceFlags(tx:Pick<Occurrence,'is_skipped'|'reconciliation_date'|'comment'>) {
+    const skipped=tx.is_skipped===true || tx.is_skipped==='true';
+    const comment=tx.comment || '';
+    return {skipped,reconciled:!skipped && tx.reconciliation_date!=null,
+        adjusted:comment.includes('Auto-ajusté') || comment.includes('Auto-adjusted'),
+        autoSkipped:skipped && (comment.includes('Auto-sauté') || comment.includes('Auto-skipped'))};
 }

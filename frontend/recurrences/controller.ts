@@ -24,7 +24,8 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
     templates: [] as Series[],
     transactions: [],
     selectedYear: new Date().getFullYear(),
-    modifiedRows: new Set<number>(),
+    drafts: new Map<number, Pick<Occurrence, 'date_operation' | 'amount'>>(),
+    saveStates: new Map<number, 'saving' | 'saved'>(),
     expandedTemplateIds: new Set<number>(),
     
     screenProps(): RecurrencesProps {
@@ -62,7 +63,8 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
 
     async init() {
         this.selectedYear = new Date().getFullYear();
-        this.modifiedRows.clear();
+        this.drafts.clear();
+        this.saveStates.clear();
         this.expandedTemplateIds.clear();
         this.sortBy = ProfileStorage.get('recurrences_sortBy') || 'description';
         this.sortOrder = ProfileStorage.get('recurrences_sortOrder') || 'asc';
