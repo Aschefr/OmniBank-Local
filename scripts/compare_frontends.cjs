@@ -1326,12 +1326,7 @@ async function main() {
                                 await expect(page.locator('#edit_preview_dates_list > div')).toHaveCount(2);
                                 const preview = await page.locator('#edit_preview_dates_list').innerText();
                                 const result = await page.evaluate(async () => {
-                                    const view = window.RecurrenceView;
                                     document.querySelector('#editRecurrenceModal .modal-close-btn').click();
-                                    await view.showWizard();
-                                    view.addWizardRow();
-                                    const count = document.querySelectorAll('.wizard-new-row').length;
-                                    document.getElementById('recWizardModal').remove();
                                     const host = document.createElement('div');
                                     document.body.appendChild(host);
                                     const cats = window.app.categoriesList;
@@ -1342,14 +1337,42 @@ async function main() {
                                         host.querySelector('[role=combobox]').click();
                                         document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
                                         document.querySelector('.cat-picker-search-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
-                                        return {count, selected:document.getElementById('parityCategory').value};
+                                        return {selected:document.getElementById('parityCategory').value};
                                     } finally {window.CategoryPicker.close(); host.remove(); window.app.categoriesList = cats;}
                                 });
                                 return {...result, preview, schedules};
                             }));
                             assert.deepEqual(results[1], results[0]);
                             assert.equal(results[0].selected, 'Fixture');
-                            assert.equal(results[0].count, 1);
+                            await Promise.all(pages.map(async page => {
+                                await page.evaluate(()=>window.RecurrenceView.showWizard());
+                                const wizard = page.locator('#recWizardModal');
+                                await expect(wizard.locator('#wizardSelectAll')).toBeChecked();
+                                await wizard.locator('#wizardSelectAll').uncheck();
+                                await expect(wizard.locator('#wiz_renew_92')).not.toBeChecked();
+                                await wizard.getByText(await page.evaluate(()=>window.i18n.t('wizard_btn_reset')), {exact:true}).click();
+                                await expect(wizard.locator('#wiz_renew_92')).toBeChecked();
+                                await wizard.getByText(await page.evaluate(()=>window.i18n.t('wizard_btn_add_recurrence')), {exact:true}).click();
+                                const row=wizard.locator('.wizard-new-row');
+                                await row.locator('input[type=text]').fill('Transport <local>');
+                                await row.locator('input[type=number]').first().fill('-32.45');
+                                await row.locator('input[type=number]').last().fill('15');
+                                await wizard.locator('#wiz_amount_92').fill('-104.25');
+                            }));
+                            await capturePair(pages,pairs,'series_dialogs-'+lang+'-'+width+'-annual-renewal','#recWizardModal .modal');
+                            const renewals=await Promise.all(pages.map(async page=>{
+                                await page.route('**/api/recurrences/wizard_generate',route=>route.fulfill({json:{}}));
+                                const sent=page.waitForRequest(req=>req.method()==='POST' && new URL(req.url()).pathname==='/api/recurrences/wizard_generate');
+                                await page.locator('#recWizardModal').getByText(await page.evaluate(()=>window.i18n.t('wizard_btn_save_close')),{exact:true}).click();
+                                const body=(await sent).postDataJSON();
+                                await expect(page.locator('#recWizardModal')).toHaveCount(0);
+                                await page.unroute('**/api/recurrences/wizard_generate');
+                                return body;
+                            }));
+                            assert.deepEqual(renewals[1],renewals[0]);
+                            assert.equal(renewals[1].generate_instances,false);
+                            assert.equal(renewals[1].updates[0].amount,-104.25);
+                            assert.equal(renewals[1].new_templates[0].amount,-32.45);
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.RecurrenceView.openEditModal(92));
                                 await page.locator('#edit_freq').selectOption('Semi-Annually');
