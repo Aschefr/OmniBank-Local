@@ -443,3 +443,6 @@ import {sidebar} from './accounts/sidebar';
 Object.assign(window.AppModules, {sidebar});
 
 Object.assign(window, {ImportWizard:importWizard}, commonDialogs, commonToasts, commonFormat, {appBaseCurrency:'EUR', appDateFormat:'DD/MM/YYYY'});
+
+import {installBrowserApi} from './common/browserApi';
+installBrowserApi();

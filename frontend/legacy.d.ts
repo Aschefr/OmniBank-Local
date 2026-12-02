@@ -2,7 +2,11 @@ import type { I18nManager } from './locale/I18nManager';
 import type { iconMarkup } from './icons/iconMarkup';
 
 declare global {
+    interface RequestInit {silent?: boolean}
     interface Window {
+        EventBus: typeof import("./common/browserState").EventBus;
+        GlobalProgress: typeof import("./common/progress").GlobalProgress;
+        ServerConfig: typeof import("./settings/serverConfig").ServerConfig;
         renderMathInElement?(element:HTMLElement | null, options:{delimiters:{left:string;right:string;display:boolean}[]}):void;
         escapeHtml(value: string):string;
         FloatingHeaders: typeof import('./layout/floatingHeaders').floatingHeaders;
@@ -10,7 +14,7 @@ declare global {
         AnalyticsCharts: {stop():void; render(host:HTMLElement,data:import('./analytics/report').ReportData):void; _style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
-        Capacitor?: {Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
+        Capacitor?: {isNativePlatform?():boolean; Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
         AutopilotView?: {_status?: {is_enabled?: boolean}};
         OverviewView?: {_transactions?:import('./transactions/TransactionRow').LedgerTransaction[]; _renderUnreconciled?(transactions: import('./transactions/TransactionRow').LedgerTransaction[]):void; _accountsMap?:Record<number,{name:string}>;_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
@@ -60,7 +64,7 @@ declare global {
             nextPayDate?:string;
             accounts?: (import("./analytics/balancePlot").AnalyticsAccount & {name:string;is_closed?:boolean;color?:string;balance:number;type:string})[];
             switchView?(view:string):void;
-            activeProfileId?: string;
+            activeProfileId?: string; handlePinRequired?():void;
             loadNotifications?(force:boolean):void;
             currentView: string;
             updateAutopilotBadge?(): void;

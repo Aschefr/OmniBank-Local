@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->84.34% of production frontend lines are TypeScript (43,937 TS/TSX and 8,160 JavaScript). The target is 100% by LOC. At the current total of 52,097 nonblank lines, 8,160 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+<!-- migration-loc:start -->85.49% of production frontend lines are TypeScript (44,478 TS/TSX and 7,548 JavaScript). The target is 100% by LOC. At the current total of 52,026 nonblank lines, 7,548 more lines would need to move to TypeScript.<!-- migration-loc:end -->
+
+The typed browser client now shares mutation handling across four HTTP verbs while retaining session tickets, profile storage, offline demo routing, progress feedback and mutation events. GET expiration checks the request identity before clearing a cached result. All 20 browser comparisons, 139 Storybook tests and 31 backend checks for escaping, sessions and profile isolation passed. The French desktop prompt and English mobile editor captures were pixel-identical. Storybook exercised 1,907 of 20,362 instrumented lines (9.36%). The strict production build passed.
 
 Pending transaction review, ghost linking, reconciliation and balance adjustments now run in TypeScript. Validation and dismissal share row feedback and error recovery. The React balance header has stories for a positive discrepancy and a zero bank balance. All 8 Bank Sync and Cockpit browser comparisons passed, including duplicate statement rows and pending balance impacts. Adjustment captures had identical dimensions and 0.026–0.082% differing pixels across both languages and widths. All 138 Storybook tests and 31 targeted backend tests passed. Instrumented Storybook line coverage was 9.39% (1,885 of 20,062). The strict production build passed.
 

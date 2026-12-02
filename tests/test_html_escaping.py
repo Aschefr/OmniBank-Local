@@ -24,7 +24,7 @@ def _js_files():
 
 def test_pages_carry_the_content_security_policy():
     client = TestClient(app)
-    for path in ("/", "/static/js/common.js", "/api/health"):
+    for path in ("/", "/static/js/react/omnibank.js", "/api/health"):
         assert client.get(path).headers.get("content-security-policy") == CONTENT_SECURITY_POLICY
     # Pas de script ni d'envoi de données vers un autre site
     directives = dict(d.split(" ", 1) for d in CONTENT_SECURITY_POLICY.split("; "))
@@ -52,8 +52,8 @@ def test_inline_handlers_receive_text_through_jsarg():
     assert not found, "Texte passé à un gestionnaire en ligne sans window.jsArg : " + ", ".join(found)
 
 
-def test_escape_helpers_are_defined_once_in_common_js():
-    src = open(os.path.join(STATIC_JS, "common.js"), encoding="utf-8").read()
+def test_escape_helpers_are_defined_once_in_browser_state():
+    src = open(os.path.join(STATIC_JS, "../../frontend/common/browserState.ts"), encoding="utf-8").read()
     assert "window.escapeHtml = function" in src
     assert "window.jsArg = function" in src
     # 0 et false s'affichent, seuls null et undefined deviennent vides
