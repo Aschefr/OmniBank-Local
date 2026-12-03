@@ -6,14 +6,22 @@ import {chatScroll} from './scrollState';
 export function ChatComposer({actions, sessionId, t}:{actions:ChatActions; sessionId?:number|null; t(key:string):string}) {
     const [draft,setDraft] = useState('');
     const input = useRef<HTMLTextAreaElement>(null);
+    const focusReport = useRef(false);
     const focusTimer = useRef<number>(undefined);
     const pending = useSyncExternalStore(reportDraft.subscribe,reportDraft.snapshot);
     useLayoutEffect(() => {
         if (!pending || pending.sessionId !== sessionId) return;
+        focusReport.current = true;
         setDraft(pending.question);
         reportDraft.publish(null);
-        input.current?.focus();
     }, [pending,sessionId]);
+    useLayoutEffect(() => {
+        const field = input.current;
+        if (!focusReport.current || !field || pending) return;
+        focusReport.current = false;
+        field.setSelectionRange(field.value.length,field.value.length);
+        field.focus();
+    }, [draft,pending]);
     useEffect(() => () => clearTimeout(focusTimer.current),[]);
     function scrollAfterFocus() {
         clearTimeout(focusTimer.current);

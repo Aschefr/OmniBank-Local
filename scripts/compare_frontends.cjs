@@ -59,9 +59,17 @@ async function compareReportDraft(pages,pairs,id,lang) {
                 await expect(input).toBeFocused();
                 await expect(page.locator('#chatMessages')).toContainText('19,55 €');
                 assert.ok(title && content.includes('19,55 €'));
-                return input.inputValue();
+                if (page === pages[1]) {
+                    const caret = await input.evaluate(el => ({
+                        start:el.selectionStart,end:el.selectionEnd,length:el.value.length,
+                    }));
+                    assert.equal(caret.start,caret.length);
+                    assert.equal(caret.end,caret.length);
+                }
+                return input.evaluate(el => ({question:el.value,scroll:el.scrollTop}));
             }));
-            assert.equal(questions[0],questions[1]);
+            assert.equal(questions[0].question,questions[1].question);
+            if (process.env.COMPARE_DRAFT_SCROLL !== '0') assert.ok(Math.abs(questions[0].scroll-questions[1].scroll) <= 1,JSON.stringify(questions));
             await capturePair(pages,pairs,id+'-'+source,'.chat-main');
             await Promise.all(pages.map(async page => {
                 const input = page.locator('#chatInput');
