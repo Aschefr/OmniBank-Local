@@ -36,7 +36,6 @@ export interface HistoryHost extends ReplyActions {
     startEditMessage(id:number):void; saveEditedMessage(id:number):void; deleteMessage(id:number):void;
     regenerateAiResponse():void; executeDeleteMessage(id:number):void; cancelDeleteMessage():void;
     _suppressScrollDetect(): void;
-    _updateCompressionUI(): void;
     updateTokenUsageIndicator(): void;
     renderMath(): void;
     initEntityPopover(): void;
@@ -53,7 +52,6 @@ export function renderHistory(this: HistoryHost, isRestore = false) {
 
     this._suppressScrollDetect();
     renderTimeline(container,this);
-    this._updateCompressionUI();
     this.updateTokenUsageIndicator();
     this.renderMath();
     this.initEntityPopover();

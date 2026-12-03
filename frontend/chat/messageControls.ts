@@ -1,3 +1,4 @@
+import {chatActivity} from './activity';
 import {submitChatDraft} from './reportDraft';
 import {persistStoppedReply} from './stream';
 import {controllerMethods} from '../controllerMethods';
@@ -80,16 +81,7 @@ export const chatMessageControls = controllerMethods<Host>()({
         const aiMsgIndex = this.messages.length - 1;
         this.renderHistory();
 
-        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (sendBtn) {
-            sendBtn.classList.add('btn-stop');
-            sendBtn.textContent = window.i18n.t('chat_btn_stop');
-
-            sendBtn.disabled = false;
-        }
-        if (input) input.disabled = true;
-
+        const finish = chatActivity.begin();
         if (window.app && typeof window.app.setFastNotificationsPolling === 'function') {
             window.app.setFastNotificationsPolling(true);
         }
@@ -117,16 +109,7 @@ export const chatMessageControls = controllerMethods<Host>()({
             if (window.app && typeof window.app.setFastNotificationsPolling === 'function') {
                 window.app.setFastNotificationsPolling(false);
             }
-            if (sendBtn) {
-                sendBtn.disabled = false;
-                sendBtn.classList.remove('btn-stop');
-                sendBtn.textContent = window.i18n.t('chat_btn_send');
-
-            }
-            if (input) {
-                input.disabled = false;
-                input.focus();
-            }
+            finish(true);
             if (this._stopRequested) {
                 if (aiMsgIndex >= 0 && this.messages && this.messages[aiMsgIndex]) {
                     await persistStoppedReply(this,aiMsgIndex);

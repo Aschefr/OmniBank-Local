@@ -153,8 +153,10 @@ chat	Open chat memory	frontend/chat/ChatScreen.tsx	review
 chat	Open the information panel	frontend/chat/ChatScreen.tsx	review		
 chat	Submit a message	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	React passes the draft to the streaming service. The service acknowledges before the draft is cleared.
 chat	Insert a newline in a chat draft with Shift+Enter	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	
-chat	Show the pending message during compression	frontend/chat/stream.ts	controller		The streaming controller changes visibility and text.
-chat	Stop generation	frontend/chat/ChatComposer.tsx	review		Streaming services still control the visible Send or Stop state.
+chat	Show the pending message during compression	frontend/chat/ChatTimeline.tsx	verified	scripts/compare_frontends.cjs#compareStreamControls	The streaming service marks the last user message pending. React renders its text and badge in the timeline.
+chat	Stop generation	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#StreamControls	React subscribes to generation state, switches the button action and restores focus when the stream requests it. Unmount releases the subscription.
+chat	Inspect token usage and compression status	frontend/chat/TokenStatus.tsx	verified	frontend/chat/ChatScreen.stories.tsx#StreamControls	React releases the activity subscription on unmount.
+chat	Regenerate the compressed conversation context	frontend/chat/stream.ts	controller		The controller still controls the instruction dialog, submit state and dismissal.
 shared	Change the setup language	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	
 shared	Choose a setup theme	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	
 shared	Choose the base currency	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	

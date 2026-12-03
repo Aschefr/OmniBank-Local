@@ -1,3 +1,4 @@
+import {chatActivity,type TokenUsage} from './activity';
 import {submitChatDraft} from './reportDraft';
 import {refreshStreamingReply} from './FormattedReply';
 import {controllerMethods} from '../controllerMethods';
@@ -5,9 +6,9 @@ import {errorMessage} from '../banking/vault';
 import type {HistoryMessage} from './history';
 import type {Snapshot} from './entities';
 
-interface Usage { used:number; limit:number; num_ctx?:number }
+
 interface ChatEvent {
-    error?:string; content?:string; status?:string; token_usage?:Usage; fact_update?:{key:string};
+    error?:string; content?:string; status?:string; token_usage?:TokenUsage; fact_update?:{key:string};
     entity_snapshots?:Record<string,Snapshot>; clear_text?:boolean; compressing?:boolean;
     compressed_context?:string; last_compressed_message_id?:number; bubble_after_id?:number; compression_stack?:string;
 }
@@ -16,9 +17,9 @@ interface Host {
     isStreaming:boolean; _stopRequested:boolean; _streamDetached:boolean;
     _activeAbortController:AbortController | null; _streamReader:ReadableStreamDefaultReader<Uint8Array> | null;
     userHasScrolledUp:boolean; autoScrollEnabled:boolean; isCompressing:boolean;
-    tokenUsage:Usage; confirmDeleteContext:boolean; editingContext:boolean; bubbleAfterMsgId:number | null;
+    tokenUsage:TokenUsage; confirmDeleteContext:boolean; editingContext:boolean; bubbleAfterMsgId:number | null;
     compressedContext:string | null; compressionStack:string | null; lastCompressedMessageId:number | null;
-    _compressionPollTimer:number | null; pendingMessage:string | null; _messageReleased:boolean;
+    _compressionPollTimer:number | null;
     loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>; fetchFacts():void;
     renderHistory():void; renderMath():void;
     scrollToBottom():void;
@@ -75,10 +76,7 @@ export const chatStream = controllerMethods<Host>()({
             this._activeAbortController.abort();
             this._activeAbortController = null;
         }
-        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
-        if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_send'); }
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (input) { input.disabled = false; input.focus(); }
+        chatActivity.finish(true);
     },
 
     async regenerateAiResponse() {
@@ -107,11 +105,7 @@ export const chatStream = controllerMethods<Host>()({
             this.renderHistory();
         }
 
-        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (sendBtn) { sendBtn.classList.add('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_stop'); sendBtn.disabled = false; }
-        if (input) input.disabled = true;
-
+        const finish = chatActivity.begin();
         if (window.app && typeof window.app.setFastNotificationsPolling === 'function') {
             window.app.setFastNotificationsPolling(true);
         }
@@ -152,8 +146,7 @@ export const chatStream = controllerMethods<Host>()({
                 }
                 window.dispatchEvent(new CustomEvent('notifications-updated'));
             } else {
-                if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('btn-stop'); sendBtn.textContent = window.i18n.t('chat_btn_send'); }
-                if (input) input.disabled = false;
+                finish(false);
                 if (this._stopRequested) {
                     if (aiMsgIndex >= 0 && this.messages && this.messages[aiMsgIndex]) {
                         await persistStoppedReply(this,aiMsgIndex);
@@ -168,57 +161,8 @@ export const chatStream = controllerMethods<Host>()({
     },
 
 
-    _updateCompressionUI() {
-        const statusEl = document.getElementById('chatCompressionStatus');
-        const textEl = document.getElementById('chatCompressionStatusText');
-        const indicator = document.getElementById('chatTokenIndicator');
-        const timelineEl = document.getElementById('chatTimelineIndicator');
-        const timelineText = document.getElementById('chatTimelineIndicatorText');
-        if (this.isCompressing) {
-            if (statusEl) {
-                statusEl.style.display = 'block';
-                if (textEl) textEl.textContent = window.i18n.t('chat_compressing_in_progress');
-            }
-            if (indicator) indicator.style.display = 'none';
-            if (timelineEl) timelineEl.style.display = 'flex';
-            if (timelineText) timelineText.textContent = window.i18n.t('chat_compressing_in_progress');
-        } else {
-            if (statusEl) statusEl.style.display = 'none';
-            if (indicator) indicator.style.display = '';
-            if (timelineEl) timelineEl.style.display = 'none';
-        }
-        this.updateTokenUsageIndicator();
-    },
-
     updateTokenUsageIndicator() {
-        const indicator = document.getElementById('chatTokenIndicator');
-        if (!indicator) return;
-
-        if (this.isCompressing) {
-            indicator.style.color = '#f59e0b';
-            indicator.textContent = window.i18n.t('chat_compressing_in_progress');
-            return;
-        }
-
-        // limit = seuil de compaction (les anciens échanges sont résumés au-delà), pas la taille du contexte
-        const percent = Math.min(100, Math.round((this.tokenUsage.used / this.tokenUsage.limit) * 100));
-        let color = '#10b981'; // Green
-        if (percent >= 90) {
-            color = '#ef4444'; // Red
-        } else if (percent >= 70) {
-            color = '#f59e0b'; // Orange
-        }
-
-        indicator.style.color = color;
-        // i18n label
-        const txt = window.i18n.t('chat_context_tokens') || 'Mémoire : {used} / {limit} tokens ({percent}%)';
-        indicator.textContent = txt
-            .replace('{used}', this.tokenUsage.used.toLocaleString())
-            .replace('{limit}', this.tokenUsage.limit.toLocaleString())
-            .replace('{percent}', String(percent));
-        indicator.title = (window.i18n.t('chat_context_tokens_hint') || '')
-            .replace('{limit}', this.tokenUsage.limit.toLocaleString())
-            .replace('{num_ctx}', (this.tokenUsage.num_ctx || this.tokenUsage.limit).toLocaleString());
+        if (!this._streamDetached) chatActivity.updateUsage(this.isCompressing,this.tokenUsage);
     },
 
     async deleteCompressedContext() {
@@ -319,21 +263,6 @@ export const chatStream = controllerMethods<Host>()({
     },
 
 
-    _updatePendingMessageUI() {
-        const container = document.getElementById('pendingMessageContainer');
-        const textEl = document.getElementById('pendingMessageText');
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (!container || !textEl || !input) return;
-        if (this.pendingMessage && !this._messageReleased) {
-            textEl.textContent = this.pendingMessage;
-            container.style.display = 'flex';
-            input.style.display = 'none';
-        } else {
-            container.style.display = 'none';
-            input.style.display = '';
-        }
-    },
-
     _markLastUserPending() {
         // Mark the last user message and its AI placeholder as "pending" (compression in progress)
         // The bubble shows grayed out with an "en attente" badge instead of being removed
@@ -361,28 +290,17 @@ export const chatStream = controllerMethods<Host>()({
             this.userHasScrolledUp = false;
         }
 
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (!input) return;
         const text = draft.trim();
         if (!text) return;
 
         this.messages.push({ role: 'user', content: text });
         accepted?.();
-        input.style.height = 'auto';
         this.messages.push({ role: 'assistant', content: '<div class="typing-indicator"><span></span><span></span><span></span></div>', _streaming: true });
         const aiMsgIndex = this.messages.length - 1;
         const isFirstExchange = (this.messages.length <= 2);
         this.renderHistory();
 
-        const sendBtn = document.querySelector<HTMLButtonElement>('#chatSendBtn');
-        if (sendBtn) {
-            sendBtn.classList.add('btn-stop');
-            sendBtn.textContent = window.i18n.t('chat_btn_stop');
-
-            sendBtn.disabled = false;
-        }
-        input.disabled = true;
-
+        const finish = chatActivity.begin();
         if (window.app && typeof window.app.setFastNotificationsPolling === 'function') {
             window.app.setFastNotificationsPolling(true);
         }
@@ -434,11 +352,7 @@ export const chatStream = controllerMethods<Host>()({
                 if (this.activeSessionId) {
                     fetch(`/api/chat/sessions/${this.activeSessionId}/cancel-notify-on-complete`, { method: 'POST' }).catch(() => {});
                 }
-                const sendBtnF = document.querySelector<HTMLButtonElement>('#chatSendBtn');
-                const inputF = document.querySelector<HTMLTextAreaElement>('#chatInput');
-                if (sendBtnF) { sendBtnF.disabled = false; sendBtnF.classList.remove('btn-stop'); sendBtnF.textContent = window.i18n.t('chat_btn_send'); }
-                if (inputF) { inputF.disabled = false; inputF.focus(); }
-
+                finish(true);
                 if (this._stopRequested) {
                     if (this.messages && this.messages[aiMsgIndex]) {
                         await persistStoppedReply(this,aiMsgIndex);
@@ -462,7 +376,6 @@ export const chatStream = controllerMethods<Host>()({
                 }
             }
             this._unmarkLastUserPending();
-            this._updatePendingMessageUI();
         }
     },
 
@@ -548,7 +461,7 @@ export const chatStream = controllerMethods<Host>()({
                             } else if (data.compressing === true) {
                                 this._markLastUserPending();
                                 this.isCompressing = true;
-                                this._updateCompressionUI();
+                                this.updateTokenUsageIndicator();
                                 this.renderHistory();
                             } else if (data.compressing === false) {
                                 this.isCompressing = false;
@@ -565,7 +478,7 @@ export const chatStream = controllerMethods<Host>()({
                                 if (data.compression_stack) {
                                     this.compressionStack = data.compression_stack;
                                 }
-                                this._updateCompressionUI();
+                                this.updateTokenUsageIndicator();
                                 this.renderHistory();
                             }
                         } catch (e) {

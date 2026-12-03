@@ -1,3 +1,4 @@
+import {chatActivity} from './activity';
 import {controllerMethods} from '../controllerMethods';
 interface ChatHost {
     isStreaming?: boolean; autoScrollEnabled?: boolean; userHasScrolledUp?: boolean;
@@ -24,13 +25,12 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
     pendingActions: {},
     tokenUsage: { used: 0, limit: 32768 },
     contextBubbleOpen: false,
-    pendingMessage: null,
-    _messageReleased: false,
     _aiMsgIndex: null,
     _creatingSession: false,
     _compressionPollTimer: null,
 
     destroy() {
+        chatActivity.reset();
         // If there's an active stream, user is leaving during generation
         // DON'T abort — let the backend finish generating and save to DB
         if (this._activeAbortController) {
@@ -85,8 +85,6 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
         this.confirmDeleteMsgId = null;
         this.confirmDeleteContext = false;
         this.pendingActions = {};
-        this.pendingMessage = null;
-        this._messageReleased = false;
         this._aiMsgIndex = null;
         this.tokenUsage = { used: 0, limit: 24576 };
         this._creatingSession = false;

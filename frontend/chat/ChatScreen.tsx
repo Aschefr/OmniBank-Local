@@ -1,3 +1,4 @@
+import {CompressionBanner,TokenStatus} from './TokenStatus';
 import {ChatComposer} from './ChatComposer';
 import {AutoScrollControl,ChatMessages} from './ChatScroll';
 import {useEffect,useState} from 'react';
@@ -72,10 +73,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
 
                 <ChatMessages session={() => actions.activeSessionId} programmatic={() => !!actions._isProgrammaticScroll}/>
 
-                <div id="chatTimelineIndicator" style={{ display: 'none', alignSelf: 'center', width: '90%', maxWidth: '680px', padding: '8px 16px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '10px', fontSize: '12px', color: '#f59e0b', margin: '0 auto 8px' }}>
-                    <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '2px solid #f59e0b', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', verticalAlign: 'middle', marginRight: '8px' }}></span>
-                    <span id="chatTimelineIndicatorText"></span>
-                </div>
+                <CompressionBanner t={t}/>
 
                 <div style={{ padding: '12px 15px 10px 15px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-sidebar)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <ChatComposer actions={actions} sessionId={sidebar?.activeSessionId} t={t}/>
@@ -84,14 +82,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                         <AutoScrollControl toggle={enabled => actions.toggleAutoScroll(enabled)} t={t}/>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
 
-                            <div id="chatCompressionStatus" style={{ display: 'none', fontSize: '11px', textAlign: 'right', fontWeight: '500', color: '#f59e0b' }}>
-                                <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '2px solid #f59e0b', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', verticalAlign: 'middle', marginRight: '4px' }}></span>
-                                <span id="chatCompressionStatusText"></span>
-                            </div>
-
-                            <div id="chatTokenIndicator" style={{ fontSize: '11px', textAlign: 'right', fontWeight: '500', transition: 'color 0.3s ease' }}>
-
-                            </div>
+                            <TokenStatus t={t}/>
                         </div>
                     </div>
                 </div>

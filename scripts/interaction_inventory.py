@@ -33,10 +33,11 @@ def ownership_chart(root, candidates):
         if status == 'verified' and (not owner.endswith('.tsx') or not evidence):
             raise ValueError(f'Missing verified React owner or evidence for {key!r}')
         if evidence:
-            story, symbol = evidence.split('#')
-            if not re.search(r'\bexport const ' + re.escape(symbol) + r'\b', (root / story).read_text(encoding='utf8')):
-                raise ValueError(f'Missing verified owner or story for {key!r}')
-            proof = f'<a href="../{escape(story)}">{escape(Path(story).name)} · {escape(symbol)}</a>'
+            source, symbol = evidence.split('#')
+            declaration = r'async function ' if source == 'scripts/compare_frontends.cjs' else r'export const '
+            if not re.search(r'\b' + declaration + re.escape(symbol) + r'\b', (root / source).read_text(encoding='utf8')):
+                raise ValueError(f'Missing verification case for {key!r}')
+            proof = f'<a href="../{escape(source)}">{escape(Path(source).name)} · {escape(symbol)}</a>'
         else:
             proof = 'Verification pending'
         details.append(f'<tr><td>{escape(route.replace(",", ", "))}</td><td>{escape(action)}</td>'

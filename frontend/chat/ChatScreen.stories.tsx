@@ -1,3 +1,4 @@
+import {chatActivity} from './activity';
 import {reportDraft, submitChatDraft} from './reportDraft';
 import {streamLines} from './stream';
 import {submitChatAction} from './actionControls';
@@ -39,11 +40,6 @@ export const Composer: Story = {
         await userEvent.keyboard('{Enter}');
         const send = canvas.getByRole('button', { name: fr.chat_btn_send });
         await userEvent.click(send);
-        await expect(args.actions.sendMessage).toHaveBeenCalledTimes(2);
-        // The streaming service marks the same button as a stop control.
-        send.classList.add('btn-stop');
-        await userEvent.click(send);
-        await expect(args.actions.stopGeneration).toHaveBeenCalledOnce();
         await expect(args.actions.sendMessage).toHaveBeenCalledTimes(2);
     },
 };
@@ -289,6 +285,32 @@ export const ReportQuestion:Story = {
             await expect(args.actions.sendMessage).toHaveBeenCalledWith('Suggestion 12,34 €',expect.any(Function));
         } finally {
             reportDraft.publish(null);
+        }
+    },
+};
+
+export const StreamControls:Story = {
+    play:async ({canvas,userEvent,args}) => {
+        const input = canvas.getByPlaceholderText(fr.chat_ph_message);
+        try {
+            const finishPrevious = chatActivity.begin();
+            const finish = chatActivity.begin();
+            finishPrevious(true);
+            await waitFor(() => expect(input).toBeDisabled());
+            const stop = await canvas.findByRole('button',{name:fr.chat_btn_stop});
+            stop.focus();
+            await userEvent.keyboard('{Enter}');
+            await expect(args.actions.stopGeneration).toHaveBeenCalledOnce();
+            chatActivity.updateUsage(true,{used:75,limit:100,num_ctx:256});
+            await waitFor(() => expect(canvas.getAllByText(fr.chat_compressing_in_progress)[0]).toBeVisible());
+            chatActivity.updateUsage(false,{used:90,limit:100,num_ctx:256});
+            await waitFor(() => expect(canvas.getByText(/90.*100.*90%/)).toHaveStyle({color:'#ef4444'}));
+            finish(true);
+            await waitFor(() => expect(input).toHaveFocus());
+            await expect(input).toBeEnabled();
+            await expect(canvas.getByRole('button',{name:fr.chat_btn_send})).toBeEnabled();
+        } finally {
+            chatActivity.reset();
         }
     },
 };

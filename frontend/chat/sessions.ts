@@ -1,3 +1,4 @@
+import {chatActivity} from './activity';
 import {renderMemoryFacts,type Fact} from './MemoryFacts';
 import {controllerMethods} from '../controllerMethods';
 import type {Session, SidebarState} from './ChatSidebar';
@@ -162,6 +163,7 @@ export const chatSessions = controllerMethods<SessionHost>()({
             this._activeAbortController = null;
         }
 
+        if (this.activeSessionId !== sessionId) chatActivity.reset();
         this.activeSessionId = sessionId;
         if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
         else sessionStorage.setItem('chatActiveSessionId', String(sessionId));

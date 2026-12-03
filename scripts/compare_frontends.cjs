@@ -8,6 +8,75 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareStreamControls(pages,pairs,id) {
+    const prefix = '/api/chat/sessions/73/';
+    const messages = url => url.pathname === prefix+'messages';
+    const writes = url => ['stop','system-message','cancel-notify-on-complete'].some(name => url.pathname === prefix+name);
+    const original = [{id:11,role:'user',content:'Budget 19,55 €'}];
+    const saved = pages.map(() => [...original]);
+    const stopRequests = [0,0];
+    try {
+        await Promise.all(pages.map(async (page,i) => {
+            await page.route(messages,route => route.fulfill({json:{messages:saved[i],token_usage:{used:42,limit:100,num_ctx:256}}}));
+            await page.route(writes,route => {
+                const name = new URL(route.request().url()).pathname.slice(prefix.length);
+                if (name === 'stop') stopRequests[i]++;
+                if (name === 'system-message') saved[i] = [...original,{id:12,role:'user',content:'Calcul 12,75 €'},{id:13,...route.request().postDataJSON()}];
+                return route.fulfill({json:{ok:true}});
+            });
+            await page.evaluate(() => window.app.loadView('chat'));
+            await expect(page.locator('#chatMessages')).toContainText('Budget 19,55 €');
+            await page.evaluate(() => {
+                const originalFetch = window.fetch;
+                window.restoreChatFetch = () => {window.fetch = originalFetch;};
+                window.fetch = function(url,options) {
+                    if (!String(url).endsWith('/api/chat/sessions/73/message')) return originalFetch.call(window,url,options);
+                    const body = new ReadableStream({start(controller) {
+                        window.chatTestChunk = event => controller.enqueue(new TextEncoder().encode('data: '+JSON.stringify(event)+'\n\n'));
+                        window.chatTestChunk({compressing:true});
+                    }});
+                    return Promise.resolve(new Response(body,{headers:{'Content-Type':'text/event-stream'}}));
+                };
+            });
+            await page.locator('#chatInput').fill('Calcul 12,75 €');
+            await page.locator('#chatSendBtn').click();
+            await expect(page.locator('#chatInput')).toBeDisabled();
+            await expect(page.locator('#chatSendBtn')).toHaveClass(/btn-stop/);
+            await expect(page.locator('#chatTimelineIndicator')).toBeVisible();
+            await expect(page.locator('.chat-bubble.pending')).toContainText('Calcul 12,75 €');
+            await expect(page.locator('#chatTokenIndicator')).toBeHidden();
+        }));
+        await capturePair(pages,pairs,id+'-compressing','.chat-main');
+        await Promise.all(pages.map(async (page,i) => {
+            await page.evaluate(() => {
+                window.chatTestChunk({compressing:false});
+                window.chatTestChunk({token_usage:{used:91,limit:100,num_ctx:256}});
+                window.chatTestChunk({content:'Solde 12,75 €'});
+            });
+            await expect(page.locator('#chatMessages')).toContainText('Solde 12,75 €');
+            await expect(page.locator('#chatTokenIndicator')).toContainText('91%');
+            await expect(page.locator('#chatTimelineIndicator')).toBeHidden();
+            await page.locator('#chatSendBtn').press('Enter');
+            await expect.poll(() => stopRequests[i]).toBe(1);
+            await expect(page.locator('#chatInput')).toBeEnabled();
+            await expect(page.locator('#chatInput')).toBeFocused();
+            await expect(page.locator('#chatSendBtn')).not.toHaveClass(/btn-stop/);
+            await expect.poll(() => saved[i].length).toBe(3);
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(page.locator('#chatMessages')).toContainText('Solde 12,75 €');
+            await expect(page.locator('#chatTokenIndicator')).toContainText('42%');
+        }));
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async page => {
+            await page.evaluate(() => window.restoreChatFetch?.());
+            await page.unroute(messages);
+            await page.unroute(writes);
+        }));
+    }
+}
+
 async function compareReportDraft(pages,pairs,id,lang) {
     const byPath = pathname => url => url.pathname === pathname;
     const sessions = byPath('/api/chat/sessions');
@@ -2133,9 +2202,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'stream_controls') {
+                            await compareStreamControls(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'report_draft') {
