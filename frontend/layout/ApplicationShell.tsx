@@ -13,8 +13,11 @@ import {ProfileDialogs} from '../settings/ProfileDialogs';
 import {ServerDialog} from '../settings/ServerDialog';
 import {LockScreen} from '../settings/LockScreen';
 
+import {ModalBackdropGuard} from './ModalBackdropGuard';
+
 export function mountApplicationShell(element: HTMLElement, actions: ShellActions) {
     flushSync(() => containerRoot(element).render(<>
+        <ModalBackdropGuard/>
         <ApplicationChrome {...actions}/>
         <div id="confirmMount"/>
         <div id="quickReviewMount"/>

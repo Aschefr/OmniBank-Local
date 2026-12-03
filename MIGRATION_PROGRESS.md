@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,654 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,654 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,658 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,658 nonblank lines.<!-- migration-loc:end -->
+
+The React shell owns the capture listeners that keep a dialog open when a drag starts inside it and ends on the backdrop. The cleanup test unmounts the guard and checks that it releases the next click. All eight French and English desktop/mobile shell comparisons passed, including dismissing a transaction review on a direct backdrop click. All 271 Storybook tests, strict TypeScript, Vite and static Storybook passed. Storybook covered 4,176/23,762 instrumented lines (17.57%). Verified React ownership reached 61/143 inventoried actions (42.7%). Pixel-identical screenshot pairs included 0/4 against v1.13.0, 4/4 against 07711f9b. [Screenshot comparisons](docs/frontend-migration-report.html)
 
 Dragging a category header resizes the category column in every analytics table. React owns the gesture and shared width. The preference service saves the final width once. The browser releases pointer capture on removal. Both builds switched to charts during a drag and retained the last committed width. All eight bilingual desktop/mobile comparisons passed, including financial values and reload parity. Strict TypeScript, Vite, static Storybook, 270 interaction tests and the analytics print checks passed. Storybook covered 4,171/23,760 instrumented lines (17.55%). Verified React ownership reached 60/143 inventoried actions (42.0%). Pixel-identical screenshot pairs included 0/4 against v1.13.0, 2/4 against 1700ee6a. [Screenshot comparisons](docs/frontend-migration-report.html)
 

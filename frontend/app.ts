@@ -4,7 +4,6 @@ import {renderQuickReview, type QuickReviewProps, type ReviewTransaction} from '
 import type {SettingsCallbacks} from './settings/SettingsPage';
 import {mountApplicationShell} from './layout/ApplicationShell';
 import {renderHeaderBrand} from './layout/HeaderBrand';
-import {guardModalBackdrop} from './layout/modalBackdrop';
 import {api as API} from './common/api';
 import {ProfileStorage} from './common/browserState';
 import {isPastUnreconciled, formatHistoryLabel} from './common/format';
@@ -1078,8 +1077,6 @@ export class App {
 
 
 export function startApp() {
-    guardModalBackdrop(document);
-
     window.hideAppInitLoader = function() {
         try {
             sessionStorage.removeItem('omni_switching_profile');

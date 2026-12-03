@@ -71,7 +71,7 @@ shared	Dismiss notifications by clicking outside	frontend/notifications/controll
 budgets	Dismiss the unified budget editor with Escape	frontend/budgets/modals.ts	controller		Lifecycle audit pending
 recurrences	Dismiss the recurrence segment popover on outside click	frontend/recurrences/timelineActions.ts	controller		Document click listener attaches after opening and is removed on close. Lifecycle test pending.
 autopilot	Dismiss the override panel with Escape	frontend/autopilot/overrides.ts	controller		Window keydown is removed on close and before registering a replacement. Lifecycle test pending.
-shared	Guard modal backdrop dismissal during a drag	frontend/layout/modalBackdrop.ts	controller	frontend/layout/ModalBackdrop.stories.tsx#DragFromDialog	Capture-phase mousedown and click guard returns cleanup. Production installs it on the document at app startup; its returned disposer is unused.
+shared	Guard modal backdrop dismissal during a drag	frontend/layout/ModalBackdropGuard.tsx	verified	frontend/layout/ModalBackdrop.stories.tsx#DragFromDialog	The shell installs document capture listeners for mousedown and click so portaled dialogs are covered. The layout effect removes both on unmount. UnmountGuard verifies cleanup.
 accounts	Set an account as the main account from its menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
 overview	Show forecast tracking help	frontend/overview/OverviewScreen.tsx	review		
 overview	Expand forecast tracking	frontend/overview/OverviewScreen.tsx	review		
