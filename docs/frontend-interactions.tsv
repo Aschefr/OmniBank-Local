@@ -1,0 +1,139 @@
+routes	interaction	owner	status	evidence	native lifecycle
+overview	Select the cockpit chart period	frontend/overview/ChartPeriods.tsx	verified	frontend/overview/ChartPeriods.stories.tsx#Organisation	
+dashboard,all_operations	Open the bank match	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#BankMatch	
+dashboard,all_operations	Duplicate a ledger entry	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#BankMatch	
+dashboard,all_operations	Open an attached file	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#BankMatch	
+dashboard,all_operations	Open transaction review	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#Review	
+dashboard,all_operations	Toggle reconciliation	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#Review	
+dashboard,all_operations	Search category options	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	
+dashboard,all_operations	Apply a category selection	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	
+dashboard,all_operations	Clear all category selections	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	
+dashboard,all_operations	Dismiss the category filter with Escape	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	
+recurrences	Change a recurrence category	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
+recurrences	Sort recurrences by annual total	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
+recurrences	Expand a recurrence	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
+categories	Rename a category	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#Populated	
+categories	Search categories	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#Populated	
+categories	Add a category	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#Empty	
+accounts	Start account creation from the empty list	frontend/accounts/AccountsScreen.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#Empty	
+config	Copy the recovery code	frontend/settings/RecoveryCodeDialog.tsx	verified	frontend/settings/RecoveryCodeDialog.stories.tsx#Acknowledge	
+config	Acknowledge the recovery code with Enter	frontend/settings/RecoveryCodeDialog.tsx	verified	frontend/settings/RecoveryCodeDialog.stories.tsx#Acknowledge	
+chat	Confirm a proposed transaction correction	frontend/chat/ActionDialog.tsx	verified	frontend/chat/ActionDialog.stories.tsx#ConfirmChange	
+chat	Cancel a proposed transaction correction	frontend/chat/ActionDialog.tsx	verified	frontend/chat/ActionDialog.stories.tsx#CancelChange	
+analytics	Expand the spending ranking	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	
+analytics	Open category transactions with Enter	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	
+analytics	Switch between ranking and ring	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	
+analytics	Toggle grouped categories with the keyboard	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	
+analytics	Focus a ring legend category	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	The focused ring installs a capture-phase document pointerdown listener and removes it when focus clears or the ring unmounts. Outside-pointer dismissal needs its own test.
+analytics	Select the daily rhythm unit	frontend/analytics/TrendCards.tsx	verified	frontend/analytics/TrendCards.stories.tsx#DailyAmounts	
+budgets	Step to the previous budget month	frontend/budgets/BudgetPeriod.tsx	verified	frontend/budgets/BudgetPeriod.stories.tsx#CycleAndDates	
+budgets	Select a custom budget date range	frontend/budgets/BudgetPeriod.tsx	verified	frontend/budgets/BudgetPeriod.stories.tsx#CycleAndDates	
+simulator	Change the forecast horizon	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorHeader.stories.tsx#Controls	
+simulator	Select the simulated account	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorHeader.stories.tsx#Controls	
+simulator	Duplicate the selected scenario	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorHeader.stories.tsx#Controls	
+history	Open a history detail dialog	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#CompareChanges	
+history	Show unchanged history fields	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#CompareChanges	
+history	Close history details	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#CompareChanges	
+bank_sync	Cancel bank connection deletion	frontend/banking/BankDeleteDialog.tsx	verified	frontend/banking/BankDeleteDialog.stories.tsx#Cancel	
+autopilot	Cancel a proposed forecast link	frontend/autopilot/ReviewQueue.tsx	verified	frontend/autopilot/ReviewQueue.stories.tsx#AvecPrevision	
+autopilot	Confirm a proposed forecast link	frontend/autopilot/ReviewQueue.tsx	verified	frontend/autopilot/ReviewQueue.stories.tsx#AvecPrevision	
+autopilot	Validate a review item	frontend/autopilot/ReviewQueue.tsx	verified	frontend/autopilot/ReviewQueue.stories.tsx#AvecPrevision	
+shared	Open desktop navigation overflow	frontend/layout/DesktopNavigation.tsx	verified	frontend/layout/DesktopNavigation.stories.tsx#OverflowRoutes	DesktopNavigation closes the open menu on document click or window keydown. Its effect removes both listeners on close or unmount.
+shared	Dismiss overflow with Escape and restore focus	frontend/layout/DesktopNavigation.tsx	verified	frontend/layout/DesktopNavigation.stories.tsx#OverflowRoutes	DesktopNavigation closes the open menu on document click or window keydown. Its effect removes both listeners on close or unmount.
+shared	Navigate through an overflow item	frontend/layout/DesktopNavigation.tsx	verified	frontend/layout/DesktopNavigation.stories.tsx#OverflowRoutes	DesktopNavigation closes the open menu on document click or window keydown. Its effect removes both listeners on close or unmount.
+shared	Select a desktop language	frontend/locale/DesktopLanguageMenu.tsx	verified	frontend/locale/DesktopLanguageMenu.stories.tsx#SelectAndDismiss	Document click and keydown listeners run while open. The effect removes both when closed or unmounted.
+shared	Dismiss the language menu with Escape	frontend/locale/DesktopLanguageMenu.tsx	verified	frontend/locale/DesktopLanguageMenu.stories.tsx#SelectAndDismiss	Document click and keydown listeners run while open. The effect removes both when closed or unmounted.
+shared	Dismiss the language menu by clicking outside	frontend/locale/DesktopLanguageMenu.tsx	verified	frontend/locale/DesktopLanguageMenu.stories.tsx#SelectAndDismiss	Document click and keydown listeners run while open. The effect removes both when closed or unmounted.
+shared	Toggle amount privacy from the mobile drawer	frontend/layout/HeaderDisplayControls.tsx	verified	frontend/layout/HeaderDisplayControls.stories.tsx#SharedProfileSettings	
+shared	Toggle ledger density from the header	frontend/layout/HeaderDisplayControls.tsx	verified	frontend/layout/HeaderDisplayControls.stories.tsx#SharedProfileSettings	
+analytics	Inspect monthly chart values with a pointer	frontend/analytics/charts.ts	controller		Month elements receive pointer listeners on redraw. stop() disconnects the resize observer and removes document pointerdown listeners. Tooltip interaction test pending.
+analytics	Trace a balance by dragging the pointer	frontend/analytics/trends.ts	controller		SVG listeners belong to the rendered balance plot. analyticsCharts.stop() removes its document pointerdown listener. Drag test pending.
+analytics	Drag an analytics column boundary	frontend/analytics/table.ts	controller		Document mousemove and mouseup listeners attach during a drag. Mouseup removes both. Route departure during drag needs verification.
+analytics	Change export configuration to refresh its preview	frontend/analytics/exportController.ts	controller		Delegated input and change listeners attach to the configuration pane. No explicit removal in the registration method. Reopen test pending.
+accounts	Open account actions	frontend/accounts/AccountsScreen.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
+accounts	Dismiss account actions with Escape	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+accounts	Dismiss account actions by clicking outside	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+accounts	Dismiss account actions on outer scroll	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+accounts	Dismiss account actions on resize	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+chat	Scroll back through chat history	frontend/chat/history.ts	controller		Lifecycle audit pending
+chat	Scroll chat history by touch	frontend/chat/history.ts	controller		Lifecycle audit pending
+chat	Scroll chat history with the keyboard	frontend/chat/history.ts	controller		Lifecycle audit pending
+chat	Dismiss the session menu with Escape	frontend/chat/sessions.ts	controller		Document click and keydown listeners register for the open session menu. The close method removes both. Route departure test pending.
+chat	Dismiss a chat entity popover	frontend/chat/entities.ts	controller		Lifecycle audit pending
+shared	Dismiss the theme menu by clicking outside	frontend/layout/themeManager.ts	controller		Lifecycle audit pending
+shared	Dismiss category suggestions with Escape	frontend/categories/categoryPicker.ts	controller		Lifecycle audit pending
+shared	Dismiss category suggestions on outside click	frontend/categories/categoryPicker.ts	controller		Lifecycle audit pending
+shared	Dismiss notifications by clicking outside	frontend/notifications/controller.ts	controller		Lifecycle audit pending
+budgets	Dismiss the unified budget editor with Escape	frontend/budgets/modals.ts	controller		Lifecycle audit pending
+recurrences	Dismiss the recurrence segment popover on outside click	frontend/recurrences/timelineActions.ts	controller		Document click listener attaches after opening and is removed on close. Lifecycle test pending.
+autopilot	Dismiss the override panel with Escape	frontend/autopilot/overrides.ts	controller		Window keydown is removed on close and before registering a replacement. Lifecycle test pending.
+shared	Guard modal backdrop dismissal during a drag	frontend/layout/modalBackdrop.ts	controller	frontend/layout/ModalBackdrop.stories.tsx#DragFromDialog	Capture-phase mousedown and click guard returns cleanup. Production installs it on the document at app startup; its returned disposer is unused.
+accounts	Set an account as the main account from its menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
+overview	Show forecast tracking help	frontend/overview/OverviewScreen.tsx	review		
+overview	Expand forecast tracking	frontend/overview/OverviewScreen.tsx	review		
+overview	Open the operation editor from the cockpit	frontend/overview/OverviewScreen.tsx	review		
+overview	Start background bank synchronization from the cockpit	frontend/overview/OverviewScreen.tsx	review		
+dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Close the mobile editor	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Show foreign currency fields	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Select an original currency	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Refresh the exchange rate	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Change the source account	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Change the destination account	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Switch to a cross-profile transfer	frontend/transactions/OperationDialog.tsx	review		
+bank_sync	Add a bank connection	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Import a bank statement	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Validate two-factor authentication	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Copy bank diagnostic details	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Open the diagnostics page	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Open a connection statement	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Start synchronization	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Edit account mapping	frontend/banking/BankSyncScreen.tsx	review		
+autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	review		
+autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	review		
+autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	review		
+autopilot	Change the master switch	frontend/autopilot/PilotShell.tsx	review		
+autopilot	Expand the review section	frontend/autopilot/PilotShell.tsx	review		
+autopilot	Close the override panel using its backdrop	frontend/autopilot/PilotShell.tsx	review		
+budgets	Open the tools menu	frontend/budgets/BudgetsScreen.tsx	review		
+budgets	Start a new envelope	frontend/budgets/BudgetsScreen.tsx	review		
+budgets	Select envelope type	frontend/budgets/BudgetsScreen.tsx	review		
+budgets	Change the envelope period	frontend/budgets/BudgetsScreen.tsx	review		
+budgets	Change custom start and end dates	frontend/budgets/BudgetsScreen.tsx	review		
+budgets	Close or reopen an envelope	frontend/budgets/BudgetsScreen.tsx	review		
+budgets	Cancel envelope editing	frontend/budgets/BudgetsScreen.tsx	review		
+simulator	Switch to advanced simulation	frontend/simulator/SimulatorScreen.tsx	review		
+simulator	Expand the monthly figures table	frontend/simulator/SimulatorScreen.tsx	review		
+chat	Open the mobile session drawer	frontend/chat/ChatScreen.tsx	review		
+chat	Close the session drawer using its backdrop	frontend/chat/ChatScreen.tsx	review		
+chat	Create a session	frontend/chat/ChatScreen.tsx	review		
+chat	Regenerate the active session title	frontend/chat/ChatScreen.tsx	review		
+chat	Rename the active session	frontend/chat/ChatScreen.tsx	review		
+chat	Change the session role	frontend/chat/ChatScreen.tsx	review		
+chat	Ask the default question	frontend/chat/ChatScreen.tsx	review		
+chat	Open chat memory	frontend/chat/ChatScreen.tsx	review		
+chat	Open the information panel	frontend/chat/ChatScreen.tsx	review		
+chat	Submit a message	frontend/chat/ChatScreen.tsx	review		
+chat	Stop generation	frontend/chat/ChatScreen.tsx	review		
+shared	Change the setup language	frontend/onboarding/WelcomeStep.tsx	review		
+shared	Choose a setup theme	frontend/onboarding/WelcomeStep.tsx	review		
+shared	Choose the base currency	frontend/onboarding/WelcomeStep.tsx	review		
+shared	Enable organisation mode during setup	frontend/onboarding/WelcomeStep.tsx	review		
+shared	Start setup with the selected preferences	frontend/onboarding/WelcomeStep.tsx	review		
+config	Change bimonthly period support	frontend/settings/SettingsPage.tsx	review		
+config	Enable attachments	frontend/settings/SettingsPage.tsx	review		
+config	Enable check slips	frontend/settings/SettingsPage.tsx	review		
+config	Enable the simulator	frontend/settings/SettingsPage.tsx	review		
+config	Change organisation mode	frontend/settings/SettingsPage.tsx	review		
+config	Open profile creation	frontend/settings/SettingsPage.tsx	review		
+config	Set the automatic lock timeout	frontend/settings/SettingsPage.tsx	review		
+config	Add an organisation member	frontend/settings/SettingsPage.tsx	review		
+config	Open server configuration	frontend/settings/SettingsPage.tsx	review		
+config	Enable the local assistant	frontend/settings/SettingsPage.tsx	review		
+accounts	Change the account type in the editor	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanFields	
+accounts	Enter a custom account type	frontend/accounts/AccountDialog.tsx	review		
+accounts	Realign the account balance	frontend/accounts/AccountDialog.tsx	review		
+accounts	Choose an account color in the editor	frontend/accounts/AccountDialog.tsx	review		
+accounts	Save an account	frontend/accounts/AccountDialog.tsx	review		
+accounts	Cancel account editing	frontend/accounts/AccountDialog.tsx	review		
+accounts	Dismiss the account dialog with Escape	frontend/accounts/AccountDialog.tsx	review		Document keydown listener exists while the dialog is mounted. The effect removes it on cleanup. Dialog-specific Escape test pending.

@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,707 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,707 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,689 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,689 nonblank lines.<!-- migration-loc:end -->
+
+The first action-level inventory covers all 14 routes and the shared shell. Of 138 recorded actions, 54 have reviewed React owners and passing interaction stories (39.1%), 17 have controller owners, and 67 await evidence or ownership review. The source discovery table identifies 252 production TS/TSX modules with JSX event bindings, native listener registration, HTML writes or direct DOM writes. Discovery is ongoing. The Accounts screen now owns the active account menu, expanded state, focus restoration and dismissal. Its four browser listeners are removed when the menu closes or unmounts. The account editor handles Escape only while mounted. Four bilingual desktop/mobile comparisons against v1.13.0 and four against the preceding build checked menu behavior, financial values and reload parity. All four menu crops retained their dimensions against both builds. One matched the release pixel-for-pixel, and two matched the preceding build. Strict TypeScript, Vite, static Storybook and all 267 Storybook tests passed. Storybook covered 4,142 of 23,802 instrumented frontend lines (17.40%).
 
 The interactive UI chart now tracks literal user-interaction and scroll listener registrations outside JSX. The release had 126 and the current source has 41, a 67.5% net reduction. The five-event subset fell from 90 to 16 (82.2%). The chart lists the remaining modules and refreshes with the existing report measurement command.
 

@@ -50,9 +50,14 @@ export function AccountDialog({ mode, account: a, suggestedAmount = 0, t, money,
     const title = t(interest ? 'acc_modal_interest_title' : newAccount ? 'acc_new_account' : 'acc_edit_title');
     useEffect(() => { if (newAccount) name.current?.focus(); }, [newAccount]);
 
+    useEffect(() => {
+        function escape(event: KeyboardEvent) { if (event.key === 'Escape' && !busy) close(); }
+        document.addEventListener('keydown', escape);
+        return () => document.removeEventListener('keydown', escape);
+    }, [busy, close]);
+
     return createPortal(<div id={interest ? 'accInterestModal' : 'accEditModal'} className="modal-overlay account-dialog"
-        onClick={event => { if (!busy && event.target === event.currentTarget) close(); }}
-        onKeyDown={event => { if (event.key === 'Escape' && !busy) { event.stopPropagation(); close(); } }}>
+        onClick={event => { if (!busy && event.target === event.currentTarget) close(); }}>
         <form className="modal" role="dialog" aria-modal="true" aria-labelledby="accEditTitle" noValidate onSubmit={async e => {
             e.preventDefault();
             if (busy) return;

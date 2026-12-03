@@ -11,22 +11,18 @@ type Feed = {type: 'manual'} | {type: 'online'; conn: Connection; label: string}
 export const accountsController = {
     screen: null as ReturnType<typeof mountAccounts> | null,
     dialog: undefined as AccountsProps['dialog'],
-    menuActions: undefined as AccountsProps['menuActions'],
-    _globalListenersAttached: false,
     accounts: [] as Account[],
     mainAccountId: null as number | null,
     bankConnections: [] as Connection[],
     fileAccountMapping: {} as ReturnType<typeof accountMapping>,
-    _menuAccId: null as number | null,
 
     mount(container: HTMLElement) {
         window.BankSyncView?.ensureModalsExist();
         this.screen = mountAccounts(container, this.screenProps());
-        this.init();
+        void this.loadData();
         return {
             refresh: () => this.loadData(),
             unmount: () => {
-                this._closeMenu();
                 this.dialog = undefined;
                 this.screen?.unmount();
                 this.screen = null;
@@ -42,11 +38,14 @@ export const accountsController = {
                     estimatedInterest: this._estimatedInterest(account), source: feed.type, sourceText: this._feedSourceText(feed) };
             }),
             connections: window.BankSyncView?.connectionProps(),
-            menuActions: this.menuActions, dialog: this.dialog, mainId: this.mainAccountId, base: this._baseCurrency(), hasConnections: !!window.BankSyncView?.connections?.length,
+            dialog: this.dialog, mainId: this.mainAccountId, base: this._baseCurrency(), hasConnections: !!window.BankSyncView?.connections?.length,
             t: key => window.i18n.t(key), money: formatCurrency, rate: rate => this._formatRate(rate),
             add: () => this.openCreateModal(), sync: () => this.syncOnlineAccount(),
             importFile: id => window.ImportWizard?.open(id), link: () => window.BankSyncView?.openAddModal(),
-            transactions: id => this.viewHistory(id), edit: id => this.edit(id), menu: (id, btn) => this.toggleMenu(id, btn),
+            transactions: id => this.viewHistory(id), edit: id => this.edit(id), accountActions: {
+                main: id => this.setMainAccount(id), interest: account => this.openInterestModal(account.id, account.estimatedInterest),
+                color: (id, color) => this.saveColor(id, color), toggle: id => this.toggleClose(id), remove: id => this.delete(id),
+            },
         };
     },
 
@@ -58,29 +57,6 @@ export const accountsController = {
         }
         // All used — cycle
         return accountColors[this.accounts.length % accountColors.length];
-    },
-
-    async init() {
-        await this.loadData();
-
-        if (!this._globalListenersAttached) {
-            this._globalListenersAttached = true;
-            document.addEventListener('click', (e) => {
-                if (this._menuAccId !== null && e.target instanceof Element && !e.target.closest('.acc-menu') && !e.target.closest('.acc-more-btn')) {
-                    this._closeMenu();
-                }
-            });
-            document.addEventListener('keydown', (e) => {
-                if (e.key !== 'Escape') return;
-                if (this._menuAccId !== null) { this._closeMenu(true); return; }
-                if (document.querySelector<HTMLInputElement>('#accInterestModal')) { this._closeEditModal(); return; }
-                if (document.querySelector<HTMLInputElement>('#accEditModal')) this._closeEditModal();
-            });
-            window.addEventListener('resize', () => this._closeMenu());
-            document.addEventListener('scroll', (e) => {
-                if (this._menuAccId !== null && !(e.target instanceof Element && e.target.closest('.acc-menu'))) this._closeMenu();
-            }, true);
-        }
     },
 
     async loadData() {
@@ -202,35 +178,6 @@ export const accountsController = {
         this.screen?.update(this.screenProps());
     },
 
-    toggleMenu(id: number, trigger: HTMLButtonElement) {
-        if (this._menuAccId === id) return this._closeMenu(true);
-        this._closeMenu();
-        const account = this.accounts.find(a => a.id === id);
-        if (!account) return;
-        this._menuAccId = id;
-        trigger.setAttribute('aria-expanded', 'true');
-        trigger.classList.add('is-open');
-        this.menuActions = {
-            id, trigger, close: restore => this._closeMenu(restore),
-            main: () => this.setMainAccount(id),
-            interest: () => this.openInterestModal(id, this._estimatedInterest(account)),
-            color: color => this.saveColor(id, color),
-            toggle: () => this.toggleClose(id), remove: () => this.delete(id),
-        };
-        this.renderTable();
-    },
-
-    _closeMenu(restoreFocus = false) {
-        if (!this.menuActions) return;
-        const trigger = this.menuActions.trigger;
-        this.menuActions = undefined;
-        this._menuAccId = null;
-        this.renderTable();
-        trigger.setAttribute('aria-expanded', 'false');
-        trigger.classList.remove('is-open');
-        if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
-    },
-
     async saveColor(accId: number, color: string) {
         const acc = this.accounts.find(a => a.id === accId);
         if (!acc) return;
@@ -307,7 +254,6 @@ export const accountsController = {
 
     /** New account: same window as editing, without the balance realignment box. */
     openCreateModal() {
-        this._closeMenu();
         this._showEditModal(null);
     },
 

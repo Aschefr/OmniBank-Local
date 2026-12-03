@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { AccountsScreen, type AccountItem } from './AccountsScreen';
 
@@ -17,7 +17,7 @@ const meta = {
         t: (key: string) => (fr as Record<string, string>)[key] ?? key,
         money: (value: number, currency: string) => value.toFixed(2) + ' ' + currency,
         rate: (value: number) => value + ' %',
-        add: fn(), sync: fn(), importFile: fn(), link: fn(), transactions: fn(), edit: fn(), menu: fn(),
+        add: fn(), sync: fn(), importFile: fn(), link: fn(), transactions: fn(), edit: fn(), accountActions:{main:fn(),interest:fn(),color:fn(),toggle:fn(),remove:fn()},
     },
 } satisfies Meta<typeof AccountsScreen>;
 export default meta;
@@ -39,5 +39,30 @@ export const Empty: Story = {
         const row = canvas.getByText(fr.no_accounts).closest('tr')!;
         await userEvent.click(within(row).getByRole('button'));
         await expect(args.add).toHaveBeenCalledOnce();
+    },
+};
+
+export const MenuDismissal: Story = {
+    play: async ({canvas,userEvent,args}) => {
+        const btn = within(canvas.getByText('Voyage').closest('tr')!).getByRole('button',{name:fr.acc_more_actions});
+        const page = within(document.body);
+        await userEvent.click(btn);
+        await expect(btn).toHaveAttribute('aria-expanded','true');
+        await userEvent.keyboard('{Escape}');
+        await expect(btn).toHaveFocus();
+        await userEvent.click(btn);
+        await userEvent.click(canvas.getByRole('heading',{name:/Comptes/}));
+        await expect(page.queryByRole('menu')).toBeNull();
+        await userEvent.click(btn);
+        page.getByRole('menu').dispatchEvent(new Event('scroll'));
+        await expect(page.getByRole('menu')).toBeVisible();
+        document.dispatchEvent(new Event('scroll'));
+        await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
+        await userEvent.click(btn);
+        window.dispatchEvent(new Event('resize'));
+        await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
+        await userEvent.click(btn);
+        await userEvent.click(page.getByRole('menuitem',{name:fr.acc_set_main}));
+        await expect(args.accountActions.main).toHaveBeenCalledWith(2);
     },
 };

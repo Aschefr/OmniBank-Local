@@ -1,0 +1,65 @@
+"""Render the manually reviewed interaction register and surface additional source review candidates."""
+from collections import Counter
+import csv
+from html import escape
+from pathlib import Path
+import re
+
+REGISTER = 'docs/frontend-interactions.tsv'
+SIGNALS = {
+    'JSX event props': re.compile(r'\bon[A-Z]\w*\s*=\s*\{'),
+    'Native listeners': re.compile(r'\.addEventListener\s*\('),
+    'HTML writes': re.compile(r'\.(?:innerHTML|outerHTML)\s*=(?!=)|\.insertAdjacentHTML\s*\(|\bdangerouslySetInnerHTML\s*='),
+    'DOM writes': re.compile(r'\.classList\.(?:add|remove|toggle|replace)\(|\.style\.\w+\s*=(?!=)|\.(?:textContent|hidden|disabled|checked|value)\s*=(?!=)|\.(?:replaceChildren|setAttribute|appendChild)\('),
+}
+
+
+def ownership_chart(root, candidates):
+    with (root / REGISTER).open(encoding='utf8', newline='') as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    routes = set(re.findall(r"'([a-z_]+)'", (root / 'frontend/router.ts').read_text(encoding='utf8').split('const views = [')[1].split('] as const')[0])) | {'shared'}
+    covered = set()
+    seen = set()
+    details = []
+    statuses = {'verified': 'React verified', 'controller': 'Controller', 'review': 'Review pending'}
+    for row in rows:
+        route, action, owner, status, evidence, lifecycle = (row[key] for key in
+            ('routes','interaction','owner','status','evidence','native lifecycle'))
+        key = (route, action)
+        if key in seen or not (root / owner).is_file() or status not in statuses:
+            raise ValueError(f'Invalid interaction inventory entry {key!r} ({owner}, {status})')
+        seen.add(key)
+        covered.update(route.split(','))
+        if status == 'verified' and (not owner.endswith('.tsx') or not evidence):
+            raise ValueError(f'Missing verified React owner or evidence for {key!r}')
+        if evidence:
+            story, symbol = evidence.split('#')
+            if not re.search(r'\bexport const ' + re.escape(symbol) + r'\b', (root / story).read_text(encoding='utf8')):
+                raise ValueError(f'Missing verified owner or story for {key!r}')
+            proof = f'<a href="../{escape(story)}">{escape(Path(story).name)} · {escape(symbol)}</a>'
+        else:
+            proof = 'Verification pending'
+        details.append(f'<tr><td>{escape(route.replace(",", ", "))}</td><td>{escape(action)}</td>'
+                       f'<td><a href="../{escape(owner)}">{escape(owner)}</a></td><td>{statuses[status]}</td>'
+                       f'<td>{proof}</td><td>{escape(lifecycle)}</td></tr>')
+    if covered != routes:
+        raise ValueError(f'Interaction inventory and router differ by {covered ^ routes}')
+    counts = Counter(row['status'] for row in rows)
+    total = len(rows)
+    pct = counts['verified'] / total
+    backlog = ''.join(f'<tr><td><a href="../{escape(name)}">{escape(name)}</a></td>'
+                      + ''.join(f'<td>{n}</td>' for n in hits) + '</tr>' for name, hits in candidates)
+    return ('<figure class="size-chart" aria-labelledby="ownership-title"><h2 id="ownership-title">Verified React-owned interactions</h2>'
+            f'<div class="size-label"><b>{counts["verified"]} of {total} inventoried actions</b><span>{pct:.1%}</span></div>'
+            f'<div class="size-track" aria-hidden="true"><span class="size-ts" style="width:{pct:.4%}"></span><span class="size-js" style="flex:1"></span></div>'
+            f'<p>{counts["controller"]} actions have controller owners. Another {counts["review"]} await ownership and evidence review.</p>'
+            '<figcaption>Inventory in progress across all 14 routes and shared UI. Each row represents a user action. Shared actions count once. '
+            'The numerator requires a reviewed React owner and a passing interaction test. Newly discovered actions can change the denominator.</figcaption>'
+            '<details><summary>Inspect actions, owners, evidence and native listener lifetimes</summary><div class="scroll"><table><thead><tr>'
+            '<th>Route or surface</th><th>User action</th><th>Owner or entry point</th><th>Status</th><th>Test evidence</th><th>Native integration</th>'
+            '</tr></thead><tbody>' + ''.join(details) + '</tbody></table></div></details>'
+            f'<details><summary>Source discovery across {len(candidates)} production modules with review signals</summary>'
+            '<p>Text matches in TS and TSX flag places to inspect, including delegated listeners and DOM updates. '
+            'Several matches can implement one action, and a single handler can dispatch many actions. File counts are excluded from the ownership bar.</p>'
+            '<div class="scroll"><table><thead><tr><th>Module</th>' + ''.join(f'<th>{key}</th>' for key in SIGNALS)
+            + '</tr></thead><tbody>' + backlog + '</tbody></table></div></details></figure>')

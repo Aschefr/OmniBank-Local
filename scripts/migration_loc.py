@@ -1,4 +1,5 @@
 """Measure nonblank production frontend source lines and refresh the published totals."""
+from interaction_inventory import SIGNALS, ownership_chart
 import argparse
 from html import escape
 from pathlib import Path
@@ -157,6 +158,7 @@ def measure():
     handlers = []
     direct = []
     listeners = Counter()
+    candidates = []
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "frontend", "static/js"], cwd=ROOT)
     for name in tracked.decode("utf-8").split("\0"):
         path = ROOT / name
@@ -174,6 +176,9 @@ def measure():
         else:
             continue
         source = path.read_text(encoding="utf-8-sig")
+        hits = [len(pattern.findall(source)) for pattern in SIGNALS.values()]
+        if any(hits):
+            candidates.append((name, hits))
         if path.suffix not in {".tsx", ".jsx"}:
             listeners.update((name, event) for event in LISTENER.findall(source) if event in UI_EVENTS)
         if path.suffix == ".ts":
@@ -189,7 +194,7 @@ def measure():
             ts += count
         else:
             js += count
-    return ts, js, handlers, direct, listeners
+    return ts, js, handlers, direct, listeners, candidates
 
 
 def main():
@@ -198,7 +203,7 @@ def main():
     mode.add_argument("--update", action="store_true", help="Update the LOC measurement in both reports")
     mode.add_argument("--check", action="store_true", help="Fail if either report contains a stale measurement")
     args = parser.parse_args()
-    ts, js, handlers, direct, listeners = measure()
+    ts, js, handlers, direct, listeners, candidates = measure()
     total = ts + js
     gap = js
     summary = (f"{100 * ts / total:.2f}% of production frontend lines are TypeScript "
@@ -233,6 +238,10 @@ def main():
             parser.error(f"Expected one handler inventory in {path.name}")
         new = INVENTORY.sub(lambda m: m[1] + handler_inventory(handlers, path == HTML, direct) + m[2], new)
         if path == HTML:
+            ownership = re.compile(r"(<!-- migration-ownership:start -->).*?(<!-- migration-ownership:end -->)", re.S)
+            if len(ownership.findall(new)) != 1:
+                parser.error("Expected one verified interaction chart in the HTML report")
+            new = ownership.sub(lambda m: m[1] + ownership_chart(ROOT, candidates) + m[2], new)
             if len(UI_CHART.findall(new)) != 1:
                 parser.error("Expected one interactive UI migration chart in the HTML report")
             new = UI_CHART.sub(lambda m: m[1] + listener_chart(listeners) + m[2], new)

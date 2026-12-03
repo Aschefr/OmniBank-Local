@@ -4250,6 +4250,22 @@ async function main() {
                             assert.deepEqual(states[1], states[0], id + ' server configuration and offline demo');
                         }
                         if (view === 'accounts') {
+                            await Promise.all(pages.map(async page => {
+                                const trigger = page.locator('.acc-more-btn').first();
+                                await trigger.click();
+                                await expect(page.locator('.acc-menu')).toBeVisible();
+                                await page.keyboard.press('Escape');
+                                await expect(trigger).toBeFocused();
+                                await expect(page.locator('.acc-menu')).toBeHidden();
+                                await trigger.click();
+                            }));
+                            await capturePair(pages,pairs,id+'-account-actions','.acc-menu');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('.acc-menu').dispatchEvent('scroll');
+                                await expect(page.locator('.acc-menu')).toBeVisible();
+                                await page.evaluate(() => document.dispatchEvent(new Event('scroll')));
+                                await expect(page.locator('.acc-menu')).toBeHidden();
+                            }));
                             const forms = await Promise.all(pages.map(async page => {
                                 const add = page.locator(width < 768 ? '.acc-new-icon-btn' : '.acc-new-btn');
                                 await add.click();

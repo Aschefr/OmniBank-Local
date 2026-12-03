@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { AccountMenu, type AccountMenuActions } from './AccountMenu';
 import { AccountDialog, type AccountDialogProps } from './AccountDialog';
 import { ConnectionList, SyncButton, type ConnectionsProps } from '../banking/BankSyncScreen';
@@ -11,7 +11,7 @@ export interface AccountItem {
 }
 export interface AccountsProps {
     connections?: ConnectionsProps;
-    menuActions?: AccountMenuActions;
+    accountActions: AccountMenuActions;
     dialog?: AccountDialogProps;
     accounts: AccountItem[];
     mainId: number | null;
@@ -26,7 +26,6 @@ export interface AccountsProps {
     link: () => void;
     transactions: (id: number) => void;
     edit: (id: number) => void;
-    menu: (id: number, trigger: HTMLButtonElement) => void;
 }
 
 export function AccountIcon({ name, size = 15 }: { name: string; size?: number }) {
@@ -39,7 +38,7 @@ const groups = [
     ['loans', 'acc_section_loans', 'acc_total_crd'],
 ] as const;
 
-function AccountRow({ account: a, screen }: { account: AccountItem; screen: AccountsProps }) {
+function AccountRow({ account: a, screen, expanded, toggle }: { account: AccountItem; screen: AccountsProps; expanded: boolean; toggle: (trigger: HTMLButtonElement) => void }) {
     const { t, money, rate } = screen;
     const currency = a.currency || 'EUR';
     const parts: ReactNode[] = [a.type];
@@ -74,14 +73,22 @@ function AccountRow({ account: a, screen }: { account: AccountItem; screen: Acco
         <td className={'acc-col-num acc-cur' + (a.balance < 0 ? ' acc-neg' : '')}><span className="privacy-blur">{money(a.balance, currency)}</span></td>
         <td className="acc-col-act"><div className="acc-act-wrap">{actions.map(item =>
             <button key={item.icon} type="button" className="acc-ib acc-desk" title={t(item.label)} aria-label={t(item.label)} onClick={item.click}><AccountIcon name={item.icon} /></button>)}
-            <button type="button" className="acc-ib acc-more-btn" aria-haspopup="menu" aria-expanded="false" title={t('acc_more_actions')} aria-label={t('acc_more_actions')} onClick={e => screen.menu(a.id, e.currentTarget)}><AccountIcon name="dots" size={16} /></button>
+            <button type="button" className={'acc-ib acc-more-btn' + (expanded ? ' is-open' : '')} aria-haspopup="menu" aria-expanded={expanded} title={t('acc_more_actions')} aria-label={t('acc_more_actions')} onClick={e => toggle(e.currentTarget)}><AccountIcon name="dots" size={16} /></button>
         </div></td>
     </tr>;
 }
 
 export function AccountsScreen(p: AccountsProps) {
     const { t } = p;
-    const menuAccount = p.accounts.find(a => a.id === p.menuActions?.id);
+    const [menu, setMenu] = useState<{id:number; trigger:HTMLButtonElement} | null>(null);
+    const menuAccount = p.accounts.find(a => a.id === menu?.id);
+    const close = useCallback((restoreFocus = false) => {
+        setMenu(null);
+        if (restoreFocus) menu?.trigger.focus({preventScroll:true});
+    }, [menu]);
+    useEffect(() => {
+        if (menu && (!menuAccount || p.dialog)) close();
+    }, [menu, menuAccount, p.dialog, close]);
     return <>
         <div className="view-header-bar acc-head"><div className="view-header-title-group"><h2 className="view-header-title">🏦 <span>{t('acc_header_title')}</span></h2>
             <button className="btn btn-primary acc-new-icon-btn" title={t('acc_new_account')} aria-label={t('acc_new_account')} onClick={p.add}><AccountIcon name="plus" size={18} /></button></div>
@@ -111,13 +118,14 @@ export function AccountsScreen(p: AccountsProps) {
                     <span className="acc-group-total"><span className="acc-group-label">{t(label)}</span> {currencies.map((c,i) => {
                         const total = Math.round(totals[c] * 100) / 100;
                         return <Fragment key={c}>{i > 0 && <span className="acc-dot-sep">·</span>}<b className={'privacy-blur' + (total < 0 ? ' acc-neg' : '')}>{p.money(total,c)}</b></Fragment>;
-                    })}</span></div></td></tr>{rows.map(a => <AccountRow key={a.id} account={a} screen={p} />)}</Fragment>;
+                    })}</span></div></td></tr>{rows.map(a => <AccountRow key={a.id} account={a} screen={p} expanded={menu?.id === a.id}
+                        toggle={trigger => menu?.id === a.id ? close(true) : setMenu({id:a.id, trigger})} />)}</Fragment>;
             })}
         </tbody></table></div>
         <div className="acc-conn-head"><h3 className="acc-sect-title">{t('acc_section_connections')}</h3>
             <button id="accLinkBankBtn" className="btn btn-secondary acc-head-btn" style={{ display: p.hasConnections ? 'inline-flex' : 'none' }} onClick={p.link}><AccountIcon name="plus" size={14} /><span>{t('bank_link_add_btn')}</span></button></div>
         <div id="bankConnectionsList">{p.connections && <ConnectionList {...p.connections} />}</div>
-        {p.menuActions && menuAccount && <AccountMenu a={menuAccount} screen={p} actions={p.menuActions} />}
+        {menu && menuAccount && !p.dialog && <AccountMenu a={menuAccount} screen={p} trigger={menu.trigger} close={close} />}
         {p.dialog && <AccountDialog key={p.dialog.mode + '-' + (p.dialog.account.id ?? 'new')} {...p.dialog} />}
     </>;
 }
