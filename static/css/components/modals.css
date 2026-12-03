@@ -2614,3 +2614,18 @@ body.theme-titanium-light .data-table th {
 .toast-report:hover { background: rgba(255,86,48,0.35); }
 .toast-undo { background: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #f59e0b; padding: 4px 10px; transition: background 0.2s; }
 .toast-undo:hover { background: rgba(245,158,11,0.35); }
+
+.changelog-dismiss {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.2s;
+}
+
+.changelog-dismiss:hover {
+    background: var(--bg-base);
+}

@@ -45,8 +45,7 @@ async function dismissOverlays(page) {
       if (window.app) {
         window.app.showChangelog = () => {};
       }
-      const cl = document.getElementById('changelogModal');
-      if (cl) cl.style.display = 'none';
+      window.app?.closeChangelog?.();
       const inline = document.getElementById('inlineConfirm');
       if (inline) inline.style.display = 'none';
       if (window.SetupWizard && typeof window.SetupWizard.close === 'function') {

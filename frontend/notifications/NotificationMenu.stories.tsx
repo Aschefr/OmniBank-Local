@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-vite';
-import {expect, fn, waitFor} from 'storybook/test';
+import {expect, fireEvent, fn, waitFor} from 'storybook/test';
 import {NotificationMenu} from './NotificationMenu';
 import {requestNotificationMenu} from './menuRequest';
 
@@ -31,5 +31,13 @@ export const Dismissal:StoryObj<typeof NotificationMenu> = {
         await canvas.findByRole('textbox');
         requestNotificationMenu(false);
         await waitFor(() => expect(bell).toHaveAttribute('aria-expanded','false'));
+        await userEvent.click(bell);
+        await userEvent.keyboard('{Enter}');
+        await expect(bell).toHaveAttribute('aria-expanded','false');
+        await userEvent.click(bell);
+        const backdrop = canvas.getByRole('textbox').ownerDocument.getElementById('notifBackdrop')!;
+        await expect(backdrop).toHaveClass('active');
+        await fireEvent.click(backdrop);
+        await expect(bell).toHaveAttribute('aria-expanded','false');
     },
 };

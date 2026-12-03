@@ -1403,6 +1403,7 @@
   "cat_update_error": "Error updating category",
   "cat_updated": "Category updated",
   "changelog_close": "Close",
+  "changelog_latest": "Latest version",
   "changelog_no_notes": "No release notes available.",
   "changelog_title": "What's New",
   "changelog_unreleased": "Upcoming version",

@@ -409,9 +409,5 @@ export const overview = controllerMethods<{}>()({
     destroy() {
         this.closeInfoSheet();
         overviewPoint.destroy();
-        if (this._trackingChart) {
-            this._trackingChart.destroy();
-            this._trackingChart = null;
-        }
     }
 });

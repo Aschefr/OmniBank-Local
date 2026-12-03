@@ -83,8 +83,8 @@ shared	Open notifications with the bell	frontend/notifications/NotificationMenu.
 shared	Dismiss notifications with Escape and restore bell focus	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
 shared	Honor notification open and close requests from app actions	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
 shared	Close notifications using the mobile title bar	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
-shared	Close notifications with the bell	frontend/notifications/NotificationMenu.tsx	review		
-shared	Dismiss notifications using the mobile backdrop	frontend/notifications/NotificationMenu.tsx	review		
+shared	Close notifications with the bell	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	The shared menu hook removes the document dismissal listeners when the menu closes or unmounts.
+shared	Dismiss notifications using the mobile backdrop	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	React handles the backdrop click. Closing removes the menu dismissal listeners and the active backdrop.
 shared	Switch between active and archived notifications	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#FiltersAndGroups	
 shared	Group notifications by date or type	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#FiltersAndGroups	
 shared	Filter notifications by search text	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#FiltersAndGroups	
@@ -94,12 +94,12 @@ shared	Archive all notifications	frontend/notifications/NotificationCenter.tsx	v
 shared	Clear archived notifications	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#BulkActions	The React effect cancels the 3.5-second confirmation timeout on reset and unmount. ArchiveConfirmationExpires checks expiry.
 shared	Open a notification’s linked action	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	
 shared	Mark an individual notification as read	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	
-shared	Archive one notification	frontend/notifications/NoticeList.tsx	review		
-shared	Restore one archived notification	frontend/notifications/NoticeList.tsx	review		
+shared	Archive one notification	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	A React button sends the selected notice ID to the archive service.
+shared	Restore one archived notification	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#Archived	A React button sends the selected notice ID to the restore service.
 shared	Confirm deletion of one archived notification	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#Archived	
 shared	Accept a cross-profile transfer from notifications	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#PendingTransfer	
-shared	Reject a cross-profile transfer from notifications	frontend/notifications/NoticeList.tsx	review		
-shared	Open pending transfer details from notifications	frontend/notifications/NoticeList.tsx	review		
+shared	Reject a cross-profile transfer from notifications	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#PendingTransfer	A React button passes the pending transfer ID and the rejection choice to the service.
+shared	Open pending transfer details from notifications	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#PendingTransfer	The React transfer card dispatches the details action.
 shared,chat	Start a chat from a financial report and prefill the suggested question	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ReportQuestion	The composer consumes a pending question when its session is selected. React unsubscribes on unmount.
 overview,chat	Open the cockpit summary in chat with an editable question	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ReportQuestion	The composer consumes a pending question when its session is selected. React unsubscribes on unmount.
 budgets	Dismiss the unified budget editor with Escape	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorLifecycle	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
@@ -107,18 +107,18 @@ recurrences	Dismiss the recurrence segment popover on outside click	frontend/rec
 autopilot	Dismiss the override panel with Escape	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
 shared	Guard modal backdrop dismissal during a drag	frontend/layout/ModalBackdropGuard.tsx	verified	frontend/layout/ModalBackdrop.stories.tsx#DragFromDialog	The shell installs document capture listeners for mousedown and click so portaled dialogs are covered. The layout effect removes both on unmount. UnmountGuard verifies cleanup.
 accounts	Set an account as the main account from its menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
-overview	Show forecast tracking help	frontend/overview/OverviewScreen.tsx	review		
-overview	Expand forecast tracking	frontend/overview/OverviewScreen.tsx	review		
+overview	Show forecast tracking help	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#Forecast	React owns the help disclosure state for the rendered cockpit.
+overview	Expand forecast tracking	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#CollapsedExerciseTracking	Chart canvas mounts with expansion. Chart.destroy releases its listeners and resize observation on collapse, dataset change, or route unmount.
 overview	Open the operation editor from the cockpit	frontend/overview/OverviewScreen.tsx	review		
-overview	Start background bank synchronization from the cockpit	frontend/overview/OverviewScreen.tsx	review		
-dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/OperationDialog.tsx	review		
+overview	Start background bank synchronization from the cockpit	frontend/banking/sync.ts	controller		The synchronization controller creates button progress HTML and updates visibility. Migration remains pending.
+dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/formController.ts	controller		The form controller updates the editor controls and draft UI. Migration remains pending.
 dashboard,all_operations	Close the mobile editor	frontend/transactions/OperationDialog.tsx	review		
-dashboard,all_operations	Show foreign currency fields	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Show foreign currency fields	frontend/transactions/formController.ts	controller		The form controller writes the currency panel display property. Migration remains pending.
 dashboard,all_operations	Select an original currency	frontend/transactions/OperationDialog.tsx	review		
-dashboard,all_operations	Refresh the exchange rate	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Refresh the exchange rate	frontend/transactions/formController.ts	controller		The form controller disables the refresh button and writes its progress label. Migration remains pending.
 dashboard,all_operations	Change the source account	frontend/transactions/OperationDialog.tsx	review		
 dashboard,all_operations	Change the destination account	frontend/transactions/OperationDialog.tsx	review		
-dashboard,all_operations	Switch to a cross-profile transfer	frontend/transactions/OperationDialog.tsx	review		
+dashboard,all_operations	Switch to a cross-profile transfer	frontend/transactions/formController.ts	controller		The form controller updates transfer fields and destination controls. Migration remains pending.
 bank_sync	Add a bank connection	frontend/banking/BankSyncScreen.tsx	review		
 bank_sync	Import a bank statement	frontend/banking/BankSyncScreen.tsx	review		
 bank_sync	Validate two-factor authentication	frontend/banking/BankSyncScreen.tsx	review		
@@ -130,8 +130,8 @@ bank_sync	Edit account mapping	frontend/banking/BankSyncScreen.tsx	review
 autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	review		
-autopilot	Change the master switch	frontend/autopilot/PilotShell.tsx	review		
-autopilot	Expand the review section	frontend/autopilot/PilotShell.tsx	review		
+autopilot	Change the master switch	frontend/autopilot/status.ts	controller		The status controller updates the master checkbox and state presentation. Migration remains pending.
+autopilot	Expand the review section	frontend/autopilot/feed.ts	controller		The feed controller toggles the section class and writes the collapse preference. Migration remains pending.
 autopilot	Close the override panel using its backdrop	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
 budgets	Open the tools menu	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#Tools	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 budgets	Start a new envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
@@ -233,3 +233,9 @@ chat	Hover between a financial entity badge and its panel	frontend/chat/EntityIn
 chat	Switch financial badges during a pending request	frontend/chat/EntityInteractions.tsx	verified	frontend/chat/EntityInteractions.stories.tsx#PointerAndStaleResponse	The selected badge owns document pointer, click and Escape listeners and window scroll and resize listeners. Closing, switching badges or unmounting cleans up listeners and the dismissal timer and ignores stale loads.
 chat	Open a budget from historical chat details	frontend/chat/EntityInteractions.tsx	verified	frontend/chat/EntityInteractions.stories.tsx#HistoricalKeyboard	The selected badge owns document pointer, click and Escape listeners and window scroll and resize listeners. Closing, switching badges or unmounting cleans up listeners and the dismissal timer and ignores stale loads.
 chat	Open category history after a financial badge lookup fails	frontend/chat/EntityInteractions.tsx	verified	frontend/chat/EntityInteractions.stories.tsx#CategoryFallback	The selected badge owns document pointer, click and Escape listeners and window scroll and resize listeners. Closing, switching badges or unmounting cleans up listeners and the dismissal timer and ignores stale loads.
+shared	Open release notes from the version badge	frontend/layout/HeaderBrand.tsx	verified	scripts/compare_frontends.cjs#compareChangelog	The version badge and the updater signal ChangelogDialog via a CustomEvent. Its layout effect unregisters the listener on unmount. RemoveRequestListener checks cleanup.
+shared	Close release notes with the top close button	frontend/layout/ChangelogDialog.tsx	verified	frontend/layout/ChangelogDialog.stories.tsx#DismissAndRestoreFocus	React unmounts the dialog content and restores focus to its opener.
+shared	Close release notes with the footer button	frontend/layout/ChangelogDialog.tsx	verified	scripts/compare_frontends.cjs#compareChangelog	React unmounts the dialog content and restores focus to its opener.
+shared	Dismiss release notes with Escape and restore opener focus	frontend/layout/ChangelogDialog.tsx	verified	frontend/layout/ChangelogDialog.stories.tsx#DismissAndRestoreFocus	React handles Escape at the dialog and restores focus during cleanup.
+overview	Inspect an actual or forecast balance with the chart pointer or touch	frontend/overview/ForecastTracking.tsx	native	scripts/compare_frontends.cjs#compareForecastTracking	TrackingCanvas owns the Chart.js instance. Chart.js handles canvas tooltip hit testing and native input. The React layout effect destroys the instance when its model changes or its canvas leaves the DOM. The browser comparison checks pointer and touch values and verifies disposal on route exit.
+analytics	Dismiss a focused spending ring category with an outside press	frontend/analytics/ExpenseBreakdown.tsx	review		The shared useOutsideChartPointer hook removes the capture listener when selection clears or the chart unmounts. A ring-specific pointer regression test is pending.

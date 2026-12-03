@@ -8,8 +8,10 @@ import re
 REGISTER = 'docs/frontend-interactions.tsv'
 SIGNALS = {
     'JSX event props': re.compile(r'\bon[A-Z]\w*\s*=\s*\{'),
+    'DOM event properties': re.compile(r'\.on[a-z]+\s*=(?!=)'),
     'Native listeners': re.compile(r'\.addEventListener\s*\('),
-    'HTML writes': re.compile(r'\.(?:innerHTML|outerHTML)\s*=(?!=)|\.insertAdjacentHTML\s*\(|\bdangerouslySetInnerHTML\s*='),
+    'Target lookup and pointer capture': re.compile(r'\.(?:closest|(?:set|release)PointerCapture)\s*\('),
+    'Generated HTML': re.compile(r'\.(?:innerHTML|outerHTML)\s*=(?!=)|\.insertAdjacentHTML\s*\(|\b(?:dangerouslySetInnerHTML\s*=|(?:renderToStaticMarkup|parseFromString)\s*\()'),
     'DOM writes': re.compile(r'\.classList\.(?:add|remove|toggle|replace)\(|\.style\.\w+\s*=(?!=)|\.(?:textContent|hidden|disabled|checked|value)\s*=(?!=)|\.(?:replaceChildren|setAttribute|appendChild)\('),
 }
 
@@ -21,7 +23,8 @@ def ownership_chart(root, candidates):
     covered = set()
     seen = set()
     details = []
-    statuses = {'verified': 'React verified', 'controller': 'Controller', 'review': 'Review pending'}
+    statuses = {'verified': 'React verified', 'native': 'Native verified',
+                'controller': 'Controller', 'review': 'Review pending'}
     for row in rows:
         route, action, owner, status, evidence, lifecycle = (row[key] for key in
             ('routes','interaction','owner','status','evidence','native lifecycle'))
@@ -32,6 +35,8 @@ def ownership_chart(root, candidates):
         covered.update(route.split(','))
         if status == 'verified' and (not owner.endswith('.tsx') or not evidence):
             raise ValueError(f'Missing verified React owner or evidence for {key!r}')
+        if status == 'native' and (not evidence or not lifecycle):
+            raise ValueError(f'Missing native cleanup or verification for {key!r}')
         if evidence:
             source, symbol = evidence.split('#')
             declaration = r'async function ' if source == 'scripts/compare_frontends.cjs' else r'export const '
@@ -52,8 +57,12 @@ def ownership_chart(root, candidates):
                       + ''.join(f'<td>{n}</td>' for n in hits) + '</tr>' for name, hits in candidates)
     return ('<figure class="size-chart" aria-labelledby="ownership-title"><h2 id="ownership-title">Verified React-owned interactions</h2>'
             f'<div class="size-label"><b>{counts["verified"]} of {total} inventoried actions</b><span>{pct:.1%}</span></div>'
-            f'<div class="size-track" aria-hidden="true"><span class="size-ts" style="width:{pct:.4%}"></span><span class="size-js" style="flex:1"></span></div>'
-            f'<p>{counts["controller"]} actions have controller owners. Another {counts["review"]} await ownership and evidence review.</p>'
+            f'<div class="size-track" role="progressbar" aria-labelledby="ownership-title" aria-valuemin="0" '
+            f'aria-valuenow="{counts["verified"]}" aria-valuemax="{total}" '
+            f'aria-valuetext="{counts["verified"]} of {total} interactions verified">'
+            f'<span class="size-ts" style="width:{pct:.4%}"></span><span class="size-js" style="flex:1"></span></div>'
+            f'<p>{counts["native"]} tested native actions are documented in the register. '
+            f'{counts["controller"]} actions have controller owners and {counts["review"]} await ownership and evidence review.</p>'
             '<figcaption>Inventory in progress across all 14 routes and shared UI. Each row represents a user action. Shared actions count once. '
             'The numerator requires a reviewed React owner and a passing interaction test. Newly discovered actions can change the denominator.</figcaption>'
             '<details><summary>Inspect actions, owners, evidence and native listener lifetimes</summary><div class="scroll"><table><thead><tr>'

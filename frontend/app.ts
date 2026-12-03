@@ -4,6 +4,7 @@ import {renderQuickReview, type QuickReviewProps, type ReviewTransaction} from '
 import type {SettingsCallbacks} from './settings/SettingsPage';
 import {mountApplicationShell} from './layout/ApplicationShell';
 import {renderHeaderBrand} from './layout/HeaderBrand';
+import {requestChangelog} from './layout/changelog';
 import {api as API} from './common/api';
 import {ProfileStorage} from './common/browserState';
 import {isPastUnreconciled, formatHistoryLabel} from './common/format';
@@ -51,8 +52,7 @@ type Mounted = {unmount():void;refresh?():void | Promise<void>;setCategories?(ca
 type Session = typeof import('./settings/sessionProfiles').sessionProfiles;
 type Sidebar = typeof import('./accounts/sidebar').sidebar;
 type NotificationMethods = typeof import('./notifications/controller').notifications;
-type Changelog = typeof import('./layout/changelog').changelog;
-export interface App extends Session, Sidebar, NotificationMethods, Changelog {}
+export interface App extends Session, Sidebar, NotificationMethods {}
 
 export class App {
     readonly headerHistory = new HeaderHistoryState();
@@ -165,6 +165,14 @@ export class App {
                 --color-primary-light: ${hoverHex} !important;
             }
         `;
+    }
+
+    showChangelog() {
+        requestChangelog(this._appVersion);
+    }
+
+    closeChangelog() {
+        requestChangelog(null);
     }
 
     renderHeaderBrand() {

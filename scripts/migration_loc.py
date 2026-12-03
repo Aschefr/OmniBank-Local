@@ -159,8 +159,11 @@ def measure():
     direct = []
     listeners = Counter()
     candidates = []
-    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "frontend", "static/js"], cwd=ROOT)
-    for name in tracked.decode("utf-8").split("\0"):
+    sources = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "frontend", "static/js"],
+        cwd=ROOT,
+    )
+    for name in sorted(set(sources.decode("utf-8").split("\0"))):
         path = ROOT / name
         if not path.is_file():
             continue

@@ -71,7 +71,6 @@ import { themeManager } from './layout/themeManager';
 import { mobileOpForm } from './layout/mobileHeader';
 import { licenseSettings } from './settings/licenseSettings';
 import { licenseManager } from './settings/licenseManager';
-import { changelog } from './layout/changelog';
 import { floatingHeaders } from './layout/floatingHeaders';
 import { I18nManager } from './locale/I18nManager';
 import { iconMarkup } from './icons/iconMarkup';
@@ -350,7 +349,6 @@ Object.assign(window, { Icon: iconMarkup, i18n: new I18nManager(), GatewayHint: 
 Object.assign(window, {FloatingHeaders: floatingHeaders});
 
 
-Object.assign(window.AppModules ??= {}, {changelog});
 
 
 Object.assign(window, {LicenseManager: licenseManager});
@@ -437,7 +435,7 @@ Object.assign(window, {OverviewView: overview});
 Object.assign(window, {ConfigSmartLabels:smartLabels});
 
 import {sidebar} from './accounts/sidebar';
-Object.assign(window.AppModules, {sidebar});
+Object.assign(window.AppModules ??= {}, {sidebar});
 
 Object.assign(window, {ImportWizard:importWizard}, commonDialogs, commonToasts, commonFormat, {appBaseCurrency:'EUR', appDateFormat:'DD/MM/YYYY'});
 

@@ -8,6 +8,160 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareChangelog(pages,pairs,id,lang,width) {
+    const endpoint = url => url.pathname === '/api/changelog';
+    const fixture = {version:'1.13.0', history:[
+        {version:'Unreleased',notes:'## Budget · 125,75 €\n\n**Prévision** <iframe title="Removed by sanitizer"></iframe>'},
+        {version:'1.12.0',notes:'## 19,55 €',date:'2026-11-30'},
+    ]};
+    const modal = '#changelogModal';
+    const body = '#changelogBody';
+    const close = '#changelogModal .btn-primary';
+    const reopen = async page => {
+        await page.evaluate(() => {delete window.app.showChangelog;});
+        const badge = page.locator('#appVersionBadge');
+        if (width >= 1024 && page === pages[0]) {
+            await badge.click();
+        } else if (width >= 1024) {
+            await badge.focus();
+            await page.keyboard.press('Enter');
+        } else {
+            // Le badge est masqué sur mobile. La mise à jour appelle la même entrée.
+            await page.evaluate(() => {void window.app.showChangelog();});
+        }
+        await expect(page.locator(body+' h2').first()).toHaveText('Budget · 125,75 €');
+        await expect(page.locator(body+' iframe')).toHaveCount(0);
+        await expect(page.locator(close)).toHaveText(lang==='fr' ? 'Fermer' : 'Close');
+    };
+    const read = async page => ({
+        title:await page.locator('#changelogTitle').innerText(),
+        version:await page.locator('#changelogVersion').innerText(),
+        amounts:await page.locator(body+' h2').allInnerTexts(),
+        unreleased:await page.locator(body+' h4').first().innerText(),
+    });
+
+    try {
+        const before = await Promise.all(pages.map(async page => {
+            await page.route(endpoint,route => {
+                assert.equal(new URL(route.request().url()).searchParams.get('lang'),lang);
+                return route.fulfill({json:fixture});
+            });
+            await page.reload();
+            await dismissOverlays(page);
+            await page.evaluate(() => window.app.loadView('overview'));
+            const finances = await inspect(page,'overview');
+            await reopen(page);
+            return {finances,changelog:await read(page)};
+        }));
+        assert.deepEqual(before[1],before[0]);
+        await capturePair(pages,pairs,id,modal+' > .modal');
+        await Promise.all(pages.map(async (page,index) => {
+            await page.locator(close).click();
+            await expect(page.locator(modal)).toBeHidden();
+            await page.evaluate(async () => {
+                await window.app.loadView('accounts');
+                await window.app.loadView('overview');
+            });
+            assert.deepEqual(await inspect(page,'overview'),before[index].finances);
+            await page.reload();
+            await dismissOverlays(page);
+            assert.deepEqual(await inspect(page,'overview'),before[index].finances);
+            await reopen(page);
+            assert.deepEqual(await read(page),before[index].changelog);
+            if (index === 1) {
+                await page.keyboard.press('Escape');
+                if (width >= 1024) await expect(page.locator('#appVersionBadge')).toBeFocused();
+            } else {
+                await page.locator(modal+' button').first().click();
+            }
+            await expect(page.locator(modal)).toBeHidden();
+        }));
+        console.log('PASS '+id);
+    } finally {
+        await Promise.all(pages.map(page=>page.unroute(endpoint)));
+    }
+}
+
+async function compareForecastTracking(pages,pairs,id,width) {
+    const endpoint = url => url.pathname === '/api/simulator/forecast-tracking';
+    const draft = {
+        available:true, kind:'period', status:'below', period_start:'2026-12-01', is_first_day:false,
+        gap:25.25, created_on:'2026-12-01', recent_history:false,
+        real:[{date:'2026-12-01',balance:125.75},{date:'2026-12-02',balance:152.15}],
+        points:[{date:'2026-12-01',balance:151,tolerance:5},{date:'2026-12-02',balance:160.50,tolerance:5}],
+    };
+    const panel = '#ovCockpitTracking';
+    const canvas = '#ovTrackingCanvas';
+    const toggle = page => page.locator('.cockpit-tracking-toggle');
+    const series = page => page.locator(canvas).evaluate(node => Chart.getChart(node).data.datasets.slice(2).map(set=>set.data));
+    const expected = [[151,160.50],[125.75,152.15]];
+    const inspectChart = async page => {
+        await expect(page.locator(canvas)).toBeVisible();
+        await expect.poll(() => series(page)).toEqual(expected);
+    };
+
+    try {
+        const snapshots = await Promise.all(pages.map(async page => {
+            await page.route(endpoint,route=>route.fulfill({json:draft}));
+            await page.evaluate(() => window.ProfileStorage.remove('ov_tracking_open'));
+            await page.reload();
+            await dismissOverlays(page);
+            await page.evaluate(() => window.app.loadView('overview'));
+            await expect(toggle(page)).toHaveAttribute('aria-expanded',width>768 ? 'true' : 'false');
+            const help = page.locator('.cockpit-tracking-info');
+            await help.press('Enter');
+            await expect(page.locator('.cockpit-tracking-hint')).toBeVisible();
+            await help.click();
+            await expect(page.locator('.cockpit-tracking-hint')).toBeHidden();
+            if (width>768) await toggle(page).click();
+            await expect(page.locator(canvas)).toBeHidden();
+            await toggle(page).press('Enter');
+            await inspectChart(page);
+            return {finances:await inspect(page,'overview'), tracking:await page.locator(panel).innerText()};
+        }));
+        assert.deepEqual(snapshots[1],snapshots[0]);
+        await capturePair(pages,pairs,id,panel);
+        await Promise.all(pages.map(async (page,index) => {
+            const spot = page.locator(canvas);
+            await spot.scrollIntoViewIfNeeded();
+            const box = await spot.boundingBox();
+            const point = await spot.evaluate(node=> {
+                const chart = Chart.getChart(node);
+                const actual = chart.getDatasetMeta(3).data[0];
+                return {x:actual.x,y:actual.y};
+            });
+            if (width>768) {
+                await page.mouse.move(box.x+point.x,box.y+point.y);
+            } else {
+                const cdp = await page.context().newCDPSession(page);
+                try {
+                    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+point.x,y:box.y+point.y}]});
+                    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+                } finally {
+                    await cdp.detach();
+                }
+            }
+            await expect.poll(() => spot.evaluate(node => Chart.getChart(node).tooltip.dataPoints?.map(item => item.parsed.y)))
+                .toEqual(expect.arrayContaining([151,125.75]));
+
+            const element = await spot.elementHandle();
+            await page.evaluate(() => window.app.loadView('accounts'));
+            await expect(spot).toHaveCount(0);
+            assert.equal(await element.evaluate(node=>Boolean(Chart.getChart(node))),false);
+            await page.evaluate(() => window.app.loadView('overview'));
+            await inspectChart(page);
+            assert.deepEqual(await inspect(page,'overview'),snapshots[index].finances);
+            await page.reload();
+            await dismissOverlays(page);
+            await inspectChart(page);
+            assert.deepEqual(await inspect(page,'overview'),snapshots[index].finances);
+        }));
+        console.log('PASS '+id);
+    } finally {
+        await Promise.all(pages.map(page=>page.unroute(endpoint)));
+    }
+}
+
 async function compareBudgetEditorPersistence(pages,pairs,id) {
     const records=url=>url.pathname==='/api/budgets/';
     const update=url=>url.pathname==='/api/budgets/73';
@@ -768,6 +922,8 @@ async function compareNotificationFilters(pages, pairs, id) {
                 ? [{...notice,id:8103,title:'Archive',content:'27,15 €'}]
                 : [notice,{...notice,id:8102,title:'Transport',content:'12,34 €'}]}));
             await page.route(transfers,route => route.fulfill({json:[]}));
+            await page.reload();
+            await dismissOverlays(page);
             await page.evaluate(() => window.app.loadView('accounts'));
             await open(page);
             const search = page.locator('#notifSearchInput');
@@ -2851,7 +3007,15 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['changelog', 'forecast_tracking', 'categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'forecast_tracking') {
+                            await compareForecastTracking(pages,pairs,view+'-'+lang+'-'+width,width);
+                            continue;
+                        }
+                        if (view === 'changelog') {
+                            await compareChangelog(pages,pairs,view+'-'+lang+'-'+width,lang,width);
+                            continue;
+                        }
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
@@ -2897,6 +3061,10 @@ async function main() {
                             await Promise.all(pages.map(async page => {
                                 if (width < 768) await page.locator('.notif-mobile-close-btn').click();
                                 else await page.locator('.logo').click();
+                                await expect(page.locator('#notifMenu')).toBeHidden();
+                                await open(page);
+                                if (width < 768) await page.locator('#notifBackdrop').click({position:{x:5,y:45}});
+                                else await page.locator('#notifBellBtn').press('Enter');
                                 await expect(page.locator('#notifMenu')).toBeHidden();
                                 await page.reload();
                                 await dismissOverlays(page);

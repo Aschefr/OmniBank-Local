@@ -28,7 +28,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <div id="opPropagationMount"/>
         <ImportExportDialogs {...actions}/>
         <LicenseDialogs {...actions}/>
-        <ChangelogDialog {...actions}/>
+        <ChangelogDialog/>
         <ProfileDialogs {...actions}/>
         <ServerDialog {...actions}/>
         <div id="pendingCrossMount"/>
