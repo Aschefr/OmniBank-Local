@@ -16,7 +16,6 @@ export const analyticsTable = controllerMethods<Host>()({
     selectedYear: new Date().getFullYear() as number | null,
     selectedAccountIds: null as number[] | null,  // null = all accounts
     _catColWidth: null as number | null,        // persisted category column width (px)
-    _resizing: false,
     content:undefined as AnalyticsContent|undefined,
     customRange: { enabled: false, start: null as string | null, end: null as string | null },  // day-granularity custom period
     _cachedQueryKey: null as string | null,
@@ -317,7 +316,10 @@ export const analyticsTable = controllerMethods<Host>()({
             width:fit?.catW ?? (this._catColWidth || Math.min(320,Math.max(140,Math.ceil(longest)+40))),fit,initiallyExpanded:expanded,
             t:key=>window.i18n.t(key),money:formatCurrency,monthLabel:key=>this.formatMonthHeader(key,print),
             drill:(category,period,annual)=>annual ? this.drillDownYear(category,period) : this.drillDown(category,period),
-            resize:event=>this._startResize(event),setPreference:(key,value)=>{
+            savedWidth:this._catColWidth, saveWidth:width=>{
+                this._catColWidth = width;
+                ProfileStorage.set('analytics_cat_col_width', width);
+            },setPreference:(key,value)=>{
                 const storeKey='analytics_'+key+'_'+type;
                 if (value===null) ProfileStorage.remove(storeKey); else ProfileStorage.set(storeKey,value);
             },
@@ -337,36 +339,6 @@ export const analyticsTable = controllerMethods<Host>()({
     drillDownYear(category: string, year: string) {
         if (window.AllOperationsView) window.AllOperationsView.pendingFilter = { category, monthKey: '', year, backToView: 'analytics' };
         window.app.loadView('all_operations');
-    },
-
-    // ── Column resize logic ────────────────────────────────────────────
-    _startResize(e: MouseEvent) {
-        e.preventDefault();
-        this._resizing = true;
-        const startX = e.clientX;
-        const startW = this._catColWidth || 160;
-        const handle = e.target;
-        if (!(handle instanceof Element)) return;
-        handle.classList.add('resizing');
-
-        const onMove = (ev:MouseEvent) => {
-            if (!this._resizing) return;
-            const newW = Math.max(60, Math.min(500, startW + ev.clientX - startX));
-            this._catColWidth = newW;
-            // Update all sticky category cells live
-            document.querySelectorAll<HTMLElement>('#analyticsContainer [data-col-type="cat"], #analyticsContainer td:first-child').forEach(el => {
-                el.style.width = newW + 'px';
-            });
-        };
-        const onUp = () => {
-            this._resizing = false;
-            handle.classList.remove('resizing');
-            if (this._catColWidth !== null) ProfileStorage.set('analytics_cat_col_width', this._catColWidth);
-            document.removeEventListener('mousemove', onMove);
-            document.removeEventListener('mouseup', onUp);
-        };
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup', onUp);
     },
 
 });

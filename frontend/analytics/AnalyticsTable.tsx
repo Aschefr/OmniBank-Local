@@ -1,4 +1,4 @@
-import {useState, type CSSProperties} from 'react';
+import {useRef, useState, type CSSProperties} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import type {TypeData} from './report';
@@ -7,7 +7,7 @@ export interface TableProps {
     type:string; data:TypeData; months:string[]; years:string[]; title:string; emoji:string; sign:string; defaultColor:string;
     savedColor:string|null; initialGradient:number; width:number; fit:{fontPx:number;catW:number;widths:number[]}|null;
     initiallyExpanded:boolean; t(key:string):string; money(value:number):string; monthLabel(key:string):string;
-    drill(category:string,period:string,annual:boolean):void; resize(event:MouseEvent):void;
+    drill(category:string,period:string,annual:boolean):void; savedWidth:number|null; saveWidth(width:number):void;
     setPreference(key:'color'|'gradient',value:string|null):void;
 }
 
@@ -22,8 +22,43 @@ function ResetControl({visible, symbol, title, className, reset, reserve=false}:
             visibility:reserve && !visible ? 'hidden' : undefined,display:!reserve && !visible ? 'none' : undefined}}>{symbol}</span>;
 }
 
-export function AnalyticsTable(props:TableProps) {
-    const {data,months,years,fit,t,width,type}=props;
+export function AnalyticsTables({tables}:{tables:TableProps[]}) {
+    const [width,setWidth] = useState<number>();
+    return <>{tables.map(table => <AnalyticsTable key={table.type} {...table}
+        liveWidth={width} setLiveWidth={setWidth}/>)}</>;
+}
+
+function ColumnHandle({initialWidth,resize,save}:{initialWidth:number;resize(width:number):void;save(width:number):void}) {
+    const drag = useRef<{id:number;x:number;width:number;latest?:number} | null>(null);
+    const [active,setActive] = useState(false);
+    function finish() {
+        if (drag.current?.latest !== undefined) save(drag.current.latest);
+        drag.current = null;
+        setActive(false);
+    }
+    return <span className={'col-resize-handle'+(active ? ' resizing' : '')} style={{touchAction:'none'}}
+        onPointerDown={event => {
+            if (event.button !== 0 || drag.current) return;
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current = {id:event.pointerId,x:event.clientX,width:initialWidth};
+            setActive(true);
+        }}
+        onPointerMove={event => {
+            const state = drag.current;
+            if (!state || event.pointerId !== state.id) return;
+            state.latest = Math.max(60,Math.min(500,state.width+event.clientX-state.x));
+            resize(state.latest);
+        }}
+        onLostPointerCapture={event => {if (drag.current?.id === event.pointerId) finish();}}
+        onPointerUp={event => {if (drag.current?.id === event.pointerId) finish();}}/>;
+}
+
+export function AnalyticsTable(props:TableProps & {liveWidth?:number;setLiveWidth?(width:number):void}) {
+    const {data,months,years,fit,t,type}=props;
+    const [localWidth,setLocalWidth] = useState<number>();
+    const resizedWidth = props.liveWidth ?? localWidth;
+    const width=resizedWidth ?? props.width;
     const [expanded,setExpanded]=useState(props.initiallyExpanded);
     const [slider,setSlider]=useState(props.initialGradient);
     const [savedColor,setColor]=useState(props.savedColor);
@@ -90,7 +125,7 @@ export function AnalyticsTable(props:TableProps) {
                 {fit && <colgroup><col style={{width:fit.catW}}/>{fit.widths.map((w,i)=><col key={i} style={{width:w}}/>)}</colgroup>}
                 <thead><tr style={{background:'var(--bg-surface)'}}><th data-col-type="cat"
                     style={{...catStyle,textAlign:'left',minWidth:fit ? 70 : 60,maxWidth:fit ? 135 : 500,borderBottom:border,top:0,zIndex:30,boxSizing:'border-box',boxShadow:fit ? 'none' : '3px 0 6px rgba(0,0,0,.2)'}}>
-                    <span data-i18n="analytics_th_category">{t('analytics_th_category')}</span>{!fit && <span className="col-resize-handle" onMouseDown={e=>props.resize(e.nativeEvent)}/>}</th>
+                    <span data-i18n="analytics_th_category">{t('analytics_th_category')}</span>{!fit && <ColumnHandle initialWidth={resizedWidth ?? props.savedWidth ?? 160} resize={props.setLiveWidth ?? setLocalWidth} save={props.saveWidth}/>}</th>
                     {months.map(key=><th key={key} data-year={key.slice(0,4)} data-col-type="month" style={{...header,whiteSpace:'nowrap'}}>{props.monthLabel(key)}</th>)}
                     {years.map(year=><th key={year} data-year={year} data-col-type="year" style={{...header,whiteSpace:'normal',lineHeight:1.2,paddingTop:fit ? 4 : 8,paddingBottom:fit ? 4 : 8,
                         borderLeft:sep,color:'var(--text-main)',background:bg,backdropFilter:fit ? undefined : 'blur(5px)'}}>TOT.<span className="year-br"/>{year}</th>)}</tr></thead>
@@ -103,7 +138,7 @@ export function AnalyticsTable(props:TableProps) {
     </div>;
 }
 
-export function printAnalyticsTable(props:TableProps) {
+export function printAnalyticsTable(props:TableProps & {liveWidth?:number;setLiveWidth?(width:number):void}) {
     const container=document.createElement('div');
     const root=createRoot(container);
     try {

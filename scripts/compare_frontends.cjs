@@ -4016,6 +4016,26 @@ async function main() {
                         if (view === 'analytics') {
                             await Promise.all(pages.map(page=>expect(page.locator('.app-toast')).toHaveCount(0,{timeout:15000})));
                             await capturePair(pages,pairs,id+'-default-table','#analyticsContainer [data-type=expense_var]');
+                            const widths = await Promise.all(pages.map(async page => {
+                                const handle = page.locator('#analyticsContainer [data-type=expense_var] .analytics-table-scroll-container:not(.floating-head) .col-resize-handle').first();
+                                await handle.scrollIntoViewIfNeeded();
+                                const box = await handle.boundingBox();
+                                assert.ok(box);
+                                const x = Math.floor(box.x + box.width / 2);
+                                const y = Math.floor(box.y + box.height / 2);
+                                await page.mouse.move(x,y);
+                                await page.mouse.down();
+                                await page.mouse.move(x+48,y+8,{steps:4});
+                                await page.mouse.up();
+                                const width = await page.evaluate(() => Number(ProfileStorage.get('analytics_cat_col_width')));
+                                assert.ok(width >= 60 && width <= 500);
+                                const columns = await page.locator('#analyticsContainer .analytics-table-scroll-container:not(.floating-head) th[data-col-type=cat]').evaluateAll(
+                                    cells => cells.map(cell => cell.style.width));
+                                assert.ok(columns.length && columns.every(value => value === width+'px'));
+                                return width;
+                            }));
+                            assert.equal(widths[1],widths[0]);
+                            await capturePair(pages,pairs,id+'-resized-table','#analyticsContainer [data-type=expense_var]');
                             const heatmapState=await Promise.all(pages.map(async page=>{
                                 const card=page.locator('#analyticsContainer [data-type=expense_var]');
                                 await card.locator('.analytics-inactive-btn').click();
@@ -4047,7 +4067,14 @@ async function main() {
                                 assert.deepEqual(drill,{route:'all_operations',filter:{category:'Ancien <local>',monthKey:'',year:'2026',backToView:'analytics'}});
                             }));
                             await Promise.all(pages.map(async page => {
+                                const handle = page.locator('#analyticsContainer [data-type=expense_var] .analytics-table-scroll-container:not(.floating-head) .col-resize-handle');
+                                await handle.hover();
+                                await page.mouse.down();
+                                await expect(handle).toHaveClass(/resizing/);
                                 await page.evaluate(() => window.AnalyticsView.setDisplayMode('charts'));
+                                await expect(handle).toHaveCount(0);
+                                await page.mouse.up();
+                                assert.equal(await page.evaluate(() => Number(ProfileStorage.get('analytics_cat_col_width'))),widths[0]);
                                 await expect(page.locator('.an-rank')).toContainText('Transports');
                             }));
                             await capturePair(pages,pairs,id+'-category-ranking','.an-card-break');

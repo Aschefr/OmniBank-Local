@@ -1,7 +1,7 @@
 import {TrendCards} from './TrendCards';
 import {ExpenseBreakdown} from './ExpenseBreakdown';
 import {AccountBadges} from './AccountBadges';
-import {AnalyticsTable,type TableProps} from './AnalyticsTable';
+import {AnalyticsTables,type TableProps} from './AnalyticsTable';
 import type {ReportData} from './report';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
@@ -69,7 +69,7 @@ function AnalyticsResults({content,t}:Pick<AnalyticsProps,'content'|'t'>) {
         {!content && <div style={{textAlign:'center',padding:40,color:'var(--text-muted)'}}>{t('loading')}</div>}
         {content?.kind==='empty' && <p style={{color:'var(--text-muted)',padding:20}}>{t('analytics_no_data')}</p>}
         {content?.kind==='error' && <p style={{color:'var(--color-expense)',padding:20}}>{t('title_error')} : {content.message}</p>}
-        {content?.kind==='tables' && content.tables.map(table=><AnalyticsTable key={table.type} {...table}/>)}
+        {content?.kind==='tables' && <AnalyticsTables tables={content.tables}/>}
     </div>;
 }
 
