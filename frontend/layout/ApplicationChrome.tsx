@@ -1,3 +1,4 @@
+import {DesktopThemeMenu,ThemePicker} from './ThemePicker';
 import {DesktopLanguageMenu} from '../locale/DesktopLanguageMenu';
 import {LanguagePicker} from '../LanguagePicker';
 import {HeaderDisplayControls} from './HeaderDisplayControls';
@@ -11,6 +12,8 @@ import type {ShellActions} from '../layout/shellActions';
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
     const locale = window.i18n;
     const {languages, selected, flag} = useSyncExternalStore(locale.subscribe, locale.snapshot);
+    const selectedTheme = useSyncExternalStore(theme.subscribe,theme.snapshot);
+    const themeProps = {themes:theme.THEMES,selected:selectedTheme,t:(key:string) => locale.t(key),choose:(id:string) => theme.applyTheme(id)};
     const picker = {languages, selected, onSelect: (code: string) => app.setLanguage(code)};
     const [sidebarOpen, setSidebarOpen] = useState(false);
     useLayoutEffect(() => {
@@ -95,10 +98,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                         </div>
                     </div>
                 <HeaderDisplayControls preferences={app.displayPreferences}/>
-                <div id="themeMenuWrapper">
-                    <button id="themeToggle" data-i18n-title="tooltip_theme_manager" title="Changer le thème" onClick={() => theme.toggleMenu()}>🌓</button>
-                    <div id="themeMenu"></div>
-                </div>
+                <DesktopThemeMenu {...themeProps}/>
                 <DesktopLanguageMenu {...picker} flag={flag}/>
             </div>
         </header>
@@ -122,7 +122,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     </div>
                     <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
                         <div className="sidebar-section-title" data-i18n="mobile_select_theme">THÈMES</div>
-                        <div id="mobileThemeList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}></div>
+                        <div id="mobileThemeList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}><ThemePicker {...themeProps} mobile/></div>
                     </div>
                     <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
                         <div className="sidebar-section-title" data-i18n="mobile_select_language">LANGUE</div>

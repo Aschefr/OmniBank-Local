@@ -593,6 +593,38 @@ async function compareAnalyticsControls(pages, pairs, id) {
     }
 }
 
+async function compareThemeMenu(pages,pairs,id,width) {
+    const mobile = width === 390;
+    const menu = mobile ? '#mobileThemeList' : '#themeMenu';
+    const button = mobile ? '.tabbar-more' : '#themeToggle';
+    const options = mobile ? '.mobile-theme-item' : '.theme-menu-option';
+    const originals = await Promise.all(pages.map(async page => {
+        const initial = await page.evaluate(() => window.ThemeManager.currentThemeId);
+        await page.locator(button).click();
+        if (!mobile) {
+            await page.locator('.logo').click();
+            await expect(page.locator(menu)).toBeHidden();
+            await page.locator(button).click();
+        }
+        await page.locator(menu+' '+options).nth(2).click();
+        await expect(page.locator('body')).toHaveClass(/theme-titanium-dark/);
+        if (!mobile) await page.locator(button).click();
+        await expect(page.locator(menu+' '+options).nth(2)).toHaveClass(/active/);
+        return initial;
+    }));
+    await capturePair(pages,pairs,id+'-selected',menu);
+    await Promise.all(pages.map(async (page,index) => {
+        await page.reload();
+        await dismissOverlays(page);
+        await expect(page.locator('body')).toHaveClass(/theme-titanium-dark/);
+        await page.locator(button).click();
+        await expect(page.locator(menu+' '+options).nth(2)).toHaveClass(/active/);
+        const original = await page.evaluate(id => window.ThemeManager.getThemes().findIndex(theme => theme.id === id), originals[index]);
+        await page.locator(menu+' '+options).nth(original).click();
+        if (mobile) await page.locator('#sidebarCloseBtn').click();
+    }));
+}
+
 async function compareLanguageMenu(pages, pairs, lang, width) {
     const mobile = width === 390;
     const other = lang === 'fr' ? 'en' : 'fr';
@@ -1939,9 +1971,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'theme_menu') {
+                            await compareThemeMenu(pages,pairs,view+'-'+lang+'-'+width,width);
                             continue;
                         }
                         if (view === 'language_menu') {
@@ -2007,8 +2043,11 @@ async function main() {
                                     // The release printed /14 on first render although it exposes fifteen switches.
                                     const counts = await Promise.all(pages.map(page => page.locator('#wizSubtogglesContainer input').count()));
                                     assert.deepEqual(counts,[15,15]);
-                                    assert.match(values[0][1][0],/\/14 /);
-                                    values[0][1][0] = values[0][1][0].replace('/14 ','/15 ');
+                                    assert.match(values[1][1][0],/\/15 /);
+                                    if (!process.env.COMPARE_BASELINE_BUNDLE) {
+                                        assert.match(values[0][1][0],/\/14 /);
+                                        values[0][1][0] = values[0][1][0].replace('/14 ','/15 ');
+                                    }
                                 }
                                 assert.deepEqual(values[1], values[0], id + ' step ' + step);
                                 if (step === 2) {

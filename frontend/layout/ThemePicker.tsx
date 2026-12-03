@@ -1,5 +1,4 @@
-import { containerRoot } from '../containerRoot';
-import { flushSync } from 'react-dom';
+import {useDismissibleMenu} from './useDismissibleMenu';
 
 interface Props {
     mobile: boolean;
@@ -30,7 +29,17 @@ export function ThemePicker({mobile, themes, selected, t, choose}: Props) {
         <div className="theme-menu-list">{options}</div></>;
 }
 
-export function renderThemePicker(host: HTMLElement, props: Props) {
-    const root = containerRoot(host);
-    flushSync(() => root.render(<ThemePicker {...props} />));
+function mobileTrigger(target:Node) {
+    return !!document.getElementById('mobileThemeBtn')?.contains(target);
+}
+
+export function DesktopThemeMenu(props:Omit<Props,'mobile'>) {
+    const {open,setOpen,wrapper,trigger} = useDismissibleMenu(mobileTrigger);
+    return <div id="themeMenuWrapper" ref={wrapper}>
+        <button id="themeToggle" ref={trigger} data-i18n-title="tooltip_theme_manager" title={props.t('tooltip_theme_manager')}
+            aria-controls="themeMenu" aria-expanded={open} onClick={() => setOpen(value => !value)}>🌓</button>
+        <div id="themeMenu" style={{display:open ? 'block' : 'none'}}>
+            {open && <ThemePicker {...props} mobile={false} choose={id => {props.choose(id);setOpen(false);}}/>}
+        </div>
+    </div>;
 }

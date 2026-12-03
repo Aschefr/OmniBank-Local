@@ -11,6 +11,8 @@ export const Preferences: StoryObj<typeof WelcomeStep> = {
         await userEvent.selectOptions(canvas.getByRole('combobox'),'CHF');
         await userEvent.click(canvas.getByRole('checkbox'));
         await userEvent.click(canvas.getByRole('button',{name:'English'}));
+        await expect(args.setLanguage).toHaveBeenCalledWith('en');
+        await expect(canvas.getByRole('button',{name:'English'})).toHaveAttribute('aria-pressed','true');
         await expect(canvas.getByRole('combobox')).toHaveValue('CHF');
         const theme = canvas.getByRole('button',{name:'wizard_theme_light'});
         theme.focus();

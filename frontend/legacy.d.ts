@@ -46,7 +46,6 @@ declare global {
         ChatView?: {selectSession(id:number):void; switchMessageVariant(id:number,variant:number):void; _toolEmojiMap?:Record<string,string>;isStreaming?:boolean; _streamReader?:unknown;loadMessages?():Promise<void>;activeSessionId: number | null};
         ProfileStorage?: {init?(id:string):void; getActiveProfileId?(): string; remove(key: string): void; get(key: string): string | null; set(key: string, value: string | boolean | number): void};
         SimulatorView?: {renderChart(): void};
-        ThemeManager?: {renderMobileThemeList(): void};
         i18n: I18nManager;
         Icon: typeof iconMarkup;
         app: {

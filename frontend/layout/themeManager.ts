@@ -1,4 +1,4 @@
-import { renderThemePicker } from './ThemePicker';
+const subscribers = new Set<() => void>();
 // static/js/theme_manager.js — Gestionnaire de Thèmes Multi-Palettes pour OmniBank
 // Supporte les thèmes Classique (Sombre/Clair) et Executive Titanium/Albâtre
 
@@ -67,17 +67,7 @@ export const themeManager = {
         if (savedTheme === 'false' || savedTheme === 'light') savedTheme = 'light';
 
         this.applyTheme(savedTheme, false);
-        this.renderMobileThemeList();
 
-        // Close menu on click outside
-        document.addEventListener('click', (e) => {
-            const menu = document.getElementById('themeMenu');
-            const btn = document.getElementById('themeToggle');
-            const mobileBtn = document.getElementById('mobileThemeBtn');
-            if (e.target instanceof Node && menu && menu.style.display !== 'none' && !menu.contains(e.target) && (!btn || !btn.contains(e.target)) && (!mobileBtn || !mobileBtn.contains(e.target))) {
-                menu.style.display = 'none';
-            }
-        });
     },
 
     getCurrentTheme() {
@@ -122,9 +112,7 @@ export const themeManager = {
             console.warn('[ThemeManager] Échec de la sauvegarde', e);
         }
 
-        // Update Theme Menu active checks and mobile list
-        this.updateActiveIndicators();
-        this.renderMobileThemeList();
+        subscribers.forEach(notifyTheme => notifyTheme());
 
         if (notify) {
             const isDark = theme.type === 'dark';
@@ -136,17 +124,11 @@ export const themeManager = {
         }
     },
 
-    toggleMenu() {
-        const menu = document.getElementById('themeMenu');
-        if (!menu) return;
-        const isVisible = menu.style.display === 'block';
-        if (isVisible) {
-            menu.style.display = 'none';
-        } else {
-            this.renderMenu();
-            menu.style.display = 'block';
-        }
+    subscribe(listener:() => void) {
+        subscribers.add(listener);
+        return () => { subscribers.delete(listener); };
     },
+    snapshot:():string => themeManager.currentThemeId,
 
     cycleTheme() {
         const ids = this.THEMES.map(t => t.id);
@@ -161,19 +143,4 @@ export const themeManager = {
         }
     },
 
-    renderMenu() { this.renderPicker(false); },
-    renderMobileThemeList() { this.renderPicker(true); },
-    renderPicker(mobile: boolean) {
-        const host = document.getElementById(mobile ? 'mobileThemeList' : 'themeMenu');
-        if (!host) return;
-        renderThemePicker(host, {
-            mobile, themes: this.THEMES, selected: this.currentThemeId,
-            t: key => window.i18n.t(key),
-            choose: id => { this.applyTheme(id); if (!mobile) this.toggleMenu(); },
-        });
-    },
-    updateActiveIndicators() {
-        const menu = document.getElementById('themeMenu');
-        if (menu?.childElementCount) this.renderMenu();
-    },
 };

@@ -325,7 +325,6 @@ export class App {
 
     async setLanguage(code: string) {
         await window.i18n.setLang(code);
-        window.ThemeManager?.renderMobileThemeList();
         await this.refreshSidebar();
         this.loadView(this.currentView);
         this.updateHeaderHistoryState();
