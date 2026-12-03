@@ -53,7 +53,7 @@ analytics	Change export configuration to refresh its preview	frontend/analytics/
 analytics	Switch between PDF preview and configuration	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#PreviewSettings	ExportDialog observes preview size while mounted and disconnects the observer during cleanup. The comparison reopens the dialog. Direct observer teardown assertion pending.
 analytics	Select the report year	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#Organization	
 analytics	Apply a report preset	frontend/analytics/exportController.ts	controller		The controller sets section, column and title inputs directly.
-analytics	Switch the report period between year and custom dates	frontend/analytics/exportController.ts	controller		The controller writes tab and panel styles directly.
+analytics	Switch the report period between year and custom dates	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#CustomPeriod	Button activation updates React state and persists the period through a service callback.
 accounts	Open account actions	frontend/accounts/AccountsScreen.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
 accounts	Dismiss account actions with Escape	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
 accounts	Dismiss account actions by clicking outside	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
@@ -141,3 +141,4 @@ accounts	Choose an account color in the editor	frontend/accounts/AccountDialog.t
 accounts	Save an account	frontend/accounts/AccountDialog.tsx	review		
 accounts	Cancel account editing	frontend/accounts/AccountDialog.tsx	review		
 accounts	Dismiss the account dialog with Escape	frontend/accounts/AccountDialog.tsx	review		Document keydown listener exists while the dialog is mounted. The effect removes it on cleanup. Dialog-specific Escape test pending.
+shared	Commit an edited numeric setting by leaving the field	frontend/common/CommittedInput.tsx	verified	frontend/common/CommittedInput.stories.tsx#SaveOnCommit	A native change listener belongs to the input effect. Cleanup removes it on unmount and before replacing the callback. The story verifies a single save on blur.

@@ -99,7 +99,6 @@ def test_analytics_js_methods_and_architecture():
 
     expected_methods = [
         "showExportModal()",
-        "switchPreviewPane(pane)",
         "applyExportPreset(preset)",
         "_reorderSectionCards(targetOrder)",
         "onExportYearChange(year)",

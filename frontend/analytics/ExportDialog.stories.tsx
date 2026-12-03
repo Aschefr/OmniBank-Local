@@ -9,7 +9,7 @@ export default {
     args:{
         sections:{controls:{current:null},initialOrder:[],definitions:{},collapsed:() => true,saveCollapsed:fn(),saveOrder:fn(),enable:fn(),date:'',setDate:fn(),t:key => key},
         org:false,years:['2026','2025'],year:'2025',start:'2025-01-01',end:'2025-12-31',
-        t:key => (fr as Record<string,string>)[key] ?? key, preset:fn(),refreshPreview:fn(),tab:fn(),changeYear:fn(),
+        t:key => (fr as Record<string,string>)[key] ?? key, preset:fn(),refreshPreview:fn(),initialPeriod:'year',changePeriod:fn(),changeYear:fn(),
         changeDates:fn(),addBreak:fn(),print:fn(),fitPreview:fn(),close:fn(),
     },
 } satisfies Meta<typeof ExportDialog>;
@@ -30,7 +30,6 @@ export const Organization: StoryObj<typeof ExportDialog> = {
     },
 };
 
-
 export const PreviewSettings: StoryObj<typeof ExportDialog> = {
     play: async ({canvasElement,canvas,userEvent,args}) => {
         const calls = mocked(args.refreshPreview);
@@ -46,5 +45,22 @@ export const PreviewSettings: StoryObj<typeof ExportDialog> = {
         const previous = calls.mock.calls.length;
         await userEvent.selectOptions(canvas.getByLabelText(fr.export_select_year),'2026');
         await expect(calls.mock.calls.length).toBeGreaterThan(previous);
+    },
+};
+
+export const CustomPeriod: StoryObj<typeof ExportDialog> = {
+    args:{initialPeriod:'custom'},
+    play: async ({canvas,userEvent,args}) => {
+        const year = canvas.getByRole('button',{name:fr.export_full_year});
+        const custom = canvas.getByRole('button',{name:fr.export_custom_range});
+        await expect(custom).toHaveAttribute('aria-pressed','true');
+        year.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(canvas.getByLabelText(fr.export_select_year)).toBeVisible();
+        await expect(args.changePeriod).toHaveBeenCalledWith('year');
+        await userEvent.click(custom);
+        await expect(canvas.getByLabelText(fr.export_date_start)).toBeVisible();
+        await expect(canvas.getByLabelText(fr.export_select_year)).not.toBeVisible();
+        await expect(args.changePeriod).toHaveBeenCalledWith('custom');
     },
 };

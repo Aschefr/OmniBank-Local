@@ -70,7 +70,8 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             defaultEnd = `${currentYear}-12-31`;
         }
 
-        const savedTabMode = ProfileStorage.get('print_settings_tab_mode') || (hasCustomRange ? 'custom' : 'year');
+        const savedPeriod = ProfileStorage.get('print_settings_tab_mode');
+        const savedTabMode = savedPeriod ? (savedPeriod === 'year' ? 'year' : 'custom') : (hasCustomRange ? 'custom' : 'year');
         this._exportTabMode = savedTabMode;
 
         const savedSelectedYear = ProfileStorage.get('print_settings_selected_year') || currentYear;
@@ -194,7 +195,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             },
             org:isOrgMode, years:availableYears, year:savedSelectedYear, start:savedCustomStart ?? '', end:savedCustomEnd ?? '',
             t:key => window.i18n.t(key), preset:name => this.applyExportPreset(name),
-            refreshPreview:update, tab:name => this.switchExportTab(name),
+            refreshPreview:update, initialPeriod:savedTabMode, changePeriod:period => this.updateReportPeriod(period),
             changeYear:year => this.onExportYearChange(year), changeDates:() => this.onExportCustomDatesChange(),
             addBreak:() => this._addPageBreakCard(), print:() => this.executePrint(), fitPreview:() => this._fitPreviewSheets(),
         });
@@ -218,7 +219,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         });
         this._renderExportTypeFilters(this.data.by_type,
             type => savedTypes.includes(type), cat => !savedCats || savedCats.includes(cat));
-        this.switchExportTab(savedTabMode);
+        this.updateReportPeriod(savedTabMode);
         this._exportAccountIds = this.selectedAccountIds ? [...this.selectedAccountIds] : null;
         this._renderExportAccountBadges();
         this._renderExportBalanceCheckboxes();
@@ -259,10 +260,6 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             type => !uncheckedTypes.has(type),
             (cat, type) => !uncheckedCats.has(`${type}|${cat}`)
         );
-    },
-
-    switchPreviewPane(pane: string) {
-        document.getElementById(pane === 'config' ? 'togglePaneConfig' : 'togglePanePreview')?.click();
     },
 
     applyExportPreset(preset: string) {
@@ -662,35 +659,9 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         });
     },
 
-    switchExportTab(mode: string) {
+    updateReportPeriod(mode: 'year' | 'custom') {
         this._exportTabMode = mode;
         ProfileStorage.set('print_settings_tab_mode', mode);
-        const tabYear = document.getElementById('tabYear');
-        const tabCustom = document.getElementById('tabCustom');
-        const contentYear = document.getElementById('exportTabContentYear');
-        const contentCustom = document.getElementById('exportTabContentCustom');
-
-        if (!tabYear || !tabCustom || !contentYear || !contentCustom) return;
-
-        if (mode === 'year') {
-            tabYear.style.borderBottom = '2px solid var(--accent)';
-            tabYear.style.color = 'var(--accent)';
-            tabYear.style.fontWeight = '600';
-            tabCustom.style.borderBottom = 'none';
-            tabCustom.style.color = 'var(--text-muted)';
-            tabCustom.style.fontWeight = 'normal';
-            contentYear.style.display = 'block';
-            contentCustom.style.display = 'none';
-        } else {
-            tabCustom.style.borderBottom = '2px solid var(--accent)';
-            tabCustom.style.color = 'var(--accent)';
-            tabCustom.style.fontWeight = '600';
-            tabYear.style.borderBottom = 'none';
-            tabYear.style.color = 'var(--text-muted)';
-            tabYear.style.fontWeight = 'normal';
-            contentYear.style.display = 'none';
-            contentCustom.style.display = 'flex';
-        }
         this._refreshExportData().then(() => this.triggerLivePreviewUpdate());
     },
 

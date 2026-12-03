@@ -4,6 +4,8 @@ import {createRef,useEffect,useRef,useState,type ComponentProps,type CSSProperti
 
 import {ExportSections,type SectionActions} from './ExportSections';
 
+type Period = 'year' | 'custom';
+
 interface DialogProps {
     sections:ComponentProps<typeof ExportSections>;
     org:boolean;
@@ -14,7 +16,8 @@ interface DialogProps {
     t(key:string):string;
     preset(name:string):void;
     refreshPreview():void;
-    tab(name:string):void;
+    initialPeriod:Period;
+    changePeriod(period:Period):void;
     changeYear(year:string):void;
     changeDates():void;
     addBreak():void;
@@ -27,8 +30,9 @@ const heading:CSSProperties = {marginBottom:8,color:'var(--text-muted)',fontSize
 const periodButton:CSSProperties = {padding:'6px 14px',border:'none',background:'none',cursor:'pointer',fontSize:13,outline:'none',transition:'all 0.2s'};
 const row:CSSProperties = {display:'flex',alignItems:'center',gap:10};
 
-export function ExportDialog({sections,org,years,year,start,end,t,preset,refreshPreview,tab,changeYear,changeDates,addBreak,print,fitPreview,close}:DialogProps) {
+export function ExportDialog({sections,org,years,year,start,end,t,preset,refreshPreview,initialPeriod,changePeriod,changeYear,changeDates,addBreak,print,fitPreview,close}:DialogProps) {
     const [pane,setPane] = useState<'config' | 'preview'>('config');
+    const [period,setPeriod] = useState(initialPeriod);
     const preview = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!preview.current) return;
@@ -48,7 +52,7 @@ export function ExportDialog({sections,org,years,year,start,end,t,preset,refresh
                     {(org ? ['ag','ledger'] : ['personal','detailed']).map(name => {
                         const key = 'export_preset_btn_'+(name === 'detailed' ? 'detailed_personal' : name);
                         return <button key={name} type="button" className="btn btn-secondary" style={{fontSize:11,padding:'4px 10px'}}
-                            onClick={() => preset(name)} title={t(key+'_tooltip')}>{t(key)}</button>;
+                            data-export-preset={name} onClick={() => preset(name)} title={t(key+'_tooltip')}>{t(key)}</button>;
                     })}
                 </div>
                 <div className="export-preview-screen-toggle">
@@ -65,16 +69,23 @@ export function ExportDialog({sections,org,years,year,start,end,t,preset,refresh
                     <div style={{padding:12,background:'rgba(0,0,0,0.02)',borderRadius:8,border:'1px solid var(--border-color)'}}>
                         <h4 style={heading}>{t('export_detailed_period')}</h4>
                         <div style={{display:'flex',borderBottom:'1px solid var(--border-color)',marginBottom:10,gap:8}}>
-                            <button type="button" className="tab-btn" id="tabYear" style={periodButton} onClick={() => tab('year')}>{t('export_full_year')}</button>
-                            <button type="button" className="tab-btn" id="tabCustom" style={periodButton} onClick={() => tab('custom')}>{t('export_custom_range')}</button>
+                            {(['year','custom'] as const).map(value => {
+                                const selected = period === value;
+                                return <button key={value} type="button" className="tab-btn" id={value === 'year' ? 'tabYear' : 'tabCustom'}
+                                    aria-pressed={selected} style={{...periodButton,borderBottom:selected ? '2px solid var(--accent)' : 'none',
+                                        color:selected ? 'var(--accent)' : 'var(--text-muted)',fontWeight:selected ? 600 : 'normal'}}
+                                    onClick={() => {setPeriod(value); changePeriod(value);}}>
+                                    {t(value === 'year' ? 'export_full_year' : 'export_custom_range')}
+                                </button>;
+                            })}
                         </div>
-                        <div id="exportTabContentYear" style={{...row,gap:12}}>
+                        <div id="exportTabContentYear" style={{...row,display:period === 'year' ? 'block' : 'none',gap:12}}>
                             <label htmlFor="exportSelectYear" style={{fontSize:13}}>{t('export_select_year')}</label>
                             <select id="exportSelectYear" className="inline-input" style={{width:120}} defaultValue={year} onChange={event => changeYear(event.currentTarget.value)}>
                                 {years.map(value => <option key={value} value={value}>{value}</option>)}
                             </select>
                         </div>
-                        <div id="exportTabContentCustom" style={{...row,display:'none',gap:12,flexWrap:'wrap'}}>
+                        <div id="exportTabContentCustom" style={{...row,display:period === 'custom' ? 'flex' : 'none',gap:12,flexWrap:'wrap'}}>
                             {(['start','end'] as const).map(field => <label key={field} style={{...row,gap:6,fontSize:13}}>
                                 <span>{t('export_date_'+field)}</span>
                                 <input type="date" id={field === 'start' ? 'exportDateStart' : 'exportDateEnd'} className="inline-input"

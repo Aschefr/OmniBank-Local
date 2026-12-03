@@ -3239,6 +3239,13 @@ async function main() {
                             await capturePair(pages,pairs,id + '-preset','#exportPaperContainer .export-paper-sheet >> nth=0');
                             const selections = await Promise.all(pages.map(async page => {
                                 if (width < 1024) await page.locator('#togglePaneConfig').click();
+                                await page.locator('#tabCustom').focus();
+                                await page.keyboard.press('Enter');
+                                await expect(page.locator('#exportDateStart')).toBeVisible();
+                                await expect(page.locator('#exportSelectYear')).toBeHidden();
+                                await page.locator('#tabYear').click();
+                                await expect(page.locator('#exportSelectYear')).toBeVisible();
+                                await expect(page.locator('#exportDateStart')).toBeHidden();
                                 if (!await page.locator('#sec_body_type_tables').isVisible()) {
                                     await page.evaluate(() => window.AnalyticsView._toggleSectionCard('type_tables'));
                                 }
@@ -3252,6 +3259,7 @@ async function main() {
                             }));
                             assert.deepEqual(selections[1],selections[0]);
                             assert.ok(selections[1].every(([,checked]) => checked));
+                            await capturePair(pages,pairs,id + '-report-period','#exportTabContentYear >> ..');
                             await capturePair(pages,pairs,id + '-type-filters','#exportTypeFilters');
                             const preferences = await Promise.all(pages.map(async page => {
                                 const inactive = page.locator('#exportIncludeInactive');

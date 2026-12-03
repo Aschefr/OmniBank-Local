@@ -84,9 +84,9 @@ async function openExport(page, s) {
 
 /** Applique l'intention avec les commandes de la fenêtre. */
 async function applyIntent(page, s, ctx) {
-  if (s.preset) await page.click(`#exportPdfModal [onclick*="applyExportPreset('${s.preset}')"]`).catch(() => page.evaluate(p => window.AnalyticsView.applyExportPreset(p), s.preset));
+  if (s.preset) await page.locator(`#exportPdfModal [data-export-preset="${s.preset}"]`).click();
   if (s.custom) {
-    await page.evaluate(() => window.AnalyticsView.switchExportTab('custom'));
+    await page.locator('#tabCustom').click();
     await page.fill('#exportDateStart', s.custom[0]);
     await page.fill('#exportDateEnd', s.custom[1]);
     await page.evaluate(() => { document.getElementById('exportDateEnd').dispatchEvent(new Event('change', { bubbles: true })); });
@@ -380,7 +380,7 @@ test('Export PDF : accord entre intention et résultat', async ({ browser, reque
           return content.height > box.height + 1 || content.width > box.width + 1 || box.right > innerWidth + 1;
         }).map(e => e.innerText.trim().slice(0, 30)));
         if (s.env && s.env.phone) {
-          await page.evaluate(() => window.AnalyticsView.switchPreviewPane('preview'));
+          await page.locator('#togglePanePreview').click();
           await page.waitForTimeout(1800);
         }
         const previewShot = await page.$('#exportPaperContainer, #exportPaperSheet');
