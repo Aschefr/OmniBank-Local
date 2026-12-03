@@ -62,7 +62,10 @@ accounts	Dismiss account actions on resize	frontend/accounts/AccountMenu.tsx	ver
 chat	Scroll back through chat history	frontend/chat/history.ts	controller		Lifecycle audit pending
 chat	Scroll chat history by touch	frontend/chat/history.ts	controller		Lifecycle audit pending
 chat	Scroll chat history with the keyboard	frontend/chat/history.ts	controller		Lifecycle audit pending
-chat	Dismiss the session menu with Escape	frontend/chat/sessions.ts	controller		Document click and keydown listeners register for the open session menu. The close method removes both. Route departure test pending.
+chat	Dismiss the session menu with Escape	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionMenu	The menu hook removes document click and keydown on close or unmount. Escape restores focus to the active trigger.
+chat	Open a session action menu	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionMenu	The menu hook removes document click and keydown on close or unmount. Escape restores focus to the active trigger.
+chat	Dismiss a session action menu by clicking outside	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionMenu	The menu hook removes document click and keydown on close or unmount. Escape restores focus to the active trigger.
+chat	Choose rename from the session action menu	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionMenu	The menu hook removes document click and keydown on close or unmount. Escape restores focus to the active trigger.
 chat	Dismiss a chat entity popover	frontend/chat/entities.ts	controller		Lifecycle audit pending
 shared	Dismiss the theme menu by clicking outside	frontend/layout/ThemePicker.tsx	verified	frontend/layout/ThemePicker.stories.tsx#MenuDismissal	The shared useDismissibleMenu hook registers document click and keydown only while open. Both listeners are removed on close or unmount. MenuDismissal checks outside click, Escape and focus.
 shared	Dismiss category suggestions with Escape	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	The open popover owns document click and keydown, window resize and captured scroll. Effects remove them on close or unmount. A MutationObserver detects a detached trigger and disconnects during cleanup. ExternalAnchor tests detachment and keyboard cleanup.
@@ -116,8 +119,8 @@ budgets	Close or reopen an envelope	frontend/budgets/BudgetsScreen.tsx	review
 budgets	Cancel envelope editing	frontend/budgets/BudgetsScreen.tsx	review		
 simulator	Switch to advanced simulation	frontend/simulator/SimulatorScreen.tsx	review		
 simulator	Expand the monthly figures table	frontend/simulator/SimulatorScreen.tsx	review		
-chat	Open the mobile session drawer	frontend/chat/ChatScreen.tsx	review		
-chat	Close the session drawer using its backdrop	frontend/chat/ChatScreen.tsx	review		
+chat	Open the mobile session drawer	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
+chat	Close the session drawer using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
 chat	Create a session	frontend/chat/ChatScreen.tsx	review		
 chat	Regenerate the active session title	frontend/chat/ChatScreen.tsx	review		
 chat	Rename the active session	frontend/chat/ChatScreen.tsx	review		

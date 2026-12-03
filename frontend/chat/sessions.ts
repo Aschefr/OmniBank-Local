@@ -11,8 +11,7 @@ interface SessionHost extends Omit<SidebarState, 'groups'> {
     autoScrollEnabled: boolean; userHasScrolledUp: boolean; isCompressing: boolean;
     compressedContext: string | null; lastCompressedMessageId: number | null; bubbleAfterMsgId: number | null;
     compressionStack: unknown; tokenUsage: {used: number; limit: number}; _entityCache?: unknown;
-    _generationPollTimer: number | null; _menuOutsideListener: ((event: MouseEvent) => void) | null;
-    _menuEscListener: ((event: KeyboardEvent) => void) | null;
+    _generationPollTimer: number | null;
     renderHistory(restore?: boolean): void; scrollToBottom(): void; updateAutoScrollUI?(): void;
     loadEntityCache?(): Promise<void>; _checkCompressionStatus(): void;
 }
@@ -33,15 +32,6 @@ function setFactPrivacy(sessionId: number | null) {
 }
 
 export const chatSessions = controllerMethods<SessionHost>()({
-    toggleSidebar() {
-        const sidebar = document.getElementById('chatSidebar');
-        const backdrop = document.getElementById('chatSidebarBackdrop');
-        if (sidebar && backdrop) {
-            sidebar.classList.toggle('open');
-            backdrop.classList.toggle('open');
-        }
-    },
-
     toggleInfoPanel() {
         const panel = document.getElementById('chatInfoPanel');
         if (panel) panel.classList.toggle('open');
@@ -173,20 +163,11 @@ export const chatSessions = controllerMethods<SessionHost>()({
         }
 
         this.activeSessionId = sessionId;
-        this.closeSessionMenu();
         if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
         else sessionStorage.setItem('chatActiveSessionId', String(sessionId));
         this.editingContext = false;
         this.editingMsgId = null;
         this.confirmDeleteMsgId = null;
-
-        // Close drawer if on mobile
-        const sidebar = document.getElementById('chatSidebar');
-        const backdrop = document.getElementById('chatSidebarBackdrop');
-        if (sidebar?.classList.contains('open')) {
-            sidebar.classList.remove('open');
-            backdrop?.classList.remove('open');
-        }
 
         const session = this.sessions.find(s => s.id === sessionId);
         if (session) {
@@ -216,7 +197,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
     },
 
     async createNewSession() {
-        this.closeSessionMenu();
         const roleSelect = document.getElementById('chatRoleSelect') as HTMLSelectElement | null;
         const selectedRole = roleSelect ? roleSelect.value : 'advisor';
 
@@ -281,7 +261,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
             activeSessionId: this.activeSessionId,
             deletingSessionId: this.deletingSessionId,
             renamingSessionId: this.renamingSessionId,
-            openMenuSessionId: this.openMenuSessionId,
             deletingGroupKey: this.deletingGroupKey,
         });
     },
@@ -326,66 +305,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
             console.error("[Assistant] Suppression du groupe impossible", e);
             await this.loadSessions();
         }
-    },
-
-    toggleSessionMenu(event: Pick<Event, "preventDefault" | "stopPropagation">, sessionId: number) {
-        if (event) {
-            event.preventDefault();
-            event.stopPropagation();
-        }
-        if (this.openMenuSessionId === sessionId) {
-            this.closeSessionMenu();
-            return;
-        }
-        this.openMenuSessionId = sessionId;
-        this.renderSidebarList();
-
-        if (!this._menuOutsideListener) {
-            this._menuOutsideListener = (evt) => {
-                const menu = document.getElementById(`session-dropdown-${this.openMenuSessionId}`);
-                const btn = document.getElementById(`session-more-btn-${this.openMenuSessionId}`);
-                if (menu && evt.target instanceof Node && !menu.contains(evt.target) && (!btn || !btn.contains(evt.target))) {
-                    this.closeSessionMenu();
-                }
-            };
-            this._menuEscListener = (evt) => {
-                if (evt.key === 'Escape') {
-                    this.closeSessionMenu();
-                }
-            };
-            setTimeout(() => {
-                if (this._menuOutsideListener) document.addEventListener('click', this._menuOutsideListener);
-                if (this._menuEscListener) document.addEventListener('keydown', this._menuEscListener);
-            }, 10);
-        }
-    },
-
-    closeSessionMenu() {
-        if (this.openMenuSessionId !== null) {
-            this.openMenuSessionId = null;
-            this.renderSidebarList();
-        }
-        if (this._menuOutsideListener) {
-            document.removeEventListener('click', this._menuOutsideListener);
-            if (this._menuEscListener) document.removeEventListener('keydown', this._menuEscListener);
-            this._menuOutsideListener = null;
-            this._menuEscListener = null;
-        }
-    },
-
-    onMenuRegenerateTitle(sessionId: number) {
-        this.closeSessionMenu();
-        this.regenerateSessionTitle(sessionId);
-    },
-
-    onMenuRename(sessionId: number) {
-        this.closeSessionMenu();
-        this.startRenameSession(sessionId);
-    },
-
-    onMenuDelete(sessionId: number) {
-        this.closeSessionMenu();
-        this.deleteSession(sessionId);
     },
 
     startRenameSession(sessionId: number) {

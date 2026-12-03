@@ -7,7 +7,7 @@ import {ReplyVersions} from './ChatTimeline';
 import {extractActions} from './messageContent';
 import {chatEntities} from './entities';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { ChatScreen, type ChatActions } from './ChatScreen';
 
@@ -15,14 +15,14 @@ const actions: ChatActions = {
     addFactManual: fn(), askDefaultQuestion: fn(), changeSessionRole: fn(), closeRegenerateModal: fn(),
     createNewSession: fn(), onAutoScrollTextClick: fn(), regenerateActiveSessionTitle: fn(), sendMessage: fn(),
     startRenameActiveSession: fn(), stopGeneration: fn(), submitRegenerate: fn(), toggleAutoScroll: fn(),
-    toggleInfoPanel: fn(), toggleMemoryModal: fn(), toggleSidebar: fn(), selectSession: fn(),
-    startRenameSession: fn(), saveSessionRename: fn(), cancelRenameSession: fn(), toggleSessionMenu: fn(),
-    onMenuRegenerateTitle: fn(), onMenuRename: fn(), onMenuDelete: fn(), confirmDeleteSession: fn(),
+    toggleInfoPanel: fn(), toggleMemoryModal: fn(), selectSession: fn(),
+    startRenameSession: fn(), saveSessionRename: fn(), cancelRenameSession: fn(),
+    regenerateSessionTitle: fn(), deleteSession: fn(), confirmDeleteSession: fn(),
     cancelDeleteSession: fn(), startDeleteGroup: fn(), confirmDeleteGroup: fn(), cancelDeleteGroup: fn(),
 };
 const sidebar = {
     groups: [{ key: 'today', title: fr.chat_section_today, items: [{ id: 1, title: 'Budget familial', role: 'advisor' }] }],
-    activeSessionId: 1, deletingSessionId: null, deletingGroupKey: null, renamingSessionId: null, openMenuSessionId: null,
+    activeSessionId: 1, deletingSessionId: null, deletingGroupKey: null, renamingSessionId: null,
 };
 export default { title: 'Écrans/Assistant', component: ChatScreen,
     args: { actions, sidebar, t: key => (fr as Record<string, string>)[key] ?? key } } satisfies Meta<typeof ChatScreen>;
@@ -186,5 +186,40 @@ export const FragmentedReply: StoryObj = {
         const output = canvas.getByLabelText('Réponse');
         output.textContent = JSON.parse(lines[0].slice(6)).content;
         await expect(output).toHaveTextContent('Épargne');
+    },
+};
+
+export const SessionMenu:Story = {
+    play:async ({canvas,userEvent,args}) => {
+        const more = canvas.getByTitle(fr.chat_session_menu_title);
+        await userEvent.click(more);
+        await expect(more).toHaveAttribute('aria-expanded','true');
+        await userEvent.keyboard('{Escape}');
+        await expect(more).toHaveFocus();
+        await expect(more).toHaveAttribute('aria-expanded','false');
+        await userEvent.click(more);
+        await userEvent.click(document.body);
+        await expect(more).toHaveAttribute('aria-expanded','false');
+        await userEvent.click(more);
+        await userEvent.click(canvas.getByRole('button',{name:new RegExp(fr.chat_session_rename)}));
+        await expect(args.actions.startRenameSession).toHaveBeenCalledWith(1);
+        await expect(more).toHaveAttribute('aria-expanded','false');
+    },
+};
+
+export const MobileDrawer:Story = {
+    play:async ({canvasElement,canvas,userEvent,args}) => {
+        const trigger = canvasElement.querySelector<HTMLButtonElement>('#chatMenuBtn')!;
+        const backdrop = canvasElement.querySelector<HTMLElement>('#chatSidebarBackdrop')!;
+        trigger.click();
+        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded','true'));
+        await expect(backdrop).toHaveClass('open');
+        backdrop.click();
+        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded','false'));
+        trigger.click();
+        await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded','true'));
+        await userEvent.click(canvas.getByText('Budget familial'));
+        await expect(trigger).toHaveAttribute('aria-expanded','false');
+        await expect(args.actions.selectSession).toHaveBeenCalledWith(1);
     },
 };

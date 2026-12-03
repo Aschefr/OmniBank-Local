@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 
-export function useDismissibleMenu(ignoreOutside?:(target:Node) => boolean) {
-    const [open, setOpen] = useState(false);
+export function useDismissibleMenu<T extends boolean|number = boolean>(ignoreOutside?:(target:Node) => boolean) {
+    const [open, setOpen] = useState<T|false>(false);
     const wrapper = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     useEffect(() => {
-        if (!open) return;
+        if (open === false) return;
         function dismiss(event: MouseEvent) {
             if (event.target instanceof Node && !wrapper.current?.contains(event.target) && !ignoreOutside?.(event.target)) setOpen(false);
         }

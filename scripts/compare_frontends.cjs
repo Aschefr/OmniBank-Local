@@ -3821,9 +3821,25 @@ async function main() {
                         }
                         if (view === 'chat') {
                             await Promise.all(pages.map(async page => {
-                                if (width < 768) await page.locator('#chatMenuBtn').click();
+                                if (width < 768) {
+                                    await page.locator('#chatMenuBtn').click();
+                                    const backdrop = page.locator('#chatSidebarBackdrop');
+                                    const bounds = await backdrop.boundingBox();
+                                    await backdrop.click({position:{x:bounds.width-4,y:10}});
+                                    await expect(page.locator('#chatSidebar')).not.toHaveClass(/open/);
+                                    await page.locator('#chatMenuBtn').click();
+                                }
                                 await page.locator('.chat-session-item').hover();
                                 await page.locator('.chat-session-more-btn').click();
+                                await expect(page.locator('.chat-session-dropdown')).toBeVisible();
+                                // Earlier builds defer Escape registration. Move into the menu before dismissal.
+                                await page.locator('.chat-session-dropdown-item').first().hover();
+                                await page.keyboard.press('Escape');
+                                await expect(page.locator('.chat-session-dropdown')).toBeHidden();
+                                await page.locator('.chat-session-more-btn').click();
+                            }));
+                            await capturePair(pages,pairs,id+'-session-menu','.chat-session-dropdown');
+                            await Promise.all(pages.map(async page => {
                                 await page.locator('.chat-session-dropdown-item').nth(1).click();
                                 const input = page.locator('.chat-session-rename-input');
                                 await expect(input).toBeFocused();

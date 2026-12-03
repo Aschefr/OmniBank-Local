@@ -1,3 +1,4 @@
+import {useEffect,useState} from 'react';
 import {ChatToolsList} from './ChatToolsList';
 import { ChatSidebar, type SidebarState, type SessionActions } from './ChatSidebar';
 import chatStyles from './chat.css?inline';
@@ -18,17 +19,22 @@ export interface ChatActions extends SessionActions {
     toggleAutoScroll(checked: boolean): void;
     toggleInfoPanel(): void;
     toggleMemoryModal(): void;
-    toggleSidebar(): void;
 }
 export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; actions: ChatActions; t: (key: string) => string }) {
+    const [drawerOpen,setDrawerOpen] = useState(false);
+    useEffect(() => {setDrawerOpen(false);},[sidebar?.activeSessionId]);
+    function selectSession(id:number) {
+        setDrawerOpen(false);
+        actions.selectSession(id);
+    }
     return <>
         <style>{chatStyles}</style>
         <div className="chat-wrapper">
 
-            <div id="chatSidebarBackdrop" className="chat-sidebar-backdrop" onClick={() => actions.toggleSidebar()}></div>
+            <div id="chatSidebarBackdrop" className={'chat-sidebar-backdrop'+(drawerOpen ? ' open' : '')} onClick={() => setDrawerOpen(false)}></div>
 
 
-            <div id="chatSidebar" className="chat-sidebar">
+            <div id="chatSidebar" className={'chat-sidebar'+(drawerOpen ? ' open' : '')}>
                 <div className="chat-sidebar-header">
                     <h4 style={{ margin: '0', fontWeight: '600' }} data-i18n="chat_sessions_title">{t('chat_sessions_title')}</h4>
                     <button className="btn btn-primary btn-sm" onClick={() => actions.createNewSession()} style={{ padding: '4px 8px', fontSize: '12px' }}>
@@ -36,7 +42,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                     </button>
                 </div>
                 <div id="chatSidebarList" className="chat-sidebar-list">
-                    {sidebar ? <ChatSidebar state={sidebar} actions={actions} t={t} /> : <div className="chat-sidebar-loading">⏳ {t('loading')}</div>}
+                    {sidebar ? <ChatSidebar state={sidebar} actions={actions} selectSession={selectSession} t={t} /> : <div className="chat-sidebar-loading">⏳ {t('loading')}</div>}
                 </div>
             </div>
 
@@ -44,7 +50,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
             <div className="chat-main">
                 <div className="chat-main-header">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '0', flex: '1' }}>
-                        <button id="chatMenuBtn" className="btn btn-secondary btn-sm" onClick={() => actions.toggleSidebar()} style={{ display: 'none', padding: '4px 8px' }}>
+                        <button id="chatMenuBtn" className="btn btn-secondary btn-sm" aria-expanded={drawerOpen} aria-controls="chatSidebar" onClick={() => setDrawerOpen(open => !open)} style={{ display: 'none', padding: '4px 8px' }}>
                             ☰
                         </button>
                         <h3 id="chatSessionActiveTitle" style={{ margin: '0', fontSize: '16px', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>...</h3>
