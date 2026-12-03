@@ -1805,10 +1805,13 @@ async function main() {
                 baseURL, viewport: { width, height }, locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce',
             })));
             try {
-                if (process.env.COMPARE_CANDIDATE_BUNDLE) {
-                    await contexts[1].route(url=>url.pathname==='/static/js/react/omnibank.js',route=>
-                        route.fulfill({path:process.env.COMPARE_CANDIDATE_BUNDLE,contentType:'text/javascript'}));
-                }
+                const bundles = [process.env.COMPARE_BASELINE_BUNDLE, process.env.COMPARE_CANDIDATE_BUNDLE];
+                await Promise.all(contexts.map(async (context, index) => {
+                    if (bundles[index]) {
+                        await context.route(url => url.pathname === '/static/js/react/omnibank.js',
+                            route => route.fulfill({path: bundles[index], contentType: 'text/javascript'}));
+                    }
+                }));
                 const pages = await Promise.all(contexts.map(context => context.newPage()));
                 await Promise.all(pages.map(async page => {
                     await page.route(url => url.pathname === '/api/history', route => route.fulfill({json:[{

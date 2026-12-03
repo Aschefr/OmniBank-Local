@@ -179,6 +179,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         const savedOrder = savedList('print_sections_order') ?? defaultOrder.slice();
         defaultOrder.forEach(id => { if (!savedOrder.includes(id)) savedOrder.push(id); });
 
+        const update = () => this.triggerLivePreviewUpdate();
         this._sectionControls = this.renderExportDialog({
             sections:{
                 definitions:sectionDefs,
@@ -193,12 +194,11 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             },
             org:isOrgMode, years:availableYears, year:savedSelectedYear, start:savedCustomStart ?? '', end:savedCustomEnd ?? '',
             t:key => window.i18n.t(key), preset:name => this.applyExportPreset(name),
-            pane:name => this.switchPreviewPane(name), tab:name => this.switchExportTab(name),
+            refreshPreview:update, tab:name => this.switchExportTab(name),
             changeYear:year => this.onExportYearChange(year), changeDates:() => this.onExportCustomDatesChange(),
             addBreak:() => this._addPageBreakCard(), print:() => this.executePrint(), fitPreview:() => this._fitPreviewSheets(),
         });
 
-        const update = () => this.triggerLivePreviewUpdate();
         const letterhead = document.getElementById('exportLetterhead');
         if (letterhead) this.renderLetterhead(letterhead,{
             title:savedHeaderTitle, logo:savedLogoB64, left:savedLogoLeft, right:savedLogoRight, t:key => window.i18n.t(key),
@@ -224,7 +224,6 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         this._renderExportBalanceCheckboxes();
         const modalEl = document.getElementById('exportPdfModal');
         if (!modalEl) return;
-        this._initExportModalListeners(modalEl);
 
         // Cacher données initiales et lancer l'aperçu immédiat
         this._cachedPrintData = this.data;
@@ -262,39 +261,8 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         );
     },
 
-    _initExportModalListeners(modal: HTMLElement) {
-        const configPane = modal.querySelector<HTMLElement>('#exportConfigPane');
-        if (!configPane) return;
-        const handleChange = (e:Event) => {
-            if (e.target instanceof Element && e.target.matches('input, select, textarea')) {
-                this.triggerLivePreviewUpdate();
-            }
-        };
-        configPane.addEventListener('change', handleChange);
-        configPane.addEventListener('input', handleChange);
-    },
-
     switchPreviewPane(pane: string) {
-        const configPane = document.getElementById('exportConfigPane');
-        const previewPane = document.getElementById('exportPreviewPane');
-        const btnConfig = document.getElementById('togglePaneConfig');
-        const btnPreview = document.getElementById('togglePanePreview');
-        if (!configPane || !previewPane) return;
-
-        if (pane === 'config') {
-            configPane.classList.remove('hidden-pane');
-            configPane.classList.add('active-pane');
-            previewPane.classList.remove('active-pane');
-            if (btnConfig) btnConfig.classList.add('active');
-            if (btnPreview) btnPreview.classList.remove('active');
-        } else {
-            configPane.classList.add('hidden-pane');
-            configPane.classList.remove('active-pane');
-            previewPane.classList.add('active-pane');
-            if (btnConfig) btnConfig.classList.remove('active');
-            if (btnPreview) btnPreview.classList.add('active');
-            this.triggerLivePreviewUpdate();
-        }
+        document.getElementById(pane === 'config' ? 'togglePaneConfig' : 'togglePanePreview')?.click();
     },
 
     applyExportPreset(preset: string) {

@@ -1,6 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
-import {createRef,useEffect,useRef,type ComponentProps,type CSSProperties} from 'react';
+import {createRef,useEffect,useRef,useState,type ComponentProps,type CSSProperties} from 'react';
 
 import {ExportSections,type SectionActions} from './ExportSections';
 
@@ -13,7 +13,7 @@ interface DialogProps {
     end:string;
     t(key:string):string;
     preset(name:string):void;
-    pane(name:string):void;
+    refreshPreview():void;
     tab(name:string):void;
     changeYear(year:string):void;
     changeDates():void;
@@ -27,7 +27,8 @@ const heading:CSSProperties = {marginBottom:8,color:'var(--text-muted)',fontSize
 const periodButton:CSSProperties = {padding:'6px 14px',border:'none',background:'none',cursor:'pointer',fontSize:13,outline:'none',transition:'all 0.2s'};
 const row:CSSProperties = {display:'flex',alignItems:'center',gap:10};
 
-export function ExportDialog({sections,org,years,year,start,end,t,preset,pane,tab,changeYear,changeDates,addBreak,print,fitPreview,close}:DialogProps) {
+export function ExportDialog({sections,org,years,year,start,end,t,preset,refreshPreview,tab,changeYear,changeDates,addBreak,print,fitPreview,close}:DialogProps) {
+    const [pane,setPane] = useState<'config' | 'preview'>('config');
     const preview = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!preview.current) return;
@@ -51,13 +52,16 @@ export function ExportDialog({sections,org,years,year,start,end,t,preset,pane,ta
                     })}
                 </div>
                 <div className="export-preview-screen-toggle">
-                    <button type="button" id="togglePaneConfig" className="btn btn-secondary btn-sm active" style={{fontSize:11,padding:'3px 8px'}} onClick={() => pane('config')}>{t('export_preview_tab_config')}</button>
-                    <button type="button" id="togglePanePreview" className="btn btn-secondary btn-sm" style={{fontSize:11,padding:'3px 8px'}} onClick={() => pane('preview')}>{t('export_preview_tab_preview')}</button>
+                    {(['config','preview'] as const).map(name => <button key={name} type="button"
+                        id={name === 'config' ? 'togglePaneConfig' : 'togglePanePreview'} aria-pressed={pane === name}
+                        className={'btn btn-secondary btn-sm'+(pane === name ? ' active' : '')} style={{fontSize:11,padding:'3px 8px'}}
+                        onClick={() => { setPane(name); if (name === 'preview') refreshPreview(); }}>{t('export_preview_tab_'+name)}</button>)}
                 </div>
                 <button className="btn btn-secondary" style={{padding:'4px 8px',border:'none',fontSize:16,marginLeft:'auto'}} onClick={close} aria-label={t('export_modal_cancel')}>✕</button>
             </div>
             <div className="export-modal-body-split">
-                <div id="exportConfigPane" className="export-config-pane">
+                <div id="exportConfigPane" className={'export-config-pane ' + (pane === 'config' ? 'active-pane' : 'hidden-pane')}
+                    onInput={refreshPreview} onChange={event => { if (event.nativeEvent.type === 'change') refreshPreview(); }}>
                     <div style={{padding:12,background:'rgba(0,0,0,0.02)',borderRadius:8,border:'1px solid var(--border-color)'}}>
                         <h4 style={heading}>{t('export_detailed_period')}</h4>
                         <div style={{display:'flex',borderBottom:'1px solid var(--border-color)',marginBottom:10,gap:8}}>
@@ -91,7 +95,7 @@ export function ExportDialog({sections,org,years,year,start,end,t,preset,pane,ta
                         <div id="exportFontSizes" style={{display:'flex',gap:20,flexWrap:'wrap'}}/>
                     </div>
                 </div>
-                <div ref={preview} id="exportPreviewPane" className="export-preview-pane">
+                <div ref={preview} id="exportPreviewPane" className={'export-preview-pane'+(pane === 'preview' ? ' active-pane' : '')}>
                     <div style={{width:'100%',maxWidth:820,display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12,padding:'0 4px'}}>
                         <div style={{...row,gap:8}}>
                             <span style={{fontWeight:700,fontSize:12,color:'#475569',textTransform:'uppercase',letterSpacing:'0.5px'}}>👁️ {t('export_preview_title')}</span>
