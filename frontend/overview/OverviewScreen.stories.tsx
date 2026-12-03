@@ -22,13 +22,13 @@ export const Forecast: StoryObj<typeof OverviewScreen> = {
 };
 
 export const AutopilotPopover: StoryObj<typeof OverviewScreen> = {
+    decorators:[Story=><><style>{'#overviewRoot, #overviewRoot * { animation: none !important; transition: none !important; }'}</style><Story/></>],
     play: async ({ canvas }) => {
         const button = canvas.getByRole('button', { name: /Auto-Pilote/i });
         try {
             cockpitAutopilot.showAutopilotPopover();
             await waitFor(() => expect(button).toHaveAttribute('aria-expanded','true'));
             const dialog=await canvas.findByRole('dialog');
-            for (const animation of dialog.getAnimations()) animation.finish();
             await expect(dialog).toBeVisible();
         } finally {
             cockpitAutopilot.closeAutopilotPopover();
