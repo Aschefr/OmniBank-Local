@@ -7,6 +7,9 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 ### Ajouts & améliorations
 - **Plus d'activation de licence dans l'application Android 📱** : l'application Android ne propose plus de saisir une clé de licence ni de lire le contrat de licence ; la carte « Mode Organisation et licence », l'option Mode Organisation de l'assistant de démarrage et les avis de licence en disparaissent, et l'assistant IA n'y parle plus de clé de licence. Le mode personnel ne change pas ; sous Windows et avec Docker, le mode Organisation fonctionne comme avant.
 
+### Corrections & ergonomie
+- **Suggestion de catégorie par l'IA dans le formulaire d'opération 🏷️** : le bouton « IA » ne propose plus que des catégories du type de l'opération (dépense variable ou fixe). Quand le nom suggéré existe déjà dans un autre type, le formulaire propose de créer une variante, comme « Abonnements (Variables) », au lieu d'un message sans issue qui affichait le nom interne du type.
+
 ## [1.14.0] - 2026-12-02
 
 ### Ajouts & améliorations

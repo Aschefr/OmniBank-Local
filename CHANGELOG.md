@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Added & Improved
 - **No licence activation in the Android app 📱**: The Android app no longer offers to enter a licence key or read the licence contract: the "Organisation Mode and licence" card, the Organisation Mode option of the setup wizard and the licence notices are gone from it, and the AI assistant no longer talks about licence keys there. Personal mode is unchanged; on Windows and with Docker, Organisation Mode works as before.
 
+### Fixed & Ergonomics
+- **AI category suggestion in the operation form 🏷️**: The "AI" button only suggests categories of the operation's own type (variable or fixed expense). When the suggested name already exists under another type, the form offers to create a variant such as "Subscriptions (Variables)" instead of a dead-end message showing the internal type name.
+
 ## [1.14.0] - 2026-12-02
 
 ### Added & Improved

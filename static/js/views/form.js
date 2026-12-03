@@ -1313,19 +1313,13 @@ window.FormView = {
                 if (match) {
                     select.value = match.value;
                 } else {
-                    const existingCrossCat = (this.categories || []).find(c => c.name.toLowerCase() === cat.toLowerCase());
-                    if (existingCrossCat && existingCrossCat.type !== txType) {
-                        showInlineMessage(
-                            window.i18n.t('title_info') || 'Information',
-                            `La catégorie « ${cat} » existe mais est de type « ${existingCrossCat.type} », incompatible avec une ${txType === 'income' ? 'recette' : 'dépense'}.`
-                        );
-                    } else {
-                        // Not in list — prefill new category name
-                        document.getElementById('op_category_search').value = cat;
-                        this.renderCategories();
-                        document.getElementById('new_cat_name').value = cat;
-                        this.showNewCatInput();
-                    }
+                    // Absente de la liste du type de l'opération : nom prérempli pour la créer. Si le nom
+                    // existe dans un autre type (une catégorie fixe pour une dépense variable, par exemple),
+                    // la création propose une variante suffixée ou le déplacement.
+                    document.getElementById('op_category_search').value = cat;
+                    this.renderCategories();
+                    document.getElementById('new_cat_name').value = cat;
+                    this.showNewCatInput();
                 }
             } else {
                 showInlineMessage(window.i18n.t('title_info') || 'Information', 'Aucune catégorie compatible suggérée par l\'IA pour cette opération.');
