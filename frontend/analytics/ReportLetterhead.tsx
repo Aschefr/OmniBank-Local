@@ -2,6 +2,7 @@ import {useRef,useState} from 'react';
 
 interface LetterheadProps {
     title:string;
+    changeTitle(value:string):void;
     logo:string | null;
     left:boolean;
     right:boolean;
@@ -19,7 +20,7 @@ export function ReportLetterhead(props:LetterheadProps) {
     return <div style={{padding:12,background:'rgba(99,102,241,0.06)',borderRadius:8,border:'1px solid rgba(99,102,241,0.2)'}}>
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
             <input type="text" id="exportHeaderTitle" className="inline-input" list="exportTitlePresets" placeholder={t('export_header_title_placeholder')}
-                defaultValue={props.title} style={{width:'100%'}} onChange={event => save('print_header_title',event.currentTarget.value)}/>
+                value={props.title} style={{width:'100%'}} onChange={event => props.changeTitle(event.currentTarget.value)}/>
             <datalist id="exportTitlePresets">{['annual','result','cse','personal'].map(name => <option key={name} value={t('export_preset_'+name)}/>)}</datalist>
             <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
                 <button className="btn btn-secondary" style={logoButton} onClick={() => input.current?.click()}>{t('export_header_logo_import')}</button>

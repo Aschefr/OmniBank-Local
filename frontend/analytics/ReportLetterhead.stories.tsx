@@ -6,7 +6,7 @@ import {ReportLetterhead} from './ReportLetterhead';
 export default {
     title:'Synthèse/Export PDF/En-tête',
     component:ReportLetterhead,
-    args:{title:'AG',logo:null,left:true,right:false,t:key => (fr as Record<string,string>)[key] ?? key,
+    args:{title:'AG',changeTitle:fn(),logo:null,left:true,right:false,t:key => (fr as Record<string,string>)[key] ?? key,
         save:fn(),remove:fn(),upload:(_input,done) => done('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>')},
 } satisfies Meta<typeof ReportLetterhead>;
 

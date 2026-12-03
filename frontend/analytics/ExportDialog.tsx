@@ -14,7 +14,6 @@ interface DialogProps {
     start:string;
     end:string;
     t(key:string):string;
-    preset(name:string):void;
     refreshPreview():void;
     initialPeriod:Period;
     changePeriod(period:Period):void;
@@ -30,7 +29,7 @@ const heading:CSSProperties = {marginBottom:8,color:'var(--text-muted)',fontSize
 const periodButton:CSSProperties = {padding:'6px 14px',border:'none',background:'none',cursor:'pointer',fontSize:13,outline:'none',transition:'all 0.2s'};
 const row:CSSProperties = {display:'flex',alignItems:'center',gap:10};
 
-export function ExportDialog({sections,org,years,year,start,end,t,preset,refreshPreview,initialPeriod,changePeriod,changeYear,changeDates,addBreak,print,fitPreview,close}:DialogProps) {
+export function ExportDialog({sections,org,years,year,start,end,t,refreshPreview,initialPeriod,changePeriod,changeYear,changeDates,addBreak,print,fitPreview,close}:DialogProps) {
     const [pane,setPane] = useState<'config' | 'preview'>('config');
     const [period,setPeriod] = useState(initialPeriod);
     const preview = useRef<HTMLDivElement>(null);
@@ -52,7 +51,7 @@ export function ExportDialog({sections,org,years,year,start,end,t,preset,refresh
                     {(org ? ['ag','ledger'] : ['personal','detailed']).map(name => {
                         const key = 'export_preset_btn_'+(name === 'detailed' ? 'detailed_personal' : name);
                         return <button key={name} type="button" className="btn btn-secondary" style={{fontSize:11,padding:'4px 10px'}}
-                            data-export-preset={name} onClick={() => preset(name)} title={t(key+'_tooltip')}>{t(key)}</button>;
+                            data-export-preset={name} onClick={() => sections.controls.current?.applyPreset(name)} title={t(key+'_tooltip')}>{t(key)}</button>;
                     })}
                 </div>
                 <div className="export-preview-screen-toggle">

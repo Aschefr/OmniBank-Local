@@ -1,15 +1,21 @@
-import {useImperativeHandle,useRef,useState,type Ref} from 'react';
+import {useImperativeHandle,useRef,useState,type RefObject,type ComponentProps,type ReactNode} from 'react';
+import {ReportLetterhead} from './ReportLetterhead';
 import {flushSync} from 'react-dom';
 
 export interface SectionDefinition {title:string;isEnabled:boolean;isOrgOnly?:boolean}
 export interface SectionActions {
     move(id:string,direction:number):void;
     toggle(id:string):void;
-    reorder(ids:string[]):void;
+    applyPreset(name:string):void;
     addBreak():void;
 }
 interface Props {
-    controls:Ref<SectionActions>;
+    controls:RefObject<SectionActions|null>;
+    columns:{id:string;label:string}[];
+    savedCols:string[];
+    letterhead:Omit<ComponentProps<typeof ReportLetterhead>,'changeTitle'>;
+    saveColumns(ids:string[]):void;
+    applied(name:string):void;
     initialOrder:string[];
     definitions:Record<string,SectionDefinition>;
     collapsed(id:string):boolean;
@@ -21,14 +27,21 @@ interface Props {
     t(key:string):string;
 }
 
-function renderSectionBody({id,date,setDate,t}:Pick<Props,'date'|'setDate'|'t'> & {id:string}) {
+const presetOrder:Record<string,string[]> = {
+    ag:['header','compte_resultat_ag','kpi','balances','pie_chart','bar_chart','type_tables','quitus_ag'],
+    ledger:['header','compte_resultat_ag','kpi','balances','type_tables','transactions_list','signature'],
+    personal:['kpi','balances','pie_chart','bar_chart','balance_chart','rhythm','type_tables'],
+    detailed:['kpi','balances','type_tables','transactions_list'],
+};
+
+function renderSectionBody({id,date,setDate,t,letterhead,columns}:Pick<Props,'date'|'setDate'|'t'> & {id:string;letterhead:ReactNode;columns:ReactNode}) {
     const grid = {display:'grid',gap:6,background:'rgba(0,0,0,0.02)',padding:10,borderRadius:8};
     switch (id) {
-        case 'header': return <div id="exportLetterhead"/>;
+        case 'header': return <div id="exportLetterhead">{letterhead}</div>;
         case 'compte_resultat_ag': return <div style={{fontSize:12,color:'var(--text-muted)'}}>{t('export_sec_compte_resultat_desc')}</div>;
         case 'balances': return <div id="exportBalanceCheckboxes" style={{...grid,gridTemplateColumns:'repeat(auto-fill, minmax(220px, 1fr))'}}/>;
         case 'type_tables': return <><div id="exportYearChoices"/><div id="exportTypeFilters"/></>;
-        case 'transactions_list': return <div id="exportColumnChoices" style={{...grid,gap:10,gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))'}}/>;
+        case 'transactions_list': return <div id="exportColumnChoices" style={{...grid,gap:10,gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))'}}>{columns}</div>;
         case 'quitus_ag': return <div style={{display:'flex',flexDirection:'column',gap:8}}>
             <label style={{fontSize:12,display:'flex',alignItems:'center',gap:8}}>
                 <span>{t('export_org_ag_date_label')}</span>
@@ -45,6 +58,43 @@ export function ExportSections(props:Props) {
     const [order,setOrder] = useState(initialOrder);
     const [folded,setFolded] = useState(() => Object.fromEntries(initialOrder.map(id => [id,props.collapsed(id)])));
     const [dragging,setDragging] = useState<string | null>(null);
+    const [enabled,setEnabled] = useState(() => Object.fromEntries(Object.entries(definitions).map(([id,section]) => [id,section.isEnabled])));
+    const [title,setTitle] = useState(props.letterhead.title);
+    const [columns,setColumns] = useState(props.savedCols);
+    function changeTitle(value:string) {
+        setTitle(value);
+        props.letterhead.save('print_header_title',value);
+    }
+    function applyPreset(name:string) {
+        if (!Object.hasOwn(presetOrder,name)) return;
+        const ids = presetOrder[name];
+        const organization = name === 'ag' || name === 'ledger';
+        const next = {...enabled};
+        const affected = order.filter(id => definitions[id] && (organization || !definitions[id].isOrgOnly || id === 'signature'));
+        for (const id of affected) next[id] = ids.includes(id);
+        const nextOrder = [...order.filter(id => !ids.includes(id)),...ids.filter(id => order.includes(id))];
+        flushSync(() => {
+            setEnabled(next);
+            setOrder(nextOrder);
+            if (organization && order.includes('header')) changeTitle(t('export_preset_'+name+'_title'));
+            if (name === 'ledger') {
+                const all = props.columns.map(column => column.id);
+                setColumns(all);
+                props.saveColumns(all);
+            }
+        });
+        for (const id of affected) enable(id,next[id]);
+        saveOrder(nextOrder);
+        props.applied(name);
+    }
+    const letterhead = <ReportLetterhead {...props.letterhead} title={title} changeTitle={changeTitle}/>;
+    const columnChoices = props.columns.map(({id,label}) => <label key={id} style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',fontSize:12}}>
+        <input type="checkbox" className="export-col-cb" value={id} checked={columns.includes(id)} onChange={event => {
+            const selected = event.currentTarget.checked ? [...columns,id] : columns.filter(column => column !== id);
+            setColumns(selected);
+            props.saveColumns(selected);
+        }}/> {label}
+    </label>);
     const dragged = useRef<string | null>(null);
     function changeOrder(next:string[],persist=true) {
         flushSync(() => setOrder(next));
@@ -63,13 +113,12 @@ export function ExportSections(props:Props) {
         props.saveCollapsed(id,value);
     }
     useImperativeHandle(props.controls,() => ({
-        move,toggle,
-        reorder:ids => changeOrder([...order.filter(id => !ids.includes(id)),...ids.filter(id => order.includes(id))]),
+        move,toggle,applyPreset,
         addBreak:() => changeOrder([...order,'page_break_'+Date.now()]),
     }));
     return order.map(id => {
         const pageBreak = id.startsWith('page_break_');
-        const body = renderSectionBody({id,date:props.date,setDate:props.setDate,t});
+        const body = renderSectionBody({id,date:props.date,setDate:props.setDate,t,letterhead,columns:columnChoices});
         const title = pageBreak ? '✂️ '+t('export_sec_page_break_card') : definitions[id].title;
         return <div key={id} data-section-id={id} draggable className={'export-section-card'+(pageBreak ? ' page-break-card' : '')+(dragging === id ? ' is-dragging' : '')}
             style={{marginBottom:10,border:pageBreak ? '1px dashed var(--accent)' : '1px solid var(--border-color)',borderRadius:8,
@@ -94,8 +143,8 @@ export function ExportSections(props:Props) {
             <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 14px',cursor:'grab',background:pageBreak ? undefined : 'rgba(0,0,0,0.02)',
                 borderBottom:!pageBreak && body && !folded[id] ? '1px solid var(--border-color)' : undefined}}>
                 <span className="drag-handle" style={{cursor:'grab',fontSize:16,color:pageBreak ? 'var(--accent)' : 'var(--text-muted)',padding:'0 4px'}} title={t('export_drag_handle')}>☰</span>
-                {!pageBreak && <input type="checkbox" id={'sec_enable_'+id} aria-label={title} className="sec-enable-cb" defaultChecked={definitions[id].isEnabled}
-                    style={{accentColor:'var(--accent)',width:16,height:16}} onChange={event => enable(id,event.currentTarget.checked)}/>}
+                {!pageBreak && <input type="checkbox" id={'sec_enable_'+id} aria-label={title} className="sec-enable-cb" checked={enabled[id]}
+                    style={{accentColor:'var(--accent)',width:16,height:16}} onChange={event => {const value = event.currentTarget.checked; setEnabled({...enabled,[id]:value}); enable(id,value);}}/>}
                 <strong style={{fontSize:13,flex:1,userSelect:'none',color:pageBreak ? 'var(--accent)' : undefined,cursor:body ? 'pointer' : undefined}} onClick={body ? () => toggle(id) : undefined}>{title}</strong>
                 <div style={{display:'flex',gap:4,alignItems:'center'}}>
                     {[-1,1].map(delta => <button key={delta} type="button" className="btn btn-secondary" style={{fontSize:10,padding:'2px 6px'}}

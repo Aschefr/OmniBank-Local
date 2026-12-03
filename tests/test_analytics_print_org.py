@@ -100,7 +100,6 @@ def test_analytics_js_methods_and_architecture():
     expected_methods = [
         "showExportModal()",
         "applyExportPreset(preset)",
-        "_reorderSectionCards(targetOrder)",
         "onExportYearChange(year)",
         "onExportCustomDatesChange()",
         "_refreshExportData()",
@@ -195,4 +194,4 @@ def test_personal_mode_continuity_guarantees():
     dialog = Path("frontend/analytics/ExportDialog.tsx").read_text(encoding="utf-8")
     assert "(!sectionDefs[id].isOrgOnly || isOrgMode)" in content
     assert "org ? ['ag','ledger'] : ['personal','detailed']" in dialog
-    assert "onClick={() => preset(name)}" in dialog
+    assert "onClick={() => sections.controls.current?.applyPreset(name)}" in dialog

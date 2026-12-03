@@ -8,6 +8,63 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareOrganizationReportPresets(pages,pairs,id) {
+    const previous = await Promise.all(pages.map(page => page.evaluate(() => {
+        const mode = window.app.config.enable_org_mode;
+        window.app.config.enable_org_mode = 'true';
+        window.AnalyticsView.showExportModal();
+        return mode;
+    })));
+    const state = page => page.evaluate(() => ({
+        title:document.querySelector('#exportHeaderTitle').value,
+        order:[...document.querySelectorAll('.export-section-card')].map(card => card.dataset.sectionId),
+        sections:[...document.querySelectorAll('.sec-enable-cb:checked')].map(input => input.id),
+        columns:[...document.querySelectorAll('.export-col-cb:checked')].map(input => input.value),
+    }));
+    try {
+        for (const preset of ['ledger','ag']) {
+            await Promise.all(pages.map(async page => {
+                const name = await page.evaluate(preset => window.i18n.t('export_preset_btn_'+preset),preset);
+                const button = page.getByRole('button',{name,exact:true});
+                if (preset === 'ledger') await button.press('Enter');
+                else await button.click();
+                const title = await page.evaluate(preset => window.i18n.t('export_preset_'+preset+'_title'),preset);
+                await expect(page.locator('#exportHeaderTitle')).toHaveValue(title);
+                await expect(page.locator('#sec_enable_transactions_list')).toBeChecked({checked:preset === 'ledger'});
+                await expect(page.locator('#sec_enable_quitus_ag')).toBeChecked({checked:preset === 'ag'});
+                await expect(page.locator('.export-col-cb:not(:checked)')).toHaveCount(0);
+            }));
+            const results = await Promise.all(pages.map(state));
+            assert.deepEqual(results[1],results[0]);
+            assert.ok(results[1].columns.includes('amount'));
+            if (preset === 'ag') {
+                await Promise.all(pages.map(async page => {
+                    if (!await page.locator('#exportHeaderTitle').isVisible()) {
+                        await page.evaluate(() => window.AnalyticsView._toggleSectionCard('header'));
+                    }
+                    await expect(page.locator('.app-toast')).toHaveCount(0,{timeout:15000});
+                }));
+                await capturePair(pages,pairs,id+'-assembly-letterhead','#sec_body_header');
+                await Promise.all(pages.map(async page => {
+                    await page.reload();
+                    await dismissOverlays(page);
+                    await page.waitForFunction(() => window.AnalyticsView?.data?.by_type);
+                    await page.evaluate(() => {
+                        window.app.config.enable_org_mode = 'true';
+                        window.AnalyticsView.showExportModal();
+                    });
+                }));
+                assert.deepEqual(await Promise.all(pages.map(state)),results);
+            }
+        }
+    } finally {
+        await Promise.all(pages.map(async (page,i) => {
+            await page.locator('#exportPdfModal .modal-actions .btn-secondary').click();
+            await page.evaluate(mode => {window.app.config.enable_org_mode = mode;},previous[i]);
+        }));
+    }
+}
+
 async function compareRecurrenceMenus(pages,pairs,id) {
     const timelines = await Promise.all(pages.map(async page => {
         await page.locator('#viewModeTimeline').click();
@@ -3935,6 +3992,7 @@ async function main() {
                             }));
                             assert.deepEqual(totals[1],totals[0]);
                             await capturePair(pages,pairs,id + '-report','#exportPaperContainer .export-paper-sheet >> nth=0');
+                            const initialSheets = await Promise.all(pages.map(page => page.locator('#exportPaperContainer .export-paper-sheet').first().elementHandle()));
                             const presets = await Promise.all(pages.map(page => page.evaluate(() => {
                                 const view = window.AnalyticsView;
                                 const years = JSON.stringify(view.selectedYears);
@@ -3956,6 +4014,12 @@ async function main() {
                             assert.equal(presets[1].movedUp, true);
                             assert.ok(presets[1].checked.includes('transactions_list'));
                             await Promise.all(pages.map(page => expect(page.locator('#exportPaperContainer')).toContainText('Transports')));
+                            const presetValues = await Promise.all(pages.map(async (page,index) => {
+                                await page.waitForFunction(sheet => !sheet.isConnected,initialSheets[index]);
+                                await initialSheets[index].dispose();
+                                return page.locator('#exportPaperContainer td').evaluateAll(cells => cells.map(cell => cell.textContent.trim()));
+                            }));
+                            assert.deepEqual(presetValues[1],presetValues[0]);
                             await capturePair(pages,pairs,id + '-preset','#exportPaperContainer .export-paper-sheet >> nth=0');
                             const selections = await Promise.all(pages.map(async page => {
                                 if (width < 1024) await page.locator('#togglePaneConfig').click();
@@ -4009,6 +4073,7 @@ async function main() {
                                 await expect(page.locator('#exportTableFontSize')).toHaveValue('large');
                                 await page.locator('#exportPdfModal .modal-actions .btn-secondary').click();
                             }));
+                            await compareOrganizationReportPresets(pages,pairs,id);
                         }
                         if (view === 'bank_sync') {
                             await Promise.all(pages.map(async page => {

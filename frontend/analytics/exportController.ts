@@ -183,7 +183,15 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         const update = () => this.triggerLivePreviewUpdate();
         this._sectionControls = this.renderExportDialog({
             sections:{
-                definitions:sectionDefs,
+                definitions:sectionDefs, columns:allCols, savedCols,
+                letterhead:{
+                    title:savedHeaderTitle, logo:savedLogoB64, left:savedLogoLeft, right:savedLogoRight, t:key => window.i18n.t(key),
+                    save:(key,value) => { ProfileStorage.set(key,value); update(); },
+                    remove:() => { ProfileStorage.remove('print_header_logo'); update(); },
+                    upload:(input,done) => this._handleLogoUpload(input,logo => { done(logo); update(); }),
+                },
+                saveColumns:ids => ProfileStorage.set('print_settings_cols',JSON.stringify(ids)),
+                applied:name => showToast(window.i18n.t('export_preset_applied_'+name),'success'),
                 initialOrder:[...new Set(savedOrder)].filter(id => id.startsWith('page_break_') ||
                     (Object.prototype.hasOwnProperty.call(sectionDefs,id) && (!sectionDefs[id].isOrgOnly || isOrgMode))),
                 collapsed:id => ProfileStorage.get('print_sec_collapsed_'+id) !== 'false',
@@ -194,21 +202,14 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
                 t:key => window.i18n.t(key),
             },
             org:isOrgMode, years:availableYears, year:savedSelectedYear, start:savedCustomStart ?? '', end:savedCustomEnd ?? '',
-            t:key => window.i18n.t(key), preset:name => this.applyExportPreset(name),
+            t:key => window.i18n.t(key),
             refreshPreview:update, initialPeriod:savedTabMode, changePeriod:period => this.updateReportPeriod(period),
             changeYear:year => this.onExportYearChange(year), changeDates:() => this.onExportCustomDatesChange(),
             addBreak:() => this._addPageBreakCard(), print:() => this.executePrint(), fitPreview:() => this._fitPreviewSheets(),
         });
 
-        const letterhead = document.getElementById('exportLetterhead');
-        if (letterhead) this.renderLetterhead(letterhead,{
-            title:savedHeaderTitle, logo:savedLogoB64, left:savedLogoLeft, right:savedLogoRight, t:key => window.i18n.t(key),
-            save:(key,value) => { ProfileStorage.set(key,value); update(); },
-            remove:() => { ProfileStorage.remove('print_header_logo'); update(); },
-            upload:(input,done) => this._handleLogoUpload(input,logo => { done(logo); update(); }),
-        });
         this.renderExportOptions({
-            columns:allCols, savedCols, years:availableYears, savedYears:savedYearsTotals,
+            years:availableYears, savedYears:savedYearsTotals,
             includeInactive:ProfileStorage.get('print_settings_include_inactive') !== 'false',
             titleSize:isOrgMode ? savedTitleFontSize : null, tableSize:savedTableFontSize,
             t:key => window.i18n.t(key), update,
@@ -263,100 +264,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     },
 
     applyExportPreset(preset: string) {
-        const modal = document.getElementById('exportPdfModal');
-        if (!modal) return;
-
-        const setCb = (id:string, checked:boolean) => {
-            const cb = modal.querySelector<HTMLInputElement>(`#sec_enable_${id}`);
-            if (cb) { cb.checked = checked; this._onSectionEnableChange(id, checked); }
-        };
-        if (preset === 'ag') {
-            const titleInput = modal.querySelector<HTMLInputElement>('#exportHeaderTitle');
-            if (titleInput) {
-                titleInput.value = window.i18n.t('export_preset_ag_title') || 'Rapport Financier - Assemblée Générale Ordinaire';
-                ProfileStorage.set('print_header_title', titleInput.value);
-            }
-            setCb('header', true);
-            setCb('compte_resultat_ag', true);
-            setCb('kpi', true);
-            setCb('pie_chart', true);
-            setCb('bar_chart', true);
-            setCb('balances', true);
-            setCb('type_tables', true);
-            setCb('transactions_list', false);
-            setCb('quitus_ag', true);
-            setCb('signature', false);
-
-            setCb('balance_chart', false);
-            setCb('rhythm', false);
-
-            const agOrder = ['header', 'compte_resultat_ag', 'kpi', 'balances', 'pie_chart', 'bar_chart', 'type_tables', 'quitus_ag'];
-            this._reorderSectionCards(agOrder);
-            showToast(window.i18n.t('export_preset_applied_ag') || 'Modèle Assemblée Générale appliqué 🏛️', 'success');
-        } else if (preset === 'ledger') {
-            const titleInput = modal.querySelector<HTMLInputElement>('#exportHeaderTitle');
-            if (titleInput) {
-                titleInput.value = window.i18n.t('export_preset_ledger_title') || 'Grand Livre & Audit Analytique';
-                ProfileStorage.set('print_header_title', titleInput.value);
-            }
-            setCb('header', true);
-            setCb('compte_resultat_ag', true);
-            setCb('kpi', true);
-            setCb('pie_chart', false);
-            setCb('bar_chart', false);
-            setCb('balances', true);
-            setCb('type_tables', true);
-            setCb('transactions_list', true);
-            setCb('quitus_ag', false);
-            setCb('signature', true);
-
-            modal.querySelectorAll<HTMLInputElement>('.export-col-cb').forEach(cb => cb.checked = true);
-            const allCols = Array.from(modal.querySelectorAll<HTMLInputElement>('.export-col-cb')).map(cb => cb.value);
-            ProfileStorage.set('print_settings_cols', JSON.stringify(allCols));
-
-            setCb('balance_chart', false);
-            setCb('rhythm', false);
-
-            const ledgerOrder = ['header', 'compte_resultat_ag', 'kpi', 'balances', 'type_tables', 'transactions_list', 'signature'];
-            this._reorderSectionCards(ledgerOrder);
-            showToast(window.i18n.t('export_preset_applied_ledger') || 'Modèle Grand Livre & Audit appliqué 📑', 'success');
-        } else if (preset === 'personal') {
-            setCb('kpi', true);
-            setCb('pie_chart', true);
-            setCb('bar_chart', true);
-            setCb('balances', true);
-            setCb('type_tables', true);
-            setCb('transactions_list', false);
-            setCb('signature', false);
-
-            setCb('balance_chart', true);
-            setCb('rhythm', true);
-
-            const personalOrder = ['kpi', 'balances', 'pie_chart', 'bar_chart', 'balance_chart', 'rhythm', 'type_tables'];
-            this._reorderSectionCards(personalOrder);
-            showToast(window.i18n.t('export_preset_applied_personal') || 'Modèle Bilan Annuel Ménage appliqué 🏠', 'success');
-        } else if (preset === 'detailed') {
-            setCb('kpi', true);
-            setCb('pie_chart', false);
-            setCb('bar_chart', false);
-            setCb('balances', true);
-            setCb('type_tables', true);
-            setCb('transactions_list', true);
-            setCb('signature', false);
-
-            setCb('balance_chart', false);
-            setCb('rhythm', false);
-
-            const detailedOrder = ['kpi', 'balances', 'type_tables', 'transactions_list'];
-            this._reorderSectionCards(detailedOrder);
-            showToast(window.i18n.t('export_preset_applied_detailed') || 'Modèle Relevé Détaillé appliqué 📊', 'success');
-        }
-
-        this.triggerLivePreviewUpdate();
-    },
-
-    _reorderSectionCards(targetOrder: string[]) {
-        this._sectionControls?.current?.reorder(targetOrder);
+        this._sectionControls?.current?.applyPreset(preset);
     },
 
     async onExportYearChange(year: string) {

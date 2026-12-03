@@ -1,8 +1,7 @@
 import {printAnalyticsTable} from './AnalyticsTable';
-import {useState,type ComponentProps} from 'react';
+import {useState} from 'react';
 import {flushSync} from 'react-dom';
 import {renderContainer} from '../containerRoot';
-import {ReportLetterhead} from './ReportLetterhead';
 import {renderExportDialog} from './ExportDialog';
 import {AccountBadges} from './AccountBadges';
 import type {ReportAccount, TypeData} from './report';
@@ -72,8 +71,6 @@ function BalanceChoice({account,update}: {account:Account; update():void}) {
 
 type FontField = 'title' | 'table';
 interface ReportPreferences {
-    columns:{id:string; label:string}[];
-    savedCols:string[];
     years:string[];
     savedYears:string[];
     includeInactive:boolean;
@@ -102,17 +99,10 @@ const optionLabel = {display:'flex',alignItems:'center',gap:8,cursor:'pointer',f
 export const exportControls = {
     renderExportDialog,
     printAnalyticsTable,
-    renderLetterhead(host:HTMLElement,props:ComponentProps<typeof ReportLetterhead>) {
-        renderContainer(host,<ReportLetterhead {...props}/>);
-    },
     renderExportOptions(options:ReportPreferences) {
-        const {columns,savedCols,years,savedYears,includeInactive,titleSize,tableSize,t,changeSize,update} = options;
-        const colHost = document.getElementById('exportColumnChoices');
+        const {years,savedYears,includeInactive,titleSize,tableSize,t,changeSize,update} = options;
         const yearHost = document.getElementById('exportYearChoices');
         const fontHost = document.getElementById('exportFontSizes');
-        if (colHost) renderContainer(colHost,columns.map(({id,label}) => <label key={id} style={optionLabel}>
-            <input type="checkbox" className="export-col-cb" value={id} defaultChecked={savedCols.includes(id)} onChange={update}/> {label}
-        </label>));
         if (yearHost) renderContainer(yearHost,<>
             <div style={{marginBottom:12}}>
                 <h5 style={{marginBottom:6,color:'var(--text-muted)',fontSize:11,textTransform:'uppercase'}}>
