@@ -8,6 +8,69 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareReplyVersions(pages,pairs,id) {
+    const read=url=>url.pathname==='/api/chat/sessions/73/messages';
+    const switchVersion=url=>url.pathname==='/api/chat/messages/902/variant';
+    const remove=url=>url.pathname==='/api/chat/messages/902/variants/1';
+    const counts=pages.map(()=>({patch:0,deletes:0}));
+    try {
+        await Promise.all(pages.map(async (page,i)=>{
+            const variants=[{origin:'initial',content:'Transport 12,75 €'},{origin:'auto_correction',content:'Transport 19,55 €',critique:'Budget 30,25 €'}];
+            let active=0;
+            const response=()=>({active_variant_index:active,content:variants[active].content});
+            await page.route(read,route=>route.fulfill({json:{messages:[{id:902,role:'assistant',variants,...response()}]}}));
+            await page.route(switchVersion,route=>{
+                assert.equal(route.request().method(),'PATCH');
+                assert.deepEqual(route.request().postDataJSON(),{variant_index:1});
+                active=1;
+                counts[i].patch++;
+                return route.fulfill({json:response()});
+            });
+            await page.route(remove,route=>{
+                assert.equal(route.request().method(),'DELETE');
+                counts[i].deletes++;
+                variants.pop();
+                active=0;
+                return route.fulfill({json:response()});
+            });
+            await page.evaluate(()=>window.app.loadView('chat'));
+            const row=page.locator('#msg-row-902');
+            await expect(row).toContainText('Transport 12,75 €');
+            await row.locator('.chat-variant-tab').nth(1).press('Enter');
+            await expect(row).toContainText('Transport 19,55 €');
+            await page.evaluate(()=>window.app.loadView('dashboard'));
+            await page.evaluate(()=>window.app.loadView('chat'));
+            await expect(row).toContainText('Budget 30,25 €');
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(row).toContainText('Transport 19,55 €');
+            const confirmText=await page.evaluate(()=>window.i18n.t('chat_variant_delete_confirm'));
+            const cancel=page.waitForEvent('dialog').then(async dialog=>{
+                const prompt=dialog.message();
+                await dialog.dismiss();
+                assert.equal(prompt,confirmText);
+            });
+            await Promise.all([cancel,row.locator('.chat-variant-delete-btn').click()]);
+            assert.deepEqual(counts[i],{patch:1,deletes:0});
+        }));
+        await capturePair(pages,pairs,id,'#msg-row-902 .chat-bubble');
+        await Promise.all(pages.map(async (page,i)=>{
+            const row=page.locator('#msg-row-902');
+            const confirmed=page.waitForEvent('dialog').then(dialog=>dialog.accept());
+            await Promise.all([confirmed,row.locator('.chat-variant-delete-btn').click()]);
+            await expect(row.locator('.chat-variant-tab')).toHaveCount(0);
+            await expect(row).toContainText('Transport 12,75 €');
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(row).toContainText('Transport 12,75 €');
+            await expect(row.locator('.chat-variant-delete-btn')).toHaveCount(0);
+            assert.deepEqual(counts[i],{patch:1,deletes:1});
+        }));
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async page=>{await page.unroute(read);await page.unroute(switchVersion);await page.unroute(remove);}));
+    }
+}
 async function compareMessageChanges(pages,pairs,id) {
     const read=url=>url.pathname==='/api/chat/sessions/73/messages';
     const write=url=>url.pathname==='/api/chat/messages/42';
@@ -2419,9 +2482,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'reply_versions') {
+                            await compareReplyVersions(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'message_changes') {

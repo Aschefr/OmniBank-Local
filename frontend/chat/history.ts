@@ -27,7 +27,7 @@ export interface HistoryHost extends ReplyActions {
     starterQuestions(): string[];
     sendQuickSuggestion(prompt:string):void;
     renderHistory():void; saveContextEdit(value:string):Promise<boolean>; deleteCompressedContext():Promise<boolean>; regenerateContext(instruction:string):Promise<boolean>;
-    switchMessageVariant(id:number,index:number):void; deleteMessageVariant(id:number,index:number):void;
+    switchMessageVariant(id:number,index:number):Promise<void>; deleteMessageVariant(id:number,index:number):Promise<void>;
     saveEditedMessage(id:number,value:string):void;
     regenerateAiResponse():void; executeDeleteMessage(id:number):Promise<boolean>;
     _suppressScrollDetect(): void;

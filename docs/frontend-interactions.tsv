@@ -198,6 +198,6 @@ chat	Edit or cancel editing a sent message	frontend/chat/ChatTimeline.tsx	verifi
 chat	Resubmit an edited message and regenerate later replies	frontend/chat/ChatTimeline.tsx	verified	scripts/compare_frontends.cjs#compareMessageChanges	The session-keyed React timeline selects a single editor and confirmation. React focuses the editor when mounted.
 chat	Confirm or cancel deleting a message	frontend/chat/ChatTimeline.tsx	verified	frontend/chat/ChatTimeline.stories.tsx#DeleteAndCancel	The session-keyed React timeline selects a single editor and confirmation. React focuses the editor when mounted.
 chat	Regenerate the latest assistant reply	frontend/chat/stream.ts	review		Timeline interaction identified while reviewing summary ownership.
-chat	Switch the selected reply version	frontend/chat/ChatTimeline.tsx	review		Timeline interaction identified while reviewing summary ownership.
-chat	Delete the selected reply version	frontend/chat/messageControls.ts	review		Timeline interaction identified while reviewing summary ownership.
+chat	Switch the selected reply version	frontend/chat/ChatTimeline.tsx	verified	scripts/compare_frontends.cjs#compareReplyVersions	React tracks the pending change and renders the persisted version returned by the service.
+chat	Delete the selected reply version	frontend/chat/ChatTimeline.tsx	verified	frontend/chat/ChatScreen.stories.tsx#OptimizedReply	ReplyVersions calls the synchronous browser confirmation on activation. It registers no listeners. The story restores its confirmation spy after testing cancellation and acceptance.
 chat	Send a starter question from an empty conversation	frontend/chat/ChatTimeline.tsx	review		Timeline interaction identified while reviewing summary ownership.

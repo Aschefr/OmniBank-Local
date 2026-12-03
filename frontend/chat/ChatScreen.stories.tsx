@@ -8,7 +8,7 @@ import {ReplyVersions} from './ChatTimeline';
 import {extractActions} from './messageContent';
 import {chatEntities} from './entities';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fireEvent, fn, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, spyOn, waitFor } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { ChatScreen, type ChatActions } from './ChatScreen';
 
@@ -91,17 +91,32 @@ export const TransactionCorrection: StoryObj = {
     },
 };
 
-const switchVersion=fn(),removeVersion=fn();
+const switchVersion=fn<(index:number) => Promise<void>>(),removeVersion=fn<(index:number) => Promise<void>>();
 export const OptimizedReply: StoryObj = {
     render: () => <ReplyVersions msg={{
         id:42, role:'assistant', content:'', active_variant_index:1,
         variants:[{origin:'initial'}, {origin:'auto_correction', summary:'Correction', critique:'Montant vérifié'}],
     }} t={key=>(fr as Record<string,string>)[key] || key} switchLabel={n=>'v'+n} select={switchVersion} remove={removeVersion}/>,
     play: async ({canvas,userEvent}) => {
-        await userEvent.click(canvas.getAllByRole('tab')[0]);
+        let finish!:()=>void;
+        switchVersion.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+        const first=canvas.getAllByRole('tab')[0];
+        first.focus();
+        await userEvent.keyboard('{Enter}');
         await expect(switchVersion).toHaveBeenCalledWith(0);
-        await userEvent.click(canvas.getByRole('button',{name:'✕'}));
-        await expect(removeVersion).toHaveBeenCalledWith(1);
+        const remove=canvas.getByRole('button',{name:'✕'});
+        await expect(remove).toBeDisabled();
+        finish();
+        await waitFor(()=>expect(remove).toBeEnabled());
+        const confirm=spyOn(window,'confirm');
+        try {
+            confirm.mockReturnValueOnce(false).mockReturnValueOnce(true);
+            await userEvent.click(remove);
+            await expect(removeVersion).not.toHaveBeenCalled();
+            await userEvent.click(remove);
+            await expect(confirm).toHaveBeenCalledWith(fr.chat_variant_delete_confirm);
+            await expect(removeVersion).toHaveBeenCalledWith(1);
+        } finally {confirm.mockRestore();}
         await expect(canvas.getAllByRole('tab')).toHaveLength(2);
         await expect(canvas.getByRole('tab', {selected:true})).toHaveAttribute('title','Correction');
         await expect(canvas.getByText(/Montant vérifié/)).toBeVisible();
@@ -111,6 +126,17 @@ export const OptimizedReply: StoryObj = {
     },
 };
 
+export const SwitchToCorrection:StoryObj = {
+    render:()=><ReplyVersions msg={{id:42,role:'assistant',content:'12,75 €',active_variant_index:0,
+        variants:[{origin:'initial'},{origin:'auto_correction',summary:'19,55 €'}]}}
+        t={key=>(fr as Record<string,string>)[key] || key} switchLabel={n=>'v'+n} select={switchVersion} remove={removeVersion}/>,
+    play:async({canvas,userEvent})=>{
+        await userEvent.click(canvas.getByRole('tab',{selected:true}));
+        await expect(switchVersion).not.toHaveBeenCalled();
+        await userEvent.click(canvas.getByRole('button',{name:'v2'}));
+        await expect(switchVersion).toHaveBeenCalledWith(1);
+    },
+};
 export const AutoScrollPreference: Story = {
     play: async ({canvasElement}) => {
         const previous = localStorage.getItem('chat_autoscroll_enabled');

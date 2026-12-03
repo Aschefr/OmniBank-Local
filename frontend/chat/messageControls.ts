@@ -34,6 +34,36 @@ function closeEntityPopover() {
     }
 }
 
+async function updateReplyVariant(chat:Host, messageId:number, index:number, operation:'select'|'delete') {
+    const sessionId=chat.activeSessionId;
+    const message=chat.messages.find(item=>Number(item.id)===messageId);
+    const variants=message?.variants;
+    if (!message || !variants || !Number.isInteger(index) || index<0 || index>=variants.length) return;
+    const deleting=operation==='delete';
+    if (deleting ? variants.length<2 : index===(message.active_variant_index ?? 0)) return;
+
+    const base='/api/chat/messages/'+messageId;
+    try {
+        const response=deleting
+            ? await fetch(base+'/variants/'+index,{method:'DELETE'})
+            : await fetch(base+'/variant',{method:'PATCH',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({variant_index:index})});
+        if (!response.ok) return;
+        const data:{active_variant_index:number;content:string}=await response.json();
+        if (sessionId!==chat.activeSessionId) return;
+        if (!chat.messages.includes(message)) {
+            await chat.loadMessages();
+            return;
+        }
+        if (deleting) variants.splice(index,1);
+        message.active_variant_index=data.active_variant_index;
+        message.content=data.content;
+        chat.renderHistory();
+    } catch (error) {
+        console.error('[Chat] Échec de la mise à jour de la version :',error);
+    }
+}
+
 export const chatMessageControls = controllerMethods<Host>()({
     async saveEditedMessage(msgId: number, draft:string) {
         const newContent = draft.trim();
@@ -115,50 +145,13 @@ export const chatMessageControls = controllerMethods<Host>()({
         }
     },
 
-    async switchMessageVariant(msgId: number, variantIndex: number) {
-        const msg = this.messages ? this.messages.find(m => m.id === msgId) : null;
-        if (!msg || !msg.variants || variantIndex === msg.active_variant_index) return;
-
-        try {
-            const resp = await fetch(`/api/chat/messages/${msgId}/variant`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ variant_index: variantIndex })
-            });
-            if (resp.ok) {
-                const data: {active_variant_index:number; content:string} = await resp.json();
-                msg.active_variant_index = data.active_variant_index;
-                msg.content = data.content;
-                this.renderHistory();
-            }
-        } catch (e) {
-            console.error('[Chat] Échec du changement de version:', e);
-        }
+    switchMessageVariant(msgId:number,index:number) {
+        return updateReplyVariant(this,msgId,index,'select');
     },
 
-    async deleteMessageVariant(msgId: number, variantIndex: number) {
-        const msg = this.messages ? this.messages.find(m => m.id === msgId) : null;
-        if (!msg || !msg.variants || msg.variants.length <= 1) return;
-
-        const confirmMsg = window.i18n ? window.i18n.t('chat_variant_delete_confirm') : 'Voulez-vous supprimer cette version de la réponse ?';
-        if (!window.confirm(confirmMsg)) return;
-
-        try {
-            const resp = await fetch(`/api/chat/messages/${msgId}/variants/${variantIndex}`, {
-                method: 'DELETE'
-            });
-            if (resp.ok) {
-                const data: {active_variant_index:number; content:string} = await resp.json();
-                msg.variants.splice(variantIndex, 1);
-                msg.active_variant_index = data.active_variant_index;
-                msg.content = data.content;
-                this.renderHistory();
-            }
-        } catch (e) {
-            console.error('[Chat] Échec de la suppression de la version:', e);
-        }
+    deleteMessageVariant(msgId:number,index:number) {
+        return updateReplyVariant(this,msgId,index,'delete');
     },
-
 
     renderMath() {
         if (window.renderMathInElement) {

@@ -7,9 +7,17 @@ import type {HistoryHost,HistoryMessage} from './history';
 type Translate=(key:string)=>string;
 interface VersionsProps {
     msg:HistoryMessage;t:Translate;switchLabel(version:number):string;
-    select(index:number):void;remove(index:number):void;
+    select(index:number):Promise<void>;remove(index:number):Promise<void>;
 }
 export function ReplyVersions({msg,t,switchLabel,select,remove}:VersionsProps) {
+    const [busy,setBusy]=useState(false);
+    async function change(index:number,deleting=false) {
+        if (busy || (!deleting && index===(msg.active_variant_index ?? 0))) return;
+        if (deleting && !window.confirm(t('chat_variant_delete_confirm'))) return;
+        setBusy(true);
+        try {await (deleting ? remove(index) : select(index));}
+        finally {setBusy(false);}
+    }
     if (msg.role==='user' || !msg.variants || msg.variants.length<2) return null;
     const active=msg.active_variant_index || 0;
     const current=msg.variants[active] || msg.variants[0];
@@ -19,16 +27,16 @@ export function ReplyVersions({msg,t,switchLabel,select,remove}:VersionsProps) {
             <div className="chat-variant-tabs" role="tablist">{msg.variants.map((v,i)=>{
                 const auto=v.origin==='auto_correction';
                 return <button key={i} type="button" role="tab" aria-selected={i===active} className={'chat-variant-tab '+(i===active ? 'active' : '')}
-                    onClick={()=>select(i)} title={v.summary || t(auto ? 'chat_variant_tab_tooltip_optimized' : 'chat_variant_tab_tooltip_initial')}>
+                    disabled={busy} onClick={()=>change(i)} title={v.summary || t(auto ? 'chat_variant_tab_tooltip_optimized' : 'chat_variant_tab_tooltip_initial')}>
                     <span>v{i+1} · {t(auto ? 'chat_variant_badge_optimized' : 'chat_variant_badge_initial')}</span>{auto && <> <span className="variant-sparkle">✨</span></>}</button>;
             })}</div></div>
         <div className="chat-variant-bar-right">{current.summary && <span className="chat-variant-active-summary" title={current.summary}>{current.summary}</span>}
-            <button type="button" className="chat-variant-delete-btn" onClick={()=>remove(active)} title={t('chat_variant_delete_tooltip')}>✕</button></div></div>
+            <button type="button" className="chat-variant-delete-btn" disabled={busy} onClick={()=>change(active,true)} title={t('chat_variant_delete_tooltip')}>✕</button></div></div>
         {current.origin==='auto_correction' ? <div className="chat-variant-callout-banner"><span className="callout-icon">✨</span>
             <span className="callout-text"><strong>{t('chat_variant_badge_optimized')} :</strong> {current.critique || t('chat_variant_auto_critique_default')}</span></div> :
         optimized>=0 && active===0 && <div className="chat-variant-callout-banner callout-info"><span className="callout-icon">💡</span>
             <span className="callout-text">{t('chat_variant_notice_initial')}</span>
-            <button type="button" className="btn btn-primary" style={{padding:'3px 10px',fontSize:11,marginLeft:6}} onClick={()=>select(optimized)}>{switchLabel(optimized+1)}</button></div>}</>;
+            <button type="button" className="btn btn-primary" style={{padding:'3px 10px',fontSize:11,marginLeft:6}} disabled={busy} onClick={()=>change(optimized)}>{switchLabel(optimized+1)}</button></div>}</>;
 }
 
 function Editor({id,value,context=false,save,cancel,t,busy=false}:{id:string;value:string;context?:boolean;save(value:string):void;cancel():void;t:Translate;busy?:boolean}) {
