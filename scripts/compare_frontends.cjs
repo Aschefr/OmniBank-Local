@@ -8,6 +8,53 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareRecurrenceMenus(pages,pairs,id) {
+    const timelines = await Promise.all(pages.map(async page => {
+        await page.locator('#viewModeTimeline').click();
+        const segments = await page.locator('.gantt-segment[data-tx-id]').evaluateAll(nodes =>
+            nodes.map(node => [node.textContent, node.className, node.title]));
+        assert.equal(segments.length, 2);
+        const anchor=page.locator('.gantt-segment[data-tx-id]').first();
+        if(page===pages[1]) {
+            await anchor.press('Enter');
+            await expect(page.locator('#ganttPopoverActive button').first()).toBeFocused();
+            await page.keyboard.press('Escape');
+            await expect(anchor).toBeFocused();
+            await expect(page.locator('#ganttPopoverActive')).toHaveCount(0);
+        }
+        await anchor.click();
+        await expect(page.locator('#ganttPopoverActive')).toContainText(await anchor.locator('.gantt-segment-label span').last().innerText());
+        // Both historical builds install the document click listener after 50 ms.
+        if(page===pages[0]) await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,60)));
+        await page.locator('#recYearDisplay').click();
+        await expect(page.locator('#ganttPopoverActive')).toHaveCount(0);
+        await page.locator('#viewModeTable').click();
+        await page.locator('[data-filter-duration="limited"]').click();
+        await expect(page.locator('#rec-row-92')).toHaveCount(0);
+        await page.locator('.btn-filter-reset').click();
+        await expect(page.locator('#rec-row-92')).toBeAttached();
+        return segments;
+    }));
+    assert.deepEqual(timelines[1], timelines[0], id + ' timeline');
+    await Promise.all(pages.map(async page => {
+        await page.locator('#rec-row-92 .rec-c-desc').click();
+        await expect(page.locator('#rec_date_1')).toBeDisabled();
+        await expect(page.locator('#rec_amount_2')).toBeEnabled();
+    }));
+    await Promise.all(pages.map(page=>expect(page.locator('.app-toast')).toHaveCount(0,{timeout:15000})));
+    await capturePair(pages, pairs, id + '-annual-details', '#details_content_92');
+    for (const [row, state] of [[0, 'reconciled'], [1, 'pending']]) {
+        await Promise.all(pages.map(page => page.locator('#details_content_92 .badge').nth(row).click()));
+        const labels = await Promise.all(pages.map(page => page.locator('#ganttPopoverActive button').allTextContents()));
+        assert.deepEqual(labels[1], labels[0], id + ' ' + state + ' actions');
+        await capturePair(pages, pairs, id + '-menu-' + state, '#ganttPopoverActive');
+        await Promise.all(pages.map(async page => {
+            await page.locator('#recYearDisplay').click();
+            await expect(page.locator('#ganttPopoverActive')).toHaveCount(0);
+        }));
+    }
+}
+
 async function compareReplyVersions(pages,pairs,id) {
     const read=url=>url.pathname==='/api/chat/sessions/73/messages';
     const switchVersion=url=>url.pathname==='/api/chat/messages/902/variant';
@@ -4395,35 +4442,7 @@ async function main() {
                         }
                         assert.deepEqual(data[1], data[0], id);
                         if (view === 'recurrences') {
-                            const timelines = await Promise.all(pages.map(async page => {
-                                await page.locator('#viewModeTimeline').click();
-                                const segments = await page.locator('.gantt-segment[data-tx-id]').evaluateAll(nodes =>
-                                    nodes.map(node => [node.textContent, node.className, node.title]));
-                                assert.equal(segments.length, 2);
-                                await page.locator('#viewModeTable').click();
-                                await page.locator('[data-filter-duration="limited"]').click();
-                                await expect(page.locator('#rec-row-92')).toHaveCount(0);
-                                await page.locator('.btn-filter-reset').click();
-                                await expect(page.locator('#rec-row-92')).toBeAttached();
-                                return segments;
-                            }));
-                            assert.deepEqual(timelines[1], timelines[0], id + ' timeline');
-                            await Promise.all(pages.map(async page => {
-                                await page.locator('#rec-row-92 .rec-c-desc').click();
-                                await expect(page.locator('#rec_date_1')).toBeDisabled();
-                                await expect(page.locator('#rec_amount_2')).toBeEnabled();
-                            }));
-                            await capturePair(pages, pairs, id + '-annual-details', '#details_content_92');
-                            for (const [row, state] of [[0, 'reconciled'], [1, 'pending']]) {
-                                await Promise.all(pages.map(page => page.locator('#details_content_92 .badge').nth(row).click()));
-                                const labels = await Promise.all(pages.map(page => page.locator('#ganttPopoverActive button').allTextContents()));
-                                assert.deepEqual(labels[1], labels[0], id + ' ' + state + ' actions');
-                                await capturePair(pages, pairs, id + '-menu-' + state, '#ganttPopoverActive');
-                                await Promise.all(pages.map(async page => {
-                                    await page.locator('#recYearDisplay').click();
-                                    await expect(page.locator('#ganttPopoverActive')).toHaveCount(0);
-                                }));
-                            }
+                            await compareRecurrenceMenus(pages,pairs,id);
                             await Promise.all(pages.map(async page => {
                                 await page.locator('#rec_amount_2').fill('-103.75');
                                 await page.locator('#rec_amount_2').press('Tab');

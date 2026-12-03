@@ -1,8 +1,7 @@
 import type {CSSProperties} from 'react';
-import {renderContainer} from '../containerRoot';
 import {occurrenceFlags, type Occurrence} from './series';
 
-interface SegmentProps {
+export interface SegmentProps {
     tx: Occurrence;
     closed?: boolean;
     automation?: string;
@@ -52,8 +51,4 @@ export function SegmentMenu({tx, closed, automation, money, t, ...actions}: Segm
             {closed !== undefined && <Action icon={closed ? '🔓' : '🛑'} label={label(closed ? 'reopen_sub' : 'close_sub')} onClick={actions.toggleClosed}/>}
         </div>
     </>;
-}
-
-export function renderSegmentMenu(host: HTMLElement, props: SegmentProps) {
-    renderContainer(host, <SegmentMenu {...props}/>);
 }

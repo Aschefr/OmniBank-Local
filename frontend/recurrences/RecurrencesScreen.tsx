@@ -1,3 +1,4 @@
+import {SegmentPopover} from './SegmentPopover';
 import { RecurrenceTable, type TableProps } from './RecurrenceTable';
 import { RecurrenceTimeline, type TimelineProps } from './RecurrenceTimeline';
 import styles from './recurrences.css?inline';
@@ -23,6 +24,7 @@ export interface RecurrencesProps {
 export function RecurrencesScreen({ t, back, year, duration, period, mode, frequencies, actions, stats, table, timeline }: RecurrencesProps) {
     return <>
         <style>{styles}</style>
+        <SegmentPopover/>
         <div className="view-header-bar" style={{ position: 'relative', top: 0, marginTop: 0, paddingTop: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div className="view-header-title-group"><h2 className="view-header-title">🔄 <span>{t('nav_recurrences')}</span></h2>
                 {back && <button className="btn btn-secondary toolbar-btn" onClick={() => actions.goBack()} title={t('btn_back')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600 }}>⬅️ <span>{t('btn_back')}</span></button>}

@@ -1,7 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/react-vite';
-import {expect, fn} from 'storybook/test';
+import {expect, fn,waitFor,within} from 'storybook/test';
 import en from '../../static/i18n/en.json';
-import {SegmentMenu} from './SegmentMenu';
+import {useState} from 'react';
+import {SegmentPopover,segmentPopover} from './SegmentPopover';
+import {SegmentMenu,type SegmentProps} from './SegmentMenu';
 
 const tx = {id: 8, recurrence_id: 4, amount: -12.75, date_operation: '2026-02-01', description: 'Music & books'};
 export default {
@@ -28,5 +30,42 @@ export const SkippedClosedSeries: StoryObj<typeof SegmentMenu> = {
         await expect(args.skip).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByRole('button',{name:/reopen/i}));
         await expect(args.toggleClosed).toHaveBeenCalledOnce();
+    },
+};
+
+function SegmentExample(props:SegmentProps) {
+    const [mounted,setMounted]=useState(true);
+    return <>
+        {mounted && <button onClick={e=>segmentPopover.current?.open(e.currentTarget,props)}>Occurrence</button>}
+        <button onClick={event=>{event.stopPropagation();setMounted(false);}}>Remove anchor</button>
+        <SegmentPopover/>
+    </>;
+}
+
+export const OpenAndDismiss:StoryObj<typeof SegmentMenu>={
+    render:args=><SegmentExample {...args}/>,
+    play:async({canvas,canvasElement,userEvent,args})=>{
+        const body=within(canvasElement.ownerDocument.body);
+        const trigger=canvas.getByRole('button',{name:'Occurrence'});
+        trigger.focus();
+        await userEvent.keyboard('{Enter}');
+        let dialog=await body.findByRole('dialog');
+        await expect(within(dialog).getAllByRole('button')[0]).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await expect(trigger).toHaveFocus();
+        await expect(body.queryByRole('dialog')).toBeNull();
+        await userEvent.click(trigger);
+        await userEvent.click(canvasElement);
+        await expect(body.queryByRole('dialog')).toBeNull();
+        await userEvent.click(trigger);
+        dialog=await body.findByRole('dialog');
+        await userEvent.click(within(dialog).getByRole('button',{name:/edit/i}));
+        await expect(args.edit).toHaveBeenCalledOnce();
+        await expect(body.queryByRole('dialog')).toBeNull();
+        await userEvent.click(trigger);
+        // Detach the opener without an outside click, as happens when a list is filtered.
+        canvas.getByRole('button',{name:'Remove anchor'}).focus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(()=>expect(body.queryByRole('dialog')).toBeNull());
     },
 };

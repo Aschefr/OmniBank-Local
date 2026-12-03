@@ -43,6 +43,8 @@ function MonthSegment({ txs, row, radius, screen }: { txs: Transaction[]; row: T
     const amount = screen.money(tx.amount);
     return <div className={'gantt-segment gantt-segment-' + status} style={{ borderRadius: radius }}
         title={tx.description + ' — ' + date.slice().reverse().join('/') + '\n' + amount + ' • ' + label}
+        role="button" tabIndex={0} aria-haspopup="dialog"
+        onKeyDown={event=>{if(event.key==='Enter' || event.key===' '){event.preventDefault();event.stopPropagation();screen.showSegment(tx.id,row.id,event.currentTarget);}}}
         data-tx-id={tx.id} data-template-id={row.id} onClick={evt => { evt.stopPropagation(); screen.showSegment(tx.id, row.id, evt.currentTarget); }}>
         <span className="gantt-segment-label" style={{ textDecoration: skipped ? 'line-through' : undefined }}>
             <span>{dayLabel(Number(date[2]), txs.length, screen.language)}</span>

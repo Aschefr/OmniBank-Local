@@ -1,5 +1,4 @@
-import {renderSegmentMenu} from './SegmentMenu';
-import {containerRoot} from '../containerRoot';
+import {segmentPopover} from './SegmentPopover';
 import {occurrenceFlags} from './series';
 import {controllerMethods} from '../controllerMethods';
 import {reconciliationActions} from '../transactions/reconciliation';
@@ -9,7 +8,6 @@ interface TimelineHost {
     reopenTemplate(id:number):void; showCloseModal(id:number):void;
     templates: Series[]; lastDisplayTemplates?: Series[]; allTransactions: Occurrence[];
     selectedYear: number; sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
-    _popoverClickHandler?: ((event: MouseEvent) => void) | null;
     getAutoSkipStatus(tx: Occurrence, template?: Series): {popoverText: string} | null;
     refreshScreen(): void; renderMainContent(): void; loadData(): Promise<void>;
     renderTemplateDetails(id: number): void; renderTimeline?(): void;
@@ -58,81 +56,28 @@ export const timelineActions = controllerMethods<TimelineHost>()({
     },
 
     showSegmentPopover(txId: number, templateId: number, segmentEl: HTMLElement) {
-        // Close any existing popover
-        this.closeSegmentPopover();
-        
-        const tx = (this.allTransactions || []).find(t => t.id === txId);
-        if (!tx) return;
-        
-        const popover = document.createElement('div');
-        popover.className = 'gantt-popover';
-        popover.id = 'ganttPopoverActive';
-        popover.style.padding = '8px';
-        popover.style.width = '260px';
-        
+        const tx = this.allTransactions?.find(item=>item.id===txId);
+        if (!tx) {segmentPopover.current?.close();return;}
         const template = this.templates.find(t => t.id === templateId);
         const {skipped, reconciled} = occurrenceFlags(tx);
-        const dismissThen = (action: () => void) => () => {
-            this.closeSegmentPopover();
-            action();
-        };
-        renderSegmentMenu(popover, {
+        segmentPopover.current?.open(segmentEl,{
             tx, closed: template && !!template.is_closed,
             automation: !skipped && !reconciled ? this.getAutoSkipStatus(tx, template)?.popoverText : undefined,
             t: key => window.i18n.t(key), money: formatCurrency,
-            confirm: dismissThen(() => this.confirmReconciliation(txId, templateId)),
-            skip: dismissThen(() => this.toggleSkipInDetails(txId, templateId)),
-            reconcile: dismissThen(() => this.toggleReconciliationInDetails(txId, templateId)),
-            restore: dismissThen(() => this.restoreForecastAmount(txId)),
-            edit: dismissThen(() => this.openEditForTx(txId)),
-            toggleClosed: dismissThen(() => template?.is_closed ? this.reopenTemplate(templateId) : this.showCloseModal(templateId)),
+            confirm: () => this.confirmReconciliation(txId, templateId),
+            skip: () => this.toggleSkipInDetails(txId, templateId),
+            reconcile: () => this.toggleReconciliationInDetails(txId, templateId),
+            restore: () => this.restoreForecastAmount(txId),
+            edit: () => this.openEditForTx(txId),
+            toggleClosed: () => template?.is_closed ? this.reopenTemplate(templateId) : this.showCloseModal(templateId),
         });
 
-        document.body.appendChild(popover);
-        
-        // Position relative to segmentEl
-        const rect = segmentEl.getBoundingClientRect();
-        const popW = 260;
-        const popH = popover.offsetHeight || 180;
-        let left = rect.left + rect.width / 2 - popW / 2;
-        let top = rect.bottom + 8;
-        
-        // Keep within viewport
-        if (left < 10) left = 10;
-        if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
-        if (top + popH > window.innerHeight) top = rect.top - popH - 8;
-        
-        popover.style.left = left + 'px';
-        popover.style.top = top + 'px';
-        
-        // Close on outside click (delayed to avoid immediate close)
-        setTimeout(() => {
-            if (!popover.isConnected) return;
-            this._popoverClickHandler = (e: MouseEvent) => {
-                if (e.target instanceof Node && !popover.contains(e.target) && e.target !== segmentEl) {
-                    this.closeSegmentPopover();
-                }
-            };
-            document.addEventListener('click', this._popoverClickHandler);
-        }, 50);
     },
 
     openEditForTx(txId: number) {
         const tx = (this.allTransactions || []).find(t => t.id === txId);
         if (tx && window.FormView && window.FormView.openEdit) {
             window.FormView.openEdit(tx);
-        }
-    },
-
-    closeSegmentPopover() {
-        const existing = document.getElementById('ganttPopoverActive');
-        if (existing) {
-            containerRoot(existing).unmount();
-            existing.remove();
-        }
-        if (this._popoverClickHandler) {
-            document.removeEventListener('click', this._popoverClickHandler);
-            this._popoverClickHandler = null;
         }
     },
 
