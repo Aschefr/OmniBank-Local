@@ -1,3 +1,4 @@
+import {NotificationMenu} from '../notifications/NotificationMenu';
 import {DesktopThemeMenu,ThemePicker} from './ThemePicker';
 import {DesktopLanguageMenu} from '../locale/DesktopLanguageMenu';
 import {LanguagePicker} from '../LanguagePicker';
@@ -38,24 +39,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 <div id="profileSelector" className="profile-selector" style={{display: 'none'}}/>
                 <div id="userSwitcher" className="user-switcher" style={{display: 'none'}}/>
                 <HeaderHistoryControls state={app.headerHistory} apply={action => app.applyHeaderHistory(action)} />
-                    <div id="notifBackdrop" className="notif-backdrop" style={{display: 'none'}} onClick={() => app.closeNotifMenu()}></div>
-                    <div className="notifications-dropdown" style={{position: 'relative', display: 'inline-block'}}>
-                        <button onClick={event => {
-                            event.stopPropagation();
-                            if (document.getElementById('notifMenu')?.classList.contains('active')) app.closeNotifMenu();
-                            else app.openNotifMenu();
-                        }} id="notifBellBtn" data-i18n-title="notif_title_notifications" title="Notifications" style={{fontSize: '16px', lineHeight: '1', position: 'relative'}}>
-                            🔔
-                            <span id="notifCountBadge" style={{display: 'none', position: 'absolute', top: '-4px', right: '-4px', background: 'var(--accent)', color: 'white', fontSize: '8.5px', fontWeight: '700', padding: '2px 4.5px', borderRadius: '50%', lineHeight: '1'}}></span>
-                        </button>
-                        <div id="notifMenu" style={{display: 'none', position: 'absolute', top: '100%', right: '0', marginTop: '8px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px', boxShadow: 'var(--shadow-lg)', zIndex: '10000', width: 'min(510px, calc(100vw - 24px))', overflow: 'hidden', fontSize: '13px', color: 'var(--text-main)'}}>
-                            <div className="notif-mobile-titlebar">
-                                <div className="notif-mobile-title">
-                                    <span>🔔</span>
-                                    <span data-i18n="notif_title_notifications">Notifications</span>
-                                </div>
-                                <button type="button" className="notif-mobile-close-btn" aria-label="Fermer" onClick={() => app.closeNotifMenu()}>✕</button>
-                            </div>
+                <NotificationMenu refresh={() => app.loadNotifications()} closeLabel={locale.t('btn_close')}>
                             <div className="notif-menu-header">
                                 <div className="notif-header-top">
                                     <div className="notif-tabs">
@@ -95,8 +79,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                             </div>
                             <div id="notifListContainer" style={{maxHeight: '420px', overflowY: 'auto', display: 'flex', flexDirection: 'column'}}>
                             </div>
-                        </div>
-                    </div>
+                </NotificationMenu>
                 <HeaderDisplayControls preferences={app.displayPreferences}/>
                 <DesktopThemeMenu {...themeProps}/>
                 <DesktopLanguageMenu {...picker} flag={flag}/>

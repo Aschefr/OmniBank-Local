@@ -78,7 +78,20 @@ shared	Highlight a category suggestion with the arrow keys	frontend/categories/C
 shared	Select the highlighted category with Enter	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
 shared	Clear the category selection	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
 shared	Create a category from the picker	frontend/categories/CategoryPopover.tsx	review		The button opens a name prompt. Asynchronous creation, selection, cancellation and trigger replacement need interaction evidence.
-shared	Dismiss notifications by clicking outside	frontend/notifications/controller.ts	controller		Lifecycle audit pending
+shared	Dismiss notifications by clicking outside	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
+shared	Open notifications with the bell	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
+shared	Dismiss notifications with Escape and restore bell focus	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
+shared	Honor notification open and close requests from app actions	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
+shared	Close notifications using the mobile title bar	frontend/notifications/NotificationMenu.tsx	verified	frontend/notifications/NotificationMenu.stories.tsx#Dismissal	Document click and keydown listeners are removed on dismissal or unmount. The application request listener is removed on unmount.
+shared	Close notifications with the bell	frontend/notifications/NotificationMenu.tsx	review		
+shared	Dismiss notifications using the mobile backdrop	frontend/notifications/NotificationMenu.tsx	review		
+shared	Switch between active and archived notifications	frontend/notifications/controller.ts	controller		
+shared	Group notifications by date or type	frontend/notifications/controller.ts	controller		
+shared	Filter notifications by search text	frontend/notifications/controller.ts	controller		
+shared	Expand or collapse a notification group	frontend/notifications/controller.ts	controller		
+shared	Mark all notifications as read	frontend/notifications/controller.ts	controller		
+shared	Archive all notifications	frontend/notifications/controller.ts	controller		
+shared	Clear archived notifications	frontend/notifications/controller.ts	controller		
 budgets	Dismiss the unified budget editor with Escape	frontend/budgets/modals.ts	controller		Lifecycle audit pending
 recurrences	Dismiss the recurrence segment popover on outside click	frontend/recurrences/timelineActions.ts	controller		Document click listener attaches after opening and is removed on close. Lifecycle test pending.
 autopilot	Dismiss the override panel with Escape	frontend/autopilot/overrides.ts	controller		Window keydown is removed on close and before registering a replacement. Lifecycle test pending.

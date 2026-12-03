@@ -1,3 +1,4 @@
+import {requestNotificationMenu} from './menuRequest';
 import {noticeAction,noticeSummary} from './actions';
 import {renderNoticeList,type PendingTransfer} from './NoticeList';
 import {controllerMethods} from '../controllerMethods';
@@ -28,12 +29,6 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         this._cachedActiveNotifs = [];
         this._cachedArchivedNotifs = [];
         this._cachedPendingTransfers = [];
-
-        document.addEventListener('click', (e) => {
-            if (e.target instanceof Node && !bellBtn.contains(e.target) && !notifMenu.contains(e.target)) {
-                this.closeNotificationsMenu();
-            }
-        });
 
         // Load notifications initially
         this.loadNotifications();
@@ -128,30 +123,12 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
     },
 
     openNotificationsMenu() {
-        const notifMenu = document.getElementById('notifMenu');
-        const notifBackdrop = document.getElementById('notifBackdrop');
-        if (notifMenu) {
-            this.loadNotifications();
-            notifMenu.classList.add('active');
-            notifMenu.style.display = 'block';
-            if (notifBackdrop && window.innerWidth <= 768) {
-                notifBackdrop.classList.add('active');
-                notifBackdrop.style.display = 'block';
-            }
-        }
+        this.loadNotifications();
+        requestNotificationMenu(true);
     },
 
     closeNotificationsMenu() {
-        const notifMenu = document.getElementById('notifMenu');
-        const notifBackdrop = document.getElementById('notifBackdrop');
-        if (notifMenu) {
-            notifMenu.classList.remove('active');
-            notifMenu.style.display = 'none';
-        }
-        if (notifBackdrop) {
-            notifBackdrop.classList.remove('active');
-            notifBackdrop.style.display = 'none';
-        }
+        requestNotificationMenu(false);
     },
 
     closeNotifMenu() {

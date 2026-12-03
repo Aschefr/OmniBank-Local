@@ -1971,9 +1971,33 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'notification_menu') {
+                            const id = view+'-'+lang+'-'+width;
+                            const open = async page => {
+                                await page.locator('#notifBellBtn').click();
+                                await expect(page.locator('#notifMenu')).toBeVisible();
+                                await page.locator('#notifSearchInput').fill('19,55');
+                                await expect(page.locator('#notifMenu')).toBeVisible();
+                            };
+                            await Promise.all(pages.map(open));
+                            await capturePair(pages,pairs,id,'#notifMenu');
+                            await Promise.all(pages.map(async page => {
+                                if (width < 768) await page.locator('.notif-mobile-close-btn').click();
+                                else await page.locator('.logo').click();
+                                await expect(page.locator('#notifMenu')).toBeHidden();
+                                await page.reload();
+                                await dismissOverlays(page);
+                                await expect(page.locator('#notifMenu')).toBeHidden();
+                                await open(page);
+                                await page.evaluate(() => window.app.closeNotificationsMenu());
+                                await expect(page.locator('#notifMenu')).toBeHidden();
+                            }));
+                            console.log('PASS',id);
                             continue;
                         }
                         if (view === 'theme_menu') {

@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,489 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,489 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,488 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,488 nonblank lines.<!-- migration-loc:end -->
+
+React owns notification menu visibility and dismissal. The shared menu hook handles outside clicks, Escape and focus return. Notification actions can still open and close the panel. All eight French and English comparisons at 390 and 1440 px passed, including filtering, dismissal and reload. The preceding and candidate bundles ran in separate browser contexts against the same backend fixture. Pixel-identical panel screenshots: 2/4 against v1.13.0 and 3/4 against the preceding bundle. Strict TypeScript, Vite, static Storybook and all 279 Storybook tests passed. The default coverage run exercised 4,274/9,975 instrumented lines. Its denominator excludes unloaded modules. The expanded inventory verifies 104/175 interactions (59.4%). Tab selection, grouping, search and bulk notification actions remain controller-owned. [Screenshot comparisons](docs/frontend-migration-report.html)
 
 Repository workflow cleanup removed the generated instructions and archived the local planning evidence. The project’s privacy, accounting, bilingual UI and release rules remain in AGENTS.md.
 
