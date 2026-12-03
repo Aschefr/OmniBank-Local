@@ -7,7 +7,8 @@ export function useDismissibleMenu<T extends boolean|number = boolean>(ignoreOut
     useEffect(() => {
         if (open === false) return;
         function dismiss(event: MouseEvent) {
-            if (event.target instanceof Node && !wrapper.current?.contains(event.target) && !ignoreOutside?.(event.target)) setOpen(false);
+            const inside = wrapper.current && event.composedPath().includes(wrapper.current);
+            if (!inside && event.target instanceof Node && !ignoreOutside?.(event.target)) setOpen(false);
         }
         function escape(event: KeyboardEvent) {
             if (event.key === 'Escape') {

@@ -8,6 +8,76 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareNotificationFilters(pages, pairs, id) {
+    const path = url => url.pathname === '/api/notifications';
+    const transfers = url => url.pathname === '/api/cross-profile/pending';
+    const writes = [[],[]];
+    const bulk = url => ['/api/notifications/read-all','/api/notifications/archive-all','/api/notifications/archives/clear'].includes(url.pathname);
+    const notice = {id:8101,type:'system',title:'Dépôt',content:'19,55 €',created_at:'2026-01-06T11:30:00Z',is_read:true};
+    const open = async page => {
+        await page.locator('#notifBellBtn').click();
+        await expect(page.locator('#notifMenu')).toBeVisible();
+        await expect(page.locator('.notif-card-content').filter({hasText:'19,55 €'})).toBeVisible();
+    };
+    try {
+        await Promise.all(pages.map(async page => {
+            await page.route(bulk,route => {
+                writes[pages.indexOf(page)].push([route.request().method(),new URL(route.request().url()).pathname]);
+                return route.fulfill({json:{ok:true}});
+            });
+            await page.route(path, route => route.fulfill({json:new URL(route.request().url()).searchParams.get('archived') === 'true'
+                ? [{...notice,id:8103,title:'Archive',content:'27,15 €'}]
+                : [notice,{...notice,id:8102,title:'Transport',content:'12,34 €'}]}));
+            await page.route(transfers,route => route.fulfill({json:[]}));
+            await page.evaluate(() => window.app.loadView('accounts'));
+            await open(page);
+            const search = page.locator('#notifSearchInput');
+            await search.fill('depot 19.55');
+            await expect(page.locator('.notif-card')).toHaveCount(1);
+            await expect(page.locator('.notif-card-content')).toHaveText('19,55 €');
+            await page.locator('#notifGroupToggleBtn').click();
+            const group = page.locator('.notif-group-header').first();
+            await group.click();
+            await expect(page.locator('.notif-card-content')).toBeHidden();
+            if (page === pages[1]) await group.press('Enter');
+            else await group.click();
+            await expect(page.locator('.notif-card-content')).toBeVisible();
+        }));
+        await capturePair(pages,pairs,id,'#notifMenu');
+        await Promise.all(pages.map(async page => {
+            await page.locator('#notifSearchInput').fill('');
+            await page.locator('#notifTabArchived').click();
+            await expect(page.locator('.notif-card-content')).toHaveText('27,15 €');
+            await page.reload();
+            await dismissOverlays(page);
+            await open(page);
+            await expect(page.locator('.notif-card-content')).toHaveText(['19,55 €','12,34 €']);
+            await page.locator('#notifTabArchived').click();
+            await expect(page.locator('.notif-card-content')).toHaveText('27,15 €');
+            const requests = writes[pages.indexOf(page)];
+            const clear = page.locator('#clearArchivesBtn');
+            await clear.click();
+            assert.equal(requests.length,0);
+            if (page === pages[0] && await clear.isHidden()) await page.locator('#notifBellBtn').click();
+            await expect(clear).toBeVisible();
+            await clear.click();
+            await expect.poll(() => requests.length).toBe(1);
+            await page.locator('#notifTabActive').click();
+            await page.locator('#archiveAllNotifsBtn').click();
+            await expect.poll(() => requests.length).toBe(2);
+            assert.deepEqual(requests,[['DELETE','/api/notifications/archives/clear'],['PUT','/api/notifications/archive-all']]);
+            await page.evaluate(() => window.app.closeNotificationsMenu());
+        }));
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async page => {
+            await page.unroute(bulk);
+            await page.unroute(path);
+            await page.unroute(transfers);
+        }));
+    }
+}
+
 async function inspectPhoneMenu(page, trigger) {
     if (page.viewportSize().width >= 768) return null;
     await trigger.click();
@@ -1971,9 +2041,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'notification_filters') {
+                            await compareNotificationFilters(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'notification_menu') {

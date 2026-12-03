@@ -1,16 +1,13 @@
 import {requestNotificationMenu} from './menuRequest';
-import {noticeAction,noticeSummary} from './actions';
-import {renderNoticeList,type PendingTransfer} from './NoticeList';
+import {noticeAction} from './actions';
+import {notificationFeed, type NotificationData} from './feed';
 import {controllerMethods} from '../controllerMethods';
 import {api} from '../common/api';
-import {noticePresentation, noticeLink, type Notice, type Grouping} from './presentation';
+import {noticePresentation, noticeLink, type Notice} from './presentation';
 
-type Tab = 'active' | 'archived';
 interface Host {
     currentView:string; loadView(view:string):void;
-    _cachedActiveNotifs:Notice[]; _cachedArchivedNotifs:Notice[]; _cachedPendingTransfers:PendingTransfer[];
-    _notifDataMap:Record<number,Notice>; _collapsedNotifGroups:Set<string>; _knownNotifIds?:Set<number>;
-    _notifTab:Tab; _notifGroupBy:Grouping; _notifSearchQuery:string;
+    _knownNotifIds?:Set<number>;
     _notifInterval:number; _notifTimer:number | null; _fastPollingSafetyTimeout:number | null;
 }
 
@@ -18,18 +15,6 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
     ...noticePresentation,
 
     _initNotifications() {
-        const bellBtn = document.getElementById('notifBellBtn');
-        const notifMenu = document.getElementById('notifMenu');
-        if (!bellBtn || !notifMenu) return;
-
-        this._notifTab = 'active'; // 'active' | 'archived'
-        this._notifGroupBy = 'date'; // 'date' | 'type'
-        this._notifSearchQuery = '';
-        this._collapsedNotifGroups = new Set();
-        this._cachedActiveNotifs = [];
-        this._cachedArchivedNotifs = [];
-        this._cachedPendingTransfers = [];
-
         // Load notifications initially
         this.loadNotifications();
 
@@ -80,48 +65,6 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         }
     },
 
-    switchNotifTab(tab:Tab) {
-        this._notifTab = tab;
-        const activeTabBtn = document.getElementById('notifTabActive');
-        const archivedTabBtn = document.getElementById('notifTabArchived');
-        const activeActions = document.getElementById('notifActiveActions');
-        const archivedActions = document.getElementById('notifArchivedActions');
-
-        if (activeTabBtn) activeTabBtn.classList.toggle('active', tab === 'active');
-        if (archivedTabBtn) archivedTabBtn.classList.toggle('active', tab === 'archived');
-        if (activeActions) activeActions.style.display = tab === 'active' ? 'flex' : 'none';
-        if (archivedActions) archivedActions.style.display = tab === 'archived' ? 'flex' : 'none';
-
-        this._renderNotificationList();
-    },
-
-    toggleNotifGroupBy() {
-        this._notifGroupBy = this._notifGroupBy === 'date' ? 'type' : 'date';
-        const icon = document.getElementById('notifGroupIcon');
-        const label = document.getElementById('notifGroupLabel');
-        if (icon) icon.textContent = this._notifGroupBy === 'date' ? '📅' : '🏷️';
-        if (label && window.i18n) {
-            label.textContent = this._notifGroupBy === 'date'
-                ? (window.i18n.t('notif_group_date') || 'Période')
-                : (window.i18n.t('notif_group_type') || 'Thème');
-        }
-        this._renderNotificationList();
-    },
-
-    onNotifSearchInput(query:string) {
-        this._notifSearchQuery = (query || '').toLowerCase().trim();
-        this._renderNotificationList();
-    },
-
-    toggleNotifGroup(groupKey:string) {
-        if (this._collapsedNotifGroups.has(groupKey)) {
-            this._collapsedNotifGroups.delete(groupKey);
-        } else {
-            this._collapsedNotifGroups.add(groupKey);
-        }
-        this._renderNotificationList();
-    },
-
     openNotificationsMenu() {
         this.loadNotifications();
         requestNotificationMenu(true);
@@ -148,16 +91,19 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
                 API.get('/api/cross-profile/pending', opt).catch(() => [])
             ]);
 
-            this._cachedActiveNotifs = Array.isArray(activeNotifs) ? activeNotifs : [];
-            this._cachedArchivedNotifs = Array.isArray(archivedNotifs) ? archivedNotifs : [];
-            this._cachedPendingTransfers = Array.isArray(pendingTransfers) ? pendingTransfers : [];
+            const data:NotificationData = {
+                active:Array.isArray(activeNotifs) ? activeNotifs : [],
+                archived:Array.isArray(archivedNotifs) ? archivedNotifs : [],
+                transfers:Array.isArray(pendingTransfers) ? pendingTransfers : [],
+            };
+            notificationFeed.publish(data);
 
             // Check for new unread notifications to display toast
             let hasBankSyncNotif = false;
             if (this._knownNotifIds) {
                 let foundNew = false;
                 const newUnread:Notice[] = [];
-                this._cachedActiveNotifs.forEach(n => {
+                data.active.forEach(n => {
                     if (!n.is_read && !this._knownNotifIds?.has(n.id)) {
                         this._knownNotifIds?.add(n.id);
                         foundNew = true;
@@ -244,108 +190,12 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
                     this.setFastNotificationsPolling(false);
                 }
             } else {
-                this._knownNotifIds = new Set(this._cachedActiveNotifs.map(n => n.id));
+                this._knownNotifIds = new Set(data.active.map(n => n.id));
             }
 
-            // Update Badge Counts
-            const activeUnread = this._cachedActiveNotifs.filter(n => !n.is_read).length;
-            const crossProfileUnread = this._cachedPendingTransfers.length;
-            const totalUnreadBadge = activeUnread + crossProfileUnread;
-
-            const bellBadge = document.getElementById('notifCountBadge');
-            if (bellBadge) {
-                bellBadge.innerText = totalUnreadBadge > 99 ? '99+' : String(totalUnreadBadge);
-                if (totalUnreadBadge > 0) {
-                    bellBadge.style.setProperty('display', 'inline-flex', 'important');
-                } else {
-                    bellBadge.style.setProperty('display', 'none', 'important');
-                }
-            }
-
-            const activeTabBadge = document.getElementById('notifActiveUnreadBadge');
-            if (activeTabBadge) {
-                activeTabBadge.innerText = `${activeUnread + crossProfileUnread}`;
-                activeTabBadge.style.display = (activeUnread + crossProfileUnread) > 0 ? 'inline-block' : 'none';
-            }
-
-            const archivedBadge = document.getElementById('notifArchivedBadge');
-            if (archivedBadge) {
-                archivedBadge.innerText = `${this._cachedArchivedNotifs.length}`;
-                archivedBadge.style.display = this._cachedArchivedNotifs.length > 0 ? 'inline-block' : 'none';
-            }
-
-            const markAllBtn = document.getElementById('markAllNotifsReadBtn');
-            const archiveAllBtn = document.getElementById('archiveAllNotifsBtn');
-            const clearArchivesBtn = document.getElementById('clearArchivesBtn');
-
-            if (markAllBtn) {
-                markAllBtn.style.display = this._cachedActiveNotifs.some(n => !n.is_read) ? 'inline-flex' : 'none';
-            }
-            if (archiveAllBtn) {
-                archiveAllBtn.style.display = this._cachedActiveNotifs.length > 0 ? 'inline-flex' : 'none';
-            }
-            if (clearArchivesBtn) {
-                clearArchivesBtn.style.display = this._cachedArchivedNotifs.length > 0 ? 'inline-flex' : 'none';
-            }
-
-            this._renderNotificationList();
         } catch (e) {
             console.error("Failed to load notifications", e);
         }
-    },
-
-    _renderNotificationList() {
-        const container = document.getElementById('notifListContainer');
-        if (!container) return;
-
-        const isArchivedTab = this._notifTab === 'archived';
-        let rawNotifs = isArchivedTab ? [...this._cachedArchivedNotifs] : [...this._cachedActiveNotifs];
-        const pendingTransfers = isArchivedTab ? [] : [...this._cachedPendingTransfers];
-
-        this._notifDataMap = {};
-        [...this._cachedActiveNotifs, ...this._cachedArchivedNotifs].forEach(n => {
-            this._notifDataMap[n.id] = n;
-        });
-
-        // Search Filter
-        const query = this._notifSearchQuery;
-        if (query) {
-            rawNotifs = rawNotifs.filter(n => {
-                const translated = this._translateNotification(n);
-                const fields = [
-                    translated.title,
-                    translated.content,
-                    n.type,
-                    n.title,
-                    n.content
-                ];
-                return window.permissiveMatch(fields, query);
-            });
-        }
-
-        const lang = window.i18n.lang || 'fr';
-        const aiReady = window.app?.config?.enable_ai === 'true' && !!window.app?.config?.ollama_model;
-        const groups = this._groupNotifications(rawNotifs,this._notifGroupBy).filter(group => group.items.length);
-        renderNoticeList(container,{
-            groups:groups.map(group => ({
-                ...group,collapsed:this._collapsedNotifGroups.has(group.key),
-                items:group.items.map(n => {
-                    const translated = this._translateNotification(n);
-                    const archivedDate = isArchivedTab && n.archived_at ? this._parseNotifDate(n.archived_at).toLocaleDateString(lang,{month:'short',day:'numeric'}) : '';
-                    return {
-                        id:n.id,title:translated.title,content:noticeSummary(translated.content || ''),unread:!n.is_read && !isArchivedTab,
-                        date:this._parseNotifDate(n.created_at).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}),
-                        archivedDate:archivedDate ? window.i18n.tp('notif_archived_on',{date:archivedDate}) : '',
-                        action:noticeAction(n,aiReady),
-                    };
-                }),
-            })),
-            transfers:!query || 'virement inter-profils transfer'.includes(query) ? pendingTransfers : [],
-            archived:isArchivedTab,lang,t:key => window.i18n.t(key),group:key => this.toggleNotifGroup(key),
-            read:id => this.handleNotifClick(id),act:id => this.handleNotifAction(id),archive:id => this.archiveNotif(id),
-            restore:id => this.unarchiveNotif(id),remove:id => this._deleteConfirmedNotice(id),
-            details:() => window.FormView?.openPendingModal(),transfer:(id,choice) => window.FormView?.validatePendingTransfer(id,choice),
-        });
     },
 
     async handleNotifClick(id:number) {
@@ -354,7 +204,7 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
     },
 
     async handleNotifAction(id:number) {
-        const n = this._notifDataMap && this._notifDataMap[id];
+        const n = notificationFeed.find(id);
         if (!n) return;
 
         // 1. Mark as read
@@ -415,7 +265,7 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         return this.updateNotice(id + '/unarchive', {key:'notif_unarchived_toast',fallback:'Notification restaurée'});
     },
 
-    async archiveAllNotifs(event?:Event) {
+    async archiveAllNotifs() {
         try {
             await api.put('/api/notifications/archive-all');
             await this.loadNotifications();
@@ -428,40 +278,16 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         }
     },
 
-    async clearArchives(event?:Event) {
-        const btn = event ? event.currentTarget : document.getElementById('clearArchivesBtn');
-        if (!(btn instanceof HTMLElement)) return;
-
-        // 2-step confirmation per Rule G-08
-        if (btn.dataset.confirmState === "true") {
-            try {
-                await API.del('/api/notifications/archives/clear');
-                await this.loadNotifications();
-                if (typeof showToast === 'function') {
-                    const toastMsg = window.i18n ? window.i18n.t('notif_archives_cleared_toast') || 'Archives vidées avec succès' : 'Archives vidées avec succès';
-                    showToast(toastMsg, 'success', 3000);
-                }
-            } catch (e) {
-                console.error("Failed to clear archives", e);
+    async clearConfirmedArchives() {
+        try {
+            await API.del('/api/notifications/archives/clear');
+            await this.loadNotifications();
+            if (typeof showToast === 'function') {
+                const toastMsg = window.i18n ? window.i18n.t('notif_archives_cleared_toast') || 'Archives vidées avec succès' : 'Archives vidées avec succès';
+                showToast(toastMsg, 'success', 3000);
             }
-        } else {
-            btn.dataset.confirmState = "true";
-            const originalText = btn.textContent;
-            const confirmTxt = (window.i18n && window.i18n.t('notif_btn_clear_archives_confirm')) || (window.i18n && window.i18n.lang === 'en' ? "Confirm purge?" : "Confirmer la purge ?");
-            btn.textContent = confirmTxt;
-            btn.style.color = "#ef4444";
-            btn.style.fontWeight = "700";
-
-            const resetBtn = () => {
-                if (btn && btn.dataset.confirmState === "true") {
-                    btn.dataset.confirmState = "false";
-                    btn.textContent = originalText;
-                    btn.style.color = "#ff5630";
-                    btn.style.fontWeight = "600";
-                }
-            };
-
-            setTimeout(resetBtn, 3500);
+        } catch (e) {
+            console.error("Failed to clear archives", e);
         }
     },
 
@@ -475,7 +301,7 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
     },
 
     deepenAIReportById(notifId:number) {
-        const n = this._notifDataMap && this._notifDataMap[notifId];
+        const n = notificationFeed.find(notifId);
         if (!n) {
             console.error("Notification data not found for id", notifId);
             return;

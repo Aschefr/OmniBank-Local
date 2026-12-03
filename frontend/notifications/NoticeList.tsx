@@ -1,11 +1,10 @@
 import {useEffect,useState} from 'react';
-import {renderContainer} from '../containerRoot';
+import type {PendingTransfer} from './feed';
 import type {noticeAction} from './actions';
 
-export interface PendingTransfer {amount:number;cross_profile_link_id:string;date_operation:string;from_account_name?:string;to_account_name?:string;origin_subject?:string}
-interface Card {id:number;title:string;content:string;unread:boolean;date:string;archivedDate?:string;action:ReturnType<typeof noticeAction>}
+export interface NoticeCardData {id:number;title:string;content:string;unread:boolean;date:string;archivedDate?:string;action:ReturnType<typeof noticeAction>}
 interface Props {
-    groups:{key:string;title:string;icon:string;collapsed:boolean;items:Card[]}[];
+    groups:{key:string;title:string;icon:string;collapsed:boolean;items:NoticeCardData[]}[];
     transfers:PendingTransfer[];archived:boolean;lang:string;t(key:string):string;
     group(key:string):void;read(id:number):void;act(id:number):void;archive(id:number):void;restore(id:number):void;remove(id:number):void;
     transfer(id:string,choice:'accept'|'reject'):void;details():void;
@@ -15,7 +14,7 @@ const labels = {
     vault:['🔐','notif_btn_unlock_vault'],review:['🔍','notif_btn_examine'],autopilot:['🤖','notif_btn_view_autopilot'],
     accounts:['🏦','notif_btn_view_accounts'],connections:['⚙️','notif_btn_manage_connections'],
 };
-function NoticeCard({notice:n,actions:p}:{notice:Card;actions:Props}) {
+function NoticeCard({notice:n,actions:p}:{notice:NoticeCardData;actions:Props}) {
     const [confirm,setConfirm] = useState(false);
     useEffect(() => {
         if (!confirm) return;
@@ -82,4 +81,3 @@ export function NoticeList(p:Props) {
             </div>
         </div>)}</>;
 }
-export function renderNoticeList(host:HTMLElement,props:Props) {renderContainer(host,<NoticeList {...props}/>);}

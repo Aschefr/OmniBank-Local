@@ -1,4 +1,4 @@
-import {NotificationMenu} from '../notifications/NotificationMenu';
+import {NotificationCenter} from '../notifications/NotificationCenter';
 import {DesktopThemeMenu,ThemePicker} from './ThemePicker';
 import {DesktopLanguageMenu} from '../locale/DesktopLanguageMenu';
 import {LanguagePicker} from '../LanguagePicker';
@@ -39,47 +39,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 <div id="profileSelector" className="profile-selector" style={{display: 'none'}}/>
                 <div id="userSwitcher" className="user-switcher" style={{display: 'none'}}/>
                 <HeaderHistoryControls state={app.headerHistory} apply={action => app.applyHeaderHistory(action)} />
-                <NotificationMenu refresh={() => app.loadNotifications()} closeLabel={locale.t('btn_close')}>
-                            <div className="notif-menu-header">
-                                <div className="notif-header-top">
-                                    <div className="notif-tabs">
-                                        <button id="notifTabActive" className="notif-tab-btn active" onClick={() => app.switchNotifTab('active')}>
-                                            📥 <span data-i18n="notif_tab_active">Notifications</span>
-                                            <span id="notifActiveUnreadBadge" className="notif-tab-badge" style={{display: 'none'}}>0</span>
-                                        </button>
-                                        <button id="notifTabArchived" className="notif-tab-btn" onClick={() => app.switchNotifTab('archived')}>
-                                            🗄️ <span data-i18n="notif_tab_archived">Archives</span>
-                                            <span id="notifArchivedBadge" className="notif-tab-badge" style={{display: 'none'}}>0</span>
-                                        </button>
-                                    </div>
-                                    <div id="notifActiveActions" className="notif-header-actions">
-                                        <a id="markAllNotifsReadBtn" href="#" onClick={event => { event.preventDefault(); app.markAllNotifsRead(); }} className="notif-action-btn" title="Tout marquer comme lu">
-                                            <span>✓</span> <span data-i18n="notif_btn_mark_all_read">Tout marquer comme lu</span>
-                                        </a>
-                                        <a id="archiveAllNotifsBtn" href="#" onClick={event => { event.preventDefault(); app.archiveAllNotifs(event.nativeEvent); }} className="notif-action-btn" title="Tout archiver">
-                                            <span>📦</span> <span data-i18n="notif_btn_archive_all">Tout archiver</span>
-                                        </a>
-                                    </div>
-                                    <div id="notifArchivedActions" className="notif-header-actions" style={{display: 'none'}}>
-                                        <a id="clearArchivesBtn" href="#" onClick={event => { event.preventDefault(); app.clearArchives(); }} className="notif-action-btn btn-danger" title="Vider les archives">
-                                            <span>🗑️</span> <span data-i18n="notif_btn_clear_archives">Vider les archives</span>
-                                        </a>
-                                    </div>
-                                </div>
-                                <div className="notif-toolbar">
-                                    <div className="notif-search-box">
-                                        <span className="notif-search-icon">🔍</span>
-                                        <input type="text" id="notifSearchInput" className="notif-search-input" placeholder="Filtrer les notifications..." data-i18n-placeholder="notif_search_placeholder" onInput={event => app.onNotifSearchInput(event.currentTarget.value)} />
-                                    </div>
-                                    <button id="notifGroupToggleBtn" className="notif-group-toggle" onClick={() => app.toggleNotifGroupBy()} title="Changer le mode de regroupement">
-                                        <span id="notifGroupIcon">📅</span>
-                                        <span id="notifGroupLabel" data-i18n="notif_group_date">Période</span>
-                                    </button>
-                                </div>
-                            </div>
-                            <div id="notifListContainer" style={{maxHeight: '420px', overflowY: 'auto', display: 'flex', flexDirection: 'column'}}>
-                            </div>
-                </NotificationMenu>
+                <NotificationCenter app={app} locale={locale}/>
                 <HeaderDisplayControls preferences={app.displayPreferences}/>
                 <DesktopThemeMenu {...themeProps}/>
                 <DesktopLanguageMenu {...picker} flag={flag}/>
