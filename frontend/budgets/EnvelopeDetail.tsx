@@ -1,3 +1,4 @@
+import {renderEditorOutlet} from './BudgetEditor';
 import {BudgetIcon} from './BudgetIcon';
 import {gaugeWidths} from './envelopeTotals';
 import type {CSSProperties} from 'react';
@@ -79,16 +80,16 @@ function Operations({items,lang,money,t}:ListProps) {
 }
 const labels={t:(key:string,params?:Record<string,string|number>)=>params ? window.i18n.tp(key,params) : window.i18n.t(key),money:(n:number)=>formatCurrency(n)};
 export function renderAllocation(host:HTMLElement,props:Omit<AllocationProps,'t'|'money'>) {renderContainer(host,<AllocationForm {...props} {...labels}/>);}
-export function renderSavings(host:HTMLElement,props:Omit<SavingsProps,'t'|'money'>) {renderContainer(host,<SavingsDetail {...props} {...labels}/>);}
-export function renderSpending(host:HTMLElement,props:Omit<SpendingProps,'t'|'money'>|null) {renderContainer(host,props && <SpendingDetail {...props} {...labels}/>);}
-export function renderDetailMessage(host:HTMLElement,message?:string,error=false) {renderContainer(host,message ? <p className={error ? 'bv-detail-error' : 'bv-detail-loading'}>{message}</p> : null);}
+export function renderSavings(host:HTMLElement,props:Omit<SavingsProps,'t'|'money'>) {renderEditorOutlet(host,<SavingsDetail {...props} {...labels}/>);}
+export function renderSpending(host:HTMLElement,props:Omit<SpendingProps,'t'|'money'>|null) {renderEditorOutlet(host,props && <SpendingDetail {...props} {...labels}/>);}
+export function renderDetailMessage(host:HTMLElement,message?:string,error=false) {renderEditorOutlet(host,message ? <p className={error ? 'bv-detail-error' : 'bv-detail-loading'}>{message}</p> : null);}
 export function renderOperationList(host:HTMLElement,items:OperationRow[]) {
-    renderContainer(host,items.length ? <><h4 className="bv-ops-title">{labels.t('budget_operations_count',{count:items.length})}</h4>
+    renderEditorOutlet(host,items.length ? <><h4 className="bv-ops-title">{labels.t('budget_operations_count',{count:items.length})}</h4>
         <Operations {...labels} lang={window.i18n.currentLang==='en' ? 'en-US' : 'fr-FR'} items={items}/></> : <p className="bv-detail-empty">{labels.t('budget_no_operations')}</p>);
 }
 interface Preview {title:string;period?:string;error?:string;empty?:string;help?:string;items?:OperationRow[];count?:string;total?:number;more?:string;legend?:boolean}
 export function renderEnvelopePreview(host:HTMLElement,p:Preview) {
-    renderContainer(host,<><div className="bv-preview-head"><h4 className="bv-ops-title">{p.title}</h4>{p.period && <span className="bv-preview-period">{p.period}</span>}</div>
+    renderEditorOutlet(host,<><div className="bv-preview-head"><h4 className="bv-ops-title">{p.title}</h4>{p.period && <span className="bv-preview-period">{p.period}</span>}</div>
         {p.error && <p className="bv-detail-error">{p.error}</p>}{p.empty && <p className="bv-detail-empty">{p.empty}</p>}{p.help && <p className="bv-detail-empty">{p.help}</p>}
         {p.count && <p className="bv-preview-sum"><span>{p.count}</span><strong className="privacy-blur">{labels.money(p.total ?? 0)}</strong></p>}
         {!!p.items?.length && <Operations {...labels} lang={window.i18n.currentLang==='en' ? 'en-US' : 'fr-FR'} items={p.items}/>}

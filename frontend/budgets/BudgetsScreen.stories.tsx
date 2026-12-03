@@ -1,18 +1,40 @@
+import { useState, type ComponentProps } from 'react';
+import { budgetModals } from './modals';
 import {categoryConflicts} from './conflicts';
 import {budgetSuggestions} from './suggestions';
 import {suggestionImpact} from './autopilot';
 import {envelopeBarFill} from './envelopeTotals';
 import { calendarMonth, budgetStatusUrl } from './periods';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fireEvent, fn } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
-import { BudgetsScreen } from './BudgetsScreen';
+import { BudgetsScreen, type BudgetActions } from './BudgetsScreen';
+
+import { mountedBudgetEditors, type EnvelopeDraft, type EditorView } from './BudgetEditor';
+
+const newDraft: EnvelopeDraft = {
+    id: null, name: '', amount: '', type: 'category', period: 'monthly',
+    startDate: '', endDate: '', locked: false, closed: false,
+};
+const sample = { ...newDraft, id: 42, name: 'Transport', amount: '125.75' };
+
+const editorActions: BudgetActions = {
+    selectedCategories: [], openBudgetAutomationsModal: fn(), openSuggestions: fn(),
+    openDisplayPrefs: fn(), openBulkDelete: fn(), renderCatCheckboxes: fn(),
+    invalidateEditorPreview: fn(), cancelEditorRequests: fn(), toggleClose: fn(async () => {}), saveForm: fn(),
+    showAddForm() {
+        mountedBudgetEditors.get(this)?.show({ mode: 'form', initial: newDraft });
+    },
+    showEditSection() {
+        const editor = mountedBudgetEditors.get(this);
+        const view = editor?.view();
+        if (view?.mode === 'detail') editor?.show({ mode: 'form', initial: sample, returnTo: view.detail });
+    },
+};
+const translate = (key: string) => (fr as Record<string,string>)[key] ?? key;
 
 export default { title: 'Écrans/Budgets', component: BudgetsScreen, args: {
-    org: false, t: key => (fr as Record<string,string>)[key] ?? key, back: fn(),
-    actions: { selectedCategories: [], showAddForm: fn(), openBudgetAutomationsModal: fn(), openSuggestions: fn(),
-        openDisplayPrefs: fn(), openBulkDelete: fn(), closeUnifiedModal: fn(), showEditSection: fn(), toggleType: fn(),
-        onPeriodChange: fn(), renderCatCheckboxes: fn(), toggleCloseFromModal: fn(), hideEditSection: fn(), saveForm: fn() },
+    org: false, t: translate, back: fn(), actions: editorActions,
 } } satisfies Meta<typeof BudgetsScreen>;
 export const Tools: StoryObj<typeof BudgetsScreen> = {
     play: async ({ canvas, args, userEvent }) => {
@@ -21,10 +43,219 @@ export const Tools: StoryObj<typeof BudgetsScreen> = {
         await expect(tools).toHaveAttribute('aria-expanded','true');
         await userEvent.keyboard('{Escape}');
         await expect(canvas.queryByRole('menu')).toBeNull();
+        await expect(tools).toHaveFocus();
+        await userEvent.click(tools);
+        await userEvent.click(canvas.getByRole('heading', { name: fr.budget_title }));
+        await expect(canvas.queryByRole('menu')).toBeNull();
         await userEvent.click(tools);
         await userEvent.click(canvas.getByRole('menuitem', { name: fr.bv_prefs_menu }));
         await expect(args.actions.openDisplayPrefs).toHaveBeenCalledOnce();
         await expect(tools).toHaveAttribute('aria-expanded','false');
+    },
+};
+
+export const NewEnvelope: StoryObj<typeof BudgetsScreen> = {
+    args: { org: true },
+    play: async ({ canvas, canvasElement, userEvent }) => {
+        const create = canvasElement.querySelector<HTMLButtonElement>('.bv-btn-new')!;
+        const period = canvas.getByLabelText(fr.budget_label_period, { selector: 'select' });
+        const start = canvas.getByLabelText(fr.bv_custom_start);
+        const end = canvas.getByLabelText(fr.bv_custom_end);
+
+        await userEvent.click(create);
+        await expect(canvas.getByRole('dialog', { name: fr.budget_new })).toBeVisible();
+        await expect(canvas.getByRole('textbox', { name: fr.budget_label_name })).toHaveFocus();
+        await expect(canvas.getByRole('radio', { name: fr.bv_form_type_cat })).toBeChecked();
+        await expect(period).toHaveValue('monthly');
+
+        await userEvent.selectOptions(period, 'yearly');
+        await expect(start).not.toBeVisible();
+        await userEvent.selectOptions(period, 'custom');
+        await fireEvent.change(start, { target: { value: '2028-02-01' } });
+        await fireEvent.change(end, { target: { value: '2028-02-29' } });
+
+        await userEvent.click(canvas.getByText(fr.bv_form_type_project));
+        await expect(canvas.getByText(fr.bv_form_type_project_hint)).toBeVisible();
+        await expect(canvasElement.querySelector('#budgetCatSection')).not.toBeVisible();
+        await userEvent.click(canvas.getByText(fr.bv_form_type_savings));
+        await expect(period).toHaveValue('indefinite');
+        await expect(period).not.toBeVisible();
+        await expect(start).not.toBeVisible();
+        await expect(canvas.getByText(fr.bv_form_goal)).toBeVisible();
+
+        await userEvent.click(canvas.getByText(fr.bv_form_type_cat));
+        await expect(period).toHaveValue('custom');
+        await expect(start).toBeVisible();
+        await expect(start).toHaveValue('2028-02-01');
+        await expect(end).toHaveValue('2028-02-29');
+
+        await userEvent.click(canvas.getByRole('button', { name: fr.budget_btn_cancel }));
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+        await userEvent.click(create);
+        await expect(period).toHaveValue('monthly');
+        await expect(start).toHaveValue('');
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+    },
+};
+
+export const EditEnvelope: StoryObj<typeof BudgetsScreen> = {
+    render: args => {
+        const open = (view: EditorView) => mountedBudgetEditors.get(args.actions)?.show(view);
+        return <>
+            <button onClick={() => open({ mode: 'detail', detail: { id: 42, title: sample.name } })}>Détail</button>
+            <button onClick={() => open({ mode: 'form', initial: sample })}>Édition directe</button>
+            <button onClick={() => open({ mode: 'form', initial: { ...sample, closed: true } })}>Enveloppe archivée</button>
+            <BudgetsScreen {...args} />
+        </>;
+    },
+    play: async ({ canvas, args, userEvent }) => {
+        await userEvent.click(canvas.getByRole('button', { name: 'Détail' }));
+        await userEvent.click(canvas.getByRole('button', { name: fr.tooltip_edit }));
+        const name = canvas.getByRole('textbox', { name: fr.budget_label_name });
+        await userEvent.clear(name);
+        await userEvent.type(name, 'Brouillon');
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.getByRole('dialog', { name: sample.name })).toBeVisible();
+
+        await userEvent.click(canvas.getByRole('button', { name: fr.tooltip_edit }));
+        await expect(name).toHaveValue(sample.name);
+        await expect(canvas.queryByRole('radio')).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: fr.budget_btn_cancel }));
+        await expect(canvas.getByRole('dialog', { name: sample.name })).toBeVisible();
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Édition directe' }));
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Édition directe' }));
+        await userEvent.click(canvas.getByRole('button', { name: fr.bv_form_archive }));
+        await expect(args.actions.toggleClose).toHaveBeenNthCalledWith(1, 42);
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Enveloppe archivée' }));
+        await userEvent.click(canvas.getByRole('button', { name: fr.bv_form_reopen }));
+        await expect(args.actions.toggleClose).toHaveBeenNthCalledWith(2, 42);
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+        await expect(args.actions.saveForm).not.toHaveBeenCalled();
+    },
+};
+
+function EditorLifecycleFixture(args: ComponentProps<typeof BudgetsScreen>) {
+    const [mounted, setMounted] = useState(true);
+    const [confirm, setConfirm] = useState(false);
+    return <>
+        <button onClick={() => setMounted(value => !value)}>Monter ou quitter</button>
+        <button onClick={() => setConfirm(value => !value)}>Basculer la confirmation</button>
+        {confirm && <div id="inlineConfirm" style={{ display: 'flex' }} />}
+        {mounted && <BudgetsScreen {...args} />}
+    </>;
+}
+
+export const EditorLifecycle: StoryObj<typeof BudgetsScreen> = {
+    args: { actions: { ...editorActions, cancelEditorRequests: fn() } },
+    render: args => <EditorLifecycleFixture {...args} />,
+    play: async ({ canvas, canvasElement, args, userEvent }) => {
+        const create = () => canvasElement.querySelector<HTMLButtonElement>('.bv-btn-new')!;
+        const toggle = canvas.getByRole('button', { name: 'Monter ou quitter' });
+        const confirmation = canvas.getByRole('button', { name: 'Basculer la confirmation' });
+        await userEvent.click(create());
+        await userEvent.click(confirmation);
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.getByRole('dialog')).toBeVisible();
+
+        await userEvent.click(confirmation);
+        await userEvent.click(toggle);
+        await expect(mountedBudgetEditors.has(args.actions)).toBe(false);
+        await expect(args.actions.cancelEditorRequests).toHaveBeenCalledOnce();
+        await userEvent.keyboard('{Escape}');
+        await expect(args.actions.cancelEditorRequests).toHaveBeenCalledOnce();
+
+        await userEvent.click(toggle);
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+        await userEvent.click(create());
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+    },
+};
+
+export const EditorPersistence: StoryObj<typeof BudgetsScreen> = {
+    args: { org: true },
+    render: args => {
+        const actions = {
+            ...budgetModals,
+            ...args.actions,
+            showAddForm: budgetModals.showAddForm,
+            invalidateEditorPreview: budgetModals.invalidateEditorPreview,
+            cancelEditorRequests: budgetModals.cancelEditorRequests,
+            saveForm: budgetModals.saveForm,
+            toggleClose: budgetModals.toggleClose,
+            accounts: [],
+            budgets: [
+                { id: sample.id, name: sample.name, monthly_amount: Number(sample.amount), is_closed: false },
+                { id: 44, name: 'Train', monthly_amount: 33.25, is_closed: true },
+            ],
+            renderAccountCheckboxes: fn(),
+            loadBudgets: fn(async () => {}),
+            loadStatus: fn(async () => {}),
+            getSelectedAccounts: () => [7],
+        };
+        return <>
+            <button onClick={() => actions.editBudget(sample.id)}>Transport</button>
+            <button onClick={() => actions.editBudget(44)}>Train</button>
+            <BudgetsScreen {...args} actions={actions} />
+        </>;
+    },
+    play: async ({ canvas, canvasElement, userEvent }) => {
+        const put = fn(async () => ({ action_id: 9 }));
+        const post = fn(async () => ({ id: 43, action_id: 8 }));
+        const confirm = fn(async () => true);
+        const refreshSidebar = fn(async () => {});
+        const globals = {
+            API: { put, post }, i18n: { t: translate, tp: translate },
+            app: { config: { enable_org_mode: 'true' }, refreshSidebar },
+            showInlineConfirm: confirm, showUndoToast: fn(),
+        };
+        const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(window, key)]));
+        Object.assign(window, globals);
+        try {
+            await userEvent.click(canvasElement.querySelector<HTMLButtonElement>('.bv-btn-new')!);
+            await userEvent.click(canvas.getByText(fr.bv_form_type_project));
+            await userEvent.type(canvas.getByRole('textbox', { name: fr.budget_label_name }), 'Voyage');
+            await userEvent.type(canvas.getByRole('spinbutton', { name: fr.bv_detail_limit }), '125.75');
+            await userEvent.selectOptions(canvas.getByRole('combobox', { name: fr.budget_label_period }), 'custom');
+            await fireEvent.change(canvas.getByLabelText(fr.bv_custom_start), { target: { value: '2028-02-01' } });
+            await fireEvent.change(canvas.getByLabelText(fr.bv_custom_end), { target: { value: '2028-02-29' } });
+            await userEvent.click(canvas.getByRole('button', { name: fr.budget_btn_save }));
+            await expect(post).toHaveBeenCalledWith('/api/budgets/', {
+                name: 'Voyage', monthly_amount: 125.75, is_project: true, period: 'custom',
+                categories: [], start_date: '2028-02-01', end_date: '2028-02-29', account_ids: [7],
+                envelope_type: 'spending', is_locked: false,
+            });
+            await expect(canvas.queryByRole('dialog')).toBeNull();
+            await expect(refreshSidebar).toHaveBeenCalledOnce();
+
+            await userEvent.click(canvas.getByRole('button', { name: sample.name }));
+            confirm.mockResolvedValueOnce(false);
+            await userEvent.click(canvas.getByRole('button', { name: fr.bv_form_archive }));
+            await expect(put).not.toHaveBeenCalled();
+            await expect(canvas.queryByRole('dialog')).toBeNull();
+
+            await userEvent.click(canvas.getByRole('button', { name: sample.name }));
+            await userEvent.click(canvas.getByRole('button', { name: fr.bv_form_archive }));
+            await expect(put).toHaveBeenCalledWith('/api/budgets/42', { is_closed: true });
+            await expect(refreshSidebar).toHaveBeenCalledTimes(2);
+            await userEvent.click(canvas.getByRole('button', { name: 'Train' }));
+            await userEvent.click(canvas.getByRole('button', { name: fr.bv_form_reopen }));
+            await expect(put).toHaveBeenCalledWith('/api/budgets/44', { is_closed: false });
+            await expect(refreshSidebar).toHaveBeenCalledTimes(3);
+        } finally {
+            for (const [key, descriptor] of Object.entries(previous)) {
+                if (descriptor) Object.defineProperty(window, key, descriptor);
+                else Reflect.deleteProperty(window, key);
+            }
+        }
     },
 };
 

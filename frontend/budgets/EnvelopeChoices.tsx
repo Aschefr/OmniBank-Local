@@ -1,5 +1,5 @@
 import {BudgetIcon} from './BudgetIcon';
-import {renderContainer} from '../containerRoot';
+import {renderEditorOutlet} from './BudgetEditor';
 
 interface Account {id:number;name:string;color?:string|null;is_closed?:boolean}
 interface AccountProps {accounts:Account[];selected:number[];change(ids:number[]):void}
@@ -14,7 +14,7 @@ export function AccountChoices({accounts,selected,change}:AccountProps) {
         </label>;
     });
 }
-export function renderAccountChoices(host:HTMLElement,props:AccountProps) {renderContainer(host,<AccountChoices {...props}/>);}
+export function renderAccountChoices(host:HTMLElement,props:AccountProps) {renderEditorOutlet(host,<AccountChoices {...props}/>);}
 
 interface Option {name:string;checked:boolean;owners?:string;average?:string}
 export interface OptionGroup {title:string;options:Option[];taken?:boolean}
@@ -31,7 +31,7 @@ export function CategoryChoices({groups,more,empty,takenHint,showMore,change}:Ca
     if(!groups.length && !more) return <p className="bv-field-hint">{empty}</p>;
     return <>{groups.filter(g=>!g.taken).map(group)}{more && <button type="button" className="bv-link-btn" onClick={showMore}>{more}</button>}{groups.filter(g=>g.taken).map(group)}</>;
 }
-export function renderCategoryChoices(host:HTMLElement,props:CategoryProps) {renderContainer(host,<CategoryChoices {...props}/>);}
+export function renderCategoryChoices(host:HTMLElement,props:CategoryProps) {renderEditorOutlet(host,<CategoryChoices {...props}/>);}
 
 interface SelectedProps {chips:{name:string;owners?:string;removeLabel:string}[];hint:string;average:string;averageHint:string;useLabel:string;useAverage?:()=>void;remove(name:string):void}
 export function SelectedCategories({chips,hint,average,averageHint,useLabel,useAverage,remove}:SelectedProps) {
@@ -40,4 +40,4 @@ export function SelectedCategories({chips,hint,average,averageHint,useLabel,useA
         onClick={()=>remove(c.name)} title={c.owners || ''} aria-label={c.removeLabel}>{c.name}<BudgetIcon name="close" size={12}/></button>)}</div>
         {average && <p className="bv-cat-sum"><span className="privacy-blur" title={averageHint}>{average}</span>{useAverage && <button type="button" className="bv-link-btn" onClick={useAverage}>{useLabel}</button>}</p>}</>;
 }
-export function renderSelectedCategories(host:HTMLElement,props:SelectedProps) {renderContainer(host,<SelectedCategories {...props}/>);}
+export function renderSelectedCategories(host:HTMLElement,props:SelectedProps) {renderEditorOutlet(host,<SelectedCategories {...props}/>);}

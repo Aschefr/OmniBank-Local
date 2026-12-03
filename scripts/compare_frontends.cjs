@@ -8,6 +8,81 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareBudgetEditorPersistence(pages,pairs,id) {
+    const records=url=>url.pathname==='/api/budgets/';
+    const update=url=>url.pathname==='/api/budgets/73';
+    const stats=url=>url.pathname==='/api/budgets/status';
+    const writes=pages.map(()=>[]);
+    const totals=page=>page.locator('[data-budget-id="73"] .bv-env-figures').first().innerText();
+    try {
+        await Promise.all(pages.map(async (page,i)=>{
+            const item={id:73,name:'Mobilité',period:'monthly',monthly_amount:125.05,categories:['Transports'],account_ids:[],is_closed:false};
+            await page.route(records,route=>route.fulfill({json:[item]}));
+            await page.route(update,route=>{
+                assert.equal(route.request().method(),'PUT');
+                const payload=route.request().postDataJSON();
+                writes[i].push(payload);
+                Object.assign(item,payload);
+                return route.fulfill({json:{...item,action_id:0}});
+            });
+            await page.route(stats,route=>{
+                const empty={budgets:[]};
+                const monthly={budgets:[{...item,budget_amount:item.monthly_amount,spent:50,spent_to_date:27.59,planned:12.05,status:'ok'}]};
+                return route.fulfill({json:{period:{kind:'month',start:'2026-12-01',end:'2026-12-31',days_elapsed:1,days_total:31,days_left:30},
+                    statusByType:{monthly,yearly:empty,custom:empty,indefinite:empty}}});
+            });
+            await page.evaluate(()=>{window.app.config.enable_org_mode='true';return window.app.loadView('budgets');});
+            await page.locator('.bv-btn-new').click();
+            const period=page.locator('#newBudgetPeriod');
+            await period.selectOption('custom');
+            await page.locator('#newBudgetStartDate').fill('2028-02-01');
+            await page.locator('#newBudgetEndDate').fill('2028-02-29');
+            await page.locator('label:has(#budgetTypeSavings)').click();
+            await page.locator('label:has(#budgetTypeCategory)').click();
+            await expect(period).toHaveValue('custom');
+            await expect(page.locator('#newBudgetStartDate')).toHaveValue('2028-02-01');
+            await expect(page.locator('#newBudgetEndDate')).toHaveValue('2028-02-29');
+        }));
+        await capturePair(pages,pairs,id+'-custom-dates','#budgetCustomDates');
+        const summaries=await Promise.all(pages.map(async page=>{
+            await page.keyboard.press('Escape');
+            await expect(page.locator('#budgetUnifiedModal')).toBeHidden();
+            await page.evaluate(async ()=>{
+                window.API._invalidateInflight();
+                const view=window.BudgetsView;
+                await view.loadBudgets();
+                if(!view.budgets.some(item=>item.id===73)) throw Error('Editable budget fixture missing');
+                view.editBudget(73);
+            });
+            await page.locator('#newBudgetAmount').fill('125.75');
+            await page.locator('#budgetSaveBtn').click();
+            await expect(page.locator('#budgetUnifiedModal')).toBeHidden();
+            const card=page.locator('.bv-env[data-budget-id="73"]');
+            await expect(card).toContainText(/125[,.]75/);
+            const saved=await totals(page);
+            await page.evaluate(()=>window.app.loadView('dashboard'));
+            await page.evaluate(()=>window.app.loadView('budgets'));
+            await expect(card).toContainText(/125[,.]75/);
+            assert.equal(await totals(page),saved);
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(card).toContainText(/125[,.]75/);
+            assert.equal(await totals(page),saved);
+            return saved;
+        }));
+        assert.equal(summaries[1],summaries[0]);
+        assert.deepEqual(writes[1],writes[0]);
+        assert.equal(writes[1].length,1);
+        assert.equal(writes[1][0].monthly_amount,125.75);
+    } finally {
+        await Promise.all(pages.map(async page=>{
+            for(const pattern of [records,update,stats]) await page.unroute(pattern);
+            await page.reload();
+            await dismissOverlays(page);
+        }));
+    }
+}
+
 async function compareChatEntities(pages,pairs,id) {
     const read=url=>url.pathname==='/api/chat/sessions/73/messages';
     const message={id:906,role:'assistant',content:['Compte voyage','Transport test','Train régional','Pass annuel','Librairie'].join('\n\n'),entity_snapshots:{
@@ -2532,6 +2607,9 @@ async function compareBudgetStatus(pages,pairs,id) {
 
 async function compareEnvelopeCards(pages,pairs,id) {
     const results=await Promise.all(pages.map(async page=>{
+        await expect(page.locator('article[data-budget-id="73"]')).toBeAttached();
+        await page.route('**/api/budgets/autopilot/suggestions?*',route=>route.fulfill({json:[{type:'recalibration',budget_id:991,suggested_amount:120}]}));
+        await page.evaluate(()=>window.BudgetsView.loadAutopilotSuggestions());
         await page.evaluate(()=>{
             const v=window.BudgetsView;
             v.statusData={budgets:[
@@ -2562,6 +2640,7 @@ async function compareEnvelopeCards(pages,pairs,id) {
     assert.deepEqual(results[1].calls.map(c=>c[0]),['showDetail','editBudget','openReviewModalForBudget','showAllocationForm','deleteBudget']);
     await capturePair(pages,pairs,id+'-spending-card','article[data-budget-id="991"]');
     await capturePair(pages,pairs,id+'-savings-card','article[data-budget-id="992"]');
+    await Promise.all(pages.map(page=>page.unroute('**/api/budgets/autopilot/suggestions?*')));
     await Promise.all(pages.map(async page=>{await page.reload();await dismissOverlays(page);}));
 }
 
@@ -3912,16 +3991,21 @@ async function main() {
                             await compareBudgetPeriods(pages,pairs,id);
                             await compareEnvelopeCards(pages,pairs,id);
                             await compareBudgetStatus(pages,pairs,id);
+                            const choiceRecords=url=>['/api/categories/','/api/categories/averages','/api/budgets/'].includes(url.pathname);
                             await Promise.all(pages.map(async page => {
+                                await page.route(choiceRecords,route=>{
+                                    const fixtures={
+                                        '/api/categories/':[{id:912,name:'Tram <A>',type:'expense_var'},{id:913,name:'Aide',type:'income'},{id:914,name:'Sport',type:'expense_fixed'}],
+                                        '/api/categories/averages':{'Tram <A>':{yearly_average:35.75},Aide:{yearly_average:10.25}},
+                                        '/api/budgets/':[{id:911,name:'Club',categories:['Sport'],period:'monthly',account_ids:[]}],
+                                    };
+                                    return route.fulfill({json:fixtures[new URL(route.request().url()).pathname]});
+                                });
                                 await page.locator('.bv-btn-new').click();
-                                await page.evaluate(()=>{
+                                await page.evaluate(async ()=>{
+                                    window.API._invalidateInflight();
                                     const view=window.BudgetsView;
-                                    window.savedChoiceFixture={categories:view.categories,catAverages:view.catAverages,budgets:view.budgets};
-                                    view.categories=[{id:912,name:'Tram <A>',type:'expense_var'},{id:913,name:'Aide',type:'income'},{id:914,name:'Sport',type:'expense_fixed'}];
-                                    view.catAverages={'Tram <A>':{yearly_average:35.75},Aide:{yearly_average:10.25}};
-                                    view.budgets=[{id:911,name:'Club',categories:['Sport'],period:'monthly',account_ids:[]}];
-                                    view.selectedCategories=[];
-                                    view._showOtherCatTypes=false;
+                                    await Promise.all([view.loadBudgets(),view.loadCategories()]);
                                     view.renderCatCheckboxes([]);
                                 });
                                 const choices=page.locator('#budgetCatCheckboxes');
@@ -3939,12 +4023,12 @@ async function main() {
                                 await expect(page.locator('#newBudgetAmount')).toHaveValue('306.00');
                                 await page.locator('#budgetCatSelected [data-cat="Aide"]').click();
                                 await expect(page.locator('#budgetCatCheckboxes input[value="Aide"]')).not.toBeChecked();
-                                await page.evaluate(()=>{
+                                await page.unroute(choiceRecords);
+                                await page.evaluate(async ()=>{
+                                    window.API._invalidateInflight();
                                     const view=window.BudgetsView;
-                                    Object.assign(view,window.savedChoiceFixture);
-                                    delete window.savedChoiceFixture;
                                     view.selectedCategories=[];
-                                    view.renderCatCheckboxes([]);
+                                    await Promise.all([view.loadBudgets(),view.loadCategories()]);
                                 });
                                 await page.locator('label:has(#budgetTypeSavings)').click();
                                 await expect(page.locator('#newBudgetPeriod')).toHaveValue('indefinite');
@@ -3987,6 +4071,7 @@ async function main() {
                                     view.renderStatus();
                                 });
                             }));
+                            const budgetRecords=url => url.pathname === '/api/budgets/';
                             const selector = 'article.bv-env[data-budget-id="73"]';
                             const bars = await Promise.all(pages.map(page => page.locator(selector).evaluate(card =>
                                 [...card.querySelectorAll('.bv-env-bar span')].map(el => {
@@ -4006,10 +4091,33 @@ async function main() {
                                 await expect(page.locator('#budgetDetailList .bv-op-amount')).toContainText(/27[,.]59/);
                             }));
                             await capturePair(pages,pairs,id+'-spending-detail','#budgetDetailSection');
+                            await Promise.all(pages.map(async page => {
+                                await page.route(budgetRecords,route =>
+                                    route.fulfill({json:[{id:73,name:'Mobilité',period:'monthly',monthly_amount:125.05,categories:['Transports'],account_ids:[]}]}));
+                                await page.evaluate(()=>window.BudgetsView.loadBudgets());
+                                await page.locator('#budgetUnifiedEditBtn').click();
+                                await expect(page.locator('#newBudgetAmount')).toHaveValue('125.05');
+                                await page.locator('#newBudgetAmount').fill('141.29');
+                                await page.locator('#newBudgetName').fill('Essai temporaire');
+                                await page.keyboard.press('Escape');
+                                await expect(page.locator('#budgetDetailSection')).toBeVisible();
+                                await expect(page.locator('#budgetFormSection')).toBeHidden();
+                                await expect(page.locator('#budgetDetailGraph input[type=number]')).toHaveValue('125.05');
+                                await page.locator('#budgetUnifiedEditBtn').click();
+                                await expect(page.locator('#newBudgetAmount')).toHaveValue('125.05');
+                                await expect(page.locator('#newBudgetName')).not.toHaveValue('Essai temporaire');
+                            }));
+                            await capturePair(pages,pairs,id+'-reopened-editor','#budgetUnifiedModal .bv-form-main');
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#budgetFormSection .bv-form-actions .btn-secondary').click();
+                                await expect(page.locator('#budgetDetailSection')).toBeVisible();
+                            }));
                             await Promise.all(pages.map(async page=>{
                                 await page.keyboard.press('Escape');
                                 await expect(page.locator('#budgetUnifiedModal')).toBeHidden();
                                 await page.unroute('**/api/budgets/73/transactions?*');
+                                await page.unroute(budgetRecords);
+                                await page.evaluate(()=>window.BudgetsView.loadBudgets());
                             }));
                             await Promise.all(pages.map(async page=>{
                                 await page.evaluate(()=>window.BudgetsView.openBulkDelete());
@@ -4102,6 +4210,7 @@ async function main() {
                             }));
                             await compareBudgetHistory(pages,pairs,id);
                             await compareBudgetSettings(pages,pairs,id);
+                            await compareBudgetEditorPersistence(pages,pairs,id);
                         }
                         if (view === 'analytics') {
                             const totals = await Promise.all(pages.map(async page => {

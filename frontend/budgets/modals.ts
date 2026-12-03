@@ -1,3 +1,4 @@
+import { envelopeDraftPeriod, mountedBudgetEditors, type EditorView, type EnvelopeDraft } from './BudgetEditor';
 import {openBulkDialog} from './BudgetDialogs';
 import {containerRoot} from '../containerRoot';
 import {renderDetailMessage,renderSavings,renderSpending,renderAllocation,renderOperationList,renderEnvelopePreview,type OperationRow} from './EnvelopeDetail';
@@ -40,10 +41,10 @@ interface Host {
     accounts:NonNullable<Window['app']['accounts']>; budgets:Envelope[]; categories:Category[];
     selectedCategories:string[]; catAverages:Record<string,{yearly_average:number}>;
     onAccountChange(ids:number[]):void; toggleCategorySelection(name:string,checked:boolean):void;
-    getSelectedAccounts():number[]; _showOtherCatTypes?:boolean; _periodBeforeSavings?:string | null;
+    getSelectedAccounts():number[]; _showOtherCatTypes?:boolean;
     _currentDetailYear?:number; _currentDetailMonth?:number; _detailArgs?:[number,string,number,number];
-    _previewKey?:string | null; _previewTimer?:number; _unifiedKeyHandler?:(e:KeyboardEvent)=>void;
-    _pendingHighlightName?:string; _directEdit:boolean; monthlyMonth:string; yearlyYear:number;
+    _previewRequest?:{ key: string }; _previewTimer?:number;
+    _pendingHighlightName?:string; monthlyMonth:string; yearlyYear:number;
     statusData?:{budgets:Envelope[]}; periodInfo?:{kind:string;start:string;end:string};
     customPeriod?:{enabled:boolean;start:string | null;end:string | null};
     savingsOverflow?:{total_savings:number;overflow_amount:number}; _envGroups?:Record<string,Envelope[]>;
@@ -66,11 +67,12 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     // ceux du formulaire : même règle que le serveur, qui refuserait l'enregistrement (double comptage)
     _catConflicts() {
         const isOrg = window.app?.config?.enable_org_mode === 'true';
+        const draft = mountedBudgetEditors.get(this)?.draft();
         return this._conflictsFor({
-            id: parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value || '0'),
-            period: document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly',
-            start: document.querySelector<HTMLInputElement>('#newBudgetStartDate')?.value,
-            end: document.querySelector<HTMLInputElement>('#newBudgetEndDate')?.value,
+            id: draft?.id ?? 0,
+            period: envelopeDraftPeriod(draft),
+            start: draft?.startDate,
+            end: draft?.endDate,
             accounts: isOrg ? this.getSelectedAccounts() : [],
         });
     },
@@ -82,7 +84,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     renderCatCheckboxes(selected: string[] = []) {
         const container = document.getElementById('budgetCatCheckboxes');
         if (!container) return;
-        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly';
+        const period = envelopeDraftPeriod(mountedBudgetEditors.get(this)?.draft());
         const taken = this._catConflicts();
 
         // Dépenses d'abord ; revenus, neutres et autres repliés tant qu'on ne les cherche pas ;
@@ -135,9 +137,9 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         const box = document.getElementById('budgetCatSelected');
         if (!box) return;
         const sel = this.selectedCategories || [];
-        this._schedulePreview();
+        if (mountedBudgetEditors.get(this)?.draft()) this._schedulePreview();
         const taken = sel.length ? this._catConflicts() : {};
-        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly';
+        const period = envelopeDraftPeriod(mountedBudgetEditors.get(this)?.draft());
         // Une catégorie de recettes (remboursement, aide) vient en déduction des dépenses
         const isIncomeCat = (n:string) => (this.categories || []).find(c => c.name === n)?.type === 'income';
         const monthly = sel.reduce((s, n) => s + (isIncomeCat(n) ? -1 : 1) * (this.catAverages?.[n]?.yearly_average || 0), 0);
@@ -171,6 +173,19 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         return t('bv_detail_all_time', 'Toutes périodes');
     },
 
+    invalidateEditorPreview() {
+        clearTimeout(this._previewTimer);
+        this._previewRequest = undefined;
+        document.getElementById('budgetFormPreview')?.classList.remove('is-loading');
+    },
+
+    cancelEditorRequests() {
+        this.invalidateEditorPreview();
+        this._detailArgs = undefined;
+        this._currentDetailYear = undefined;
+        this._currentDetailMonth = undefined;
+    },
+
     // Aperçu du formulaire : opérations que suivraient les catégories cochées, mis à jour à chaque changement
     _schedulePreview() {
         clearTimeout(this._previewTimer);
@@ -178,12 +193,12 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     },
 
     // Projet et tirelire : opérations rattachées à la main (et dépôts / retraits), ou comment les rattacher
-    async _renderLinkedPreview(box:HTMLElement) {
-        const isSavings = document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked;
-        const editId = parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value || '0');
+    async _renderLinkedPreview(box:HTMLElement, draft:EnvelopeDraft) {
+        const isSavings = draft.type === 'savings';
+        const editId = draft.id;
         const key = `linked:${isSavings ? 'savings' : 'project'}:${editId}`;
-        if (key === this._previewKey) return;
-        this._previewKey = key;
+        if (key === this._previewRequest?.key) return;
+        const request = this._previewRequest = { key };
         const title = t(isSavings ? 'bv_form_preview_savings_title' : 'bv_form_preview_project_title');
         const help = t(isSavings ? 'bv_form_preview_savings_how' : 'bv_form_preview_project_how');
         if (!editId) {
@@ -199,12 +214,12 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 isSavings ? API.get<Allocation[]>(`/api/budgets/${editId}/allocations`).catch(() => []) : Promise.resolve([]),
             ]);
         } catch (e) {
-            if (key === this._previewKey) renderEnvelopePreview(box,{title,error:t('title_error')+' : '+errorMessage(e)});
+            if (request === this._previewRequest) renderEnvelopePreview(box,{title,error:t('title_error')+' : '+errorMessage(e)});
             return;
         } finally {
-            if (key === this._previewKey) box.classList.remove('is-loading');
+            if (request === this._previewRequest) box.classList.remove('is-loading');
         }
-        if (key !== this._previewKey) return;
+        if (request !== this._previewRequest) return;
         const items:OperationRow[] = txs.map(operationRow);
         for (const a of allocs) {
             const note = a.note || (a.amount > 0 ? t('budget_savings_deposit', 'Dépôt') : t('budget_savings_withdrawal', 'Retrait'));
@@ -224,14 +239,11 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
 
     async _renderFormPreview() {
         const box = document.getElementById('budgetFormPreview');
-        if (!box || box.hidden || document.getElementById('budgetFormSection')?.style.display !== 'block') return;
-        if (document.querySelector<HTMLInputElement>('#budgetTypeProject')?.checked || document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked) {
-            return this._renderLinkedPreview(box);
-        }
+        const draft = mountedBudgetEditors.get(this)?.draft();
+        if (!box || !draft) return;
+        if (draft.type !== 'category') return this._renderLinkedPreview(box, draft);
         const cats = [...(this.selectedCategories || [])];
-        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value || 'monthly';
-        const startDate = document.querySelector<HTMLInputElement>('#newBudgetStartDate')?.value || '';
-        const endDate = document.querySelector<HTMLInputElement>('#newBudgetEndDate')?.value || '';
+        const { period, startDate, endDate } = draft;
         const isOrg = window.app?.config?.enable_org_mode === 'true';
         const accIds = isOrg ? this.getSelectedAccounts() : [];
         const p = this.periodInfo;
@@ -249,8 +261,8 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             params.set('start_date', startDate); params.set('end_date', endDate);
         }
         const key = params.toString();
-        if (key === this._previewKey) return;
-        this._previewKey = key;
+        if (key === this._previewRequest?.key) return;
+        const request = this._previewRequest = { key };
 
         const heading = {title:t('bv_form_preview_title'),period:this._envPeriodLabel(period,{startDate,endDate,year})};
         if (!cats.length || (period === 'custom' && !(startDate && endDate))) {
@@ -263,15 +275,15 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         try {
             txs = await API.get<Operation[]>(`/api/budgets/preview_transactions?${key}`);
         } catch (e) {
-            if (key === this._previewKey) renderEnvelopePreview(box,{...heading,error:t('title_error')+' : '+errorMessage(e)});
+            if (request === this._previewRequest) renderEnvelopePreview(box,{...heading,error:t('title_error')+' : '+errorMessage(e)});
             return;
         } finally {
-            if (key === this._previewKey) box.classList.remove('is-loading');
+            if (request === this._previewRequest) box.classList.remove('is-loading');
         }
-        if (key !== this._previewKey) return;
+        if (request !== this._previewRequest) return;
 
         // Opérations des catégories ajoutées depuis l'ouverture du formulaire : repérées par un liseré
-        const editId = parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value || '0');
+        const editId = draft.id;
         const saved = editId ? ((this.budgets || []).find(b => b.id === editId)?.categories || []) : null;
         const total = txs.reduce((s, tx) => s + (tx.is_income ? -Math.abs(tx.amount) : Math.abs(tx.amount)), 0);
         const MAX = 150;
@@ -291,85 +303,25 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     },
 
     useCatAverage(value:number) {
-        const input = document.querySelector<HTMLInputElement>('#newBudgetAmount');
-        if (!input) return;
-        input.value = value.toFixed(2);
-        input.focus();
-    },
-
-    onPeriodChange() {
-        const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')?.value;
-        const customDates = document.getElementById('budgetCustomDates');
-        if (customDates) customDates.style.display = period === 'custom' ? '' : 'none';
-        this.renderCatCheckboxes(this.selectedCategories);
-    },
-
-    toggleType() {
-        const isProject = document.querySelector<HTMLInputElement>('#budgetTypeProject')?.checked;
-        const isSavings = document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked;
-        const show = (id:string, visible:boolean) => { const el = document.getElementById(id); if (el) el.style.display = visible ? '' : 'none'; };
-        show('budgetCatSection', !isProject && !isSavings);
-        show('budgetPeriodField', !isSavings);
-        show('budgetLockSection', !isSavings);
-        const periodSel = document.querySelector<HTMLSelectElement>('#newBudgetPeriod');
-        if (!periodSel) return;
-        if (isSavings) {
-            if (periodSel.value !== 'indefinite') this._periodBeforeSavings = periodSel.value;
-            periodSel.value = 'indefinite';
-        } else if (this._periodBeforeSavings) {
-            periodSel.value = this._periodBeforeSavings;
-            this._periodBeforeSavings = null;
-        }
-        const customDates = document.getElementById('budgetCustomDates');
-        if (customDates) customDates.style.display = periodSel.value === 'custom' ? '' : 'none';
-        const preview = document.getElementById('budgetFormPreview');
-        if (preview) preview.hidden = false;
-        document.querySelector('#budgetUnifiedModal .budget-unified-panel')?.classList.add('is-split');
-        this._previewKey = null;
-        this._schedulePreview();
-        const amountLabel = document.getElementById('budgetAmountLabel');
-        if (amountLabel) amountLabel.textContent = isSavings ? t('bv_form_goal', 'Objectif') : t('bv_detail_limit', 'Plafond');
-        const hint = document.getElementById('budgetTypeHint');
-        if (hint) {
-            hint.textContent = isSavings
-                ? t('bv_form_type_savings_hint', "Met de l'argent de côté vers un objectif, par dépôts et retraits.")
-                : isProject
-                    ? t('bv_form_type_project_hint', 'Suit les opérations que vous rattachez vous-même à ce projet.')
-                    : t('bv_form_type_cat_hint', 'Suit automatiquement les dépenses des catégories choisies.');
-        }
+        mountedBudgetEditors.get(this)?.changeAmount(value.toFixed(2));
     },
 
     async showDetail(budgetId:number, budgetName:string, year:number, month:number) {
+        const editor = mountedBudgetEditors.get(this);
+        const graph = document.getElementById('budgetDetailGraph');
+        const list = document.getElementById('budgetDetailList');
+        if (!editor || !graph || !list) return;
+
         this._currentDetailYear = year;
         this._currentDetailMonth = month;
         const request = this._detailArgs = [budgetId, budgetName, year, month] as [number,string,number,number];
-        const modal = document.getElementById('budgetUnifiedModal');
-        const title = document.getElementById('budgetUnifiedTitle');
-        const graph = document.getElementById('budgetDetailGraph');
-        const list = document.getElementById('budgetDetailList');
-        const editBtn = document.getElementById('budgetUnifiedEditBtn');
-        const detailSec = document.getElementById('budgetDetailSection');
-        const formSec = document.getElementById('budgetFormSection');
-
-        if (!modal || !title || !editBtn || !detailSec || !formSec || !graph || !list) return;
-
-        title.textContent = budgetName;
-        document.querySelector<HTMLInputElement>('#budgetEditId')!.value = String(budgetId);
-        editBtn.hidden = false;
-
-        detailSec.style.display = 'block';
-        formSec.style.display = 'none';
-        modal.querySelector('.budget-unified-panel')?.classList.remove('is-split');
-
-        // Rechargement sur place (après un réglage) : on garde le contenu affiché jusqu'à la nouvelle version
-        const isRefresh = modal.style.display === 'flex' && graph.dataset.budgetId === String(budgetId);
+        const isRefresh = editor.view().mode !== 'closed' && graph.dataset.budgetId === String(budgetId);
         if (!isRefresh) {
             renderDetailMessage(graph,t('budget_loading'));
             renderDetailMessage(list);
         }
         graph.dataset.budgetId = String(budgetId);
-        modal.style.display = 'flex';
-        this._bindUnifiedKeys();
+        editor.show({ mode: 'detail', detail: { id: budgetId, title: budgetName } });
 
         try {
             const budget = this.statusData?.budgets.find(b => b.id === budgetId);
@@ -429,153 +381,63 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     },
 
     refreshDetail() {
-        if (this._detailArgs && document.getElementById('budgetDetailSection')?.style.display === 'block') {
+        if (this._detailArgs && mountedBudgetEditors.get(this)?.view().mode === 'detail') {
             return this.showDetail(...this._detailArgs);
         }
     },
 
-    // Échap ferme la fenêtre (ou revient au détail depuis la modification)
-    _bindUnifiedKeys() {
-        if (this._unifiedKeyHandler) return;
-        this._unifiedKeyHandler = (e) => {
-            if (e.key !== 'Escape') return;
-            const modal = document.getElementById('budgetUnifiedModal');
-            if (!modal || modal.style.display !== 'flex') return;
-            if (document.getElementById('inlineConfirm')?.style.display === 'flex') return;
-            if (document.getElementById('budgetFormSection')?.style.display === 'block') this.hideEditSection();
-            else this.closeUnifiedModal();
-        };
-        document.addEventListener('keydown', this._unifiedKeyHandler);
-    },
-
-    // Remplit le formulaire avec une enveloppe existante (le type ne se change plus après la création)
-    _fillForm(b:Envelope) {
-        document.querySelector<HTMLInputElement>('#budgetEditId')!.value = String(b.id);
-        document.querySelector<HTMLInputElement>('#newBudgetName')!.value = b.name;
-        document.querySelector<HTMLInputElement>('#newBudgetAmount')!.value = Number(b.monthly_amount || 0).toFixed(2);
-        document.querySelector<HTMLSelectElement>('#newBudgetPeriod')!.value = b.period || 'monthly';
-        document.querySelector<HTMLInputElement>('#newBudgetStartDate')!.value = b.start_date || '';
-        document.querySelector<HTMLInputElement>('#newBudgetEndDate')!.value = b.end_date || '';
-        document.getElementById('budgetCustomDates')!.style.display = b.period === 'custom' ? '' : 'none';
-        if (b.is_project) document.querySelector<HTMLInputElement>('#budgetTypeProject')!.checked = true;
-        else if ((b.envelope_type || 'spending') === 'savings') document.querySelector<HTMLInputElement>('#budgetTypeSavings')!.checked = true;
-        else document.querySelector<HTMLInputElement>('#budgetTypeCategory')!.checked = true;
-        document.getElementById('budgetTypeRow')!.style.display = 'none';
-        this._periodBeforeSavings = null;
-        this.toggleType();
-        this.renderAccountCheckboxes(b.account_ids || []);
+    _openForm(initial: EnvelopeDraft, existing?: Envelope, returnTo?: { id: number; title: string }) {
+        const editor = mountedBudgetEditors.get(this);
+        if (!editor) return;
+        if (!returnTo) this.cancelEditorRequests();
+        editor.show({ mode: 'form', initial, returnTo });
+        this.renderAccountCheckboxes(existing?.account_ids || []);
         document.querySelector<HTMLInputElement>('#budgetCatSearch')!.value = '';
         this._showOtherCatTypes = false;
-        this.selectedCategories = [...(b.categories || [])];
+        this.selectedCategories = [...(existing?.categories || [])];
         this.renderCatCheckboxes(this.selectedCategories);
-        document.querySelector<HTMLInputElement>('#budgetIsLocked')!.checked = !!b.is_locked;
-        document.getElementById('budgetArchiveSection')!.style.display = '';
-        document.getElementById('budgetToggleCloseText')!.textContent = b.is_closed
-            ? t('bv_form_reopen', "Rouvrir l'enveloppe")
-            : t('bv_form_archive', "Archiver l'enveloppe");
     },
 
     showAddForm() {
-        document.getElementById('budgetUnifiedTitle')!.textContent = window.i18n.t('budget_new') || 'Nouvelle enveloppe';
-        document.getElementById('budgetUnifiedEditBtn')!.hidden = true;
-        document.getElementById('budgetDetailSection')!.style.display = 'none';
-
-        document.querySelector<HTMLInputElement>('#budgetEditId')!.value = '';
-        document.querySelector<HTMLInputElement>('#newBudgetName')!.value = '';
-        document.querySelector<HTMLInputElement>('#newBudgetAmount')!.value = '';
-        document.querySelector<HTMLSelectElement>('#newBudgetPeriod')!.value = 'monthly';
-        document.querySelector<HTMLInputElement>('#newBudgetStartDate')!.value = '';
-        document.querySelector<HTMLInputElement>('#newBudgetEndDate')!.value = '';
-        document.getElementById('budgetCustomDates')!.style.display = 'none';
-        document.querySelector<HTMLInputElement>('#budgetTypeCategory')!.checked = true;
-        document.getElementById('budgetTypeRow')!.style.display = '';
-        this._periodBeforeSavings = null;
-        this.toggleType();
-        this.renderAccountCheckboxes([]);
-        document.querySelector<HTMLInputElement>('#budgetCatSearch')!.value = '';
-        this._showOtherCatTypes = false;
-        this.selectedCategories = [];
-        this.renderCatCheckboxes(this.selectedCategories);
-        document.querySelector<HTMLInputElement>('#budgetIsLocked')!.checked = false;
-        document.getElementById('budgetArchiveSection')!.style.display = 'none';
-
-        document.getElementById('budgetFormSection')!.style.display = 'block';
-        this._previewKey = null;
-        this._schedulePreview();
-        const modal = document.getElementById('budgetUnifiedModal');
-        if (!modal) return;
-        modal.style.display = 'flex';
-        modal.scrollTop = 0;
-        this._bindUnifiedKeys();
-        document.querySelector<HTMLInputElement>('#newBudgetName')!.focus();
+        this._openForm({
+            id: null, name: '', amount: '', type: 'category', period: 'monthly',
+            startDate: '', endDate: '', locked: false, closed: false,
+        });
     },
 
     closeUnifiedModal() {
-        clearTimeout(this._previewTimer);
-        this._previewKey = null;
-        document.querySelector('#budgetUnifiedModal .budget-unified-panel')?.classList.remove('is-split');
-        document.getElementById('budgetUnifiedModal')!.style.display = 'none';
-        document.getElementById('budgetFormSection')!.style.display = 'none';
-        document.getElementById('budgetDetailSection')!.style.display = 'none';
-        this._directEdit = false;
+        mountedBudgetEditors.get(this)?.show({ mode: 'closed' });
     },
 
-    // Annuler : retour au détail si on venait de lui, sinon fermeture
-    hideEditSection() {
-        if (!document.querySelector<HTMLInputElement>('#budgetEditId')!.value || this._directEdit) {
-            this.closeUnifiedModal();
-        } else {
-            document.getElementById('budgetFormSection')!.style.display = 'none';
-            document.getElementById('budgetDetailSection')!.style.display = 'block';
-            document.querySelector('#budgetUnifiedModal .budget-unified-panel')?.classList.remove('is-split');
-            if (this._detailArgs) document.getElementById('budgetUnifiedTitle')!.textContent = this._detailArgs[1];
-            document.getElementById('budgetUnifiedEditBtn')!.hidden = false;
-        }
-    },
-
-    // Depuis le détail : le formulaire prend sa place
     showEditSection() {
-        this._directEdit = false;
-        const id = document.querySelector<HTMLInputElement>('#budgetEditId')!.value;
-        const b = this.budgets.find(x => x.id === Number(id));
-        if (!b) return;
-        this._fillForm(b);
-        document.getElementById('budgetUnifiedTitle')!.textContent = window.i18n.t('budget_edit_envelope') || "Modifier l'enveloppe";
-        document.getElementById('budgetUnifiedEditBtn')!.hidden = true;
-        document.getElementById('budgetDetailSection')!.style.display = 'none';
-        document.getElementById('budgetFormSection')!.style.display = 'block';
-        this._previewKey = null;
-        this._schedulePreview();
-        document.getElementById('budgetUnifiedModal')!.scrollTop = 0;
+        const view = mountedBudgetEditors.get(this)?.view();
+        if (view?.mode === 'detail') this.editBudget(view.detail.id, view.detail);
     },
 
-    editBudget(id:number) {
-        const b = this.budgets.find(x => x.id === id);
-        if (!b) return;
-        this._directEdit = true;
-        this._fillForm(b);
-        document.getElementById('budgetUnifiedTitle')!.textContent = window.i18n.t('budget_edit_envelope') || "Modifier l'enveloppe";
-        document.getElementById('budgetUnifiedEditBtn')!.hidden = true;
-        document.getElementById('budgetDetailSection')!.style.display = 'none';
-        document.getElementById('budgetFormSection')!.style.display = 'block';
-        this._previewKey = null;
-        this._schedulePreview();
-        const modal = document.getElementById('budgetUnifiedModal');
-        if (!modal) return;
-        modal.style.display = 'flex';
-        modal.scrollTop = 0;
-        this._bindUnifiedKeys();
+    editBudget(id:number, returnTo?: { id: number; title: string }) {
+        const budget = this.budgets.find(item => item.id === id);
+        if (!budget) return;
+        this._openForm({
+            id, name: budget.name, amount: Number(budget.monthly_amount || 0).toFixed(2),
+            type: budget.is_project ? 'project' : budget.envelope_type === 'savings' ? 'savings' : 'category',
+            period: budget.period || 'monthly', startDate: budget.start_date || '', endDate: budget.end_date || '',
+            locked: !!budget.is_locked, closed: !!budget.is_closed,
+        }, budget, returnTo);
     },
 
     async saveForm(triggerBtn?:HTMLElement) {
-        const btn = triggerBtn || document.getElementById('budgetSaveBtn') || document.querySelector<HTMLButtonElement>('#budgetFormSection button[data-i18n="budget_btn_save"]');
+        const editor = mountedBudgetEditors.get(this);
+        const view = editor?.view();
+        const draft = editor?.draft();
+        if (!editor || view?.mode !== 'form' || !draft) return;
+        const btn = triggerBtn || document.getElementById('budgetSaveBtn');
         return withButtonLoading(btn, async () => {
-            const id = document.querySelector<HTMLInputElement>('#budgetEditId')!.value;
-            const name = document.querySelector<HTMLInputElement>('#newBudgetName')!.value.trim();
-            const amount = parseFloat(document.querySelector<HTMLInputElement>('#newBudgetAmount')!.value);
-            const period = document.querySelector<HTMLSelectElement>('#newBudgetPeriod')!.value;
-            const isProject = document.querySelector<HTMLInputElement>('#budgetTypeProject')!.checked;
-            const isSavings = document.querySelector<HTMLInputElement>('#budgetTypeSavings')?.checked;
+            const id = draft.id;
+            const name = draft.name.trim();
+            const amount = parseFloat(draft.amount);
+            const isSavings = draft.type === 'savings';
+            const isProject = draft.type === 'project';
+            const period = envelopeDraftPeriod(draft);
             const categories = (isProject || isSavings) ? [] : this.selectedCategories;
 
             if (!name) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_name_required'));
@@ -585,13 +447,13 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             }
             if (isNaN(amount) || amount < 0) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_invalid_amount'));
 
-            const startDate = period === 'custom' ? (document.querySelector<HTMLInputElement>('#newBudgetStartDate')?.value || null) : null;
-            const endDate = period === 'custom' ? (document.querySelector<HTMLInputElement>('#newBudgetEndDate')?.value || null) : null;
+            const startDate = period === 'custom' ? (draft.startDate || null) : null;
+            const endDate = period === 'custom' ? (draft.endDate || null) : null;
             if (period === 'custom' && (!startDate || !endDate)) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_custom_dates_required') || 'Please select start and end dates.');
 
             const envelope_type = isSavings ? 'savings' : 'spending';
             const account_ids = window.app?.config?.enable_org_mode === 'true' ? this.getSelectedAccounts() : null;
-            const isLocked = document.querySelector<HTMLInputElement>('#budgetIsLocked')?.checked || false;
+            const isLocked = draft.locked;
             const payload = { name, monthly_amount: amount, period, is_project: isProject, categories, start_date: startDate, end_date: endDate, account_ids, envelope_type, is_locked: isLocked };
 
             try {
@@ -602,18 +464,20 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                     actionId = res.action_id;
                 } else {
                     const res = await API.post<Action>('/api/budgets/', payload);
-                    savedId = String(res.id);
+                    savedId = res.id;
                     actionId = res.action_id;
                 }
 
                 if (!id) this._pendingHighlightName = name;
 
-                // Early closing : fermer la modale immédiatement dès confirmation API
-                const isDirectOrNew = this._directEdit || !id;
-                if (isDirectOrNew) {
-                    this.closeUnifiedModal();
-                } else {
-                    document.getElementById('budgetFormSection')!.style.display = 'none';
+                // Fermer l'éditeur dès la confirmation, sauf pour une édition depuis le détail.
+                const isCurrent = (expected: EditorView) => mountedBudgetEditors.get(this) === editor && editor.view() === expected;
+                let updatedDetail: EditorView | undefined;
+                if (isCurrent(view)) {
+                    if (view.returnTo && savedId) {
+                        updatedDetail = { mode: 'detail', detail: { id: savedId, title: name } };
+                        editor.show(updatedDetail);
+                    } else this.closeUnifiedModal();
                 }
 
                 const toastMsg = id ? window.i18n.t('msg_envelope_updated') : window.i18n.t('msg_envelope_created');
@@ -629,19 +493,10 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 }
                 await Promise.all(refreshJobs);
 
-                // Si pas directEdit / création, afficher le détail de l'enveloppe éditée
-                if (!isDirectOrNew) {
+                if (updatedDetail && savedId && isCurrent(updatedDetail)) {
                     const y = this._currentDetailYear;
                     const m = this._currentDetailMonth;
-                    if (y && m) {
-                        await this.showDetail(parseInt(savedId), name, y, m);
-                    } else {
-                        const monthVal = document.querySelector<HTMLInputElement>('#budgetMonthInput')?.value || this.monthlyMonth;
-                        if (monthVal) {
-                            const [yyyy, mm] = monthVal.split('-');
-                            await this.showDetail(parseInt(savedId), name, parseInt(yyyy), parseInt(mm));
-                        }
-                    }
+                    if (y && m) await this.showDetail(savedId, name, y, m);
                 }
             } catch(e) {
                 showToast(errorMessage(e) || window.i18n.t('budget_ai_create_fail'), 'error', 5000);
@@ -678,13 +533,6 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         } catch(e) {
             showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
-    },
-
-    async toggleCloseFromModal() {
-        const id = parseInt(document.querySelector<HTMLInputElement>('#budgetEditId')?.value ?? '');
-        if (!id) return;
-        this.closeUnifiedModal();
-        await this.toggleClose(id);
     },
 
     async toggleLock(id:number) {

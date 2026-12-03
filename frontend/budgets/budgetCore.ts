@@ -19,7 +19,6 @@ export const budgetCore = controllerMethods<BudgetHost>()({
     statusData: null as Status | null,
     capacityData: null as Capacity | null,
     aiEnabled: false,
-    _directEdit: false, // true when modal was opened directly in edit mode (not via detail)
     customPeriod: { enabled: false, start: null as string | null, end: null as string | null }, // custom period with toggle
     selectedCategories: [] as string[], // Persistent state for category selection during edits
     statusByType: emptyPeriods(),

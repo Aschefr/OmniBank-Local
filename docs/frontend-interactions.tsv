@@ -102,7 +102,7 @@ shared	Reject a cross-profile transfer from notifications	frontend/notifications
 shared	Open pending transfer details from notifications	frontend/notifications/NoticeList.tsx	review		
 shared,chat	Start a chat from a financial report and prefill the suggested question	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ReportQuestion	The composer consumes a pending question when its session is selected. React unsubscribes on unmount.
 overview,chat	Open the cockpit summary in chat with an editable question	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ReportQuestion	The composer consumes a pending question when its session is selected. React unsubscribes on unmount.
-budgets	Dismiss the unified budget editor with Escape	frontend/budgets/modals.ts	controller		Lifecycle audit pending
+budgets	Dismiss the unified budget editor with Escape	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorLifecycle	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 recurrences	Dismiss the recurrence segment popover on outside click	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/SegmentMenu.stories.tsx#OpenAndDismiss	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
 autopilot	Dismiss the override panel with Escape	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
 shared	Guard modal backdrop dismissal during a drag	frontend/layout/ModalBackdropGuard.tsx	verified	frontend/layout/ModalBackdrop.stories.tsx#DragFromDialog	The shell installs document capture listeners for mousedown and click so portaled dialogs are covered. The layout effect removes both on unmount. UnmountGuard verifies cleanup.
@@ -133,13 +133,13 @@ autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	review
 autopilot	Change the master switch	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Expand the review section	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Close the override panel using its backdrop	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
-budgets	Open the tools menu	frontend/budgets/BudgetsScreen.tsx	review		
-budgets	Start a new envelope	frontend/budgets/BudgetsScreen.tsx	review		
-budgets	Select envelope type	frontend/budgets/BudgetsScreen.tsx	review		
-budgets	Change the envelope period	frontend/budgets/BudgetsScreen.tsx	review		
-budgets	Change custom start and end dates	frontend/budgets/BudgetsScreen.tsx	review		
-budgets	Close or reopen an envelope	frontend/budgets/BudgetsScreen.tsx	review		
-budgets	Cancel envelope editing	frontend/budgets/BudgetsScreen.tsx	review		
+budgets	Open the tools menu	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#Tools	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
+budgets	Start a new envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
+budgets	Select envelope type	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
+budgets	Change the envelope period	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
+budgets	Change custom start and end dates	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
+budgets	Close or reopen an envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorPersistence	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
+budgets	Cancel envelope editing	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 simulator	Switch to advanced simulation	frontend/simulator/SimulatorScreen.tsx	review		
 simulator	Expand the monthly figures table	frontend/simulator/SimulatorScreen.tsx	review		
 chat	Open the mobile session drawer	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
