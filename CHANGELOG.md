@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added & Improved
+- **No licence activation in the Android app 📱**: The Android app no longer offers to enter a licence key or read the licence contract: the "Organisation Mode and licence" card, the Organisation Mode option of the setup wizard and the licence notices are gone from it, and the AI assistant no longer talks about licence keys there. Personal mode is unchanged; on Windows and with Docker, Organisation Mode works as before.
+
 ## [1.14.0] - 2026-12-02
 
 ### Added & Improved

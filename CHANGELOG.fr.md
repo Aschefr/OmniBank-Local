@@ -2,6 +2,11 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [Unreleased]
+
+### Ajouts & améliorations
+- **Plus d'activation de licence dans l'application Android 📱** : l'application Android ne propose plus de saisir une clé de licence ni de lire le contrat de licence ; la carte « Mode Organisation et licence », l'option Mode Organisation de l'assistant de démarrage et les avis de licence en disparaissent, et l'assistant IA n'y parle plus de clé de licence. Le mode personnel ne change pas ; sous Windows et avec Docker, le mode Organisation fonctionne comme avant.
+
 ## [1.14.0] - 2026-12-02
 
 ### Ajouts & améliorations

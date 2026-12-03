@@ -142,8 +142,40 @@ def _normalize_text(text: str) -> str:
     return text
 
 
+# Ligne terminée par l'un de ces marqueurs : gardée seulement hors de l'application Android, ou seulement pour elle.
+# L'application Android (Google Play) ne propose ni saisie de clé de licence ni achat.
+_NOT_ANDROID_MARK = "<!-- hors-android -->"
+_ANDROID_ONLY_MARK = "<!-- android -->"
+
+
+def _for_client_platform(content: str) -> str:
+    """Garde les lignes qui concernent la plateforme du client de la requête et retire les marqueurs."""
+    if _NOT_ANDROID_MARK not in content and _ANDROID_ONLY_MARK not in content:
+        return content
+    from app import client_platform
+    android = client_platform.is_android()
+    lines = []
+    for line in content.split("\n"):
+        stripped = line.rstrip()
+        if stripped.endswith(_NOT_ANDROID_MARK):
+            if android:
+                continue
+            line = stripped[: -len(_NOT_ANDROID_MARK)].rstrip()
+        elif stripped.endswith(_ANDROID_ONLY_MARK):
+            if not android:
+                continue
+            line = stripped[: -len(_ANDROID_ONLY_MARK)].rstrip()
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def load_knowledge_doc(topic_id: str) -> Optional[str]:
-    """Charge le contenu Markdown d'une fiche de connaissances."""
+    """Charge le contenu Markdown d'une fiche de connaissances, adapté à la plateforme du client."""
+    raw = _load_raw_knowledge_doc(topic_id)
+    return _for_client_platform(raw) if raw else raw
+
+
+def _load_raw_knowledge_doc(topic_id: str) -> Optional[str]:
     if topic_id in _KNOWLEDGE_CACHE:
         return _KNOWLEDGE_CACHE[topic_id]
 

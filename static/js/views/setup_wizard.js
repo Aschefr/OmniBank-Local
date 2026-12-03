@@ -364,8 +364,8 @@ window.SetupWizard = {
                     </select>
                 </div>
 
-                <!-- Mode Organisation -->
-                <div class="wizard-org-toggle">
+                <!-- Mode Organisation (absent de l'application Android : il demande une clé de licence) -->
+                <div class="wizard-org-toggle" ${API.isAndroidApp() ? 'style="display:none;"' : ''}>
                     <label class="wizard-ai-toggle-row" style="justify-content:center; gap:14px;">
                         ${window.Icon('buildings', 18)}
                         <span data-i18n="wizard_org_mode">${window.i18n.t('wizard_org_mode')}</span>

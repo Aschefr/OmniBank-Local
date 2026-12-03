@@ -11,6 +11,8 @@ window.LicenseManager = {
      * to true if license was activated, false if cancelled.
      */
     open() {
+        // Android : pas d'activation de licence dans l'application (règles de paiement de Google Play)
+        if (API.isAndroidApp()) return Promise.resolve(false);
         return new Promise(resolve => {
             this._resolve = resolve;
             const modal = document.getElementById('licenseModal');
@@ -76,6 +78,7 @@ window.LicenseManager = {
     },
 
     async showContract() {
+        if (API.isAndroidApp()) return;
         const modal = document.getElementById('licenseContractModal');
         const body = document.getElementById('licenseContractBody');
         if (!modal || !body) return;
@@ -97,6 +100,8 @@ window.LicenseManager = {
 
     // Au démarrage : le mode Organisation a disparu sans que personne ne l'ait coupé, on dit pourquoi
     async notifyIfBlocked() {
+        // Le message renvoie vers la saisie de clé, absente de l'application Android
+        if (API.isAndroidApp()) return;
         const status = await this.getStatus();
         if (status.org_mode_blocked) showToast(window.i18n.t('license_blocked_toast'), 'warning', 10000);
     },

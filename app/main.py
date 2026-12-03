@@ -429,6 +429,16 @@ async def pin_session_guard(request, call_next):
             profile_presence.seen(profile_presence.client_key(request), active["id"])
         return await call_next(request)
 
+@app.middleware("http")
+async def client_platform_scope(request, call_next):
+    """Plateforme du client (en-tête X-OmniBank-Platform), lue par les fiches de l'assistant IA."""
+    from app import client_platform
+    token = client_platform.set_from_header(request.headers.get(client_platform.PLATFORM_HEADER, ""))
+    try:
+        return await call_next(request)
+    finally:
+        client_platform.reset(token)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS,

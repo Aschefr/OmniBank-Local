@@ -275,6 +275,10 @@ const API = {
     isCapacitor() {
         return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     },
+    /** Application Android (Capacitor) : gratuite sur Google Play, sans activation de licence ni mention d'achat. */
+    isAndroidApp() {
+        return this.isCapacitor() && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'android';
+    },
     /** URL d'un fichier du serveur ouvert hors de l'application : location.origin n'est pas le serveur dans Capacitor. */
     fileUrl(path) {
         const url = this.fullUrl(`/${path.replace(/^\/+/, '')}`);
@@ -652,6 +656,8 @@ if (typeof window._originalFetch === 'undefined') {
             if (profileId) headers.set('X-OmniBank-Profile', profileId);
             const clientId = API.getClientId();
             if (clientId) headers.set('X-OmniBank-Client', clientId);
+            // L'assistant IA ne parle pas de clé de licence à l'application Android
+            if (API.isAndroidApp()) headers.set('X-OmniBank-Platform', 'android');
             config.headers = headers;
         }
 

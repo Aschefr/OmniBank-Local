@@ -29,6 +29,12 @@ window.ConfigView = Object.assign(window.ConfigView || {}, {
     async _refreshLicenseStatus() {
         const el = document.getElementById('configLicenseStatus');
         if (!el) return;
+        // Android : la carte reste masquée, aucune saisie de clé ni mention de vente
+        if (API.isAndroidApp()) {
+            el.innerHTML = '';
+            this._refreshSharedModePanel();
+            return;
+        }
         const status = await window.LicenseManager.getStatus();
         const t = key => window.i18n.t(key);
 
