@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.15.0] - 2026-12-03
 
 ### Added & Improved
 - **No licence activation in the Android app 📱**: The Android app no longer offers to enter a licence key or read the licence contract: the "Organisation Mode and licence" card, the Organisation Mode option of the setup wizard and the licence notices are gone from it, and the AI assistant no longer talks about licence keys there. Personal mode is unchanged; on Windows and with Docker, Organisation Mode works as before.
@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed & Ergonomics
 - **AI category suggestion in the operation form 🏷️**: The "AI" button only suggests categories of the operation's own type (variable or fixed expense). When the suggested name already exists under another type, the form offers to create a variant such as "Subscriptions (Variables)" instead of a dead-end message showing the internal type name.
+- **Sharp app icon on Windows 🖼️**: The Windows taskbar showed a blurry OmniBank icon, enlarged from its 16-pixel version. The window now uses the 256-pixel icon.
 
 ## [1.14.0] - 2026-12-02
 

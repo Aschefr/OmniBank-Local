@@ -2,7 +2,7 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.15.0] - 2026-12-03
 
 ### Ajouts & améliorations
 - **Plus d'activation de licence dans l'application Android 📱** : l'application Android ne propose plus de saisir une clé de licence ni de lire le contrat de licence ; la carte « Mode Organisation et licence », l'option Mode Organisation de l'assistant de démarrage et les avis de licence en disparaissent, et l'assistant IA n'y parle plus de clé de licence. Le mode personnel ne change pas ; sous Windows et avec Docker, le mode Organisation fonctionne comme avant.
@@ -10,6 +10,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ### Corrections & ergonomie
 - **Suggestion de catégorie par l'IA dans le formulaire d'opération 🏷️** : le bouton « IA » ne propose plus que des catégories du type de l'opération (dépense variable ou fixe). Quand le nom suggéré existe déjà dans un autre type, le formulaire propose de créer une variante, comme « Abonnements (Variables) », au lieu d'un message sans issue qui affichait le nom interne du type.
+- **Icône nette sous Windows 🖼️** : la barre des tâches de Windows affichait une icône d'OmniBank floue, agrandie depuis sa version de 16 pixels. La fenêtre utilise désormais l'icône de 256 pixels.
 
 ## [1.14.0] - 2026-12-02
 
