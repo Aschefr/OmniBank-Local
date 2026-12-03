@@ -12,7 +12,7 @@ interface SessionHost extends Omit<SidebarState, 'groups'> {
     compressedContext: string | null; lastCompressedMessageId: number | null; bubbleAfterMsgId: number | null;
     compressionStack: unknown; tokenUsage: {used: number; limit: number}; _entityCache?: unknown;
     _generationPollTimer: number | null;
-    renderHistory(restore?: boolean): void; scrollToBottom(): void; updateAutoScrollUI?(): void;
+    renderHistory(restore?: boolean): void; scrollToBottom(): void;
     loadEntityCache?(): Promise<void>; _checkCompressionStatus(): void;
 }
 let factRequest=0;
@@ -193,7 +193,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
         if (this.autoScrollEnabled && !isRestore) {
             this.scrollToBottom();
         }
-        this.updateAutoScrollUI?.();
     },
 
     async createNewSession() {

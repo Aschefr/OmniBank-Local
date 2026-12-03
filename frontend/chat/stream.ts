@@ -20,7 +20,7 @@ interface Host {
     _compressionPollTimer:number | null; pendingMessage:string | null; _messageReleased:boolean;
     loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>; fetchFacts():void;
     renderHistory():void; renderMath():void;
-    updateAutoScrollUI():void; scrollToBottom():void;
+    scrollToBottom():void;
 }
 
 export async function* streamLines(reader:ReadableStreamDefaultReader<Uint8Array>) {
@@ -358,7 +358,6 @@ export const chatStream = controllerMethods<Host>()({
         if (this.autoScrollEnabled) {
             this.userHasScrolledUp = false;
         }
-        this.updateAutoScrollUI?.();
 
         const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (!input) return;

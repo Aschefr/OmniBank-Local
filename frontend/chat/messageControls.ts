@@ -17,7 +17,6 @@ interface Host {
     isStreaming?: boolean;
     autoScrollEnabled: boolean;
     userHasScrolledUp: boolean;
-    _lastUserScrollUpTime?: number;
     _ignoreScrollUntil?: number;
     _isProgrammaticScroll: boolean;
     _programmaticScrollTimer?: number;
@@ -36,18 +35,6 @@ function closeEntityPopover() {
     }
 }
 
-export function installAutoScrollPreference(view: object) {
-    let enabled = true;
-    try { enabled = localStorage.getItem('chat_autoscroll_enabled') !== 'false'; } catch {}
-    Object.defineProperty(view, 'autoScrollEnabled', {
-        configurable: true, enumerable: true,
-        get: () => enabled,
-        set(value: boolean) {
-            enabled = Boolean(value);
-            try { localStorage.setItem('chat_autoscroll_enabled', String(enabled)); } catch {}
-        }
-    });
-}
 export const chatMessageControls = controllerMethods<Host>()({
     startEditMessage(msgId: number) {
         // Find bubble element and record its width to lock it
@@ -243,64 +230,12 @@ export const chatMessageControls = controllerMethods<Host>()({
         }
     },
 
-    updateAutoScrollUI() {
-        const container = document.getElementById('chatAutoScrollContainer');
-        const toggle = document.querySelector<HTMLInputElement>('#chatAutoScrollToggle');
-        const text = document.getElementById('chatAutoScrollText');
-        if (!container || !toggle || !text) return;
-
-        toggle.checked = this.autoScrollEnabled;
-
-        if (!this.autoScrollEnabled) {
-            container.classList.remove('debraye');
-            container.classList.add('disabled');
-            container.title = window.i18n ? window.i18n.t('chat_autoscroll_tooltip_disabled') : "Auto-scroll désactivé — Aucun défilement automatique";
-            text.textContent = window.i18n ? window.i18n.t('chat_autoscroll_disabled') : "Auto-scroll : Off";
-        } else if (this.userHasScrolledUp) {
-            container.classList.add('debraye');
-            container.classList.remove('disabled');
-            container.title = window.i18n ? window.i18n.t('chat_autoscroll_tooltip_debraye') : "Auto-scroll débrayé par défilement manuel — Cliquez pour réaligner";
-            text.textContent = window.i18n ? window.i18n.t('chat_autoscroll_debraye') : "Auto-scroll (débrayé)";
-        } else {
-            container.classList.remove('debraye', 'disabled');
-            container.title = window.i18n ? window.i18n.t('chat_autoscroll_tooltip_active') : "Auto-scroll actif lors de la génération";
-            text.textContent = window.i18n ? window.i18n.t('chat_autoscroll_active') : "Auto-scroll";
-        }
-    },
-
-    toggleAutoScroll(enabled: boolean) {
-        this.autoScrollEnabled = !!enabled;
-        if (this.autoScrollEnabled) {
+    toggleAutoScroll(enabled:boolean) {
+        this.autoScrollEnabled = enabled;
+        if (enabled) {
             this.userHasScrolledUp = false;
             this.scrollToBottom(true);
         }
-        this.updateAutoScrollUI();
-    },
-
-    onAutoScrollTextClick(e?: Pick<Event, "preventDefault" | "stopPropagation">) {
-        if (this.autoScrollEnabled && this.userHasScrolledUp) {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
-            this.reengageAutoScroll();
-        }
-    },
-
-    disengageAutoScroll() {
-        if (!this.userHasScrolledUp) {
-            this.userHasScrolledUp = true;
-            this.updateAutoScrollUI();
-        }
-        this._lastUserScrollUpTime = Date.now();
-    },
-
-    reengageAutoScroll() {
-        this.autoScrollEnabled = true;
-        this.userHasScrolledUp = false;
-        this._lastUserScrollUpTime = 0;
-        this.scrollToBottom(true);
-        this.updateAutoScrollUI();
     },
 
     _suppressScrollDetect(ms = 80) {

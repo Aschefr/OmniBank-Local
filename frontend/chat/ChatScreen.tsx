@@ -1,3 +1,4 @@
+import {AutoScrollControl,ChatMessages} from './ChatScroll';
 import {useEffect,useState} from 'react';
 import {ChatToolsList} from './ChatToolsList';
 import { ChatSidebar, type SidebarState, type SessionActions } from './ChatSidebar';
@@ -10,7 +11,8 @@ export interface ChatActions extends SessionActions {
     changeSessionRole(value: string): void;
     closeRegenerateModal(): void;
     createNewSession(): void;
-    onAutoScrollTextClick(event: React.MouseEvent): void;
+    activeSessionId?:number|null;
+    _isProgrammaticScroll?:boolean;
     regenerateActiveSessionTitle(): void;
     sendMessage(): void;
     startRenameActiveSession(): void;
@@ -67,9 +69,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                     </div>
                 </div>
 
-                <div id="chatMessages" className="chat-messages">
-
-                </div>
+                <ChatMessages session={() => actions.activeSessionId} programmatic={() => !!actions._isProgrammaticScroll}/>
 
                 <div id="chatTimelineIndicator" style={{ display: 'none', alignSelf: 'center', width: '90%', maxWidth: '680px', padding: '8px 16px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '10px', fontSize: '12px', color: '#f59e0b', margin: '0 auto 8px' }}>
                     <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '2px solid #f59e0b', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', verticalAlign: 'middle', marginRight: '8px' }}></span>
@@ -93,15 +93,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '18px', fontSize: '11px' }}>
-                        <div id="chatAutoScrollContainer" className="chat-autoscroll-container" title={t('chat_autoscroll_tooltip_active')}>
-                            <label className="chat-autoscroll-label" htmlFor="chatAutoScrollToggle">
-                                <span className="chat-autoscroll-switch">
-                                    <input type="checkbox" id="chatAutoScrollToggle" defaultChecked onChange={e => actions.toggleAutoScroll(e.currentTarget.checked)} />
-                                    <span className="chat-autoscroll-slider"></span>
-                                </span>
-                                <span id="chatAutoScrollText" className="chat-autoscroll-text" onClick={e => actions.onAutoScrollTextClick(e)}>{t('chat_autoscroll_active')}</span>
-                            </label>
-                        </div>
+                        <AutoScrollControl toggle={enabled => actions.toggleAutoScroll(enabled)} t={t}/>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
 
                             <div id="chatCompressionStatus" style={{ display: 'none', fontSize: '11px', textAlign: 'right', fontWeight: '500', color: '#f59e0b' }}>

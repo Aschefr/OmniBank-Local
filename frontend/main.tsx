@@ -18,7 +18,8 @@ import {budgetAutopilot} from './budgets/autopilot';
 import {chatStream} from './chat/stream';
 import {chatActionControls} from './chat/actionControls';
 import {chatActionPreviews} from './chat/actionPreviews';
-import {chatMessageControls, installAutoScrollPreference} from './chat/messageControls';
+import {chatScroll,installAutoScrollPreference} from './chat/scrollState';
+import {chatMessageControls} from './chat/messageControls';
 import {renderHistory} from './chat/history';
 import {prepareReply} from './chat/messageContent';
 import {chatEntities} from './chat/entities';
@@ -385,7 +386,7 @@ Object.assign(window.ConfigView, aiSettings, exchangeRates, settingsController, 
 Object.assign(window.BudgetsView ??= {}, budgetCore, budgetRender, budgetModals, budgetAutopilot, budgetSuggestions);
 
 Object.assign(window, {ChatView: Object.assign(window.ChatView ?? {}, chatLifecycle, chatSessions, chatEntities, chatMessageControls, chatActionPreviews, chatActionControls, chatStream, {prepareReply, renderHistory})});
-installAutoScrollPreference(window.ChatView!);
+installAutoScrollPreference(window.ChatView!,chatScroll);
 
 Object.assign(window.RecurrenceView ??= {}, timelineActions);
 

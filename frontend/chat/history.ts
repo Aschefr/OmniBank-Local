@@ -26,7 +26,6 @@ export interface HistoryHost extends ReplyActions {
     autoScrollEnabled: boolean;
     userHasScrolledUp: boolean;
     _isProgrammaticScroll: boolean;
-    _lastUserScrollUpTime?: number;
     _programmaticScrollTimer?: number;
     _toolEmojiMap?: Record<string,string>;
     _formatToolFallback(tool: string): string;
@@ -39,17 +38,11 @@ export interface HistoryHost extends ReplyActions {
     _suppressScrollDetect(): void;
     _updateCompressionUI(): void;
     updateTokenUsageIndicator(): void;
-    updateAutoScrollUI(): void;
     renderMath(): void;
     initEntityPopover(): void;
     scrollToBottom(): void;
-    disengageAutoScroll(): void;
 }
 
-
-export function canResumeScroll(distanceFromBottom: number, elapsedSinceScrollUp: number) {
-    return distanceFromBottom <= 8 && elapsedSinceScrollUp > 400;
-}
 
 export function renderHistory(this: HistoryHost, isRestore = false) {
     const container = document.getElementById('chatMessages');
@@ -62,7 +55,6 @@ export function renderHistory(this: HistoryHost, isRestore = false) {
     renderTimeline(container,this);
     this._updateCompressionUI();
     this.updateTokenUsageIndicator();
-    this.updateAutoScrollUI();
     this.renderMath();
     this.initEntityPopover();
 
@@ -88,80 +80,4 @@ export function renderHistory(this: HistoryHost, isRestore = false) {
         this._isProgrammaticScroll = false;
     }, 60);
 
-    // Attach scroll & input listeners to save position & detect manual scroll-up instantly
-    if (!container.dataset.hasScrollListener) {
-        let lastScrollTop = container.scrollTop;
-        const resumeAtBottom = () => {
-            const distance = container.scrollHeight - container.scrollTop - container.clientHeight;
-            const elapsed = Date.now() - (this._lastUserScrollUpTime || 0);
-            if (this.userHasScrolledUp && canResumeScroll(distance, elapsed)) {
-                this.userHasScrolledUp = false;
-                this.updateAutoScrollUI();
-            }
-        };
-
-        // 1. Classical scroll listener to save history position & detect scroll direction
-        container.addEventListener('scroll', () => {
-            if (this.activeSessionId) {
-                (window.ProfileSessionStorage ?? sessionStorage).setItem(`chatScrollPos_${this.activeSessionId}`, String(container.scrollTop));
-            }
-            const currentScrollTop = container.scrollTop;
-            const delta = currentScrollTop - lastScrollTop;
-            const scrollingUp = delta < -0.5;
-            const scrollingDown = delta > 0.5;
-            lastScrollTop = currentScrollTop;
-
-            // Priorité absolue : si l'utilisateur défile vers le haut (molette, barre de défilement, pavé tactile, clavier)
-            if (!this._isProgrammaticScroll && scrollingUp) {
-                this.disengageAutoScroll();
-                return; // Interdit tout réengagement si on monte !
-            }
-
-            // Réengagement uniquement si scrolling actif vers le bas, tout au fond (<= 8px) et après cooldown
-            if (!this._isProgrammaticScroll && scrollingDown) {
-                resumeAtBottom();
-            }
-        });
-
-        // 2. Wheel listener : détection instantanée de l'intention de monter avec priorité absolue
-        container.addEventListener('wheel', (e) => {
-            if (e.deltaY < 0) {
-                // Mouvement vers le haut (même minime) : débrayage immédiat
-                this.disengageAutoScroll();
-            } else if (e.deltaY > 0) {
-                // Mouvement vers le bas : réengagement si tout en bas (<= 8px) et cooldown passé
-                resumeAtBottom();
-            }
-        }, { passive: true });
-
-        // 3. Touch move listener (swipe tactile)
-        let touchStartY = 0;
-        container.addEventListener('touchstart', (e) => {
-            if (e.touches.length > 0) {
-                touchStartY = e.touches[0].clientY;
-            }
-        }, { passive: true });
-        container.addEventListener('touchmove', (e) => {
-            if (e.touches.length > 0) {
-                const touchY = e.touches[0].clientY;
-                const deltaY = touchY - touchStartY;
-                if (deltaY > 1) { // Swipe vers le bas -> fait défiler le contenu vers le haut (seuil super faible 1px)
-                    this.disengageAutoScroll();
-                } else if (deltaY < -1) { // Swipe vers le haut -> fait défiler le contenu vers le bas
-                    resumeAtBottom();
-                }
-            }
-        }, { passive: true });
-
-        // 4. Clavier (PageUp, ArrowUp, Home)
-        container.addEventListener('keydown', (e) => {
-            if (e.key === 'PageUp' || e.key === 'Home' || e.key === 'ArrowUp') {
-                this.disengageAutoScroll();
-            } else if (e.key === 'PageDown' || e.key === 'End' || e.key === 'ArrowDown') {
-                window.setTimeout(resumeAtBottom, 50);
-            }
-        });
-
-        container.dataset.hasScrollListener = "true";
-    }
 }

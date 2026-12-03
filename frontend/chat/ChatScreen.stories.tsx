@@ -1,19 +1,18 @@
 import {streamLines} from './stream';
 import {submitChatAction} from './actionControls';
 import {closestTransaction} from './actionPreviews';
-import {installAutoScrollPreference} from './messageControls';
-import {canResumeScroll} from './history';
+import {chatScroll,installAutoScrollPreference,canResumeScroll} from './scrollState';
 import {ReplyVersions} from './ChatTimeline';
 import {extractActions} from './messageContent';
 import {chatEntities} from './entities';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, waitFor } from 'storybook/test';
+import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { ChatScreen, type ChatActions } from './ChatScreen';
 
 const actions: ChatActions = {
     addFactManual: fn(), askDefaultQuestion: fn(), changeSessionRole: fn(), closeRegenerateModal: fn(),
-    createNewSession: fn(), onAutoScrollTextClick: fn(), regenerateActiveSessionTitle: fn(), sendMessage: fn(),
+    createNewSession: fn(), regenerateActiveSessionTitle: fn(), sendMessage: fn(),
     startRenameActiveSession: fn(), stopGeneration: fn(), submitRegenerate: fn(), toggleAutoScroll: fn(),
     toggleInfoPanel: fn(), toggleMemoryModal: fn(), selectSession: fn(),
     startRenameSession: fn(), saveSessionRename: fn(), cancelRenameSession: fn(),
@@ -221,5 +220,50 @@ export const MobileDrawer:Story = {
         await userEvent.click(canvas.getByText('Budget familial'));
         await expect(trigger).toHaveAttribute('aria-expanded','false');
         await expect(args.actions.selectSession).toHaveBeenCalledWith(1);
+    },
+};
+
+export const ScrollGestures:Story = {
+    args:{actions:{...actions,toggleAutoScroll:enabled => {
+        chatScroll.enabled = enabled;
+        if (enabled) chatScroll.paused = false;
+    }}},
+    play:async ({canvasElement,userEvent}) => {
+        const box = canvasElement.querySelector<HTMLDivElement>('#chatMessages')!;
+        const label = canvasElement.querySelector<HTMLElement>('#chatAutoScrollText')!;
+        const toggle = canvasElement.querySelector<HTMLInputElement>('#chatAutoScrollToggle')!;
+        const touch = (clientY:number) => new Touch({target:box,identifier:1,clientY});
+        const enabled = chatScroll.enabled;
+        const paused = chatScroll.paused;
+        try {
+            chatScroll.enabled = true;
+            chatScroll.paused = false;
+            await fireEvent.wheel(box,{deltaY:-1});
+            await waitFor(() => expect(label).toHaveTextContent(fr.chat_autoscroll_debraye));
+            await userEvent.click(label);
+            await expect(label).toHaveTextContent(fr.chat_autoscroll_active);
+            await fireEvent.touchStart(box,{touches:[touch(50)]});
+            await fireEvent.touchMove(box,{touches:[touch(60)]});
+            await waitFor(() => expect(label).toHaveTextContent(fr.chat_autoscroll_debraye));
+            await fireEvent.wheel(box,{deltaY:5});
+            await expect(label).toHaveTextContent(fr.chat_autoscroll_debraye);
+            await waitFor(async () => {
+                await fireEvent.touchMove(box,{touches:[touch(40)]});
+                await expect(label).toHaveTextContent(fr.chat_autoscroll_active);
+            });
+            box.focus();
+            await userEvent.keyboard('{Home}');
+            await expect(label).toHaveTextContent(fr.chat_autoscroll_debraye);
+            await waitFor(async () => {
+                await userEvent.keyboard('{End}');
+                await expect(label).toHaveTextContent(fr.chat_autoscroll_active);
+            },{interval:100});
+            await userEvent.click(toggle);
+            await expect(toggle).not.toBeChecked();
+            await expect(label).toHaveTextContent(fr.chat_autoscroll_disabled);
+        } finally {
+            chatScroll.enabled = enabled;
+            chatScroll.paused = paused;
+        }
     },
 };

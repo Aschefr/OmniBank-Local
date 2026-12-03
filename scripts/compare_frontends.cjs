@@ -3853,11 +3853,34 @@ async function main() {
                         }
                         if (view === 'chat') {
                             await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.ChatView.toggleAutoScroll(true));
+                                const box = page.locator('#chatMessages');
+                                const status = page.locator('#chatAutoScrollContainer');
+                                const label = page.locator('#chatAutoScrollText');
+                                // Both older builds place the mobile tab bar over this control.
+                                const resume = () => width === 390 && page === pages[0] ? label.dispatchEvent('click') : label.click();
+                                await box.dispatchEvent('wheel',{deltaY:-2});
+                                await expect(status).toHaveClass(/debraye/);
+                                await resume();
+                                await expect(status).not.toHaveClass(/debraye/);
+                                await box.evaluate(el => {
+                                    const touch = y => new Touch({identifier:1,target:el,clientY:y});
+                                    el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[touch(10)]}));
+                                    el.dispatchEvent(new TouchEvent('touchmove',{bubbles:true,touches:[touch(30)]}));
+                                });
+                                await expect(status).toHaveClass(/debraye/);
+                                await resume();
+                                await box.dispatchEvent('keydown',{key:'Home'});
+                                await expect(status).toHaveClass(/debraye/);
+                            }));
+                            await capturePair(pages,pairs,id+'-paused-history','#chatAutoScrollContainer');
+                            await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.ChatView.toggleAutoScroll(false));
                                 await expect(page.locator('#chatAutoScrollToggle')).not.toBeChecked();
                             }));
                             await capturePair(pages,pairs,id + '-autoscroll-disabled','#chatAutoScrollContainer');
                             await pages[1].reload();
+                            await expect(pages[1].locator('#chatMessages')).toContainText('Prévision mensuelle');
                             await expect(pages[1].locator('#chatAutoScrollToggle')).not.toBeChecked();
                             await Promise.all(pages.map(page => page.evaluate(() => window.ChatView.toggleAutoScroll(true))));
                             const streamedReplies = await Promise.all(pages.map(async (page, buildIndex) => {
