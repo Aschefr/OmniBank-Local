@@ -1,3 +1,4 @@
+import {useChartSize} from './useChartSize';
 import {useOutsideChartPointer} from './useOutsideChartPointer';
 import {Fragment,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {formatCurrency} from '../common/format';
@@ -27,20 +28,8 @@ export function MonthlyChart({data}:{data:Parameters<typeof charts._monthlySerie
     const tip=useRef<HTMLDivElement>(null);
     const [selected,select]=useState<Month|null>(null);
     const [left,setLeft]=useState(0);
-    const [size,setSize]=useState({width:280,height:220});
+    const size=useChartSize(wrap,220);
     const active=selected && series.includes(selected) ? selected : null;
-    useLayoutEffect(()=>{
-        const host=wrap.current!;
-        const measure=()=>{
-            const width=Math.max(280,host.clientWidth),height=Math.max(220,host.clientHeight);
-            setSize(previous=>previous.width===width && previous.height===height ? previous : {width,height});
-        };
-        measure();
-        if(typeof ResizeObserver==='undefined') return;
-        const observer=new ResizeObserver(measure);
-        observer.observe(host);
-        return ()=>observer.disconnect();
-    },[]);
     useOutsideChartPointer(wrap,!!active,()=>select(null));
     useLayoutEffect(()=>{
         if(!active || !tip.current || !wrap.current) return;

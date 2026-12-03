@@ -1,4 +1,5 @@
-import {useLayoutEffect, useRef, useState} from 'react';
+import {BalanceChart,BalanceLegend} from './BalanceChart';
+import {useLayoutEffect, useMemo, useState} from 'react';
 import {analyticsTrends as trends} from './trends';
 import type {Rhythm} from './balancePlot';
 import {formatCurrency} from '../common/format';
@@ -44,28 +45,14 @@ export function RhythmCard({rhythm}: {rhythm: Rhythm | null}) {
 }
 
 export function TrendCards({content}: {content: Extract<import('./AnalyticsScreen').AnalyticsContent,{kind:'charts'}>}) {
-    const balanceWrap=useRef<HTMLDivElement>(null);
     const [result,setResult] = useState<Awaited<ReturnType<typeof trends.load>>>();
     const [compare,setCompare] = useState(() => trends._compare());
     useLayoutEffect(() => {
         setResult(undefined);
         void trends.load().then(result => { if (result) setResult(result); });
-        const wrap=balanceWrap.current!;
-        let frame=0;
-        const observer=typeof ResizeObserver==='undefined' ? null : new ResizeObserver(()=>{
-            cancelAnimationFrame(frame);
-            frame=requestAnimationFrame(()=>{
-                if (trends._history && Math.abs(Math.floor(wrap.clientWidth)-trends._lastWidth)>4) trends.drawBalance();
-            });
-        });
-        observer?.observe(wrap);
-        return () => {
-            observer?.disconnect();
-            cancelAnimationFrame(frame);
-            window.AnalyticsCharts?.stop();
-            trends._seq++;
-        };
+        return () => {trends._seq++;};
     }, [content]);
+    const list=useMemo(()=>compare ? result?.list : result?.list.slice(0,1),[compare,result]);
     return <><RhythmCard rhythm={result?.rhythm ?? null}/>
         <section className="an-chart-card an-card-balance" aria-labelledby="anBalanceTitle">
             <header className="an-chart-head an-chart-head-stack"><div className="an-chart-head-row">
@@ -76,12 +63,12 @@ export function TrendCards({content}: {content: Extract<import('./AnalyticsScree
                         const checked = event.currentTarget.checked;
                         setCompare(checked);
                         trends._set('analytics_balance_compare', checked ? '1' : '0');
-                        trends.drawBalance();
                     }}/><span className="slider"/></span>
                 </label></div>
-                <div className="an-chart-sub" id="anBalanceScope"/><div className="an-legend-inline" id="anBalanceLegend"/>
+                <div className="an-chart-sub" id="anBalanceScope">{result?.noLoans && trends._t('analytics_balance_no_loans','Comptes et livrets, sans les prêts')}</div>
+                <BalanceLegend list={list}/>
             </header>
-            <div ref={balanceWrap} className="an-bars-wrap" id="anBalanceWrap"><p className="an-chart-empty">⏳</p></div><div id="anBalanceTable"/>
+            <BalanceChart list={list}/>
         </section>
     </>;
 }

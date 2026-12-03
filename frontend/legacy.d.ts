@@ -12,7 +12,7 @@ declare global {
         escapeHtml(value: string):string;
         FloatingHeaders: typeof import('./layout/floatingHeaders').floatingHeaders;
         LicenseManager: typeof import('./settings/licenseManager').licenseManager;
-        AnalyticsCharts: {stop():void; _style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
+        AnalyticsCharts: { _style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
         Capacitor?: {isNativePlatform?():boolean; Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};

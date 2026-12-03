@@ -1030,7 +1030,9 @@ async function compareAnalyticsControls(pages, pairs, id) {
         grand_total:136,totals_per_cat:byName(x=>x),categories:byName(x=>({[month]:x})),
         annual_by_cat:byName(x=>({[year]:x})),annual_totals_per_year:{[year]:136},totals_per_month:{[month]:136},
     }}};
-    const history = [year-2,year-1,year].map((y,i) => ({date:y+'-01-01',balance:(i+1)*100}));
+    const history = [year-2,year-1,year].flatMap((y,i) => [
+        {date:y+'-01-01',balance:(i+1)*100-12.75},{date:y+'-01-02',balance:(i+1)*100+19.55},
+    ]);
     const stats = '**/api/stats/categories_by_month?*';
     const balances = '**/api/stats/trends/**';
     const rhythm = '**/api/stats/rhythm?*';
@@ -1096,6 +1098,31 @@ async function compareAnalyticsControls(pages, pairs, id) {
         }));
         await capturePair(pages,pairs,id+'-expanded','.an-card-break');
         await capturePair(pages,pairs,id+'-comparison','.an-card-balance');
+        async function traceBalance(page) {
+            const plot=page.locator('#anBalanceWrap svg');
+            const tip=page.locator('#anBalanceWrap .an-tip');
+            await page.locator('.an-card-balance').evaluate(card=>card.scrollIntoView({block:'center',behavior:'instant'}));
+            await expect(plot.locator('.an-line')).toHaveCount(3);
+            const rect=await plot.boundingBox();
+            await plot.dispatchEvent('pointerdown',{pointerType:'touch',clientX:rect.x+1,buttons:1});
+            await expect(tip).toBeVisible();
+            const start=await tip.locator('b').allTextContents();
+            assert.deepEqual(start,await page.evaluate(()=>[287.25,187.25,87.25].map(v=>window.formatCurrency(v))));
+            await plot.dispatchEvent('pointermove',{pointerType:'touch',clientX:rect.x+rect.width-1,buttons:1});
+            const end=await page.evaluate(()=>[319.55,219.55,119.55].map(v=>window.formatCurrency(v)));
+            await expect(tip.locator('b').first()).toHaveText(end[0]);
+            assert.deepEqual(await tip.locator('b').allTextContents(),end);
+            return {
+                table:await page.locator('#anBalanceTable td').allTextContents(),
+                paths:await plot.locator('.an-line').evaluateAll(nodes=>nodes.map(n=>[n.getAttribute('d'),getComputedStyle(n).stroke])),
+                dots:await plot.locator('.an-dot').count(),
+            };
+        }
+        const traces=await Promise.all(pages.map(traceBalance));
+        assert.deepEqual(traces[1],traces[0]);
+        assert.equal(traces[1].dots,3);
+        await Promise.all(pages.map(page=>page.locator('.an-card-balance').evaluate(card=>card.scrollIntoView({block:'center',behavior:'instant'}))));
+        await capturePair(pages,pairs,id+'-balance-trace','.an-card-balance');
         const snapshots = await Promise.all(pages.map(async page => {
             const values = () => page.locator('#anRhythmIncome,#anRhythmNet,#anBalanceLegend').allInnerTexts();
             const before = await values();
@@ -1105,6 +1132,16 @@ async function compareAnalyticsControls(pages, pairs, id) {
             await expect(page.locator('#anBalanceLegend')).toContainText(String(year-1));
             await expect(page.locator('[data-gran="day"]')).toHaveAttribute('aria-pressed','true');
             await expect(page.locator('[data-style="ring"]')).toHaveAttribute('aria-pressed','true');
+            assert.deepEqual(await traceBalance(page),traces[0]);
+            await page.locator('#anCompareWrap').click();
+            await expect(page.locator('#anBalanceTable tbody')).toHaveCount(0);
+            await expect(page.locator('#anBalanceWrap .an-line')).toHaveCount(1);
+            await page.locator('#anCompareWrap').click();
+            await page.evaluate(()=>window.app.loadView('dashboard'));
+            await page.evaluate(()=>window.app.loadView('analytics'));
+            await expect(page.locator('#anCompareCheck')).toBeChecked();
+            await expect(page.locator('#anBalanceLegend')).toContainText(String(year-1));
+            assert.deepEqual(await traceBalance(page),traces[0]);
             assert.deepEqual(await inspectMonth(page),selected[0]);
             assert.deepEqual(await values(), before);
             return before;

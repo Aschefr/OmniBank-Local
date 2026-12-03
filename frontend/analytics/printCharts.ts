@@ -164,7 +164,7 @@ export const analyticsPrintCharts = {
     balanceHTML(history:Point[], range:Range, compare:boolean, noLoans = false) {
         const T = analyticsTrends;
         if (!T || !history || !history.length) return '';
-        const list = T._seriesList(history, range, compare, [this.COLORS[0], this.OTHER, this.COLORS[3]]);
+        const {list} = T.balanceSeries(history, range, compare, [this.COLORS[0], this.OTHER, this.COLORS[3]]);
         if (!list.length || !list[0].points.some(p => p.balance !== null)) return '';
         const {idx, lo, hi} = sampledBalance(list, 300);
         const ticks = T._rangeTicks(lo, hi, 4);

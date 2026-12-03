@@ -116,15 +116,6 @@ export const analyticsCharts = {
         }));
     },
 
-    // Un toucher hors du graphique efface la sélection (un seul écouteur par graphique, remplacé à chaque rendu)
-    _outside: {} as Record<string,(event:PointerEvent)=>void>,
-    _onOutside(key:string, el:HTMLElement, fn:()=>void) {
-        if (this._outside[key]) document.removeEventListener('pointerdown', this._outside[key], true);
-        this._outside[key] = e => { if (!el.isConnected) { document.removeEventListener('pointerdown', this._outside[key], true); delete this._outside[key]; return; }
-            if (e.target instanceof Node && !el.contains(e.target)) fn(); };
-        document.addEventListener('pointerdown', this._outside[key], true);
-    },
-
     _colPath(x:number, yTop:number, w:number, h:number) {
         // Haut arrondi (4 px), base carrée posée sur la ligne de zéro
         const r = Math.min(4, w / 2, h);
@@ -167,7 +158,4 @@ export const analyticsCharts = {
         return (window.i18n && window.i18n.currentLang === 'en') ? 'en-US' : 'fr-FR';
     },
 
-    stop() {
-        for (const k of Object.keys(this._outside)) { document.removeEventListener('pointerdown', this._outside[k], true); delete this._outside[k]; }
-    },
 };
