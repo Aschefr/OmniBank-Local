@@ -1,4 +1,5 @@
-import {Fragment, useEffect, useMemo, useRef, useState, type PointerEvent} from 'react';
+import {useOutsideChartPointer} from './useOutsideChartPointer';
+import {Fragment,  useMemo, useRef, useState, type PointerEvent} from 'react';
 import {formatCurrency} from '../common/format';
 import {analyticsCharts as charts} from './charts';
 import type {ReportData} from './report';
@@ -13,14 +14,7 @@ function Ring({slices, percent}: {slices: Slices; percent: (amount: number) => s
     const [expanded, setExpanded] = useState<Slices['items'][number] | null>(null);
     const active = focused && slices.items.includes(focused) ? focused : null;
     const paths = charts.ringPaths(slices);
-    useEffect(() => {
-        if (!active) return;
-        function dismiss(event: globalThis.PointerEvent) {
-            if (event.target instanceof Node && !root.current?.contains(event.target)) setFocused(null);
-        }
-        document.addEventListener('pointerdown', dismiss, true);
-        return () => document.removeEventListener('pointerdown', dismiss, true);
-    }, [active]);
+    useOutsideChartPointer(root,!!active,()=>setFocused(null));
 
     function interactions(slice: Slices['items'][number]) {
         return {

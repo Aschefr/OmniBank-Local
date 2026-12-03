@@ -27,7 +27,9 @@ export const AutopilotPopover: StoryObj<typeof OverviewScreen> = {
         try {
             cockpitAutopilot.showAutopilotPopover();
             await waitFor(() => expect(button).toHaveAttribute('aria-expanded','true'));
-            await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible());
+            const dialog=await canvas.findByRole('dialog');
+            for (const animation of dialog.getAnimations()) animation.finish();
+            await expect(dialog).toBeVisible();
         } finally {
             cockpitAutopilot.closeAutopilotPopover();
         }

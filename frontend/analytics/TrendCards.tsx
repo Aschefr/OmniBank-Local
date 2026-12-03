@@ -1,4 +1,4 @@
-import {useLayoutEffect, useState} from 'react';
+import {useLayoutEffect, useRef, useState} from 'react';
 import {analyticsTrends as trends} from './trends';
 import type {Rhythm} from './balancePlot';
 import {formatCurrency} from '../common/format';
@@ -44,12 +44,27 @@ export function RhythmCard({rhythm}: {rhythm: Rhythm | null}) {
 }
 
 export function TrendCards({content}: {content: Extract<import('./AnalyticsScreen').AnalyticsContent,{kind:'charts'}>}) {
+    const balanceWrap=useRef<HTMLDivElement>(null);
     const [result,setResult] = useState<Awaited<ReturnType<typeof trends.load>>>();
     const [compare,setCompare] = useState(() => trends._compare());
     useLayoutEffect(() => {
         setResult(undefined);
         void trends.load().then(result => { if (result) setResult(result); });
-        return () => { trends._seq++; };
+        const wrap=balanceWrap.current!;
+        let frame=0;
+        const observer=typeof ResizeObserver==='undefined' ? null : new ResizeObserver(()=>{
+            cancelAnimationFrame(frame);
+            frame=requestAnimationFrame(()=>{
+                if (trends._history && Math.abs(Math.floor(wrap.clientWidth)-trends._lastWidth)>4) trends.drawBalance();
+            });
+        });
+        observer?.observe(wrap);
+        return () => {
+            observer?.disconnect();
+            cancelAnimationFrame(frame);
+            window.AnalyticsCharts?.stop();
+            trends._seq++;
+        };
     }, [content]);
     return <><RhythmCard rhythm={result?.rhythm ?? null}/>
         <section className="an-chart-card an-card-balance" aria-labelledby="anBalanceTitle">
@@ -66,7 +81,7 @@ export function TrendCards({content}: {content: Extract<import('./AnalyticsScree
                 </label></div>
                 <div className="an-chart-sub" id="anBalanceScope"/><div className="an-legend-inline" id="anBalanceLegend"/>
             </header>
-            <div className="an-bars-wrap" id="anBalanceWrap"><p className="an-chart-empty">⏳</p></div><div id="anBalanceTable"/>
+            <div ref={balanceWrap} className="an-bars-wrap" id="anBalanceWrap"><p className="an-chart-empty">⏳</p></div><div id="anBalanceTable"/>
         </section>
     </>;
 }

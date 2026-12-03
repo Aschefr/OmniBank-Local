@@ -1026,7 +1026,7 @@ async function compareAnalyticsControls(pages, pairs, id) {
     const year = new Date().getFullYear();
     const month = year + '-01';
     const byName = make => Object.fromEntries(names.map((name,i) => [name,make(16-i)]));
-    const categories = {months:[month],years:[year],by_type:{expense_var:{
+    const categories = {months:[month],years:[year],transfer_flow:{in:{[month]:19.55},out:{[month]:12.75}},by_type:{expense_var:{
         grand_total:136,totals_per_cat:byName(x=>x),categories:byName(x=>({[month]:x})),
         annual_by_cat:byName(x=>({[year]:x})),annual_totals_per_year:{[year]:136},totals_per_month:{[month]:136},
     }}};
@@ -1069,6 +1069,31 @@ async function compareAnalyticsControls(pages, pairs, id) {
             await expect(page.locator('#anCompareCheck')).toBeChecked();
             await expect(page.locator('#anBalanceLegend')).toContainText(String(year-1));
         }));
+        async function inspectMonth(page) {
+            const group=page.locator('#anBarsWrap .an-month').first();
+            await group.dispatchEvent('pointerdown',{pointerType:'touch'});
+            const tip=page.locator('#anBarsWrap .an-tip');
+            await expect(tip).toBeVisible();
+            const actual=await tip.locator('b').allTextContents();
+            const expected=await page.evaluate(()=>[0,19.55,136,12.75,-129.2].map(v=>window.formatCurrency(v)));
+            assert.deepEqual(actual,expected);
+            return actual;
+        }
+        const selected=await Promise.all(pages.map(inspectMonth));
+        assert.deepEqual(selected[0],selected[1]);
+        await capturePair(pages,pairs,id+'-monthly-tooltip','.an-card-bars');
+        await Promise.all(pages.map(async(page,i)=>{
+            await page.locator('#anBarsTitle').dispatchEvent('pointerdown',{pointerType:'touch'});
+            const tip=page.locator('#anBarsWrap .an-tip');
+            await expect(tip).toBeHidden();
+            if (i===1) {
+                const group=page.locator('#anBarsWrap .an-month').first();
+                await group.focus();
+                await expect(tip).toBeVisible();
+                await group.press('Escape');
+                await expect(tip).toBeHidden();
+            }
+        }));
         await capturePair(pages,pairs,id+'-expanded','.an-card-break');
         await capturePair(pages,pairs,id+'-comparison','.an-card-balance');
         const snapshots = await Promise.all(pages.map(async page => {
@@ -1080,6 +1105,7 @@ async function compareAnalyticsControls(pages, pairs, id) {
             await expect(page.locator('#anBalanceLegend')).toContainText(String(year-1));
             await expect(page.locator('[data-gran="day"]')).toHaveAttribute('aria-pressed','true');
             await expect(page.locator('[data-style="ring"]')).toHaveAttribute('aria-pressed','true');
+            assert.deepEqual(await inspectMonth(page),selected[0]);
             assert.deepEqual(await values(), before);
             return before;
         }));
