@@ -1457,6 +1457,7 @@
   "chat_context_collapsed": "Compressed context",
   "chat_context_delete_confirm": "Delete summary? The conversation will revert to raw mode.",
   "chat_context_regenerate_btn": "Regenerate",
+  "chat_context_regenerate_description": "The new summary will replace the current one.",
   "chat_context_regenerate_title": "Customize compression",
   "chat_context_regenerating": "Regenerating summary...",
   "chat_context_tokens": "Memory: {used} / {limit} tokens ({percent}%)",

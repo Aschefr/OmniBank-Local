@@ -1,3 +1,4 @@
+import {RegenerateContext} from './RegenerateContext';
 import {FormattedReply} from './FormattedReply';
 import {Fragment,useLayoutEffect,useRef,type ReactNode} from 'react';
 import {renderContainer} from '../containerRoot';
@@ -55,7 +56,7 @@ function ContextBubble({chat,context,index,t}:{chat:HistoryHost;context:string;i
                     <button className="context-action-btn" onClick={()=>confirm(false)}>{t('btn_cancel')}</button></> :
                     <><button className="context-action-btn" title={t('chat_context_btn_edit')} onClick={()=>edit(true)}>✏️</button>
                     <button className="context-action-btn danger" title={t('chat_context_btn_delete')} onClick={()=>confirm(true)}>🗑️</button>
-                    <button className="context-action-btn" title={t('chat_context_btn_regenerate')} onClick={()=>chat.showRegenerateModal()}>🔄</button></>}</div>}</div>
+                    <RegenerateContext t={t} regenerate={instruction=>chat.regenerateContext(instruction)}/></>}</div>}</div>
         <div className={'context-bubble-body'+(open ? ' open' : '')}>{!historical && chat.editingContext ?
             <Editor id="editContextTextarea" value={context} context save={()=>chat.saveContextEdit()} cancel={()=>edit(false)} t={t}/> :
             <div className="context-bubble-text">{context}</div>}</div></div>;

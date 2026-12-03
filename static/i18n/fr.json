@@ -1457,6 +1457,7 @@
   "chat_context_collapsed": "Contexte compressé",
   "chat_context_delete_confirm": "Supprimer le résumé ? La conversation repassera en mode brut.",
   "chat_context_regenerate_btn": "Re-générer",
+  "chat_context_regenerate_description": "Le résumé actuel sera remplacé par le nouveau résumé généré.",
   "chat_context_regenerate_title": "Personnaliser la compression",
   "chat_context_regenerating": "Re-génération du résumé en cours...",
   "chat_context_tokens": "Mémoire : {used} / {limit} tokens ({percent}%)",

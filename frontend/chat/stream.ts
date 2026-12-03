@@ -182,51 +182,25 @@ export const chatStream = controllerMethods<Host>()({
         }
     },
 
-    showRegenerateModal() {
-        const modal = document.getElementById('contextRegenerateModal');
-        if (!modal) return;
-        const contextRegenerateTitle = document.getElementById('contextRegenerateTitle');
-        if (contextRegenerateTitle) contextRegenerateTitle.textContent = window.i18n.t('chat_context_regenerate_title');
-        const contextRegenerateInstruction = document.querySelector<HTMLTextAreaElement>('#contextRegenerateInstruction');
-        if (contextRegenerateInstruction) contextRegenerateInstruction.value = '';
-        const contextRegenerateCancelBtn = document.getElementById('contextRegenerateCancelBtn');
-        if (contextRegenerateCancelBtn) contextRegenerateCancelBtn.textContent = window.i18n.t('btn_cancel');
-        const contextRegenerateBtnLabel = document.getElementById('contextRegenerateBtnLabel');
-        if (contextRegenerateBtnLabel) contextRegenerateBtnLabel.textContent = window.i18n.t('chat_context_regenerate_btn');
-        modal.style.display = 'flex';
-    },
-
-    closeRegenerateModal() {
-        const modal = document.getElementById('contextRegenerateModal');
-        if (modal) modal.style.display = 'none';
-    },
-
-    async submitRegenerate() {
-        const modal = document.getElementById('contextRegenerateModal');
-        const submitBtn = document.querySelector<HTMLButtonElement>('#contextRegenerateSubmitBtn');
-        if (!modal || !submitBtn) return;
-        const instruction = document.querySelector<HTMLTextAreaElement>('#contextRegenerateInstruction')?.value.trim() || '';
-        submitBtn.disabled = true;
-        submitBtn.textContent = window.i18n.t('chat_context_regenerating');
+    async regenerateContext(instruction:string) {
+        const sessionId = this.activeSessionId;
+        if (!sessionId) return false;
         try {
-            const resp = await fetch(`/api/chat/sessions/${this.activeSessionId}/regenerate-compressed-context?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ instruction })
+            const response = await fetch(`/api/chat/sessions/${sessionId}/regenerate-compressed-context?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`, {
+                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({instruction}),
             });
-            if (resp.ok) {
-                const data = await resp.json();
+            if (!response.ok) return false;
+            const data = await response.json();
+            if (this.activeSessionId === sessionId) {
                 this.compressedContext = data.compressed_context;
                 this.editingContext = false;
                 this.confirmDeleteContext = false;
-                this.closeRegenerateModal();
                 this.renderHistory();
             }
-        } catch (e) {
-            console.error("Échec de la régénération du contexte:", e);
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = window.i18n.t('chat_context_regenerate_btn');
+            return true;
+        } catch (error) {
+            console.error('Échec de la régénération du contexte',error);
+            return false;
         }
     },
 

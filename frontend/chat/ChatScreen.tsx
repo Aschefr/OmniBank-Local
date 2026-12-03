@@ -11,7 +11,6 @@ export interface ChatActions extends SessionActions {
     addFactManual(): void;
     askDefaultQuestion(): void;
     changeSessionRole(value: string): void;
-    closeRegenerateModal(): void;
     createNewSession(): void;
     activeSessionId?:number|null;
     _isProgrammaticScroll?:boolean;
@@ -19,7 +18,6 @@ export interface ChatActions extends SessionActions {
     sendMessage(text:string, accepted:() => void): void;
     startRenameActiveSession(): void;
     stopGeneration(): void;
-    submitRegenerate(): void;
     toggleAutoScroll(checked: boolean): void;
     toggleInfoPanel(): void;
     toggleMemoryModal(): void;
@@ -164,19 +162,6 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-            </div>
-
-
-            <div id="contextRegenerateModal" style={{ display: 'none', position: 'fixed', inset: '0', background: 'rgba(0,0,0,0.6)', zIndex: '10000', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)', animation: 'fadeIn 0.2s ease' }} onClick={e => { if (e.target === e.currentTarget) actions.closeRegenerateModal(); }}>
-                <div style={{ background: 'var(--bg-sidebar)', border: '1px solid var(--border-color)', borderRadius: '12px', width: '95%', maxWidth: '500px', padding: '24px', boxShadow: '0 20px 50px rgba(0,0,0,0.5)', animation: 'scaleIn 0.25s cubic-bezier(0.34,1.56,0.64,1)' }}>
-                    <h3 style={{ margin: '0 0 8px 0', fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>🔄 <span id="contextRegenerateTitle"></span></h3>
-                    <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--text-muted)' }}>Le résumé actuel sera remplacé par le nouveau résumé généré.</p>
-                    <textarea id="contextRegenerateInstruction" className="edit-textarea" style={{ minHeight: '80px' }}></textarea>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
-                        <button className="btn btn-secondary" onClick={() => actions.closeRegenerateModal()}><span id="contextRegenerateCancelBtn"></span></button>
-                        <button className="btn btn-primary" id="contextRegenerateSubmitBtn" onClick={() => actions.submitRegenerate()}><span id="contextRegenerateBtnLabel"></span></button>
                     </div>
                 </div>
             </div>

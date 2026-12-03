@@ -8,6 +8,92 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareContextDialog(pages,pairs,id,lang) {
+    const read = url => url.pathname === '/api/chat/sessions/73/messages';
+    const other = url => url.pathname === '/api/chat/sessions/74/messages';
+    const write = url => url.pathname === '/api/chat/sessions/73/regenerate-compressed-context';
+    const notes = pages.map(() => 'Transport 12,75 €');
+    const attempts = [0,0];
+    const instruction = '  Vérifier 19,55 €  ';
+    let release;
+    const gate = new Promise(resolve => {release = resolve;});
+    try {
+        await Promise.all(pages.map(async (page,i) => {
+            await page.route(read,route => route.fulfill({json:{messages:[{id:10,role:'user',content:'Budget 19,55 €'}],
+                compressed_context:notes[i],last_compressed_message_id:10}}));
+            await page.route(write,async route => {
+                assert.deepEqual(route.request().postDataJSON(),{instruction:instruction.trim()});
+                assert.equal(new URL(route.request().url()).searchParams.get('lang'),lang);
+                if (++attempts[i] === 1) {
+                    await gate;
+                    await route.fulfill({status:503,json:{detail:'Fixture'}});
+                } else {
+                    notes[i]='Transport 12,75 € · Budget 19,55 €';
+                    await route.fulfill({json:{compressed_context:notes[i]}});
+                }
+            });
+            await page.evaluate(() => window.app.loadView('chat'));
+            const open = page.locator('#context-bubble .context-action-btn').last();
+            await open.click();
+            const dialog = page.locator('#contextRegenerateModal');
+            await expect(dialog).toBeVisible();
+            if (i===1) {
+                await expect(dialog.locator('p')).toHaveText(lang==='en' ? 'The new summary will replace the current one.' : 'Le résumé actuel sera remplacé par le nouveau résumé généré.');
+                await page.keyboard.press('Escape');
+                await expect(open).toBeFocused();
+                await open.press('Enter');
+            }
+            const field = page.locator('#contextRegenerateInstruction');
+            await field.fill(instruction);
+            await page.locator('#contextRegenerateSubmitBtn').click();
+            await expect(page.locator('#contextRegenerateSubmitBtn')).toBeDisabled();
+        }));
+        await capturePair(pages,pairs,id,'#contextRegenerateModal > div');
+        release();
+        await Promise.all(pages.map(async (page,i) => {
+            const submit = page.locator('#contextRegenerateSubmitBtn');
+            await expect(submit).toBeEnabled();
+            await expect(page.locator('#contextRegenerateInstruction')).toHaveValue(instruction);
+            await submit.click();
+            await expect(page.locator('#contextRegenerateModal')).toBeHidden();
+            await expect(page.locator('#context-bubble .context-bubble-text')).toHaveText(notes[i]);
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(page.locator('#context-bubble .context-bubble-text')).toHaveText('Transport 12,75 € · Budget 19,55 €');
+            assert.equal(attempts[i],2);
+        }));
+        // A late response belongs to the session which requested regeneration.
+        const candidate = pages[1];
+        await candidate.route(other,route => route.fulfill({json:{messages:[{id:11,role:'user',content:'Autre budget'}],compressed_context:'Autre résumé 30,25 €'}}));
+        let finishLate;
+        const delayed = new Promise(resolve => {finishLate=resolve;});
+        await candidate.route(write,async route => {
+            await delayed;
+            await route.fulfill({json:{compressed_context:'Réponse tardive 19,55 €'}});
+        });
+        try {
+            await candidate.locator('#context-bubble .context-action-btn').last().click();
+            await Promise.all([candidate.waitForRequest(req => write(new URL(req.url()))),candidate.locator('#contextRegenerateSubmitBtn').click()]);
+            await candidate.locator('#contextRegenerateCancelBtn').click();
+            await candidate.evaluate(() => window.ChatView.selectSession(74));
+            await expect(candidate.locator('#context-bubble .context-bubble-text')).toHaveText('Autre résumé 30,25 €');
+            const delivered = candidate.waitForResponse(response => write(new URL(response.url())));
+            finishLate();
+            await (await delivered).finished();
+            await candidate.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            await expect(candidate.locator('#context-bubble .context-bubble-text')).toHaveText('Autre résumé 30,25 €');
+            await candidate.evaluate(() => window.ChatView.selectSession(73));
+        } finally {
+            finishLate();
+            await candidate.unroute(other);
+        }
+        console.log('PASS',id);
+    } finally {
+        release();
+        await Promise.all(pages.map(async page => {await page.unroute(read); await page.unroute(write);}));
+    }
+}
+
 async function compareStreamControls(pages,pairs,id) {
     const prefix = '/api/chat/sessions/73/';
     const messages = url => url.pathname === prefix+'messages';
@@ -2070,6 +2156,10 @@ async function main() {
             try {
                 const bundles = [process.env.COMPARE_BASELINE_BUNDLE, process.env.COMPARE_CANDIDATE_BUNDLE];
                 await Promise.all(contexts.map(async (context, index) => {
+                    if (index === 1 && process.env.COMPARE_CANDIDATE_I18N) {
+                        await context.route(url => /^\/static\/i18n\/(en|fr)\.json$/.test(url.pathname),route =>
+                            route.fulfill({path:path.join(process.env.COMPARE_CANDIDATE_I18N,path.basename(new URL(route.request().url()).pathname)),contentType:'application/json'}));
+                    }
                     if (bundles[index]) {
                         await context.route(url => url.pathname === '/static/js/react/omnibank.js',
                             route => route.fulfill({path: bundles[index], contentType: 'text/javascript'}));
@@ -2202,9 +2292,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'context_dialog') {
+                            await compareContextDialog(pages,pairs,view+'-'+lang+'-'+width,lang);
                             continue;
                         }
                         if (view === 'stream_controls') {

@@ -31,7 +31,7 @@ export interface HistoryHost extends ReplyActions {
     _formatToolFallback(tool: string): string;
     starterQuestions(): string[];
     sendQuickSuggestion(prompt:string):void;
-    renderHistory():void; saveContextEdit():void; deleteCompressedContext():void; showRegenerateModal():void;
+    renderHistory():void; saveContextEdit():void; deleteCompressedContext():void; regenerateContext(instruction:string):Promise<boolean>;
     switchMessageVariant(id:number,index:number):void; deleteMessageVariant(id:number,index:number):void;
     startEditMessage(id:number):void; saveEditedMessage(id:number):void; deleteMessage(id:number):void;
     regenerateAiResponse():void; executeDeleteMessage(id:number):void; cancelDeleteMessage():void;

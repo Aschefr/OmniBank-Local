@@ -13,9 +13,9 @@ import fr from '../../static/i18n/fr.json';
 import { ChatScreen, type ChatActions } from './ChatScreen';
 
 const actions: ChatActions = {
-    addFactManual: fn(), askDefaultQuestion: fn(), changeSessionRole: fn(), closeRegenerateModal: fn(),
+    addFactManual: fn(), askDefaultQuestion: fn(), changeSessionRole: fn(),
     createNewSession: fn(), regenerateActiveSessionTitle: fn(), sendMessage: fn(),
-    startRenameActiveSession: fn(), stopGeneration: fn(), submitRegenerate: fn(), toggleAutoScroll: fn(),
+    startRenameActiveSession: fn(), stopGeneration: fn(), toggleAutoScroll: fn(),
     toggleInfoPanel: fn(), toggleMemoryModal: fn(), selectSession: fn(),
     startRenameSession: fn(), saveSessionRename: fn(), cancelRenameSession: fn(),
     regenerateSessionTitle: fn(), deleteSession: fn(), confirmDeleteSession: fn(),
