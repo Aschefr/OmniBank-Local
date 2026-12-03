@@ -20,8 +20,11 @@ from app.services import pin_session
 @pytest.fixture
 def isolated_data(tmp_path, monkeypatch):
     data_dir = str(tmp_path)
-    for pid in list(database._engines):
-        database.dispose_engine(pid)
+    # Les moteurs déjà ouverts (dont la base de test que d'autres modules installent pour « default ») sont mis de
+    # côté puis remis en place : les fermer ferait repartir les tests suivants sur une base vide.
+    saved_engines, saved_factories = dict(database._engines), dict(database._session_factories)
+    database._engines.clear()
+    database._session_factories.clear()
     monkeypatch.setattr(database, "DATA_DIR", data_dir)
     monkeypatch.setattr(pm, "DATA_DIR", data_dir)
     monkeypatch.setattr(pm, "PROFILES_FILE", os.path.join(data_dir, "profiles.json"))
@@ -32,6 +35,8 @@ def isolated_data(tmp_path, monkeypatch):
     yield data_dir
     for pid in list(database._engines):
         database.dispose_engine(pid)
+    database._engines.update(saved_engines)
+    database._session_factories.update(saved_factories)
     pin_session.reset_all()
 
 
