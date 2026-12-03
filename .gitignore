@@ -96,7 +96,6 @@ src-tauri/resources/
 corrections/
 api_error.txt
 pytest_output.txt
-.planning/
 data/gen_demo_dataset.py
 static/preview_overview.html
 

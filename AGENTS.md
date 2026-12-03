@@ -1,5 +1,3 @@
-<!-- GSD:project-start source:PROJECT.md -->
-
 ## Project
 
 **OmniBank Local**
@@ -21,10 +19,6 @@ Target: Privacy-conscious individuals; French associations/CSE needing lightweig
 - **UI Reactivity (Zero F5)**: L'application doit être 100% réactive. Aucun rechargement manuel de page (F5) ne doit jamais être nécessaire lors de l'utilisation de l'application (les vues doivent s'actualiser automatiquement via événements DOM `CustomEvent`, hooks d'actions ou `visibilitychange`).
 - **Parité de rendu (Navigation vs F5)**: Toute vue ou calcul modifié doit impérativement respecter la parité stricte : après avoir navigué sur différentes pages de l'application, noter les valeurs affichées (KPIs, soldes, reste à vivre, jauges), recharger la page avec F5 (cold start) et vérifier que les valeurs restent 100% identiques (zéro divergence entre cache/mémoire en session et recalcul à froid).
 
-<!-- GSD:project-end -->
-
-<!-- GSD:stack-start source:research/STACK.md -->
-
 ## Technology Stack
 
 ## Current Stack (Production)
@@ -45,10 +39,6 @@ Target: Privacy-conscious individuals; French associations/CSE needing lightweig
 - Migrate the frontend incrementally with React, TypeScript and Vite. Use Storybook for component development and keep existing vanilla JS views working during the transition.
 - No Postgres migration — SQLite sufficient for local-first
 
-<!-- GSD:stack-end -->
-
-<!-- GSD:conventions-start source:CONVENTIONS.md -->
-
 ## Conventions
 
 **IMPORTANT (user rule):** NEVER automatically commit changes. Always wait for explicit user instruction before committing to git.
@@ -63,41 +53,3 @@ Target: Privacy-conscious individuals; French associations/CSE needing lightweig
   5. Commiter, tagger et pousser sur `main`.
   6. Créer la release GitHub avec le binaire `.msi` téléversé via `gh release create`.
   7. Builder et pousser l'image Docker (`aschefr/omnibank-local:X.Y.Z` et `:latest`).
-<!-- GSD:conventions-end -->
-
-<!-- GSD:architecture-start source:ARCHITECTURE.md -->
-
-## Architecture
-
-Architecture not yet mapped. Follow existing patterns found in the codebase.
-<!-- GSD:architecture-end -->
-
-<!-- GSD:skills-start source:skills/ -->
-
-## Project Skills
-
-No project skills found. Add skills to any of: `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.github/skills/`, or `.codex/skills/` with a `SKILL.md` index file.
-<!-- GSD:skills-end -->
-
-<!-- GSD:workflow-start source:GSD defaults -->
-
-## GSD Workflow Enforcement
-
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
-
-Use these entry points:
-
-- `/gsd-quick` for small fixes, doc updates, and ad-hoc tasks
-- `/gsd-debug` for investigation and bug fixing
-- `/gsd-execute-phase` for planned phase work
-
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
-
-<!-- GSD:profile-start -->
-
-## Developer Profile
-
-> Profile not yet configured. Run `/gsd-profile-user` to generate your developer profile.
-> This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
