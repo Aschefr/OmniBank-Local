@@ -11,8 +11,6 @@ interface Host {
     messages: HistoryMessage[];
     sessions: Session[];
     activeSessionId: number | null;
-    editingMsgId: number | null;
-    confirmDeleteMsgId: number | null;
     _activeAbortController: AbortController | null;
     _stopRequested: boolean;
     _streamReader?: unknown;
@@ -37,35 +35,9 @@ function closeEntityPopover() {
 }
 
 export const chatMessageControls = controllerMethods<Host>()({
-    startEditMessage(msgId: number) {
-        // Find bubble element and record its width to lock it
-        const bubbleIndex = this.messages.findIndex(m => m.id === msgId);
-        const bubbleEl = document.getElementById(`msg-${bubbleIndex}`);
-        let recordedWidth = null;
-        if (bubbleEl) {
-            recordedWidth = bubbleEl.offsetWidth;
-        }
-
-        this.editingMsgId = msgId;
-        this.renderHistory();
-
-        if (recordedWidth && bubbleEl) {
-            // Re-fetch bubble element now that it's re-rendered in edit mode
-            const editBubbleEl = document.getElementById(`msg-${bubbleIndex}`);
-            if (editBubbleEl) {
-                editBubbleEl.style.width = recordedWidth + 'px';
-            }
-        }
-
-        const textarea = document.getElementById(`editMsgTextarea-${msgId}`);
-        textarea?.focus();
-    },
-
     async saveEditedMessage(msgId: number, draft:string) {
         const newContent = draft.trim();
         if (!newContent) return;
-
-        this.editingMsgId = null;
 
         // Truncate messages starting from the edited message index to match backend logic
         const msgIndex = this.messages.findIndex(m => m.id === msgId);
@@ -128,28 +100,19 @@ export const chatMessageControls = controllerMethods<Host>()({
         }
     },
 
-    deleteMessage(msgId: number) {
-        this.confirmDeleteMsgId = msgId;
-        this.renderHistory();
-    },
-
     async executeDeleteMessage(msgId: number) {
-        this.confirmDeleteMsgId = null;
+        const sessionId=this.activeSessionId;
         try {
             const resp = await fetch(`/api/chat/messages/${msgId}`, {
                 method: 'DELETE'
             });
-            if (resp.ok) {
-                await this.loadMessages();
-            }
+            if (!resp.ok) return false;
+            if (this.activeSessionId===sessionId) await this.loadMessages();
+            return true;
         } catch (e) {
             console.error("Échec de la suppression du message:", e);
+            return false;
         }
-    },
-
-    cancelDeleteMessage() {
-        this.confirmDeleteMsgId = null;
-        this.renderHistory();
     },
 
     async switchMessageVariant(msgId: number, variantIndex: number) {

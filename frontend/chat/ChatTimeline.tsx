@@ -1,6 +1,6 @@
 import {RegenerateContext} from './RegenerateContext';
 import {FormattedReply} from './FormattedReply';
-import {Fragment,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {useRef,useState,type ReactNode} from 'react';
 import {renderContainer} from '../containerRoot';
 import type {HistoryHost,HistoryMessage} from './history';
 
@@ -34,7 +34,7 @@ export function ReplyVersions({msg,t,switchLabel,select,remove}:VersionsProps) {
 function Editor({id,value,context=false,save,cancel,t,busy=false}:{id:string;value:string;context?:boolean;save(value:string):void;cancel():void;t:Translate;busy?:boolean}) {
     const [draft,setDraft]=useState(value);
     const style={fontSize:12,padding:'2px 8px'};
-    return <><textarea id={id} value={draft} onChange={event=>setDraft(event.currentTarget.value)} disabled={busy} className="edit-textarea" style={context ? {minHeight:80} : undefined}/>
+    return <><textarea id={id} autoFocus={!context} value={draft} onChange={event=>setDraft(event.currentTarget.value)} disabled={busy} className="edit-textarea" style={context ? {minHeight:80} : undefined}/>
         <div style={{display:'flex',gap:6,justifyContent:'flex-end',marginTop:context ? 8 : undefined}}>
             <button type="button" className="btn btn-primary btn-sm" style={style} aria-label={t('btn_confirm')} disabled={busy} onClick={()=>save(draft)}>✓</button>
             <button type="button" className="btn btn-secondary btn-sm" style={style} aria-label={t('btn_cancel')} disabled={busy} onClick={cancel}>✕</button></div></>;
@@ -92,31 +92,44 @@ function ToolsUsed({msg,chat,t}:{msg:HistoryMessage;chat:HistoryHost;t:Translate
     })}</span>;
 }
 
-function MessageRow({msg,index,chat,t}:{msg:HistoryMessage;index:number;chat:HistoryHost;t:Translate}) {
-    const user=msg.role==='user',id=Number(msg.id),editing=msg.id!=null && chat.editingMsgId===msg.id;
+interface MessageMode {
+    editingId:number|null;
+    confirmingId:number|null;
+    edit(id:number|null):void;
+    confirm(id:number|null):void;
+    deleted(id:number):void;
+}
+function MessageRow({msg,index,chat,t,mode}:{msg:HistoryMessage;index:number;chat:HistoryHost;t:Translate;mode:MessageMode}) {
+    const user=msg.role==='user',id=Number(msg.id),editing=msg.id!=null && mode.editingId===id;
     const bubble=useRef<HTMLDivElement>(null);
-    useLayoutEffect(()=>{if(!editing && bubble.current) bubble.current.style.width='';},[editing]);
-    const confirming=msg.id!=null && chat.confirmDeleteMsgId===msg.id;
+    const [editWidth,setEditWidth]=useState<number>();
+    const [deleting,setDeleting]=useState(false);
+    async function removeMessage() {
+        setDeleting(true);
+        try {if (await chat.executeDeleteMessage(id)) mode.deleted(id);}
+        finally {setDeleting(false);}
+    }
+    const confirming=msg.id!=null && mode.confirmingId===id;
     const time=msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString(window.i18n.lang || 'fr',{hour:'2-digit',minute:'2-digit'}) : '';
     return <div className={'chat-message-row '+msg.role} id={'msg-row-'+(msg.id || index)}>
         <div className="chat-message-meta" style={{display:'flex',justifyContent:'space-between',width:'100%',alignItems:'center',gap:10}}>
             <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}><span>{user ? t('chat_label_you') : 'Ollama OmniBank'}</span>
                 {!user && <ToolsUsed chat={chat} msg={msg} t={t}/>}</div><span style={{fontSize:9,opacity:0.7}}>{time}</span></div>
-        <div ref={bubble} className={'chat-bubble '+(user ? 'user' : 'ai')+(msg._pending ? ' pending' : '')} id={'msg-'+index}>
+        <div ref={bubble} style={{width:editing ? editWidth : undefined}} className={'chat-bubble '+(user ? 'user' : 'ai')+(msg._pending ? ' pending' : '')} id={'msg-'+index}>
             <ReplyVersions msg={msg} t={t} switchLabel={num=>window.i18n.tp('chat_variant_btn_switch_v2',{num})}
                 select={i=>chat.switchMessageVariant(id,i)} remove={i=>chat.deleteMessageVariant(id,i)}/>
             {msg._pending ? <div style={{display:'flex',alignItems:'center',gap:6}}><span style={{flex:1,opacity:0.5}}>{msg.content}</span>
                 <span className="pending-badge" data-i18n="chat_message_pending">{t('chat_message_pending')}</span></div> :
-            editing ? <div className="chat-bubble-edit-container"><Editor id={'editMsgTextarea-'+id} value={msg.content} save={value=>chat.saveEditedMessage(id,value)}
-                cancel={()=>{chat.editingMsgId=null;chat.renderHistory();}} t={t}/></div> :
+            editing ? <div className="chat-bubble-edit-container"><Editor id={'editMsgTextarea-'+id} value={msg.content} save={value=>{if(value.trim()){mode.edit(null);chat.saveEditedMessage(id,value);}}}
+                cancel={()=>mode.edit(null)} t={t}/></div> :
             <FormattedReply msg={msg} actions={chat} t={t}/>}</div>
         <div className={'chat-message-actions'+(confirming ? ' confirm-active' : '')} style={msg._pending ? {display:'none'} : undefined}>
             {confirming ? <><span className="chat-delete-confirm-text">{t('chat_delete_msg_confirm')}</span>
-                <button className="chat-message-action-btn chat-delete-confirm-btn" onClick={()=>chat.executeDeleteMessage(id)}>{t('btn_confirm')}</button>
-                <button className="chat-message-action-btn" onClick={()=>chat.cancelDeleteMessage()}>{t('btn_cancel')}</button></> :
-                <>{user && <button className="chat-message-action-btn" title={t('chat_edit_msg')} onClick={()=>chat.startEditMessage(id)}>✏️</button>}
+                <button className="chat-message-action-btn chat-delete-confirm-btn" disabled={deleting} onClick={removeMessage}>{t('btn_confirm')}</button>
+                <button className="chat-message-action-btn" disabled={deleting} onClick={()=>mode.confirm(null)}>{t('btn_cancel')}</button></> :
+                <>{user && <button className="chat-message-action-btn" title={t('chat_edit_msg')} onClick={()=>{setEditWidth(bubble.current?.offsetWidth);mode.edit(id);}}>✏️</button>}
                 {!user && index===chat.messages.length-1 && <button className="chat-message-action-btn" title={t('chat_regenerate')} onClick={()=>chat.regenerateAiResponse()}>🔄</button>}
-                <button className="chat-message-action-btn" title={t('chat_delete_msg')} onClick={()=>chat.deleteMessage(id)}>🗑️</button></>}</div></div>;
+                <button className="chat-message-action-btn" title={t('chat_delete_msg')} onClick={()=>mode.confirm(id)}>🗑️</button></>}</div></div>;
 }
 
 interface StackEntry {context:string;after_id?:number}
@@ -126,8 +139,11 @@ function priorContexts(serialized?:string):StackEntry[] {
         return Array.isArray(value) ? value.filter(entry=>entry && typeof entry.context==='string') : [];
     } catch {return [];}
 }
-export function renderTimeline(host:HTMLElement,chat:HistoryHost) {
-    const t:Translate=key=>window.i18n.t(key);
+export function ChatTimeline({chat,t}:{chat:HistoryHost;t:Translate}) {
+    const [editingId,edit]=useState<number|null>(null);
+    const [confirmingId,confirm]=useState<number|null>(null);
+    const mode={editingId,confirmingId,edit,confirm,deleted:(id:number)=>confirm(current=>current===id ? null : current)};
+
     const insertions=new Map<number,ReactNode[]>();
     const lastUser=chat.messages.map(msg=>msg.role).lastIndexOf('user');
     function insert(context:string,after?:number,index?:number) {
@@ -143,13 +159,17 @@ export function renderTimeline(host:HTMLElement,chat:HistoryHost) {
     const rows:ReactNode[]=[];
     chat.messages.forEach((msg,index)=>{
         rows.push(...(insertions.get(index) || []));
-        rows.push(<MessageRow key={msg.id ?? 'pending-'+index} msg={msg} index={index} chat={chat} t={t}/>);
+        rows.push(<MessageRow key={msg.id ?? 'pending-'+index} msg={msg} index={index} chat={chat} t={t} mode={mode}/>);
     });
     rows.push(...(insertions.get(chat.messages.length) || []));
-    renderContainer(host,<Fragment key={chat.activeSessionId}>{rows}
+    return <>{rows}
         {!chat.messages.length && !insertions.size && <div className="chat-starters"><p className="chat-starters-title">{t('chat_starters_title')}</p>
             <p className="chat-starters-hint">{t('chat_starters_hint')}</p><div className="chat-starters-list">{chat.starterQuestions().map(prompt=>
                 <button key={prompt} type="button" className="chat-suggestion-chip chat-starter-chip" data-prompt={prompt}
                     onClick={e=>{e.stopPropagation();chat.sendQuickSuggestion(prompt);}}><span className="chat-suggestion-chip-text">{prompt}</span></button>)}</div></div>}
-    </Fragment>);
+    </>;
+}
+
+export function renderTimeline(host:HTMLElement,chat:HistoryHost) {
+    renderContainer(host,<ChatTimeline key={chat.activeSessionId} chat={chat} t={key=>window.i18n.t(key)}/>);
 }

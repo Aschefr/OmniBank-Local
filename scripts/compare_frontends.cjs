@@ -8,6 +8,70 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareMessageChanges(pages,pairs,id) {
+    const read=url=>url.pathname==='/api/chat/sessions/73/messages';
+    const write=url=>url.pathname==='/api/chat/messages/42';
+    const initial='Transport 12,75 €', edited='Transport 19,55 €', reply='Solde 30,25 €';
+    const messages=pages.map(()=>[{id:41,role:'user',content:'Budget 42,00 €'},{id:42,role:'user',content:initial}]);
+    const methods=[[],[]];
+    try {
+        await Promise.all(pages.map(async (page,i)=>{
+            await page.route(read,route=>route.fulfill({json:{messages:messages[i]}}));
+            await page.route(write,route=>{
+                const method=route.request().method();
+                methods[i].push(method);
+                if(method==='DELETE') {
+                    messages[i]=messages[i].slice(0,messages[i].findIndex(message=>message.id===42));
+                    return route.fulfill({json:{ok:true}});
+                }
+                assert.equal(method,'PUT');
+                assert.deepEqual(route.request().postDataJSON(),{content:edited});
+                messages[i][1].content=edited;
+                messages[i].push({id:43,role:'assistant',content:reply});
+                return route.fulfill({contentType:'text/event-stream',body:'data: '+JSON.stringify({content:reply})+'\n\ndata: [DONE]\n\n'});
+            });
+            await page.evaluate(()=>window.app.loadView('chat'));
+            const row=page.locator('#msg-row-42');
+            await expect(row.locator('.chat-bubble')).toHaveText(initial);
+            await row.hover();
+            await row.locator('.chat-message-action-btn').first().press('Enter');
+            const editor=row.locator('textarea');
+            await expect(editor).toBeFocused();
+            await editor.fill('  '+edited+'  ');
+            await row.locator('.chat-bubble-edit-container .btn-primary').click();
+            await expect(page.locator('#msg-row-43 .chat-bubble')).toContainText(reply);
+            await expect(row.locator('.chat-bubble')).toHaveText(edited);
+            await page.evaluate(()=>window.app.loadView('dashboard'));
+            await page.evaluate(()=>window.app.loadView('chat'));
+            await expect(row.locator('.chat-bubble')).toHaveText(edited);
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(row.locator('.chat-bubble')).toHaveText(edited);
+            await row.hover();
+            await row.locator('.chat-message-action-btn').last().click({force:true});
+            await expect(row.locator('.chat-delete-confirm-text')).toBeVisible();
+        }));
+        await capturePair(pages,pairs,id,'#msg-row-42');
+        await Promise.all(pages.map(async (page,i)=>{
+            const row=page.locator('#msg-row-42');
+            await row.locator('.chat-message-action-btn').last().click();
+            assert.deepEqual(methods[i],['PUT']);
+            await row.hover();
+            await row.locator('.chat-message-action-btn').last().click({force:true});
+            await row.locator('.chat-delete-confirm-btn').click();
+            await expect(row).toHaveCount(0);
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(page.locator('#msg-row-41')).toContainText('Budget 42,00 €');
+            await expect(row).toHaveCount(0);
+            await expect(page.locator('#msg-row-43')).toHaveCount(0);
+            assert.deepEqual(methods[i],['PUT','DELETE']);
+        }));
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async page=>{await page.unroute(read);await page.unroute(write);}));
+    }
+}
 async function compareContextSummary(pages,pairs,id) {
     const endpoint = name => url => url.pathname === '/api/chat/sessions/73/'+name;
     const read=endpoint('messages'), edit=endpoint('context'), remove=endpoint('compressed-context');
@@ -2355,9 +2419,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'message_changes') {
+                            await compareMessageChanges(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'context_summary') {

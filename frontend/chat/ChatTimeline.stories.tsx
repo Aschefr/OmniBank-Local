@@ -1,0 +1,67 @@
+import type {Meta,StoryObj} from '@storybook/react-vite';
+import {expect,fn,within} from 'storybook/test';
+import fr from '../../static/i18n/fr.json';
+import {ChatTimeline} from './ChatTimeline';
+import type {HistoryHost} from './history';
+
+const remove=fn<(id:number)=>Promise<boolean>>();
+const chat:HistoryHost={
+    messages:[
+        {id:41,role:'user',content:'Transport 12,75 €'},
+        {id:42,role:'user',content:'Budget 30,25 €'},
+    ],
+    autoScrollEnabled:true,userHasScrolledUp:false,_isProgrammaticScroll:false,
+    prepareReply:msg=>({text:msg.content,html:'',cards:[],prompts:[]}),
+    recoverActionsForMessage:fn(),openActionModal:fn(),actionDifferences:async()=>[],
+    sendQuickSuggestion:fn(),renderHistory:fn(),starterQuestions:()=>[],
+    _formatToolFallback:tool=>tool,saveContextEdit:fn(),deleteCompressedContext:fn(),regenerateContext:fn(),
+    switchMessageVariant:fn(),deleteMessageVariant:fn(),saveEditedMessage:fn(),executeDeleteMessage:remove,regenerateAiResponse:fn(),
+    _suppressScrollDetect:fn(),updateTokenUsageIndicator:fn(),renderMath:fn(),initEntityPopover:fn(),scrollToBottom:fn(),
+};
+export default {
+    title:'Assistant/Historique des messages',component:ChatTimeline,
+    args:{chat,t:key=>(fr as Record<string,string>)[key] ?? key},
+    decorators:[Story=><div className="chat-wrapper"><Story/></div>],
+} satisfies Meta<typeof ChatTimeline>;
+
+export const EditAndCancel:StoryObj<typeof ChatTimeline>={
+    play:async({canvas,userEvent})=>{
+        const [first,second]=canvas.getAllByTitle(fr.chat_edit_msg);
+        first.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(canvas.getByRole('textbox')).toHaveFocus();
+        await userEvent.clear(canvas.getByRole('textbox'));
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_confirm}));
+        await expect(chat.saveEditedMessage).not.toHaveBeenCalled();
+        await userEvent.click(second);
+        await expect(canvas.getByRole('textbox')).toHaveValue('Budget 30,25 €');
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_cancel}));
+        await userEvent.click(first);
+        const editor=canvas.getByRole('textbox');
+        await expect(editor).toHaveValue('Transport 12,75 €');
+        await userEvent.clear(editor);
+        await userEvent.type(editor,'Transport 19,55 €');
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_confirm}));
+        await expect(chat.saveEditedMessage).toHaveBeenCalledWith(41,'Transport 19,55 €');
+        await expect(canvas.queryByRole('textbox')).toBeNull();
+    },
+};
+
+export const DeleteAndCancel:StoryObj<typeof ChatTimeline>={
+    play:async({canvas,canvasElement,userEvent})=>{
+        const [first,second]=canvas.getAllByTitle(fr.chat_delete_msg);
+        await userEvent.click(first);
+        await userEvent.click(second);
+        const row=within(canvasElement.querySelector<HTMLElement>('#msg-row-42')!);
+        await userEvent.click(row.getByRole('button',{name:fr.btn_cancel}));
+        await expect(chat.executeDeleteMessage).not.toHaveBeenCalled();
+        await userEvent.click(canvas.getAllByTitle(fr.chat_delete_msg)[0]);
+        remove.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+        const submit=canvas.getByRole('button',{name:fr.btn_confirm});
+        await userEvent.click(submit);
+        await expect(submit).toBeEnabled();
+        await userEvent.click(submit);
+        await expect(canvas.queryByRole('button',{name:fr.btn_confirm})).toBeNull();
+        await expect(chat.executeDeleteMessage).toHaveBeenCalledWith(41);
+    },
+};

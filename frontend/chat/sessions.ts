@@ -8,7 +8,6 @@ interface Message {role: string; content: string}
 interface SessionHost extends Omit<SidebarState, 'groups'> {
     sessions: ChatSession[]; messages: Message[];
     _creatingSession: boolean; _activeAbortController: AbortController | null; _streamDetached: boolean;
-    editingMsgId: number | null; confirmDeleteMsgId: number | null;
     autoScrollEnabled: boolean; userHasScrolledUp: boolean; isCompressing: boolean;
     compressedContext: string | null; lastCompressedMessageId: number | null; bubbleAfterMsgId: number | null;
     compressionStack: unknown; tokenUsage: {used: number; limit: number}; _entityCache?: unknown;
@@ -167,8 +166,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
         this.activeSessionId = sessionId;
         if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
         else sessionStorage.setItem('chatActiveSessionId', String(sessionId));
-        this.editingMsgId = null;
-        this.confirmDeleteMsgId = null;
 
         const session = this.sessions.find(s => s.id === sessionId);
         if (session) {

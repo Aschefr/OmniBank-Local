@@ -18,8 +18,6 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
     bubbleAfterMsgId: null,
     compressionStack: null,
     isCompressing: false,
-    editingMsgId: null,
-    confirmDeleteMsgId: null,
     pendingActions: {},
     tokenUsage: { used: 0, limit: 32768 },
     _aiMsgIndex: null,
@@ -77,8 +75,6 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
         this.compressedContext = null;
         this.lastCompressedMessageId = null;
         this.isCompressing = false;
-        this.editingMsgId = null;
-        this.confirmDeleteMsgId = null;
         this.pendingActions = {};
         this._aiMsgIndex = null;
         this.tokenUsage = { used: 0, limit: 24576 };

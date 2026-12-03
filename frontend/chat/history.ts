@@ -14,8 +14,6 @@ export interface HistoryHost extends ReplyActions {
     messages: HistoryMessage[];
     compressionStack?: string;
     compressedContext?: string;
-    editingMsgId?: number|null;
-    confirmDeleteMsgId?: number;
     bubbleAfterMsgId?: number;
     lastCompressedMessageId?: number;
     activeSessionId?: number;
@@ -30,8 +28,8 @@ export interface HistoryHost extends ReplyActions {
     sendQuickSuggestion(prompt:string):void;
     renderHistory():void; saveContextEdit(value:string):Promise<boolean>; deleteCompressedContext():Promise<boolean>; regenerateContext(instruction:string):Promise<boolean>;
     switchMessageVariant(id:number,index:number):void; deleteMessageVariant(id:number,index:number):void;
-    startEditMessage(id:number):void; saveEditedMessage(id:number,value:string):void; deleteMessage(id:number):void;
-    regenerateAiResponse():void; executeDeleteMessage(id:number):void; cancelDeleteMessage():void;
+    saveEditedMessage(id:number,value:string):void;
+    regenerateAiResponse():void; executeDeleteMessage(id:number):Promise<boolean>;
     _suppressScrollDetect(): void;
     updateTokenUsageIndicator(): void;
     renderMath(): void;
