@@ -1,3 +1,4 @@
+import {reportDraft, submitChatDraft} from './reportDraft';
 import {streamLines} from './stream';
 import {submitChatAction} from './actionControls';
 import {closestTransaction} from './actionPreviews';
@@ -264,6 +265,29 @@ export const ScrollGestures:Story = {
         } finally {
             chatScroll.enabled = enabled;
             chatScroll.paused = paused;
+        }
+    },
+};
+
+export const ReportQuestion:Story = {
+    play:async ({canvas,userEvent,args}) => {
+        const input = canvas.getByPlaceholderText(fr.chat_ph_message);
+        try {
+            reportDraft.publish({sessionId:91,question:'Autre conversation'});
+            await userEvent.type(input,'Mon brouillon');
+            await expect(input).toHaveValue('Mon brouillon');
+            reportDraft.publish({sessionId:1,question:'Pourquoi 19,55 € ?'});
+            await waitFor(() => expect(input).toHaveFocus());
+            await expect(input).toHaveValue('Pourquoi 19,55 € ?');
+            await userEvent.type(input,' Et demain ?');
+            await userEvent.keyboard('{Enter}');
+            await expect(args.actions.sendMessage).toHaveBeenCalledWith('Pourquoi 19,55 € ? Et demain ?',expect.any(Function));
+            submitChatDraft();
+            await expect(args.actions.sendMessage).toHaveBeenLastCalledWith('Pourquoi 19,55 € ? Et demain ?',expect.any(Function));
+            submitChatDraft('Suggestion 12,34 €');
+            await expect(args.actions.sendMessage).toHaveBeenCalledWith('Suggestion 12,34 €',expect.any(Function));
+        } finally {
+            reportDraft.publish(null);
         }
     },
 };

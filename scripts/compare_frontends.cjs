@@ -8,6 +8,90 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareReportDraft(pages,pairs,id,lang) {
+    const byPath = pathname => url => url.pathname === pathname;
+    const sessions = byPath('/api/chat/sessions');
+    const notifications = byPath('/api/notifications');
+    const point = byPath('/api/point');
+    const routes = [sessions,notifications,point];
+    const report = {id:811,type:'ai_report',title:'Budget test',content:'Rapport',detailed_content:'Solde 19,55 €',is_read:true,created_at:'2026-01-06T11:30:00Z'};
+    const messages = byPath('/api/chat/sessions/741/messages');
+    const save = byPath('/api/chat/sessions/741/system-message');
+    const generate = byPath('/api/chat/sessions/741/generating');
+    const send = byPath('/api/chat/sessions/741/message');
+    const cancel = byPath('/api/chat/sessions/741/cancel-notify-on-complete');
+    routes.push(messages,save,generate,send,cancel);
+    try {
+        for (const source of ['notification','overview']) {
+            const questions = await Promise.all(pages.map(async page => {
+                let title, content;
+                await page.route(sessions,route => {
+                    if (route.request().method() === 'POST') {
+                        const body = route.request().postDataJSON();
+                        assert.equal(body.role,'advisor');
+                        title = body.title;
+                        return route.fulfill({json:{id:741}});
+                    }
+                    return route.fulfill({json:[{id:741,title:title || 'Budget test',role:'advisor',created_at:'2026-01-06'}]});
+                });
+                await page.route(save,route => {
+                    const body = route.request().postDataJSON();
+                    assert.equal(body.role,'assistant');
+                    content = body.content;
+                    return route.fulfill({json:{id:52}});
+                });
+                await page.route(messages,route => route.fulfill({json:{messages:[{id:52,role:'assistant',content}]}}));
+                await page.route(send,route => route.fulfill({contentType:'text/event-stream',body:'data: [DONE]\n\n'}));
+                await page.route(cancel,route => route.fulfill({json:{ok:true}}));
+                await page.route(generate,route => route.fulfill({json:{generating:false}}));
+                await page.route(notifications,route => route.fulfill({json:new URL(route.request().url()).searchParams.get('archived') === 'true' ? [] : [report]}));
+                await page.route(point,route => route.fulfill({json:{available:true,summary:'Solde 19,55 €',markdown:'Solde 19,55 €',ai:{enabled:true}}}));
+                await page.evaluate(() => window.app.loadView('overview'));
+                if (source === 'notification') {
+                    await page.evaluate(() => Object.assign(window.app.config,{enable_ai:'true',ollama_model:'fixture'}));
+                    await page.locator('#notifBellBtn').click();
+                    await page.locator('#notifMenu .btn-notif-action-main').filter({hasText:await page.evaluate(() => window.i18n.t('notif_btn_deepen'))}).click();
+                } else {
+                    await page.locator('#ovPoint button').filter({hasText:await page.evaluate(() => window.i18n.t('point_deepen'))}).click();
+                }
+                const input = page.locator('#chatInput');
+                await expect(input).toHaveValue(/.{20,}/);
+                await expect(input).toBeFocused();
+                await expect(page.locator('#chatMessages')).toContainText('19,55 €');
+                assert.ok(title && content.includes('19,55 €'));
+                return input.inputValue();
+            }));
+            assert.equal(questions[0],questions[1]);
+            await capturePair(pages,pairs,id+'-'+source,'.chat-main');
+            await Promise.all(pages.map(async page => {
+                const input = page.locator('#chatInput');
+                await input.press('End');
+                await input.press('Shift+Enter');
+                await input.pressSequentially('12.34');
+                await expect(input).toHaveValue(/12\.34/);
+                if (source === 'overview') {
+                    const content = await input.inputValue();
+                    const [request] = await Promise.all([
+                        page.waitForRequest(req => req.method() === 'POST' && send(new URL(req.url()))),
+                        input.press('Enter'),
+                    ]);
+                    assert.deepEqual(request.postDataJSON(),{content:content.trim(),lang});
+                    await expect(input).toHaveValue('');
+                    await expect(input).toBeEnabled();
+                }
+                await page.reload();
+                await dismissOverlays(page);
+                await expect(page.locator('#chatMessages')).toContainText('19,55 €');
+                await expect(input).toHaveValue('');
+                for (const path of routes) await page.unroute(path);
+            }));
+        }
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async page => {for (const path of routes) await page.unroute(path);}));
+    }
+}
+
 async function compareNotificationFilters(pages, pairs, id) {
     const path = url => url.pathname === '/api/notifications';
     const transfers = url => url.pathname === '/api/cross-profile/pending';
@@ -2041,9 +2125,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'report_draft') {
+                            await compareReportDraft(pages,pairs,view+'-'+lang+'-'+width,lang);
                             continue;
                         }
                         if (view === 'notification_filters') {

@@ -100,7 +100,8 @@ shared	Confirm deletion of one archived notification	frontend/notifications/Noti
 shared	Accept a cross-profile transfer from notifications	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#PendingTransfer	
 shared	Reject a cross-profile transfer from notifications	frontend/notifications/NoticeList.tsx	review		
 shared	Open pending transfer details from notifications	frontend/notifications/NoticeList.tsx	review		
-shared,chat	Start a chat from a financial report and prefill the suggested question	frontend/notifications/controller.ts	controller		Controller uses a 300 ms timer to set the chat textarea and focus it.
+shared,chat	Start a chat from a financial report and prefill the suggested question	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ReportQuestion	The composer consumes a pending question when its session is selected. React unsubscribes on unmount.
+overview,chat	Open the cockpit summary in chat with an editable question	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ReportQuestion	The composer consumes a pending question when its session is selected. React unsubscribes on unmount.
 budgets	Dismiss the unified budget editor with Escape	frontend/budgets/modals.ts	controller		Lifecycle audit pending
 recurrences	Dismiss the recurrence segment popover on outside click	frontend/recurrences/timelineActions.ts	controller		Document click listener attaches after opening and is removed on close. Lifecycle test pending.
 autopilot	Dismiss the override panel with Escape	frontend/autopilot/overrides.ts	controller		Window keydown is removed on close and before registering a replacement. Lifecycle test pending.
@@ -150,8 +151,10 @@ chat	Change the session role	frontend/chat/ChatScreen.tsx	review
 chat	Ask the default question	frontend/chat/ChatScreen.tsx	review		
 chat	Open chat memory	frontend/chat/ChatScreen.tsx	review		
 chat	Open the information panel	frontend/chat/ChatScreen.tsx	review		
-chat	Submit a message	frontend/chat/ChatScreen.tsx	review		
-chat	Stop generation	frontend/chat/ChatScreen.tsx	review		
+chat	Submit a message	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	React passes the draft to the streaming service. The service acknowledges before the draft is cleared.
+chat	Insert a newline in a chat draft with Shift+Enter	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	
+chat	Show the pending message during compression	frontend/chat/stream.ts	controller		The streaming controller changes visibility and text.
+chat	Stop generation	frontend/chat/ChatComposer.tsx	review		Streaming services still control the visible Send or Stop state.
 shared	Change the setup language	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	
 shared	Choose a setup theme	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	
 shared	Choose the base currency	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	

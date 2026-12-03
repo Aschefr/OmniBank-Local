@@ -5,7 +5,6 @@ interface ChatHost {
     _stopRequested: boolean; _streamDetached: boolean; _generationPollTimer?: number | null;
     _onVisualViewportChange?: (() => void) | null; _onChatVisibilityChange?: (() => void) | null;
     _onChatPageHide?: (() => void) | null; _onChatBeforeUnload?: (() => void) | null; _checkViewport?: () => void;
-    openActionModal(id: number | string): void; sendMessage(): void;
     loadEntityCache?(): void; loadSessions(): Promise<void>;
 }
 export const chatLifecycle = controllerMethods<ChatHost>()({
@@ -163,35 +162,7 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
             this._onVisualViewportChange = onVisualViewportChange;
         }
 
-        const chatInput = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (chatInput) {
-            chatInput.addEventListener('focus', () => {
-                setTimeout(() => {
-                    const messagesEl = document.getElementById('chatMessages');
-                    if (messagesEl && !this.userHasScrolledUp && this.autoScrollEnabled !== false) {
-                        messagesEl.scrollTop = messagesEl.scrollHeight;
-                        chatInput.scrollIntoView({ block: 'end', behavior: 'smooth' });
-                    }
-                }, 300);
-            });
-        }
-
         this.loadEntityCache?.();
         await this.loadSessions();
     },
-
-    sendQuickSuggestion(promptText: string) {
-        if (!promptText) return;
-        if (this.isStreaming || this._streamReader) return;
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (!input) return;
-        input.value = promptText;
-        if (typeof this.sendMessage === 'function') {
-            this.sendMessage();
-
-        } else {
-            const sendBtn = document.getElementById('chatSendBtn');
-            if (sendBtn) sendBtn.click();
-        }
-    }
 });

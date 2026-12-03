@@ -1,3 +1,4 @@
+import {submitChatDraft} from './reportDraft';
 import {persistStoppedReply} from './stream';
 import {controllerMethods} from '../controllerMethods';
 import type {Session} from './ChatSidebar';
@@ -24,7 +25,6 @@ interface Host {
     renderHistory(): void;
     loadMessages(): Promise<void>;
     handleStreamingResponse(response: Response, index: number): Promise<void>;
-    sendMessage(): void;
 }
 const roles = ['advisor','simulator','alerts','optimizer','budget_planner','forecaster','auditor'];
 function closeEntityPopover() {
@@ -258,11 +258,7 @@ export const chatMessageControls = controllerMethods<Host>()({
     askDefaultQuestion() {
         const session = this.sessions.find(s => s.id === this.activeSessionId);
         const role = session ? session.role : 'advisor';
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (!input) return;
-
-        if (roles.includes(role)) input.value = window.i18n.t(`chat_report_${role}`);
-        this.sendMessage();
+        submitChatDraft(roles.includes(role) ? window.i18n.t(`chat_report_${role}`) : undefined);
     },
 
     navigateToRecurrences(recId: number, recName: string) {
@@ -397,9 +393,6 @@ export const chatMessageControls = controllerMethods<Host>()({
     sendQuickSuggestion(promptText: string) {
         if (!promptText) return;
         if (this.isStreaming || this._streamReader || window.ChatView?.isStreaming || window.ChatView?._streamReader) return;
-        const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-        if (!input) return;
-        input.value = promptText;
-        this.sendMessage();
+        submitChatDraft(promptText);
     }
 });

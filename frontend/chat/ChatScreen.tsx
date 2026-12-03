@@ -1,3 +1,4 @@
+import {ChatComposer} from './ChatComposer';
 import {AutoScrollControl,ChatMessages} from './ChatScroll';
 import {useEffect,useState} from 'react';
 import {ChatToolsList} from './ChatToolsList';
@@ -14,7 +15,7 @@ export interface ChatActions extends SessionActions {
     activeSessionId?:number|null;
     _isProgrammaticScroll?:boolean;
     regenerateActiveSessionTitle(): void;
-    sendMessage(): void;
+    sendMessage(text:string, accepted:() => void): void;
     startRenameActiveSession(): void;
     stopGeneration(): void;
     submitRegenerate(): void;
@@ -77,20 +78,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                 </div>
 
                 <div style={{ padding: '12px 15px 10px 15px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-sidebar)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'flex', gap: '10px' }}>
-                        <textarea id="chatInput" className="inline-input" data-i18n-placeholder="chat_ph_message" placeholder={t('chat_ph_message')}
-                            style={{ flex: '1', resize: 'none', border: '1px solid var(--border-color)', padding: '12px', borderRadius: '8px', minHeight: '44px', maxHeight: '120px' }}
-                            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); actions.sendMessage(); } }}></textarea>
-
-                        <div id="pendingMessageContainer" style={{ flex: '1', display: 'none', flexDirection: 'row', alignItems: 'center', border: '1px solid var(--border-color)', padding: '12px', borderRadius: '8px', minHeight: '44px', background: 'var(--bg-surface)', gap: '8px' }}>
-                            <span id="pendingMessageText" style={{ flex: '1', fontSize: '14px', color: 'var(--text-secondary)', opacity: '0.7', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}></span>
-                            <span style={{ fontSize: '10px', color: '#f59e0b', fontWeight: '600', whiteSpace: 'nowrap' }} data-i18n="chat_message_pending">{t('chat_message_pending')}</span>
-                        </div>
-
-                        <button className="btn btn-primary" id="chatSendBtn" onClick={e => e.currentTarget.classList.contains('btn-stop') ? actions.stopGeneration() : actions.sendMessage()} style={{ padding: '0 20px' }} data-i18n="chat_btn_send">
-                            {t('chat_btn_send')}
-                        </button>
-                    </div>
+                    <ChatComposer actions={actions} sessionId={sidebar?.activeSessionId} t={t}/>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '18px', fontSize: '11px' }}>
                         <AutoScrollControl toggle={enabled => actions.toggleAutoScroll(enabled)} t={t}/>

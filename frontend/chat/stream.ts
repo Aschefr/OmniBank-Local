@@ -1,3 +1,4 @@
+import {submitChatDraft} from './reportDraft';
 import {refreshStreamingReply} from './FormattedReply';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
@@ -353,7 +354,8 @@ export const chatStream = controllerMethods<Host>()({
         }
     },
 
-    async sendMessage() {
+    async sendMessage(draft?:string, accepted?:() => void) {
+        if (draft === undefined) { submitChatDraft(); return; }
         if (!this.activeSessionId) return;
         if (this.autoScrollEnabled) {
             this.userHasScrolledUp = false;
@@ -361,11 +363,11 @@ export const chatStream = controllerMethods<Host>()({
 
         const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
         if (!input) return;
-        const text = input.value.trim();
+        const text = draft.trim();
         if (!text) return;
 
         this.messages.push({ role: 'user', content: text });
-        input.value = '';
+        accepted?.();
         input.style.height = 'auto';
         this.messages.push({ role: 'assistant', content: '<div class="typing-indicator"><span></span><span></span><span></span></div>', _streaming: true });
         const aiMsgIndex = this.messages.length - 1;

@@ -1,3 +1,4 @@
+import {startReportChat} from '../chat/reportDraft';
 import {interpolate} from '../locale/I18nManager';
 import { flushSync } from 'react-dom';
 import { containerRoot } from '../containerRoot';
@@ -165,21 +166,9 @@ export const overviewPoint = {
         if (!d) return;
         try {
             const title = this._t('point_chat_title', 'Le point du {date}', { date: this._day(new Date().toISOString()) });
-            const session = await API.post<{id: number}>('/api/chat/sessions', { title, role: 'advisor' });
-            await API.post(`/api/chat/sessions/${session.id}/system-message`, {
-                content: `## ${this._t('point_title', 'Le point')}\n\n${d.markdown}`, role: 'assistant' });
-            if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(session.id));
-            else sessionStorage.setItem('chatActiveSessionId', String(session.id));
-            if (window.ChatView) window.ChatView.activeSessionId = session.id;
-            window.app.loadView('chat');
-            setTimeout(() => {
-                const input = document.querySelector<HTMLTextAreaElement>('#chatInput');
-                if (input) {
-                    input.value = this._t('point_deepen_prompt',
-                        'Peux-tu détailler ce point : ce qui change cette période, et ce qui mérite d’être surveillé ?');
-                    input.focus();
-                }
-            }, 300);
+            await startReportChat(title,`## ${this._t('point_title', 'Le point')}\n\n${d.markdown}`,
+                this._t('point_deepen_prompt','Peux-tu détailler ce point : ce qui change cette période, et ce qui mérite d’être surveillé ?'),
+                () => window.app.loadView('chat'));
         } catch (e) {
             console.error('[OverviewPoint] Conversation non créée :', e);
             if (typeof showToast === 'function') showToast(this._t('point_deepen_error', 'La conversation n’a pas pu être ouverte.'), 'error', 3000);

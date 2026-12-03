@@ -1,3 +1,4 @@
+import {startReportChat} from '../chat/reportDraft';
 import {requestNotificationMenu} from './menuRequest';
 import {noticeAction} from './actions';
 import {notificationFeed, type NotificationData} from './feed';
@@ -350,15 +351,6 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
                 return cleaned.replace(/\\n/g, '\n').trim();
             };
 
-            // Create a new session
-            const newSession = await API.post<{id:number}>('/api/chat/sessions', {
-                title: sessionTitle,
-                role: "advisor"
-            });
-
-            const sessionId = newSession.id;
-
-            // 1. Insert the detailed report as an ASSISTANT message (will render with full markdown)
             const cleanDetailed = extractCleanText(detailedContent);
             const cleanSummary = extractCleanText(content);
             const textReport = cleanDetailed || cleanSummary;
@@ -366,32 +358,10 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
                 ? `## 📊 Financial Health Report\n\n${textReport}`
                 : `## 📊 Bilan de Santé Financière\n\n${textReport}`;
 
-            await API.post(`/api/chat/sessions/${sessionId}/system-message`, {
-                content: reportIntro,
-                role: "assistant"
-            });
-
-            // 2. Save active session and navigate to chat
-            if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
-            else sessionStorage.setItem('chatActiveSessionId', String(sessionId));
-            if (window.ChatView) {
-                window.ChatView.activeSessionId = sessionId;
-            }
-
-            this.loadView('chat');
-
-            // 3. Pre-fill the suggested question into the chat input so user can send or customize
-            setTimeout(() => {
-                const textarea = document.querySelector<HTMLTextAreaElement>('#chatInput');
-                if (textarea) {
-                    const userPrompt = isEn
-                        ? "Could you analyze my financial situation in detail based on this report? What are the key risks and what concrete actions do you recommend?"
-                        : "Pouvez-vous analyser ma situation financière en détail à partir de ce bilan ? Quels sont les principaux risques et quelles actions concrètes me recommandez-vous ?";
-                    textarea.value = userPrompt;
-                    textarea.focus();
-                }
-            }, 300);
-
+            const question = isEn
+                ? "Could you analyze my financial situation in detail based on this report? What are the key risks and what concrete actions do you recommend?"
+                : "Pouvez-vous analyser ma situation financière en détail à partir de ce bilan ? Quels sont les principaux risques et quelles actions concrètes me recommandez-vous ?";
+            await startReportChat(sessionTitle,reportIntro,question,() => this.loadView('chat'));
         } catch (e) {
             console.error("Failed to deepen AI report", e);
             const errToast = window.i18n.lang === 'en' ? "Failed to start conversation." : "Échec du lancement de la discussion.";
