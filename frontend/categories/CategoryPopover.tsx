@@ -1,5 +1,5 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
+import {createRoot} from 'react-dom/client';
+import {useEffect,useEffectEvent,useLayoutEffect,useRef,useState} from 'react';
 import {PickerResults} from './PickerResults';
 import type {PickerSession} from './categoryPicker';
 
@@ -7,9 +7,8 @@ interface Props {
     session: PickerSession;
     t(key:string):string;
     select(name:string):void;
-    search(query:string):void;
-    changeTab(tab:string):void;
-    create():void;
+    close():void;
+    create(tab:string):void;
 }
 
 const tabs = [
@@ -23,15 +22,79 @@ const directions = {
     transfer:['🔵','cat_direction_transfer','Virement'],
 };
 
-export function CategoryPopover({session, t, select, search, changeTab, create}: Props) {
-    const {categories,allowedTypes,activeTab,direction,searchQuery,currentVal,visibleItems,highlightIndex} = session;
+function position(trigger:HTMLElement) {
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.max(260,Math.min(320,rect.width));
+    const left = Math.max(10,Math.min(rect.left,window.innerWidth-width-10));
+    const below = rect.bottom+4;
+    const top = below+320 > window.innerHeight && rect.top-320 > 10 ? rect.top-324 : below;
+    return {width,left,top};
+}
+
+export function CategoryPopover({session,t,select,close,create}:Props) {
+    const {categories,allowedTypes,direction,currentVal,triggerEl} = session;
+    const [activeTab,changeTab] = useState('all');
+    const [searchQuery,search] = useState('');
+    const [highlightIndex,highlight] = useState(-1);
+    const [placement,setPlacement] = useState(() => position(triggerEl));
+    const root = useRef<HTMLDivElement>(null);
+    const input = useRef<HTMLInputElement>(null);
+    const visibleItems = categories.filter(category => (activeTab === 'all' || category.type === activeTab) &&
+        (!searchQuery.trim() || (window.permissiveMatch ? window.permissiveMatch(category.name,searchQuery) :
+            category.name.toLowerCase().includes(searchQuery.toLowerCase()))));
+    const closeDetached = useEffectEvent(() => { if (!triggerEl.isConnected) close(); });
+    useLayoutEffect(() => {
+        input.current?.focus();
+        const observer = new MutationObserver(closeDetached);
+        observer.observe(document.body,{childList:true,subtree:true});
+        const reposition = () => setPlacement(position(triggerEl));
+        window.addEventListener('scroll',reposition,true);
+        window.addEventListener('resize',reposition);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('scroll',reposition,true);
+            window.removeEventListener('resize',reposition);
+        };
+    },[triggerEl]);
+    useLayoutEffect(() => {
+        if (highlightIndex >= 0) root.current?.querySelector('.is-highlighted')?.scrollIntoView({block:'nearest'});
+    },[highlightIndex]);
+    const outside = useEffectEvent((event:MouseEvent) => {
+        if (event.target instanceof Node && !root.current?.contains(event.target) && !triggerEl.contains(event.target)) close();
+    });
+    const navigate = useEffectEvent((event:KeyboardEvent) => {
+        const count = visibleItems.length;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (count) highlight(index => {
+                const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+                return next < 0 ? count-1 : next % count;
+            });
+        } else if (event.key === 'Enter' && (document.activeElement === input.current || document.activeElement?.getAttribute('role') === 'option')) {
+            event.preventDefault();
+            const selected = visibleItems[highlightIndex] ?? (count === 1 ? visibleItems[0] : undefined);
+            if (selected) select(selected.name);
+        }
+    });
+    useEffect(() => {
+        document.addEventListener('click',outside);
+        document.addEventListener('keydown',navigate);
+        return () => {
+            document.removeEventListener('click',outside);
+            document.removeEventListener('keydown',navigate);
+        };
+    },[]);
     const allows = (type:string) => !!allowedTypes?.includes(type);
     let label: keyof typeof directions | undefined;
     if (direction === 'debit' || ((allows('expense_var') || allows('expense_fixed')) && !allows('income'))) label = 'debit';
     else if (direction === 'credit' || (allows('income') && !allows('expense_var'))) label = 'credit';
     else if (direction === 'transfer' || allows('transfer')) label = 'transfer';
     const showTabs = !allowedTypes || (allows('expense_var') && allows('expense_fixed') && !allows('income'));
-    return <>
+    return <div ref={root} id="categoryPickerPopover" style={{...placement,display:'flex'}}>
         <div className="cat-picker-header">
             <div className="cat-picker-direction-banner">
                 {label && <span className={'direction-pill direction-'+label}>{directions[label][0]} {t(directions[label][1]) || directions[label][2]}</span>}
@@ -39,27 +102,41 @@ export function CategoryPopover({session, t, select, search, changeTab, create}:
             </div>
             {showTabs && <div className="cat-picker-type-tabs">{tabs.map(([id,key,fallback]) =>
                 <button key={id} className={'cat-picker-tab-btn'+(activeTab === id ? ' active' : '')}
-                    aria-pressed={activeTab === id} onClick={() => changeTab(id)}>
+                    aria-pressed={activeTab === id} onClick={() => {changeTab(id);highlight(-1);}}>
                     {t(key) || fallback} ({id === 'all' ? categories.length : categories.filter(c => c.type === id).length})
                 </button>)}</div>}
         </div>
         <div className="cat-picker-search-wrap">
             <span className="cat-picker-search-icon">🔍</span>
-            <input type="text" className="cat-picker-search-input" placeholder={t('cat_picker_search_placeholder') || 'Rechercher une catégorie...'}
-                value={searchQuery} onChange={event => search(event.target.value)}/>
-            <button className="cat-picker-search-clear" style={{display:searchQuery ? 'block':'none'}} onClick={event => {
-                search('');
-                event.currentTarget.parentElement?.querySelector('input')?.focus();
+            <input ref={input} type="text" className="cat-picker-search-input" placeholder={t('cat_picker_search_placeholder') || 'Rechercher une catégorie...'}
+                value={searchQuery} onChange={event => {search(event.target.value);highlight(-1);}}/>
+            <button className="cat-picker-search-clear" style={{display:searchQuery ? 'block':'none'}} onClick={() => {
+                search('');highlight(-1);
+                input.current?.focus();
             }}>✕</button>
         </div>
         <div className="cat-picker-list" id="categoryPickerList" role="listbox">
-            <PickerResults items={visibleItems || []} current={currentVal} highlight={highlightIndex} t={t} select={select}/>
+            <PickerResults items={visibleItems} current={currentVal} highlight={highlightIndex} t={t} select={select}/>
         </div>
-        <div className="cat-picker-footer"><button className="cat-picker-new-btn" onClick={create}>
+        <div className="cat-picker-footer"><button className="cat-picker-new-btn" onClick={() => create(activeTab)}>
             <span>➕</span> <span>{t('cat_picker_new_category') || '+ Nouvelle catégorie...'}</span>
         </button></div>
-    </>;
+    </div>;
 }
-export function renderCategoryPopover(host:HTMLElement, props:Props | null) {
-    flushSync(() => containerRoot(host).render(props && <CategoryPopover {...props}/>));
+
+// Programmatic callers can anchor a picker to an element outside a React tree.
+export function mountAnchoredPopover(props:Props) {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const trigger = props.session.triggerEl;
+    trigger.classList.add('is-open');
+    trigger.setAttribute('aria-expanded','true');
+    root.render(<CategoryPopover {...props}/>);
+    return () => {
+        root.unmount();
+        host.remove();
+        trigger.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded','false');
+    };
 }

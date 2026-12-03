@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-vite';
-import {expect,fn} from 'storybook/test';
+import {expect,fn,waitFor,within} from 'storybook/test';
 import {CategoryTrigger} from './CategoryTrigger';
 import {categoryPicker} from './categoryPicker';
 
@@ -17,18 +17,56 @@ export const Keyboard:StoryObj<typeof CategoryTrigger> = {
         try {
             trigger.focus();
             await userEvent.keyboard('{Enter}');
+            await expect(trigger).toHaveAttribute('aria-expanded','true');
+            await userEvent.keyboard('{Escape}');
+            await expect(trigger).toHaveAttribute('aria-expanded','false');
+            await userEvent.click(trigger);
+            await userEvent.click(canvasElement.ownerDocument.body);
+            await expect(trigger).toHaveAttribute('aria-expanded','false');
+            await userEvent.click(trigger);
             const popover = canvasElement.ownerDocument.getElementById('categoryPickerPopover')!;
             const fixedTab = popover.querySelectorAll<HTMLButtonElement>('.cat-picker-tab-btn')[2];
             await userEvent.click(fixedTab);
             await expect(fixedTab).toHaveAttribute('aria-pressed','true');
             const search = popover.querySelector<HTMLInputElement>('.cat-picker-search-input')!;
-            await userEvent.type(search,'Loy{ArrowDown}{Enter}');
+            await userEvent.type(search,'absent');
+            await expect(within(popover).queryAllByRole('option')).toHaveLength(0);
+            await userEvent.click(popover.querySelector<HTMLButtonElement>('.cat-picker-search-clear')!);
+            await expect(search).toHaveFocus();
+            await expect(within(popover).getByRole('option')).toHaveTextContent('Loyer');
+            await userEvent.type(search,'Loy{ArrowDown}');
+            await expect(within(popover).getByRole('option')).toHaveClass('is-highlighted');
+            await userEvent.keyboard('{Enter}');
             await expect(args.options.onChange).toHaveBeenCalledWith('Loyer',expect.objectContaining({id:2}));
             await expect(trigger).toHaveTextContent('Loyer');
             await expect(trigger).toHaveAttribute('aria-expanded','false');
+            await userEvent.click(trigger);
+            await userEvent.click(document.querySelector<HTMLButtonElement>('.cat-picker-clear-btn')!);
+            await expect(args.options.onChange).toHaveBeenCalledWith('',null);
         } finally {
             categoryPicker.close();
             window.app = previous;
+        }
+    },
+};
+
+export const ExternalAnchor:StoryObj<typeof CategoryTrigger> = {
+    render:() => <div/>,
+    play:async ({canvasElement}) => {
+        const anchor = document.createElement('button');
+        canvasElement.append(anchor);
+        try {
+            categoryPicker.open(anchor);
+            await expect(anchor).toHaveAttribute('aria-expanded','true');
+            await waitFor(() => expect(document.getElementById('categoryPickerPopover')).toBeVisible());
+            anchor.remove();
+            await waitFor(() => expect(document.getElementById('categoryPickerPopover')).toBeNull());
+            await expect(anchor).toHaveAttribute('aria-expanded','false');
+            const arrow = new KeyboardEvent('keydown',{key:'ArrowDown',cancelable:true});
+            await expect(document.dispatchEvent(arrow)).toBe(true);
+        } finally {
+            categoryPicker.close();
+            anchor.remove();
         }
     },
 };

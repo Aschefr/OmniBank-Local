@@ -1,20 +1,23 @@
 import {mountCategoryTrigger, updateTriggerValue, type TriggerOptions} from './CategoryTrigger';
-import {renderCategoryPopover} from './CategoryPopover';
+import {mountAnchoredPopover} from './CategoryPopover';
+import {flushSync} from 'react-dom';
 import type {Category} from './types';
 interface PickerOptions {
     targetId?: string; allowedTypes?: string[]; currentValue?: string; direction?: string;
     onChange?(name: string, category: Category | null): void;
 }
 export interface PickerSession {
-    triggerEl: HTMLElement; opts: PickerOptions; categories: Category[]; allCats: Category[]; allowedTypes: string[] | null;
-    direction: string; targetId?: string; currentVal: string; activeTab: string; searchQuery: string; highlightIndex: number;
-    onChange: PickerOptions['onChange'] | null; visibleItems?: Category[];
+    triggerEl: HTMLElement; categories: Category[]; allowedTypes: string[] | null;
+    direction: string; targetId?: string; currentVal: string; onChange: PickerOptions['onChange'];
 }
+const triggers = new WeakMap<HTMLElement,(session:PickerSession|null) => void>();
+
 // category_picker.js — Reusable, searchable category picker with type restriction & direction awareness
 
 export const categoryPicker = {
     // Current open session state
     _current: null as PickerSession | null,
+    _unmountAnchor: null as (() => void) | null,
 
     /**
      * Find category object by name from window.app.categoriesList
@@ -25,63 +28,12 @@ export const categoryPicker = {
         return cats.find(c => (c.name || '').toLowerCase() === name.toLowerCase()) || null;
     },
 
-    /**
-     * Get or create the single floating popover element
-     */
-    _getPopover() {
-        let popover = document.getElementById('categoryPickerPopover');
-        if (!popover) {
-            popover = document.createElement('div');
-            popover.id = 'categoryPickerPopover';
-            popover.style.display = 'none';
-            document.body.appendChild(popover);
-
-            // Close when clicking outside
-            document.addEventListener('click', (e) => {
-                if (!categoryPicker._current) return;
-                const pop = document.getElementById('categoryPickerPopover');
-                const trigger = categoryPicker._current.triggerEl;
-                if (e.target instanceof Node && pop && !pop.contains(e.target) && trigger && !trigger.contains(e.target)) {
-                    categoryPicker.close();
-                }
-            });
-
-            // Keyboard navigation
-            document.addEventListener('keydown', (e) => {
-                if (!categoryPicker._current) return;
-                if (e.key === 'Escape') {
-                    e.preventDefault();
-                    categoryPicker.close();
-                } else if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    categoryPicker._navigateHighlight(1);
-                } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    categoryPicker._navigateHighlight(-1);
-                } else if (e.key === 'Enter') {
-                    const pop = document.getElementById('categoryPickerPopover');
-                    const searchInput = pop?.querySelector<HTMLInputElement>('.cat-picker-search-input');
-                    // Only intercept enter if popover is active
-                    if (document.activeElement === searchInput || document.activeElement?.getAttribute('role') === 'option') {
-                        e.preventDefault();
-                        categoryPicker._selectHighlighted();
-                    }
-                }
-            });
-
-            // Reposition or close on window scroll / resize
-            window.addEventListener('resize', () => {
-                if (categoryPicker._current) {
-                    categoryPicker._updatePosition();
-                }
-            });
-            window.addEventListener('scroll', () => {
-                if (categoryPicker._current) {
-                    categoryPicker._updatePosition();
-                }
-            }, true);
-        }
-        return popover;
+    bind(trigger:HTMLElement,update:(session:PickerSession|null) => void) {
+        triggers.set(trigger,update);
+        return () => {
+            triggers.delete(trigger);
+            if (this._current?.triggerEl === trigger) this._current = null;
+        };
     },
 
     mountTrigger(host: HTMLElement, options: TriggerOptions) {
@@ -99,17 +51,6 @@ export const categoryPicker = {
             this.close();
             return;
         }
-
-        // Close any currently open trigger
-        if (this._current && this._current.triggerEl) {
-            this._current.triggerEl.classList.remove('is-open');
-            this._current.triggerEl.setAttribute('aria-expanded','false');
-        }
-
-        triggerEl.classList.add('is-open');
-        triggerEl.setAttribute('aria-expanded', 'true');
-
-        const popover = this._getPopover();
 
         // Get categories list
         const allCats = window.app?.categoriesList || [];
@@ -131,47 +72,34 @@ export const categoryPicker = {
             }
         }
 
-        this._current = {
+        this.close();
+        const session:PickerSession = {
             triggerEl,
-            opts,
             categories: filteredCats,
-            allCats,
             allowedTypes,
             direction: opts.direction || triggerEl.dataset.direction || '',
             targetId: opts.targetId || triggerEl.dataset.targetId,
             currentVal,
-            activeTab: 'all',
-            searchQuery: '',
-            highlightIndex: -1,
-            onChange: opts.onChange || null
+            onChange: opts.onChange
         };
-
-        this._filterAndRenderItems();
-        this._updatePosition();
-        popover.style.display = 'flex';
-
-        // Focus search input
-        const searchInput = popover.querySelector<HTMLInputElement>('.cat-picker-search-input');
-        if (searchInput) {
-            searchInput.value = '';
-            searchInput.focus();
-        }
+        this._current = session;
+        const show = triggers.get(triggerEl);
+        flushSync(() => {
+            if (show) show(session);
+            else this._unmountAnchor = mountAnchoredPopover({
+                session, t:key => window.i18n?.t(key) || '', close:() => this.close(),
+                select:name => this.select(name), create:tab => this.promptCreateCategory(tab),
+            });
+        });
     },
 
-    /**
-     * Close the popover
-     */
     close() {
-        const popover = document.getElementById('categoryPickerPopover');
-        if (popover) {
-            popover.style.display = 'none';
-            renderCategoryPopover(popover, null);
-        }
-        if (this._current && this._current.triggerEl) {
-            this._current.triggerEl.classList.remove('is-open');
-            this._current.triggerEl.setAttribute('aria-expanded', 'false');
-        }
+        if (!this._current) return;
+        const trigger = this._current.triggerEl;
         this._current = null;
+        this._unmountAnchor?.();
+        this._unmountAnchor = null;
+        flushSync(() => triggers.get(trigger)?.(null));
     },
 
     /**
@@ -237,7 +165,7 @@ export const categoryPicker = {
     /**
      * Quick category creation within popover
      */
-    async promptCreateCategory() {
+    async promptCreateCategory(activeTab = 'all') {
         if (!this._current) return;
         const session = this._current;
         const { allowedTypes, direction } = session;
@@ -251,7 +179,7 @@ export const categoryPicker = {
             targetType = 'income';
         } else if (direction === 'credit') {
             targetType = 'income';
-        } else if (this._current.activeTab === 'expense_fixed') {
+        } else if (activeTab === 'expense_fixed') {
             targetType = 'expense_fixed';
         }
 
@@ -287,99 +215,4 @@ export const categoryPicker = {
         }
     },
 
-    // ── Internal Helpers ─────────────────────────────────────────────
-
-    _updatePosition() {
-        if (!this._current || !this._current.triggerEl) return;
-        const popover = document.getElementById('categoryPickerPopover');
-        if (!popover) return;
-
-        const rect = this._current.triggerEl.getBoundingClientRect();
-        const popWidth = Math.max(260, Math.min(320, rect.width));
-        popover.style.width = `${popWidth}px`;
-
-        // Check horizontal space
-        let left = rect.left;
-        if (left + popWidth > window.innerWidth - 10) {
-            left = window.innerWidth - popWidth - 10;
-        }
-        if (left < 10) left = 10;
-
-        // Check vertical space (flip above if overflowing viewport bottom)
-        const popHeight = 320; // Estimated max height
-        let top = rect.bottom + 4;
-        if (top + popHeight > window.innerHeight && rect.top - popHeight > 10) {
-            top = rect.top - popHeight - 4;
-        }
-
-        popover.style.left = `${left}px`;
-        popover.style.top = `${top}px`;
-    },
-
-    _filterAndRenderItems() {
-        if (!this._current) return;
-        const { categories, activeTab, searchQuery } = this._current;
-
-        let visible = categories;
-
-        // Filter by tab
-        if (activeTab !== 'all') {
-            visible = visible.filter(c => c.type === activeTab);
-        }
-
-        // Filter by search query (accent & case insensitive)
-        if (searchQuery && searchQuery.trim()) {
-            visible = visible.filter(c => {
-                if (typeof window.permissiveMatch === 'function') {
-                    return window.permissiveMatch(c.name, searchQuery);
-                }
-                return (c.name || '').toLowerCase().includes(searchQuery.toLowerCase());
-            });
-        }
-
-        this._current.visibleItems = visible;
-        this._paintPopover();
-    },
-
-    _paintPopover() {
-        const host = document.getElementById('categoryPickerPopover');
-        const session = this._current;
-        if (!host || !session) return;
-        const updateFilter = (change: Partial<Pick<PickerSession,'activeTab' | 'searchQuery'>>) => {
-            Object.assign(session, change, {highlightIndex:-1});
-            this._filterAndRenderItems();
-        };
-        renderCategoryPopover(host, {session, t:key => window.i18n?.t(key) || '',
-            select:name => this.select(name), create:() => this.promptCreateCategory(),
-            search:searchQuery => updateFilter({searchQuery}), changeTab:activeTab => updateFilter({activeTab}),
-        });
-    },
-
-    _navigateHighlight(direction: number) {
-        if (!this._current || !this._current.visibleItems || this._current.visibleItems.length === 0) return;
-        const total = this._current.visibleItems.length;
-        let nextIndex = this._current.highlightIndex + direction;
-
-        if (nextIndex < 0) nextIndex = total - 1;
-        if (nextIndex >= total) nextIndex = 0;
-
-        this._current.highlightIndex = nextIndex;
-
-        const listEl = document.getElementById('categoryPickerList');
-        if (!listEl) return;
-
-        this._paintPopover();
-        listEl.querySelector('.is-highlighted')?.scrollIntoView({block:'nearest'});
-    },
-
-    _selectHighlighted() {
-        if (!this._current || !this._current.visibleItems) return;
-        const { highlightIndex, visibleItems } = this._current;
-        if (highlightIndex >= 0 && highlightIndex < visibleItems.length) {
-            this.select(visibleItems[highlightIndex].name);
-        } else if (visibleItems.length === 1) {
-            // If only one match in search, enter selects it
-            this.select(visibleItems[0].name);
-        }
-    }
 };

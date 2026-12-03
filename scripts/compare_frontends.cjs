@@ -2176,7 +2176,12 @@ async function main() {
                             await Promise.all(pages.map(page => page.locator('#importDataBody [role="combobox"]').click()));
                             await capturePair(pages,pairs,id+'-category-picker','#categoryPickerPopover');
                             const results = await Promise.all(pages.map(async page => {
+                                await page.locator('#importDataModal .modal').dispatchEvent('click');
+                                await expect(page.locator('#categoryPickerPopover')).toBeHidden();
+                                await page.locator('#importDataBody [role="combobox"]').click();
+                                await expect(page.locator('#categoryPickerPopover')).toBeVisible();
                                 await page.keyboard.press('Escape');
+                                await expect(page.locator('#categoryPickerPopover')).toBeHidden();
                                 await page.locator('#importDataBody tr').last().getByTitle('Ignorer cette ligne').click();
                                 await expect(page.locator('#importDataBody tr')).toHaveCount(1);
                                 const amount = await page.locator('#importDataBody .import-amt').inputValue();
@@ -2204,7 +2209,7 @@ async function main() {
                                 }));
                                 await capturePair(pages,pairs,id+'-attachment-option','#importDataModal .modal');
                                 await Promise.all(pages.map(async page => {
-                                    if (page === pages[1]) {
+                                    if (page === pages[1] || process.env.COMPARE_BASELINE_BUNDLE) {
                                         await expect(page.locator('#importAttachmentsCheck')).toBeChecked();
                                         const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.evaluate(() => {
                                             const select = document.querySelector('#importAccountSelect');
@@ -2243,7 +2248,10 @@ async function main() {
                                     await page.locator(selector+' input').setInputFiles(folder);
                                     assert.deepEqual((await updated).postDataJSON(),{mapping:{[requested]:'stored/proof.txt'}});
                                     await reloaded;
-                                    await page.waitForFunction(() => window.app && window.app.setLanguage);
+                                    await page.waitForFunction(() => window.app?.setLanguage &&
+                                        window.i18n?.translations?.rec_filter_all &&
+                                        document.querySelector('.app-container')?.style.opacity === '1');
+                                    await expect(page.locator('html')).toHaveAttribute('lang',lang);
                                     await page.unroute('**/api/csv/update_imported_attachments');
                                     await page.unroute('**/api/csv/import');
                                     await page.unroute('**/api/csv/upload_attachments');

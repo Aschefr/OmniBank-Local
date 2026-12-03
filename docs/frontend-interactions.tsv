@@ -65,8 +65,16 @@ chat	Scroll chat history with the keyboard	frontend/chat/history.ts	controller		
 chat	Dismiss the session menu with Escape	frontend/chat/sessions.ts	controller		Document click and keydown listeners register for the open session menu. The close method removes both. Route departure test pending.
 chat	Dismiss a chat entity popover	frontend/chat/entities.ts	controller		Lifecycle audit pending
 shared	Dismiss the theme menu by clicking outside	frontend/layout/ThemePicker.tsx	verified	frontend/layout/ThemePicker.stories.tsx#MenuDismissal	The shared useDismissibleMenu hook registers document click and keydown only while open. Both listeners are removed on close or unmount. MenuDismissal checks outside click, Escape and focus.
-shared	Dismiss category suggestions with Escape	frontend/categories/categoryPicker.ts	controller		Lifecycle audit pending
-shared	Dismiss category suggestions on outside click	frontend/categories/categoryPicker.ts	controller		Lifecycle audit pending
+shared	Dismiss category suggestions with Escape	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	The open popover owns document click and keydown, window resize and captured scroll. Effects remove them on close or unmount. A MutationObserver detects a detached trigger and disconnects during cleanup. ExternalAnchor tests detachment and keyboard cleanup.
+shared	Dismiss category suggestions on outside click	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Open the shared category picker with the keyboard	frontend/categories/CategoryTrigger.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Filter category suggestions by type	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Search category suggestions	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Clear the category search and restore focus	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Highlight a category suggestion with the arrow keys	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Select the highlighted category with Enter	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Clear the category selection	frontend/categories/CategoryPopover.tsx	verified	frontend/categories/CategoryTrigger.stories.tsx#Keyboard	Uses the shared category picker.
+shared	Create a category from the picker	frontend/categories/CategoryPopover.tsx	review		The button opens a name prompt. Asynchronous creation, selection, cancellation and trigger replacement need interaction evidence.
 shared	Dismiss notifications by clicking outside	frontend/notifications/controller.ts	controller		Lifecycle audit pending
 budgets	Dismiss the unified budget editor with Escape	frontend/budgets/modals.ts	controller		Lifecycle audit pending
 recurrences	Dismiss the recurrence segment popover on outside click	frontend/recurrences/timelineActions.ts	controller		Document click listener attaches after opening and is removed on close. Lifecycle test pending.
