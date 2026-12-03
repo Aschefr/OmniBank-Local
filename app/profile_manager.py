@@ -457,7 +457,8 @@ def regenerate_recovery_code(profile_id: str, current_pin: Optional[str] = None)
         entry = get_backup_key_entry(target)
         raw = backup_crypto.unwrap_entry(entry, current_pin) if entry else None
         if raw:
-            backup_crypto.rewrap_entry(entry, raw, recovery_code=code)
+            # PIN ré-emballé aussi : une clé ancienne devient ainsi hybride (post-quantique)
+            backup_crypto.rewrap_entry(entry, raw, pin=current_pin, recovery_code=code)
         else:
             entry = backup_crypto.new_key_entry(current_pin, code)
             target.setdefault("backup_keys", []).append(entry)

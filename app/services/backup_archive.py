@@ -148,12 +148,14 @@ def _check_paths(names: List[str]):
 
 
 def _unlock_archive_key(blob: bytes, secret: str, local: Optional[dict], archived: dict) -> Optional[bytes]:
-    key_id = backup_crypto.read_header(blob)["key_id"]
+    header = backup_crypto.read_header(blob)
+    key_id = header["key_id"]
     candidates = [k for k in (local or {}).get("backup_keys") or [] if k["id"] == key_id]
     candidates += [k for k in archived.get("backup_keys") or [] if k["id"] == key_id]
     for entry in candidates:
         raw = backup_crypto.unwrap_entry(entry, secret)
-        if raw:
+        # Une copie locale restée en X25519 seule ne peut pas ouvrir un profil chiffré en hybride
+        if raw and backup_crypto.can_decrypt(header, raw):
             return raw
     return None
 

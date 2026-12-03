@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added & Improved
 - **No licence activation in the Android app 📱**: The Android app no longer offers to enter a licence key or read the licence contract: the "Organisation Mode and licence" card, the Organisation Mode option of the setup wizard and the licence notices are gone from it, and the AI assistant no longer talks about licence keys there. Personal mode is unchanged; on Windows and with Docker, Organisation Mode works as before.
+- **Post-quantum encryption for backups of PIN-protected profiles 🛡️**: In a global backup, a PIN-protected profile is now encrypted with X25519 combined with ML-KEM-768, the NIST post-quantum standard: a backup copied today stays unreadable even if a quantum computer one day breaks X25519. New PIN-protected profiles get it at once; an existing one gets it the next time its recovery code is regenerated or its PIN is changed. Older backups stay readable. A backup made with this version cannot be restored by an older version of OmniBank.
 
 ### Fixed & Ergonomics
 - **AI category suggestion in the operation form 🏷️**: The "AI" button only suggests categories of the operation's own type (variable or fixed expense). When the suggested name already exists under another type, the form offers to create a variant such as "Subscriptions (Variables)" instead of a dead-end message showing the internal type name.
