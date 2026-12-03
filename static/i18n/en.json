@@ -631,6 +631,8 @@
   "autopilot_threshold_strict": "Strict",
   "autopilot_threshold_title": "Tolerance & Confidence Threshold",
   "autopilot_to_review_count": "operation(s) to review",
+  "autopilot_override_incompatible_income": "The category “{category}” is incompatible with income.",
+  "autopilot_override_incompatible_expense": "The category “{category}” is incompatible with an expense.",
   "autopilot_toast_ai_error": "Error during AI suggestion",
   "autopilot_toast_batch_rollback_error": "Failed to rollback batch",
   "autopilot_toast_batch_rollback_success": "Batch undone and returned to staging area",

@@ -104,7 +104,7 @@ shared,chat	Start a chat from a financial report and prefill the suggested quest
 overview,chat	Open the cockpit summary in chat with an editable question	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ReportQuestion	The composer consumes a pending question when its session is selected. React unsubscribes on unmount.
 budgets	Dismiss the unified budget editor with Escape	frontend/budgets/modals.ts	controller		Lifecycle audit pending
 recurrences	Dismiss the recurrence segment popover on outside click	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/SegmentMenu.stories.tsx#OpenAndDismiss	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
-autopilot	Dismiss the override panel with Escape	frontend/autopilot/overrides.ts	controller		Window keydown is removed on close and before registering a replacement. Lifecycle test pending.
+autopilot	Dismiss the override panel with Escape	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
 shared	Guard modal backdrop dismissal during a drag	frontend/layout/ModalBackdropGuard.tsx	verified	frontend/layout/ModalBackdrop.stories.tsx#DragFromDialog	The shell installs document capture listeners for mousedown and click so portaled dialogs are covered. The layout effect removes both on unmount. UnmountGuard verifies cleanup.
 accounts	Set an account as the main account from its menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
 overview	Show forecast tracking help	frontend/overview/OverviewScreen.tsx	review		
@@ -132,7 +132,7 @@ autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	review
 autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Change the master switch	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Expand the review section	frontend/autopilot/PilotShell.tsx	review		
-autopilot	Close the override panel using its backdrop	frontend/autopilot/PilotShell.tsx	review		
+autopilot	Close the override panel using its backdrop	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
 budgets	Open the tools menu	frontend/budgets/BudgetsScreen.tsx	review		
 budgets	Start a new envelope	frontend/budgets/BudgetsScreen.tsx	review		
 budgets	Select envelope type	frontend/budgets/BudgetsScreen.tsx	review		
@@ -221,3 +221,9 @@ recurrences	Reopen the selected series from occurrence actions	frontend/recurren
 analytics	Edit the report letterhead title	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ApplyLedgerThenAssembly	React controls the field and sends preference changes to the profile service.
 analytics	Select individual ledger columns	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ApplyLedgerThenAssembly	React controls the field and sends preference changes to the profile service.
 analytics	Enable or disable an individual report section	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#PersonalPresets	React controls the field and sends preference changes to the profile service.
+autopilot	Close the correction category picker with Escape	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
+autopilot	Cancel a correction and restore focus	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
+autopilot	Classify a correction label and amount	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#ClassifyAndSave	The open panel guards pending work and ignores responses after unmount.
+autopilot	Submit an edited decision by keyboard	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#ClassifyAndSave	React owns the form, validation and pending state. The TypeScript service sends the financial payload.
+autopilot	Choose a forecast for a fallback review	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#SelectReviewForecast	React retains the selected forecast, label and category until dismissal or submission.
+autopilot	Save an intermediary payment review	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#GatewayReviewService	The service disables rule learning for a gateway, refreshes data and broadcasts transactions_updated.

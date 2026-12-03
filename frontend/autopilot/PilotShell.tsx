@@ -1,5 +1,5 @@
 import {SyncCountdown} from './SyncCountdown';
-import {OverrideForecasts} from './ForecastChoices';
+import {OverridePanelHost} from './OverridePanel';
 import type {MouseEvent} from 'react';
 import {Icon} from './AutomationSettings';
 
@@ -7,8 +7,7 @@ export interface PilotShellProps {
     actions: {
         showEngagementHud():void; openSettingsDrawer():void; onHeroSwitchClick(event:MouseEvent):void;
         onCylonScannerClick(event:MouseEvent):void; toggleMasterSwitch(enabled:boolean):void;
-        toggleReviewSection():void; closeOverrideModal():void; classifyOverrideWithAI(button:HTMLButtonElement):void;
-        submitOverride():void;
+        toggleReviewSection():void;
     };
     statement():void;
     t(key:string):string;
@@ -209,117 +208,7 @@ export function PilotShell({actions,statement,t}:PilotShellProps) {
 
         <div id="apDrawerMount"></div>
 
-        {/* Override Modal */}
-        <div id="apOverrideModal" className="modal-overlay ap-override-overlay" style={{display: "none"}} onClick={event => {if (event.target === event.currentTarget) actions.closeOverrideModal();}}>
-            <div className="modal modal-content ap-override-modal">
-                {/* En-tête */}
-                <div className="ap-override-header">
-                    <div className="ap-override-title-group">
-                        <div className="ap-override-icon-badge"><Icon name="pencil-simple" size={14} /></div>
-                        <div>
-                            <h3 className="ap-override-title" data-i18n="autopilot_override_modal_title">
-                                {t('autopilot_override_modal_title')}
-                            </h3>
-                            <p className="ap-override-subtitle" data-i18n="autopilot_override_modal_subtitle">
-                                {t('autopilot_override_modal_subtitle')}
-                            </p>
-                        </div>
-                    </div>
-                    <button type="button" className="ap-override-close-btn" onClick={() => actions.closeOverrideModal()} title={t('btn_close')}>&times;</button>
-                </div>
-
-                {/* Corps de formulaire */}
-                <div className="ap-override-body">
-                    <input type="hidden" id="overrideMode" defaultValue="decision" />
-                    <input type="hidden" id="overrideDecisionId" />
-                    <input type="hidden" id="overrideTxId" />
-                    <input type="hidden" id="overrideTargetForecastId" />
-
-                    {/* Candidats prévisions détectés (mode review) */}
-                    <OverrideForecasts t={t}/>
-
-                    {/* Champ Libellé */}
-                    <div className="ap-override-field">
-                        <div className="ap-override-label-row">
-                            <label htmlFor="overrideDescription" className="ap-override-label" data-i18n="autopilot_override_field_label">
-                                {t('autopilot_override_field_label')}
-                            </label>
-                            <span className="ap-override-label-hint" data-i18n="autopilot_override_label_hint">
-                                {t('autopilot_override_label_hint')}
-                            </span>
-                        </div>
-                        <div className="ap-override-input-wrap">
-                            <input type="text" id="overrideDescription" className="input-styled" autoComplete="off" onKeyDown={event => {if (event.key === 'Enter') actions.submitOverride();}} />
-                        </div>
-                    </div>
-
-                    {/* Champ Catégorie */}
-                    <div className="ap-override-field">
-                        <div className="ap-override-label-row">
-                            <label htmlFor="overrideCategory" className="ap-override-label" data-i18n="autopilot_override_field_category">
-                                {t('autopilot_override_field_category')}
-                            </label>
-                            <span className="ap-override-label-hint" data-i18n="autopilot_override_cat_hint">
-                                {t('autopilot_override_cat_hint')}
-                            </span>
-                        </div>
-                        <div style={{display: "flex", gap: "8px", alignItems: "center"}}>
-                            <div id="overrideCategoryContainer" style={{flex: "1"}} />
-                            <button type="button"
-                                    id="btnOverrideAiClassify"
-                                    className="ap-override-ai-btn"
-                                    onClick={event => actions.classifyOverrideWithAI(event.currentTarget)}
-                                    title={t('smart_label_ai_suggest_cat_tooltip')}>
-                                <Icon name="sparkle" size={14} />
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Champ Montant */}
-                    <div className="ap-override-field">
-                        <div className="ap-override-label-row">
-                            <label htmlFor="overrideAmount" className="ap-override-label" data-i18n="autopilot_override_field_amount">
-                                {t('autopilot_override_field_amount')}
-                            </label>
-                            <span className="ap-override-label-hint" data-i18n="autopilot_override_amount_hint">
-                                {t('autopilot_override_amount_hint')}
-                            </span>
-                        </div>
-                        <div className="ap-override-input-wrap">
-                            <input type="number" id="overrideAmount" step="0.01" className="input-styled privacy-blur" style={{paddingRight: "32px", fontWeight: "600"}} onKeyDown={event => {if (event.key === 'Enter') actions.submitOverride();}} />
-                            <span className="ap-override-input-icon" style={{fontWeight: "700"}}>€</span>
-                        </div>
-                    </div>
-
-                    {/* Paiement via un intermédiaire (PayPal…) : explication à la place de la case */}
-                    <div id="overrideGatewayNote" className="gw-note" style={{display: "none"}}></div>
-
-                    {/* Carte Option Mémorisation Règle */}
-                    <label className="ap-override-rule-card" id="overrideLearnCard" htmlFor="overrideLearnRule">
-                        <input type="checkbox" id="overrideLearnRule" defaultChecked />
-                        <div>
-                            <span className="ap-override-rule-title" data-i18n="autopilot_override_learn_rule">
-                                {t('autopilot_override_learn_rule')}
-                            </span>
-                            <span className="ap-override-rule-desc" data-i18n="autopilot_override_learn_rule_desc">
-                                {t('autopilot_override_learn_rule_desc')}
-                            </span>
-                        </div>
-                    </label>
-                </div>
-
-                {/* Pied de page / Actions */}
-                <div className="ap-override-footer">
-                    <button type="button" className="btn btn-secondary" onClick={() => actions.closeOverrideModal()} data-i18n="btn_cancel">
-                        {t('btn_cancel')}
-                    </button>
-                    <button type="button" id="btnSubmitOverride" className="btn btn-primary" onClick={() => actions.submitOverride()} style={{display: "inline-flex", alignItems: "center", gap: "6px"}}>
-                        <Icon name="floppy-disk" size={14} />
-                        <span data-i18n="btn_save">{t('btn_save')}</span>
-                    </button>
-                </div>
-            </div>
-        </div>
+        <OverridePanelHost t={t}/>
         </div>
     );
 }

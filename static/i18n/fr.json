@@ -631,6 +631,8 @@
   "autopilot_threshold_strict": "Strict",
   "autopilot_threshold_title": "Seuil de Tolérance & Confiance",
   "autopilot_to_review_count": "opération(s) à vérifier",
+  "autopilot_override_incompatible_income": "La catégorie « {category} » est incompatible avec une recette.",
+  "autopilot_override_incompatible_expense": "La catégorie « {category} » est incompatible avec une dépense.",
   "autopilot_toast_ai_error": "Erreur lors de la suggestion IA",
   "autopilot_toast_batch_rollback_error": "Échec du rollback de lot",
   "autopilot_toast_batch_rollback_success": "Lot annulé et renvoyé dans le Sas",

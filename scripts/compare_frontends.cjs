@@ -8,6 +8,55 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareOverrideCorrection(pages,pairs,id) {
+    const requestUrl='**/api/smart-labels/simulate';
+    const values=await Promise.all(pages.map(async page => {
+        const requests=[];
+        await page.route(requestUrl,route => {
+            requests.push(route.request().postDataJSON());
+            return route.fulfill({json:{category:'Transports',source:'rule'}});
+        });
+        try {
+            const open=() => page.evaluate(() => window.AutopilotView.openOverrideModal(7,'Transport test','',-12.75));
+            await open();
+            const description=page.locator('#overrideDescription');
+            await expect(description).toBeFocused();
+            await expect(page.locator('#overrideAmount')).toHaveValue('12.75');
+            await expect(page.locator('#overrideLearnRule')).toBeChecked();
+            await description.fill('Train régional');
+            await page.locator('#overrideAmount').fill('17.35');
+            await page.locator('#btnOverrideAiClassify').click();
+            await expect(page.locator('#overrideCategory')).toHaveValue('Transports');
+            await page.locator('#overrideLearnRule').uncheck();
+            await page.keyboard.press('Escape');
+            await expect(page.locator('#apOverrideModal')).toBeHidden();
+            await open();
+            await expect(description).toHaveValue('Transport test');
+            await expect(page.locator('#overrideLearnRule')).toBeChecked();
+            await expect(page.locator('#overrideAmount')).toHaveValue('12.75');
+            await expect(page.locator('.app-toast')).toHaveCount(0,{timeout:15000});
+            return requests;
+        } finally {
+            await page.unroute(requestUrl);
+        }
+    }));
+    assert.deepEqual(values[1],values[0]);
+    assert.equal(values[1].length,1);
+    assert.equal(values[1][0].raw_label,'Train régional');
+    assert.equal(values[1][0].amount,17.35);
+    await capturePair(pages,pairs,id+'-correction-panel','#apOverrideModal > :first-child');
+    await capturePair(pages,pairs,id+'-typed-correction','#apOverrideModal .ap-override-footer');
+    await Promise.all(pages.map(async page => {
+        const overlay=page.locator('#apOverrideModal');
+        if(await page.evaluate(() => document.elementFromPoint(1,1)?.id === 'apOverrideModal')) {
+            await page.mouse.click(1,1);
+        } else {
+            await page.keyboard.press('Escape');
+        }
+        await expect(overlay).toBeHidden();
+    }));
+}
+
 async function compareOrganizationReportPresets(pages,pairs,id) {
     const previous = await Promise.all(pages.map(page => page.evaluate(() => {
         const mode = window.app.config.enable_org_mode;
@@ -4424,14 +4473,7 @@ async function main() {
                             }
                         }
                         if (view === 'autopilot') {
-                            await Promise.all(pages.map(async page => {
-                                await page.evaluate(() => window.AutopilotView.openOverrideModal(7,'Transport test','',-12.75));
-                                await expect(page.locator('#overrideDescription')).toHaveValue('Transport test');
-                                await expect(page.locator('#overrideAmount')).toHaveValue('12.75');
-                                await expect(page.locator('#overrideLearnRule')).toBeChecked();
-                            }));
-                            await capturePair(pages,pairs,id + '-typed-correction','#apOverrideModal .ap-override-footer');
-                            await Promise.all(pages.map(page => page.evaluate(() => window.AutopilotView.closeOverrideModal())));
+                            await compareOverrideCorrection(pages,pairs,id);
                             const locks = await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.AutopilotView.startNextExecCountdown({
                                     is_enabled:true,bank_auto_sync_enabled:true,vault_unlocked:false
@@ -4478,13 +4520,13 @@ async function main() {
                                 });
                                 const card=page.locator('.candidate-forecast-card[data-forecast-id="74"]');
                                 await card.click();
-                                await expect(page.locator('#overrideTargetForecastId')).toHaveValue('74');
+                                await expect(card).toHaveCSS('background-color','rgba(99, 102, 241, 0.08)');
                                 await expect(page.locator('#overrideDescription')).toHaveValue('Prévision <A>');
                                 await expect(page.locator('#overrideAmount')).toHaveValue('14.95');
                                 const other=page.locator('.candidate-forecast-card[data-forecast-id="75"]');
                                 await other.locator('button').click();
                                 await other.locator('button.btn-secondary').click();
-                                await expect(page.locator('#overrideTargetForecastId')).toHaveValue('74');
+                                await expect(card).toHaveCSS('background-color','rgba(99, 102, 241, 0.08)');
                                 await card.locator('button').click();
                             }));
                             await capturePair(pages,pairs,id+'-review-forecast-confirm','#overrideCandidateForecastsContainer');

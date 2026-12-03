@@ -261,10 +261,6 @@ export function mountAutopilot(containers: AutopilotContainers, props: WorkshopP
 export function mountAutopilotPage(container:HTMLElement, actions:PilotShellProps['actions'], props:Parameters<typeof mountAutopilot>[1]) {
     const root = createRoot(container);
     flushSync(() => root.render(<PilotShell actions={actions} statement={props.review.statement} t={props.t}/>));
-    categoryPicker.mountTrigger(container.querySelector('#overrideCategoryContainer')!, {
-        id:'overrideCategory', allowedTypes:['expense_var','expense_fixed'], direction:'debit',
-        inputClass:'input-styled', placeholder:props.t('cat_picker_select'),
-    });
     const panels = mountAutopilot({
         mission:container.querySelector('#apMissionMount')!, counters:container.querySelector('#apPerformanceCounters')!,
         workshop:container.querySelector('#apWorkshopMount')!, settings:container.querySelector('#apDrawerMount')!,

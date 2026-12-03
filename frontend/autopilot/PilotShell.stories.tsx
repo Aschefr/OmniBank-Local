@@ -7,7 +7,7 @@ import {PilotShell} from './PilotShell';
 
 const actions = {
     showEngagementHud:fn(), openSettingsDrawer:fn(), onHeroSwitchClick:fn(), onCylonScannerClick:fn(),
-    toggleMasterSwitch:fn(), toggleReviewSection:fn(), closeOverrideModal:fn(), classifyOverrideWithAI:fn(), submitOverride:fn(),
+    toggleMasterSwitch:fn(), toggleReviewSection:fn(),
 };
 export default {title:'Écrans/Auto-Pilote/Centre de contrôle', component:PilotShell,
     args:{actions,statement:fn(),t:key => (fr as Record<string,string>)[key] ?? key},
@@ -18,6 +18,12 @@ export const Navigation:StoryObj<typeof PilotShell> = {
         await expect(args.actions.openSettingsDrawer).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByTitle(fr.autopilot_view_last_statement_tooltip));
         await expect(args.statement).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByTitle(fr.autopilot_hud_tooltip));
+        await expect(args.actions.showEngagementHud).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByTitle(fr.autopilot_master_toggle_title));
+        await expect(args.actions.onHeroSwitchClick).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('heading',{name:fr.autopilot_review_title}));
+        await expect(args.actions.toggleReviewSection).toHaveBeenCalledOnce();
     },
 };
 

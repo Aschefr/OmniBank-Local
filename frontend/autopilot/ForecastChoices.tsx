@@ -1,4 +1,4 @@
-import {createRef, useImperativeHandle, useRef, useState} from 'react';
+import {useRef, useState} from 'react';
 import {Icon} from './AutomationSettings';
 import {ForecastLinkPrompt, type Forecast} from './ReviewQueue';
 
@@ -45,15 +45,5 @@ export function ForecastChoices({forecasts,select,link,t}:Choices & {t(key:strin
                 </div>
             </div>;
         })}</div>
-    </div>;
-}
-
-export const forecastChoices = createRef<{show(choices:Choices|null):void}>();
-export function OverrideForecasts({t}:{t(key:string):string}) {
-    const [choices,setChoices]=useState<Choices|null>(null);
-    const [revision,setRevision]=useState(0);
-    useImperativeHandle(forecastChoices,()=>({show(next){setChoices(next);setRevision(r=>r+1);}}),[]);
-    return <div id="overrideCandidateForecastsContainer" style={{display:choices?.forecasts.length?'block':'none',marginBottom:16}}>
-        {choices && <ForecastChoices key={revision} {...choices} t={t}/>}
     </div>;
 }
