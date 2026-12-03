@@ -8,6 +8,12 @@ interface ChatHost {
     _onChatPageHide?: (() => void) | null; _onChatBeforeUnload?: (() => void) | null; _checkViewport?: () => void;
     loadEntityCache?(): void; loadSessions(): Promise<void>;
 }
+function refreshReadyVariant(event:Event) {
+    const detail = (event as CustomEvent<{session_id:number}>).detail;
+    const chat = window.ChatView;
+    if (detail && chat?.activeSessionId === detail.session_id) void chat.loadMessages?.();
+}
+
 export const chatLifecycle = controllerMethods<ChatHost>()({
     sessions: [],
     activeSessionId: null as number | null,
@@ -68,6 +74,7 @@ export const chatLifecycle = controllerMethods<ChatHost>()({
 
     async init() {
         document.body.classList.add('in-chat-view');
+        window.addEventListener('chat:variant_ready',refreshReadyVariant);
         this.sessions = [];
         const savedSessionId = window.ProfileSessionStorage ? window.ProfileSessionStorage.getItem('chatActiveSessionId') : sessionStorage.getItem('chatActiveSessionId');
         this.activeSessionId = savedSessionId ? parseInt(savedSessionId) : null;

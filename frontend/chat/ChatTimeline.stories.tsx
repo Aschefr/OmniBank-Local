@@ -13,10 +13,10 @@ const chat:HistoryHost={
     autoScrollEnabled:true,userHasScrolledUp:false,_isProgrammaticScroll:false,
     prepareReply:msg=>({text:msg.content,html:'',cards:[],prompts:[]}),
     recoverActionsForMessage:fn(),openActionModal:fn(),actionDifferences:async()=>[],
-    sendQuickSuggestion:fn(),renderHistory:fn(),starterQuestions:()=>[],
+    loadEntityPopover:fn(),navigateToHistory:fn(),sendQuickSuggestion:fn(),renderHistory:fn(),starterQuestions:()=>[],
     _formatToolFallback:tool=>tool,saveContextEdit:fn(),deleteCompressedContext:fn(),regenerateContext:fn(),
     switchMessageVariant:fn(),deleteMessageVariant:fn(),saveEditedMessage:fn(),executeDeleteMessage:remove,regenerateAiResponse:fn(),
-    _suppressScrollDetect:fn(),updateTokenUsageIndicator:fn(),renderMath:fn(),initEntityPopover:fn(),scrollToBottom:fn(),
+    _suppressScrollDetect:fn(),updateTokenUsageIndicator:fn(),renderMath:fn(),scrollToBottom:fn(),
 };
 export default {
     title:'Assistant/Historique des messages',component:ChatTimeline,

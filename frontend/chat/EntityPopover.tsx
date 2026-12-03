@@ -1,6 +1,5 @@
 import {ChatSpinner} from './ChatSpinner';
 import type {CSSProperties} from 'react';
-import {renderContainer} from '../containerRoot';
 
 export type EntityKind='budget'|'account'|'category'|'recurrence'|'transaction';
 interface AmountRow {description:string;amount:number;is_income?:boolean;date_operation?:string;date?:string}
@@ -39,7 +38,7 @@ function RecentOperations({items,detailed,money,title}:{items:AmountRow[];detail
                 <span style={{fontWeight:600,color:item.is_income ? '#10b981' : '#ef4444',whiteSpace:detailed ? 'nowrap' : undefined}}>{item.is_income ? '+' : '-'}{money(Math.abs(item.amount))}</span></div>)}</div></div>;
 }
 
-export function EntityPopover({data,close,money,t}:{data:PopoverData;close():void;money:Format;t(key:string):string}) {
+export function EntityPopover({data,close,money,t,runAction=(run)=>run()}:{data:PopoverData;close():void;money:Format;t(key:string):string;runAction?(run:()=>void):void}) {
     const {budget:b,kind,fields,actions}=data;
     const [color,background]=tags[kind];
     return <><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10,gap:8}}>
@@ -59,22 +58,19 @@ export function EntityPopover({data,close,money,t}:{data:PopoverData;close():voi
         {!!data.recent?.length && <RecentOperations items={data.recent} detailed={kind==='category'} money={money} title={t('chat_entity_recent_txs')}/>}
         {data.empty && <div style={{fontSize:11,color:muted,margin:'10px 0',fontStyle:'italic'}}>{data.empty}</div>}
         <div style={{display:'flex',gap:8,marginTop:b || kind==='category' ? 12 : undefined}}>{actions.map((action,i)=>
-            <button type="button" key={i} className={'btn btn-'+(i ? 'secondary' : 'primary')} onClick={action.run}
+            <button type="button" key={i} className={'btn btn-'+(i ? 'secondary' : 'primary')} onClick={()=>runAction(action.run)}
                 style={{flex:actions.length>1 || kind==='transaction' ? 1 : undefined,width:actions.length===1 && kind!=='transaction' ? '100%' : undefined,padding:'6px 8px',fontSize:11,borderRadius:6}}>{action.label}</button>)}</div></>;
 }
 
-export function renderEntityPopover(host:HTMLElement,data:PopoverData,money:Format,close:()=>void) {
-    renderContainer(host,<EntityPopover data={data} money={money} close={close} t={key=>window.i18n.t(key)}/>);
-}
-export function renderEntityLoading(host:HTMLElement,kind:EntityKind,name:string) {
-    renderContainer(host,<><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10,borderBottom:'1px solid var(--border-color)',paddingBottom:8}}>
+export function EntityLoading({kind,name,t}:{kind:EntityKind;name:string;t(key:string):string}) {
+    return <><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10,borderBottom:'1px solid var(--border-color)',paddingBottom:8}}>
         <div style={{...ellipsis,display:'flex',alignItems:'center',gap:6,fontWeight:700,fontSize:13,color:main}}><span>{icons[kind]}</span><span title={name}>{name}</span></div>
         <span style={{...badge,background:'rgba(99,102,241,0.15)',color:'var(--accent)',textTransform:'uppercase',fontWeight:600}}>{kind}</span></div>
         <div style={{textAlign:'center',padding:'15px 0',fontSize:12,color:muted}}><ChatSpinner size={14} duration={0.7}/>
-            <span style={{marginLeft:6}}>{window.i18n.t('budget_loading')}</span></div></>);
+            <span style={{marginLeft:6}}>{t('budget_loading')}</span></div></>;
 }
-export function renderEntityError(host:HTMLElement,kind:EntityKind,name:string,history?:()=>void) {
-    renderContainer(host,history ? <><div style={{fontWeight:700,fontSize:13,marginBottom:8}}>{icons[kind]} {name}</div>
-        <button type="button" className="btn btn-primary" style={{width:'100%',fontSize:11}} onClick={history}>🔍 {window.i18n.t('chat_entity_filter_ops')}</button></> :
-        <div style={{fontSize:12,color:muted,padding:10}}>{icons[kind]} {name}</div>);
+export function EntityError({kind,name,t,history}:{kind:EntityKind;name:string;t(key:string):string;history?:()=>void}) {
+    return history ? <><div style={{fontWeight:700,fontSize:13,marginBottom:8}}>{icons[kind]} {name}</div>
+        <button type="button" className="btn btn-primary" style={{width:'100%',fontSize:11}} onClick={history}>🔍 {t('chat_entity_filter_ops')}</button></> :
+        <div style={{fontSize:12,color:muted,padding:10}}>{icons[kind]} {name}</div>;
 }

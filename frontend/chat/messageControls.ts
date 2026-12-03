@@ -26,13 +26,6 @@ interface Host {
     handleStreamingResponse(response: Response, index: number): Promise<void>;
 }
 const roles = ['advisor','simulator','alerts','optimizer','budget_planner','forecaster','auditor'];
-function closeEntityPopover() {
-    const popover = document.getElementById('aiEntityPopover');
-    if (popover) {
-        popover.style.display = 'none';
-        popover.classList.remove('visible');
-    }
-}
 
 async function updateReplyVariant(chat:Host, messageId:number, index:number, operation:'select'|'delete') {
     const sessionId=chat.activeSessionId;
@@ -198,7 +191,6 @@ export const chatMessageControls = controllerMethods<Host>()({
     },
 
     navigateToRecurrences(recId: number, recName: string) {
-        closeEntityPopover();
         if (window.app) {
             if (window.RecurrenceView) {
                 if (recId) window.RecurrenceView._pendingHighlightTemplateId = recId;
@@ -209,7 +201,6 @@ export const chatMessageControls = controllerMethods<Host>()({
     },
 
     navigateToTransaction(txId: number, txDescription: string, dateOperation: string | null = null) {
-        closeEntityPopover();
         if (window.app) {
             if (window.AllOperationsView) {
                 const pending: NonNullable<NonNullable<Window['AllOperationsView']>['pendingFilter']> = { search: txDescription || '', backToView: 'chat' };
@@ -257,7 +248,6 @@ export const chatMessageControls = controllerMethods<Host>()({
     },
 
     navigateToBudget(budgetId: number, budgetName: string, year?: number, month?: number) {
-        closeEntityPopover();
         if (window.app) {
             if (window.BudgetsView) {
                 window.BudgetsView.backToView = 'chat';
@@ -284,7 +274,6 @@ export const chatMessageControls = controllerMethods<Host>()({
     },
 
     navigateToHistory(searchTerm: string, snapshotContext: (Snapshot & {is_yearly?: boolean}) | null = null) {
-        closeEntityPopover();
         if (window.app) {
             if (window.AllOperationsView) {
                 const isBudget = this._entityCache?.budgets?.some(b => b.name.toLowerCase() === searchTerm.toLowerCase());

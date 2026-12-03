@@ -1,7 +1,8 @@
+import {EntityInteractionProvider} from './EntityInteractions';
 import {RegenerateContext} from './RegenerateContext';
 import {FormattedReply} from './FormattedReply';
 import {useRef,useState,type ReactNode} from 'react';
-import {renderContainer} from '../containerRoot';
+import {containerRoot,renderContainer} from '../containerRoot';
 import type {HistoryHost,HistoryMessage} from './history';
 
 type Translate=(key:string)=>string;
@@ -170,14 +171,24 @@ export function ChatTimeline({chat,t}:{chat:HistoryHost;t:Translate}) {
         rows.push(<MessageRow key={msg.id ?? 'pending-'+index} msg={msg} index={index} chat={chat} t={t} mode={mode}/>);
     });
     rows.push(...(insertions.get(chat.messages.length) || []));
-    return <>{rows}
+    return <EntityInteractionProvider actions={chat} t={t}>{rows}
         {!chat.messages.length && !insertions.size && <div className="chat-starters"><p className="chat-starters-title">{t('chat_starters_title')}</p>
             <p className="chat-starters-hint">{t('chat_starters_hint')}</p><div className="chat-starters-list">{chat.starterQuestions().map(prompt=>
                 <button key={prompt} type="button" className="chat-suggestion-chip chat-starter-chip" data-prompt={prompt}
                     onClick={e=>{e.stopPropagation();chat.sendQuickSuggestion(prompt);}}><span className="chat-suggestion-chip-text">{prompt}</span></button>)}</div></div>}
-    </>;
+    </EntityInteractionProvider>;
+}
+
+const mountedTimelines = new WeakSet<HTMLElement>();
+
+export function disposeDetachedTimeline(host:HTMLElement) {
+    // The timeline has its own root inside the chat screen root. Let the screen finish unmounting first.
+    queueMicrotask(()=>{
+        if (!host.isConnected && mountedTimelines.delete(host)) containerRoot(host).unmount();
+    });
 }
 
 export function renderTimeline(host:HTMLElement,chat:HistoryHost) {
+    mountedTimelines.add(host);
     renderContainer(host,<ChatTimeline key={chat.activeSessionId} chat={chat} t={key=>window.i18n.t(key)}/>);
 }

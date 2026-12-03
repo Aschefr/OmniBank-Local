@@ -1,4 +1,4 @@
-import {renderEntityPopover,renderEntityLoading,renderEntityError,type EntityKind,type PopoverData} from './EntityPopover';
+import type {EntityKind,PopoverData} from './EntityPopover';
 import type {chatMessageControls} from './messageControls';
 import {controllerMethods} from '../controllerMethods';
 interface Budget {id:number;name:string;envelope_type?:string; period?:string;expenses?:number;budget_amount?:number;percent?:number;balance?:number}
@@ -16,14 +16,15 @@ export interface Snapshot {
     frequency?:string;day_of_month?:number;category?:string;from_account?:string;to_account?:string;date_operation?:string;is_reconciled?:boolean;
 }
 interface Cache {budgets:Budget[];accounts:Account[];categories:Category[];recurrences:Recurrence[];transactions:ChatTransaction[]}
-interface Badge {type:string;id:number;name:string;icon:string}
+interface Badge {type:EntityKind;id:number;name:string;icon:string}
+export interface EntityBadgeData extends Badge {label:string;snapshot?:Snapshot}
+export interface EntityReplyMarkup {html:string;badges:EntityBadgeData[]}
 interface Host {messages?:unknown[];_activeAbortController?:AbortController|null;renderHistory():void}
-function fmt(value:number) {return window.formatCurrency?.(value) ?? `${Number(value).toFixed(2)} €`;}
+export function formatEntityAmount(value:number) {return window.formatCurrency?.(value) ?? `${Number(value).toFixed(2)} €`;}
 export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageControls,'navigateToBudget'|'navigateToHistory'|'navigateToTransaction'|'navigateToRecurrences'>>()({
     // ─── Smart Entity Badges & Interactive Popover Engine ───
     _entityCache: null as Cache | null,
     _entityLoadingPromise: null as Promise<Cache | undefined> | null,
-    _popoverInitialized: false,
 
     async loadEntityCache(force = false) {
         if (this._entityCache && !force && this._entityCache.recurrences && this._entityCache.transactions) return this._entityCache;
@@ -59,8 +60,9 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
         return this._entityLoadingPromise;
     },
 
-    enrichWithEntityBadges(html:string, entitySnapshots:Record<string,Snapshot> | null = null) {
-        if (!html || typeof html !== 'string') return html;
+    prepareEntityMarkup(html:string, entitySnapshots:Record<string,Snapshot> | null = null):EntityReplyMarkup {
+        const badges:EntityBadgeData[] = [];
+        if (!html || typeof html !== 'string') return {html,badges};
 
         // Build list of entities sorted by length descending to match longest phrases first
         const entities:Badge[] = [];
@@ -69,7 +71,7 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
         if (entitySnapshots && typeof entitySnapshots === 'object') {
             for (const [snapKey, snapData] of Object.entries(entitySnapshots)) {
                 if (!snapData) continue;
-                let type = 'category';
+                let type:EntityKind = 'category';
                 let name = snapKey;
                 let id = snapData.id || 0;
                 if (snapKey.startsWith('budget:')) {
@@ -125,10 +127,10 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
         let transactions = this._entityCache?.transactions;
 
         if (!budgets && !accounts && !categories && !recurrences && !transactions && entities.length === 0) {
-            return html;
+            return {html,badges};
         }
 
-        const add = (type:string, id:number, name:string, icon:string, sameTypeOnly = false) => {
+        const add = (type:EntityKind, id:number, name:string, icon:string, sameTypeOnly = false) => {
             if (!name || name.length < 3) return;
             const found = entities.some(e => (!sameTypeOnly || e.type === type) && e.name.toLowerCase() === name.toLowerCase());
             if (!found) entities.push({type,id,name,icon});
@@ -139,7 +141,7 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
         for (const r of recurrences ?? []) add('recurrence', r.id, r.description, '🔄');
         for (const tx of transactions ?? []) add('transaction', tx.id, tx.description, '💳');
 
-        if (entities.length === 0) return html;
+        if (entities.length === 0) return {html,badges};
         entities.sort((a, b) => b.name.length - a.name.length);
 
         // Safe DOM parsing & text replacement
@@ -148,7 +150,8 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
             const doc = parser.parseFromString(`<div>${html}</div>`, 'text/html');
             const container = doc.body.firstElementChild;
 
-            if (!container) return html;
+            if (!container) return {html,badges};
+            container.querySelectorAll('[data-chat-entity-slot]').forEach(slot => slot.removeAttribute('data-chat-entity-slot'));
             const walkTextNodes = (node:Node) => {
                 if (!node) return;
                 if (node instanceof Element) {
@@ -185,31 +188,12 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
                             const beforeText = text.substring(0, matchIndex);
                             const afterText = text.substring(matchIndex + matchStr.length);
 
-                            const badgeSpan = doc.createElement('span');
-                            badgeSpan.className = `ai-entity-badge type-${ent.type}`;
-                            badgeSpan.setAttribute('data-entity-type', ent.type);
-                            badgeSpan.setAttribute('data-entity-id', String(ent.id));
-                            badgeSpan.setAttribute('data-entity-name', ent.name);
-                            badgeSpan.setAttribute('tabindex', '0');
-                            badgeSpan.setAttribute('role', 'button');
-
-                            // Attach historical snapshot data if available for this entity
-                            if (entitySnapshots) {
-                                const key = `${ent.type}:${ent.name}`;
-                                const snap = entitySnapshots[key] ||
-                                    Object.entries(entitySnapshots).find(([k]) => k.toLowerCase() === key.toLowerCase())?.[1];
-                                if (snap) {
-                                    badgeSpan.setAttribute('data-entity-snapshot', JSON.stringify(snap));
-                                }
-                            }
-
-                            const icon = doc.createElement('span');
-                            icon.className = 'ai-entity-icon';
-                            icon.textContent = ent.icon;
-                            const label = doc.createElement('span');
-                            label.className = 'ai-entity-label';
-                            label.textContent = matchStr;
-                            badgeSpan.append(icon, label);
+                            const key = `${ent.type}:${ent.name}`;
+                            const snapshot = entitySnapshots?.[key] ||
+                                Object.entries(entitySnapshots ?? {}).find(([name]) => name.toLowerCase() === key.toLowerCase())?.[1];
+                            const slot = doc.createElement('span');
+                            slot.dataset.chatEntitySlot = String(badges.length);
+                            badges.push({...ent,label:matchStr,snapshot});
 
                             const parent = node.parentNode;
                             if (!parent) return;
@@ -218,7 +202,7 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
                                 parent.insertBefore(preceding, node);
                                 walkTextNodes(preceding);
                             }
-                            parent.insertBefore(badgeSpan, node);
+                            parent.insertBefore(slot, node);
                             if (afterText) {
                                 const remainingNode = doc.createTextNode(afterText);
                                 parent.insertBefore(remainingNode, node);
@@ -232,152 +216,20 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
             };
 
             walkTextNodes(container);
-            return container.innerHTML;
+            return {html:container.innerHTML,badges};
         } catch (e) {
             console.warn('[Chat] Erreur de rendu des badges:', e);
-            return html;
+            return {html,badges:[]};
         }
     },
 
-    initEntityPopover() {
-        let popover = document.getElementById('aiEntityPopover');
-        if (!popover) {
-            popover = document.createElement('div');
-            popover.id = 'aiEntityPopover';
-            document.body.appendChild(popover);
-        }
-
-        if (this._popoverInitialized) return;
-        this._popoverInitialized = true;
-
-        let request=0;
-        let _hideTimeout: number | undefined;
-
-        const showPopoverForBadge = async (badge: Element) => {
-            clearTimeout(_hideTimeout);
-
-            const entType = badge.getAttribute('data-entity-type');
-            const entId = Number(badge.getAttribute('data-entity-id') || 0);
-            const entName = badge.getAttribute('data-entity-name') ?? '';
-            const snapshotRaw = badge.getAttribute('data-entity-snapshot');
-            let snapshot = null;
-            if (snapshotRaw) {
-                try { snapshot = JSON.parse(snapshotRaw); } catch(e) {}
-            }
-
-            const kind:EntityKind=entType==='account' || entType==='budget' || entType==='transaction' || entType==='recurrence' ? entType : 'category';
-            const generation=++request;
-            renderEntityLoading(popover,kind,entName);
-            popover.style.display = 'block';
-            popover.classList.add('visible');
-
-            const adjustPosition = () => {
-                if (window.innerWidth <= 600) {
-                    popover.style.top = '';
-                    popover.style.left = '';
-                    return;
-                }
-                const rect = badge.getBoundingClientRect();
-                const popWidth = 320;
-                let left = rect.left + (rect.width / 2) - (popWidth / 2);
-                left = Math.max(12, Math.min(window.innerWidth - popWidth - 12, left));
-
-                const popHeight = popover.offsetHeight || 280;
-                let top = rect.bottom + 8;
-                // If displaying below overflows the bottom of the screen:
-                if (top + popHeight > window.innerHeight - 10) {
-                    // Display ABOVE the badge if space allows
-                    if (rect.top - popHeight - 8 > 10) {
-                        top = rect.top - popHeight - 8;
-                    } else {
-                        // Clamp inside viewport
-                        top = Math.max(10, window.innerHeight - popHeight - 12);
-                    }
-                }
-                popover.style.top = `${top}px`;
-                popover.style.left = `${left}px`;
-            };
-
-            adjustPosition();
-
-            const close=()=>{popover.classList.remove('visible');popover.style.display='none';};
-            try {
-                let data:PopoverData;
-                switch(kind) {
-                    case 'budget': data=await this.budgetPopover(entId,entName,snapshot);break;
-                    case 'account': data=await this.accountPopover(entId,entName,snapshot,close);break;
-                    case 'transaction': data=await this.transactionPopover(entId,entName,snapshot);break;
-                    case 'recurrence': data=await this.recurrencePopover(entId,entName,snapshot);break;
-                    case 'category': data=await this.categoryPopover(entName,snapshot);break;
-                }
-                if(generation!==request) return;
-                renderEntityPopover(popover,data,fmt,close);
-            } catch {
-                if(generation!==request) return;
-                renderEntityError(popover,kind,entName,kind==='category' ? ()=>this.navigateToHistory(entName) : undefined);
-            }
-            requestAnimationFrame(()=>{if(generation===request && popover.classList.contains('visible')) adjustPosition();});
-        };
-
-        const scheduleHide = () => {
-            _hideTimeout = window.setTimeout(() => {
-                popover.classList.remove('visible');
-                setTimeout(() => {
-                    if (!popover.classList.contains('visible')) {
-                        popover.style.display = 'none';
-                    }
-                }, 180);
-            }, 250);
-        };
-
-        // Event delegation
-        document.addEventListener('mouseover', (e) => {
-            if (!(e.target instanceof Element)) return;
-            const badge = e.target.closest('.ai-entity-badge');
-            if (badge && !badge.closest('h1, h2, h3, h4, h5, h6, th')) {
-                showPopoverForBadge(badge);
-            }
-        });
-
-        document.addEventListener('mouseout', (e) => {
-            if (!(e.target instanceof Element)) return;
-            const badge = e.target.closest('.ai-entity-badge');
-            if (badge) {
-                scheduleHide();
-            }
-        });
-
-        popover.addEventListener('mouseenter', () => {
-            clearTimeout(_hideTimeout);
-        });
-
-        popover.addEventListener('mouseleave', () => {
-            scheduleHide();
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!(e.target instanceof Element)) return;
-            const badge = e.target.closest('.ai-entity-badge');
-            if (badge && !badge.closest('h1, h2, h3, h4, h5, h6, th')) {
-                e.preventDefault();
-                e.stopPropagation();
-                showPopoverForBadge(badge);
-            } else if (!e.target.closest('#aiEntityPopover')) {
-                popover.classList.remove('visible');
-                popover.style.display = 'none';
-            }
-        });
-
-        if (!window._chatVariantListenerInitialized) {
-            window._chatVariantListenerInitialized = true;
-            window.addEventListener('chat:variant_ready', (e) => {
-                const data = (e as CustomEvent<{session_id:number}>).detail;
-                if (data && window.ChatView && window.ChatView.activeSessionId === data.session_id) {
-                    if (typeof window.ChatView.loadMessages === 'function') {
-                        window.ChatView.loadMessages();
-                    }
-                }
-            });
+    loadEntityPopover({type,id,name,snapshot}:EntityBadgeData):Promise<PopoverData> {
+        switch(type) {
+            case 'budget': return this.budgetPopover(id,name,snapshot);
+            case 'account': return this.accountPopover(id,name,snapshot);
+            case 'transaction': return this.transactionPopover(id,name,snapshot);
+            case 'recurrence': return this.recurrencePopover(id,name,snapshot);
+            case 'category': return this.categoryPopover(name,snapshot);
         }
     },
 
@@ -431,12 +283,12 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
 
         const spentLabel=isFuture ? window.i18n.t('chat_entity_committed_planned') : isYearly ? 'Dépensé (Exercice)' : window.i18n.t('chat_entity_spent');
         return {kind:'budget',name:budgetName,budget:{pct,color:barColor,annual:isYearly,future:isFuture,historical:isHistorical,year:y,month:m},
-            fields:[{label:spentLabel,value:fmt(spent)},{label:window.i18n.t('chat_entity_limit'),value:fmt(limit)}],recent:recent3,
+            fields:[{label:spentLabel,value:formatEntityAmount(spent)},{label:window.i18n.t('chat_entity_limit'),value:formatEntityAmount(limit)}],recent:recent3,
             actions:[{label:'📊 '+window.i18n.t('chat_entity_open_budget'),run:()=>this.navigateToBudget(budgetId || snapshot?.id || 0,budgetName,y,m)},
                 {label:'🔍 '+window.i18n.t('chat_entity_filter_ops'),run:()=>this.navigateToHistory(budgetName,{snapshot_year:y,...(!isYearly && {snapshot_month:m}),is_yearly:isYearly})}]};
     },
 
-    async accountPopover(accountId:number, accountName:string, snapshot: Snapshot | null = null,close:()=>void):Promise<PopoverData> {
+    async accountPopover(accountId:number, accountName:string, snapshot: Snapshot | null = null):Promise<PopoverData> {
         let balanceReconciled = 0, balanceProjected = 0, accountType = 'Compte', isHistorical = false;
         let snapshotDate = '';
 
@@ -453,10 +305,10 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
             balanceReconciled = acc?.initial_balance || 0;
         }
 
-        const fields=[{label:window.i18n.t('chat_entity_reconciled_bal'),value:fmt(balanceReconciled),weight:700}];
-        if(balanceProjected) fields.push({label:'Solde projeté',value:fmt(balanceProjected),weight:700});
+        const fields=[{label:window.i18n.t('chat_entity_reconciled_bal'),value:formatEntityAmount(balanceReconciled),weight:700}];
+        if(balanceProjected) fields.push({label:'Solde projeté',value:formatEntityAmount(balanceProjected),weight:700});
         return {kind:'account',name:accountName,tag:accountType,date:isHistorical ? snapshotDate : undefined,fields,
-            actions:[{label:'🏦 '+window.i18n.t('chat_entity_open_account'),run:()=>{close();window.app.loadView('accounts');}}]};
+            actions:[{label:'🏦 '+window.i18n.t('chat_entity_open_account'),run:()=>window.app.loadView('accounts')}]};
     },
 
     async categoryPopover(categoryName:string, snapshot: Snapshot | null = null):Promise<PopoverData> {
@@ -517,7 +369,7 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
 
         const accounts=[fromAcc,toAcc].filter(Boolean).join(' ➔ ');
         return {kind:'recurrence',name:desc,tag:'Récurrence',date:isHistorical ? snapshotDate : undefined,fields:[
-            {label:'Montant',value:fmt(amount)+' / '+freqLabel.toLowerCase(),weight:700},
+            {label:'Montant',value:formatEntityAmount(amount)+' / '+freqLabel.toLowerCase(),weight:700},
             ...(category ? [{label:'Catégorie',value:category}] : []),...(accounts ? [{label:'Compte',value:accounts,weight:500}] : []),
             {label:"Jour d'échéance",value:'Le '+day+' du mois',weight:500,color:'var(--text-muted)'}],
             actions:[{label:'🔄 Gérer dans Récurrences',run:()=>this.navigateToRecurrences(recId || snapshot?.id || 0,desc)},
@@ -554,7 +406,7 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
 
         const accounts=[fromAcc,toAcc].filter(Boolean).join(' ➔ ');
         return {kind:'transaction',name:desc,tag:'Opération',date:isHistorical ? snapshotDate : undefined,fields:[
-            {label:'Montant',value:(amount>0 ? '+' : '-')+fmt(Math.abs(amount)),weight:700,color:amount>0 ? '#10b981' : '#ef4444'},
+            {label:'Montant',value:(amount>0 ? '+' : '-')+formatEntityAmount(Math.abs(amount)),weight:700,color:amount>0 ? '#10b981' : '#ef4444'},
             ...(dateOp ? [{label:'Date opération',value:dateOp}] : []),...(category ? [{label:'Catégorie',value:category}] : []),
             ...(accounts ? [{label:'Compte',value:accounts,weight:500}] : []),
             {label:'État',value:isReconciled ? '✓ Rapprochée' : '⏳ Non pointée',weight:500,color:isReconciled ? '#10b981' : '#f59e0b'}],

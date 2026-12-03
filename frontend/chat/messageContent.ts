@@ -1,4 +1,4 @@
-import type { Snapshot } from './entities';
+import type { EntityBadgeData, EntityReplyMarkup, Snapshot } from './entities';
 
 export interface Action {
     id?: string | number;
@@ -23,7 +23,7 @@ interface Host {
     isStreaming?: boolean;
     _streamReader?: unknown;
     _hasPromisedAction(content: string): boolean;
-    enrichWithEntityBadges(html: string, snapshots?: Record<string, Snapshot>): string;
+    prepareEntityMarkup(html: string, snapshots?: Record<string, Snapshot>): EntityReplyMarkup;
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -155,6 +155,7 @@ export function extractActions(rawContent: string) {
 
 export interface ActionCard {action:Action;id:string;applied:boolean;description:string;label:string;bank:boolean;showDiff:boolean}
 export interface ReplyContent {
+    badges?:EntityBadgeData[];
     html:string;text?:string;think?:{title:string;html:string};error?:string;cards:ActionCard[];recover?:number;
     prompts:{label:string;prompt:string}[];
 }
@@ -404,7 +405,9 @@ export function prepareReply(this: Host, msg: Message):ReplyContent {
     }
 
     if (!isUser) {
-        displayContent = this.enrichWithEntityBadges(displayContent, msg.entity_snapshots);
+        const markup = this.prepareEntityMarkup(displayContent, msg.entity_snapshots);
+        displayContent = markup.html;
+        result.badges = markup.badges;
 
         if (!isStreamingMsg) {
             for (const item of suggestions) {

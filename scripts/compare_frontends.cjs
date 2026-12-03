@@ -8,6 +8,80 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareChatEntities(pages,pairs,id) {
+    const read=url=>url.pathname==='/api/chat/sessions/73/messages';
+    const message={id:906,role:'assistant',content:['Compte voyage','Transport test','Train régional','Pass annuel','Librairie'].join('\n\n'),entity_snapshots:{
+        'category:Librairie':{snapshot_date:'2026-11-30',recent_txs:[{id:961,description:'Roman',amount:14.75,is_income:false,date:'2026-11-28'}]},
+        'recurrence:Pass annuel':{id:962,amount:120.50,frequency:'yearly',day_of_month:12,category:'Transport',from_account:'Courant'},
+        'transaction:Train régional':{id:963,amount:-22.75,date_operation:'2026-11-29',from_account:'Courant',category:'Transport',is_reconciled:true},
+        'account:Compte voyage':{id:31,balance_reconciled:125.25,balance_projected:250.50,snapshot_date:'2026-11-30'},
+        'budget:Transport test':{id:21,limit:250,spent:85.50,balance:164.5,period:'yearly',snapshot_year:2026},
+    }};
+    const kinds={account:[/125[.,]25/,/250[.,]50/],budget:[/250/,/85[.,]50/],category:[/14[.,]75/],recurrence:[/120[.,]50/],transaction:[/22[.,]75/]};
+    const panel=page=>page.locator('#aiEntityPopover');
+    const badge=(page,kind)=>page.locator('#msg-row-906 [data-entity-type="'+kind+'"]');
+    try {
+        await Promise.all(pages.map(async page=>{
+            await expect(page.locator('.app-toast')).toHaveCount(0,{timeout:15000});
+            await page.route(read,route=>route.fulfill({json:{messages:[message]}}));
+            await page.evaluate(()=>window.ChatView.loadMessages());
+        }));
+        const first=[];
+        for(const stage of ['open','navigate','reload']) {
+            if(stage!=='open') await Promise.all(pages.map(async page=>{
+                if(stage==='navigate') {
+                    await page.evaluate(()=>window.app.loadView('dashboard'));
+                    await page.evaluate(()=>window.app.loadView('chat'));
+                } else {
+                    await page.reload();
+                    await dismissOverlays(page);
+                }
+            }));
+            for(const [kind,amounts] of Object.entries(kinds)) {
+                const values=await Promise.all(pages.map(async page=>{
+                    await badge(page,kind).evaluate(el=>el.click());
+                    // v1.13.0 falls back to the budget name because its renderer reads a block-scoped variable.
+                    if(kind==='budget' && page===pages[0] && !process.env.COMPARE_BASELINE_BUNDLE) {
+                        await expect(panel(page)).toHaveText('🏷️ Transport test');
+                    } else for(const amount of amounts) await expect(panel(page)).toContainText(amount);
+                    return (await panel(page).innerText()).replace(/\s+/g,' ').trim();
+                }));
+                if(kind!=='budget' || process.env.COMPARE_BASELINE_BUNDLE) assert.equal(values[1],values[0]);
+                if(stage==='open') {
+                    first.push(values[1]);
+                    await capturePair(pages,pairs,id+'-'+kind+'-snapshot','#aiEntityPopover');
+                } else assert.equal(values[1],first[Object.keys(kinds).indexOf(kind)]);
+            }
+        }
+        await Promise.all(pages.map(page=>page.evaluate(()=>document.body.click())));
+        const current=pages[1];
+        await expect(panel(current)).toBeHidden();
+        await badge(current,'account').press('Enter');
+        await expect(panel(current)).toContainText(/125[.,]25/);
+        await current.keyboard.press('Escape');
+        await expect(badge(current,'account')).toBeFocused();
+        await expect(panel(current)).toBeHidden();
+        for(const page of pages) {
+            const calls=await page.evaluate(()=>{
+                const view=window.ChatView;
+                const old=view.loadMessages;
+                let count=0;
+                try {
+                    view.loadMessages=()=>{count++;};
+                    for(const session_id of [-1,view.activeSessionId]) {
+                        window.dispatchEvent(new CustomEvent('chat:variant_ready',{detail:{session_id}}));
+                        if(session_id===-1 && count) throw Error('unrelated session refreshed');
+                    }
+                } finally {view.loadMessages=old;}
+                return count;
+            });
+            assert.equal(calls,1);
+        }
+    } finally {
+        await Promise.all(pages.map(async page=>{await page.unroute(read);await page.evaluate(()=>window.ChatView.loadMessages());}));
+    }
+}
+
 async function compareOverrideCorrection(pages,pairs,id) {
     const requestUrl='**/api/smart-labels/simulate';
     const values=await Promise.all(pages.map(async page => {
@@ -4763,46 +4837,7 @@ async function main() {
                                 await page.evaluate(()=>{window.ChatView.messages.pop();window.ChatView.renderHistory();});
                                 await page.unroute('**/api/chat/messages/905/recover-actions?*');
                             }));
-                            const entity = await Promise.all(pages.map(async page => {
-                                await page.evaluate(() => {
-                                    const chat = window.ChatView;
-                                    chat.initEntityPopover();
-                                    const fixture = document.createElement('p');
-                                    fixture.id = 'entityComparison';
-                                    fixture.innerHTML = chat.enrichWithEntityBadges('<span>Compte voyage</span> et <span>Transport test</span>, Train régional, Pass annuel, Librairie', {
-                                        'category:Librairie':{snapshot_date:'2026-11-30',recent_txs:[{id:961,description:'Roman',amount:14.75,is_income:false,date:'2026-11-28'}]},
-                                        'recurrence:Pass annuel':{id:962,amount:120.50,frequency:'yearly',day_of_month:12,category:'Transport',from_account:'Courant'},
-                                        'transaction:Train régional':{id:963,amount:-22.75,date_operation:'2026-11-29',from_account:'Courant',category:'Transport',is_reconciled:true},
-                                        'account:Compte voyage':{id:31,balance_reconciled:125.25,balance_projected:250.50,snapshot_date:'2026-11-30'},
-                                        'budget:Transport test':{id:21,limit:250,spent:85.50,balance:164.5,period:'yearly',snapshot_year:2026},
-                                    });
-                                    document.getElementById('chatMessages').appendChild(fixture);
-                                    fixture.querySelector('[data-entity-type="account"]').click();
-                                });
-                                const pop = page.locator('#aiEntityPopover');
-                                await expect(pop).toContainText('125');
-                                return pop.innerText();
-                            }));
-                            assert.deepEqual(entity[1],entity[0]);
-                            await capturePair(pages,pairs,id + '-account-popover','#aiEntityPopover');
-                            await Promise.all(pages.map(page => page.locator('#entityComparison [data-entity-type="budget"]').evaluate(el => el.click())));
-                            await expect(pages[1].locator('#aiEntityPopover')).toContainText('250');
-                            await expect(pages[1].locator('#aiEntityPopover')).toContainText('85');
-                            await capturePair(pages,pairs,id + '-budget-popover','#aiEntityPopover');
-                            for (const [kind,amount] of [['category',/14[.,]75/],['recurrence',/120[.,]50/],['transaction',/22[.,]75/]]) {
-                                const values=await Promise.all(pages.map(async page=>{
-                                    await page.locator('#entityComparison [data-entity-type="'+kind+'"]').evaluate(el=>el.click());
-                                    const pop=page.locator('#aiEntityPopover');
-                                    await expect(pop).toContainText(amount);
-                                    return (await pop.innerText()).replace(/\s+/g,' ').trim();
-                                }));
-                                assert.equal(values[1],values[0]);
-                                await capturePair(pages,pairs,id+'-'+kind+'-snapshot','#aiEntityPopover');
-                            }
-                            await Promise.all(pages.map(page => page.evaluate(() => {
-                                document.getElementById('entityComparison').remove();
-                                document.body.click();
-                            })));
+                            await compareChatEntities(pages,pairs,id);
                             await Promise.all(pages.map(async page => {
                                 let facts=[
                                     {id:17,session_id:73,fact_key:'Budget transport',fact_value:'200 EUR'},

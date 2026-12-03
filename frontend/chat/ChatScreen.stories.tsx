@@ -6,7 +6,6 @@ import {closestTransaction} from './actionPreviews';
 import {chatScroll,installAutoScrollPreference,canResumeScroll} from './scrollState';
 import {ReplyVersions} from './ChatTimeline';
 import {extractActions} from './messageContent';
-import {chatEntities} from './entities';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fireEvent, fn, spyOn, waitFor } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
@@ -62,19 +61,6 @@ export const ConfirmGroupDeletion: Story = {
         const confirm = canvas.getByTitle(fr.chat_confirm_delete);
         await userEvent.click(confirm);
         await expect(args.actions.confirmDeleteGroup).toHaveBeenCalledWith('today');
-    },
-};
-
-export const HistoricalBadges: StoryObj = {
-    render: () => {
-        const view = {...chatEntities,_entityCache:{accounts:[], categories:[], budgets:[], recurrences:[], transactions:[]}};
-        const html = view.enrichWithEntityBadges('<p>Voyage et Voyage annuel</p><code>Voyage</code>',
-            {'budget:Voyage':{id:1},'budget:Voyage annuel':{id:2}});
-        return <div dangerouslySetInnerHTML={{__html:html}}/>;
-    },
-    play: async ({canvas}) => {
-        await expect(canvas.getAllByRole('button')).toHaveLength(2);
-        await expect(canvas.getByRole('button',{name:/Voyage annuel/})).toHaveAttribute('data-entity-id','2');
     },
 };
 

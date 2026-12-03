@@ -1,3 +1,4 @@
+import type {EntityPopoverActions} from './EntityInteractions';
 import type {ReplyActions} from './FormattedReply';
 import {renderTimeline} from './ChatTimeline';
 import type { Message } from './messageContent';
@@ -10,7 +11,7 @@ export interface HistoryMessage extends Message {
     _pending?: boolean;
     _isError?: boolean;
 }
-export interface HistoryHost extends ReplyActions {
+export interface HistoryHost extends ReplyActions, EntityPopoverActions {
     messages: HistoryMessage[];
     compressionStack?: string;
     compressedContext?: string;
@@ -33,7 +34,6 @@ export interface HistoryHost extends ReplyActions {
     _suppressScrollDetect(): void;
     updateTokenUsageIndicator(): void;
     renderMath(): void;
-    initEntityPopover(): void;
     scrollToBottom(): void;
 }
 
@@ -49,7 +49,6 @@ export function renderHistory(this: HistoryHost, isRestore = false) {
     renderTimeline(container,this);
     this.updateTokenUsageIndicator();
     this.renderMath();
-    this.initEntityPopover();
 
     this._isProgrammaticScroll = true;
     if (isRestore) {

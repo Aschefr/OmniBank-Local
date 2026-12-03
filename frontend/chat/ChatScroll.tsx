@@ -1,3 +1,4 @@
+import {disposeDetachedTimeline} from './ChatTimeline';
 import {useEffect,useRef,useSyncExternalStore} from 'react';
 import {canResumeScroll,chatScroll} from './scrollState';
 
@@ -7,7 +8,13 @@ export function ChatMessages({session,programmatic}:{session():number|null|undef
     const lastUp = useRef(0);
     const touchY = useRef(0);
     const keyboardTimer = useRef<number>(undefined);
-    useEffect(() => () => clearTimeout(keyboardTimer.current),[]);
+    useEffect(() => {
+        const host = container.current!;
+        return () => {
+            clearTimeout(keyboardTimer.current);
+            disposeDetachedTimeline(host);
+        };
+    },[]);
     function pause() {
         lastUp.current = Date.now();
         chatScroll.paused = true;
