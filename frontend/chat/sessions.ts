@@ -8,7 +8,7 @@ interface Message {role: string; content: string}
 interface SessionHost extends Omit<SidebarState, 'groups'> {
     sessions: ChatSession[]; messages: Message[];
     _creatingSession: boolean; _activeAbortController: AbortController | null; _streamDetached: boolean;
-    editingContext: boolean; editingMsgId: number | null; confirmDeleteMsgId: number | null;
+    editingMsgId: number | null; confirmDeleteMsgId: number | null;
     autoScrollEnabled: boolean; userHasScrolledUp: boolean; isCompressing: boolean;
     compressedContext: string | null; lastCompressedMessageId: number | null; bubbleAfterMsgId: number | null;
     compressionStack: unknown; tokenUsage: {used: number; limit: number}; _entityCache?: unknown;
@@ -167,7 +167,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
         this.activeSessionId = sessionId;
         if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
         else sessionStorage.setItem('chatActiveSessionId', String(sessionId));
-        this.editingContext = false;
         this.editingMsgId = null;
         this.confirmDeleteMsgId = null;
 
@@ -451,11 +450,13 @@ export const chatSessions = controllerMethods<SessionHost>()({
     },
 
     async loadMessages(isRestore = false) {
-        if (!this.activeSessionId) return;
+        const sessionId = this.activeSessionId;
+        if (!sessionId) return;
         try {
-            const resp = await fetch(`/api/chat/sessions/${this.activeSessionId}/messages?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`);
+            const resp = await fetch(`/api/chat/sessions/${sessionId}/messages?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`);
             if (resp.ok) {
                 const data = await resp.json();
+                if (this.activeSessionId !== sessionId) return;
                 this.messages = data.messages;
                 this.compressedContext = data.compressed_context;
                 this.lastCompressedMessageId = data.last_compressed_message_id;
@@ -518,24 +519,23 @@ export const chatSessions = controllerMethods<SessionHost>()({
         }
     },
 
-    async saveContextEdit() {
-        const textarea = document.getElementById('editContextTextarea') as HTMLTextAreaElement | null;
-        if (!textarea) return;
-
-        const newContext = textarea.value.trim();
+    async saveContextEdit(newContext:string) {
+        const sessionId = this.activeSessionId;
+        if (!sessionId) return false;
         try {
-            const resp = await fetch(`/api/chat/sessions/${this.activeSessionId}/context`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ compressed_context: newContext })
+            const resp = await fetch(`/api/chat/sessions/${sessionId}/context`, {
+                method:'PUT', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({compressed_context:newContext})
             });
-            if (resp.ok) {
+            if (!resp.ok) return false;
+            if (this.activeSessionId === sessionId) {
                 this.compressedContext = newContext;
-                this.editingContext = false;
                 this.renderHistory();
             }
-        } catch (e) {
-            console.error("[Assistant] Mise à jour du contexte impossible", e);
+            return true;
+        } catch (error) {
+            console.error('[Assistant] Mise à jour du contexte impossible',error);
+            return false;
         }
     },
 

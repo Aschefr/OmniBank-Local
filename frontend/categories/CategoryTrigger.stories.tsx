@@ -58,7 +58,9 @@ export const ExternalAnchor:StoryObj<typeof CategoryTrigger> = {
         try {
             categoryPicker.open(anchor);
             await expect(anchor).toHaveAttribute('aria-expanded','true');
-            await waitFor(() => expect(document.getElementById('categoryPickerPopover')).toBeVisible());
+            const popover = document.getElementById('categoryPickerPopover')!;
+            for (const animation of popover.getAnimations()) animation.finish();
+            await expect(popover).toBeVisible();
             anchor.remove();
             await waitFor(() => expect(document.getElementById('categoryPickerPopover')).toBeNull());
             await expect(anchor).toHaveAttribute('aria-expanded','false');

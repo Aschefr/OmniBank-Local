@@ -61,11 +61,8 @@ export const chatMessageControls = controllerMethods<Host>()({
         textarea?.focus();
     },
 
-    async saveEditedMessage(msgId: number) {
-        const textarea = document.getElementById(`editMsgTextarea-${msgId}`);
-        if (!textarea) return;
-
-        const newContent = (textarea as HTMLTextAreaElement).value.trim();
+    async saveEditedMessage(msgId: number, draft:string) {
+        const newContent = draft.trim();
         if (!newContent) return;
 
         this.editingMsgId = null;

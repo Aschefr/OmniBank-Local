@@ -8,6 +8,69 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareContextSummary(pages,pairs,id) {
+    const endpoint = name => url => url.pathname === '/api/chat/sessions/73/'+name;
+    const read=endpoint('messages'), edit=endpoint('context'), remove=endpoint('compressed-context');
+    const initial='Transport 12,75 €', updated='Transport 19,55 €';
+    const notes=[initial,initial], writes=[[],[]];
+    try {
+        await Promise.all(pages.map(async (page,i)=>{
+            await page.route(read,route=>route.fulfill({json:{messages:[{id:10,role:'user',content:'Budget 30,25 €'}],
+                compressed_context:notes[i],last_compressed_message_id:10}}));
+            await page.route(edit,route=>{
+                assert.equal(route.request().method(),'PUT');
+                notes[i]=route.request().postDataJSON().compressed_context;
+                writes[i].push(notes[i]);
+                return route.fulfill({json:{ok:true}});
+            });
+            await page.route(remove,route=>{
+                assert.equal(route.request().method(),'DELETE');
+                notes[i]=null;
+                writes[i].push(null);
+                return route.fulfill({json:{ok:true}});
+            });
+            await page.evaluate(()=>window.app.loadView('chat'));
+            const bubble=page.locator('#context-bubble');
+            const title=bubble.locator('.context-bubble-title');
+            if(i===1) await title.press('Enter');
+            else await bubble.locator('.context-bubble-header').click();
+            await expect(bubble.locator('.context-bubble-text')).toBeVisible();
+            await expect(bubble.locator('.context-bubble-text')).toHaveText(initial);
+            await bubble.locator('.context-action-btn').first().click();
+            await bubble.locator('textarea').fill('  '+updated+'  ');
+            if (i===1) {
+                await page.evaluate(()=>{
+                    window.ChatView.messages.push({id:11,role:'assistant',content:'30,25 €'});
+                    window.ChatView.renderHistory();
+                });
+                await expect(bubble.locator('textarea')).toHaveValue('  '+updated+'  ');
+            }
+        }));
+        await capturePair(pages,pairs,id,'#context-bubble');
+        await Promise.all(pages.map(async (page,i)=>{
+            const bubble=page.locator('#context-bubble');
+            await bubble.locator('.context-bubble-body .btn-primary').click();
+            await expect(bubble.locator('.context-bubble-text')).toHaveText(updated);
+            await page.evaluate(()=>window.app.loadView('dashboard'));
+            await page.evaluate(()=>window.app.loadView('chat'));
+            await expect(bubble.locator('.context-bubble-text')).toHaveText(updated);
+            await page.reload();
+            await dismissOverlays(page);
+            await expect(bubble.locator('.context-bubble-text')).toHaveText(updated);
+            await bubble.locator('.context-action-btn.danger').click();
+            await bubble.locator('.context-action-btn').last().click();
+            assert.deepEqual(writes[i],[updated]);
+            await bubble.locator('.context-action-btn.danger').click();
+            await bubble.locator('.context-action-btn.danger').click();
+            await expect(bubble).toHaveCount(0);
+            assert.deepEqual(writes[i],[updated,null]);
+            await expect(page.locator('#chatMessages')).toContainText('Budget 30,25 €');
+        }));
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async page=>{await page.unroute(read);await page.unroute(edit);await page.unroute(remove);}));
+    }
+}
 async function compareContextDialog(pages,pairs,id,lang) {
     const read = url => url.pathname === '/api/chat/sessions/73/messages';
     const other = url => url.pathname === '/api/chat/sessions/74/messages';
@@ -2292,9 +2355,13 @@ async function main() {
                     }));
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
-                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                    for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'analytics_controls') {
                             await compareAnalyticsControls(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'context_summary') {
+                            await compareContextSummary(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'context_dialog') {

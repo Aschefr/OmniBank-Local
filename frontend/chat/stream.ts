@@ -17,7 +17,7 @@ interface Host {
     isStreaming:boolean; _stopRequested:boolean; _streamDetached:boolean;
     _activeAbortController:AbortController | null; _streamReader:ReadableStreamDefaultReader<Uint8Array> | null;
     userHasScrolledUp:boolean; autoScrollEnabled:boolean; isCompressing:boolean;
-    tokenUsage:TokenUsage; confirmDeleteContext:boolean; editingContext:boolean; bubbleAfterMsgId:number | null;
+    tokenUsage:TokenUsage; bubbleAfterMsgId:number | null;
     compressedContext:string | null; compressionStack:string | null; lastCompressedMessageId:number | null;
     _compressionPollTimer:number | null;
     loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>; fetchFacts():void;
@@ -166,19 +166,21 @@ export const chatStream = controllerMethods<Host>()({
     },
 
     async deleteCompressedContext() {
-        if (!this.activeSessionId) return;
+        const sessionId = this.activeSessionId;
+        if (!sessionId) return false;
         try {
-            const resp = await fetch(`/api/chat/sessions/${this.activeSessionId}/compressed-context`, {
+            const resp = await fetch(`/api/chat/sessions/${sessionId}/compressed-context`, {
                 method: 'DELETE'
             });
-            if (resp.ok) {
-                this.confirmDeleteContext = false;
-                this.editingContext = false;
+            if (!resp.ok) return false;
+            if (this.activeSessionId === sessionId) {
                 this.bubbleAfterMsgId = null;
                 await this.loadMessages();
             }
+            return true;
         } catch (e) {
             console.error("Échec de la suppression du contexte:", e);
+            return false;
         }
     },
 
@@ -193,8 +195,6 @@ export const chatStream = controllerMethods<Host>()({
             const data = await response.json();
             if (this.activeSessionId === sessionId) {
                 this.compressedContext = data.compressed_context;
-                this.editingContext = false;
-                this.confirmDeleteContext = false;
                 this.renderHistory();
             }
             return true;

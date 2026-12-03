@@ -160,9 +160,9 @@ chat	Regenerate the compressed conversation context	frontend/chat/RegenerateCont
 chat	Retry a failed context regeneration with the same instruction	frontend/chat/RegenerateContext.tsx	verified	frontend/chat/RegenerateContext.stories.tsx#RetryAndSubmit	A portal shares the chat shell. React focuses the textarea on open, handles keyboard events on the overlay, and restores the trigger on close.
 chat	Dismiss the context dialog with Escape and return to the trigger	frontend/chat/RegenerateContext.tsx	verified	frontend/chat/RegenerateContext.stories.tsx#Dismiss	A portal shares the chat shell. React focuses the textarea on open, handles keyboard events on the overlay, and restores the trigger on close.
 chat	Dismiss the context dialog with its backdrop or Cancel button	frontend/chat/RegenerateContext.tsx	verified	frontend/chat/RegenerateContext.stories.tsx#Dismiss	A portal shares the chat shell. React focuses the textarea on open, handles keyboard events on the overlay, and restores the trigger on close.
-chat	Expand or collapse the current context summary	frontend/chat/ChatTimeline.tsx	review		The timeline and controller share mutable history state.
-chat	Edit or cancel changes to a context summary	frontend/chat/sessions.ts	review		The timeline and controller share mutable history state.
-chat	Confirm or cancel deleting the current context summary	frontend/chat/stream.ts	review		The timeline and controller share mutable history state.
+chat	Expand or collapse the current context summary	frontend/chat/ChatTimeline.tsx	verified	frontend/chat/ContextBubble.stories.tsx#ExpandAndEdit	React scopes the summary controls and draft to the active conversation.
+chat	Edit or cancel changes to a context summary	frontend/chat/ChatTimeline.tsx	verified	frontend/chat/ContextBubble.stories.tsx#ExpandAndEdit	React scopes the summary controls and draft to the active conversation.
+chat	Confirm or cancel deleting the current context summary	frontend/chat/ChatTimeline.tsx	verified	frontend/chat/ContextBubble.stories.tsx#ConfirmDeletion	React scopes the summary controls and draft to the active conversation.
 shared	Change the setup language	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	
 shared	Choose a setup theme	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	
 shared	Choose the base currency	frontend/onboarding/WelcomeStep.tsx	verified	frontend/onboarding/WelcomeStep.stories.tsx#Preferences	
@@ -194,3 +194,10 @@ accounts	Submit annual account interest	frontend/accounts/AccountDialog.tsx	veri
 chat	Resume automatic scrolling by activating its paused label	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	React binds scroll, wheel, touch and keyboard events to the history element. Unmount clears the delayed keyboard check. ScrollState stores the preference and exposes pause state to the streaming service.
 chat	Resume automatic scrolling after reaching the bottom	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	React binds scroll, wheel, touch and keyboard events to the history element. Unmount clears the delayed keyboard check. ScrollState stores the preference and exposes pause state to the streaming service.
 chat	Turn off automatic scrolling	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	React binds scroll, wheel, touch and keyboard events to the history element. Unmount clears the delayed keyboard check. ScrollState stores the preference and exposes pause state to the streaming service.
+chat	Edit or cancel editing a sent message	frontend/chat/messageControls.ts	review		Timeline interaction identified while reviewing summary ownership.
+chat	Resubmit an edited message and regenerate later replies	frontend/chat/messageControls.ts	review		Timeline interaction identified while reviewing summary ownership.
+chat	Confirm or cancel deleting a message	frontend/chat/messageControls.ts	review		Timeline interaction identified while reviewing summary ownership.
+chat	Regenerate the latest assistant reply	frontend/chat/stream.ts	review		Timeline interaction identified while reviewing summary ownership.
+chat	Switch the selected reply version	frontend/chat/ChatTimeline.tsx	review		Timeline interaction identified while reviewing summary ownership.
+chat	Delete the selected reply version	frontend/chat/messageControls.ts	review		Timeline interaction identified while reviewing summary ownership.
+chat	Send a starter question from an empty conversation	frontend/chat/ChatTimeline.tsx	review		Timeline interaction identified while reviewing summary ownership.

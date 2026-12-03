@@ -1,6 +1,6 @@
 import {RegenerateContext} from './RegenerateContext';
 import {FormattedReply} from './FormattedReply';
-import {Fragment,useLayoutEffect,useRef,type ReactNode} from 'react';
+import {Fragment,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {renderContainer} from '../containerRoot';
 import type {HistoryHost,HistoryMessage} from './history';
 
@@ -31,34 +31,53 @@ export function ReplyVersions({msg,t,switchLabel,select,remove}:VersionsProps) {
             <button type="button" className="btn btn-primary" style={{padding:'3px 10px',fontSize:11,marginLeft:6}} onClick={()=>select(optimized)}>{switchLabel(optimized+1)}</button></div>}</>;
 }
 
-function Editor({id,value,context=false,save,cancel,t}:{id:string;value:string;context?:boolean;save():void;cancel():void;t:Translate}) {
+function Editor({id,value,context=false,save,cancel,t,busy=false}:{id:string;value:string;context?:boolean;save(value:string):void;cancel():void;t:Translate;busy?:boolean}) {
+    const [draft,setDraft]=useState(value);
     const style={fontSize:12,padding:'2px 8px'};
-    return <><textarea id={id} defaultValue={value} className="edit-textarea" style={context ? {minHeight:80} : undefined}/>
+    return <><textarea id={id} value={draft} onChange={event=>setDraft(event.currentTarget.value)} disabled={busy} className="edit-textarea" style={context ? {minHeight:80} : undefined}/>
         <div style={{display:'flex',gap:6,justifyContent:'flex-end',marginTop:context ? 8 : undefined}}>
-            <button type="button" className="btn btn-primary btn-sm" style={style} aria-label={t('btn_confirm')} onClick={save}>✓</button>
-            <button type="button" className="btn btn-secondary btn-sm" style={style} aria-label={t('btn_cancel')} onClick={cancel}>✕</button></div></>;
+            <button type="button" className="btn btn-primary btn-sm" style={style} aria-label={t('btn_confirm')} disabled={busy} onClick={()=>save(draft)}>✓</button>
+            <button type="button" className="btn btn-secondary btn-sm" style={style} aria-label={t('btn_cancel')} disabled={busy} onClick={cancel}>✕</button></div></>;
 }
 
-function ContextBubble({chat,context,index,t}:{chat:HistoryHost;context:string;index?:number;t:Translate}) {
+export function ContextBubble({chat,context,index,t}:{chat:Pick<HistoryHost,'saveContextEdit'|'deleteCompressedContext'|'regenerateContext'>;context:string;index?:number;t:Translate}) {
     const historical=index!==undefined;
-    const open=historical || chat.contextBubbleOpen || chat.editingContext;
-    const toggle=()=>{chat.contextBubbleOpen=!chat.contextBubbleOpen;chat.renderHistory();};
-    const edit=(value:boolean)=>{chat.editingContext=value;chat.renderHistory();};
-    const confirm=(value:boolean)=>{chat.confirmDeleteContext=value;chat.renderHistory();};
+    const [expanded,setExpanded]=useState(false);
+    const [editing,edit]=useState(false);
+    const [confirming,confirm]=useState(false);
+    const [busy,setBusy]=useState(false);
+    const open=historical || expanded || editing;
+    const toggle=()=>setExpanded(previous=>!previous);
+    async function save(value:string) {
+        setBusy(true);
+        try {if (await chat.saveContextEdit(value.trim())) edit(false);}
+        finally {setBusy(false);}
+    }
+    async function remove() {
+        setBusy(true);
+        try {
+            if (await chat.deleteCompressedContext()) {confirm(false);edit(false);}
+        } finally {setBusy(false);}
+    }
+    async function regenerate(instruction:string) {
+        const saved = await chat.regenerateContext(instruction);
+        if (saved) {edit(false);confirm(false);}
+        return saved;
+    }
     const title=<span>{historical || !open ? '▶' : '▼'} 🗜️ {t('chat_context_collapsed')} ({Math.ceil(context.length/3.6)} tokens){historical && ' · '+t('chat_context_superseded')}</span>;
     return <div className={'context-bubble'+(historical ? ' context-bubble-stack' : '')} id={historical ? 'context-bubble-stack-'+index : 'context-bubble'}>
         <div className="context-bubble-header" onClick={historical ? undefined : toggle}>
             <div className="context-bubble-title" role={historical ? undefined : 'button'} tabIndex={historical ? undefined : 0}
                 aria-expanded={historical ? undefined : !!open} onKeyDown={e=>{if(!historical && (e.key==='Enter' || e.key===' ')){e.preventDefault();toggle();}}}>{title}</div>
             {!historical && <div className="context-bubble-actions" onClick={e=>e.stopPropagation()}>
-                {chat.confirmDeleteContext ? <><span className="context-delete-confirm">{t('chat_context_delete_confirm')}</span>
-                    <button className="context-action-btn danger" onClick={()=>chat.deleteCompressedContext()}>{t('btn_confirm')}</button>
-                    <button className="context-action-btn" onClick={()=>confirm(false)}>{t('btn_cancel')}</button></> :
-                    <><button className="context-action-btn" title={t('chat_context_btn_edit')} onClick={()=>edit(true)}>✏️</button>
-                    <button className="context-action-btn danger" title={t('chat_context_btn_delete')} onClick={()=>confirm(true)}>🗑️</button>
-                    <RegenerateContext t={t} regenerate={instruction=>chat.regenerateContext(instruction)}/></>}</div>}</div>
-        <div className={'context-bubble-body'+(open ? ' open' : '')}>{!historical && chat.editingContext ?
-            <Editor id="editContextTextarea" value={context} context save={()=>chat.saveContextEdit()} cancel={()=>edit(false)} t={t}/> :
+                {confirming ? <><span className="context-delete-confirm">{t('chat_context_delete_confirm')}</span>
+                    <button className="context-action-btn danger" disabled={busy} onClick={remove}>{t('btn_confirm')}</button>
+                    <button className="context-action-btn" disabled={busy} onClick={()=>confirm(false)}>{t('btn_cancel')}</button></> :
+                    <><button className="context-action-btn" title={t('chat_context_btn_edit')} disabled={busy} onClick={()=>edit(true)}>✏️</button>
+                    <button className="context-action-btn danger" title={t('chat_context_btn_delete')} disabled={busy} onClick={()=>confirm(true)}>🗑️</button>
+                    <RegenerateContext t={t} regenerate={regenerate} disabled={busy}/></>}</div>}</div>
+        <div className={'context-bubble-body'+(open ? ' open' : '')}>{!historical && editing ?
+            <Editor id="editContextTextarea" value={context} context busy={busy} save={save} cancel={()=>edit(false)} t={t}/> :
             <div className="context-bubble-text">{context}</div>}</div></div>;
 }
 
@@ -88,7 +107,7 @@ function MessageRow({msg,index,chat,t}:{msg:HistoryMessage;index:number;chat:His
                 select={i=>chat.switchMessageVariant(id,i)} remove={i=>chat.deleteMessageVariant(id,i)}/>
             {msg._pending ? <div style={{display:'flex',alignItems:'center',gap:6}}><span style={{flex:1,opacity:0.5}}>{msg.content}</span>
                 <span className="pending-badge" data-i18n="chat_message_pending">{t('chat_message_pending')}</span></div> :
-            editing ? <div className="chat-bubble-edit-container"><Editor id={'editMsgTextarea-'+id} value={msg.content} save={()=>chat.saveEditedMessage(id)}
+            editing ? <div className="chat-bubble-edit-container"><Editor id={'editMsgTextarea-'+id} value={msg.content} save={value=>chat.saveEditedMessage(id,value)}
                 cancel={()=>{chat.editingMsgId=null;chat.renderHistory();}} t={t}/></div> :
             <FormattedReply msg={msg} actions={chat} t={t}/>}</div>
         <div className={'chat-message-actions'+(confirming ? ' confirm-active' : '')} style={msg._pending ? {display:'none'} : undefined}>
@@ -120,9 +139,14 @@ export function renderTimeline(host:HTMLElement,chat:HistoryHost) {
     }
     priorContexts(chat.compressionStack).forEach((entry,i)=>insert(entry.context,entry.after_id,i));
     if(chat.compressedContext!=null) insert(chat.compressedContext,chat.bubbleAfterMsgId || chat.lastCompressedMessageId);
-    renderContainer(host,<Fragment key={chat.activeSessionId}>{chat.messages.map((msg,index)=><Fragment key={msg.id ?? 'pending-'+index}>
-        {insertions.get(index)}<MessageRow msg={msg} index={index} chat={chat} t={t}/></Fragment>)}
-        {insertions.get(chat.messages.length)}
+    // Keep the summary mounted when a new message moves it from the tail into the timeline.
+    const rows:ReactNode[]=[];
+    chat.messages.forEach((msg,index)=>{
+        rows.push(...(insertions.get(index) || []));
+        rows.push(<MessageRow key={msg.id ?? 'pending-'+index} msg={msg} index={index} chat={chat} t={t}/>);
+    });
+    rows.push(...(insertions.get(chat.messages.length) || []));
+    renderContainer(host,<Fragment key={chat.activeSessionId}>{rows}
         {!chat.messages.length && !insertions.size && <div className="chat-starters"><p className="chat-starters-title">{t('chat_starters_title')}</p>
             <p className="chat-starters-hint">{t('chat_starters_hint')}</p><div className="chat-starters-list">{chat.starterQuestions().map(prompt=>
                 <button key={prompt} type="button" className="chat-suggestion-chip chat-starter-chip" data-prompt={prompt}

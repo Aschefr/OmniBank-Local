@@ -14,9 +14,6 @@ export interface HistoryHost extends ReplyActions {
     messages: HistoryMessage[];
     compressionStack?: string;
     compressedContext?: string;
-    contextBubbleOpen?: boolean;
-    editingContext?: boolean;
-    confirmDeleteContext?: boolean;
     editingMsgId?: number|null;
     confirmDeleteMsgId?: number;
     bubbleAfterMsgId?: number;
@@ -31,9 +28,9 @@ export interface HistoryHost extends ReplyActions {
     _formatToolFallback(tool: string): string;
     starterQuestions(): string[];
     sendQuickSuggestion(prompt:string):void;
-    renderHistory():void; saveContextEdit():void; deleteCompressedContext():void; regenerateContext(instruction:string):Promise<boolean>;
+    renderHistory():void; saveContextEdit(value:string):Promise<boolean>; deleteCompressedContext():Promise<boolean>; regenerateContext(instruction:string):Promise<boolean>;
     switchMessageVariant(id:number,index:number):void; deleteMessageVariant(id:number,index:number):void;
-    startEditMessage(id:number):void; saveEditedMessage(id:number):void; deleteMessage(id:number):void;
+    startEditMessage(id:number):void; saveEditedMessage(id:number,value:string):void; deleteMessage(id:number):void;
     regenerateAiResponse():void; executeDeleteMessage(id:number):void; cancelDeleteMessage():void;
     _suppressScrollDetect(): void;
     updateTokenUsageIndicator(): void;

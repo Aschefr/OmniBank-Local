@@ -1,7 +1,7 @@
 import {useLayoutEffect,useRef,useState,type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
 
-export function RegenerateContext({t,regenerate}:{t(key:string):string; regenerate(instruction:string):Promise<boolean>}) {
+export function RegenerateContext({t,regenerate,disabled=false}:{disabled?:boolean; t(key:string):string; regenerate(instruction:string):Promise<boolean>}) {
     const [open,setOpen] = useState(false);
     const [instruction,setInstruction] = useState('');
     const [busy,setBusy] = useState(false);
@@ -40,7 +40,7 @@ export function RegenerateContext({t,regenerate}:{t(key:string):string; regenera
         }
     }
     return <>
-        <button ref={trigger} className="context-action-btn" title={t('chat_context_btn_regenerate')}
+        <button ref={trigger} disabled={disabled} className="context-action-btn" title={t('chat_context_btn_regenerate')}
             onClick={()=>{if (!busy) setInstruction('');setOpen(true);}}>🔄</button>
         {open && createPortal(
             <div id="contextRegenerateModal" style={{ display: 'flex', position: 'fixed', inset: '0', background: 'rgba(0,0,0,0.6)', zIndex: '10000', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)', animation: 'fadeIn 0.2s ease' }} onKeyDown={handleKey} onClick={e => { if (e.target === e.currentTarget) close(); }}>
