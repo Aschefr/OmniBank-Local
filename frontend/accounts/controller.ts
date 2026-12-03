@@ -2,7 +2,9 @@ import {accountMapping} from './accountMapping';
 import {accountColors, accountGroup, type AccountDialogProps} from './AccountDialog';
 import type {AccountsProps} from './AccountsScreen';
 import {mountAccounts} from '../main';
-import {requiredElement} from '../layout/requiredElement';
+function field(form:FormData,key:string):string {
+    return String(form.get(key) ?? '');
+}
 
 type Account = AccountDialogProps['account'] & {id: number; is_closed: boolean; initial_balance: number; loan_end_date?: string};
 interface Connection {account_mapping?: unknown; backend: string; label?: string}
@@ -263,17 +265,14 @@ export const accountsController = {
             account: acc || { name: '', type: 'Compte courant', color: this._nextColor(), currency: this._baseCurrency(), initial_balance: '' },
             t: key => window.i18n.t(key), money: formatCurrency,
             close: () => this._closeEditModal(),
-            realign: () => { if (acc) this._realignInitialBalance(acc.id); },
-            save: () => acc ? this._saveEdit(acc.id) : this._saveNew(),
+            realign: target => acc ? this._realignInitialBalance(acc,target) : null,
+            save: form => acc ? this._saveEdit(acc.id,form) : this._saveNew(form),
         };
         this.renderTable();
     },
 
-    _realignInitialBalance(accId: number) {
-        const acc = this.accounts.find(a => a.id === accId);
-        if (!acc) return;
-        const targetInput = document.querySelector<HTMLInputElement>('#accEditTargetBal');
-        const rawStr = (targetInput ? targetInput.value : '').replace(/\s/g, '').replace(',', '.');
+    _realignInitialBalance(acc:Account,target:string) {
+        const rawStr = target.replace(/\s/g,'').replace(',','.');
         const targetVal = parseFloat(rawStr);
         if (isNaN(targetVal)) {
             if (typeof showToast === 'function') {
@@ -282,20 +281,12 @@ export const accountsController = {
                     : (window.i18n ? window.i18n.t('msg_invalid_amount') || 'Veuillez saisir un montant valide.' : 'Veuillez saisir un montant valide.');
                 showToast(errMsg, 'warning');
             }
-            if (targetInput) targetInput.focus();
-            return;
+            return null;
         }
 
         const curBal = this._currentBalance(acc);
         const netFlow = curBal - (acc.initial_balance || 0);
         const calculatedInitial = parseFloat((targetVal - netFlow).toFixed(2));
-
-        const initInput = document.querySelector<HTMLInputElement>('#accEditBalance');
-        if (initInput) {
-            initInput.value = String(calculatedInitial);
-            initInput.style.borderColor = 'var(--accent)';
-            setTimeout(() => { initInput.style.borderColor = 'var(--border-color)'; }, 1500);
-        }
 
         if (typeof showToast === 'function') {
             const fmtInit = typeof formatCurrency === 'function' ? formatCurrency(calculatedInitial, acc.currency) : `${calculatedInitial} €`;
@@ -305,6 +296,7 @@ export const accountsController = {
                 .replace('{current}', fmtCur);
             showToast(msg, 'success');
         }
+        return calculatedInitial;
     },
 
     _closeEditModal() {
@@ -313,27 +305,27 @@ export const accountsController = {
     },
 
     /** Reads the shared fields of the account window; returns null (after a message) when invalid. */
-    async _readEditForm(isNew = false) {
-        const name = requiredElement<HTMLInputElement>('#accEditName').value.trim();
+    async _readEditForm(form:FormData,isNew = false) {
+        const name = field(form,'accEditName').trim();
         if (!name) { await showInlineMessage(window.i18n.t('title_info'), window.i18n.t('acc_name_required')); return null; }
 
-        const typeSelect = requiredElement<HTMLSelectElement>('#accEditType').value;
-        const typeCustom = requiredElement<HTMLInputElement>('#accEditTypeCustom').value.trim();
+        const typeSelect = field(form,'accEditType');
+        const typeCustom = field(form,'accEditTypeCustom').trim();
         const type = typeSelect === '__other__' ? (typeCustom || window.i18n.t('default_account_type')) : typeSelect;
 
-        const currency = requiredElement<HTMLSelectElement>('#accEditCurrency').value;
+        const currency = field(form,'accEditCurrency');
 
-        const balanceStr = requiredElement<HTMLInputElement>('#accEditBalance').value.trim();
+        const balanceStr = field(form,'accEditBalance').trim();
         // Un nouveau compte sans solde saisi part de 0, comme l'ancien formulaire d'ajout
         const balance = (isNew && balanceStr === '') ? 0 : parseFloat(balanceStr.replace(',', '.'));
         if (isNaN(balance)) { await showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_invalid_amount')); return null; }
 
-        const color = requiredElement<HTMLInputElement>('#accEditColor').value || accountColors[0];
+        const color = field(form,'accEditColor') || accountColors[0];
 
-        const rateVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditRate')?.value ?? '');
-        const monthlyVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditMonthly')?.value ?? '');
-        const borrowedVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditBorrowed')?.value ?? '');
-        const insuranceVal = parseFloat(document.querySelector<HTMLInputElement>('#accEditInsurance')?.value ?? '');
+        const rateVal = parseFloat(field(form,'accEditRate'));
+        const monthlyVal = parseFloat(field(form,'accEditMonthly'));
+        const borrowedVal = parseFloat(field(form,'accEditBorrowed'));
+        const insuranceVal = parseFloat(field(form,'accEditInsurance'));
 
         return {
             name: name,
@@ -348,8 +340,8 @@ export const accountsController = {
         };
     },
 
-    async _saveNew() {
-        const data = await this._readEditForm(true);
+    async _saveNew(form:FormData) {
+        const data = await this._readEditForm(form,true);
         if (!data) return;
         try {
             const res = await API.post<{action_id: number}>('/api/accounts/', { ...data, is_closed: false });
@@ -363,11 +355,11 @@ export const accountsController = {
         }
     },
 
-    async _saveEdit(id: number) {
+    async _saveEdit(id: number,form:FormData) {
         const acc = this.accounts.find(a => a.id === id);
         if (!acc) return;
 
-        const data = await this._readEditForm();
+        const data = await this._readEditForm(form);
         if (!data) return;
 
         try {
@@ -387,19 +379,15 @@ export const accountsController = {
         if (!account) return;
         this.dialog = {
             mode: 'interest', account, suggestedAmount, t: key => window.i18n.t(key), money: formatCurrency,
-            close: () => this._closeEditModal(), save: () => this.submitInterest(accId),
+            close: () => this._closeEditModal(), save: form => this.submitInterest(accId,form),
         };
         this.renderTable();
     },
 
-    async submitInterest(accId: number) {
-        const amtInput = document.querySelector<HTMLInputElement>('#accInterestAmount');
-        const dateInput = document.querySelector<HTMLInputElement>('#accInterestDate');
-        const descInput = document.querySelector<HTMLInputElement>('#accInterestDesc');
-
-        const amount = parseFloat(amtInput?.value ?? '') || 0.0;
-        const opDate = dateInput?.value || null;
-        const desc = descInput?.value?.trim() || 'Intérêts annuels';
+    async submitInterest(accId:number,form:FormData) {
+        const amount = parseFloat(field(form,'accInterestAmount')) || 0;
+        const opDate = field(form,'accInterestDate') || null;
+        const desc = field(form,'accInterestDesc').trim() || 'Intérêts annuels';
 
         if (amount <= 0) {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('acc_interest_modal_invalid_amt'));

@@ -143,14 +143,15 @@ config	Add an organisation member	frontend/settings/SettingsPage.tsx	review
 config	Open server configuration	frontend/settings/SettingsPage.tsx	review		
 config	Enable the local assistant	frontend/settings/SettingsPage.tsx	review		
 accounts	Change the account type in the editor	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanFields	
-accounts	Enter a custom account type	frontend/accounts/AccountDialog.tsx	review		
-accounts	Realign the account balance	frontend/accounts/AccountDialog.tsx	review		
-accounts	Choose an account color in the editor	frontend/accounts/AccountDialog.tsx	review		
-accounts	Save an account	frontend/accounts/AccountDialog.tsx	review		
-accounts	Cancel account editing	frontend/accounts/AccountDialog.tsx	review		
-accounts	Dismiss the account dialog with Escape	frontend/accounts/AccountDialog.tsx	review		Document keydown listener exists while the dialog is mounted. The effect removes it on cleanup. Dialog-specific Escape test pending.
+accounts	Enter a custom account type	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	
+accounts	Realign the account balance	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	React clears the field highlight timer when the dialog unmounts or the balance is realigned again. Browser comparisons verify exact cents in the saved payload.
+accounts	Choose an account color in the editor	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	
+accounts	Save an account	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	
+accounts	Cancel account editing	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	The document keydown listener is installed by the dialog effect and removed on cleanup. DismissEditor exercises Escape and cancel.
+accounts	Dismiss the account dialog with Escape	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	The document keydown listener is installed by the dialog effect and removed on cleanup. DismissEditor exercises Escape and cancel.
 shared	Commit an edited numeric setting by leaving the field	frontend/common/CommittedInput.tsx	verified	frontend/common/CommittedInput.stories.tsx#SaveOnCommit	A native change listener belongs to the input effect. Cleanup removes it on unmount and before replacing the callback. The story verifies a single save on blur.
 shared	Open the desktop theme menu	frontend/layout/ThemePicker.tsx	verified	frontend/layout/ThemePicker.stories.tsx#MenuDismissal	Uses the shared desktop menu dismissal hook.
 shared	Close the theme menu with Escape and restore focus	frontend/layout/ThemePicker.tsx	verified	frontend/layout/ThemePicker.stories.tsx#MenuDismissal	Uses the shared desktop menu dismissal hook.
 shared	Select a desktop theme using the keyboard	frontend/layout/ThemePicker.tsx	verified	frontend/layout/ThemePicker.stories.tsx#MenuDismissal	Uses the shared desktop menu dismissal hook.
 shared	Choose a theme from the mobile drawer	frontend/layout/ThemePicker.tsx	verified	frontend/layout/ThemePicker.stories.tsx#Mobile	React button activation.
+accounts	Submit annual account interest	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	Browser comparisons intercept the write and verify amount, date, trimmed description and category.

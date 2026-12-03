@@ -4362,6 +4362,49 @@ async function main() {
                                 return { visible, savings };
                             }));
                             assert.deepEqual(forms[1], forms[0], id + ' account form');
+                            const edits = await Promise.all(pages.map(async page => {
+                                const account = await page.evaluate(async () => (await API.get('/api/accounts/'))[0]);
+                                await page.evaluate(id => window.AccountsView.edit(id),account.id);
+                                await page.locator('#accEditTargetBal').fill('123.45');
+                                await page.locator('#accEditTargetBal >> ..').getByRole('button').click();
+                                const balance = Number((123.45 - ((account.current_balance ?? account.initial_balance) - account.initial_balance)).toFixed(2));
+                                await expect(page.locator('#accEditBalance')).toHaveValue(String(balance));
+                                await page.locator('#accEditType').selectOption('__other__');
+                                await page.locator('#accEditTypeCustom').fill('Club');
+                                await page.locator('#accEditColorPicker [title="#36b37e"]').click();
+                                return {id:account.id,balance};
+                            }));
+                            assert.deepEqual(edits[1],edits[0]);
+                            await capturePair(pages,pairs,id+'-edit-balance','#accEditModal .modal');
+                            const writes = await Promise.all(pages.map(async (page,index) => {
+                                const url = '**/api/accounts/'+edits[index].id;
+                                await page.route(url,route => route.fulfill({json:{action_id:92}}));
+                                try {
+                                    const saved = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/api/accounts/'+edits[index].id));
+                                    await page.locator('#accEditModal .btn-primary').click();
+                                    const payload = (await saved).postDataJSON();
+                                    await expect(page.locator('#accEditModal')).toBeHidden();
+                                    assert.equal(payload.initial_balance,edits[index].balance);
+                                    assert.equal(payload.type,'Club');
+                                    assert.equal(payload.color,'#36b37e');
+                                    return payload;
+                                } finally { await page.unroute(url); }
+                            }));
+                            assert.deepEqual(writes[1],writes[0]);
+                            await Promise.all(pages.map(async (page,index) => {
+                                const id = edits[index].id;
+                                const url = '**/api/accounts/'+id+'/apply-interest';
+                                await page.route(url,route => route.fulfill({json:{ok:true}}));
+                                try {
+                                    await page.evaluate(id => window.AccountsView.openInterestModal(id,21.34),id);
+                                    await page.locator('#accInterestDate').fill('2026-12-31');
+                                    await page.locator('#accInterestDesc').fill(' Intérêts test ');
+                                    const saved = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/apply-interest'));
+                                    await page.locator('#accInterestModal .btn-primary').click();
+                                    assert.deepEqual((await saved).postDataJSON(),{amount:21.34,date_operation:'2026-12-31',description:'Intérêts test',category:'Intérêts'});
+                                    await expect(page.locator('#accInterestModal')).toBeHidden();
+                                } finally { await page.unroute(url); }
+                            }));
                         }
                         await Promise.all(pages.map(async page => { await page.reload(); await dismissOverlays(page); }));
                         const cold = await Promise.all(pages.map(page => inspect(page, view, true)));
