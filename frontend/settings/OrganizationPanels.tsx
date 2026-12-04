@@ -1,8 +1,6 @@
-import {renderContainer} from '../containerRoot';
 import type {LicenseStatus} from './licenseManager';
 import type {OrganizationMember} from './members';
 type Translate = (key:string) => string;
-const translate:Translate = key => window.i18n.t(key);
 const smallButton = {padding:'3px 8px',fontSize:12};
 interface MemberProps {
     users:OrganizationMember[]; t:Translate;
@@ -33,10 +31,6 @@ export function LicenseSummary({status,activate,deactivate,t}:LicenseProps) {
             onClick={status.active ? deactivate : activate}>{t(status.active ? 'license_btn_deactivate' : 'license_btn_enter_key')}</button></div>
     </>;
 }
-export function renderLicense(host:HTMLElement, props:Omit<LicenseProps,'t'>) {
-    renderContainer(host,<LicenseSummary t={translate} {...props}/>);
-}
-
 export interface SharedStatus {active:boolean; mode:string; path:string}
 interface SharedProps {status:SharedStatus | null; enable():void; custom():void; disable():void; t:Translate}
 export function SharedStorage({status,enable,custom,disable,t}:SharedProps) {
@@ -55,7 +49,4 @@ export function SharedStorage({status,enable,custom,disable,t}:SharedProps) {
                     <button className="btn btn-secondary" style={style} onClick={custom}>📁 {t('config_shared_mode_custom')}</button></>)}
         </div>
     </>;
-}
-export function renderStorage(host:HTMLElement, props:Omit<SharedProps,'t'>) {
-    renderContainer(host,<SharedStorage {...props} t={translate}/>);
 }

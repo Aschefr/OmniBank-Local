@@ -1,5 +1,4 @@
 import {useEffect, useRef, useState} from 'react';
-import {renderContainer} from '../containerRoot';
 
 const emojis = [
     "👤","🏢","🤝","🏠","✈️","💼","💳","📊","📈","📉","💰","💵","💎","🛒",
@@ -12,12 +11,13 @@ const colors = ['#6366f1','#3b82f6','#10b981','#f59e0b','#f43f5e','#ec4899','#8b
 
 interface Props {
     initialIcon: string;
+    fieldIds?: boolean;
     initialColor: string;
     preview(color: string): void;
     change?(icon: string, color: string): void;
 }
 
-export function ProfileAppearance({initialIcon, initialColor, preview, change}: Props) {
+export function ProfileAppearance({initialIcon, initialColor, preview, change, fieldIds = !change}: Props) {
     const [icon, setIcon] = useState(initialIcon);
     const [presetIcon, setPresetIcon] = useState(presets.includes(initialIcon) ? initialIcon : '');
     const [customIcon, setCustomIcon] = useState(presetIcon ? '' : initialIcon);
@@ -44,7 +44,7 @@ export function ProfileAppearance({initialIcon, initialColor, preview, change}: 
 
     return <>
             <div style={{marginBottom: '16px'}}>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_icon_label">Icône / Emoji du profil</label>
+                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_icon_label">{window.i18n?.t('profiles_icon_label') || "Icône / Emoji du profil"}</label>
                 <div id="masterProfileIconSwatches" style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '4px'}}>
                     {presets.map(value => <button key={value} type="button"
                         className={'profile-icon-swatch' + (presetIcon === value ? ' active' : '')}
@@ -52,7 +52,7 @@ export function ProfileAppearance({initialIcon, initialColor, preview, change}: 
                         style={{fontSize: '16px', width: '32px', height: '32px', borderRadius: '8px',
                             border: presetIcon === value ? '2px solid var(--accent)' : '1px solid var(--border-color)',
                             background: 'var(--bg-base)', cursor: 'pointer'}}
-                        onClick={() => {setIcon(value); change?.(value, color); setPresetIcon(value); change?.(value, color); setCustomIcon(''); setOpen(false);}}>{value}</button>)}
+                        onClick={() => {setIcon(value); change?.(value, color); setPresetIcon(value); setCustomIcon(''); setOpen(false);}}>{value}</button>)}
                     <div className="profile-emoji-anchor" style={{display: 'flex', alignItems: 'center', gap: '4px'}}>
                         <input type="text" id="masterProfileCustomIconInput" value={customIcon} onChange={event => {
                             const value = event.currentTarget.value;
@@ -70,11 +70,11 @@ export function ProfileAppearance({initialIcon, initialColor, preview, change}: 
                         </div>
                     </div>
                 </div>
-                <span style={{display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px'}} data-i18n="profiles_icon_hint">Sélectionnez une icône, tapez un emoji, ou utilisez le bouton 😊 (ou le raccourci Win + . / Cmd + Ctrl + Espace).</span>
-                <input type="hidden" id={change ? undefined : "masterProfileIconInput"} value={icon} />
+                <span style={{display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px'}} data-i18n="profiles_icon_hint">{window.i18n?.t('profiles_icon_hint') || "Sélectionnez une icône, tapez un emoji, ou utilisez le bouton 😊 (ou le raccourci Win + . / Cmd + Ctrl + Espace)."}</span>
+                <input type="hidden" id={fieldIds ? "masterProfileIconInput" : undefined} value={icon} />
             </div>
             <div style={{marginBottom: '18px'}}>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '8px'}} data-i18n="profiles_color_label">Couleur du profil</label>
+                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '8px'}} data-i18n="profiles_color_label">{window.i18n?.t('profiles_color_label') || "Couleur du profil"}</label>
                 <div id="masterProfileColorSwatches" style={{display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap'}}>
                     {colors.map(value => <button key={value} type="button" data-color={value} aria-label={value}
                         aria-pressed={presetColor === value} className={'profile-color-swatch' + (presetColor === value ? ' active' : '')}
@@ -85,12 +85,9 @@ export function ProfileAppearance({initialIcon, initialColor, preview, change}: 
                         <input type="color" id="masterProfileCustomColorPicker" onInput={event => selectColor(event.currentTarget.value, '')} value={color} style={{position: 'absolute', top: '-5px', left: '-5px', width: '40px', height: '40px', border: 'none', cursor: 'pointer', background: 'none'}} />
                     </div>
                 </div>
-                <input type="hidden" id={change ? undefined : "masterProfileColorInput"} value={color} />
+                <input type="hidden" id={fieldIds ? "masterProfileColorInput" : undefined} value={color} />
             </div>
     </>;
 }
 
 let editorSession = 0;
-export function mountProfileAppearance(host: HTMLElement, props: Props) {
-    renderContainer(host, <ProfileAppearance key={++editorSession} {...props} />);
-}

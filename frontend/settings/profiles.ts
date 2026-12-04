@@ -1,9 +1,8 @@
+import {profileWorkspace} from './profileWorkspace';
+import {profileSecurity} from './profileSecurity';
 import {profileCreation} from './profileCreation';
-import {mountProfileAppearance} from './ProfileAppearance';
-import {mountProfilePinActions} from './ProfilePinActions';
 import {errorMessage} from '../banking/vault';
 import {backupDownloads} from './backupDownloads';
-import {mountProfileCards} from './ProfileCards';
 
 export interface Profile {
     id: string;
@@ -17,7 +16,7 @@ export interface Profile {
     has_recovery_code?: boolean;
 }
 
-interface ProfileList {
+export interface ProfileList {
     active_profile_id: string;
     profiles: Profile[];
 }
@@ -37,39 +36,11 @@ async function refreshProfileLock() {
 
 export const profileSettings = {
     async _refreshProfilesPanel() {
-        const container = document.getElementById('profilesListContainer');
-        if (!container) return;
-
         try {
-            const data = await API.get<ProfileList>('/api/profiles/');
-            const activeId = data.active_profile_id;
-            const profiles = data.profiles || [];
-
-            mountProfileCards(container, {profiles, activeId, translate:key => window.i18n.t(key),
-                switchProfile:id => window.app.switchProfile(id),
-                edit:profile => this._showEditProfileModal(profile.id, profile.name, profile.color, profile.icon, profile.currency, profile.pay_cycle_day, profile.date_format),
-                managePin:profile => this._showManagePinModal(profile.id, Boolean(profile.has_pin)),
-                recover:id => this._regenerateRecoveryCode(id),
-                remove:profile => this._deleteProfilePrompt(profile.id, profile.name ?? ''),
-            });
-
+            profileWorkspace.list(await API.get<ProfileList>('/api/profiles/'));
         } catch (e) {
             console.error("Échec du chargement des profils", e);
         }
-    },
-
-    _editingProfileId: null as string | null,
-    _pinProfileId: null as string | null,
-    _pinHasPin: false,
-    _deleteProfileId: null as string | null,
-
-    _showAppearance(icon: string, color: string) {
-        const host = document.getElementById('masterProfileAppearance');
-        if (host) mountProfileAppearance(host, {initialIcon: icon, initialColor: color, preview: value => {
-            if (!this._editingProfileId || this._editingProfileId === window.app?.activeProfileId) {
-                window.app?.applyProfileTheme?.(value);
-            }
-        }});
     },
 
     _showCreateProfileModal() {
@@ -92,65 +63,8 @@ export const profileSettings = {
 
         const activeProf = window.app && window.app.profiles ? window.app.profiles.find(p => p.id === profileId) : null;
 
-        this._editingProfileId = profileId;
-
-        const titleText = document.getElementById('masterProfileModalTitleText');
-        const titleIcon = document.getElementById('masterProfileModalIcon');
-        const submitBtn = document.getElementById('masterProfileSubmitBtn');
-        const nameInput = document.querySelector<HTMLInputElement>('#masterProfileNameInput');
-        const currSelect = document.querySelector<HTMLSelectElement>('#masterProfileCurrencySelect');
-        const dateSelect = document.querySelector<HTMLSelectElement>('#masterProfileDateFormatSelect');
-        const payCycleInput = document.querySelector<HTMLInputElement>('#masterProfilePayCycleDayInput');
-        const editExtraSec = document.getElementById('masterProfileEditExtraSection');
-        const inlinePinGroup = document.getElementById('masterProfileInlinePinBtnGroup');
-        const pinStatusText = document.getElementById('masterProfilePinStatusText');
-        const errDiv = document.getElementById('masterProfileError');
-        const modal = document.getElementById('masterProfileModal');
-
-        const pIcon = (activeProf ? activeProf.icon : null) || currentIcon || '👤';
-        const pColor = (activeProf ? activeProf.color : null) || currentColor || '#6366f1';
-        const pName = (activeProf ? activeProf.name : null) || currentName || '';
-        const pCurrency = (activeProf ? activeProf.currency : null) || currentCurrency || 'EUR';
-        const pPayCycleDay = (activeProf ? activeProf.pay_cycle_day : null) || currentPayCycleDay || 28;
-        const pDateFormat = (activeProf ? activeProf.date_format : null) || currentDateFormat || 'DD/MM/YYYY';
-        const hasPin = activeProf ? activeProf.has_pin : false;
-
-        if (titleText) titleText.textContent = window.i18n ? window.i18n.t('profiles_edit_modal_title') : "Paramètres du profil";
-        if (titleIcon) titleIcon.textContent = pIcon || "✏️";
-        if (submitBtn) submitBtn.textContent = window.i18n ? window.i18n.t('profiles_btn_update') : "Mettre à jour";
-        if (nameInput) nameInput.value = pName;
-        if (currSelect) currSelect.value = pCurrency;
-        if (dateSelect) dateSelect.value = pDateFormat;
-        if (payCycleInput) payCycleInput.value = String(pPayCycleDay);
-        if (errDiv) errDiv.style.display = "none";
-
-        if (editExtraSec) editExtraSec.style.display = "block";
-        if (pinStatusText) {
-            pinStatusText.textContent = hasPin
-                ? (window.i18n ? window.i18n.t('profiles_pin_status_protected') : "🔒 Profil protégé par PIN")
-                : (window.i18n ? window.i18n.t('profiles_pin_status_none') : "Aucun code PIN défini pour ce profil");
-        }
-
-        if (inlinePinGroup) {
-            mountProfilePinActions(inlinePinGroup, {
-                hasPin: Boolean(hasPin),
-                translate: (key, fallback) => window.i18n?.t(key) ?? fallback,
-                manage: () => {
-                    this.closeMasterProfileModal();
-                    this._showManagePinModal(profileId, Boolean(hasPin));
-                },
-            });
-        }
-
-        this._showAppearance(pIcon, pColor);
-
-        if (modal) {
-            modal.style.display = "flex";
-            if (window.i18n && window.i18n.translateDOM) {
-                window.i18n.translateDOM(modal);
-            }
-            setTimeout(() => { if (nameInput) nameInput.focus(); }, 100);
-        }
+        profileWorkspace.edit({...{id:profileId,name:currentName,icon:currentIcon,color:currentColor,currency:currentCurrency,
+            pay_cycle_day:currentPayCycleDay,date_format:currentDateFormat},...activeProf});
     },
 
     downloadCurrentProfileBackup() {
@@ -159,9 +73,7 @@ export const profileSettings = {
     },
 
     closeMasterProfileModal() {
-        const modal = document.getElementById('masterProfileModal');
-        if (modal) modal.style.display = "none";
-
+        profileWorkspace.edit(null);
         // Restore active profile saved theme if live preview was active
         if (window.app && window.app.activeProfileId && window.app.profiles) {
             const activeProf = window.app.profiles.find(p => p.id === window.app.activeProfileId);
@@ -171,67 +83,16 @@ export const profileSettings = {
         }
     },
 
-    async submitMasterProfileModal() {
-        const nameInput = document.querySelector<HTMLInputElement>('#masterProfileNameInput');
-        const colorInput = document.querySelector<HTMLInputElement>('#masterProfileColorInput');
-        const iconInput = document.querySelector<HTMLInputElement>('#masterProfileIconInput');
-        const currSelect = document.querySelector<HTMLSelectElement>('#masterProfileCurrencySelect');
-        const dateSelect = document.querySelector<HTMLSelectElement>('#masterProfileDateFormatSelect');
-        const payCycleInput = document.querySelector<HTMLInputElement>('#masterProfilePayCycleDayInput');
-        const errDiv = document.getElementById('masterProfileError');
-
-        const name = nameInput ? nameInput.value.trim() : "";
-        const color = colorInput ? colorInput.value.trim() : "#6366f1";
-        const icon = iconInput ? iconInput.value.trim() : "👤";
-        const currency = currSelect ? currSelect.value : "EUR";
-        const date_format = dateSelect ? dateSelect.value : "DD/MM/YYYY";
-        const pay_cycle_day = payCycleInput ? parseInt(payCycleInput.value, 10) : 28;
-
-        if (!name) {
-            if (errDiv) {
-                errDiv.textContent = "Le nom du profil est requis.";
-                errDiv.style.display = "block";
-            }
-            return;
-        }
-
-        try {
-            if (errDiv) errDiv.style.display = "none";
-            if (this._editingProfileId) {
-                const payload = { name, color, icon, currency, pay_cycle_day, date_format };
-                await API.put(`/api/profiles/${this._editingProfileId}`, payload);
-                showToast("Profil mis à jour", "success");
-
-                if (window.app && window.app.applyProfileTheme) {
-                    window.app.applyProfileTheme(color);
-                }
-                const modal = document.getElementById('masterProfileModal');
-                if (modal) modal.style.display = "none";
-
-                const pData = await API.get<ProfileList>('/api/profiles/');
-                if (window.app) {
-                    window.app.profiles = pData.profiles;
-                    if (window.app._renderProfileSelector) {
-                        window.app._renderProfileSelector();
-                    }
-                }
-
-                const quickPayInput = document.querySelector<HTMLInputElement>('#quickPayDay');
-                if (quickPayInput && pay_cycle_day) {
-                    quickPayInput.value = String(pay_cycle_day);
-                }
-
-                await this._refreshProfilesPanel();
-                if (window.app && window.app.refreshAll) {
-                    await window.app.refreshAll();
-                }
-            }
-        } catch (e) {
-            if (errDiv) {
-                errDiv.textContent = errorMessage(e) || "Erreur lors de l'enregistrement";
-                errDiv.style.display = "block";
-            }
-        }
+    async submitMasterProfileModal(id:string,payload:Required<Pick<Profile,'name'|'color'|'icon'|'currency'|'pay_cycle_day'|'date_format'>>) {
+        await API.put(`/api/profiles/${id}`,payload);
+        profileWorkspace.edit(null);
+        showToast(window.i18n.t('toast_config_saved'),'success');
+        window.app.applyProfileTheme?.(payload.color);
+        const data = await API.get<ProfileList>('/api/profiles/');
+        window.app.profiles = data.profiles;
+        profileWorkspace.list(data);
+        window.app._renderProfileSelector?.();
+        await window.app.refreshAll?.();
     },
 
     _showConfigurePinModal(profileId: string) {
@@ -252,86 +113,24 @@ export const profileSettings = {
             return;
         }
 
-        this._pinProfileId = profileId;
-        this._pinHasPin = hasPin;
-
-        const modal = document.getElementById('masterProfilePinConfigModal');
-        const currentGroup = document.getElementById('masterProfileCurrentPinGroup');
-        const currentInput = document.querySelector<HTMLInputElement>('#masterProfileCurrentPinInput');
-        const newInput = document.querySelector<HTMLInputElement>('#masterProfileNewPinInput');
-        const removeBtn = document.getElementById('masterProfileRemovePinBtn');
-        const titleText = document.getElementById('masterProfilePinConfigTitleText');
-        const errDiv = document.getElementById('masterProfilePinConfigError');
-
-        if (currentInput) currentInput.value = "";
-        if (newInput) newInput.value = "";
-        if (errDiv) errDiv.style.display = "none";
-
-        if (hasPin) {
-            if (currentGroup) currentGroup.style.display = "block";
-            if (removeBtn) removeBtn.style.display = "inline-block";
-            if (titleText) titleText.textContent = "Modifier la protection PIN";
-        } else {
-            if (currentGroup) currentGroup.style.display = "none";
-            if (removeBtn) removeBtn.style.display = "none";
-            if (titleText) titleText.textContent = "Configurer un code PIN";
-        }
-
-        if (modal) {
-            modal.style.display = "flex";
-            setTimeout(() => {
-                if (hasPin && currentInput) currentInput.focus();
-                else if (newInput) newInput.focus();
-            }, 100);
-        }
+        profileSecurity.show({kind:'pin',id:profileId,hasPin});
     },
 
-    closePinConfigModal() {
-        const modal = document.getElementById('masterProfilePinConfigModal');
-        if (modal) modal.style.display = "none";
-    },
+    closePinConfigModal() { profileSecurity.show(null); },
 
-    async submitSavePin() {
-        const currentInput = document.querySelector<HTMLInputElement>('#masterProfileCurrentPinInput');
-        const newInput = document.querySelector<HTMLInputElement>('#masterProfileNewPinInput');
-        const errDiv = document.getElementById('masterProfilePinConfigError');
-
-        const currentPin = currentInput ? currentInput.value.trim() : "";
-        const newPin = newInput ? newInput.value.trim() : "";
-
-        if (this._pinHasPin && !currentPin) {
-            if (errDiv) { errDiv.textContent = "Veuillez entrer le code PIN actuel."; errDiv.style.display = "block"; }
-            return;
-        }
-
-        if (!newPin || newPin.length < 4) {
-            if (errDiv) { errDiv.textContent = "Le nouveau code PIN doit comporter au moins 4 chiffres."; errDiv.style.display = "block"; }
-            return;
-        }
-
-        try {
-            if (errDiv) errDiv.style.display = "none";
-            const body = {pin:newPin, ...(this._pinHasPin ? {current_pin:currentPin} : {})};
-
-            const pinRes = await API.post<PinResponse>(`/api/profiles/${this._pinProfileId}/pin`, body);
-            if (pinRes && pinRes.session_token) API.setSessionToken(pinRes.session_token);
-            this.closePinConfigModal();
-            if (pinRes && pinRes.recovery_code && window.app && window.app.showRecoveryCode) {
-                await window.app.showRecoveryCode(pinRes.recovery_code);
-            }
-            showToast(this._pinHasPin ? "Code PIN modifié avec succès" : "Code PIN configuré avec succès", "success");
-            await this._refreshProfilesPanel();
-            await refreshProfileLock();
-        } catch (e) {
-            if (errDiv) {
-                errDiv.textContent = errorMessage(e) || "Erreur lors de l'enregistrement du PIN";
-                errDiv.style.display = "block";
-            }
-        }
+    async submitSavePin(id:string, currentPin:string, nextPin:string) {
+        const data = {pin:nextPin, ...(currentPin ? {current_pin:currentPin} : {})};
+        const result = await API.post<PinResponse>(`/api/profiles/${id}/pin`,data);
+        if (result.session_token) API.setSessionToken(result.session_token);
+        profileSecurity.show(null);
+        if (result.recovery_code) await window.app.showRecoveryCode?.(result.recovery_code);
+        showToast(window.i18n.t('profiles_pin_saved'),'success');
+        await this._refreshProfilesPanel();
+        await refreshProfileLock();
     },
 
     async _regenerateRecoveryCode(profileId: string) {
-        const currentPin = await showInlinePrompt("Code PIN actuel (l'ancien code de récupération deviendra invalide)", '', 'password');
+        const currentPin = await showInlinePrompt(window.i18n.t('profiles_pin_recover_current'), '', 'password');
         if (!currentPin) return;
         try {
             const res = await API.post<{recovery_code: string}>(`/api/profiles/${profileId}/pin/recovery-code`, { current_pin: currentPin });
@@ -342,29 +141,12 @@ export const profileSettings = {
         }
     },
 
-    async submitRemovePin() {
-        const currentInput = document.querySelector<HTMLInputElement>('#masterProfileCurrentPinInput');
-        const errDiv = document.getElementById('masterProfilePinConfigError');
-        const currentPin = currentInput ? currentInput.value.trim() : "";
-
-        if (!currentPin) {
-            if (errDiv) { errDiv.textContent = "Veuillez entrer le code PIN actuel pour confirmer la suppression."; errDiv.style.display = "block"; }
-            return;
-        }
-
-        try {
-            if (errDiv) errDiv.style.display = "none";
-            await API.del(`/api/profiles/${this._pinProfileId}/pin`, { current_pin: currentPin });
-            showToast("Code PIN supprimé avec succès", "success");
-            this.closePinConfigModal();
-            await this._refreshProfilesPanel();
-            await refreshProfileLock();
-        } catch (e) {
-            if (errDiv) {
-                errDiv.textContent = errorMessage(e) || "Erreur lors de la suppression du PIN";
-                errDiv.style.display = "block";
-            }
-        }
+    async submitRemovePin(id:string,currentPin:string) {
+        await API.del(`/api/profiles/${id}/pin`,{current_pin:currentPin});
+        profileSecurity.show(null);
+        showToast(window.i18n.t('profiles_pin_removed'),'success');
+        await this._refreshProfilesPanel();
+        await refreshProfileLock();
     },
 
     _deleteProfilePrompt(profileId: string, profileName: string) {
@@ -375,30 +157,14 @@ export const profileSettings = {
             return;
         }
 
-        this._deleteProfileId = profileId;
-        const sub = document.getElementById('masterProfileDeleteSub');
-        const modal = document.getElementById('masterProfileDeleteModal');
-
-        if (sub) {
-            sub.textContent = `Voulez-vous vraiment supprimer définitivement le profil « ${profileName} » et toutes ses données ? Cette action est irréversible.`;
-        }
-
-        if (modal) modal.style.display = "flex";
+        profileSecurity.show({kind:'delete',id:profileId,name:profileName});
     },
 
-    async submitDeleteProfile() {
-        if (!this._deleteProfileId) return;
-        const modal = document.getElementById('masterProfileDeleteModal');
-        try {
-            await API.del(`/api/profiles/${this._deleteProfileId}`);
-            API.setSessionToken('', this._deleteProfileId);
-            // Ce navigateur n'a plus de profil : il en choisira un au rechargement
-            API.setProfileId('');
-            showToast("Profil supprimé avec succès — réorientation...", "success");
-            if (modal) modal.style.display = "none";
-            setTimeout(() => { window.location.reload(); }, 500);
-        } catch (e) {
-            showToast(errorMessage(e) || "Erreur lors de la suppression du profil", "error");
-        }
+    async submitDeleteProfile(id:string) {
+        await API.del(`/api/profiles/${id}`);
+        API.setSessionToken('',id);
+        API.setProfileId('');
+        profileSecurity.show(null);
+        window.location.reload();
     },
 };

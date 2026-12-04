@@ -1,5 +1,3 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
 
 interface Props {
     hasPin: boolean;
@@ -17,8 +15,4 @@ export function ProfilePinActions({hasPin, translate, manage}: Props) {
             {translate('profiles_btn_remove_pin', '🗑️ Supprimer PIN')}
         </button>}
     </>;
-}
-
-export function mountProfilePinActions(host: HTMLElement, props: Props) {
-    flushSync(() => containerRoot(host).render(<ProfilePinActions {...props}/>));
 }

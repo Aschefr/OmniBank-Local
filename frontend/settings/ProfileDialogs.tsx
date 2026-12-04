@@ -1,5 +1,6 @@
+import {EditProfileDialog} from './EditProfileDialog';
 import type {ShellActions} from '../layout/shellActions';
-import {setDisplay} from '../layout/shellActions';
+import {ProfileSecurityDialogs} from './ProfileSecurityDialogs';
 import {CreateProfileDialog} from './CreateProfileDialog';
 
 export function ProfileDialogs({app, settings}: Pick<ShellActions, 'app' | 'settings'>) {
@@ -18,106 +19,7 @@ export function ProfileDialogs({app, settings}: Pick<ShellActions, 'app' | 'sett
             </div>
         </div>
     </div>
-    <div id="masterProfileModal" className="modal-overlay" style={{display: 'none', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.15)', backdropFilter: 'none', zIndex: '10000', alignItems: 'center', justifyContent: 'center'}}>
-        <div style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '16px', width: '480px', maxWidth: '94vw', maxHeight: '90vh', overflowY: 'auto', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3), 0 0 0 1px var(--accent-border)', color: 'var(--text-main)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
-                <h3 id="masterProfileModalTitle" style={{margin: '0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)'}}>
-                    <span id="masterProfileModalIcon">👤</span>
-                    <span id="masterProfileModalTitleText" data-i18n="profiles_edit_modal_title">Paramètres du profil</span>
-                </h3>
-                <button onClick={() => settings.closeMasterProfileModal()} style={{background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '18px', cursor: 'pointer', padding: '4px'}}>✕</button>
-            </div>
-            <div id="masterProfileModalIntro" style={{fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', padding: '10px 12px', borderRadius: '8px', marginBottom: '16px'}} data-i18n="profiles_modal_intro">
-                💡 Un profil maître est un espace de comptes indépendant. Il possède sa propre base de données locale, ses catégories et ses pièces jointes isolées sur cet appareil.
-            </div>
-            <div style={{marginBottom: '16px'}}>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_name_label">Nom du profil</label>
-                <input type="text" id="masterProfileNameInput" placeholder="ex: Personnel, Association, Pro..." style={{width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '14px', outline: 'none'}} onKeyDown={event => { if (event.key === 'Enter') settings.submitMasterProfileModal(); }} />
-            </div>
-            <div id="masterProfileAppearance" />
-            <div className="mpf-grid2" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px'}}>
-                <div>
-                    <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_currency_label">Devise principale</label>
-                    <select id="masterProfileCurrencySelect" style={{width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '13px'}}>
-                        <option value="EUR">€ (EUR)</option>
-                        <option value="USD">$ (USD)</option>
-                        <option value="GBP">£ (GBP)</option>
-                        <option value="CHF">CHF (Swiss Franc)</option>
-                        <option value="CAD">$ (CAD)</option>
-                    </select>
-                </div>
-                <div>
-                    <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_date_format_label">Format de date</label>
-                    <select id="masterProfileDateFormatSelect" style={{width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '13px'}}>
-                        <option value="DD/MM/YYYY" data-i18n="date_fmt_ddmmyyyy">JJ/MM/AAAA (31/12/2026)</option>
-                        <option value="YYYY-MM-DD" data-i18n="date_fmt_yyyymmdd">AAAA-MM-JJ (2026-12-31)</option>
-                        <option value="MM/DD/YYYY" data-i18n="date_fmt_mmddyyyy">MM/JJ/AAAA (12/31/2026)</option>
-                    </select>
-                </div>
-            </div>
-            <div style={{marginBottom: '18px'}}>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_pay_cycle_day_label">Jour de paie / Début de cycle par défaut</label>
-                <input type="number" id="masterProfilePayCycleDayInput" min="1" max="31" defaultValue="28" style={{width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '13px'}} />
-            </div>
-            <div id="masterProfileEditExtraSection" style={{display: 'none', borderTop: '1px solid var(--border-color)', paddingTop: '14px', marginBottom: '18px'}}>
-                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px'}}>
-                    <div>
-                        <div style={{fontSize: '12px', fontWeight: '600', color: 'var(--text-main)'}} data-i18n="profiles_pin_section_label">Protection par code PIN</div>
-                        <div id="masterProfilePinStatusText" style={{fontSize: '11px', color: 'var(--text-muted)'}}>Gestion du code PIN de sécurité</div>
-                    </div>
-                    <div id="masterProfileInlinePinBtnGroup" style={{display: 'flex', gap: '8px'}}>
-                    </div>
-                </div>
-                <div style={{display: 'flex', justifyContent: 'flex-end'}}>
-                    <button type="button" id="masterProfileQuickExportBackupBtn" className="btn btn-secondary" style={{fontSize: '12px', padding: '6px 12px'}} onClick={() => settings.downloadCurrentProfileBackup()} data-i18n="profiles_backup_quick_export">
-                        📦 Exporter la sauvegarde du profil
-                    </button>
-                </div>
-            </div>
-            <div id="masterProfileError" style={{display: 'none', color: '#ef4444', fontSize: '12px', marginBottom: '12px', background: 'rgba(239,68,68,0.1)', padding: '8px 12px', borderRadius: '6px'}}></div>
-            <div style={{display: 'flex', gap: '10px', justifyContent: 'flex-end'}}>
-                <button className="btn btn-secondary" onClick={() => settings.closeMasterProfileModal()} data-i18n="btn_cancel">Annuler</button>
-                <button className="btn btn-primary" id="masterProfileSubmitBtn" onClick={() => settings.submitMasterProfileModal()} data-i18n="btn_confirm">Enregistrer</button>
-            </div>
-        </div>
-    </div>
-    <div id="masterProfilePinConfigModal" className="modal-overlay" style={{display: 'none', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)', zIndex: '10005', alignItems: 'center', justifyContent: 'center'}}>
-        <div style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '16px', width: '380px', maxWidth: '92vw', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)', color: 'var(--text-main)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px'}}>
-                <h3 id="masterProfilePinConfigTitle" style={{margin: '0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)'}}>
-                    <span>🔒</span> <span id="masterProfilePinConfigTitleText">Code PIN de protection</span>
-                </h3>
-                <button onClick={() => settings.closePinConfigModal()} style={{background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '18px', cursor: 'pointer'}}>✕</button>
-            </div>
-            <div id="masterProfileCurrentPinGroup" style={{display: 'none', marginBottom: '14px'}}>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}}>Code PIN actuel</label>
-                <input type="password" id="masterProfileCurrentPinInput" maxLength={10} placeholder="••••" style={{width: '100%', fontSize: '18px', letterSpacing: '4px', textAlign: 'center', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} onKeyDown={event => { if (event.key === 'Enter') settings.submitSavePin(); }} />
-            </div>
-            <div id="masterProfileNewPinGroup" style={{marginBottom: '14px'}}>
-                <label id="masterProfileNewPinLabel" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}}>Nouveau code PIN (min 4 chiffres)</label>
-                <input type="password" id="masterProfileNewPinInput" maxLength={10} placeholder="••••" style={{width: '100%', fontSize: '18px', letterSpacing: '4px', textAlign: 'center', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} onKeyDown={event => { if (event.key === 'Enter') settings.submitSavePin(); }} />
-            </div>
-            <div data-i18n="pin_info_html" style={{fontSize: '11.5px', lineHeight: '1.5', color: 'var(--text-muted)', background: 'var(--bg-base)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px 12px', marginBottom: '14px'}}><strong>Ce que protège le PIN :</strong> sans lui, l'application et le serveur refusent l'accès aux données de ce profil, sur tous les appareils. Après 5 erreurs, il faut attendre 5 minutes.<br /><strong>Code de récupération :</strong> affiché une seule fois à chaque nouveau PIN. Notez-le : il permet de réinitialiser un PIN oublié et de restaurer ce profil sur une autre machine.<br /><strong>Limite :</strong> le PIN protège l'accès par l'application, pas les fichiers sur le disque du serveur.</div>
-            <div id="masterProfilePinConfigError" style={{display: 'none', color: '#ef4444', fontSize: '12px', marginBottom: '12px', background: 'rgba(239,68,68,0.1)', padding: '8px 12px', borderRadius: '6px'}}></div>
-            <div style={{display: 'flex', gap: '10px', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px'}}>
-                <button className="btn btn-danger" id="masterProfileRemovePinBtn" style={{display: 'none', fontSize: '12px', padding: '6px 12px'}} onClick={() => settings.submitRemovePin()}>Supprimer PIN</button>
-                <div style={{display: 'flex', gap: '10px', marginLeft: 'auto'}}>
-                    <button className="btn btn-secondary" onClick={() => settings.closePinConfigModal()} data-i18n="btn_cancel">Annuler</button>
-                    <button className="btn btn-primary" onClick={() => settings.submitSavePin()} data-i18n="btn_save">Enregistrer</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div id="masterProfileDeleteModal" className="modal-overlay" style={{display: 'none', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)', zIndex: '10005', alignItems: 'center', justifyContent: 'center'}}>
-        <div style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '16px', width: '400px', maxWidth: '92vw', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)', textAlign: 'center', color: 'var(--text-main)'}}>
-            <div style={{fontSize: '36px', marginBottom: '12px'}}>⚠️</div>
-            <h3 style={{margin: '0 0 8px 0', fontSize: '18px', fontWeight: '700', color: 'var(--text-main)'}}>Supprimer le profil ?</h3>
-            <p id="masterProfileDeleteSub" style={{fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 16px 0', lineHeight: '1.5'}}>Voulez-vous vraiment supprimer définitivement ce profil et toutes ses données ? Cette action est irréversible.</p>
-            <div style={{display: 'flex', gap: '10px', justifyContent: 'flex-end'}}>
-                <button className="btn btn-secondary" style={{flex: '1'}} onClick={() => setDisplay('masterProfileDeleteModal', 'none')} data-i18n="btn_cancel">Annuler</button>
-                <button className="btn btn-danger" style={{flex: '1'}} onClick={() => settings.submitDeleteProfile()} data-i18n="btn_confirm">Supprimer</button>
-            </div>
-        </div>
-    </div>
+    <EditProfileDialog settings={settings}/>
+    <ProfileSecurityDialogs settings={settings} t={key => window.i18n.t(key)}/>
     </>;
 }

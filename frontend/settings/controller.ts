@@ -59,8 +59,6 @@ export const settingsController = controllerMethods<SettingsPanels>()({
             this._refreshLicenseStatus();
             // Master Profiles panel
             this._refreshProfilesPanel();
-            // Improvement 03: Show shared mode status
-            this._refreshSharedModePanel();
             // Improvement 05: Auto backup status
             this._refreshAutoBackupStatus();
 

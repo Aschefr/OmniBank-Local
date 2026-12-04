@@ -1,4 +1,4 @@
-import {renderLicense} from './OrganizationPanels';
+import {settingsState} from './settingsState';
 import { licenseManager } from './licenseManager';
 
 interface LicenseSettingsHost { _deactivateLicense():Promise<void>; _enterLicenseKey():Promise<void>; updateSettings(values: {enable_org_mode: string}): Promise<void>; _refreshSharedModePanel(): void; _refreshLicenseStatus(): Promise<void>; _onOrgModeToggle(enabled: boolean): Promise<void> }
@@ -17,11 +17,8 @@ export const licenseSettings = {
     },
 
     async _refreshLicenseStatus(this: LicenseSettingsHost): Promise<void> {
-        const el = document.getElementById('configLicenseStatus');
-        if (!el) return;
         const status = await licenseManager.getStatus();
-        if (!el.isConnected) return;
-        renderLicense(el,{status, activate:() => this._enterLicenseKey(), deactivate:() => this._deactivateLicense()});
+        settingsState.license(status);
         // Le panneau du mode partagé dépend aussi de la licence
         this._refreshSharedModePanel();
     },
@@ -29,7 +26,7 @@ export const licenseSettings = {
     async _deactivateLicense(this: LicenseSettingsHost): Promise<void> {
         const status = await licenseManager.getStatus();
         const question = window.i18n.t(status.kind === 'legacy' ? 'license_confirm_deactivate_legacy' : 'license_confirm_deactivate');
-        if (!confirm(question)) return;
+        if (!await showInlineConfirm(window.i18n.t('license_btn_deactivate'),question)) return;
         await licenseManager.deactivate();
         await this.updateSettings({enable_org_mode: 'false'});
         await this._refreshLicenseStatus();

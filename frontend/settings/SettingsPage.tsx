@@ -1,3 +1,4 @@
+import {SettingsProfiles} from './SettingsProfiles';
 import {CurrencySettings} from './CurrencySettings';
 import {AiPromptEditor} from './AiPromptEditor';
 import {CommittedInput} from '../common/CommittedInput';
@@ -8,6 +9,7 @@ import {SettingsFilePicker} from './SettingsFilePicker';
 import {ScheduledPreferences} from './ScheduledPreferences';
 import {BackupStatusPanel} from './BackupStatusPanel';
 import {SettingSwitch} from './SettingSwitch';
+import {LicenseSummary,SharedStorage} from './OrganizationPanels';
 import {MemberManagement} from './MemberManagement';
 import {LockTimeout} from './LockTimeout';
 import {SettingsHeader, SettingsThemes, type SettingsProps} from './SettingsControls';
@@ -27,7 +29,7 @@ export interface SettingsCallbacks {
 }
 export function SettingsPage({props, actions, saveLockTimeout, openServer, openWizard}: SettingsCallbacks & {props: SettingsProps}) {
     const active = props.active;
-    const {values, models, connection, ready, query, backup, rates, ratesFailed} = useSettingsState();
+    const {values, models, connection, ready, query, backup, rates, ratesFailed, license, sharedStorage} = useSettingsState();
     const [monthsDraft, setMonthsDraft] = useState<string | null>(null);
     const [urlDraft, setUrlDraft] = useState<string | null>(null);
     const [temperatureDraft, setTemperatureDraft] = useState<string | null>(null);
@@ -74,7 +76,8 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         <SettingSwitch name="enable_org_mode" checked={isOrg} disabled={!ready} onChange={enabled => actions._onOrgModeToggle(enabled)} />
                         <span data-i18n="config_opt_org_mode">Activer le mode Organisation (Association/CSE)</span>
                     </label>
-                    <div id="configLicenseStatus" className="license-status"></div>
+                    <div id="configLicenseStatus" className="license-status">{license && <LicenseSummary status={license} t={key => window.i18n.t(key)}
+                        activate={() => actions._enterLicenseKey()} deactivate={() => actions._deactivateLicense()}/>}</div>
                 </div>
                 <div className="config-card" id="configGenSettingsCard">
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" /></svg></span> <span data-i18n="config_gen_settings_title">{window.i18n.t('config_gen_settings_title')}</span></h3>
@@ -99,7 +102,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="profiles_subtitle">
                         Gérez plusieurs espaces de comptes indépendants sur cette même installation. Chaque profil maître possède sa propre base de données et ses propres pièces jointes isolées.
                     </p>
-                    <div id="profilesListContainer" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px'}}></div>
+                    <div id="profilesListContainer" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px'}}><SettingsProfiles actions={actions}/></div>
                     <div style={{marginTop: '15px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px'}}>
                         <div>
                             <label htmlFor="autoLockMinutesSelect" style={{fontWeight: '600', fontSize: '12px', color: 'var(--text-main)'}} data-i18n="profiles_autolock_label">Verrouillage automatique (inactivité)</label>
@@ -117,10 +120,12 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_org_users_desc">{window.i18n.t('config_org_users_desc')}</p>
                     {isOrg && <MemberManagement t={props.t} />}
                 </div>
-                <div id="configSharedModePanel" className="config-card">
+                <div id="configSharedModePanel" className="config-card" style={{display: window.__TAURI__ && license?.active ? undefined : 'none'}}>
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg></span> <span data-i18n="config_shared_mode">{window.i18n.t('config_shared_mode')}</span></h3>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_shared_mode_desc">{window.i18n.t('config_shared_mode_desc')}</p>
-                    <div id="sharedModeContent" style={{display:"contents"}}/>
+                    <div id="sharedModeContent" style={{display:'contents'}}>{window.__TAURI__ && license?.active && <SharedStorage
+                        t={key => window.i18n.t(key)} status={sharedStorage ?? null} enable={() => actions._enableSharedMode('programdata')}
+                        custom={() => actions._enableSharedModeCustom()} disable={() => actions._disableSharedMode()}/>}</div>
                 </div>
                 <div className="config-card" id="configServerCard">
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px'}}>

@@ -21,3 +21,13 @@ export const Inactive:StoryObj<typeof SharedStorage> = {
         await expect(args.enable).not.toHaveBeenCalled();
     },
 };
+export const DefaultLocation:StoryObj<typeof SharedStorage> = {
+    args:{status:{active:false,mode:'',path:''}},
+    play:async ({canvas,userEvent,args}) => {
+        const enable=canvas.getByRole('button',{name:/config_shared_mode_default_btn/});
+        await userEvent.tab();
+        await expect(enable).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.enable).toHaveBeenCalledOnce();
+    },
+};

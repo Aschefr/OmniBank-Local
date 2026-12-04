@@ -1,5 +1,7 @@
 import {useSyncExternalStore} from 'react';
 
+import type {LicenseStatus} from './licenseManager';
+import type {SharedStatus} from './OrganizationPanels';
 import type {ExchangeRate} from './exchangeRates';
 import type {BackupStatus} from './BackupStatusPanel';
 
@@ -37,6 +39,8 @@ interface SettingsSnapshot {
     backup?: BackupStatus;
     rates?: ExchangeRate[];
     ratesFailed?: boolean;
+    license?: LicenseStatus;
+    sharedStorage?: SharedStatus | null;
 }
 
 let snapshot: SettingsSnapshot = {values: settingDefaults, models: [], ready: false, query:''};
@@ -66,6 +70,8 @@ export const settingsState = {
         publish({...snapshot, values: {...snapshot.values, ...values}});
     },
     search(query: string) { if (query !== snapshot.query) publish({...snapshot,query}); },
+    license(license:LicenseStatus) { publish({...snapshot,license}); },
+    sharedStorage(sharedStorage:SharedStatus | null) { publish({...snapshot,sharedStorage}); },
     rates(rates: ExchangeRate[], ratesFailed = false) { publish({...snapshot, rates, ratesFailed}); },
     backup(backup?: BackupStatus) { publish({...snapshot, backup}); },
     connection(connection: Connection, models: LocalModel[] = []) {

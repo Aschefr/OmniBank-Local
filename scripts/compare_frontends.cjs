@@ -5855,7 +5855,8 @@ async function main() {
                                 await page.locator('#configTabsBar [data-tab="profiles"]').click();
                                 await page.evaluate(() => { window.API._invalidateInflight(); return window.ConfigView._refreshProfilesPanel(); });
                                 await expect(page.locator('.config-profile-card')).toHaveCount(2);
-                                await expect(page.locator('.config-profile-card').first()).toContainText('Aucun code de récupération');
+                                const recoveryWarning = lang === 'en' ? (page === pages[1] ? 'No recovery code' : /Aucun code de récupération|No recovery code/) : 'Aucun code de récupération';
+                                await expect(page.locator('.config-profile-card').first()).toContainText(recoveryWarning);
                                 await expect(page.locator('.config-profile-card').last().getByRole('button')).toHaveCount(1);
                             }));
                             await capturePair(pages, pairs, id + '-profile-cards', '#profilesListContainer');
@@ -5877,7 +5878,7 @@ async function main() {
                                 await expect(page.locator('#masterProfileIconInput')).toHaveValue('🏠');
                                 await page.locator('#masterProfileEmojiPickerToggleBtn').click();
                             }));
-                            await capturePair(pages,pairs,id+'-appearance-palette','#masterProfileModal > div');
+                            await capturePair(pages,pairs,id+'-appearance-palette','#masterProfileModal > :first-child');
                             await Promise.all(pages.map(async (page, index) => {
                                 const rocket = page.locator('#masterProfileEmojiPopover button').filter({hasText:'🚀'});
                                 // The release clips the left columns of the mobile palette.

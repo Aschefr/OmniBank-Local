@@ -841,22 +841,22 @@ budgets	Enable suggestions for new envelopes	frontend/budgets/BudgetAutomationSe
 budgets	Enable automatic envelope creation	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
 budgets	Enable recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
 budgets	Automatically apply recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
-config	Enter an organisation license key	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:33 at 2635380a.
-config	Deactivate the organisation license	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:33 at 2635380a.
-config	Disable shared storage	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:53 at 2635380a.
-config	Enable default shared storage	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:54 at 2635380a.
-config	Choose a custom shared storage location	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:55 at 2635380a.
-config	Submit the license activation form	frontend/settings/LicenseDialogs.tsx	review		Source frontend/settings/LicenseDialogs.tsx:39 at 2635380a.
-config	Inspect the license contract	frontend/settings/LicenseDialogs.tsx	review		Source frontend/settings/LicenseDialogs.tsx:58 at 2635380a.
-config	Close the license contract	frontend/settings/LicenseDialogs.tsx	review		Source frontend/settings/LicenseDialogs.tsx:88 at 2635380a.
+config	Enter an organisation license key	frontend/settings/OrganizationPanels.tsx	verified	frontend/settings/LicenseDialogs.stories.tsx#ContractAndActivation	React owns the control and its event handler.
+config	Deactivate the organisation license	frontend/settings/OrganizationPanels.tsx	verified	frontend/settings/LicenseDialogs.stories.tsx#ContractAndActivation	React owns the control and its event handler.
+config	Disable shared storage	frontend/settings/OrganizationPanels.tsx	verified	frontend/settings/SharedStorage.stories.tsx#Active	React owns the control and its event handler.
+config	Enable default shared storage	frontend/settings/OrganizationPanels.tsx	verified	frontend/settings/SharedStorage.stories.tsx#DefaultLocation	React owns the control and its event handler.
+config	Choose a custom shared storage location	frontend/settings/OrganizationPanels.tsx	verified	frontend/settings/SharedStorage.stories.tsx#Inactive	The React control calls organisation.ts. Tauri opens one directory picker and resolves a single Promise. Cancellation leaves storage unchanged. The focused desktop-bridge comparison selects a path, confirms it and verifies it after reload.
+config	Submit the license activation form	frontend/settings/LicenseDialogs.tsx	verified	frontend/settings/LicenseDialogs.stories.tsx#ContractAndActivation	React owns the control and its event handler.
+config	Inspect the license contract	frontend/settings/LicenseDialogs.tsx	verified	frontend/settings/LicenseDialogs.stories.tsx#ContractAndActivation	LicenseDialogs ignores the completed request after unmount. licenseManager.ts fetches the bundled legal Markdown and sanitizes its read-only HTML. LicenseDialogs.stories.tsx opens the contract and returns to the activation form.
+config	Close the license contract	frontend/settings/LicenseDialogs.tsx	verified	frontend/settings/LicenseDialogs.stories.tsx#ContractAndActivation	React owns the control and its event handler.
 config	Copy the automatic backup directory	frontend/settings/BackupStatusPanel.tsx	verified	frontend/settings/BackupStatusPanel.stories.tsx#CopyAndDownload	
 config	Download an individual automatic backup	frontend/settings/BackupStatusPanel.tsx	verified	frontend/settings/BackupStatusPanel.stories.tsx#CopyAndDownload	
-config	Manage a profile PIN	frontend/settings/ProfileCards.tsx	review		Source frontend/settings/ProfileCards.tsx:43 at 2635380a.
-config	Generate a profile recovery code	frontend/settings/ProfileCards.tsx	review		Source frontend/settings/ProfileCards.tsx:44 at 2635380a.
-config	Start profile deletion	frontend/settings/ProfileCards.tsx	review		Source frontend/settings/ProfileCards.tsx:45 at 2635380a.
-config	Remove profile PIN protection	frontend/settings/ProfileDialogs.tsx	review		Source frontend/settings/ProfileDialogs.tsx:103 at 2635380a.
-config	Save a changed profile PIN	frontend/settings/ProfileDialogs.tsx	review		Source frontend/settings/ProfileDialogs.tsx:106 at 2635380a.
-config	Confirm profile deletion	frontend/settings/ProfileDialogs.tsx	review		Source frontend/settings/ProfileDialogs.tsx:118 at 2635380a.
+config	Manage a profile PIN	frontend/settings/ProfileCards.tsx	verified	frontend/settings/ProfileSecurityDialogs.stories.tsx#SaveAndRemovePin	React owns the control and its event handler.
+config	Generate a profile recovery code	frontend/settings/ProfileCards.tsx	verified	frontend/settings/ProfileCards.stories.tsx#ActiveAndInactive	React owns the control and its event handler.
+config	Start profile deletion	frontend/settings/ProfileCards.tsx	verified	frontend/settings/ProfileSecurityDialogs.stories.tsx#ConfirmOrCancelDeletion	React owns the control and its event handler.
+config	Remove profile PIN protection	frontend/settings/ProfileSecurityDialogs.tsx	verified	frontend/settings/ProfileSecurityDialogs.stories.tsx#SaveAndRemovePin	React owns the control and its event handler.
+config	Save a changed profile PIN	frontend/settings/ProfileSecurityDialogs.tsx	verified	frontend/settings/ProfileSecurityDialogs.stories.tsx#SaveAndRemovePin	React owns the control and its event handler.
+config	Confirm profile deletion	frontend/settings/ProfileSecurityDialogs.tsx	verified	frontend/settings/ProfileSecurityDialogs.stories.tsx#ConfirmOrCancelDeletion	profiles.ts reloads after the API deletes the profile and the local session and profile selection are cleared. ProfileSecurityDialogs.stories.tsx checks cancel and confirm with isolated service actions.
 config	Delete an exchange rate	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Open a cleanup tool using pointer or keyboard	frontend/settings/CleanupTools.tsx	review		Source frontend/settings/CleanupTools.tsx:19 at 2635380a.
 config	Rescan for data cleanup candidates	frontend/settings/CleanupTools.tsx	review		Source frontend/settings/CleanupTools.tsx:55 at 2635380a.
