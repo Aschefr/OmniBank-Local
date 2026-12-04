@@ -1,3 +1,4 @@
+import {AutomationSwitch, useAutomationMaster} from '../autopilot/AutomationSwitch';
 import {AutomationDialog, DrivenBadge} from '../AutomationDialog';
 import { useEffect, useState } from 'react';
 
@@ -62,7 +63,8 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
     ) as Payload);
     const [items, setItems] = useState<Action[] | null>(null);
     const [saving, setSaving] = useState(false);
-    const active = config.auto_pilot_enabled === 'true';
+    const master = useAutomationMaster(config.auto_pilot_enabled === 'true', close, t);
+    const {active} = master;
     useEffect(() => {
         let current = true;
         history().then(rows => { if (current) setItems(rows || []); }, () => { if (current) setItems([]); });
@@ -78,6 +80,7 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                     try { if (await save(payload)) close(); } finally { setSaving(false); }
                 }}>
                 <div style={{ flex:'1 1 auto', minHeight:0, overflowY:'auto', padding:'clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px)', display:'flex', flexDirection:'column', gap:14, scrollbarWidth:'thin' }}>
+                <AutomationSwitch {...master}/>
                     {switches.map(([key, prefix, icon]) => {
                         const checked = payload[key] === 'true';
                         const driven = active && config[key] === 'true';
@@ -92,7 +95,7 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                                     style={{ marginTop:3, width:18, height:18, flexShrink:0, accentColor:driven ? '#10b981' : 'var(--accent, #6366f1)', cursor:'pointer' }}/>
                                 <span style={{ flex:1, minWidth:0 }}>
                                     <span style={{ fontSize:13, fontWeight:700, color:'var(--text-main)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:6 }}>
-                                        <span style={{ display:'flex', alignItems:'center', gap:6 }}><span>{icon}</span> <span>{t(prefix + '_label')}</span></span>
+                                        <span style={{ display:'flex', alignItems:'center', gap:6 }}><span>{icon}</span> <span>{t('autopilot_subtoggle_' + key)}</span></span>
                                         {driven && <DrivenBadge t={t}/>}
                                     </span>
                                     <span style={{ display:'block', fontSize:12, color:'var(--text-muted)', marginTop:3, lineHeight:1.4 }}>{t(prefix + '_desc')}</span>

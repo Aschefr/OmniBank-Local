@@ -1,3 +1,4 @@
+import {AutomationSwitch, useAutomationMaster} from '../autopilot/AutomationSwitch';
 import type {LearnedRule} from './smartLabels';
 import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -15,7 +16,8 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
     const [isCreateCats, setCreateCats] = useState(String(cfg.auto_create_missing_categories) === 'true');
     const [isChameleon, setChameleon] = useState(String(cfg.auto_assign_chameleon_fallback) === 'true');
     const [pending,setPending] = useState(false);
-    const isAutopilotActive = String(cfg.auto_pilot_enabled) === 'true';
+    const master = useAutomationMaster(String(cfg.auto_pilot_enabled) === 'true', close, key=>window.i18n.t(key));
+    const isAutopilotActive = master.active;
     useEffect(() => {
         let active = true;
         const opener = document.activeElement;
@@ -68,6 +70,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
 
 
                     <div style={{flex: '1 1 auto', minHeight: '0', overflowY: 'auto', padding: 'clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px)', display: 'flex', flexDirection: 'column', gap: '14px', scrollbarWidth: 'thin'}}>
+                <AutomationSwitch {...master}/>
 
 
                         <div style={{padding: '12px 14px', borderRadius: '10px', border: isCreateCatsAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isCreateCatsAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)', boxShadow: isCreateCatsAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', transition: 'all 0.2s ease'}}>
@@ -75,7 +78,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                                 <input type="checkbox" id="cfg_auto_create_missing_categories" checked={isCreateCats} onChange={event => setCreateCats(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isCreateCatsAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
-                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>📁</span> <span>{window.i18n?.t('smart_label_auto_create_cats_label') || 'Création automatique des catégories manquantes'}</span></span>
+                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>📁</span> <span>{window.i18n?.t('autopilot_subtoggle_auto_create_missing_categories') || 'Création automatique des catégories manquantes'}</span></span>
                                         {isCreateCatsAp ? badge : ''}
                                     </div>
                                     <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px', lineHeight: '1.4'}}>
@@ -98,7 +101,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                                 <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" checked={isChameleon} onChange={event => setChameleon(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isChameleonAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
-                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>🦎</span> <span>{window.i18n?.t('smart_label_auto_chameleon_label') || 'Affectation automatique des marchands polyvalents'}</span></span>
+                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>🦎</span> <span>{window.i18n?.t('autopilot_subtoggle_auto_assign_chameleon_fallback') || 'Affectation automatique des marchands polyvalents'}</span></span>
                                         {isChameleonAp ? badge : ''}
                                     </div>
                                     <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px', lineHeight: '1.4'}}>

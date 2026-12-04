@@ -6,7 +6,7 @@
 </p>
 ---
 
-# 🇫🇷[![Version](https://img.shields.io/badge/version-1.13.0-blue.svg)](https://github.com/Aschefr/OmniBank-Local/releases)
+# 🇫🇷[![Version](https://img.shields.io/badge/version-1.15.0-blue.svg)](https://github.com/Aschefr/OmniBank-Local/releases)
 [![Publisher](https://img.shields.io/badge/éditeur-Amify_Studio-purple.svg)](https://amify-studio.fr)
 [![Tech](https://img.shields.io/badge/stack-FastAPI%20%7C%20Tauri%20%7C%20Ollama-orange.svg)](#)
 
@@ -118,7 +118,7 @@ Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'�
 ## 🛠 Stack Technique
 
 *   **Backend** : Python (FastAPI), SQLAlchemy, Pandas.
-*   **Frontend** : HTML5/CSS3 (Vanilla), JavaScript, Chart.js.
+*   **Frontend** : React, TypeScript, Vite, Chart.js.
 *   **Desktop** : Tauri (Wrapper Rust).
 *   **IA** : Ollama (Support Texte & Vision).
 
@@ -138,7 +138,7 @@ Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'�
 
 # 🇺🇸 English
 
-[![Version](https://img.shields.io/badge/version-1.13.0-blue.svg)](https://github.com/Aschefr/OmniBank-Local/releases)
+[![Version](https://img.shields.io/badge/version-1.15.0-blue.svg)](https://github.com/Aschefr/OmniBank-Local/releases)
 [![Publisher](https://img.shields.io/badge/publisher-Amify_Studio-purple.svg)](https://amify-studio.fr)
 [![Tech](https://img.shields.io/badge/stack-FastAPI%20%7C%20Tauri%20%7C%20Ollama-orange.svg)](#)
 
@@ -246,7 +246,7 @@ Access the interface at `http://localhost:8434`. The `docker-compose.yml` only l
 ## 🛠 Technical Stack
 
 *   **Backend**: Python (FastAPI), SQLAlchemy, Pandas.
-*   **Frontend**: HTML5/CSS3 (Vanilla), JavaScript, Chart.js.
+*   **Frontend**: React, TypeScript, Vite, Chart.js.
 *   **Desktop**: Tauri (Rust Wrapper).
 *   **AI**: Ollama (Text & Vision Support).
 

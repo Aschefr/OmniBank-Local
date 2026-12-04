@@ -1,3 +1,4 @@
+import {switchedCount} from '../autopilot/automationRules';
 import {automationCount,automationGroups} from '../autopilot/AutomationSettings';
 import {WizardIcon} from './WizardSteps';
 import {OllamaSetup} from './OllamaSetup';
@@ -14,7 +15,7 @@ export function AutomationSetup(p:Props) {
     const {t} = p;
     const draft = useRef<OllamaDraft>({enabled:p.ollama.initialEnabled,url:p.ollama.initialUrl,model:p.ollama.configuredModel,reports:true});
     const change = useCallback((value:OllamaDraft) => {draft.current = value;},[]);
-    const count = Object.values(p.toggles).filter(Boolean).length;
+    const count = switchedCount(p.toggles);
     return <div className="wizard-step-content wizard-center">
         <h2 className="wizard-step-title"><WizardIcon name="robot" size={22}/> {t('wizard_ai_title')}</h2>
         <p className="wizard-step-desc">{t('wizard_ai_desc')}</p>
@@ -58,6 +59,7 @@ export function AutomationSetup(p:Props) {
                     <div id="wizSubtogglesContainer" className="wizard-accordion-content" style={{display:p.open ? 'flex' : 'none',marginTop:8}}>
                         {automationGroups.map(group => <div className="wizard-subtoggle-group" key={group.category}>
                             <div className="wizard-subtoggle-group-title"><WizardIcon name={group.icon} size={15}/> <span>{t('autopilot_cat_'+group.category)}</span></div>
+                            {group.category === 'always' && <div className="ap-always-note">{t('autopilot_cat_always_desc')}</div>}
                             {group.keys.map(key => <label key={key} className="wizard-subtoggle-item" style={{cursor:'pointer'}}>
                                 <div className="wizard-subtoggle-item-info"><span className="wizard-subtoggle-item-label">{t('autopilot_subtoggle_'+key)}</span>
                                     <span className="wizard-subtoggle-item-desc">{t('autopilot_subtoggle_'+key+'_desc')}</span></div>

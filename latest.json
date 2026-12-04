@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSC90VSt6b1orUVI3eC9kZ28vNGZxYkNFcDJsVk5wK1pXcm13WFdQMDMxa1paZXptZytjemVHQ1JpSWVxNTBZZDdSWDViZWFUVGhvUVdYbEVmV2xkM3dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDYzNjgwCWZpbGU6T21uaUJhbmtfMS4xMy4wX3g2NF9mci1GUi5tc2kKS2FYaHFsUmFybHR0dGVrNGdBU1paUnEyUEZPeUZNbzk0TkNNZ0U0WkVHR2YzUzY4ajI0alBzOFRXbk9ybnNpR0w3Rm16eVlRbG9KdjVFRHkxTzhnQ1E9PQo=",
-                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.13.0/OmniBank_1.13.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSDc5NWlYYVFLTGZaMlNmNWcrZkQ4NkExSXNkWlAvd0Z5RzdIdmhod29QczVibFNaNVpzWEIyQVBsc0o0dnM1UWN0US9OZjlKR3plNzdOS0ZpNjhXWGd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzA4MzA5CWZpbGU6T21uaUJhbmtfMS4xNS4wX3g2NF9mci1GUi5tc2kKaW9yWUZ4Zm5XL2lVQnhyazZtdlQzTlNSaUp4WmNPeW1zY3JvRmorUlN3ckN3ZG9xaEd2dndLNW5RMFVtcTUzMVhJN1gxU1ZOalRBZ1BPY29hbUZEQ1E9PQo=",
+                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.15.0/OmniBank_1.15.0_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-11-30T18:34:40Z",
-    "version":  "1.13.0",
-    "notes":  "Mise a jour v1.13.0"
+    "pub_date":  "2026-12-03T14:31:49Z",
+    "version":  "1.15.0",
+    "notes":  "Mise a jour v1.15.0"
 }

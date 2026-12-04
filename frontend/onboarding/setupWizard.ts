@@ -1,11 +1,11 @@
 import type {OllamaDraft} from './OllamaSetup';
-import {defaultAutomation,balancedKeys,type AutomationDraft} from './wizardAutomation';
+import {defaultAutomation,balancedAutomationCount,type AutomationDraft} from './wizardAutomation';
 import {wizardSurface} from './wizardSurface';
 import type {AccountDraft,EntryMode} from './AccountsStep';
 import type {SecurityDraft,PayDraft} from './WizardSteps';
 import {wizardBank} from './wizardBank';
 import {accountColors} from '../accounts/AccountDialog';
-import {automationKeys} from '../autopilot/AutomationSettings';
+import {automationCount,switchedCount} from '../autopilot/automationRules';
 import {modelPicker} from '../ai/modelPicker';
 import {licenseManager} from '../settings/licenseManager';
 import {themeManager} from '../layout/themeManager';
@@ -366,7 +366,7 @@ export const setupWizard = {
         const cfg = window.app?.config || {};
         const t = (key:string) => window.i18n.t(key);
         return {
-            ...automation,balancedCount:balancedKeys.length,t,
+            ...automation,balancedCount:balancedAutomationCount,t,
             ollama:{initialUrl:String(cfg.ollama_url || 'http://127.0.0.1:11434'),initialEnabled:cfg.enable_ai === 'true',
                 configuredModel:String(cfg.ollama_model || ''),t,found:(count:number) => window.i18n.tp('wizard_ai_found_models',{count}),
                 load:loadOllamaModels},
@@ -458,7 +458,7 @@ export const setupWizard = {
             theme:this._t('wizard_theme_'+this._selectedTheme.replace('-','_'),this._selectedTheme),
             home:window.i18n.t('nav_cockpit'), enabled:automation.enabled,
             preset:this._t('autopilot_wizard_preset_'+automation.preset,automation.preset),
-            active:Object.values(automation.toggles).filter(Boolean).length,total:automationKeys.length,
+            active:switchedCount(automation.toggles),total:automationCount,
             threshold:automation.threshold, ai:this._recapAI, sync, linked, demo:this._demoSeeded,
             t:(key:string) => window.i18n.t(key), launch:() => sync && linked ? this._launchWithFirstStatement() : this.dismiss(),
             seedDemo:() => this._seedDemoAndLaunch(),

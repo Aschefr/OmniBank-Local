@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 from app.database import Base, get_db
 from app.main import app
+from tests.autopilot_helpers import autopilot_on
 from app.models import (
     Account,
     Transaction,
@@ -147,7 +148,7 @@ def test_autopilot_threshold_validation_and_effect(client, test_db):
 
     # Vérification de l'effet du seuil sur l'ingestion :
     # Si seuil = 95%, une opération à 90% ne doit PAS être auto-committée
-    set_autopilot_enabled(test_db, True)
+    autopilot_on(test_db)  # interrupteur général et ses automatismes
     set_auto_reconcile_threshold(test_db, 95.0)
 
     preview_data = {
@@ -371,7 +372,7 @@ def test_unpoint_reconciliation_decision(client, test_db):
 
 def test_rollback_batch_cycle_and_sas_reconstitution(client, test_db):
     """Vérifie le rollback complet d'un lot et sa reconstitution intégrale dans le Sas d'attente."""
-    set_autopilot_enabled(test_db, True)
+    autopilot_on(test_db)  # interrupteur général et ses automatismes
     batch_id = "batch_test_cycle_123"
 
     # Créer 2 transactions dans ce batch

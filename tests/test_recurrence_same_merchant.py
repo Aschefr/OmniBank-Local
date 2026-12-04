@@ -33,6 +33,7 @@ def _account(db):
     acc = Account(name="Compte courant", type="Compte courant", initial_balance=1000.0)
     db.add(acc)
     db.add(GlobalConfig(key="auto_promote_recurrences", value="true"))
+    db.add(GlobalConfig(key="auto_pilot_enabled", value="true"))  # interrupteur général
     db.commit()
     return acc
 

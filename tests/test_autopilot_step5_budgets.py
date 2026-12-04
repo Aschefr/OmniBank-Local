@@ -50,6 +50,7 @@ from app.services.budget_service import (
 )
 from app.services.autopilot_service import process_incoming_batch
 from app.services import stats_cache
+from tests.autopilot_helpers import autopilot_on
 
 # Dépenses placées par mois calendaire : périodes calendaires, indépendantes du jour de paie et de la date
 pytestmark = pytest.mark.usefixtures("calendar_pay_cycle")
@@ -79,6 +80,7 @@ def test_db():
         GlobalConfig(key="enable_budget_recalibration_suggestions", value="true"),
     ])
     db.commit()
+    autopilot_on(db)
 
     yield db
 

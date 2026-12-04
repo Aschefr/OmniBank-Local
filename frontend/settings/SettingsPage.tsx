@@ -1,3 +1,4 @@
+import {api} from '../common/api';
 import {translateUi} from '../locale/translateUi';
 import {CleanupBadge} from './CleanupWorkspace';
 import {SettingsProfiles} from './SettingsProfiles';
@@ -69,7 +70,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         </label>
                     </div>
                 </div>
-                <div className="config-card" id="configOrgLicenseCard">
+                <div className="config-card" id="configOrgLicenseCard" hidden={api.isAndroidApp()}>
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg></span> <span data-i18n="config_org_card_title">{translateUi("config_org_card_title", "Mode Organisation et licence")}</span></h3>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_org_card_desc">
                         {window.i18n.t('config_org_card_desc')}
@@ -78,7 +79,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         <SettingSwitch name="enable_org_mode" checked={isOrg} disabled={!ready} onChange={enabled => actions._onOrgModeToggle(enabled)} />
                         <span data-i18n="config_opt_org_mode">{translateUi("config_opt_org_mode", "Activer le mode Organisation (Association/CSE)")}</span>
                     </label>
-                    <div id="configLicenseStatus" className="license-status">{license && <LicenseSummary status={license} t={key => window.i18n.t(key)}
+                    <div id="configLicenseStatus" className="license-status">{!api.isAndroidApp() && license && <LicenseSummary status={license} t={key => window.i18n.t(key)}
                         activate={() => actions._enterLicenseKey()} deactivate={() => actions._deactivateLicense()}/>}</div>
                 </div>
                 <div className="config-card" id="configGenSettingsCard">

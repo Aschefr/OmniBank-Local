@@ -6,7 +6,7 @@ import {SetupSummary,DemoBanner} from './SetupSummary';
 export default {
     title:'Assistant/Récapitulatif',component:SetupSummary,
     args:{accounts:[{id:1,name:'Courant <USD>',type:'Compte courant',balance:'12,34 $'}],
-        theme:fr.wizard_theme_dark,home:fr.nav_cockpit,enabled:true,preset:fr.autopilot_wizard_preset_balanced,active:7,total:15,
+        theme:fr.wizard_theme_dark,home:fr.nav_cockpit,enabled:true,preset:fr.autopilot_wizard_preset_balanced,active:5,total:12,
         threshold:85,ai:true,sync:true,linked:true,demo:true,t:key => (fr as Record<string,string>)[key] ?? key,launch:fn(),seedDemo:fn()},
 } satisfies Meta<typeof SetupSummary>;
 

@@ -24,6 +24,7 @@ from app.services.bank_sync import sync_service
 from app.services.bank_sync.pending_store import _set_config_value, clear_all_pending_sync
 from app.services.credential_vault import CredentialVault
 from app.services.finance_engine import calculate_balances
+from tests.autopilot_helpers import autopilot_on
 
 TAX_LABEL = "DIRECTION GENERALE DES FINANCES"
 REMOTE_ID = "0001"
@@ -46,6 +47,7 @@ def db():
         GlobalConfig(key="auto_link_deviant_recurrences", value="true"),
     ])
     session.commit()
+    autopilot_on(session)
     clear_all_pending_sync(session)
     yield session
     clear_all_pending_sync(session)

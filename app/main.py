@@ -256,7 +256,7 @@ API REST locale pour **OmniBank Local**, application financière personnelle et 
 app = FastAPI(
     title="OmniBank Local - REST API",
     description=APP_DESCRIPTION,
-    version="1.13.0",
+    version="1.15.0",
     openapi_tags=OPENAPI_TAGS,
     docs_url=None,
     redoc_url=None,
@@ -428,6 +428,16 @@ async def pin_session_guard(request, call_next):
                 )
             profile_presence.seen(profile_presence.client_key(request), active["id"])
         return await call_next(request)
+
+@app.middleware("http")
+async def client_platform_scope(request, call_next):
+    """Plateforme du client (en-tête X-OmniBank-Platform), lue par les fiches de l'assistant IA."""
+    from app import client_platform
+    token = client_platform.set_from_header(request.headers.get(client_platform.PLATFORM_HEADER, ""))
+    try:
+        return await call_next(request)
+    finally:
+        client_platform.reset(token)
 
 app.add_middleware(
     CORSMiddleware,

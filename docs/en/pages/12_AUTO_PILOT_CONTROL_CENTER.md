@@ -26,7 +26,7 @@ The **Auto-Pilot** is OmniBank Local's automation engine. It categorizes, reconc
 ## 🧭 2. Enable, standby, fetch
 
 - The **Auto-Pilot** button, at the top of the Cockpit and the Control Center, shows the status (active or on standby) and the **countdown** to the next automatic statement. Its menu enables it, puts it on standby and opens the Control Center.
-- **On standby**, the Auto-Pilot applies nothing: incoming operations wait for your review.
+- **The Auto-Pilot is the master switch of the automations**: when active, only the checked automations run; **on standby**, none runs, even checked (here, in the Ledger or in Recurrences): incoming operations wait for your review, no recurrence is created, skipped or closed, no envelope is created or adjusted. The boxes are remembered for the next activation. The automatic statement still fetches the operations, and envelope suggestions are still offered.
 - Automatic statements need the **vault unlocked** (see "Direct Bank Sync"). A statement started by hand (**Fetch online**, or from the AI assistant) needs **this device** to be unlocked.
 
 ---
@@ -69,9 +69,10 @@ Before each batch it processes (statement or import), the Auto-Pilot keeps a cop
 - A point is taken before each restore: **Restore points** lets you go back.
 
 ### ⚙️ E. Settings & automations
-The **Settings & Automations** button (with the number of active automations, out of 15) opens:
-- the **autonomy presets**: **Balanced Mode** (8 automations: daily flows and suggestions, no structural change), **Full Autonomy** (all 15, including creating recurrences and envelopes), or **Custom**;
-- the **15 automations**, one by one: categorization, reconciliations, linking upcoming debits, internal transfers, creating and maintaining recurrences (see the Recurrences page), envelope suggestions and adjustments;
+The **Settings & Automations** button (with the number of active automations, out of 12) opens:
+- the **autonomy presets**: **Balanced Mode** (5 automations: operations and categories, no structural change), **Full Autonomy** (all 12, including creating recurrences and envelopes), or **Custom**;
+- the **12 automations** under the switch, one by one and under the same name as in the pages' **Auto-Pilot** windows: operations and statements, categories, recurrences (see the Recurrences page), envelopes;
+- **Always on, even on standby**: fetching statements in the background and envelope suggestions, which decide nothing on their own;
 - the **tolerance & confidence threshold** (Strict, Balanced, Permissive), with the estimated impact and **Apply to existing transactions**.
 
 ---

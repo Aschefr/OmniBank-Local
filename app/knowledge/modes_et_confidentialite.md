@@ -10,10 +10,11 @@ OmniBank est une application conçue selon le principe **Local-First & Zero-Clou
 1. **Mode Personnel** :
    - Conçu pour les particuliers et les ménages.
    - Pilotage par cycle de paie (`predict_next_paycheck`), calcul du Reste à Vivre, enveloppes de vie quotidienne et projection de patrimoine personnel.
-2. **Mode Organisation (Licence Pro / CSE / Associations)** :
+2. **Mode Organisation (CSE / Associations)** :
    - Conçu pour les structures collectives, trésoriers d'associations ou comités d'entreprise.
    - Gestion multi-utilisateurs avec rôles d'accès, exercice comptable civil ou personnalisé, journalisation fine des écritures et ventilation analytique.
-   - Licence : le mode est momentanément hors de la vente, pour une durée indéterminée. Une organisation qui dispose déjà d'une licence peut saisir sa clé dans la Configuration. Sans licence valable, l'application repasse en mode personnel et les données restent accessibles.
+   - Licence : le mode est momentanément hors de la vente, pour une durée indéterminée. Une organisation qui dispose déjà d'une licence peut saisir sa clé dans la Configuration. Sans licence valable, l'application repasse en mode personnel et les données restent accessibles. <!-- hors-android -->
+   - L'application Android ne permet pas d'activer le mode Organisation. <!-- android -->
 
 ## 3. Mode Privé (.privacy-blur)
 - Le **Mode Privé** permet de masquer instantanément l'ensemble des montants, soldes bancaires et indicateurs chiffrés à l'écran par un flou optique sécurisé.

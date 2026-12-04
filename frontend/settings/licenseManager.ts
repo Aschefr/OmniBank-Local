@@ -1,3 +1,4 @@
+import {api} from '../common/api';
 export interface LicenseStatus {
     active: boolean;
     id?: string;
@@ -24,6 +25,7 @@ export const licenseManager = {
     },
 
     open() {
+        if (api.isAndroidApp()) return Promise.resolve(false);
         resolveLicense?.(false);
         return new Promise<boolean>(resolve => {
             resolveLicense = resolve;
@@ -47,6 +49,7 @@ export const licenseManager = {
     },
 
     showContract() {
+        if (api.isAndroidApp()) return;
         contractOpen = true;
         notify();
     },
@@ -64,6 +67,7 @@ export const licenseManager = {
 
     // Au démarrage : le mode Organisation a disparu sans que personne ne l'ait coupé, on dit pourquoi
     async notifyIfBlocked() {
+        if (api.isAndroidApp()) return;
         const status = await this.getStatus();
         if (status.org_mode_blocked) showToast(window.i18n.t('license_blocked_toast'), 'warning', 10000);
     },

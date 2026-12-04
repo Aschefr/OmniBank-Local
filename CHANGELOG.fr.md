@@ -17,6 +17,27 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - La vue Comptes attend les soldes avant d’afficher les totaux.
 - Vous pouvez ajouter une vue à vos favoris et y revenir avec les boutons Précédent et Suivant du navigateur.
 
+## [1.15.0] - 2026-12-03
+
+### Ajouts & améliorations
+- **Plus d'activation de licence dans l'application Android 📱** : l'application Android ne propose plus de saisir une clé de licence ni de lire le contrat de licence ; la carte « Mode Organisation et licence », l'option Mode Organisation de l'assistant de démarrage et les avis de licence en disparaissent, et l'assistant IA n'y parle plus de clé de licence. Le mode personnel ne change pas ; sous Windows et avec Docker, le mode Organisation fonctionne comme avant.
+- **Chiffrement post-quantique des sauvegardes des profils protégés par PIN 🛡️** : dans une sauvegarde globale, un profil protégé par PIN est désormais chiffré avec X25519 associé à ML-KEM-768, la norme post-quantique du NIST : une sauvegarde copiée aujourd'hui reste illisible même si un ordinateur quantique casse un jour X25519. Les nouveaux profils protégés en bénéficient tout de suite ; un profil déjà protégé en bénéficie dès que son code de récupération est régénéré ou que son PIN est changé. Les sauvegardes plus anciennes restent lisibles. Une sauvegarde faite avec cette version ne peut pas être restaurée par une version plus ancienne d'OmniBank.
+
+### Corrections & ergonomie
+- **Suggestion de catégorie par l'IA dans le formulaire d'opération 🏷️** : le bouton « IA » ne propose plus que des catégories du type de l'opération (dépense variable ou fixe). Quand le nom suggéré existe déjà dans un autre type, le formulaire propose de créer une variante, comme « Abonnements (Variables) », au lieu d'un message sans issue qui affichait le nom interne du type.
+- **Icône nette sous Windows 🖼️** : la barre des tâches de Windows affichait une icône d'OmniBank floue, agrandie depuis sa version de 16 pixels. La fenêtre utilise désormais l'icône de 256 pixels.
+
+## [1.14.0] - 2026-12-02
+
+### Ajouts & améliorations
+- **L'Auto-Pilote devient l'interrupteur général des automatismes 🧭** : en veille, plus rien ne tourne seul, même les cases cochées dans les fenêtres du Journal, des Récurrences, des Budgets ou des Catégories ; elles sont gardées pour la prochaine activation. Actif, il ne fait tourner que les cases cochées : un automatisme des opérations décoché à la main est désormais respecté, et un automatisme jamais réglé compte comme désactivé, comme la fenêtre l'affiche. Le relevé des comptes en arrière-plan et les suggestions d'enveloppes restent hors de l'interrupteur. À la mise à jour, chaque profil garde ce qui tournait réellement.
+- **Un seul nom pour l'Auto-Pilote partout 🏷️** : les boutons du Journal, des Récurrences, des Budgets et des Catégories s'appellent désormais « Auto-Pilote » et ouvrent « Auto-Pilote · Opérations et relevés / Récurrences / Enveloppes / Catégories ». Chaque automatisme porte le même nom dans ces fenêtres, le Centre de contrôle et l'assistant de démarrage. Une barre en haut de chaque fenêtre indique si l'Auto-Pilote est actif ; en veille, les cases sont grisées et un bouton permet de l'activer. Le Centre de contrôle compte les 12 automatismes soumis à l'interrupteur et range à part les 3 qui restent toujours actifs.
+
+### Corrections & ergonomie
+- **Une récurrence mensuelle arrêtée est clôturée après trois échéances sautées 🔚** : l'échéance du mois en cours, pas encore à sauter, gardait la série ouverte indéfiniment. Seules les échéances déjà jugeables (prélevées, sautées, ou au-delà de leur délai de saut) comptent désormais.
+- **Un paiement PayPal ne prend plus la prévision d'une récurrence sur le seul montant et la date 💳** : un libellé qui ne nomme que PayPal (ou Stripe, SumUp, Lydia, Klarna) peut être n'importe quel marchand. Un achat PayPal du même montant, quelques jours avant le prélèvement d'un abonnement, lui était rattaché (avec une demande de vérification). Il va désormais dans les opérations à vérifier, où cette prévision reste proposée. Une récurrence réellement payée par PayPal continue d'être rapprochée, et une opération saisie à la main attend toujours son débit PayPal.
+- **Chat IA sur téléphone : la zone de saisie ne passe plus sous la barre d'onglets 📱** : le bas du chat, avec la zone de saisie, est maintenant au-dessus de la barre d'onglets du bas.
+
 ## [1.13.0] - 2026-11-30
 
 ### Ajouts & améliorations

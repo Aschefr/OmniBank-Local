@@ -1,3 +1,4 @@
+import {AutomationSwitch, useAutomationMaster} from '../autopilot/AutomationSwitch';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AutomationDialog, DrivenBadge } from '../AutomationDialog';
 import {mountBudgetDialog} from './budgetDialogsLifecycle';
@@ -38,7 +39,7 @@ function SettingToggle({ id, label, checked, change, driven, icon, warning, disa
         <input type="checkbox" id={id} disabled={disabled} checked={checked} onChange={event => change(event.target.checked)} style={{ marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: driven ? '#10b981' : 'var(--accent)', cursor: 'pointer' }} />
         <div style={{ flex: '1', minWidth: '0' }}>
             <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>{icon && <span>{icon}</span>} <span>{t(label + '_title')}</span></span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>{icon && <span>{icon}</span>} <span>{t('autopilot_subtoggle_' + id.replace(/^cfg_/, ''))}</span></span>
                 {icon ? driven && <DrivenBadge t={t} size={12} /> : <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     {driven && <DrivenBadge t={t} size={12} />}
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 4, background: 'rgba(245,158,11,0.15)', color: '#f59e0b', whiteSpace: 'nowrap' }}>{t('budget_auto_badge_autonomous')}</span>
@@ -53,7 +54,9 @@ function SettingToggle({ id, label, checked, change, driven, icon, warning, disa
 }
 
 function dependency(enabled: boolean) { return { opacity: enabled ? 1 : 0.45, pointerEvents: enabled ? 'auto' as const : 'none' as const }; }
-export function BudgetAutomationSettings({ initial, active, isAiEnabled, configured, lastRun: lastRunIso, cold: isColdStart, count: activeEnvelopes, recent, relative, probe, analyze, history, save, close }: Props) {
+export function BudgetAutomationSettings({ initial, active:initialActive, isAiEnabled, configured, lastRun: lastRunIso, cold: isColdStart, count: activeEnvelopes, recent, relative, probe, analyze, history, save, close }: Props) {
+    const master = useAutomationMaster(initialActive, close, t);
+    const {active} = master;
     const [isEnableCreation, setCreation] = useState(initial.enable_budget_creation_suggestions === 'true');
     const [isAutoCreate, setAutoCreate] = useState(initial.auto_create_budget_envelopes === 'true');
     const [isEnableRecalib, setRecalib] = useState(initial.enable_budget_recalibration_suggestions === 'true');
@@ -90,6 +93,7 @@ export function BudgetAutomationSettings({ initial, active, isAiEnabled, configu
         <form id="budgetAutomationsForm" onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: '0', overflow: 'hidden', margin: '0' }}>
 
             <div className="budget-automations-body" style={{ flex: '1 1 auto', minHeight: '0', overflowY: 'auto', padding: 'clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px)', display: 'flex', flexDirection: 'column', gap: '14px', scrollbarWidth: 'thin' }}>
+                <AutomationSwitch {...master}/>
 
                 <div className="budget-automations-status-card" style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'rgba(var(--accent-rgb, 59, 130, 246), 0.05)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>

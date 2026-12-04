@@ -1,3 +1,4 @@
+import {api} from '../common/api';
 import {settingsState} from './settingsState';
 import { licenseManager } from './licenseManager';
 
@@ -17,6 +18,10 @@ export const licenseSettings = {
     },
 
     async _refreshLicenseStatus(this: LicenseSettingsHost): Promise<void> {
+        if (api.isAndroidApp()) {
+            this._refreshSharedModePanel();
+            return;
+        }
         const status = await licenseManager.getStatus();
         settingsState.license(status);
         // Le panneau du mode partagé dépend aussi de la licence

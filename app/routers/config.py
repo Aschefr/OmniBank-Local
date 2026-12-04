@@ -86,6 +86,11 @@ def set_config(data: Dict[str, str], db: Session = Depends(get_db)):
         else:
             conf = GlobalConfig(key=key, value=str(value))
             db.add(conf)
+    db.flush()
+    # Une case de l'Auto-Pilote changée depuis une fenêtre de page : le mode affiché suit
+    from app.services.autopilot_service import AUTOPILOT_MANAGED_KEYS, refresh_preset
+    if any(k in AUTOPILOT_MANAGED_KEYS for k in data):
+        refresh_preset(db)
     db.commit()
     stats_cache.invalidate()
 

@@ -1,4 +1,4 @@
-import {automationKeys} from '../autopilot/AutomationSettings';
+import {automationKeys,switchedCount} from '../autopilot/automationRules';
 export const balancedKeys = [
         'auto_reconcile_transactions',
         'auto_commit_incoming_transactions',
@@ -14,6 +14,7 @@ export interface AutomationDraft {
 export function presetToggles(preset:string) {
     return Object.fromEntries(automationKeys.map(key => [key,preset === 'full' || balancedKeys.includes(key)]));
 }
+export const balancedAutomationCount = switchedCount(presetToggles('balanced'));
 export function defaultAutomation():AutomationDraft {
     return {enabled:true,preset:'balanced',threshold:85,open:false,toggles:presetToggles('balanced')};
 }

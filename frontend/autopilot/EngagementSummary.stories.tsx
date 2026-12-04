@@ -5,7 +5,7 @@ import { EngagementSummary } from './EngagementSummary';
 
 export default { title: 'Auto-Pilote/Résumé de mission', component: EngagementSummary, args: {
     t: key => (fr as Record<string,string>)[key] ?? key, close: fn(),
-    status: { preset: 'custom', bank_auto_sync_enabled: true, threshold: 93, managed_subtoggles: { one: true, two: true } },
+    status: { preset: 'custom', bank_auto_sync_enabled: true, threshold: 93, managed_subtoggles: { auto_reconcile_transactions: true, auto_close_empty_import_sas: true, bank_auto_sync_enabled: true } },
 } } satisfies Meta<typeof EngagementSummary>;
 
 export const Mission: StoryObj<typeof EngagementSummary> = {

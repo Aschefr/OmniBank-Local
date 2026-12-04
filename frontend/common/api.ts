@@ -116,6 +116,9 @@ export const api = {
     isCapacitor() {
         return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     },
+    isAndroidApp() {
+        return this.isCapacitor() && window.Capacitor?.getPlatform?.() === 'android';
+    },
     /** URL d'un fichier du serveur ouvert hors de l'application : location.origin n'est pas le serveur dans Capacitor. */
     fileUrl(path: string) {
         const url = this.fullUrl(`/${path.replace(/^\/+/, '')}`);

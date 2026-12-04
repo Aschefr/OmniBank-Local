@@ -1,3 +1,4 @@
+import {switchedCount} from './automationRules';
 import type { AutomationStatus } from './AutomationSettings';
 
 export const presets = [
@@ -8,7 +9,7 @@ export const presets = [
 
 export function describePreset(status: AutomationStatus | null, t: (key: string) => string) {
     const active = presets.find(p => p.key === (status?.preset ?? 'balanced')) ?? presets[2];
-    const count = Object.values(status?.managed_subtoggles ?? {}).filter(Boolean).length;
+    const count = switchedCount(status?.managed_subtoggles);
     const label = t('autopilot_preset_' + active.key).replace('{active}', String(count));
     return {active, count, label};
 }

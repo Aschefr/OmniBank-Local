@@ -556,7 +556,7 @@ export const operationForm = controllerMethods<FormState>()({
                     suffix = window.i18n.t('cat_suffix_fixed') || ' (Fixes)';
                 } else if (type === 'income') {
                     suffix = window.i18n.t('cat_suffix_income') || ' (Recettes)';
-                } else if (type === 'expense_variable') {
+                } else if (type === 'expense_var' || type === 'expense_variable') {
                     suffix = window.i18n.t('cat_suffix_variable') || ' (Variables)';
                 }
                 const suggestedName = `${name}${suffix}`;
@@ -624,17 +624,8 @@ export const operationForm = controllerMethods<FormState>()({
                 if (match) {
                     editorFields?.setCategory(match.value);
                 } else {
-                    const existingCrossCat = (this.categories || []).find(c => c.name.toLowerCase() === cat.toLowerCase());
-                    if (existingCrossCat && existingCrossCat.type !== txType) {
-                        showInlineMessage(
-                            window.i18n.t('title_info') || 'Information',
-                            `La catégorie « ${cat} » existe mais est de type « ${existingCrossCat.type} », incompatible avec une ${txType === 'income' ? 'recette' : 'dépense'}.`
-                        );
-                    } else {
-                        // Not in list — prefill new category name
-                        editorFields?.setCategorySearch(cat);
-                        editorFields?.editCategory(true, cat);
-                    }
+                    editorFields?.setCategorySearch(cat);
+                    editorFields?.editCategory(true, cat);
                 }
             } else {
                 showInlineMessage(window.i18n.t('title_info') || 'Information', 'Aucune catégorie compatible suggérée par l\'IA pour cette opération.');

@@ -1,3 +1,4 @@
+import {switchedCount} from './automationRules';
 import {AutoSyncSchedule} from '../banking/AutoSyncSchedule';
 import {SyncCountdown} from './SyncCountdown';
 import {RestorePromptHost} from './RestoreOptions';
@@ -24,7 +25,7 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
     const [retryReview, setRetryReview] = useState<(() => void) | null>(null);
     const [engaged, setEngaged] = useState(false);
     const enabled = !!status?.is_enabled;
-    const active = Object.values(status?.managed_subtoggles ?? {}).filter(Boolean).length;
+    const active = switchedCount(status?.managed_subtoggles);
     useImperativeHandle(pilotPresentation, () => ({
         setStatus(next) { setStatus(next); setSyncing(!!next.is_syncing); },
         retryReview: retry => setRetryReview(() => retry),

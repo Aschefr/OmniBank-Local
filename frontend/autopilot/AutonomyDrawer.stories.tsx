@@ -27,7 +27,7 @@ export const Confidence: Story = {
 };
 export const Profiles: Story = {
     play: async ({ canvas, args, userEvent }) => {
-        await expect(canvas.getByRole('button', { pressed: true })).toHaveTextContent('1/15');
+        await expect(canvas.getByRole('button', { pressed: true })).toHaveTextContent('1/12');
         await userEvent.click(canvas.getByRole('button', { name: new RegExp(fr.autopilot_preset_full_desc) }));
         await expect(args.preset).toHaveBeenCalledWith('full');
         await userEvent.click(canvas.getByRole('button', { name: fr.autopilot_drawer_reset_recommended }));

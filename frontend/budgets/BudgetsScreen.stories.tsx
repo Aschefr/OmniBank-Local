@@ -61,7 +61,7 @@ export const DrilldownTools: StoryObj<typeof BudgetsScreen> = {
         await userEvent.click(canvas.getByTitle(fr.btn_back));
         await expect(args.back).toHaveBeenCalledOnce();
         for (const [name, run] of [
-            [/Automatis/i,args.actions.openBudgetAutomationsModal],
+            [fr.budget_automations_btn,args.actions.openBudgetAutomationsModal],
             [fr.sg_menu,args.actions.openSuggestions],
             [fr.budget_btn_bulk_delete,args.actions.openBulkDelete],
         ] as const) {

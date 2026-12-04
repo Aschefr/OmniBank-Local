@@ -17,6 +17,27 @@ All notable changes to this project will be documented in this file.
 - Opening Accounts now waits for the account balances before displaying totals.
 - Bookmark a screen or return to it using the browser’s Back and Forward buttons.
 
+## [1.15.0] - 2026-12-03
+
+### Added & Improved
+- **No licence activation in the Android app 📱**: The Android app no longer offers to enter a licence key or read the licence contract: the "Organisation Mode and licence" card, the Organisation Mode option of the setup wizard and the licence notices are gone from it, and the AI assistant no longer talks about licence keys there. Personal mode is unchanged; on Windows and with Docker, Organisation Mode works as before.
+- **Post-quantum encryption for backups of PIN-protected profiles 🛡️**: In a global backup, a PIN-protected profile is now encrypted with X25519 combined with ML-KEM-768, the NIST post-quantum standard: a backup copied today stays unreadable even if a quantum computer one day breaks X25519. New PIN-protected profiles get it at once; an existing one gets it the next time its recovery code is regenerated or its PIN is changed. Older backups stay readable. A backup made with this version cannot be restored by an older version of OmniBank.
+
+### Fixed & Ergonomics
+- **AI category suggestion in the operation form 🏷️**: The "AI" button only suggests categories of the operation's own type (variable or fixed expense). When the suggested name already exists under another type, the form offers to create a variant such as "Subscriptions (Variables)" instead of a dead-end message showing the internal type name.
+- **Sharp app icon on Windows 🖼️**: The Windows taskbar showed a blurry OmniBank icon, enlarged from its 16-pixel version. The window now uses the 256-pixel icon.
+
+## [1.14.0] - 2026-12-02
+
+### Added & Improved
+- **The Auto-Pilot is the master switch of automations 🧭**: On standby, nothing runs on its own any more, even boxes ticked in the Journal, Recurrences, Budgets or Categories windows; they are kept for the next activation. Active, it runs only the ticked boxes: an operation automation unticked by hand is now respected, and an automation never set counts as off, as the window shows it. Fetching statements in the background and envelope suggestions stay outside the switch. On update, every profile keeps what was really running.
+- **One name for the Auto-Pilot everywhere 🏷️**: The buttons of the Journal, Recurrences, Budgets and Categories now read "Auto-Pilot" and open "Auto-Pilot · Operations and statements / Recurrences / Envelopes / Categories". Each automation has the same name in these windows, the Control Center and the setup wizard. A bar at the top of each window says whether the Auto-Pilot is active; on standby, the boxes are greyed and a button activates it. The Control Center counts the 12 automations under the switch and shows the 3 that are always on in their own group.
+
+### Fixed & Ergonomics
+- **A monthly recurrence that stopped is closed after three skipped payments 🔚**: The payment of the current month, not yet due to be skipped, kept the series open for ever. Only payments that can already be judged (debited, skipped, or past their skip delay) now count.
+- **A PayPal payment no longer takes a recurrence's planned payment on amount and date alone 💳**: A label naming only PayPal (or Stripe, SumUp, Lydia, Klarna) can be any merchant. A PayPal purchase of the same amount, a few days before a subscription's debit, was linked to it (flagged for review). It now goes to the transactions to review, where that planned payment is still suggested. A recurrence actually paid by PayPal keeps being reconciled, and a transaction entered by hand still waits for its PayPal debit.
+- **AI Chat on a phone: the input box no longer slips under the tab bar 📱**: The bottom of the chat, with the input box, is now above the bottom tab bar.
+
 ## [1.13.0] - 2026-11-30
 
 ### Added & Improved

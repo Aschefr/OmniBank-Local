@@ -1731,7 +1731,10 @@ async def autocategorize_transaction(db: Session, description: str, amount: Opti
     )
     if tx_type == "income":
         cat_query = cat_query.filter(Category.type == "income")
-    elif tx_type in ("expense_var", "expense_fixed", "expense"):
+    elif tx_type in ("expense_var", "expense_fixed"):
+        # Le formulaire d'opération n'accepte que les catégories du type exact (variable ou fixe)
+        cat_query = cat_query.filter(Category.type == tx_type)
+    elif tx_type == "expense":
         cat_query = cat_query.filter(Category.type.in_(("expense_var", "expense_fixed", "expense")))
     elif tx_type == "transfer":
         cat_query = cat_query.filter(Category.type == "transfer")

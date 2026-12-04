@@ -47,6 +47,7 @@ from app.services.smart_label_service import (
     resolve_fallback_category,
     resolve_smart_labels_batch,
 )
+from tests.autopilot_helpers import autopilot_on
 
 
 @pytest.fixture
@@ -69,6 +70,7 @@ def test_db():
     db.add(GlobalConfig(key="auto_pilot_enabled", value="true"))
     db.add(GlobalConfig(key="ollama_enabled", value="false"))
     db.commit()
+    autopilot_on(db)
 
     _PENDING_SYNC_DATA.clear()
     try:

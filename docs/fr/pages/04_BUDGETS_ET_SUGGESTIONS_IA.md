@@ -45,7 +45,7 @@ Cliquer sur une enveloppe ouvre son détail : la jauge, puis ses opérations, av
 - **Verrouiller (`🔒`) :** l'Auto-Pilote ne propose plus aucun changement de plafond pour cette enveloppe, et elle ne suit plus les récurrences.
 
 ### 5. Le menu Outils
-- **Automatismes :** réglages de l'Auto-Pilote budgétaire.
+- **Auto-Pilote :** ce que l'Auto-Pilote fait seul sur les enveloppes.
 - **Suggestions d'enveloppes :** panneau latéral de propositions.
 - **Personnaliser l'affichage :** enveloppes épinglées, totaux affichés et noms courts dans la barre latérale.
 - **Supprimer plusieurs enveloppes… :** un choix par groupe, rien de coché au départ, le total sur le bouton et un avertissement pour les dépôts des tirelires. « Annuler » restaure tout d'un coup : enveloppes, catégories, dépôts et suggestions en attente.
@@ -71,7 +71,7 @@ Les changements s'affichent sans recharger la page. Les enveloppes et propositio
 
 ## 🤖 L'Auto-Pilote budgétaire
 
-Ses réglages se trouvent dans **Outils > Automatismes**.
+Ses réglages se trouvent dans **Outils > Auto-Pilote**.
 
 ### Quand l'analyse s'exécute-t-elle ?
 - **En continu :** environ chaque minute, l'analyse de fond cherche les nouvelles catégories régulières et vérifie les alertes d'enveloppes.

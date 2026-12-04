@@ -42,13 +42,15 @@ export function installBrowserApi() {
         const needsSession = isApi || urlStr.includes('/uploads/');
         const sessionToken = needsSession ? api.getSessionToken() : '';
         const profileId = needsSession ? api.getProfileId() : '';
-        if (needsSession && !(resource instanceof Request)) {
+        const androidClient = needsSession && api.isAndroidApp();
+        if (needsSession && (!(resource instanceof Request) || androidClient)) {
             config = Object.assign({}, config);
-            const headers = new Headers(config.headers || {});
+            const headers = new Headers(config.headers ?? (resource instanceof Request ? resource.headers : undefined));
             if (sessionToken) headers.set('X-OmniBank-Session', sessionToken);
             if (profileId) headers.set('X-OmniBank-Profile', profileId);
             const clientId = api.getClientId();
             if (clientId) headers.set('X-OmniBank-Client', clientId);
+            if (androidClient) headers.set('X-OmniBank-Platform', 'android');
             config.headers = headers;
         }
 

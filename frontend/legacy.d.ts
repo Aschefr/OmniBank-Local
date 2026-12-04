@@ -14,7 +14,7 @@ declare global {
         AnalyticsCharts: { _style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};
         _originalFetch?: typeof fetch;
-        Capacitor?: {isNativePlatform?():boolean; Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
+        Capacitor?: {isNativePlatform?():boolean; getPlatform?():string; Plugins?: {SplashScreen?: {hide():Promise<void>}; StatusBar?: {setBackgroundColor(options:{color:string}):Promise<void>}; App?: {addListener(event:string, fn:()=>void):void; minimizeApp():Promise<void>}}};
         AutopilotView?: {_reviewQueue?:{id:number;bank_amount?:number}[];refresh?():Promise<void>; refreshStatus?():void; _status?: {is_enabled?: boolean}};
         OverviewView?: {loadData?():Promise<void>; _transactions?:import('./transactions/TransactionRow').LedgerTransaction[]; _renderUnreconciled?(transactions: import('./transactions/TransactionRow').LedgerTransaction[]):void; _accountsMap?:Record<number,{name:string}>;_pendingHighlightTxId?:number;_stats?:{next_pay_date?:string};openSimulatorInCockpitMode?():void; init(): Promise<void>};
         showToast?: typeof showToast;
@@ -104,6 +104,7 @@ declare global {
     const ProfileStorage: NonNullable<Window['ProfileStorage']>;
     const API: {
         isCapacitor(): boolean;
+        isAndroidApp(): boolean;
         fullUrl(path: string): string;
         withSession(url: string): Promise<string>;
         setSessionToken(value:string, profileId?:string):void; setProfileId(id:string):void; _getCommonHeaders?():Record<string,string>;

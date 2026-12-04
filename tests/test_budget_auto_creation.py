@@ -26,6 +26,7 @@ def db():
     s = sessionmaker(bind=engine)()
     s.add(Account(id=1, name="Courant"))
     s.add(GlobalConfig(key="auto_create_budget_envelopes", value="false"))
+    s.add(GlobalConfig(key="auto_pilot_enabled", value="true"))  # interrupteur général
     s.commit()
     yield s
     s.close()

@@ -32,9 +32,9 @@ def db():
     session.close()
 
 
-def _recurrence(db, rid, name, amount, category):
+def _recurrence(db, rid, name, amount, category, day=5):
     db.add(RecurrenceTemplate(id=rid, description=name, amount=amount, type="expense_fixed", category=category,
-                              frequency="Monthly", day_of_month=5, from_account_id=1))
+                              frequency="Monthly", day_of_month=day, from_account_id=1))
 
 
 def _row(db, rid, name, amount, day, raw=None, csv=None, reconciled=True, category="Box"):
@@ -47,12 +47,14 @@ def _row(db, rid, name, amount, day, raw=None, csv=None, reconciled=True, catego
 
 @pytest.fixture
 def internet(db):
-    _recurrence(db, 7, "Box Internet", 39.99, "Box")
+    # Prélèvement deux jours après l'achat : le montant et la date suffiraient seuls au rattachement (65 points)
+    due = TODAY + timedelta(days=2)
+    _recurrence(db, 7, "Box Internet", 39.99, "Box", day=due.day)
     _row(db, 7, "Box Internet", 39.99, TODAY - timedelta(days=55), "PRLV SEPA OPERATEUR BOX", "woob_t_1_a1")
     _row(db, 7, "Box Internet", 39.99, TODAY - timedelta(days=25), "PRLV SEPA OPERATEUR BOX", "woob_t_1_a2")
     # Achat rattaché par erreur à la récurrence, puis renommé par l'utilisateur
     _row(db, 7, "Synthé virtuel - Plugin", 39.99, TODAY - timedelta(days=40), PAYPAL, "woob_t_1_a3", category="Musique")
-    forecast = _row(db, 7, "Box Internet", 39.99, TODAY + timedelta(days=5), reconciled=False)
+    forecast = _row(db, 7, "Box Internet", 39.99, due, reconciled=False)
     db.commit()
     return forecast
 
@@ -64,7 +66,7 @@ def test_paypal_purchase_does_not_take_internet_forecast(db, internet):
 
 
 def test_internet_debit_still_takes_its_forecast(db, internet):
-    res = check_reconciliation(db, TODAY + timedelta(days=5), -41.99, matched_ids=set(), account_id=1,
+    res = check_reconciliation(db, TODAY + timedelta(days=3), -41.99, matched_ids=set(), account_id=1,
                                is_coming=False, bank_label="PRLV SEPA OPERATEUR BOX", csv_id="woob_t_1_new")
     assert res and res.get("id") == internet.id, res
 
@@ -88,6 +90,17 @@ def test_recategorized_subscription_keeps_its_confirmed_creditor(db):
     res = check_reconciliation(db, TODAY, -2.79, matched_ids=set(), account_id=1, is_coming=True,
                                bank_label=PAYPAL, csv_id="woob_coming_t_1_new")
     assert res and res.get("id") == forecast.id, res
+
+
+def test_paypal_payment_still_takes_a_hand_entered_purchase(db):
+    # Une opération saisie à la main (« Cadeau », payé par PayPal) attend justement ce débit
+    gift = Transaction(date_operation=TODAY - timedelta(days=1), description="Cadeau anniversaire", amount=39.99,
+                       type="expense_var", category="Cadeaux", from_account_id=1)
+    db.add(gift)
+    db.commit()
+    res = check_reconciliation(db, TODAY, -39.99, matched_ids=set(), account_id=1, is_coming=False,
+                               bank_label=PAYPAL, csv_id="woob_t_1_gift")
+    assert res and res.get("id") == gift.id, res
 
 
 def test_replay_drops_category_of_a_lost_match(db):

@@ -62,7 +62,7 @@ export const MasterSwitchAndRefresh: StoryObj<typeof PilotShell> = {
         let finish = () => {};
         persistMaster.mockImplementation(async (enabled: boolean) => {
             await new Promise<void>(resolve => {finish = resolve;});
-            pilotPresentation.current!.setStatus({is_enabled:enabled, preset:'balanced', managed_subtoggles:{a:true,b:true,c:false}});
+            pilotPresentation.current!.setStatus({is_enabled:enabled, preset:'balanced', managed_subtoggles:{auto_create_missing_categories:true,auto_promote_recurrences:true,bank_auto_sync_enabled:true}});
         });
         master.focus();
         await userEvent.keyboard(' ');

@@ -1,3 +1,4 @@
+import {AutomationSwitch, useAutomationMaster} from '../autopilot/AutomationSwitch';
 import {useState, type ReactNode} from 'react';
 import {AutomationDialog, DrivenBadge} from '../AutomationDialog';
 import {mountSeriesDialog} from './recurrenceEffects';
@@ -17,8 +18,8 @@ interface Props {
 }
 const primary = 'var(--primary-color,#6366f1)';
 
-function OptionCard({option,checked,driven,disabled=false,change,t,children}:{
-    option:Option; checked:boolean; driven:boolean; disabled?:boolean; change():void; t:Translate; children?:ReactNode;
+function OptionCard({option,checked,driven,standby,disabled=false,change,t,children}:{
+    option:Option; checked:boolean; driven:boolean; standby:boolean; disabled?:boolean; change():void; t:Translate; children?:ReactNode;
 }) {
     const [key,prefix,icon] = switches[option];
     const nested = option === 'closeSeries';
@@ -30,9 +31,9 @@ function OptionCard({option,checked,driven,disabled=false,change,t,children}:{
             <input type="checkbox" id={'cfg_'+key} checked={checked} disabled={disabled} onChange={change}
                 style={{marginTop:3,width:nested ? 17 : 18,height:nested ? 17 : 18,flexShrink:0,accentColor:driven ? '#10b981' : primary,cursor:'pointer'}}/>
             <div style={{flex:1,minWidth:0}}>
-                <label htmlFor={'cfg_'+key} style={{display:'block',margin:0,cursor:'pointer'}}>
+                <label htmlFor={'cfg_'+key} style={{opacity:standby ? 0.6 : undefined,display:'block',margin:0,cursor:'pointer'}}>
                     <span style={{fontSize:nested ? 12.5 : 13,fontWeight:700,color:'var(--text-main)',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6}}>
-                        <span style={{display:'flex',alignItems:'center',gap:6}}><span>{icon}</span> <span>{t(prefix+'_title')}</span></span>
+                        <span style={{display:'flex',alignItems:'center',gap:6}}><span>{icon}</span> <span>{t('autopilot_subtoggle_'+key)}</span></span>
                         <span style={{display:'flex',alignItems:'center',gap:6}}>{driven && <DrivenBadge t={t} size={12}/>}
                             {option==='link' && <span style={{fontSize:12,fontWeight:600,padding:'2px 7px',borderRadius:4,background:'rgba(99,102,241,.15)',color:'#6366f1',whiteSpace:'nowrap'}}>{t('rec_auto_master_badge')}</span>}</span>
                     </span>
@@ -49,12 +50,13 @@ export function SeriesAutomations({config,since,t,close,save}:Props) {
     const [values,setValues] = useState(() => Object.fromEntries(Object.entries(switches).map(([option,[key]])=>[option,config[key]==='true'])) as Record<Option,boolean>);
     const [date,setDate] = useState(since);
     const [saving,setSaving] = useState(false);
-    const active = config.auto_pilot_enabled==='true';
+    const master = useAutomationMaster(config.auto_pilot_enabled==='true', close, t);
+    const {active} = master;
     const enabled = (option:Option) => {
         if (option==='closeSeries') return values.link && values.skip;
         return (option!=='skip' && option!=='hike') || values.link;
     };
-    const card = (option:Option,children?:ReactNode) => <OptionCard option={option} checked={values[option]} driven={active && config[switches[option][0]]==='true'}
+    const card = (option:Option,children?:ReactNode) => <OptionCard option={option} standby={!active} checked={values[option]} driven={active && config[switches[option][0]]==='true'}
         disabled={!enabled(option)} change={()=>setValues(previous=>({...previous,[option]:!previous[option]}))} t={t}>{children}</OptionCard>;
     return <AutomationDialog id="recurrenceAutomationsModal" panelClass="rec-automations-modal" titleId="seriesAutomationTitle"
         title={t('rec_automations_title')} description={t('rec_automations_desc')} active={active} badgeSize={12} t={t} close={close}>
@@ -67,6 +69,7 @@ export function SeriesAutomations({config,since,t,close,save}:Props) {
             try {if (await save(payload)) close();} finally {setSaving(false);}
         }}>
             <div className="automations-body" style={{flex:'1 1 auto',minHeight:0,overflowY:'auto',padding:'clamp(14px,3vw,20px) clamp(16px,3.5vw,24px)',display:'flex',flexDirection:'column',gap:14,scrollbarWidth:'thin'}}>
+                <AutomationSwitch {...master}/>
                 {card('promote',<div style={{marginTop:10,display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
                     <label htmlFor="cfg_auto_promote_recurrences_since" style={{fontSize:12,fontWeight:600,color:'var(--text-muted)',margin:0}}>📅 {t('rec_auto_promote_since_label')}</label>
                     <input id="cfg_auto_promote_recurrences_since" type="date" value={date} disabled={values.promote} onChange={e=>setDate(e.target.value)} style={{padding:'4px 8px',fontSize:12,borderRadius:6,border:'1px solid var(--border-color)',background:'var(--bg-surface)',color:'var(--text-main)',transition:'all .2s ease',opacity:values.promote ? .6 : 1,cursor:values.promote ? 'not-allowed' : 'pointer'}}/>

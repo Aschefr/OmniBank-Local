@@ -10,18 +10,18 @@ export default {title:'Écrans/Récurrences/Automatismes',component:SeriesAutoma
 
 export const DependentOptions:StoryObj<typeof SeriesAutomations> = {
     play:async ({canvas,userEvent,args})=>{
-        const box=(prefix:string)=>canvas.getByRole('checkbox',{name:new RegExp(args.t('rec_auto_'+prefix+'_title').slice(0,12),'i')});
+        const box=(prefix:string)=>canvas.getByRole('checkbox',{name:new RegExp(args.t('autopilot_subtoggle_'+prefix).slice(0,20),'i')});
         const date=canvas.getByLabelText(/📅/);
         await expect(date).toBeDisabled();
-        await userEvent.click(box('promote'));
+        await userEvent.click(box('auto_promote_recurrences'));
         await expect(date).toBeEnabled();
         await userEvent.clear(date);
         await userEvent.type(date,'2026-02-28');
-        await expect(box('skip')).toBeDisabled();
-        await userEvent.click(box('link_deviant'));
-        await expect(box('close')).toBeEnabled();
-        await userEvent.click(box('skip'));
-        await expect(box('close')).toBeDisabled();
+        await expect(box('auto_skip_unreconciled_recurrences')).toBeDisabled();
+        await userEvent.click(box('auto_link_deviant_recurrences'));
+        await expect(box('auto_close_unreconciled_recurrences')).toBeEnabled();
+        await userEvent.click(box('auto_skip_unreconciled_recurrences'));
+        await expect(box('auto_close_unreconciled_recurrences')).toBeDisabled();
         await userEvent.click(canvas.getByRole('button',{name:args.t('btn_save')}));
         await expect(args.save).toHaveBeenCalledWith({auto_promote_recurrences:'false',auto_promote_recurrences_since:'2026-02-28',
             auto_link_deviant_recurrences:'true',auto_propagate_recurrence_hikes:'false',auto_skip_unreconciled_recurrences:'false',auto_close_unreconciled_recurrences:'false'});

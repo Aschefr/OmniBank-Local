@@ -14,6 +14,7 @@ from app.services.smart_label_service import (
     resolve_smart_label,
     resolve_smart_labels_batch,
 )
+from tests.autopilot_helpers import autopilot_on
 
 
 @pytest.fixture
@@ -767,6 +768,7 @@ def test_autopilot_auto_commit_unambiguous_new_entry(db_session):
     db_session.add(acc)
     db_session.add(Category(name="Alimentation", type="expense_var"))
     db_session.commit()
+    autopilot_on(db_session)
 
     # 2. Règle manuelle sanctuarisée
     db_session.add(BankLabelMapping(
@@ -840,6 +842,7 @@ def test_autopilot_leaves_chameleon_and_provisional_in_pending(db_session):
     db_session.add(acc)
     db_session.add(Category(name="Loisirs", type="expense_var"))
     db_session.commit()
+    autopilot_on(db_session)
 
     # Règle caméléon (Amazon)
     db_session.add(BankLabelMapping(
@@ -1025,6 +1028,7 @@ def test_autopilot_prevents_category_type_mismatch(db_session):
 
     db_session.query(GlobalConfig).filter(GlobalConfig.key.in_(["auto_pilot_enabled", "auto_commit_incoming_transactions"])).delete()
     db_session.add(GlobalConfig(key="auto_commit_incoming_transactions", value="true"))
+    db_session.add(GlobalConfig(key="auto_pilot_enabled", value="true"))  # interrupteur général
 
     acc = Account(name="Compte Courant Test Income", type="checking", initial_balance=1000.0)
     db_session.add(acc)

@@ -19,7 +19,7 @@ export function SettingsPane({tab, active, query, children}: Props) {
         function readCards() {
             const next = Array.from(groups, group => {
                 const card = group.querySelector<HTMLElement>('.config-card');
-                if (!card || card.style.display === 'none') return false;
+                if (!card || card.hidden || card.style.display === 'none') return false;
                 return permissiveMatch(card.innerText || card.textContent, term);
             });
             setMatches(previous => previous.length === next.length && previous.every((value,i) => value === next[i]) ? previous : next);

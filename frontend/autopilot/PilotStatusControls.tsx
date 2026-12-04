@@ -1,3 +1,4 @@
+import {switchedCount} from './automationRules';
 import {createRef, useState, type ReactNode} from 'react';
 import {automationCount, Icon} from './AutomationSettings';
 import type {Status} from './status';
@@ -44,9 +45,9 @@ export function MasterSwitch({status, t, change, children}: {
     const [pending, setPending] = useState(false);
     const [focused, setFocused] = useState(false);
     const toggles = status?.managed_subtoggles ?? status?.subtoggles ?? {};
-    const active = Array.isArray(toggles) ? toggles.filter(item => item?.enabled).length : Object.values(toggles).filter(Boolean).length;
+    const active = Array.isArray(toggles) ? switchedCount(Object.fromEntries(toggles.flatMap(item => item.key ? [[item.key, !!item.enabled]] : []))) : switchedCount(toggles);
     const preset = status?.preset;
-    const count = preset === 'full' ? automationCount : active || (preset === 'balanced' ? 7 : 0);
+    const count = active || (preset === 'full' ? automationCount : preset === 'balanced' ? 5 : 0);
     const label = (short: boolean) => t('autopilot_state_' + (preset ?? 'custom') + (short ? '_short' : ''))
         .replace('{count}', String(count)).replace('{total}', String(automationCount));
     async function toggle() {

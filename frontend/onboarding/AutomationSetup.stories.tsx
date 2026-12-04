@@ -1,12 +1,12 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn,fireEvent} from 'storybook/test';
 import {AutomationSetup} from './AutomationSetup';
-import {defaultAutomation,balancedKeys} from './wizardAutomation';
+import {defaultAutomation,balancedAutomationCount} from './wizardAutomation';
 
 const t = (key:string) => key;
 export default {
     title:'Setup/Automation choices',component:AutomationSetup,
-    args:{...defaultAutomation(),open:true,balancedCount:balancedKeys.length,t,
+    args:{...defaultAutomation(),open:true,balancedCount:balancedAutomationCount,t,
         ollama:{initialUrl:'http://localhost:11434',initialEnabled:false,configuredModel:'',t,found:String,load:async()=>[]},
         enable:fn(),choose:fn(),changeThreshold:fn(),expand:fn(),toggle:fn(),back:fn(),skip:fn(),save:fn()},
 } satisfies Meta<typeof AutomationSetup>;

@@ -38,6 +38,7 @@ def _setup(db, amount=72.50):
     acc = Account(name="Compte courant", type="Compte courant", initial_balance=1000.0)
     db.add(acc)
     db.add(GlobalConfig(key="auto_promote_recurrences", value="true"))
+    db.add(GlobalConfig(key="auto_pilot_enabled", value="true"))  # interrupteur général
     db.flush()
     tpl = RecurrenceTemplate(description="Box Fibrenet", amount=amount, type="expense_fixed", category="Télécoms",
                              frequency="Monthly", day_of_month=8, from_account_id=acc.id, is_closed=False)

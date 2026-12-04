@@ -8,6 +8,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
+from tests.autopilot_helpers import autopilot_on
 from app.models import Account, AutopilotDecisionLog, Category, GlobalConfig, Transaction
 from app.services.autopilot_service import process_incoming_batch
 from app.services.bank_sync import label_refine
@@ -46,8 +47,11 @@ def db(monkeypatch):
 
 
 def _autopilot(db, on=True):
-    db.add(GlobalConfig(key="auto_pilot_enabled", value="true" if on else "false"))
-    db.commit()
+    if on:
+        autopilot_on(db)
+    else:
+        db.add(GlobalConfig(key="auto_pilot_enabled", value="false"))
+        db.commit()
 
 
 def _ai(monkeypatch, category="Courses", name="Zorglub Supermarché", calls=None, is_new=False):
@@ -199,8 +203,8 @@ def test_suspected_duplicate_stays_to_review(db, monkeypatch):
 
 
 def test_new_category_needs_the_permission(db, monkeypatch):
-    db.add(GlobalConfig(key="auto_commit_incoming_transactions", value="true"))
-    db.commit()
+    # Auto-Pilote actif, enregistrement des écritures coché, création de catégories décochée
+    autopilot_on(db, "auto_commit_incoming_transactions")
     _ai(monkeypatch, category="Bricolage inédit", is_new=True)
     res = _ingest(db, _preview(db))
     fallback = db.query(Transaction).one().category

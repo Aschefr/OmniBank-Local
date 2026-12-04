@@ -6,7 +6,7 @@ import type {PilotMetrics} from './PerformanceCounters';
 
 export interface Status extends WidgetStatus {
     is_syncing?:boolean;last_bank_sync_at?:string|null;last_execution?:string;
-    subtoggles?:{enabled?:boolean}[] | Record<string,boolean>;
+    subtoggles?:{key?:string;enabled?:boolean}[] | Record<string,boolean>;
 }
 interface Host {
     _pendingReviewTxId:number | null;
@@ -350,8 +350,8 @@ export const pilotStatus = controllerMethods<Host>()({
             this.renderSubtogglesInDrawer();
             this.updateSummaryPills();
             const label = presetName === 'full'
-                ? (window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (15)')
-                : (window.i18n ? window.i18n.t('autopilot_preset_balanced') : 'Mode Équilibré (8)');
+                ? (window.i18n ? window.i18n.t('autopilot_preset_full') : 'Autonomie Totale (12)')
+                : (window.i18n ? window.i18n.t('autopilot_preset_balanced') : 'Mode Équilibré (5)');
             showToast(
                 window.i18n ? window.i18n.t('autopilot_toast_preset_applied').replace('{preset}', label) : `Profil d'autonomie '${label}' activé`,
                 'success'

@@ -34,7 +34,7 @@ def db():
     session = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
     stats_cache.invalidate()
     session.add_all([
-        GlobalConfig(key="auto_link_deviant_recurrences", value="true"),
+        GlobalConfig(key="auto_pilot_enabled", value="true"), GlobalConfig(key="auto_link_deviant_recurrences", value="true"),
         GlobalConfig(key="auto_skip_unreconciled_recurrences", value="true"),
         GlobalConfig(key="auto_close_unreconciled_recurrences", value="false"),
     ])

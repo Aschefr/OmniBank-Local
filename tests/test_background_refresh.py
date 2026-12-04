@@ -76,6 +76,7 @@ def test_auto_creation_of_a_pending_proposal_moves_the_marker(db):
     first = _marker(db)
 
     db.add(GlobalConfig(key="auto_create_budget_envelopes", value="true"))
+    db.add(GlobalConfig(key="auto_pilot_enabled", value="true"))  # interrupteur général
     db.commit()
 
     assert bs.run_background_analysis(db) is True

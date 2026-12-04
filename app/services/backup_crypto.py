@@ -10,6 +10,13 @@ Chaque profil protégé possède une paire de clés X25519 :
     * slot "recovery" : par le code de récupération — inclus dans les archives, il permet
                         de restaurer sur une autre machine.
 
+Clés hybrides (format 2) : la paire X25519 est doublée d'une paire ML-KEM-768 (post-quantique). La clé
+de chiffrement d'un profil dérive des deux secrets partagés : une archive copiée aujourd'hui reste
+illisible même si X25519 tombe un jour face à un ordinateur quantique. La clé privée emballée vaut alors
+X25519 (32 octets) + graine ML-KEM (64 octets). Une clé de format 1 (X25519 seule) devient hybride dès que
+tous ses emballages sont refaits (nouveau PIN, nouveau code de récupération) ; les archives déjà écrites
+restent lisibles, la partie X25519 ne change pas.
+
 Format d'un profil chiffré (fichier .omnienc) :
     MAGIC | len(header) (4 octets BE) | header JSON | ciphertext AES-256-GCM
 """
@@ -22,6 +29,7 @@ from datetime import datetime
 from typing import Optional
 
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey, MLKEM768PublicKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
@@ -30,6 +38,9 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 MAGIC = b"OMNIENC1"
 _KDF_ITERATIONS = 200_000
 _HKDF_INFO = b"omnibank-backup-v1"
+_HKDF_INFO_HYBRID = b"omnibank-backup-v2-x25519-mlkem768"
+_X25519_LEN = 32
+_MLKEM_SEED_LEN = 64
 
 
 class DecryptionError(Exception):
@@ -80,18 +91,30 @@ def _public_raw(public_key: X25519PublicKey) -> bytes:
     return public_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 
 
+def _add_mlkem(entry: dict, private_raw: bytes) -> bytes:
+    """Ajoute la paire ML-KEM-768 à une clé et retourne la clé privée complète à emballer."""
+    mlkem = MLKEM768PrivateKey.generate()
+    entry["mlkem_public_key"] = _b64(mlkem.public_key().public_bytes_raw())
+    return private_raw[:_X25519_LEN] + mlkem.private_bytes_raw()
+
+
+def is_hybrid(entry: dict) -> bool:
+    return bool(entry.get("mlkem_public_key"))
+
+
 # ── Gestion des clés d'un profil ─────────────────────────────────────
 
 def new_key_entry(pin: str, recovery_code: Optional[str]) -> dict:
     private_key = X25519PrivateKey.generate()
-    raw = _private_raw(private_key)
     entry = {
         "id": uuid.uuid4().hex,
         "public_key": _b64(_public_raw(private_key.public_key())),
         "created_at": datetime.now().isoformat(),
-        "pin": _wrap(raw, normalize_secret(pin, "pin")),
+        "pin": None,
         "recovery": None,
     }
+    raw = _add_mlkem(entry, _private_raw(private_key))
+    entry["pin"] = _wrap(raw, normalize_secret(pin, "pin"))
     if recovery_code:
         entry["recovery"] = _wrap(raw, normalize_secret(recovery_code, "recovery"))
     return entry
@@ -109,7 +132,13 @@ def unwrap_entry(entry: dict, secret: str) -> Optional[bytes]:
 
 
 def rewrap_entry(entry: dict, private_raw: bytes, pin: Optional[str] = None, recovery_code: Optional[str] = None):
-    """Ré-emballe la clé privée avec un nouveau PIN et/ou un nouveau code de récupération."""
+    """Ré-emballe la clé privée avec un nouveau PIN et/ou un nouveau code de récupération.
+
+    Une clé de format 1 devient hybride quand tous ses emballages sont refaits : un emballage resté
+    ancien ne rendrait que la partie X25519, et les sauvegardes hybrides seraient illisibles par lui."""
+    all_rewrapped = pin is not None and (recovery_code is not None or not entry.get("recovery"))
+    if not is_hybrid(entry) and all_rewrapped:
+        private_raw = _add_mlkem(entry, private_raw)
     if pin is not None:
         entry["pin"] = _wrap(private_raw, normalize_secret(pin, "pin"))
     if recovery_code is not None:
@@ -125,19 +154,32 @@ def entry_for_archive(entry: dict) -> dict:
 
 # ── Chiffrement / déchiffrement d'un profil ──────────────────────────
 
+def _hybrid_key(mlkem_shared: bytes, x25519_shared: bytes, ephemeral_public: bytes, recipient_public: bytes) -> bytes:
+    """Clé AES issue des deux secrets partagés ; les clés publiques X25519 lient le résultat à cet échange."""
+    material = mlkem_shared + x25519_shared + ephemeral_public + recipient_public
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_HKDF_INFO_HYBRID).derive(material)
+
+
 def encrypt_for(entry: dict, plaintext: bytes, profile_id: str) -> bytes:
-    recipient = X25519PublicKey.from_public_bytes(_unb64(entry["public_key"]))
+    recipient_raw = _unb64(entry["public_key"])
     ephemeral = X25519PrivateKey.generate()
-    shared = ephemeral.exchange(recipient)
-    key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_HKDF_INFO).derive(shared)
+    ephemeral_raw = _public_raw(ephemeral.public_key())
+    shared = ephemeral.exchange(X25519PublicKey.from_public_bytes(recipient_raw))
     nonce = os.urandom(12)
     header = {
         "version": 1,
         "profile_id": profile_id,
         "key_id": entry["id"],
-        "ephemeral_public_key": _b64(_public_raw(ephemeral.public_key())),
+        "ephemeral_public_key": _b64(ephemeral_raw),
         "nonce": _b64(nonce),
     }
+    if is_hybrid(entry):
+        mlkem_shared, mlkem_ct = MLKEM768PublicKey.from_public_bytes(_unb64(entry["mlkem_public_key"])).encapsulate()
+        key = _hybrid_key(mlkem_shared, shared, ephemeral_raw, recipient_raw)
+        header["version"] = 2
+        header["mlkem_ciphertext"] = _b64(mlkem_ct)
+    else:
+        key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_HKDF_INFO).derive(shared)
     header_bytes = json.dumps(header).encode("utf-8")
     ct = AESGCM(key).encrypt(nonce, plaintext, header_bytes)
     return MAGIC + struct.pack(">I", len(header_bytes)) + header_bytes + ct
@@ -151,14 +193,34 @@ def read_header(blob: bytes) -> dict:
     return json.loads(blob[start:start + length].decode("utf-8"))
 
 
+def can_decrypt(header: dict, private_raw: bytes) -> bool:
+    """Une clé de format 1 (X25519 seule) ne peut pas ouvrir un profil chiffré en hybride."""
+    if header.get("version") == 2:
+        return len(private_raw) == _X25519_LEN + _MLKEM_SEED_LEN
+    return len(private_raw) >= _X25519_LEN
+
+
 def decrypt_with(blob: bytes, private_raw: bytes) -> bytes:
     header = read_header(blob)
     (length,) = struct.unpack(">I", blob[len(MAGIC):len(MAGIC) + 4])
     start = len(MAGIC) + 4
     header_bytes = blob[start:start + length]
-    private_key = X25519PrivateKey.from_private_bytes(private_raw)
-    shared = private_key.exchange(X25519PublicKey.from_public_bytes(_unb64(header["ephemeral_public_key"])))
-    key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_HKDF_INFO).derive(shared)
+    if header.get("version") not in (1, 2):
+        raise DecryptionError("Format de sauvegarde chiffrée inconnu : une version plus récente d'OmniBank est nécessaire.")
+    if not can_decrypt(header, private_raw):
+        raise DecryptionError("Déchiffrement impossible.")
+    private_key = X25519PrivateKey.from_private_bytes(private_raw[:_X25519_LEN])
+    ephemeral_raw = _unb64(header["ephemeral_public_key"])
+    shared = private_key.exchange(X25519PublicKey.from_public_bytes(ephemeral_raw))
+    if header["version"] == 2:
+        try:
+            mlkem = MLKEM768PrivateKey.from_seed_bytes(private_raw[_X25519_LEN:])
+            mlkem_shared = mlkem.decapsulate(_unb64(header["mlkem_ciphertext"]))
+        except Exception as e:
+            raise DecryptionError("Déchiffrement impossible.") from e
+        key = _hybrid_key(mlkem_shared, shared, ephemeral_raw, _public_raw(private_key.public_key()))
+    else:
+        key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_HKDF_INFO).derive(shared)
     try:
         return AESGCM(key).decrypt(_unb64(header["nonce"]), blob[start + length:], header_bytes)
     except Exception as e:

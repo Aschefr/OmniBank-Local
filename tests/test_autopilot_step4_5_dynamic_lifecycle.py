@@ -42,6 +42,7 @@ from app.services.recurrence_detector import (
     propagate_recurrence_update,
 )
 from app.services import stats_cache
+from tests.autopilot_helpers import autopilot_on, set_config
 
 
 @pytest.fixture
@@ -72,6 +73,7 @@ def db_session():
     cat_sports = Category(name="Sport", type="expense_fixed")
     db.add_all([cat_telecom, cat_leisure, cat_sports])
     db.commit()
+    autopilot_on(db)
 
     clear_all_pending_sync(db)
     yield db
@@ -688,7 +690,7 @@ def test_t4_5_8_hierarchy_disabling_master_prevents_hikes_and_skipping(db_sessio
     if cfg:
         cfg.value = "false"
     else:
-        db_session.add(GlobalConfig(key="auto_link_deviant_recurrences", value="false"))
+        set_config(db_session, "auto_link_deviant_recurrences", "false")
     db_session.commit()
 
     account = Account(name="Compte Courant", initial_balance=1000.0)

@@ -1,6 +1,10 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,970 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,970 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,054 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,054 nonblank lines.<!-- migration-loc:end -->
+
+### Upstream 1.15.0 integration
+
+The fork now includes 13 upstream commits through b077853d and the 1.15.0 source. The React frontend carries the Auto-Pilot master switch, Android license restrictions, and type-aware category suggestions. The backend merge includes the hybrid backup encryption and recurrence and reconciliation fixes. The upstream mobile chat composer layout was already present in React and passed the new comparison. All 497 Storybook cases and 1,385 Python tests passed. Production TypeScript and Vite, static Storybook, and the standalone analytics tests passed. Browser checks covered every route in French and English at 390 and 1440 px against both the previous fork build and upstream. The test account balances of 1032.45 and 200.05 matched after client navigation and a cold reload. Five focused browser tests passed for the Android, iOS and web license surfaces and French and English category suggestions. Four keyboard-driven Auto-Pilot dialog checks verified a single activation request, retained settings, a −9.75 EUR history item and client navigation without a document reload. The exact decimal CSV round-trip passed in the Python suite. Twelve more checks per build exercised the recurrence, budget and smart-label automation dialogs. The merged build also verified the active budget suggestion indicator. The interaction register records 957 reachable React-owned interactions and 28 directly tested dormant controls. [Before-and-after screenshots](docs/frontend-migration-report.html#upstream-1-15-react-integration).
 
 ### Final migration verification
 
