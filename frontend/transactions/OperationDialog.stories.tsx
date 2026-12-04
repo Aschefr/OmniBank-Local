@@ -448,3 +448,41 @@ export const ResponsiveAdvanced: StoryObj<typeof OperationDialog> = {
         await waitFor(()=>expect(select).toHaveAttribute('size','5'));
     },
 };
+
+export const SupportingRecords: StoryObj<typeof OperationDialog> = {
+    args: ClearReconciliationDate.args,
+    render:function RecordsHarness({form}) {
+        const editor=useRef<EditorFields | null>(null);
+        const [saved, setSaved]=useState('');
+        const bindEditorFields=useCallback((fields:EditorFields | null) => {
+            editor.current=fields;
+            fields?.initializeSchedule(undefined,true);
+            fields?.setBudgets([{id:8,name:'Voyage',is_project:true},{id:9,name:'Réserve',envelope_type:'savings'}]);
+            fields?.setAttachmentsEnabled(true);
+            fields?.resetAttachments('archives/reçu.pdf');
+            fields?.setDiscrepancy(true);
+        },[]);
+        return <><OperationDialog open form={{...form,bindEditorFields,editorServices:{
+            t,rates:async()=>[],recipientAccounts:async()=>[],baseCurrency:()=>'EUR',pendingWarning:()=>'',
+            attachment:{url:path=>path,open:()=>{},upload:async file=>'archives/'+file.name,report:()=>{}},
+        },save:async () => {
+            const f=editor.current!.read();
+            setSaved([f.budget,f.attachments,f.schedule.frequency,f.schedule.limit,f.schedule.firstDay,f.schedule.secondDay].join('|'));
+        }}}/><output>{saved}</output></>;
+    },
+    play:async ({canvas,canvasElement,userEvent}) => {
+        const input = (id:string) => canvasElement.querySelector<HTMLInputElement>('#'+id)!;
+        await expect(input('op_recon_discrepancy_alert')).toHaveTextContent(t('bank_badge_discrepancy'));
+        await userEvent.selectOptions(input('op_budget_id'),'9');
+        await userEvent.click(canvas.getByRole('button',{name:t('btn_delete')+' reçu.pdf'}));
+        await userEvent.upload(canvas.getByLabelText(t('label_attachments')),new File(['Pièce'], 'facture.pdf'));
+        await expect(await canvas.findByRole('link',{name:'facture.pdf'})).toBeVisible();
+        await userEvent.click(input('op_is_recurrent'));
+        await userEvent.selectOptions(input('op_rec_freq'),'Bi-Monthly');
+        await userEvent.type(input('op_rec_limit'),'4');
+        await userEvent.type(input('op_rec_day_1'),'10');
+        await expect(input('op_rec_day_2')).toHaveValue(25);
+        await userEvent.click(input('op_save_btn'));
+        await expect(canvas.getByText('9|archives/facture.pdf|Bi-Monthly|4|10|25')).toBeVisible();
+    },
+};

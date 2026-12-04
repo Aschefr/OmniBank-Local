@@ -1,3 +1,7 @@
+import type {PendingTransfer} from './PendingTransfers';
+import {initialSchedule, type Schedule} from './recurrenceFields';
+import type {AttachmentProps} from './OperationAttachments';
+import type {EnvelopeProps} from './OperationEnvelope';
 import type {Category} from '../categories/types';
 import {permissiveMatch} from '../common/format';
 import {categoryOptions} from './OperationOptions';
@@ -15,6 +19,8 @@ export interface ReviewContext {isManual?:boolean;
     confidenceScore?:number; inferredType?:string; isReview?:boolean; targetForecastId?:number;
 }
 export interface EditorServices {
+    attachment?: Pick<AttachmentProps,'upload'|'report'|'url'|'open'>;
+    money?(amount: number, currency?: string): string;
     savePreference?(key: 'form_keep_open' | 'form_clear_after_save', enabled: boolean): void;
     isGateway?(label: string): Promise<boolean>;
     rates(): Promise<ExchangeRate[]>;
@@ -33,6 +39,18 @@ const defaults: EditorServices = {
 };
 
 interface Fields {
+    pendingTransfers: PendingTransfer[] | null;
+    schedule: Schedule;
+    bimonthly: boolean;
+    seriesId?: number;
+    reconciledSeries: boolean;
+    propagation: boolean;
+    budgets: EnvelopeProps['budgets'];
+    budget: string;
+    attachments: string;
+    attachmentRevision: number;
+    attachmentsEnabled: boolean;
+    discrepancy: boolean;
     advanced: boolean;
     saving: boolean;
     keepOpen: boolean;
@@ -86,6 +104,8 @@ interface Fields {
 }
 
 const initialFields: Fields = {
+    pendingTransfers:null, schedule:initialSchedule(undefined), bimonthly:false, seriesId:undefined, reconciledSeries:false, propagation:false,
+    budgets: [], budget: '', attachments: '', attachmentRevision: 0, attachmentsEnabled: false, discrepancy: false,
     advanced: false, saving: false, keepOpen: false, clearAfterSave: false, saved: false, lastSavedId: null, recurring: false, skipped: false,
     categories: [], category: '', categorySearch: '', creatingCategory: false, newCategoryName: '', categoryBusy: false, categoryAiEnabled: false,
     description: '', history: {}, original: undefined,
@@ -199,6 +219,22 @@ export function useOperationEditorFields(services = defaults, onAccountsChanged?
             setSaved: (saved: boolean) => update({saved}),
             setOccurrence: (recurring: boolean, skipped: boolean) => update({recurring, skipped}),
             toggleSkipped: () => update({skipped: !draft.current.skipped}),
+            setPendingTransfers: (pendingTransfers: PendingTransfer[] | null) => update({pendingTransfers}),
+            initializeSchedule(tx: Parameters<typeof initialSchedule>[0], bimonthly: boolean, reconciledSeries = false) {
+                update({schedule: initialSchedule(tx, draft.current.schedule.frequency, bimonthly), bimonthly,
+                    seriesId:tx?.recurrence_id ?? undefined, reconciledSeries});
+            },
+            changeSchedule(patch: Partial<Schedule>) {
+                update({schedule: {...draft.current.schedule, ...patch}});
+                if ('enabled' in patch || 'limit' in patch) callbacks.current.onAccountsChanged?.();
+            },
+            setPropagation: (propagation:boolean) => update({propagation}),
+            setBudgets: (budgets: EnvelopeProps['budgets']) => update({budgets}),
+            setBudget: (budget: string) => update({budget}),
+            resetAttachments: (attachments = '') => update({attachments, attachmentRevision: draft.current.attachmentRevision + 1}),
+            setAttachments: (attachments: string) => update({attachments}),
+            setAttachmentsEnabled: (attachmentsEnabled: boolean) => update({attachmentsEnabled}),
+            setDiscrepancy: (discrepancy: boolean) => update({discrepancy}),
             setCategories: (categories: Category[]) => update({categories}),
             setCategory: (category: string) => update({category}),
             setCategorySearch: (categorySearch: string) => update({categorySearch}),
@@ -231,8 +267,8 @@ export function useOperationEditorFields(services = defaults, onAccountsChanged?
             reset() {
                 revision.current++;
                 reviewRevision.current++;
-                const {open, accounts, closedSuffix, symbol, history, categories} = draft.current;
-                update({...initialFields, open, accounts, closedSuffix, symbol, history, categories});
+                const {open, accounts, closedSuffix, symbol, history, categories, budgets, pendingTransfers} = draft.current;
+                update({...initialFields, open, accounts, closedSuffix, symbol, history, categories, budgets, pendingTransfers, schedule:initialSchedule(undefined,draft.current.schedule.frequency,draft.current.bimonthly), attachmentRevision:draft.current.attachmentRevision + 1});
             },
             setOpen(open: boolean, extraAdvanced = false) {
                 const {salary, keepOpen, reconciliationDate, checkSlip} = draft.current;

@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,967 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,967 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,915 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,915 nonblank lines.<!-- migration-loc:end -->
+
+Both ledger routes now use the React operation draft for the envelope, recurring schedule, attachments, incoming transfers and occurrence propagation. Twelve existing actions and four newly inventoried actions gained verified owners. The register records 590 of 907 verified React-owned interactions. The production TypeScript and Vite build, static Storybook, all 408 Storybook cases, the standalone Node financial regression and all 1,355 backend tests passed. Across French and English at 390 and 1440 px, all 40 production comparisons passed against 83de00e1 and pinned upstream b077853d. The suite captured 120 before-and-after screenshot pairs. The gallery shows 40 pairs. [Before-and-after screenshots and native integration tests](docs/frontend-migration-report.html#operation-supporting-records).
 
 ## Auto-Pilot decisions, review and restore
 

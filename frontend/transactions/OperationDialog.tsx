@@ -1,3 +1,8 @@
+import {PendingTransfers} from './PendingTransfers';
+import {OperationSchedule, OperationScheduleDays} from './OperationSchedule';
+import {PropagationDialog, SeriesActions} from './SeriesActions';
+import {OperationEnvelope} from './OperationEnvelope';
+import {OperationAttachments} from './OperationAttachments';
 import {OperationDescription} from './OperationDescription';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {OperationLinkPanel} from './OperationLinkPanel';
@@ -19,7 +24,7 @@ interface Props {
         'deleteCurrentTx' | 'undoLastEntry' |
         'save' |
         'findLinkCandidates' | 'submitLink' | 'currentLinkSource' |
-        'updateInferredType'> & {loadCategories?:typeof operationForm.loadCategories; applyDescriptionMatch?: typeof operationForm.applyDescriptionMatch; editorServices?: EditorServices; bindEditorFields?(fields: EditorFields | null): void};
+        'updateInferredType'> & {closePendingTransfers?:typeof operationForm.closePendingTransfers; validatePendingTransfer?:typeof operationForm.validatePendingTransfer; choosePropagation?: typeof operationForm.choosePropagation; editSeries?: typeof operationForm.editSeries; locateSeries?:typeof operationForm.locateSeries; detachFromRecurrence?:typeof operationForm.detachFromRecurrence; loadCategories?:typeof operationForm.loadCategories; applyDescriptionMatch?: typeof operationForm.applyDescriptionMatch; editorServices?: EditorServices; bindEditorFields?(fields: EditorFields | null): void};
     open?: boolean;
 }
 
@@ -94,7 +99,7 @@ export function OperationDialog({form, open}: Props) {
     }, []);
     const accountRows = (selected: string) => accountOptions(fields.accounts, selected, false, fields.closedSuffix);
     return (
-        <div id="operationModal" className={'modal-overlay' + (fields.advanced ? ' op-m-adv-open' : '')} data-operation-review={reviewing || undefined} style={{display: (open ?? fields.open) ? 'flex' : 'none'}}>
+        <><div id="operationModal" className={'modal-overlay' + (fields.advanced ? ' op-m-adv-open' : '')} data-operation-review={reviewing || undefined} style={{display: (open ?? fields.open) ? 'flex' : 'none'}}>
         {reviewing && <style>{'#operationModal[data-operation-review] :is(#op_clear_after_save_container, #op_skip_btn, #op_undo_last_btn) {display:none !important}'}</style>}
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="op_modal_title" style={{width: 'min(660px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', borderRadius: '14px', boxShadow: '0 25px 60px -12px rgba(0,0,0,0.6)', padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 22px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface)', flexShrink: '0', gap: '12px'}}>
@@ -191,9 +196,11 @@ export function OperationDialog({form, open}: Props) {
                 <div id="op_cross_profile_warning" style={{display: fields.cross ? 'block' : 'none', fontSize: '12px', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', padding: '6px 10px', borderRadius: '6px', marginTop: '6px'}}>
                     {services.pendingWarning(fields.recipient?.name ?? '')}
                 </div>
-                <div id="opScheduleMount" className="op-m-adv" style={{background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}></div>
-                <div id="op_rec_edit_hint" className="op-m-adv" style={{display: 'flex', alignItems: 'center', gap: '8px', margin: '-8px 0 0 0', padding: '6px 14px'}}></div>
-                <div id="op_bimonthly_days_container" className="op-m-adv" style={{background: 'var(--bg-sidebar)', padding: '15px', borderRadius: '12px', marginTop: '-10px'}}></div>
+                <div id="opScheduleMount" className="op-m-adv" style={{background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}><OperationSchedule value={fields.schedule} bimonthly={fields.bimonthly} t={services.t} change={adapter.changeSchedule} separateDays/></div>
+                <div id="op_rec_edit_hint" className="op-m-adv" style={{display: 'flex', alignItems: 'center', gap: '8px', margin: '-8px 0 0 0', padding: '6px 14px'}}>{fields.seriesId !== undefined && <SeriesActions reconciled={fields.reconciledSeries} t={services.t}
+                    edit={() => form.editSeries?.(fields.seriesId!)} locate={() => form.locateSeries?.(fields.seriesId!)}
+                    detach={() => form.detachFromRecurrence?.()}/>}</div>
+                <div id="op_bimonthly_days_container" className="op-m-adv" style={{background: 'var(--bg-sidebar)', padding: '15px', borderRadius: '12px', marginTop: '-10px'}}><OperationScheduleDays value={fields.schedule} change={adapter.changeSchedule} t={services.t}/></div>
                 <div className="op-m-cat">
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
                         <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_category">Catégorie</label>
@@ -213,7 +220,9 @@ export function OperationDialog({form, open}: Props) {
                     <button className="btn btn-primary" style={{borderRadius: '6px', fontSize: '12px', padding: '6px 12px'}} onClick={() => form.createNewCategory()} data-i18n="btn_create">Créer</button>
                     <button className="btn btn-secondary" style={{borderRadius: '6px', fontSize: '12px', padding: '6px 12px'}} onClick={() => adapter.editCategory(false)} data-i18n="btn_cancel">Annuler</button>
                 </div>
-                <div id="op_budget_container" className="op-m-adv"></div>
+                <div id="op_budget_container" className="op-m-adv">
+                    <OperationEnvelope budgets={fields.budgets} value={fields.budget} change={adapter.setBudget} t={services.t}/>
+                </div>
                 <div id="op_is_salary_container" className="op-m-adv" style={{display: fields.type === 'income' && fields.reviewSource ? 'flex' : 'none', background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', alignItems: 'center', justifyContent: 'space-between'}}>
                     <label style={{display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', margin: '0', color: 'var(--text-main)'}}>
                         <input type="checkbox" id="op_is_salary" checked={fields.salary} onChange={event => adapter.setSalary(event.currentTarget.checked)} style={{width: '16px', height: '16px', accentColor: 'var(--accent)'}} />
@@ -242,7 +251,7 @@ export function OperationDialog({form, open}: Props) {
                             <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px', color: 'var(--color-expense)'}} onClick={() => adapter.setDates({reconciliationDate: ''})} type="button" title="Effacer la date">✕</button>
                             <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.setDates({reconciliationDate: new Date().toISOString().split('T')[0]})} data-i18n-title="tooltip_reconcile_today" title="Rapprocher aujourd'hui">✓</button>
                         </div>
-                        <div id="op_recon_discrepancy_alert" style={{display: 'none', marginTop: '6px', fontSize: '12px', color: '#d97706', background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '6px', padding: '6px 8px', lineHeight: '1.3'}}></div>
+                        <div id="op_recon_discrepancy_alert" style={{display: fields.discrepancy ? 'block' : 'none', marginTop: '6px', fontSize: '12px', color: '#d97706', background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '6px', padding: '6px 8px', lineHeight: '1.3'}}>⚠️ <strong>{services.t('bank_badge_discrepancy')} :</strong> {services.t('form_reconciled_pending_discrepancy_info')}</div>
                     </div>
                 </div>
                 <div id="op_optional_container" className="op-form-grid-2 op-m-adv" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px'}}>
@@ -250,9 +259,10 @@ export function OperationDialog({form, open}: Props) {
                         <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-color)'}} data-i18n="label_check_slip">Bordereau de chèque</label>
                         <input type="text" id="op_check_slip" value={fields.checkSlip} onChange={event => adapter.setCheckSlip(event.currentTarget.value)} className="inline-input" data-i18n-placeholder="ph_check_slip" placeholder="N° de bordereau" style={{width: '100%', borderRadius: '8px', padding: '10px'}} />
                     </div>
-                    <div id="op_attachments_container" style={{display: 'none'}}>
-                        <input type="hidden" id="op_attachments" />
-                        <div id="opAttachmentsMount"></div>
+                    <div id="op_attachments_container" style={{display: fields.attachmentsEnabled || fields.attachments ? 'block' : 'none'}}>
+                        <input type="hidden" id="op_attachments" readOnly value={fields.attachments} />
+                        <div id="opAttachmentsMount">{(open ?? fields.open) && services.attachment && <OperationAttachments
+                            key={fields.attachmentRevision} {...services.attachment} t={services.t} initial={fields.attachments} change={adapter.setAttachments}/>}</div>
                     </div>
                 </div>
                 <button type="button" id="op_m_adv_toggle" className="btn btn-secondary op-m-only" onClick={adapter.toggleAdvanced} aria-expanded={fields.advanced}>
@@ -303,5 +313,10 @@ export function OperationDialog({form, open}: Props) {
             </div>
         </div>
     </div>
+    <div id="opPropagationMount">{fields.propagation && <PropagationDialog t={services.t} canStartSeries={!!fields.seriesId}
+        choose={choice => form.choosePropagation?.(choice)}/>}</div>
+    <div id="pendingCrossMount">{fields.pendingTransfers && services.money && <PendingTransfers items={fields.pendingTransfers}
+        t={services.t} money={services.money} close={() => form.closePendingTransfers?.()}
+        validate={async (link, choice) => {await form.validatePendingTransfer?.(link, choice);}}/>}</div></>
     );
 }

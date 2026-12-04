@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import { frequencies, nextSecondDay, occurrenceLimit, type Frequency, type Schedule } from './recurrenceFields';
 
 export interface ScheduleProps {
@@ -6,17 +5,14 @@ export interface ScheduleProps {
     bimonthly: boolean;
     t(key: string): string;
     change(patch: Partial<Schedule>): void;
-    daysContainer?: HTMLElement;
+    separateDays?: boolean;
 }
 
 const inputStyle = { borderRadius:6, fontSize:12, border:'1px solid var(--border-color)', background:'var(--bg-input)' };
 const dayInputStyle = { width:'100%', borderRadius:8, padding:8, border:'1px solid var(--border-color)', backgroundColor:'var(--bg-surface)' };
 
-export function OperationSchedule({value, bimonthly, t, change, daysContainer}: ScheduleProps) {
-    const limited = occurrenceLimit(value.limit) !== null;
-    const badge = limited ? 'rec_limit_limited' : 'rec_limit_unlimited';
-    const rgb = limited ? '245,158,11' : '16,185,129';
-    const days = value.enabled && value.frequency === 'Bi-Monthly' && <div className="op-form-grid-2" style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15}}>
+export function OperationScheduleDays({value, change, t}: Pick<ScheduleProps,'value'|'change'|'t'>) {
+    return value.enabled && value.frequency === 'Bi-Monthly' && <div className="op-form-grid-2" style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:15}}>
         {(['firstDay', 'secondDay'] as const).map((field, i) => {
             const id = 'op_rec_day_' + (i + 1);
             return <div key={field}>
@@ -26,6 +22,12 @@ export function OperationSchedule({value, bimonthly, t, change, daysContainer}: 
             </div>;
         })}
     </div>;
+}
+
+export function OperationSchedule({value, bimonthly, t, change, separateDays}: ScheduleProps) {
+    const limited = occurrenceLimit(value.limit) !== null;
+    const badge = limited ? 'rec_limit_limited' : 'rec_limit_unlimited';
+    const rgb = limited ? '245,158,11' : '16,185,129';
     const options = Object.keys(frequencies) as Frequency[];
     return <>
         <label style={{display:'flex', alignItems:'center', gap:10, fontSize:13, fontWeight:600, cursor:'pointer', margin:0, color:'var(--text-main)'}}>
@@ -48,6 +50,6 @@ export function OperationSchedule({value, bimonthly, t, change, daysContainer}: 
                 {options.filter(f => f !== 'Bi-Monthly').map(f => <option key={f} value={f}>{t(frequencies[f])}</option>)}
             </select>
         </div>
-        {daysContainer ? createPortal(days, daysContainer) : days}
+        {!separateDays && <OperationScheduleDays value={value} t={t} change={change}/>}
     </>;
 }

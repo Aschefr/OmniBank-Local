@@ -76,18 +76,12 @@ import { iconMarkup } from './icons/iconMarkup';
 import { gatewayHint } from './banking/gatewayHint';
 import { categoryServices } from './categories/services';
 import { historyServices } from './history/services';
-import { PropagationDialog, SeriesActions, type SeriesActionsProps } from './transactions/SeriesActions';
-import { OperationSchedule } from './transactions/OperationSchedule';
-import { initialSchedule, type Schedule } from './transactions/recurrenceFields';
 export { recurrenceFields, occurrenceLimit } from './transactions/recurrenceFields';
 import { TransferDestination, type TransferDestinationProps } from './transactions/TransferDestination';
-import { OperationEnvelope, type EnvelopeProps } from './transactions/OperationEnvelope';
-import { PendingTransfers, type PendingTransferProps } from './transactions/PendingTransfers';
 import { historyFilterChoices } from './transactions/historyFilterChoices';
 export { transactionBudgetMaps } from './transactions/historyFilterChoices';
 import { OperationAutomations, type OperationAutomationProps } from './transactions/OperationAutomations';
 export { inferOperationType } from './transactions/OperationOptions';
-import { OperationAttachments, type AttachmentProps } from './transactions/OperationAttachments';
 import { VirtualTable } from './transactions/VirtualTable';
 import { TransactionRow, type LedgerTransaction, type RowServices } from './transactions/TransactionRow';
 export { filterTransactions } from './transactions/filterTransactions';
@@ -221,48 +215,13 @@ export function mountLedgerTable(s: RowServices) {
 }
 
 
-export function mountOperationAttachments(container: HTMLElement, props: AttachmentProps) {
-    const root = createRoot(container);
-    flushSync(() => root.render(<OperationAttachments {...props}/>));
-    return { unmount: () => root.unmount() };
-}
-
 
 export function mountOperationAutomations(container: HTMLElement, props: OperationAutomationProps) {
     return mountUpdatingScreen(container, props, state => <OperationAutomations {...state}/>);
 }
 
-export function mountOperationEnvelope(container: HTMLElement, props: EnvelopeProps) {
-    return mountUpdatingScreen(container, props, state => <OperationEnvelope {...state}/>);
-}
-
-export function mountPendingTransfers(container: HTMLElement, props: PendingTransferProps) {
-    return mountUpdatingScreen(container, props, state => <PendingTransfers {...state}/>);
-}
-
 export function mountTransferDestination(container: HTMLElement, props: TransferDestinationProps) {
     return mountUpdatingScreen(container, props, state => <TransferDestination {...state}/>);
-}
-
-export function mountOperationSchedule(container: HTMLElement, daysContainer: HTMLElement, t: (key: string) => string,
-    inferredTypeChanged: () => void, tx: Parameters<typeof initialSchedule>[0], previous: Schedule['frequency'] | undefined, bimonthly: boolean) {
-    let value = initialSchedule(tx, previous, bimonthly);
-    const change = (patch: Partial<Schedule>) => {
-        value = { ...value, ...patch };
-        screen.update(value);
-        if ('enabled' in patch || 'limit' in patch) inferredTypeChanged();
-    };
-    const screen = mountUpdatingScreen(container, value, state =>
-        <OperationSchedule value={state} change={change} daysContainer={daysContainer} t={t} bimonthly={bimonthly}/>);
-    return { get value() { return value; }, change, unmount:screen.unmount };
-}
-
-export function mountSeriesActions(container: HTMLElement, props: SeriesActionsProps) {
-    return mountUpdatingScreen(container, props, state => <SeriesActions {...state}/>);
-}
-
-export function mountPropagationDialog(container: HTMLElement, props: Parameters<typeof PropagationDialog>[0]) {
-    return mountUpdatingScreen(container, props, state => <PropagationDialog {...state}/>);
 }
 
 // Les contrôleurs historiques et les attributs HTML partagent ces points d'entrée.

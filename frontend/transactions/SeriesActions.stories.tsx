@@ -16,9 +16,17 @@ export const Choices: Story = {
         }
     },
 };
+const occurrence = {edit:fn(), locate:fn(), detach:fn()};
 export const ReconciledOccurrence: Story = {
-    render:() => <SeriesActions reconciled t={t} edit={fn()} locate={fn()} detach={fn()}/>,
-    play:async ({canvas}) => {
-        await expect(canvas.getByTitle(fr.form_detach_recurrence_title)).toHaveTextContent(fr.form_detach_recurrence_btn);
+    render:() => <SeriesActions reconciled t={t} {...occurrence}/>,
+    play:async ({canvas,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_edit_recurrence}));
+        await expect(occurrence.edit).toHaveBeenCalledOnce();
+        const locate = canvas.getByRole('button',{name:fr.btn_go_recurrences});
+        locate.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(occurrence.locate).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByTitle(fr.form_detach_recurrence_title));
+        await expect(occurrence.detach).toHaveBeenCalledOnce();
     },
 };

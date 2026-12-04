@@ -1,8 +1,12 @@
+import type {PendingTransfer} from './PendingTransfers';
+import type {Propagation} from './SeriesActions';
+import {initialSchedule} from './recurrenceFields';
+import type {EnvelopeProps} from './OperationEnvelope';
 import type {EditorFields, EditorServices} from './useOperationEditorFields';
 import type {TransferDestinationProps} from './TransferDestination';
 import type {ReviewContext} from './useOperationEditorFields';
 import {gatewayHint} from '../banking/gatewayHint';
-import {inferOperationType, mountOperationAttachments, mountOperationEnvelope, mountOperationSchedule, mountPendingTransfers, mountPropagationDialog, mountSeriesActions, occurrenceLimit, recurrenceFields} from '../main';
+import {inferOperationType, occurrenceLimit, recurrenceFields} from '../main';
 import {controllerMethods} from '../controllerMethods';
 import {api as API} from '../common/api';
 import {errorMessage} from '../banking/vault';
@@ -25,12 +29,6 @@ interface FormState {
     _ghostIsComing:boolean; _recentlyCreatedId?:number | null;
     pendingSaveData:Draft; _newRecurrence?:{frequency:string;max_occurrences:number|null;type:string}|null;
     _ghostRawDesc?:string | null; _pendingTransferRequest:symbol | null;
-    _attachments:ReturnType<typeof mountOperationAttachments> | null;
-    _schedule:ReturnType<typeof mountOperationSchedule>;
-    _seriesActions:ReturnType<typeof mountSeriesActions> | null;
-    _propagation:ReturnType<typeof mountPropagationDialog> | null;
-    _pendingTransfers:ReturnType<typeof mountPendingTransfers> | null;
-    _envelope:ReturnType<typeof mountOperationEnvelope> | null;
 }
 
 async function refreshAfterDeletion() {
@@ -44,11 +42,22 @@ async function refreshAfterDeletion() {
 let editorFields: EditorFields | null = null;
 
 const editorServices: EditorServices = {
+    attachment: {
+        url: path => API.fileUrl(path), open: path => API.openFile(path),
+        upload: async (file, signal) => {
+            const data = new FormData();
+            data.append('file', file);
+            const response = await fetch('/api/upload', { method: 'POST', body: data, signal });
+            return response.ok ? (await response.json()).path || null : null;
+        },
+        report: key => showInlineMessage(window.i18n.t('title_error'), window.i18n.t(key)),
+    },
     rates: () => API.get('/api/config/exchange-rates'),
     recipientAccounts: id => API.get('/api/cross-profile/' + encodeURIComponent(id) + '/accounts'),
     t: key => window.i18n.t(key),
     pendingWarning: name => name ? window.i18n.tp('cross_profile_pending_warning', {name})
         : window.i18n.t('cross_profile_pending_warning_generic'),
+    money: (amount, currency) => formatCurrency(amount, currency),
     savePreference: (key, enabled) => ProfileStorage.set(key, String(enabled)),
     baseCurrency: () => window.appBaseCurrency || 'EUR',
     isGateway: label => gatewayHint.isGateway(label),
@@ -80,10 +89,8 @@ export const operationForm = controllerMethods<FormState>()({
 
     async loadProjectBudgets() {
         try {
-            const all = await API.get<Parameters<typeof mountOperationEnvelope>[1]['budgets']>('/api/budgets/');
-            const props:Parameters<typeof mountOperationEnvelope>[1] = { budgets: all, t: key => window.i18n.t(key) };
-            if (this._envelope) this._envelope.update(props);
-            else this._envelope = mountOperationEnvelope(document.getElementById('op_budget_container')!, props);
+            const all = await API.get<EnvelopeProps['budgets']>('/api/budgets/');
+            editorFields?.setBudgets(all);
         } catch(e) { /* budgets endpoint not critical */ }
     },
 
@@ -95,18 +102,12 @@ export const operationForm = controllerMethods<FormState>()({
         editorFields?.setDescription('');
         editorFields?.updateAmount('');
         editorFields?.setDates({operationDate: new Date().toISOString().split('T')[0], entryDate: new Date().toISOString().split('T')[0], reconciliationDate: ''});
-        const alertEl = document.getElementById('op_recon_discrepancy_alert');
-        if (alertEl) {
-            alertEl.style.display = 'none';
-            alertEl.innerHTML = '';
-        }
 
         editorFields?.setAccounts({from: '', to: ''});
 
         editorFields?.setCheckSlip('');
-        this.renderAttachmentsList('');
-        const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
-        if (budgetSel) budgetSel.value = '';
+        editorFields?.resetAttachments();
+        editorFields?.setBudget('');
 
         await this.checkCrossProfileVisibility();
 
@@ -214,18 +215,7 @@ export const operationForm = controllerMethods<FormState>()({
         this.updateCurrencySymbolUI();
         editorFields?.setDates({operationDate: tx.date_operation, entryDate: tx.date_saisie || new Date().toISOString().split('T')[0], reconciliationDate: tx.reconciliation_date || ''});
 
-        const alertEl = document.getElementById('op_recon_discrepancy_alert');
-        if (alertEl) {
-            if (tx && tx.id && window.BankSyncView?.pendingDiscrepancies?.[tx.id]) {
-                const infoMsg = window.i18n ? window.i18n.t('form_reconciled_pending_discrepancy_info') || 'Cette opération est rapprochée dans OmniBank, mais apparaît encore dans les opérations en attente sur votre compte bancaire en ligne.' : 'Cette opération est rapprochée dans OmniBank, mais apparaît encore dans les opérations en attente sur votre compte bancaire en ligne.';
-                const badgeLbl = window.i18n ? window.i18n.t('bank_badge_discrepancy') || 'En attente en ligne' : 'En attente en ligne';
-                alertEl.innerHTML = `⚠️ <strong>${badgeLbl} :</strong> ${infoMsg}`;
-                alertEl.style.display = 'block';
-            } else {
-                alertEl.style.display = 'none';
-                alertEl.innerHTML = '';
-            }
-        }
+        editorFields?.setDiscrepancy(!!window.BankSyncView?.pendingDiscrepancies?.[tx.id]);
 
         // is_salary flag (checkbox)
         editorFields?.setSalary(tx.is_salary === true);
@@ -238,7 +228,7 @@ export const operationForm = controllerMethods<FormState>()({
 
 
         editorFields?.setCheckSlip(tx.check_slip_number || '');
-        this.renderAttachmentsList(tx.attachments);
+        editorFields?.resetAttachments(tx.attachments || '');
 
         if (tx.recurrence_id) {
             try {
@@ -246,7 +236,7 @@ export const operationForm = controllerMethods<FormState>()({
                 if (this._editorRevision !== revision) return;
                 const tpl = templates.find(t => t.id === tx.recurrence_id);
                 if (tpl?.max_occurrences && this.currentTxBase === tx) {
-                    this._schedule.change({ limit: String(tpl.max_occurrences) });
+                    editorFields?.changeSchedule({ limit: String(tpl.max_occurrences) });
                 }
             } catch(e) { /* non-critical */ }
         }
@@ -268,8 +258,7 @@ export const operationForm = controllerMethods<FormState>()({
         }
 
         // Pre-fill project budget if assigned
-        const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
-        if (budgetSel) budgetSel.value = String(tx.budget_id ?? '');
+        editorFields?.setBudget(String(tx.budget_id ?? ''));
 
         editorFields?.setReviewSource({id: tx.id, raw: tx.raw_description, type: tx.type}, context);
 
@@ -308,7 +297,7 @@ export const operationForm = controllerMethods<FormState>()({
 
 
         editorFields?.setCheckSlip('');
-        this.renderAttachmentsList('');
+        editorFields?.resetAttachments();
 
         this.applyConfigVisibility();
         this.updateInferredType();
@@ -320,8 +309,7 @@ export const operationForm = controllerMethods<FormState>()({
             editorFields?.setCategory(tx.category);
         }
 
-        const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
-        if (budgetSel) budgetSel.value = String(tx.budget_id ?? '');
+        editorFields?.setBudget(String(tx.budget_id ?? ''));
 
         editorFields?.setOpen(true, !!(tx.budget_id || tx.attachments || tx.recurrence_id));
     },
@@ -342,11 +330,6 @@ export const operationForm = controllerMethods<FormState>()({
         editorFields?.setDates({operationDate: opDate});
         this._ghostIsComing = ghostTx.is_coming === true;
         editorFields?.setDates({reconciliationDate: this._ghostIsComing ? '' : new Date().toISOString().split('T')[0]});
-        const alertEl = document.getElementById('op_recon_discrepancy_alert');
-        if (alertEl) {
-            alertEl.style.display = 'none';
-            alertEl.innerHTML = '';
-        }
 
         const accId = ghostTx.account_id ? String(ghostTx.account_id) : '';
         if (rawAmt < 0) {
@@ -370,9 +353,6 @@ export const operationForm = controllerMethods<FormState>()({
     close() {
         this._editorRevision++;
         editorFields?.reset();
-        this._dismissPropagation();
-        this._attachments?.unmount();
-        this._attachments = null;
         editorFields?.setOpen(false);
         this.currentTxId = null;
         this.currentTxBase = null;
@@ -391,33 +371,8 @@ export const operationForm = controllerMethods<FormState>()({
 
         editorFields?.setCheckSlipEnabled(cfg.enable_check_slips === 'true' || cfg.enable_check_slips === true);
 
-        // Des fichiers déjà joints restent accessibles même si l'option a été désactivée depuis
-        if (cfg.enable_attachments === 'true' || cfg.enable_attachments === true || document.querySelector<HTMLInputElement>('#op_attachments')!.value) {
-            document.getElementById('op_attachments_container')!.style.display = 'block';
-        } else {
-            document.getElementById('op_attachments_container')!.style.display = 'none';
-        }
-
+        editorFields?.setAttachmentsEnabled(cfg.enable_attachments === 'true' || cfg.enable_attachments === true);
         editorFields?.setCategoryAiEnabled(cfg.enable_ai === 'true' || cfg.enable_ai === true);
-    },
-
-    renderAttachmentsList(value?:string | null) {
-        const field = document.querySelector<HTMLInputElement>('#op_attachments');
-        if (!field) return;
-        field.value = value || '';
-        this._attachments?.unmount();
-        this._attachments = mountOperationAttachments(document.getElementById('opAttachmentsMount')!, {
-            initial: field.value, t: key => window.i18n.t(key),
-            change: next => { field.value = next; },
-            url: path => API.fileUrl(path), open: path => API.openFile(path),
-            upload: async (file, signal) => {
-                const data = new FormData();
-                data.append('file', file);
-                const response = await fetch('/api/upload', { method: 'POST', body: data, signal });
-                return response.ok ? (await response.json()).path || null : null;
-            },
-            report: key => showInlineMessage(window.i18n.t('title_error'), window.i18n.t(key)),
-        });
     },
 
     async loadAccounts() {
@@ -474,8 +429,9 @@ export const operationForm = controllerMethods<FormState>()({
 
     updateInferredType() {
         const {from: fromAcc = '', to: toAcc = '', cross: isCrossProfile, recipient} = editorFields?.read() ?? {};
-        const isRecurrent = this._schedule.value.enabled;
-        const isLimited = occurrenceLimit(this._schedule.value.limit) !== null;
+        const schedule = editorFields?.read().schedule ?? initialSchedule(undefined);
+        const isRecurrent = schedule.enabled;
+        const isLimited = occurrenceLimit(schedule.limit) !== null;
         const targetAcc = recipient?.account;
 
         const type = inferOperationType(fromAcc, isCrossProfile ? '' : toAcc, isCrossProfile ? targetAcc ?? '' : '', isRecurrent, isLimited);
@@ -507,24 +463,16 @@ export const operationForm = controllerMethods<FormState>()({
         try {
             const request = Symbol();
             this._pendingTransferRequest = request;
-            const items = await API.get<Parameters<typeof mountPendingTransfers>[1]['items']>('/api/cross-profile/pending');
-            if (this._pendingTransferRequest !== request) return;
-            const props:Parameters<typeof mountPendingTransfers>[1] = {
-                items: items || [],
-                money: formatCurrency,
-                t: key => window.i18n.t(key),
-                validate: (link, action) => this.validatePendingTransfer(link, action),
-                close: () => {
-                    this._pendingTransferRequest = null;
-                    this._pendingTransfers?.unmount();
-                    this._pendingTransfers = null;
-                },
-            };
-            if (this._pendingTransfers) this._pendingTransfers.update(props);
-            else this._pendingTransfers = mountPendingTransfers(document.getElementById('pendingCrossMount')!, props);
+            const items = await API.get<PendingTransfer[]>('/api/cross-profile/pending');
+            if (this._pendingTransferRequest === request) editorFields?.setPendingTransfers(items || []);
         } catch(e) {
             console.error('Échec ouverture modale virements en attente', e);
         }
+    },
+
+    closePendingTransfers() {
+        this._pendingTransferRequest = null;
+        editorFields?.setPendingTransfers(null);
     },
 
     async validatePendingTransfer(linkId:string, action:string) {
@@ -538,7 +486,7 @@ export const operationForm = controllerMethods<FormState>()({
                 if (window.OverviewView) window.OverviewView._pendingHighlightTxId = targetId;
             }
 
-            if (this._pendingTransfers) {
+            if (editorFields?.read().pendingTransfers) {
                 await this.openPendingModal();
             }
             if (window.app) {
@@ -568,28 +516,8 @@ export const operationForm = controllerMethods<FormState>()({
     _prepareEditorFields(tx?:Entry) {
         this._editorRevision++;
         editorFields?.reset();
-        this._dismissPropagation();
-        this._seriesActions?.unmount();
-        this._seriesActions = null;
-        if (tx?.recurrence_id) {
-            const id = tx.recurrence_id;
-            this._seriesActions = mountSeriesActions(document.getElementById('op_rec_edit_hint')!, {
-                reconciled: !!tx.reconciliation_date, t: key => window.i18n.t(key),
-                edit: () => { this.close(); window.RecurrenceView?.openEditModal?.(id); },
-                locate: () => {
-                    this.close();
-                    window.app.loadView('recurrences');
-                    setTimeout(() => window.RecurrenceView?.scrollToAndHighlightTemplate?.(id), 350);
-                },
-                detach: () => this.detachFromRecurrence(),
-            });
-        }
-        const previous = this._schedule?.value.frequency;
-        this._schedule?.unmount();
         const enabled = window.app.config?.enable_bimonthly;
-        this._schedule = mountOperationSchedule(document.getElementById('opScheduleMount')!,
-            document.getElementById('op_bimonthly_days_container')!, key => window.i18n.t(key),
-            () => this.updateInferredType(), tx, previous, enabled === true || enabled === 'true');
+        editorFields?.initializeSchedule(tx, enabled === true || enabled === 'true', !!tx?.reconciliation_date);
     },
 
     async createNewCategory() {
@@ -735,7 +663,8 @@ export const operationForm = controllerMethods<FormState>()({
         const fromAcc = editorFields?.read().from ?? '';
         const toAcc = editorFields?.read().to ?? '';
 
-        const isRecurrent = this._schedule.value.enabled;
+        const schedule = editorFields?.read().schedule ?? initialSchedule(undefined);
+        const isRecurrent = schedule.enabled;
 
         if (!desc || !dateOp) return await showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_desc_date_required'));
 
@@ -749,8 +678,8 @@ export const operationForm = controllerMethods<FormState>()({
             from_account_id: fromAcc ? parseInt(fromAcc) : null,
             to_account_id: toAcc ? parseInt(toAcc) : null,
             check_slip_number: editorFields?.read().checkSlip || null,
-            attachments: document.querySelector<HTMLInputElement>('#op_attachments')!.value || null,
-            budget_id: (() => { const v = document.querySelector<HTMLSelectElement>('#op_budget_id')?.value; return v ? parseInt(v) : null; })(),
+            attachments: editorFields?.read().attachments || null,
+            budget_id: Number(editorFields?.read().budget) || null,
             is_salary: type === 'income' && this.currentTxId ? !!editorFields?.read().salary : null,
             is_skipped: editorFields?.read().skipped === true,
             original_amount: null,
@@ -770,30 +699,22 @@ export const operationForm = controllerMethods<FormState>()({
         this._newRecurrence = null;
         if (this.currentTxId) {
             // Edit Mode
-            if (isRecurrent && !this._schedule.value.locked) {
+            if (isRecurrent && !schedule.locked) {
                 // Opération existante rendue récurrente : la série est créée après l'enregistrement
                 this._newRecurrence = {
-                    frequency: this._schedule.value.frequency,
-                    max_occurrences: occurrenceLimit(this._schedule.value.limit),
+                    frequency: schedule.frequency,
+                    max_occurrences: occurrenceLimit(schedule.limit),
                     type: type
                 };
                 this.executeSave(false);
             } else if (isRecurrent || (this.currentTxBase && this.currentTxBase.recurrence_id)) {
-                if (this._propagation) return;
-                this._propagation = mountPropagationDialog(document.getElementById('opPropagationMount')!, {
-                    t: key => window.i18n.t(key),
-                    canStartSeries: !!this.currentTxBase?.recurrence_id,
-                    choose: choice => {
-                        this._dismissPropagation();
-                        if (choice !== 'cancel') this.executeSave(choice === 'future', { newSeries: choice === 'new-series' });
-                    },
-                });
+                editorFields?.setPropagation(true);
             } else {
                 this.executeSave(false);
             }
         } else {
             // Create Mode
-            Object.assign(this.pendingSaveData, recurrenceFields(this._schedule.value, dateOp));
+            Object.assign(this.pendingSaveData, recurrenceFields(schedule, dateOp));
             this.executeSave(false);
         }
     },
@@ -806,15 +727,27 @@ export const operationForm = controllerMethods<FormState>()({
         await API.post(`/api/recurrences/from-transaction/${this.currentTxId}`, req);
     },
 
-    _dismissPropagation() {
-        this._propagation?.unmount();
-        this._propagation = null;
+    choosePropagation(choice: Propagation) {
+        editorFields?.setPropagation(false);
+        if (choice !== 'cancel') return this.executeSave(choice === 'future', {newSeries: choice === 'new-series'});
+    },
+
+    editSeries(id:number) {
+        this.close();
+        window.RecurrenceView?.openEditModal?.(id);
+    },
+
+    async locateSeries(id:number) {
+        this.close();
+        await window.app.loadView('recurrences');
+        if (window.app.currentView === 'recurrences') window.RecurrenceView?.scrollToAndHighlightTemplate?.(id);
     },
 
     async executeSave(propagate:boolean, { newSeries = false } = {}) {
         if (!editorFields || editorFields.read().saving) return;
         const revision = this._editorRevision;
         editorFields.setSaving(true);
+        const {schedule} = editorFields.read();
             try {
                 let actionId = null;
 
@@ -939,7 +872,7 @@ export const operationForm = controllerMethods<FormState>()({
 
                 // If propagating and recurrence limit changed, update template and regenerate
                 if (propagate && this.currentTxBase && this.currentTxBase.recurrence_id) {
-                    const newLimit = occurrenceLimit(this._schedule.value.limit);
+                    const newLimit = occurrenceLimit(schedule.limit);
                     if (newLimit !== null) {
                         // Update template max_occurrences via PATCH-like PUT
                         const templates = await API.get<{id:number;max_occurrences?:number|null}[]>('/api/recurrences/');
@@ -979,7 +912,7 @@ export const operationForm = controllerMethods<FormState>()({
                 actionId = newTx.action_id;
                 this._recentlyCreatedId = (newTx && newTx.id) ? newTx.id : null;
             } else {
-                if (this._schedule.value.enabled) {
+                if (schedule.enabled) {
                     const tplData = {
                         description: this.pendingSaveData.description,
                         amount: this.pendingSaveData.amount,
@@ -1036,9 +969,8 @@ export const operationForm = controllerMethods<FormState>()({
                         editorFields?.setCategory('');
                         editorFields?.setCheckSlip('');
                         editorFields?.resetCurrency();
-                        this.renderAttachmentsList('');
-                        const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
-                        if (budgetSel) budgetSel.value = '';
+                        editorFields?.resetAttachments();
+                        editorFields?.setBudget('');
                     }
                 }
             } else {
