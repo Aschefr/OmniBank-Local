@@ -19,6 +19,7 @@ const t=(key:string) => (fr as Record<string,string>)[key] ?? key;
 const save=fn(async (data:Partial<SettingValues>) => {settingsState.update(data);});
 const actions={...aiSettings,...profileSettings,...backupDownloads,...backupRestore,...maintenanceActions,...licenseSettings,...organisationSettings,...exchangeRates,...settingsController,
     updateSettings:save, testModels:fn(async () => settingsState.connection('ok',[{name:'Local',size:1024**3},{name:'On-device',size:2*1024**3}])),
+    downloadBackup:fn(async () => {}),downloadAllProfilesBackup:fn(async () => {}),
     clearDB:fn(async () => {}),exportCSV:fn(async () => {}),openDataCleanupModal:fn(async () => {}),
 };
 const wizard=fn(),server=fn();
@@ -77,7 +78,13 @@ export const SettingsEntryPoints:StoryObj<typeof Settings> = {
         await expect(wizard).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByText(fr.maintenance_cleanup_modal_btn));
         await expect(actions.openDataCleanupModal).toHaveBeenCalledOnce();
-        await tab('data');await userEvent.click(canvas.getByRole('button',{name:fr.btn_export_csv}));
+        await tab('data');
+        const profileBackup=canvas.getByRole('button',{name:fr.btn_download_backup});
+        profileBackup.focus();await userEvent.keyboard('{Enter}');
+        await expect(actions.downloadBackup).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button',{name:fr.profiles_backup_all}));
+        await expect(actions.downloadAllProfilesBackup).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_export_csv}));
         await expect(actions.exportCSV).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByText(fr.config_danger_title));
         const danger=within(canvasElement.querySelector<HTMLElement>('#configDangerCard')!);

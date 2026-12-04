@@ -2,6 +2,8 @@
 
 <!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,164 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,164 nonblank lines.<!-- migration-loc:end -->
 
+The settings page renders both translated ZIP download controls and the bank connection list owns its diagnostic copy button. Browser tests compare both ZIP files byte for byte, validate the filenames, check that temporary anchors disappear and read the copied diagnostic. Storybook also checks object URL revocation on failure and native shell handoff, as well as clipboard fallback cleanup and focus restoration. 859 of 954 inventoried interactions have verified React owners. The 464 Storybook cases, 1,355 backend tests including the exact CSV fixture round trip, strict TypeScript, Vite, static Storybook and Node financial assertions passed. Eight French and English comparisons passed at 390 and 1440 px on the previous build 2e6d8bc7 and upstream b077853d. Twelve browser download and clipboard cases passed on the candidate, previous build and upstream. [Comparison screenshots](docs/frontend-migration-report.html#settings-backups-bank-clipboard).
+
 ## Pending bank operations
 
 Pending operations in Accounts, Bank sync and the journal now share React-owned request state. Eight existing actions and two newly inventoried pointer/keyboard previews bring coverage to 856 of 954 (89.7%).

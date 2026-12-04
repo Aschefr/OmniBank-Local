@@ -255,10 +255,10 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <h4 className="config-group-title" data-i18n="config_group_export">{window.i18n ? window.i18n.t('config_group_export') : 'Exporter et sauvegarder'}</h4>
                     <div className="config-btn-row">
                         <button className="btn btn-primary" onClick={() => actions.downloadBackup()}>
-                            <span data-i18n="btn_download_backup">Télécharger Sauvegarde Complète (ZIP)</span>
+                            <span data-i18n="btn_download_backup">{props.t('btn_download_backup')}</span>
                         </button>
                         <button className="btn btn-secondary" onClick={() => actions.downloadAllProfilesBackup()} title={window.i18n ? window.i18n.t('profiles_backup_all_tooltip') : 'Sauvegarder tous les profils maîtres dans une seule archive'}>
-                            <span data-i18n="profiles_backup_all">Sauvegarder tous les profils (ZIP)</span>
+                            <span data-i18n="profiles_backup_all">{props.t('profiles_backup_all')}</span>
                         </button>
                         <button className="btn btn-secondary" onClick={() => actions.exportCSV()}>
                             <span data-i18n="btn_export_csv">Exporter les données (CSV)</span>
