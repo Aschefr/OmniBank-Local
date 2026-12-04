@@ -71,7 +71,6 @@ import { themeManager } from './layout/themeManager';
 import { mobileOpForm } from './layout/mobileHeader';
 import { licenseSettings } from './settings/licenseSettings';
 import { licenseManager } from './settings/licenseManager';
-import { floatingHeaders } from './layout/floatingHeaders';
 import { I18nManager } from './locale/I18nManager';
 import { iconMarkup } from './icons/iconMarkup';
 import { gatewayHint } from './banking/gatewayHint';
@@ -234,7 +233,6 @@ export function mountTransferDestination(container: HTMLElement, props: Transfer
 // Les contrôleurs historiques et les attributs HTML partagent ces points d'entrée.
 Object.assign(window, { Icon: iconMarkup, i18n: new I18nManager(), GatewayHint: gatewayHint, categoryServices, historyServices });
 
-Object.assign(window, {FloatingHeaders: floatingHeaders});
 
 
 

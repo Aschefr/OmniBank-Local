@@ -3,7 +3,7 @@ import {showToast} from '../common/toasts';
 // Conforme aux règles OmniBank : 100% Modales In-App, Toasts, Délai Anti-Spam, Session RAM Sécurisée, Relevé Auto en Arrière-Plan & IA Conditionnelle
 
 import {controllerMethods} from '../controllerMethods';
-import {ensureBankModals} from './bankModals';
+import {setBankDialogsAiEnabled} from './bankModals';
 import {bankActions, mountBankSync} from '../main';
 import type {ConnectionsProps} from './BankSyncScreen';
 
@@ -311,6 +311,6 @@ export const bankSync = controllerMethods<BankModules>()({
     },
 
     ensureModalsExist() {
-        ensureBankModals(bankActions, this.isAIEnabled());
+        setBankDialogsAiEnabled(this.isAIEnabled());
     },
 });

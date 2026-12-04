@@ -17,6 +17,8 @@ export const OverflowRoutes: StoryObj<typeof DesktopNavigation> = {
         await userEvent.click(more);
         await expect(more).toHaveAttribute('aria-expanded','true');
         await userEvent.keyboard('{Escape}');
+        window.dispatchEvent(new Event('resize'));
+        await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
         await expect(more).toHaveFocus();
         await expect(more).toHaveAttribute('aria-expanded','false');
         await userEvent.click(more);

@@ -76,6 +76,7 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
             // Measure the actual flex layout, including translated labels and font metrics.
             const previous = items.filter(item => item.classList.contains('nav-overflowed'));
             const previousMore = more.hidden;
+            const focused = document.activeElement;
             previous.forEach(item => item.classList.remove('nav-overflowed'));
             more.hidden = true;
             const tooWide = () => bar.scrollWidth > bar.clientWidth + 1;
@@ -90,6 +91,9 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
             const rect = more.getBoundingClientRect();
             items.forEach(item => item.classList.toggle('nav-overflowed',previous.includes(item)));
             more.hidden = previousMore;
+            if (focused instanceof HTMLElement && focused !== document.activeElement && bar.contains(focused) && focused.offsetParent) {
+                focused.focus({preventScroll:true});
+            }
             mutations.takeRecords();
             setOverflow(previous => previous.join() === hidden.join() ? previous : hidden);
             if (!hidden.length) setPosition(null);

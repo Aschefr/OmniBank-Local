@@ -35,7 +35,7 @@ async function compareRouteAppearance(pages,pairs,id,width,lang) {
         }).toMatch(/2/);
         assert.ok(reads>0,'Badge requested the intercepted status');
         const title=await pilot.getAttribute('title');
-        if(index===1 && lang==='en') assert.match(title,/2 new transaction/);
+        if((index===1 || process.env.COMPARE_BASELINE_I18N) && lang==='en') assert.match(title,/2 new transaction/);
         else assert.match(title,/2 nouvelle/);
         if(width===390) await page.locator('.tabbar-more').click();
         return title;
@@ -4210,9 +4210,10 @@ async function main() {
                 await Promise.all(contexts.map(async (context, index) => {
                     const documentPath = [process.env.COMPARE_BASELINE_HTML,process.env.COMPARE_CANDIDATE_HTML][index];
                     if (documentPath) await context.route(url=>url.pathname==='/',route=>route.fulfill({path:documentPath,contentType:'text/html; charset=utf-8'}));
-                    if (index === 1 && process.env.COMPARE_CANDIDATE_I18N) {
+                    const dictionary = [process.env.COMPARE_BASELINE_I18N,process.env.COMPARE_CANDIDATE_I18N][index];
+                    if (dictionary) {
                         await context.route(url => /^\/static\/i18n\/(en|fr)\.json$/.test(url.pathname),route =>
-                            route.fulfill({path:path.join(process.env.COMPARE_CANDIDATE_I18N,path.basename(new URL(route.request().url()).pathname)),contentType:'application/json'}));
+                            route.fulfill({path:path.join(dictionary,path.basename(new URL(route.request().url()).pathname)),contentType:'application/json'}));
                     }
                     if (bundles[index]) {
                         await context.route(url => url.pathname === '/static/js/react/omnibank.js',
@@ -4367,6 +4368,37 @@ async function main() {
                         }
                         if (view === 'bank_dialogs') {
                             await compareBankDialogs(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'floating_schedule') {
+                            const id=view+'-'+lang+'-'+width;
+                            const original='#recurrencesTableContainer .gantt-scroll-wrapper .gantt-header';
+                            const floating='#recurrencesTableContainer .floating-head';
+                            const results=await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>window.app.loadView('recurrences'));
+                                await page.locator('#viewModeTimeline').click();
+                                const head=page.locator(original);
+                                await expect(head).toBeVisible();
+                                const metrics=await page.locator('#recurrenceStatsGrid').innerText();
+                                await page.addStyleTag({content:'.gantt-scroll-wrapper{min-height:1200px} .app-main{scroll-behavior:auto!important}'});
+                                const header=await head.innerText();
+                                await head.evaluate(node=>{
+                                    const scroll=node.closest('.app-main');
+                                    const top=node.getBoundingClientRect().top-scroll.getBoundingClientRect().top;
+                                    scroll.scrollTop+=top+50;
+                                    scroll.dispatchEvent(new Event('scroll'));
+                                });
+                                await expect(page.locator(floating)).toBeVisible();
+                                await expect(page.locator(floating)).toHaveText(header.replace(/\s+/g,' ').trim(),{useInnerText:true});
+                                return {header,metrics};
+                            }));
+                            assert.deepEqual(results[0],results[1]);
+                            await capturePair(pages,pairs,id+'-sticky',floating);
+                            await Promise.all(pages.map(async page=>{
+                                await page.evaluate(()=>window.app.loadView('history'));
+                                await expect(page.locator(floating)).toHaveCount(0);
+                            }));
+                            console.log('PASS',id);
                             continue;
                         }
                         if (view === 'bank_connection') {

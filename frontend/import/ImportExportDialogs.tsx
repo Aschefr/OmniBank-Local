@@ -1,3 +1,4 @@
+import {translateUi} from '../locale/translateUi';
 import {AttachmentOption} from './AttachmentFolder';
 import {ImportPreviewRows} from './ImportPreviewRows';
 import {Fragment, useLayoutEffect, useRef, useSyncExternalStore} from 'react';
@@ -27,7 +28,7 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
     <div id="importDataModal" className="modal-overlay" style={{display:view.open ? 'flex' : 'none'}}>
         <div className="modal" style={{width: 'min(900px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', display: 'flex', flexDirection: 'column', padding: '20px'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px'}}>
-                <h3 style={{margin: '0'}}>📥 <span data-i18n="modal_import_title">Vérification de l'Import</span></h3>
+                <h3 style={{margin: '0'}}>📥 <span data-i18n="modal_import_title">{translateUi("modal_import_title", "Vérification de l'Import")}</span></h3>
             </div>
             <div style={{marginBottom: '15px', display:view.showAccount || view.preview ? 'flex' : 'none', alignItems: 'center', gap: '10px', background: 'var(--bg-body)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-color)', flexWrap: 'wrap'}}>
                 <label htmlFor="importAccountSelect" style={{fontSize: '13px', fontWeight: '600'}}>{t('label_link_account')}</label>
@@ -58,7 +59,7 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
                     : view.warnings.map(message=><div key={message} style={{marginBottom:5,lineHeight:1.4}}>{message}</div>)}
             </div>
             <div id="importFiltersContainer" style={{display:view.preview ? 'flex' : 'none', gap: '8px', marginBottom: '10px', alignItems: 'center', background: 'var(--bg-body)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px', flexWrap: 'wrap'}}>
-                <span style={{fontWeight: '600', color: 'var(--text-muted)'}} data-i18n="import_filter_label">Filtrer les opérations :</span>
+                <span style={{fontWeight: '600', color: 'var(--text-muted)'}} data-i18n="import_filter_label">{translateUi("import_filter_label", "Filtrer les opérations :")}</span>
                 {(['all','add','reconcile'] as const).map((filter,index)=>{
                     const active=view.filter===filter;
                     return <button className="btn btn-sm" key={filter} id={['btnFilterAll','btnFilterAdd','btnFilterReconcile'][index]}
@@ -73,12 +74,12 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
                 <table className="data-table" id="importDataTable" style={{width: '100%', minWidth:'500px', display:view.preview ? 'table' : 'none'}}>
                     <thead>
                         <tr>
-                            <th data-i18n="th_date">Date</th>
-                            <th data-i18n="th_description">Description</th>
-                            <th data-i18n="th_category">Catégorie</th>
-                            <th style={{textAlign: 'right'}} data-i18n="th_amount">Montant</th>
-                            <th style={{textAlign: 'center'}} data-i18n="th_current_status">Statut actuel</th>
-                            <th style={{textAlign: 'center'}} data-i18n="th_planned_action">Action prévue</th>
+                            <th data-i18n="th_date">{translateUi("th_date", "Date")}</th>
+                            <th data-i18n="th_description">{translateUi("th_description", "Description")}</th>
+                            <th data-i18n="th_category">{translateUi("th_category", "Catégorie")}</th>
+                            <th style={{textAlign: 'right'}} data-i18n="th_amount">{translateUi("th_amount", "Montant")}</th>
+                            <th style={{textAlign: 'center'}} data-i18n="th_current_status">{translateUi("th_current_status", "Statut actuel")}</th>
+                            <th style={{textAlign: 'center'}} data-i18n="th_planned_action">{translateUi("th_planned_action", "Action prévue")}</th>
                         </tr>
                     </thead>
                     <tbody id="importDataBody">{view.rows && <ImportPreviewRows key={view.version} {...view.rows}/>}
@@ -102,13 +103,13 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
                     <span style={{fontSize:14}}>{view.bulkBusy ? '⏳' : '🧠'}</span> {view.bulkBusy ? t('loading') : 'Catégoriser tout (IA)'}
                 </button>
                 <div id="importAnalysisButtons" style={{display:view.analysis || view.canHide ? 'flex' : 'none', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap'}}>
-                    <button className="btn btn-secondary" id="btnImportCancel" onClick={() => wizard.cancelAI()} data-i18n="btn_cancel">Annuler</button>
-                    <button className="btn btn-secondary" id="btnImportHide" onClick={() => wizard.hideImportModal()} style={{display:view.canHide ? 'inline-block' : 'none'}} data-i18n="btn_hide">Masquer</button>
-                    <button className="btn btn-primary" onClick={() => wizard.analyzeHeuristic()} id="btnAnalyzeDirect" disabled={view.loading} data-i18n="btn_analyze_direct">⚡ Analyse Directe</button>
+                    <button className="btn btn-secondary" id="btnImportCancel" onClick={() => wizard.cancelAI()} data-i18n="btn_cancel">{translateUi("btn_cancel", "Annuler")}</button>
+                    <button className="btn btn-secondary" id="btnImportHide" onClick={() => wizard.hideImportModal()} style={{display:view.canHide ? 'inline-block' : 'none'}} data-i18n="btn_hide">{translateUi("btn_hide", "Masquer")}</button>
+                    <button className="btn btn-primary" onClick={() => wizard.analyzeHeuristic()} id="btnAnalyzeDirect" disabled={view.loading} data-i18n="btn_analyze_direct">{translateUi("btn_analyze_direct", "⚡ Analyse Directe")}</button>
                 </div>
                 <div id="importSaveButtons" style={{display:view.preview ? 'flex' : 'none', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap'}}>
-                    <button className="btn btn-secondary" onClick={() => importDialogState.update({open:false})} data-i18n="btn_cancel">Annuler</button>
-                    <button className="btn btn-primary" id="btnSaveImport" onClick={() => wizard.saveImport()} data-i18n="btn_validate_save">Valider et Sauvegarder</button>
+                    <button className="btn btn-secondary" onClick={() => importDialogState.update({open:false})} data-i18n="btn_cancel">{translateUi("btn_cancel", "Annuler")}</button>
+                    <button className="btn btn-primary" id="btnSaveImport" onClick={() => wizard.saveImport()} data-i18n="btn_validate_save">{translateUi("btn_validate_save", "Valider et Sauvegarder")}</button>
                 </div>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import {translateUi} from '../locale/translateUi';
 import {startupState} from './startupState';
 import {useMobileSidebar} from './useMobileSidebar';
 import {SessionHeader} from '../settings/SessionHeader';
@@ -53,22 +54,22 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                         <img src="/static/img/logo.png" alt="OmniBank Logo" className="app-logo-img" style={{width: '24px', height: '24px', borderRadius: '6px'}} />
                         <span style={{fontWeight: '800', fontSize: '14.5px', color: 'var(--text-main)', letterSpacing: '-0.3px'}}>OmniBank</span>
                     </div>
-                    <button id="sidebarCloseBtn" className="mobile-sidebar-close" onClick={() => setSidebarOpen(false)} data-i18n-title="mobile_drawer_close" title="Fermer le menu">✕</button>
+                    <button id="sidebarCloseBtn" className="mobile-sidebar-close" onClick={() => setSidebarOpen(false)} data-i18n-title="mobile_drawer_close" title={translateUi("mobile_drawer_close", "Fermer le menu")}>✕</button>
                 </div>
                 <nav className="mobile-nav" style={{display: 'none', flexDirection: 'column', gap: '6px', marginBottom: '20px'}}>
-                    <div className="sidebar-section-title" data-i18n="mobile_nav_menu">MENU</div>
+                    <div className="sidebar-section-title" data-i18n="mobile_nav_menu">{translateUi("mobile_nav_menu", "MENU")}</div>
                     <RouteButtons mobile navigate={navigate}/>
                     <div className="mobile-quick-actions-grid">
-                        <button id="mobileThemeBtn" onClick={() => theme.cycleTheme()} className="btn btn-secondary mobile-quick-btn" title="Changer le thème">🌓 <span data-i18n="mobile_action_theme">Thème</span></button>
+                        <button id="mobileThemeBtn" onClick={() => theme.cycleTheme()} className="btn btn-secondary mobile-quick-btn" title="Changer le thème">🌓 <span data-i18n="mobile_action_theme">{translateUi("mobile_action_theme", "Thème")}</span></button>
                         <HeaderDisplayControls preferences={app.displayPreferences} mobile/>
-                        <button onClick={() => server.openModal()} className="btn btn-secondary mobile-quick-btn" title="Connexion au serveur">📡 <span data-i18n="mobile_action_server">Serveur</span></button>
+                        <button onClick={() => server.openModal()} className="btn btn-secondary mobile-quick-btn" title="Connexion au serveur">📡 <span data-i18n="mobile_action_server">{translateUi("mobile_action_server", "Serveur")}</span></button>
                     </div>
                     <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
-                        <div className="sidebar-section-title" data-i18n="mobile_select_theme">THÈMES</div>
+                        <div className="sidebar-section-title" data-i18n="mobile_select_theme">{translateUi("mobile_select_theme", "THÈMES")}</div>
                         <div id="mobileThemeList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}><ThemePicker {...themeProps} mobile/></div>
                     </div>
                     <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
-                        <div className="sidebar-section-title" data-i18n="mobile_select_language">LANGUE</div>
+                        <div className="sidebar-section-title" data-i18n="mobile_select_language">{translateUi("mobile_select_language", "LANGUE")}</div>
                         <div id="mobileLangList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}><LanguagePicker {...picker} variant="mobile"/></div>
                     </div>
                 </nav>
@@ -95,7 +96,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 <MobileRouteTab key={view} view={view} navigate={navigate}/>)}
             <button type="button" className="tabbar-btn tabbar-more" aria-controls="sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
                 <svg className="nav-ico" aria-hidden="true"><use href="#ni-list" /></svg>
-                <span data-i18n="nav_more">Plus</span>
+                <span data-i18n="nav_more">{translateUi("nav_more", "Plus")}</span>
             </button>
         </nav>
     </div>

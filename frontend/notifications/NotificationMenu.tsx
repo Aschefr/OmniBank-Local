@@ -1,3 +1,4 @@
+import {translateUi} from '../locale/translateUi';
 import {useEffect, type ReactNode} from 'react';
 import {useDismissibleMenu} from '../layout/useDismissibleMenu';
 import {notificationMenuEvent} from './menuRequest';
@@ -16,7 +17,7 @@ export function NotificationMenu({children, refresh, closeLabel, unread = 0}: {c
                 event.stopPropagation();
                 if (open) setOpen(false);
                 else { setOpen(true); refresh(); }
-            }} id="notifBellBtn" data-i18n-title="notif_title_notifications" title="Notifications" style={{fontSize: '16px', lineHeight: '1', position: 'relative'}}>
+            }} id="notifBellBtn" data-i18n-title="notif_title_notifications" title={translateUi("notif_title_notifications", "Notifications")} style={{fontSize: '16px', lineHeight: '1', position: 'relative'}}>
                 🔔
                 <span id="notifCountBadge" style={{display: unread ? 'inline-flex' : 'none', position: 'absolute', top: '-4px', right: '-4px', background: 'var(--accent)', color: 'white', fontSize: '8.5px', fontWeight: '700', padding: '2px 4.5px', borderRadius: '50%', lineHeight: '1'}}>{unread > 99 ? '99+' : unread}</span>
             </button>
@@ -24,7 +25,7 @@ export function NotificationMenu({children, refresh, closeLabel, unread = 0}: {c
                 <div className="notif-mobile-titlebar">
                     <div className="notif-mobile-title">
                         <span>🔔</span>
-                        <span data-i18n="notif_title_notifications">Notifications</span>
+                        <span data-i18n="notif_title_notifications">{translateUi("notif_title_notifications", "Notifications")}</span>
                     </div>
                     <button type="button" className="notif-mobile-close-btn" aria-label={closeLabel} onClick={() => setOpen(false)}>✕</button>
                 </div>

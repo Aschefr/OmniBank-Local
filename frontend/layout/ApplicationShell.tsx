@@ -1,3 +1,6 @@
+import {BankDialogWorkspace} from '../banking/bankModals';
+import {bankActions} from '../main';
+import {useSyncExternalStore} from 'react';
 import {StartupPresentation} from './StartupPresentation';
 import {ApplicationActivity} from './ApplicationActivity';
 import {CleanupWorkspace} from '../settings/CleanupWorkspace';
@@ -22,8 +25,9 @@ import {LockScreen} from '../settings/LockScreen';
 
 import {ModalBackdropGuard} from './ModalBackdropGuard';
 
-export function mountApplicationShell(element: HTMLElement, actions: ShellActions) {
-    flushSync(() => containerRoot(element).render(<>
+function ApplicationShell(actions:ShellActions) {
+    useSyncExternalStore(window.i18n.subscribe,window.i18n.snapshot);
+    return <>
         <StartupPresentation app={actions.app}/>
         <ApplicationActivity app={actions.app}/>
         <RestoreNotice/>
@@ -39,6 +43,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <PayDialogs {...actions}/>
         <OperationDialog form={operationForm}/>
         <OperationAutomationHost/>
+        <BankDialogWorkspace bank={bankActions}/>
         <ImportExportDialogs {...actions}/>
         <CleanupWorkspace/>
         <LicenseDialogs {...actions}/>
@@ -46,5 +51,9 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <ProfileDialogs {...actions}/>
         <ServerDialog {...actions}/>
         <LockScreen {...actions}/>
-    </>));
+    </>;
+}
+
+export function mountApplicationShell(element:HTMLElement,actions:ShellActions) {
+    flushSync(()=>containerRoot(element).render(<ApplicationShell {...actions}/>));
 }

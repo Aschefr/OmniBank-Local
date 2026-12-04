@@ -1,3 +1,4 @@
+import {translateUi} from '../locale/translateUi';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
 import {sessionHeader} from './sessionHeaderRequests';
@@ -13,14 +14,21 @@ export function SessionHeader() {
         const timer=window.setTimeout(()=>{setChosen(null);picker.resolve(chosen);},300);
         return ()=>window.clearTimeout(timer);
     },[chosen,picker]);
-    const host=picker && document.getElementById('userPickerBadges');
     return <>
         <div id="profileSelector" className="profile-selector" style={{display:profile ? 'inline-block' : 'none'}}>{profile && <ProfileSelector {...profile}/>}</div>
         <div id="userSwitcher" className="user-switcher" style={{display:user ? 'block' : 'none'}}>{user && <OrganizationSwitcher {...user}/>}</div>
-        {host && picker && createPortal(<>
-            <style>{'#userPickerOverlay:has([data-session-picker]){display:flex!important;transition:opacity .3s}#userPickerOverlay:has([data-session-picker="leaving"]){opacity:0}'}</style>
-            <div style={{display:'contents'}} data-session-picker={chosen ? 'leaving':'open'}><OrganizationBadges users={picker.users} select={setChosen}/></div>
-        </>,host)}
+        {picker && createPortal(<div id="userPickerOverlay" className="user-picker-overlay"
+            role="dialog" aria-modal="true" aria-labelledby="userPickerTitle"
+            style={{display:'flex',opacity:chosen ? 0 : 1,transition:'opacity .3s'}}>
+            <div className="user-picker-container">
+                <div className="user-picker-logo" aria-hidden="true">🏢</div>
+                <h1 id="userPickerTitle">{translateUi('user_picker_title','Qui êtes-vous ?')}</h1>
+                <p id="userPickerSubtitle" className="user-picker-subtitle">{translateUi('user_picker_subtitle','Sélectionnez votre profil pour continuer')}</p>
+                <div id="userPickerBadges" className="user-picker-badges" data-session-picker={chosen ? 'leaving':'open'}>
+                    <OrganizationBadges users={picker.users} select={setChosen}/>
+                </div>
+            </div>
+        </div>,document.body)}
     </>;
 }
 interface PinProps {id:string|null;t(key:string):string;cancel():void;activate(id:string,pin:string):Promise<void>}

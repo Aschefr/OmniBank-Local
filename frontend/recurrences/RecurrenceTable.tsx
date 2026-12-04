@@ -1,3 +1,4 @@
+import {FloatingHeader,useFloatingHeader} from '../layout/FloatingHeader';
 import {OccurrenceDetails} from './OccurrenceDetails';
 import { type CSSProperties } from 'react';
 import type { TimelineProps } from './RecurrenceTimeline';
@@ -80,15 +81,22 @@ function RecurrenceRow({ row, screen }: { row: Row; screen: TableProps }) {
 }
 
 export function RecurrenceTable(screen: TableProps) {
-    return <div className="table-responsive" style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <table className="data-table mobile-card-table rec-table" style={{ width: '100%', tableLayout: 'auto', borderCollapse: 'separate', borderSpacing: 0, marginTop: 10 }}>
-            <thead><tr style={{ textAlign: 'left', background: 'rgba(0,0,0,0.02)', borderBottom: '2px solid var(--border-color)', userSelect: 'none' }}>
+    const floating=useFloatingHeader<HTMLTableSectionElement>();
+    const heading=(duplicate=false)=><thead ref={duplicate ? undefined : floating.header}><tr style={{ textAlign: 'left', background: 'rgba(0,0,0,0.02)', borderBottom: '2px solid var(--border-color)', userSelect: 'none' }}>
                 <th style={{ width: 3, padding: 0, overflow: 'visible' }} /><th style={{ padding: 12, width: 45, textAlign: 'center' }} />
-                {headers.map(([key, label, width], i) => <th key={key} onClick={() => screen.setSort(key)} style={{ padding: 12, width: i ? width : undefined, minWidth: width, whiteSpace: i < 2 ? 'nowrap' : 'normal', textAlign: i < 2 ? 'left' : i < 6 ? 'center' : 'right', cursor: 'pointer' }}>
+                {headers.map(([key, label, width], i) => <th key={key} onClick={duplicate ? undefined : () => screen.setSort(key)} style={{ padding: 12, width: i ? width : undefined, minWidth: width, whiteSpace: i < 2 ? 'nowrap' : 'normal', textAlign: i < 2 ? 'left' : i < 6 ? 'center' : 'right', cursor: 'pointer' }}>
                     {screen.t(label)} <span style={{ fontSize: 12, color: key === screen.sortBy ? 'var(--accent)' : 'var(--text-muted)', opacity: key === screen.sortBy ? 1 : 0.3 }}>{key === screen.sortBy && screen.sortOrder === 'desc' ? '▼' : '▲'}</span>
                 </th>)}
-            </tr></thead>
+            </tr></thead>;
+    return <><FloatingHeader position={floating.position}>
+        <table className="data-table mobile-card-table rec-table" style={{width:'100%',tableLayout:'fixed',borderCollapse:'separate',borderSpacing:0,margin:0}}>
+            <colgroup>{floating.position?.columns.map((width,index)=><col key={index} style={{width}}/>)}</colgroup>
+            {heading(true)}
+        </table>
+    </FloatingHeader><div ref={floating.box} className="table-responsive" style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <table className="data-table mobile-card-table rec-table" style={{ width: '100%', tableLayout: 'auto', borderCollapse: 'separate', borderSpacing: 0, marginTop: 10 }}>
+            {heading()}
             <tbody>{screen.templates.map(row => <RecurrenceRow key={row.id} row={row} screen={screen} />)}</tbody>
         </table>
-    </div>;
+    </div></>;
 }

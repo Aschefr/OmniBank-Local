@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,934 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,934 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,947 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,947 nonblank lines.<!-- migration-loc:end -->
+
+The shared React shell updates translated labels without rewriting its children. React owns the organisation picker and the global banking dialogs. Recurrence and analytics headers follow vertical and horizontal scroll through React. Their effects disconnect ResizeObserver, cancel animation frames and remove native listeners on unmount. The desktop overflow menu restores keyboard focus even when resize measurement runs after Escape, a race reproduced in four earlier GitHub Actions runs. The register documents 979 verified owners across all 14 routes and shared UI, including 951 reachable React interactions and 28 directly tested controls without a production entry. All 491 Storybook cases and 1,355 backend tests passed, along with strict TypeScript, Vite and static Storybook. [Before-and-after evidence](docs/frontend-migration-report.html#react-language-and-scrolling).
 
 React presents the vault prompt, bank confirmation and synchronization progress. Tests cover error recovery, Enter, Escape, cancellation, focus restoration, cancellation of the completion timer and closure of the native EventSource. Closing or replacing an in-flight stream prevents delayed handlers from reopening the dialog. The register shows 949 of 977 verified React-owned interactions. All 490 Storybook cases and 1,355 backend tests passed, along with strict TypeScript, Vite and static Storybook. [Before-and-after evidence](docs/frontend-migration-report.html#bank-vault-confirmation-and-progress).
 

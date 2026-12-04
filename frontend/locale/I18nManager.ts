@@ -83,7 +83,7 @@ export class I18nManager extends EventTarget {
                 if (request !== this.request) return;
                 this.translations = translations;
                 document.documentElement.lang = this.lang;
-                this.translateDOM();
+                this.translateDOM(document.head);
             } else {
                 console.error("Chargement des traductions impossible pour la langue " + this.lang);
             }
@@ -97,7 +97,7 @@ export class I18nManager extends EventTarget {
         }
     }
 
-    translateDOM(root: ParentNode = document) {
+    translateDOM(root: ParentNode) {
         root.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if (key && this.translations[key]) {

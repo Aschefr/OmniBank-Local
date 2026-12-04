@@ -823,8 +823,6 @@ export class App {
             this.mountedScreen = mountUnavailableRoute(main,window.i18n.t('nav_' + viewName),window.i18n.t('label_in_construction'));
         }
 
-        window.i18n.translateDOM(main);
-
         // Re-apply import button AI state after view re-render
         if (window.ImportWizard && window.ImportWizard._setImportBtnState) {
             if (window.ImportWizard._pendingAIResult) {

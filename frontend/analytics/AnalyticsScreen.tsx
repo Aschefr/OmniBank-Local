@@ -8,7 +8,7 @@ import {ExpenseBreakdown} from './ExpenseBreakdown';
 import {AccountBadges} from './AccountBadges';
 import {AnalyticsTables,type TableProps} from './AnalyticsTable';
 import type {ReportData} from './report';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface Account { id: number; name: string; color?: string }
 export type AnalyticsContent = {kind:'empty'} | {kind:'error'; message:string} | {kind:'charts';data:ReportData} | {kind:'tables';tables:TableProps[]};
@@ -42,18 +42,7 @@ function Years({ years, selectedYears, t, actions }: ReturnType<typeof useAnalyt
 }
 
 function AnalyticsResults({content,t}:Pick<AnalyticsProps,'content'|'t'>) {
-    const host=useRef<HTMLDivElement>(null);
-    useLayoutEffect(()=>{
-        if (content?.kind==='tables') {
-            const specs=[...host.current!.querySelectorAll<HTMLElement>('[data-type]')].flatMap(card=>{
-                const box=card.querySelector<HTMLElement>('.analytics-table-scroll-container');
-                const head=box?.querySelector('thead');
-                return box && head ? [{card,box,head,wrapClass:'analytics-table-scroll-container'}] : [];
-            });
-            return window.FloatingHeaders?.attach(specs);
-        }
-    },[content]);
-    return <div ref={host} key={content?.kind} id="analyticsContainer" style={{overflowX:'auto',display:'flex',flexDirection:'column',gap:28}}>
+    return <div key={content?.kind} id="analyticsContainer" style={{overflowX:'auto',display:'flex',flexDirection:'column',gap:28}}>
         {content?.kind==='charts' && <div className="an-charts">
             <ExpenseBreakdown data={content.data}/>
             <MonthlyChart data={content.data}/>

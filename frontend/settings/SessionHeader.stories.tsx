@@ -1,3 +1,4 @@
+import {within} from 'storybook/test';
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {useState} from 'react';
 import {sessionHeader} from './sessionHeaderRequests';
@@ -33,7 +34,6 @@ export const OrganizationPickerLifecycle: StoryObj<typeof SwitchPinForm> = {
     render: function PickerHarness() {
         const [mounted,setMounted] = useState(true);
         return <>
-            <div id="userPickerBadges"/>
             {mounted && <SessionHeader/>}
             <button onClick={() => { void sessionHeader.choose([{name:'Alex'}]).then(chosenUser); }}>Choose user</button>
             <button onClick={() => setMounted(false)}>Close workspace</button>
@@ -44,7 +44,7 @@ export const OrganizationPickerLifecycle: StoryObj<typeof SwitchPinForm> = {
         const cancel = spyOn(window,'clearTimeout');
         try {
             await userEvent.click(canvas.getByText('Choose user'));
-            const badge = await canvas.findByRole('button',{name:/Alex/});
+            const badge = await within(document.body).findByRole('button',{name:/Alex/});
             badge.focus();
             await userEvent.keyboard('{Enter}');
             const index = schedule.mock.calls.findIndex(([,delay]) => delay === 300);
@@ -52,7 +52,7 @@ export const OrganizationPickerLifecycle: StoryObj<typeof SwitchPinForm> = {
             const timer = schedule.mock.results[index].value;
             await userEvent.click(canvas.getByText('Close workspace'));
             await expect(cancel).toHaveBeenCalledWith(timer);
-            await expect(canvas.queryByRole('button',{name:/Alex/})).toBeNull();
+            await expect(within(document.body).queryByRole('button',{name:/Alex/})).toBeNull();
             await expect(chosenUser).not.toHaveBeenCalled();
         } finally {
             schedule.mockRestore();

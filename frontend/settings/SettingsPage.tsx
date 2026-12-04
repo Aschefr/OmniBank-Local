@@ -1,3 +1,4 @@
+import {translateUi} from '../locale/translateUi';
 import {CleanupBadge} from './CleanupWorkspace';
 import {SettingsProfiles} from './SettingsProfiles';
 import {CurrencySettings} from './CurrencySettings';
@@ -52,30 +53,30 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <div className="config-toggle-list">
                         <label className="config-toggle-row">
                             {toggle('enable_bimonthly')}
-                            <span data-i18n="config_opt_bimonthly">Activer la récurrence bi-mensuelle</span>
+                            <span data-i18n="config_opt_bimonthly">{translateUi("config_opt_bimonthly", "Activer la récurrence bi-mensuelle")}</span>
                         </label>
                         <label className="config-toggle-row">
                             {toggle('enable_attachments')}
-                            <span data-i18n="config_opt_attachments">Activer les documents joints (Upload de fichiers)</span>
+                            <span data-i18n="config_opt_attachments">{translateUi("config_opt_attachments", "Activer les documents joints (Upload de fichiers)")}</span>
                         </label>
                         <label className="config-toggle-row">
                             {toggle('enable_check_slips')}
-                            <span data-i18n="config_opt_check_slips">Activer la saisie des numéros de bordereaux de chèques</span>
+                            <span data-i18n="config_opt_check_slips">{translateUi("config_opt_check_slips", "Activer la saisie des numéros de bordereaux de chèques")}</span>
                         </label>
                         <label className="config-toggle-row">
                             {toggle('enable_simulator')}
-                            <span data-i18n="config_opt_simulator">Activer le simulateur de projets & What-If</span>
+                            <span data-i18n="config_opt_simulator">{translateUi("config_opt_simulator", "Activer le simulateur de projets & What-If")}</span>
                         </label>
                     </div>
                 </div>
                 <div className="config-card" id="configOrgLicenseCard">
-                    <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg></span> <span data-i18n="config_org_card_title">Mode Organisation et licence</span></h3>
+                    <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg></span> <span data-i18n="config_org_card_title">{translateUi("config_org_card_title", "Mode Organisation et licence")}</span></h3>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_org_card_desc">
                         {window.i18n.t('config_org_card_desc')}
                     </p>
                     <label className="config-toggle-row">
                         <SettingSwitch name="enable_org_mode" checked={isOrg} disabled={!ready} onChange={enabled => actions._onOrgModeToggle(enabled)} />
-                        <span data-i18n="config_opt_org_mode">Activer le mode Organisation (Association/CSE)</span>
+                        <span data-i18n="config_opt_org_mode">{translateUi("config_opt_org_mode", "Activer le mode Organisation (Association/CSE)")}</span>
                     </label>
                     <div id="configLicenseStatus" className="license-status">{license && <LicenseSummary status={license} t={key => window.i18n.t(key)}
                         activate={() => actions._enterLicenseKey()} deactivate={() => actions._deactivateLicense()}/>}</div>
@@ -88,32 +89,33 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <div style={{display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', fontWeight: '500'}}>
                         <CommittedInput type="number" id="conf_recurrence_months" className="inline-input" min="1" max="36" disabled={!ready} aria-label={props.t('config_recurrence_months')} value={monthsDraft ?? values.recurrence_generation_months}
                             onChange={event => setMonthsDraft(event.currentTarget.value)} style={{width: '70px', textAlign: 'center', borderRadius: '6px', padding: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)', fontSize: '13px'}} onCommit={async input => { await save('recurrence_generation_months', input.value || '12'); setMonthsDraft(null); }} />
-                        <span data-i18n="config_recurrence_months">Nombre de mois de récurrences à générer à l'avance</span>
+                        <span data-i18n="config_recurrence_months">{translateUi("config_recurrence_months", "Nombre de mois de récurrences à générer à l'avance")}</span>
                     </div>
                 </div>
             </SettingsPane>
             <SettingsPane tab="profiles" active={active} query={query}>
                 <div className="config-card" id="configProfilesCard">
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '15px'}}>
-                        <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></span> <span data-i18n="profiles_title">Profils Maîtres</span></h3>
+                        <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></span> <span data-i18n="profiles_title">{translateUi("profiles_title", "Profils Maîtres")}</span></h3>
                         <button className="btn btn-primary" style={{padding: '6px 12px', fontSize: '12px'}} onClick={() => actions._showCreateProfileModal()}>
-                            ➕ <span data-i18n="profiles_create">Créer un profil</span>
+                            ➕ <span data-i18n="profiles_create">{translateUi("profiles_create", "Créer un profil")}</span>
                         </button>
                     </div>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="profiles_subtitle">
-                        Gérez plusieurs espaces de comptes indépendants sur cette même installation. Chaque profil maître possède sa propre base de données et ses propres pièces jointes isolées.
+                        {translateUi("profiles_subtitle", "Gérez plusieurs espaces de comptes indépendants sur cette même installation. Chaque profil maître possède sa propre base de données et ses propres pièces jointes isolées.")}
                     </p>
                     <div id="profilesListContainer" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px'}}><SettingsProfiles actions={actions}/></div>
                     <div style={{marginTop: '15px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px'}}>
                         <div>
-                            <label htmlFor="autoLockMinutesSelect" style={{fontWeight: '600', fontSize: '12px', color: 'var(--text-main)'}} data-i18n="profiles_autolock_label">Verrouillage automatique (inactivité)</label>
+                            <label htmlFor="autoLockMinutesSelect" style={{fontWeight: '600', fontSize: '12px', color: 'var(--text-main)'}} data-i18n="profiles_autolock_label">{translateUi("profiles_autolock_label", "Verrouillage automatique (inactivité)")}</label>
                             <div style={{fontSize: '11px', color: 'var(--text-muted)'}} data-i18n="profiles_autolock_hint">{window.i18n ? window.i18n.t('profiles_autolock_hint') : 'Actif si un code PIN de protection est configuré sur le profil'}</div>
                         </div>
                         <LockTimeout initialValue={window.ProfileStorage?.get('omni_autolock_minutes') || '5'}
                             persist={saveLockTimeout} t={props.t} />
                     </div>
                     <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '15px', fontStyle: 'italic', background: 'rgba(99,102,241,0.05)', padding: '8px 12px', borderRadius: '8px', border: '1px dashed rgba(99,102,241,0.3)'}} data-i18n="profiles_pin_recovery_hint">
-                        💡 Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge OmniBank (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).
+                        {window.i18n && window.DOMPurify ? <span dangerouslySetInnerHTML={{__html:window.DOMPurify.sanitize(window.i18n.t('profiles_pin_recovery_hint'))}}/> :
+                            <>💡 Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge OmniBank (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).</>}
                     </p>
                 </div>
                 <div id="configOrgUsersPanel" className="config-card" style={{display: isOrg ? undefined : 'none'}}>
@@ -157,19 +159,19 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         <h4 className="config-group-title" data-i18n="config_ai_group_connection">{window.i18n.t('config_ai_group_connection')}</h4>
                         <div className="flex-row-mobile-col config-field-row">
                             <div className="config-field">
-                                <label className="config-label" htmlFor="conf_ollama_url" data-i18n="config_ai_url">URL Ollama</label>
+                                <label className="config-label" htmlFor="conf_ollama_url" data-i18n="config_ai_url">{translateUi("config_ai_url", "URL Ollama")}</label>
                                 <CommittedInput type="text" id="conf_ollama_url" className="inline-input" placeholder="http://127.0.0.1:11434" value={urlDraft ?? values.ollama_url}
                                     onChange={event => setUrlDraft(event.currentTarget.value)}
                                     onCommit={async input => { await save('ollama_url', input.value); setUrlDraft(null); }} />
                             </div>
-                            <button className="btn btn-secondary config-field-action" onClick={() => actions.testModels()} data-i18n="config_ai_test_btn">Tester la connexion</button>
+                            <button className="btn btn-secondary config-field-action" onClick={() => actions.testModels()} data-i18n="config_ai_test_btn">{translateUi("config_ai_test_btn", "Tester la connexion")}</button>
                         </div>
                         <p id="aiConnStatus" className={'config-status' + (connection ? ' is-' + connection : '')} role="status">
                             {connection === 'ok' ? props.t('config_ai_status_ok').replace('{n}', String(models.length))
                                 : connection ? props.t('config_ai_status_' + connection) : ''}
                         </p>
                         <div className="config-field">
-                            <label className="config-label" htmlFor="conf_ollama_model" data-i18n="config_ai_model">Modèle sélectionné</label>
+                            <label className="config-label" htmlFor="conf_ollama_model" data-i18n="config_ai_model">{translateUi("config_ai_model", "Modèle sélectionné")}</label>
                             <select id="conf_ollama_model" className="inline-input" value={values.ollama_model} onChange={event => actions.onModelSelected(event.currentTarget.value)}>
                                 {!models.length && <option value={values.ollama_model} data-i18n={values.ollama_model ? undefined : 'config_ai_no_model'}>
                                     {values.ollama_model || props.t('config_ai_no_model')}
@@ -186,7 +188,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                             <summary data-i18n="config_ai_advanced">{window.i18n.t('config_ai_advanced')}</summary>
                             <div className="flex-row-mobile-col config-field-row config-field-row-top">
                                 <div className="config-field">
-                                    <label className="config-label" htmlFor="conf_ollama_temp_slider" data-i18n="config_ai_temp">Température (Créativité)</label>
+                                    <label className="config-label" htmlFor="conf_ollama_temp_slider" data-i18n="config_ai_temp">{translateUi("config_ai_temp", "Température (Créativité)")}</label>
                                     <div className="config-slider-row">
                                         <CommittedInput type="range" id="conf_ollama_temp_slider" min="0" max="1" step="0.1" value={temperatureDraft ?? values.ollama_temperature}
                                             onChange={event => setTemperatureDraft(event.currentTarget.value)}
@@ -198,7 +200,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                                     <p className="config-help" data-i18n="config_ai_temp_hint">{window.i18n.t('config_ai_temp_hint')}</p>
                                 </div>
                                 <div className="config-field">
-                                    <label className="config-label" htmlFor="conf_ollama_ctx" data-i18n="config_ai_ctx">Taille du Contexte</label>
+                                    <label className="config-label" htmlFor="conf_ollama_ctx" data-i18n="config_ai_ctx">{translateUi("config_ai_ctx", "Taille du Contexte")}</label>
                                     <CommittedInput type="number" id="conf_ollama_ctx" className="inline-input" value={contextDraft ?? values.ollama_context} min="16384" step="1024"
                                         onChange={event => setContextDraft(event.currentTarget.value)}
                                         onCommit={async input => { await save('ollama_context', String(Math.max(16384, Number(input.value)))); setContextDraft(null); }} />
@@ -261,7 +263,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                             <span data-i18n="profiles_backup_all">{props.t('profiles_backup_all')}</span>
                         </button>
                         <button className="btn btn-secondary" onClick={() => actions.exportCSV()}>
-                            <span data-i18n="btn_export_csv">Exporter les données (CSV)</span>
+                            <span data-i18n="btn_export_csv">{translateUi("btn_export_csv", "Exporter les données (CSV)")}</span>
                         </button>
                     </div>
                     <p data-i18n="backup_global_info_html" className="config-help" dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(props.t("backup_global_info_html"))}}/>
@@ -287,7 +289,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </summary>
                     <div className="config-danger-row">
                         <div>
-                            <strong data-i18n="btn_restore_backup">Restaurer Sauvegarde (ZIP)</strong>
+                            <strong data-i18n="btn_restore_backup">{translateUi("btn_restore_backup", "Restaurer Sauvegarde (ZIP)")}</strong>
                             <p data-i18n="config_danger_restore_desc">{window.i18n ? window.i18n.t('config_danger_restore_desc') : 'Remplace les données du profil actif par celles de l\'archive.'}</p>
                         </div>
                         <SettingsFilePicker id="restoreBackupInput" accept=".zip" labelKey="config_danger_restore_btn" label={props.t('config_danger_restore_btn')} className="btn btn-danger-outline"
@@ -295,7 +297,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </div>
                     <div className="config-danger-row">
                         <div>
-                            <strong data-i18n="profiles_restore_all">Restaurer tous les profils (ZIP)</strong>
+                            <strong data-i18n="profiles_restore_all">{translateUi("profiles_restore_all", "Restaurer tous les profils (ZIP)")}</strong>
                             <p data-i18n="config_danger_restore_all_desc">{window.i18n ? window.i18n.t('config_danger_restore_all_desc') : 'Remplace tous les profils par ceux de l\'archive globale.'}</p>
                         </div>
                         <SettingsFilePicker id="restoreAllProfilesBackupInput" accept=".zip" labelKey="config_danger_restore_btn" label={props.t('config_danger_restore_btn')} className="btn btn-danger-outline" title={props.t('profiles_restore_all_tooltip')}
@@ -303,10 +305,10 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </div>
                     <div className="config-danger-row">
                         <div>
-                            <strong data-i18n="btn_clear_db">Vider la base de données</strong>
+                            <strong data-i18n="btn_clear_db">{translateUi("btn_clear_db", "Vider la base de données")}</strong>
                             <p data-i18n="config_danger_clear_desc">{window.i18n ? window.i18n.t('config_danger_clear_desc') : 'Supprime toutes les données du profil actif. Irréversible.'}</p>
                         </div>
-                        <button className="btn btn-danger" onClick={() => actions.clearDB()} data-i18n="btn_clear_db">Vider la base de données</button>
+                        <button className="btn btn-danger" onClick={() => actions.clearDB()} data-i18n="btn_clear_db">{translateUi("btn_clear_db", "Vider la base de données")}</button>
                     </div>
                 </details>
             </SettingsPane>

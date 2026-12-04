@@ -1,3 +1,4 @@
+import {FloatingHeader,useFloatingHeader} from '../layout/FloatingHeader';
 import {OccurrenceDetails,type OccurrenceDetailsProps} from './OccurrenceDetails';
 import {occurrenceFlags} from './series';
 import { Fragment } from 'react';
@@ -57,6 +58,7 @@ function MonthSegment({ txs, row, radius, screen }: { txs: Transaction[]; row: T
 
 export function RecurrenceTimeline(screen: TimelineProps) {
     const { year, templates, transactions, expanded, colors, locale, t } = screen;
+    const floating=useFloatingHeader<HTMLDivElement>();
     const formatter = new Intl.DateTimeFormat(locale, { month: 'short' });
     const occurrences = new Map<number, Transaction[][]>();
     for (const tx of transactions) {
@@ -66,15 +68,16 @@ export function RecurrenceTimeline(screen: TimelineProps) {
         groups[Number(tx.date_operation.slice(5, 7)) - 1]?.push(tx);
         occurrences.set(id, groups);
     }
-    return <>
-        <div className="gantt-mobile-swipe-hint"><span>👉</span> <span>{t('rec_gantt_scroll_hint')}</span></div>
-        <div className="gantt-scroll-wrapper" style={{ border: '1px solid var(--border-color)', borderRadius: 10, marginTop: 6, overflowX: 'auto', WebkitOverflowScrolling: 'touch', width: '100%' }}>
-            <div className="gantt-header"><div style={{ padding: '10px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>{t('col_description')}</div>
+    const heading=(duplicate=false)=><div ref={duplicate ? undefined : floating.header} className="gantt-header" style={duplicate ? {position:'static'} : undefined}><div style={{ padding: '10px 12px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>{t('col_description')}</div>
                 <div className="gantt-header-months">{months.map(m => {
                     const label = formatter.format(new Date(year, m, 1));
                     return <div key={m}>{label.charAt(0).toUpperCase() + label.slice(1)}</div>;
                 })}</div>
-            </div>
+            </div>;
+    return <><FloatingHeader position={floating.position}>{heading(true)}</FloatingHeader>
+        <div className="gantt-mobile-swipe-hint"><span>👉</span> <span>{t('rec_gantt_scroll_hint')}</span></div>
+        <div ref={floating.box} className="gantt-scroll-wrapper" style={{ border: '1px solid var(--border-color)', borderRadius: 10, marginTop: 6, overflowX: 'auto', WebkitOverflowScrolling: 'touch', width: '100%' }}>
+            {heading()}
             {templates.map(row => {
                 const palette = colors(row);
                 const groups = occurrences.get(Number(row.id)) ?? [];

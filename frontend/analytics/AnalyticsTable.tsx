@@ -1,3 +1,4 @@
+import {FloatingHeader,useFloatingHeader} from '../layout/FloatingHeader';
 import {useRef, useState, type CSSProperties} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
@@ -103,6 +104,13 @@ export function AnalyticsTable(props:TableProps & {liveWidth?:number;setLiveWidt
                 style={{textAlign:'right',borderLeft:sep,background:bg,fontWeight:500,cursor:'pointer'}}><span className="privacy-blur">{annual?.[year] ? valueText(annual[year]) : dash}</span></td>)}
         </tr>;
     }
+    const floating=useFloatingHeader<HTMLTableSectionElement>();
+    const heading=(mirror=false)=><thead ref={mirror ? undefined : floating.header}><tr style={{background:'var(--bg-surface)'}}><th data-col-type="cat"
+                    style={{...catStyle,textAlign:'left',minWidth:fit ? 70 : 60,maxWidth:fit ? 135 : 500,borderBottom:border,top:0,zIndex:30,boxSizing:'border-box',boxShadow:fit ? 'none' : '3px 0 6px rgba(0,0,0,.2)'}}>
+                    <span data-i18n="analytics_th_category">{t('analytics_th_category')}</span>{!fit && !mirror && <ColumnHandle initialWidth={resizedWidth ?? props.savedWidth ?? 160} resize={props.setLiveWidth ?? setLocalWidth} save={props.saveWidth}/>}</th>
+                    {months.map(key=><th key={key} data-year={key.slice(0,4)} data-col-type="month" style={{...header,whiteSpace:'nowrap'}}>{props.monthLabel(key)}</th>)}
+                    {years.map(year=><th key={year} data-year={year} data-col-type="year" style={{...header,whiteSpace:'normal',lineHeight:1.2,paddingTop:fit ? 4 : 8,paddingBottom:fit ? 4 : 8,
+                        borderLeft:sep,color:'var(--text-main)',background:bg,backdropFilter:fit ? undefined : 'blur(5px)'}}>TOT.<span className="year-br"/>{year}</th>)}</tr></thead>;
     return <div data-type={type} style={{border,borderRadius:12,...(fit ? {display:'block',pageBreakInside:'auto',breakInside:'auto',marginBottom:20,'--print-table-size':fit.fontPx+'px'} : {display:'flex',flexDirection:'column'})} as CSSProperties}>
         <div className="analytics-card-header" style={{background:bg,borderBottom:border}}>
             <div className="analytics-card-header-top"><span className="analytics-card-title">{props.emoji} {props.title}</span>
@@ -120,15 +128,16 @@ export function AnalyticsTable(props:TableProps & {liveWidth?:number;setLiveWidt
                     <input type="color" value={color} className="analytics-color-input" title="Changer la couleur du tableau" onInput={e=>changeColor(e.currentTarget.value)} onChange={e=>{if(e.target.value!==color) changeColor(e.target.value);}}/>
                     <ResetControl className="reset-color-btn" symbol="⟲" title="Restaurer la couleur par défaut" visible={!!savedColor} reset={()=>changeColor(null)}/></div></div>}
         </div>
-        <div className="analytics-table-scroll-container" style={{...(fit ? {overflow:'visible'} : {overflowX:'auto',overflowY:'hidden'}),flexGrow:1,borderBottomLeftRadius:12,borderBottomRightRadius:12} as CSSProperties}>
+        {!fit && <FloatingHeader position={floating.position} className="analytics-table-scroll-container">
+            <table className="data-table" style={{width:'100%',tableLayout:'fixed',margin:0,borderCollapse:'separate',borderSpacing:0}}>
+                <colgroup>{floating.position?.columns.map((width,index)=><col key={index} style={{width}}/>)}</colgroup>
+                {heading(true)}
+            </table>
+        </FloatingHeader>}
+        <div ref={floating.box} className="analytics-table-scroll-container" style={{...(fit ? {overflow:'visible'} : {overflowX:'auto',overflowY:'hidden'}),flexGrow:1,borderBottomLeftRadius:12,borderBottomRightRadius:12} as CSSProperties}>
             <table className="data-table" style={{width:'100%',tableLayout:fit ? 'fixed' : 'auto',borderRadius:0,border:'none',margin:0,borderCollapse:'separate',borderSpacing:0}}>
                 {fit && <colgroup><col style={{width:fit.catW}}/>{fit.widths.map((w,i)=><col key={i} style={{width:w}}/>)}</colgroup>}
-                <thead><tr style={{background:'var(--bg-surface)'}}><th data-col-type="cat"
-                    style={{...catStyle,textAlign:'left',minWidth:fit ? 70 : 60,maxWidth:fit ? 135 : 500,borderBottom:border,top:0,zIndex:30,boxSizing:'border-box',boxShadow:fit ? 'none' : '3px 0 6px rgba(0,0,0,.2)'}}>
-                    <span data-i18n="analytics_th_category">{t('analytics_th_category')}</span>{!fit && <ColumnHandle initialWidth={resizedWidth ?? props.savedWidth ?? 160} resize={props.setLiveWidth ?? setLocalWidth} save={props.saveWidth}/>}</th>
-                    {months.map(key=><th key={key} data-year={key.slice(0,4)} data-col-type="month" style={{...header,whiteSpace:'nowrap'}}>{props.monthLabel(key)}</th>)}
-                    {years.map(year=><th key={year} data-year={year} data-col-type="year" style={{...header,whiteSpace:'normal',lineHeight:1.2,paddingTop:fit ? 4 : 8,paddingBottom:fit ? 4 : 8,
-                        borderLeft:sep,color:'var(--text-main)',background:bg,backdropFilter:fit ? undefined : 'blur(5px)'}}>TOT.<span className="year-br"/>{year}</th>)}</tr></thead>
+                {heading()}
                 <tbody>{entries.map(([category])=>row(category,false))}{inactive.map(([category])=>row(category,true))}
                     <tr style={{fontWeight:700}}><td style={{...catStyle,color:'var(--text-main)',fontWeight:700,bottom:0,zIndex:25,paddingLeft:fit ? 4 : 16,borderTop:total.borderTop,
                         minWidth:undefined,maxWidth:fit ? 135 : 500,boxShadow:fit ? 'none' : 'inset 0 0 0 999px '+bg+', 3px 0 8px rgba(0,0,0,.3)'}}>TOT. {props.title.toUpperCase()}</td>

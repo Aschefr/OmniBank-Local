@@ -1,5 +1,5 @@
-import {useEffect, useRef, useState} from 'react';
-import {floatingHeaders} from '../layout/floatingHeaders';
+import {useRecurrenceHighlight} from './useRecurrenceHighlight';
+import {useState,type CSSProperties} from 'react';
 import {SegmentPopover} from './SegmentPopover';
 import { RecurrenceTable, type TableProps } from './RecurrenceTable';
 import { RecurrenceTimeline, type TimelineProps } from './RecurrenceTimeline';
@@ -25,14 +25,7 @@ export interface RecurrencesProps {
 
 export function RecurrencesScreen({ t, back, year, duration, period, mode, frequencies, actions, stats, table, timeline }: RecurrencesProps) {
     const [query,setQuery] = useState('');
-    const container = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const card = container.current;
-        if (!card || (!timeline && !table)) return;
-        const box = card.querySelector<HTMLElement>(timeline ? '.gantt-scroll-wrapper' : '.table-responsive');
-        const head = card.querySelector<HTMLElement>(timeline ? '.gantt-header' : 'thead');
-        if (box && head) return floatingHeaders.attach([{card,box,head}]);
-    },[table,timeline]);
+    const {host,stickyOffset}=useRecurrenceHighlight();
     return <>
         <style>{styles}</style>
         <SegmentPopover/>
@@ -73,7 +66,7 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
                     <span className="stat-label">{t(String(label))}</span><strong className={i < 2 ? 'privacy-blur' : undefined}>{value}</strong>
                 </div>)}
             </div>
-            <div ref={container} id="recurrencesTableContainer" style={{ marginTop: 20, position: 'relative' }}>{timeline ? <RecurrenceTimeline {...timeline} /> : table ? <RecurrenceTable {...table} /> : stats && <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontSize: 16 }}>{t('msg_no_recurrences_configured_year').replace('{year}', String(year))}</div>}</div>
+            <div ref={host} id="recurrencesTableContainer" style={{ marginTop: 20, position: 'relative', '--sticky-offset':stickyOffset+'px' } as CSSProperties}>{timeline ? <RecurrenceTimeline {...timeline} /> : table ? <RecurrenceTable {...table} /> : stats && <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontSize: 16 }}>{t('msg_no_recurrences_configured_year').replace('{year}', String(year))}</div>}</div>
         </div>
     </>;
 }

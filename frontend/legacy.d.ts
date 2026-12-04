@@ -10,7 +10,6 @@ declare global {
         ServerConfig: typeof import("./settings/serverConfig").ServerConfig;
         renderMathInElement?(element:HTMLElement | null, options:{delimiters:{left:string;right:string;display:boolean}[]}):void;
         escapeHtml(value: string):string;
-        FloatingHeaders: typeof import('./layout/floatingHeaders').floatingHeaders;
         LicenseManager: typeof import('./settings/licenseManager').licenseManager;
         AnalyticsCharts: { _style():string; _compact(v:number):string; _lang():string; _onOutside(key:string, el:HTMLElement, hide:()=>void):void};
         AnalyticsView: {drillDownYear(category:string, year:number):void; drillDown(category:string, month:string):void; selectedAccountIds?: number[]; reconciled?: string; customRange?: {enabled:boolean;start:string;end:string}; selectedYear?:number; months?:number; _measureText(label:string,size:number):number; formatShortMonth(month:string):string};

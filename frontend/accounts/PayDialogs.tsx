@@ -1,3 +1,4 @@
+import {translateUi} from '../locale/translateUi';
 import {createRef, useImperativeHandle, useState} from 'react';
 import {PayCandidates, type Candidate} from './PayCandidates';
 import {PayHistory, PayConfirmButton, type PayHistoryEntry} from './PayHistory';
@@ -96,7 +97,7 @@ export function PayDialogs({app}: {app:Actions}) {
                 </table>
             </div>
             <div id="noPayCandidatesMsg" style={{display: rows.length ? 'none' : 'block', padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', background: 'var(--bg-body)', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '15px'}} data-i18n="no_pay_candidates_msg">
-                Aucune autre recette trouvée sur cette période.
+                {translateUi("no_pay_candidates_msg", "Aucune autre recette trouvée sur cette période.")}
             </div>
             <div className="modal-actions pay-candidates-actions" style={{marginTop: '20px', display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap'}}>
                 <button className="btn btn-secondary" onClick={close} data-i18n="btn_close">{t('btn_close')}</button>

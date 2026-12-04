@@ -1,3 +1,4 @@
+import {highlightOccurrences,highlightTemplate} from './useRecurrenceHighlight';
 import {RecurrenceEffects} from './recurrenceEffects';
 import type {OccurrenceDetailsProps} from './OccurrenceDetails';
 import {controllerMethods} from '../controllerMethods';
@@ -175,8 +176,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
     },
 
     renderMainContent() {
-        const tableContainer = document.getElementById('recurrencesTableContainer');
-        if (!tableContainer) return;
+
         
         const filteredTemplates = this.getFilteredTemplates();
         
@@ -231,88 +231,13 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
             this.effects?.frame(() => this.scrollToAndHighlightTemplate(tid));
         }
         if (this._pendingFlashTxIds) {
-            const txIds = this._pendingFlashTxIds;
-            this._pendingFlashTxIds = null;
-            // Après le défilement vers la récurrence : la première échéance visée au centre, liste de détail comprise
-            this.effects?.delay(() => {
-                const rows = txIds
-                    .map(id => document.getElementById(`rec_date_${id}`)?.closest<HTMLElement>('.rec-instance-row'))
-                    .filter((row): row is HTMLElement => !!row);
-                if (rows.length) rows[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-                rows.forEach(row => {
-                    row.classList.remove('highlight-flash');
-                    void row.offsetWidth;
-                    row.classList.add('highlight-flash');
-                });
-            }, 900);
-        }
-
-        // Dynamically compute the sticky offset so headers stick flush at the scroll viewport top
-        this.effects?.frame(() => {
-            const main = document.querySelector('.app-main');
-            if (main) {
-                const padding = parseInt(getComputedStyle(main).paddingTop, 10) || 0;
-                tableContainer.style.setProperty('--sticky-offset', `-${padding}px`);
-            }
-        });
-    },
-
-    scrollToAndHighlightTemplate(templateId: number) {
-        if (!templateId) return;
-
-        const highlight = (row: HTMLElement) => {
-            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            const main = document.getElementById('mainContent') || document.querySelector('.app-main');
-            if (main) {
-                const rowRect = row.getBoundingClientRect();
-                const mainRect = main.getBoundingClientRect();
-                const targetScroll = main.scrollTop + (rowRect.top - mainRect.top) - (main.clientHeight / 2) + (rowRect.height / 2);
-                main.scrollTo({ top: targetScroll, behavior: 'smooth' });
-            }
-            
-            const originalBg = row.style.backgroundColor;
-            const originalBoxShadow = row.style.boxShadow;
-            const cells = row.querySelectorAll<HTMLElement>('td, .gantt-desc');
-
-            row.style.transition = 'background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease';
-            row.style.setProperty('background-color', 'rgba(99, 102, 241, 0.25)', 'important');
-            row.style.setProperty('box-shadow', '0 0 0 2px var(--accent), 0 0 20px rgba(99, 102, 241, 0.45)', 'important');
-            row.style.setProperty('border-color', 'var(--accent)', 'important');
-            cells.forEach(c => {
-                c.style.transition = 'background-color 0.3s ease';
-                c.style.setProperty('background-color', 'rgba(99, 102, 241, 0.25)', 'important');
-            });
-
-            this.effects?.delay(() => {
-                row.style.transition = 'background-color 1s ease-out, box-shadow 1s ease-out, border-color 1s ease-out';
-                row.style.backgroundColor = originalBg || '';
-                row.style.boxShadow = originalBoxShadow || '';
-                row.style.borderColor = '';
-                cells.forEach(c => {
-                    c.style.transition = 'background-color 1s ease-out';
-                    c.style.removeProperty('background-color');
-                });
-                this.effects?.delay(() => {
-                    row.style.removeProperty('background-color');
-                    row.style.removeProperty('box-shadow');
-                    row.style.removeProperty('border-color');
-                    row.style.removeProperty('transition');
-                    cells.forEach(c => c.style.removeProperty('transition'));
-                }, 1100);
-            }, 3000);
-        };
-
-        const row = document.getElementById(`rec-row-${templateId}`);
-        if (row) {
-            highlight(row);
-        } else {
-            this.effects?.delay(() => {
-                const r = document.getElementById(`rec-row-${templateId}`);
-                if (r) highlight(r);
-            }, 250);
+            highlightOccurrences(this._pendingFlashTxIds);
+            this._pendingFlashTxIds=null;
         }
     },
-    
+
+    scrollToAndHighlightTemplate:highlightTemplate,
+
     getAutoSkipLimitDate(dateOperationStr: string, frequency: string) {
         if (!dateOperationStr) return null;
         const parts = dateOperationStr.split('T')[0].split('-');
