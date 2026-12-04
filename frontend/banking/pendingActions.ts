@@ -1,5 +1,5 @@
 import {accountMapping} from '../accounts/accountMapping';
-import {mountBalanceHeader} from './BalanceHeader';
+import {balanceAdjustment,type AdjustmentValues} from './BalanceAdjustmentDialog';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from './vault';
 import {signedAmount, type PendingAccount, type PendingData, type PendingOperation} from './pendingSummary';
@@ -488,108 +488,37 @@ export const pendingActions = controllerMethods<PendingHost>()({
     },
 
     // ── AJUSTEMENT DU SOLDE EN 1 CLIC (Gestion des écarts sans opération) ──
-    _adjustTargetAccountId: null as number | null,
-    _adjustDelta: 0,
-    _adjustBankBalance: 0,
-    _adjustLocalBalance: 0,
-
     openBalanceAdjustModal(accountId: number | null, accountName: string, bankBalance: number, localBalance: number, delta: number) {
         this.ensureModalsExist();
-        this._adjustTargetAccountId = accountId;
-        this._adjustDelta = delta;
-        this._adjustBankBalance = bankBalance;
-        this._adjustLocalBalance = localBalance;
-
-        const modal = document.getElementById('balanceAdjustModal');
-        if (!modal) return;
-
-        // Traduire dynamiquement le DOM de la modale selon la langue courante
-        if (window.i18n && typeof window.i18n.translateDOM === 'function') {
-            window.i18n.translateDOM(modal);
-        }
-
-        const diffFormatted = (delta > 0 ? '+' : '') + delta.toFixed(2) + ' €';
-        const isPositive = delta >= 0;
-
-        const headerEl = document.getElementById('balanceAdjustModalHeader');
-        if (headerEl) {
-            const diffLabel = window.i18n ? window.i18n.t('bank_sync_balance_diff', 'Écart') : 'Écart';
-            const bankLabel = window.i18n ? window.i18n.t('modal_adjust_header_bank_bal', 'Solde banque') : 'Solde banque';
-            const localLabel = window.i18n ? window.i18n.t('modal_adjust_header_local_bal', 'Solde rapproché actuel') : 'Solde rapproché actuel';
-
-            mountBalanceHeader(headerEl, {accountName, diffLabel, bankLabel, localLabel, diffFormatted, bankBalance, localBalance});
-        }
-
-        const btnInit = document.getElementById('btnAdjustInitialBalance');
-        if (btnInit) {
-            const initBtnPattern = window.i18n ? window.i18n.t('modal_adjust_opt_initial_btn', '🎯 Ajuster le solde initial ({diff})') : '🎯 Ajuster le solde initial ({diff})';
-            btnInit.textContent = initBtnPattern.includes('{diff}') ? initBtnPattern.replace('{diff}', diffFormatted) : `${initBtnPattern} (${diffFormatted})`;
-        }
-
-        const btnTx = document.getElementById('btnAdjustCreateTx');
-        if (btnTx) {
-            const txBtnPattern = window.i18n ? window.i18n.t('modal_adjust_opt_tx_btn', '📝 Créer l\'opération rapprochée ({diff})') : '📝 Créer l\'opération rapprochée ({diff})';
-            btnTx.textContent = txBtnPattern.includes('{diff}') ? txBtnPattern.replace('{diff}', diffFormatted) : `${txBtnPattern} (${diffFormatted})`;
-        }
-
-        const descInput = document.querySelector<HTMLInputElement>('#balanceAdjustTxDesc');
-        if (descInput) {
-            const defaultInterest = window.i18n ? window.i18n.t('modal_adjust_tx_default_interest', 'Intérêts annuels') : 'Intérêts annuels';
-            const defaultFee = window.i18n ? window.i18n.t('modal_adjust_tx_default_fee', 'Régularisation bancaire') : 'Régularisation bancaire';
-            descInput.value = isPositive ? defaultInterest : defaultFee;
-        }
-
-        const catSelect = document.querySelector<HTMLSelectElement>('#balanceAdjustTxCategory');
-        if (catSelect) {
-            const rawCategories = window.app?.categoriesList || [];
-            const catNames = rawCategories.length > 0
-                ? rawCategories.map(c => typeof c === 'string' ? c : c?.name).filter(Boolean)
-                : ['Intérêts', 'Épargne', 'Frais bancaires', 'Autre'];
-            catSelect.innerHTML = catNames.map(cat => `<option value="${window.escapeHtml ? window.escapeHtml(cat) : cat}">${window.escapeHtml ? window.escapeHtml(cat) : cat}</option>`).join('');
-            if (isPositive && catNames.includes('Intérêts')) {
-                catSelect.value = 'Intérêts';
-            } else if (isPositive && catNames.includes('Épargne')) {
-                catSelect.value = 'Épargne';
-            } else if (!isPositive && catNames.includes('Frais bancaires')) {
-                catSelect.value = 'Frais bancaires';
-            }
-        }
-
-        modal.style.display = 'flex';
+        const raw=window.app?.categoriesList ?? [];
+        const categories=raw.length ? raw.map(c => typeof c==='string' ? c : c.name).filter(Boolean) : ['Intérêts','Épargne','Frais bancaires','Autre'];
+        balanceAdjustment.current?.open({accountId,accountName,bankBalance,localBalance,delta,categories});
     },
 
-    closeBalanceAdjustModal() {
-        const modal = document.getElementById('balanceAdjustModal');
-        if (modal) modal.style.display = 'none';
-        this._adjustTargetAccountId = null;
-    },
+    closeBalanceAdjustModal() {balanceAdjustment.current?.close();},
 
-    async submitBalanceAdjustment(mode: string) {
-        if (!this._adjustTargetAccountId) return;
-        const accId = this._adjustTargetAccountId;
-        const delta = this._adjustDelta;
-
-        const payload = {
-            mode: mode,
-            delta: delta,
-            transaction_date: new Date().toISOString().split('T')[0],
-            transaction_description: document.querySelector<HTMLInputElement>('#balanceAdjustTxDesc')?.value || (delta >= 0 ? 'Intérêts annuels' : 'Régularisation bancaire'),
-            transaction_category: document.querySelector<HTMLSelectElement>('#balanceAdjustTxCategory')?.value || (delta >= 0 ? 'Intérêts' : 'Frais bancaires')
+    async saveBalanceAdjustment({accountId:accId,delta,mode,description,category}:AdjustmentValues) {
+        const payload={
+            mode,delta,transaction_date:new Date().toISOString().split('T')[0],
+            transaction_description:description || (delta>=0?'Intérêts annuels':'Régularisation bancaire'),
+            transaction_category:category || (delta>=0?'Intérêts':'Frais bancaires'),
         };
-
         try {
             const res = await API.post<{action_id?: number}>(`/api/accounts/${accId}/reconcile-balance-delta`, payload);
-            this.closeBalanceAdjustModal();
             const successMsg = window.i18n ? window.i18n.t('toast_balance_adjusted_success') || 'Solde du compte ajusté avec succès !' : 'Solde du compte ajusté avec succès !';
             if (typeof showUndoToast === 'function' && res.action_id) {
                 showUndoToast(successMsg, res.action_id, () => this.refreshActiveViews());
             } else {
                 this.showToast(successMsg, 'success');
             }
-            await this.refreshActiveViews();
+            // L’écriture a déjà été enregistrée, même si l’actualisation locale échoue.
+            try {await this.refreshActiveViews();}
+            catch (error) {console.warn('[BankSync] Actualisation après ajustement indisponible :',error);}
+            return true;
         } catch (err) {
             console.error('[BankSync] Erreur ajustement solde:', err);
             this.showToast('Erreur lors de l\'ajustement du solde : ' + (errorMessage(err)), 'error');
+            return false;
         }
     },
 

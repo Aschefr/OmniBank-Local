@@ -1,6 +1,3 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
-
 interface Props {
     accountName: string; diffLabel: string; bankLabel: string; localLabel: string;
     diffFormatted: string; bankBalance: number; localBalance: number;
@@ -18,8 +15,4 @@ export function BalanceHeader(p: Props) {
             <span>💻 {p.localLabel} : <strong style={{color:'var(--text-main)'}}>{p.localBalance.toFixed(2)} €</strong></span>
         </div>
     </>;
-}
-
-export function mountBalanceHeader(host: HTMLElement, props: Props) {
-    flushSync(() => containerRoot(host).render(<BalanceHeader {...props}/>));
 }

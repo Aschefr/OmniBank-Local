@@ -1,6 +1,20 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,332 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,332 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,337 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,337 nonblank lines.<!-- migration-loc:end -->
+
+## Bank balance adjustments
+
+The React balance adjustment dialog owns the description, category, dismissal and both reconciliation choices. Three previously unlisted controls bring project coverage to 833 of 947 interactions (88.0%).
+
+The debit fixture compares a bank balance of 100.25 with a ledger balance of 112.80. Saving the edited fee posted exactly -12.55. The credit fixture posted +0.20 as an opening balance adjustment. Tests checked the transaction date, description, category and mode on each request. Cancelling produced no further write.
+
+The dialog records the opener, focuses its close control, removes its document keydown listener on dismissal and restores focus. DebitAndRetry and CreditAndCancel exercise keyboard and pointer inputs, retained edits after rejection, and both adjustment modes.
+
+French and English passed at 1440 and 390 pixels, including navigation and cold reload. Each baseline produced eight before-and-after pairs. 2 were pixel-identical against scheduled-bank-sync commit 1a7a2e5d2cee0d2d1cf71d6630af487e86408c30 and 0 against upstream commit b077853de2ee5b186322ffbd6833b9752c3b201c.
+
+Strict TypeScript, Vite and the static Storybook build passed. All 459 Storybook tests across 198 files and all 1,355 backend tests passed (27 warnings).
+
+[Previous adjustment](docs/migration-screenshots/bank-balance-adjustment/prior/bank_adjustment-fr-1440-debit-before.png) · [React adjustment](docs/migration-screenshots/bank-balance-adjustment/prior/bank_adjustment-fr-1440-debit-after.png) · [All adjustment comparisons](docs/frontend-migration-report.html#bank-balance-adjustment)
 
 ## Scheduled bank sync
 

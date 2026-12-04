@@ -635,8 +635,8 @@ shared	Edit a statement date	frontend/banking/ReviewRow.tsx	review		Source front
 shared	Edit a bank statement description	frontend/banking/ReviewRow.tsx	review		Source frontend/banking/ReviewRow.tsx:67 at 2635380a.
 shared	Inspect match badge help	frontend/banking/ReviewBadges.tsx	review		Source frontend/banking/ReviewBadges.tsx:160 at 2635380a.
 shared	Switch account in the statement summary	frontend/banking/ReviewSummary.tsx	review		Source frontend/banking/ReviewSummary.tsx:10 at 2635380a.
-shared	Adjust the starting balance to match the bank	frontend/banking/AdjustmentDialogs.tsx	review		Source frontend/banking/AdjustmentDialogs.tsx:31 at 2635380a.
-shared	Create a balancing transaction	frontend/banking/AdjustmentDialogs.tsx	review		Source frontend/banking/AdjustmentDialogs.tsx:60 at 2635380a.
+shared	Adjust the starting balance to match the bank	frontend/banking/BalanceAdjustmentDialog.tsx	verified	frontend/banking/BalanceAdjustmentDialog.stories.tsx#CreditAndCancel	scripts/compare_frontends.cjs#compareBalanceAdjustment checks exact cent values and request fields in both languages.
+shared	Create a balancing transaction	frontend/banking/BalanceAdjustmentDialog.tsx	verified	frontend/banking/BalanceAdjustmentDialog.stories.tsx#DebitAndRetry	scripts/compare_frontends.cjs#compareBalanceAdjustment checks exact cent values and request fields in both languages.
 shared	Restrict ghost link results to unreconciled operations	frontend/banking/AdjustmentDialogs.tsx	review		Source frontend/banking/AdjustmentDialogs.tsx:89 at 2635380a.
 shared	Search matching ledger operations	frontend/banking/AdjustmentDialogs.tsx	review		Source frontend/banking/AdjustmentDialogs.tsx:94 at 2635380a.
 shared	Cancel the pending bank link	frontend/banking/AdjustmentDialogs.tsx	review		Source frontend/banking/AdjustmentDialogs.tsx:156 at 2635380a.
@@ -943,3 +943,6 @@ dashboard,all_operations	Toggle automatic closure of an empty import review	fron
 dashboard,all_operations	Cancel operation automation changes using the dialog buttons	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#DismissWithoutSaving	
 dashboard,all_operations	Dismiss ledger automation settings by clicking the backdrop	frontend/AutomationDialog.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#DismissWithoutSaving	
 dashboard,all_operations	Dismiss ledger automation settings with Escape	frontend/AutomationDialog.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#FailedSave	The shared dialog removes the document keydown listener when it unmounts.
+shared	Edit the balancing transaction description	frontend/banking/BalanceAdjustmentDialog.tsx	verified	frontend/banking/BalanceAdjustmentDialog.stories.tsx#DebitAndRetry	The dialog restores the opener and removes its Escape listener on close or unmount.
+shared	Choose the balancing transaction category	frontend/banking/BalanceAdjustmentDialog.tsx	verified	frontend/banking/BalanceAdjustmentDialog.stories.tsx#DebitAndRetry	The dialog restores the opener and removes its Escape listener on close or unmount.
+shared	Dismiss the balance adjustment by button or Escape	frontend/banking/BalanceAdjustmentDialog.tsx	verified	frontend/banking/BalanceAdjustmentDialog.stories.tsx#CreditAndCancel	The dialog restores the opener and removes its Escape listener on close or unmount.

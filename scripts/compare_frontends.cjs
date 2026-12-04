@@ -1825,6 +1825,58 @@ async function compareBankSchedule(pages,pairs,id) {
     }
 }
 
+async function compareBalanceAdjustment(pages,pairs,id) {
+    const writes=pages.map(() => []);
+    const endpoint=url => url.pathname==='/api/accounts/4/reconcile-balance-delta';
+    const modal='#balanceAdjustModal';
+    const open=async (page,credit) => {
+        await page.evaluate(credit => {
+            window.app.categoriesList=['Intérêts','Épargne','Frais bancaires','Autre <local>'];
+            window.BankSyncView.openBalanceAdjustModal(4,'Checking <local>',credit?113:100.25,112.8,credit?0.2:-12.55);
+        },credit);
+        await expect(page.locator(modal)).toBeVisible();
+    };
+    try {
+        await Promise.all(pages.map(async (page,index) => {
+            await page.route(endpoint,async route => {writes[index].push(route.request().postDataJSON());await route.fulfill({json:{}});});
+            await open(page,false);
+            await expect(page.locator('#balanceAdjustModalHeader')).toContainText('100.25 €');
+            await expect(page.locator('#balanceAdjustModalHeader')).toContainText('112.80 €');
+            await expect(page.locator('#btnAdjustCreateTx')).toContainText('-12.55 €');
+            await page.locator('#balanceAdjustTxDesc').fill('Fee <bank>');
+            await page.locator('#balanceAdjustTxCategory').selectOption('Autre <local>');
+        }));
+        await capturePair(pages,pairs,id+'-debit',modal+' > div');
+        await Promise.all(pages.map(async (page,index) => {
+            await page.locator('#btnAdjustCreateTx').press('Enter');
+            await expect(page.locator(modal)).toBeHidden();
+            await expect.poll(() => writes[index].length).toBe(1);
+            assert.deepEqual(writes[index][0],{mode:'transaction',delta:-12.55,transaction_date:new Date().toISOString().slice(0,10),transaction_description:'Fee <bank>',transaction_category:'Autre <local>'});
+            await open(page,true);
+            await expect(page.locator('#btnAdjustInitialBalance')).toContainText('+0.20 €');
+            await expect(page.locator('#balanceAdjustTxCategory')).toHaveValue('Intérêts');
+        }));
+        await capturePair(pages,pairs,id+'-credit',modal+' > div');
+        await Promise.all(pages.map(async (page,index) => {
+            await page.locator('#btnAdjustInitialBalance').click();
+            await expect(page.locator(modal)).toBeHidden();
+            assert.equal(writes[index][1].mode,'initial_balance');
+            assert.equal(writes[index][1].delta,0.2);
+            await page.evaluate(() => window.app.loadView('overview'));
+            await open(page,false);
+            const before=await page.locator('#balanceAdjustModalHeader').innerText();
+            await page.locator(modal+' .modal-close-btn').click();
+            await page.reload();
+            await page.waitForFunction(() => window.BankSyncView && window.i18n?.t('modal_adjust_header_bank_bal') !== 'modal_adjust_header_bank_bal' && window.app);
+            await open(page,false);
+            assert.equal(await page.locator('#balanceAdjustModalHeader').innerText(),before);
+            await page.locator(modal+' .modal-close-btn').click();
+            assert.equal(writes[index].length,2);
+        }));
+        console.log('PASS',id);
+    } finally {await Promise.all(pages.map(page => page.unroute(endpoint)));}
+}
+
 async function checkReviewWrites(page) {
     await page.reload();
     await dismissOverlays(page);
@@ -3783,6 +3835,10 @@ async function main() {
                         }
                         if (view === 'bank_schedule') {
                             await compareBankSchedule(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'bank_adjustment') {
+                            await compareBalanceAdjustment(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'review_disclosure') {
