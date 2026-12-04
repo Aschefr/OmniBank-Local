@@ -1,12 +1,14 @@
+import {sidebarSummary} from './SidebarFinancialSummary';
+import {quickPay} from './QuickPaySettings';
 import {overdraftAlert, type OverdraftWarning} from './OverdraftAlert';
 import {controllerMethods} from '../controllerMethods';
 import type {Category} from '../categories/types';
 import {renderSidebarBudgets, type SidebarBudgetStats} from './SidebarBudgets';
-import {paySettings, setDisplay} from './paySettings';
+import {paySettings} from './paySettings';
 import type {SidebarAccountsProps} from './SidebarAccounts';
 import {mountSidebarAccounts} from './mountSidebarAccounts';
 type PayHistory = Window['app']['payHistory'];
-interface Stats extends SidebarBudgetStats {
+export interface Stats extends SidebarBudgetStats {
     liquid_net_worth?:number; loan_total?:number; rest_to_live:number; rest_to_live_with_income?:number;
     next_pay_date?:string; next_pay_amount:number; pay_history?:PayHistory; pay_periods?:Window['app']['payPeriods'];
     is_pay_validated?:boolean; validated_pay_date?:string; is_pay_override?:boolean; unreconciled_income?:number;
@@ -19,12 +21,9 @@ interface Host {
     dashboardStats:Stats; sidebarAccountsScreen?: ReturnType<typeof mountSidebarAccounts>;
     isPayValidated?:boolean; validatedPayDate?:string; sidebarBudgetItems:{key:string;label:string}[];
 }
-function setField(id:string, value:unknown) {
-    const el = document.querySelector<HTMLInputElement|HTMLSelectElement>('#'+id);
-    if (el) el.value = String(value ?? '');
-}
 export const sidebar = controllerMethods<Host>()({
     ...paySettings,
+    _sidebarRequest: 0,
     updateNavToggles() {
         const isAiEnabled = Boolean(this.config && (this.config.enable_ai === 'true' || this.config.enable_ai === true));
         document.querySelectorAll<HTMLElement>('.nav-btn[data-view="chat"]').forEach(btn => {
@@ -63,12 +62,14 @@ export const sidebar = controllerMethods<Host>()({
     },
 
     async refreshSidebar() {
+        const request = ++this._sidebarRequest;
         try {
             // PERF: Fetch accounts and dashboard stats in parallel
             const [accounts, stats] = await Promise.all([
                 API.get<SidebarAccountsProps['accounts']>('/api/stats/accounts'),
                 API.get<Stats>('/api/stats/dashboard')
             ]);
+            if (request !== this._sidebarRequest) return;
             this.accounts = accounts;
             this.dashboardStats = stats;
 
@@ -77,108 +78,15 @@ export const sidebar = controllerMethods<Host>()({
             this.isPayValidated = stats.is_pay_validated;
             this.validatedPayDate = stats.validated_pay_date;
 
-            const valRestToLive = document.getElementById('valRestToLive');
-            if (!valRestToLive) return;
-            valRestToLive.textContent = formatCurrency(stats.rest_to_live);
-
-            // Color-code Rest to Live based on savings consumption
-            if (stats.savings_overflow) {
-                if (stats.savings_overflow.fully_consumed) {
-                    valRestToLive.style.color = '#ef4444'; // Red: overdraft warning
-                } else {
-                    valRestToLive.style.color = '#f59e0b'; // Orange: consuming savings
-                }
-            } else {
-                valRestToLive.style.color = ''; // Default green
-            }
-
-            const valRestToLiveSub = document.getElementById('valRestToLiveSub');
-            if (valRestToLiveSub) {
-                const inc = stats.unreconciled_income || 0;
-                if (inc > 0) {
-                    valRestToLiveSub.style.display = 'block';
-                    valRestToLiveSub.style.color = '#10b981';
-                    const ravWithInc = (stats.rest_to_live_with_income !== undefined) ? stats.rest_to_live_with_income : (stats.rest_to_live + inc);
-                    const subText = window.i18n.tp ? window.i18n.tp('overview_rav_planned_income', { income: formatCurrency(inc), total: formatCurrency(ravWithInc) }) : `+${formatCurrency(inc)} prévus (→ ${formatCurrency(ravWithInc)})`;
-                    valRestToLiveSub.textContent = subText;
-                    const tooltip = window.i18n.tp ? window.i18n.tp('overview_rav_planned_income_tooltip', { income: formatCurrency(inc), total: formatCurrency(ravWithInc) }) : `Reste à vivre avec encaissement des recettes prévues (+${formatCurrency(inc)}) : ${formatCurrency(ravWithInc)}`;
-                    valRestToLiveSub.title = tooltip;
-                } else {
-                    valRestToLiveSub.style.display = 'none';
-                    valRestToLiveSub.textContent = '';
-                }
-            }
-
-            // Load base config early to check Org Mode
             const configs = window.app.config || await API.get<Record<string,unknown>>('/api/config/');
-            const isOrgMode = configs.enable_org_mode === 'true' || configs.enable_org_mode === true;
-
-            // Unreconciled expenses box
-            const valUnreconciled = document.getElementById('valUnreconciled');
-            const valPlannedExpenses = document.getElementById('valPlannedExpenses');
-            if (valUnreconciled && !isOrgMode) {
-                valUnreconciled.textContent = formatCurrency(stats.unreconciled_expenses || 0);
-                setDisplay('unreconciledBox','flex');
-                setDisplay('plannedExpensesBox','none');
-            } else if (isOrgMode) {
-                setDisplay('unreconciledBox','none');
-                if (valPlannedExpenses) {
-                    valPlannedExpenses.textContent = formatCurrency(stats.total_unreconciled_expenses || 0);
-                    setDisplay('plannedExpensesBox','flex');
-                }
-            } else if (valUnreconciled) {
-                setDisplay('unreconciledBox','none');
-                setDisplay('plannedExpensesBox','none');
-            }
-
-            // Next Paycheck UI
-            const payAmtSpan = document.getElementById('valNextPayAmount');
-            const payDateDiv = document.getElementById('valNextPayDate');
-            const nextPayBox = document.getElementById('nextPayBox');
-            if (stats.next_pay_date && payAmtSpan && payDateDiv && !isOrgMode) {
-                if (nextPayBox) nextPayBox.style.display = '';
-                payAmtSpan.textContent = formatCurrency(stats.next_pay_amount);
-
-                const isManualSkip = stats.is_pay_validated;
-                payDateDiv.textContent = formatDate(stats.next_pay_date) + (stats.is_pay_override ? ' ' + window.i18n.t('msg_manual') : '');
-
-                const btnSkip = document.getElementById('btnSkipPayPeriod');
-                if (btnSkip) {
-                    if (isManualSkip) {
-                        btnSkip.textContent = '⏪';
-                        btnSkip.setAttribute('data-i18n-title', 'tooltip_cancel_skip_pay_period');
-                        btnSkip.setAttribute('title', window.i18n.t('tooltip_cancel_skip_pay_period') || 'Cancel skip to next period');
-                    } else {
-                        btnSkip.textContent = '⏭️';
-                        btnSkip.setAttribute('data-i18n-title', 'tooltip_skip_pay_period');
-                        btnSkip.setAttribute('title', window.i18n.t('tooltip_skip_pay_period') || 'Skip to next period');
-                    }
-                }
-
-                // Store globally for timeline filtering and history modal
+            if (request !== this._sidebarRequest) return;
+            const isOrgMode = String(configs.enable_org_mode) === 'true';
+            sidebarSummary.current?.update(stats,isOrgMode);
+            if (stats.next_pay_date && !isOrgMode) {
                 window.app.nextPayDate = stats.next_pay_date;
                 window.app.nextPayAmount = stats.next_pay_amount;
                 window.app.payHistory = stats.pay_history || [];
-                // Périodes de paie du serveur (mêmes bornes que le Cockpit) : bornes du Journal
                 window.app.payPeriods = stats.pay_periods || [];
-
-                // Pre-fill modal
-                setField('overridePayDate', stats.next_pay_date);
-                setField('overridePayAmount', stats.next_pay_amount);
-            } else if (nextPayBox) {
-                nextPayBox.style.display = 'none';
-            }
-
-            // Rest to Live label
-            const restLabel = document.getElementById('restToLiveLabel');
-            if (restLabel) {
-                if (isOrgMode) {
-                    restLabel.textContent = window.i18n.t('stat_can_spend');
-                    restLabel.removeAttribute('data-i18n'); // prevent i18n from overriding
-                } else {
-                    restLabel.textContent = window.i18n.t('stat_rest_to_live');
-                    restLabel.setAttribute('data-i18n', 'stat_rest_to_live');
-                }
             }
 
             // Enveloppes : épinglées puis totaux par période (mêmes libellés et mêmes règles que la page Budgets)
@@ -195,52 +103,22 @@ export const sidebar = controllerMethods<Host>()({
             }
 
 
-            const quickSettingsBox = document.getElementById('quickSettingsBox');
-            if (quickSettingsBox) quickSettingsBox.style.display = isOrgMode ? 'none' : 'block';
-
-            const isBimonthlyEnabled = configs.enable_bimonthly === 'true' || configs.enable_bimonthly === true;
-            const bimonthlyOpt = document.querySelector<HTMLOptionElement>('#quickPayOptBimonthly');
-            const typeContainer = document.getElementById('quickPayTypeContainer');
-            if (bimonthlyOpt && typeContainer && isBimonthlyEnabled) {
-                bimonthlyOpt.hidden = false;
-                bimonthlyOpt.disabled = false;
-                typeContainer.style.display = 'flex';
-                setField('quickPayType', configs.base_pay_type || 'monthly');
-            } else if (bimonthlyOpt && typeContainer) {
-                bimonthlyOpt.hidden = true;
-                bimonthlyOpt.disabled = true;
-                typeContainer.style.display = 'none';
-                setField('quickPayType', 'monthly');
-            }
-
-            if (configs.base_pay_day) setField('quickPayDay', configs.base_pay_day);
-            if (configs.base_pay_day_2) setField('quickPayDay2', configs.base_pay_day_2);
-
-            // Populate income categories in settings select
+            const bimonthly = String(configs.enable_bimonthly) === 'true';
+            let incomeCategories:string[] = [];
             try {
                 const categories = await API.get<Category[]>('/api/categories/');
-                const incomeCats = categories.filter(c => c.type === 'income');
-                const catSelect = document.querySelector<HTMLSelectElement>('#quickPayCategory');
-                if (catSelect) {
-                    const currentSelVal = String(configs.pay_category || '');
-                    let html = `<option value="" data-i18n="opt_any_category">${window.i18n.t('opt_any_category') || '-- Toutes --'}</option>`;
-                    incomeCats.forEach(c => {
-                        html += `<option value="${window.escapeHtml(c.name)}">${window.escapeHtml(c.name)}</option>`;
-                    });
-                    catSelect.innerHTML = html;
-                    catSelect.value = currentSelVal;
-                }
+                incomeCategories = categories.filter(c => c.type === 'income').map(c => c.name);
             } catch (e) {
                 console.error("Échec du chargement des catégories de paie", e);
             }
-
-            if (configs.pay_threshold_percent) {
-                setField('quickPayThreshold', configs.pay_threshold_percent);
-            } else {
-                setField('quickPayThreshold', '30');
-            }
-
-            this.onQuickPayTypeChange(false);
+            if (request !== this._sidebarRequest) return;
+            quickPay.current?.update({
+                org:isOrgMode, bimonthly, categories:incomeCategories, fields:{
+                    type:bimonthly ? String(configs.base_pay_type || 'monthly') : 'monthly',
+                    day:String(configs.base_pay_day ?? ''), second:String(configs.base_pay_day_2 ?? ''),
+                    category:String(configs.pay_category ?? ''), threshold:String(configs.pay_threshold_percent ?? '30'),
+                },
+            });
 
             overdraftAlert.current?.update(stats.overdraft_warning);
         } catch (e) {

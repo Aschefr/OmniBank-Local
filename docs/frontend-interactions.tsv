@@ -675,30 +675,30 @@ autopilot	Learn a rule from the corrected decision	frontend/autopilot/OverridePa
 autopilot	Inspect sync from its countdown	frontend/autopilot/SyncCountdown.tsx	verified	frontend/autopilot/SyncCountdown.stories.tsx#Inspect	SyncCountdown owns the native interval and clears it on reschedule, expiry and route exit; SyncCountdown.stories.tsx#TimerLifecycle.
 autopilot	Unlock the vault from its countdown	frontend/autopilot/SyncCountdown.tsx	verified	frontend/autopilot/SyncCountdown.stories.tsx#Locked	
 autopilot	Edit a queued review item	frontend/autopilot/ReviewQueue.tsx	verified	frontend/autopilot/ReviewQueue.stories.tsx#AvecPrevision	
-shared	Open the mobile navigation drawer	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:34 at 2635380a.
-shared	Dismiss the navigation drawer using the backdrop	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:48 at 2635380a.
-shared	Close the navigation drawer with its close button	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:56 at 2635380a.
-shared	Open the server dialog from the mobile drawer	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:64 at 2635380a.
-shared	Show unreconciled operations before pay	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:77 at 2635380a.
-shared	Open all operations from the sidebar	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:81 at 2635380a.
-shared	Inspect salary prediction history	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:94 at 2635380a.
-shared	Correct a salary prediction	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:95 at 2635380a.
-shared	Select a quick pay schedule	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:115 at 2635380a.
-shared	Save quick pay settings	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:130 at 2635380a.
-shared	Navigate using the mobile tab bar	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:146 at 2635380a.
+shared	Open the mobile navigation drawer	frontend/layout/ApplicationChrome.tsx	verified	scripts/compare_frontends.cjs#compareNavigation	ApplicationChrome restores the previous body scroll style on drawer close or unmount.
+shared	Dismiss the navigation drawer using the backdrop	frontend/layout/ApplicationChrome.tsx	verified	scripts/compare_frontends.cjs#compareNavigation	ApplicationChrome restores the previous body scroll style on drawer close or unmount.
+shared	Close the navigation drawer with its close button	frontend/layout/ApplicationChrome.tsx	verified	scripts/compare_frontends.cjs#compareNavigation	ApplicationChrome restores the previous body scroll style on drawer close or unmount.
+shared	Open the server dialog from the mobile drawer	frontend/layout/ApplicationChrome.tsx	verified	scripts/compare_frontends.cjs#compareQuickPay	
+shared	Show unreconciled operations before pay	frontend/accounts/SidebarFinancialSummary.tsx	verified	frontend/accounts/SidebarFinancialSummary.stories.tsx#FinanceAndNavigation	
+shared	Open all operations from the sidebar	frontend/accounts/SidebarFinancialSummary.tsx	verified	frontend/accounts/SidebarFinancialSummary.stories.tsx#FinanceAndNavigation	
+shared	Inspect salary prediction history	frontend/accounts/SidebarFinancialSummary.tsx	verified	frontend/accounts/SidebarFinancialSummary.stories.tsx#FinanceAndNavigation	
+shared	Correct a salary prediction	frontend/accounts/SidebarFinancialSummary.tsx	verified	frontend/accounts/SidebarFinancialSummary.stories.tsx#FinanceAndNavigation	
+shared	Select a quick pay schedule	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
+shared	Save quick pay settings	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
+shared	Navigate using the mobile tab bar	frontend/layout/ApplicationChrome.tsx	verified	scripts/compare_frontends.cjs#compareNavigation	The normal tab click and a cold reload both restore the selected journal route.
 shared	Navigate using a visible desktop route tab	frontend/layout/DesktopNavigation.tsx	review		Source frontend/layout/DesktopNavigation.tsx:37 at 2635380a.
 shared	Return to the cockpit using the brand button	frontend/layout/HeaderBrand.tsx	review		Source frontend/layout/HeaderBrand.tsx:13 at 2635380a.
 shared	Toggle amount privacy from the desktop header	frontend/layout/HeaderDisplayControls.tsx	review		Source frontend/layout/HeaderDisplayControls.tsx:20 at 2635380a.
 shared	Undo the last action from the header	frontend/history/HeaderHistoryControls.tsx	review	frontend/history/HeaderHistoryControls.stories.tsx#AvailableUndo	Source frontend/history/HeaderHistoryControls.tsx:33 at 2635380a.
 shared	Redo the last action from the header	frontend/history/HeaderHistoryControls.tsx	review		Source frontend/history/HeaderHistoryControls.tsx:33 at 2635380a.
-shared	Switch between sidebar panels	frontend/accounts/SidebarAccounts.tsx	review		Source frontend/accounts/SidebarAccounts.tsx:38 at 2635380a.
-shared	Open a sidebar savings envelope	frontend/accounts/SidebarBudgets.tsx	review		Source frontend/accounts/SidebarBudgets.tsx:90 at 2635380a.
-shared	Locate an overdraft warning transaction with pointer or keyboard	frontend/accounts/OverdraftAlert.tsx	review		Source frontend/accounts/OverdraftAlert.tsx:36 at 2635380a.
-shared	Select a candidate pay transaction	frontend/accounts/PayCandidates.tsx	review		Source frontend/accounts/PayCandidates.tsx:18 at 2635380a.
-shared	Define a pay period from a history entry	frontend/accounts/PayHistory.tsx	review		Source frontend/accounts/PayHistory.tsx:67 at 2635380a.
-shared	Restore the original pay period	frontend/accounts/PayHistory.tsx	review		Source frontend/accounts/PayHistory.tsx:73 at 2635380a.
-shared	Remove the pay override	frontend/accounts/PayDialogs.tsx	review		Source frontend/accounts/PayDialogs.tsx:40 at 2635380a.
-shared	Apply a pay override	frontend/accounts/PayDialogs.tsx	review		Source frontend/accounts/PayDialogs.tsx:42 at 2635380a.
+shared	Switch between sidebar panels	frontend/accounts/SidebarAccounts.tsx	verified	frontend/accounts/SidebarAccounts.stories.tsx#Balances	Sidebar comparisons also verify these controls against the previous and upstream builds.
+shared	Open a sidebar savings envelope	frontend/accounts/SidebarBudgets.tsx	verified	frontend/accounts/SidebarBudgets.stories.tsx#AccountsAndSavings	Sidebar comparisons also verify these controls against the previous and upstream builds.
+shared	Locate an overdraft warning transaction with pointer or keyboard	frontend/accounts/OverdraftAlert.tsx	verified	frontend/accounts/OverdraftAlert.stories.tsx#Covered	Sidebar comparisons also verify these controls against the previous and upstream builds.
+shared	Select a candidate pay transaction	frontend/accounts/PayCandidates.tsx	verified	frontend/accounts/PayCandidates.stories.tsx#Rejected	Sidebar comparisons also verify these controls against the previous and upstream builds.
+shared	Define a pay period from a history entry	frontend/accounts/PayHistory.tsx	verified	frontend/accounts/PayHistory.stories.tsx#Review	Sidebar comparisons also verify these controls against the previous and upstream builds.
+shared	Restore the original pay period	frontend/accounts/PayHistory.tsx	verified	frontend/accounts/PayHistory.stories.tsx#Review	Sidebar comparisons also verify these controls against the previous and upstream builds.
+shared	Remove the pay override	frontend/accounts/PayDialogs.tsx	verified	frontend/accounts/PayDialogs.stories.tsx#EditRestoreCancel	
+shared	Apply a pay override	frontend/accounts/PayDialogs.tsx	verified	frontend/accounts/PayDialogs.stories.tsx#EditRestoreCancel	
 shared	Dismiss a toast	frontend/common/ToastStack.tsx	review		Source frontend/common/ToastStack.tsx:47 at 2635380a.
 shared	Invoke the undo or follow-up action on a toast	frontend/common/ToastStack.tsx	review		Source frontend/common/ToastStack.tsx:53 at 2635380a.
 shared	Copy the report from a toast	frontend/common/ToastStack.tsx	review		Source frontend/common/ToastStack.tsx:55 at 2635380a.
@@ -813,8 +813,8 @@ shared	Submit a replacement PIN or remove it with a recovery code	frontend/setti
 shared	Cancel profile recovery	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
 shared	Choose a mobile drawer language	frontend/LanguagePicker.tsx	review		Source frontend/LanguagePicker.tsx:25 at 2635380a.
 shared	Dismiss the setup wizard early	frontend/onboarding/SetupWizardWorkspace.tsx	verified	scripts/compare_frontends.cjs#dismissSetupWizard	The workspace cancels the entry animation frame and dismissal timer. RemoveBrowserListeners verifies disposal of the visibility and data mutation listeners.
-shared	Set a pay override date	frontend/accounts/PayDialogs.tsx	review		Source frontend/accounts/PayDialogs.tsx:33 at 2635380a.
-shared	Set a pay override amount	frontend/accounts/PayDialogs.tsx	review		Source frontend/accounts/PayDialogs.tsx:37 at 2635380a.
+shared	Set a pay override date	frontend/accounts/PayDialogs.tsx	verified	frontend/accounts/PayDialogs.stories.tsx#EditRestoreCancel	
+shared	Set a pay override amount	frontend/accounts/PayDialogs.tsx	verified	frontend/accounts/PayDialogs.stories.tsx#EditRestoreCancel	
 shared	Edit the import posting date	frontend/import/ImportPreviewRows.tsx	review		Source frontend/import/ImportPreviewRows.tsx:33 at 2635380a.
 shared	Edit the import amount	frontend/import/ImportPreviewRows.tsx	review		Source frontend/import/ImportPreviewRows.tsx:56 at 2635380a.
 shared	Categorise one import preview row with AI	frontend/import/wizard.ts	controller		Source frontend/import/wizard.ts:675 at 2635380a. The wizard changes button markup while categorising and restores it after processing.
@@ -890,8 +890,8 @@ recurrences	Set the start date for automatic recurrence promotion	frontend/recur
 recurrences	Save recurrence automation preferences	frontend/recurrences/SeriesAutomations.tsx	verified	frontend/recurrences/SeriesAutomations.stories.tsx#DependentOptions	
 shared	Edit the amount of a statement row	frontend/banking/ReviewRow.tsx	review		Source frontend/banking/ReviewRow.tsx:84 at 2635380a.
 config	Set the recurrence forecast horizon	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
-shared	Change the first or second quick payday	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:123 at 2635380a.
-shared	Change the quick pay threshold	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:136 at 2635380a.
+shared	Change the first or second quick payday	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
+shared	Change the quick pay threshold	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
 bank_sync	Choose a type for the local account being created	frontend/banking/AccountMappingRows.tsx	review		Source frontend/banking/AccountMappingRows.tsx:72 at 2635380a.
 config	Filter the saved exchange rates	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Leave offline demo mode from the banner	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#DemoBanner	
@@ -932,3 +932,4 @@ shared	Choose an open profile from the lock screen	frontend/settings/LockScreen.
 shared	Choose an organisation user on the startup screen	frontend/settings/SessionHeader.tsx	verified	frontend/settings/SessionHeader.stories.tsx#OrganizationPickerLifecycle	React portals the picker into the startup host and cancels its 300 ms fade timer on cleanup.
 shared	Lock the organisation session from the switcher	frontend/settings/OrganizationUsers.tsx	verified	frontend/settings/OrganizationUsers.stories.tsx#SwitchUser	
 shared	Reset the inactivity timer with pointer, touch, scroll or keyboard activity	frontend/settings/useSessionIdleLock.tsx	verified	frontend/settings/LockScreen.stories.tsx#IdleListeners	The hook removes five passive activity listeners and clears the timer on deactivation, delay change or unmount.
+shared	Choose the quick-pay income category	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	

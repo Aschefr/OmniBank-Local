@@ -1,3 +1,4 @@
+import type {PayDraft} from './QuickPaySettings';
 import {controllerMethods} from '../controllerMethods';
 import {payDialog, type PayCandidateList} from './PayDialogs';
 import type {PayHistoryEntry} from './PayHistory';
@@ -6,11 +7,6 @@ interface Host {
     payHistory:PayHistoryEntry[];
     currentView:string; refreshSidebar():Promise<void>;
 }
-function fieldValue(id:string) {return document.querySelector<HTMLInputElement | HTMLSelectElement>('#'+id)?.value ?? '';}
-export function setDisplay(id:string, display:string) {
-    const element = document.getElementById(id);
-    if (element) element.style.display = display;
-}
 export const paySettings = controllerMethods<Host>()({
     async refreshPayViews(includeBudgets = false) {
         await this.refreshSidebar();
@@ -18,31 +14,14 @@ export const paySettings = controllerMethods<Host>()({
         if (includeBudgets) window.BudgetsView?.loadStatus?.();
     },
     showPayOverrideModal() {
-        const dateInput = document.querySelector<HTMLInputElement>('#overridePayDate');
-        const amountInput = document.querySelector<HTMLInputElement>('#overridePayAmount');
-
-        if (!dateInput || !amountInput) return;
-        // Initialize with currently predicted date and amount if available
-        if (this.nextPayDate) {
-            const d = new Date(this.nextPayDate);
-            dateInput.value = this.nextPayDate;
-
-            // Set scope +/- 45 days from predicted date
-            const minDate = new Date(d);
-            minDate.setDate(d.getDate() - 45);
-            const maxDate = new Date(d);
-            maxDate.setDate(d.getDate() + 45);
-
-            const pad = (n:number) => n < 10 ? '0'+n : n;
-            dateInput.min = `${minDate.getFullYear()}-${pad(minDate.getMonth()+1)}-${pad(minDate.getDate())}`;
-            dateInput.max = `${maxDate.getFullYear()}-${pad(maxDate.getMonth()+1)}-${pad(maxDate.getDate())}`;
-        }
-
-        if (this.nextPayAmount) {
-            amountInput.value = String(this.nextPayAmount);
-        }
-
-        setDisplay('payOverrideModal', 'flex');
+        const date = this.nextPayDate ?? '';
+        const bound = (days:number) => {
+            if (!date) return '';
+            const shifted = new Date(date);
+            shifted.setUTCDate(shifted.getUTCDate()+days);
+            return shifted.toISOString().slice(0,10);
+        };
+        payDialog.current?.override({date,amount:String(this.nextPayAmount ?? ''),min:bound(-45),max:bound(45)});
     },
 
     showPayHistoryModal() {
@@ -121,18 +100,13 @@ export const paySettings = controllerMethods<Host>()({
         }
     },
 
-    async savePayOverride() {
-        const dateInput = document.querySelector<HTMLInputElement>('#overridePayDate');
-        if (!dateInput) return;
-        const date = dateInput.value;
-        const amount = parseFloat(document.querySelector<HTMLInputElement>('#overridePayAmount')?.value ?? '') || 0;
-
+    async savePayOverride({date,amount,min,max}:{date:string;amount:number;min:string;max:string}) {
         if (!date) return;
 
         // Ensure date is within the allowed min/max range
         const selectedDate = new Date(date);
-        const minDate = new Date(dateInput.min);
-        const maxDate = new Date(dateInput.max);
+        const minDate = new Date(min);
+        const maxDate = new Date(max);
 
         if (selectedDate < minDate || selectedDate > maxDate) {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_date_out_of_bounds'));
@@ -141,7 +115,7 @@ export const paySettings = controllerMethods<Host>()({
 
         try {
             await API.post('/api/stats/override_paycheck', { date, amount });
-            setDisplay('payOverrideModal', 'none');
+            payDialog.current?.close();
             await this.refreshPayViews(true);
         } catch (e) {
             console.error("Échec de la correction de paie", e);
@@ -153,7 +127,7 @@ export const paySettings = controllerMethods<Host>()({
         try {
             const url = '/api/stats/override_paycheck' + (clearValidation ? '?clear_validation=true' : '');
             await API.del(url);
-            setDisplay('payOverrideModal', 'none');
+            payDialog.current?.close();
             await this.refreshPayViews(true);
             this.showPayHistoryModal();
         } catch (e) {
@@ -162,30 +136,12 @@ export const paySettings = controllerMethods<Host>()({
         }
     },
 
-    onQuickPayTypeChange(save = false) {
-        const isBimonthlyEnabled = this.config?.enable_bimonthly === 'true' || this.config?.enable_bimonthly === true;
-        const isBimonthly = isBimonthlyEnabled && fieldValue('quickPayType') === 'bimonthly';
-        const day2El = document.getElementById('quickPayDay2');
-        if (day2El) day2El.style.display = isBimonthly ? 'block' : 'none';
-        const lblEl = document.getElementById('lblQuickPayDay1');
-        if (lblEl) lblEl.textContent = isBimonthly ? window.i18n.t('label_pay_days') : window.i18n.t('label_pay_day');
-        if (save) this.saveQuickPay();
-    },
-
-    async saveQuickPay() {
-        const isBimonthlyEnabled = this.config?.enable_bimonthly === 'true' || this.config?.enable_bimonthly === true;
-        const rawType = fieldValue('quickPayType');
-        const type = isBimonthlyEnabled ? rawType : 'monthly';
-        const day = fieldValue('quickPayDay');
-        const day2 = (isBimonthlyEnabled && type === 'bimonthly') ? fieldValue('quickPayDay2') : '';
-        const payCat = fieldValue('quickPayCategory');
-        const payThreshold = fieldValue('quickPayThreshold');
-
+    async saveQuickPay({type, day, second, category, threshold}: PayDraft) {
         if (!day) return;
 
         try {
-            const settings = {base_pay_type:type, base_pay_day:day, base_pay_day_2:day2,
-                pay_category:payCat, pay_threshold_percent:payThreshold || '30'};
+            const settings = {base_pay_type:type, base_pay_day:day, base_pay_day_2:second,
+                pay_category:category, pay_threshold_percent:threshold || '30'};
             await API.post('/api/config/', settings);
             if (this.config) Object.assign(this.config, settings);
             await this.refreshPayViews();

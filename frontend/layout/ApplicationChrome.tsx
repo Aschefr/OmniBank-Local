@@ -8,8 +8,9 @@ import {HeaderDisplayControls} from './HeaderDisplayControls';
 import {useLayoutEffect, useState, useSyncExternalStore} from 'react';
 import {DesktopNavigation, RouteButtons} from './DesktopNavigation';
 import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
+import {SidebarFinancialSummary} from '../accounts/SidebarFinancialSummary';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
-import {CommittedInput} from '../common/CommittedInput';
+import {QuickPaySettings} from '../accounts/QuickPaySettings';
 import type {ShellActions} from '../layout/shellActions';
 
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
@@ -76,30 +77,8 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 </nav>
                 <div className="sidebar-accounts-card" id="sidebarAccountsCard"></div>
                 <div className="sidebar-stats">
-                    <div className="stat-box" style={{borderColor: 'rgba(255, 152, 0, 0.3)', backgroundColor: 'rgba(255, 152, 0, 0.05)', cursor: 'pointer'}} id="unreconciledBox" onClick={() => app.showUnreconciledBeforePay()}>
-                        <span className="stat-label" style={{color: 'var(--text-main)', fontWeight: '600', fontSize: '11px', marginBottom: '6px', display: 'block', textTransform: 'uppercase'}} data-i18n="stat_unreconciled_before_pay">Dépenses non rapprochées avant paie</span>
-                        <span className="stat-value privacy-blur" id="valUnreconciled" style={{color: '#ff9800'}}>0.00 €</span>
-                    </div>
-                    <div className="stat-box" style={{borderColor: 'rgba(255, 152, 0, 0.3)', backgroundColor: 'rgba(255, 152, 0, 0.05)', cursor: 'pointer', display: 'none'}} id="plannedExpensesBox" onClick={() => navigate('all_operations')}>
-                        <span className="stat-label" style={{color: 'var(--text-main)', fontWeight: '600', fontSize: '11px', marginBottom: '6px', display: 'block', textTransform: 'uppercase'}} data-i18n="stat_planned_expenses">Dépenses prévues</span>
-                        <span className="stat-value privacy-blur" id="valPlannedExpenses" style={{color: '#ff9800'}}>0.00 €</span>
-                    </div>
-                    <div className="stat-box highlight" id="restToLiveBox">
-                        <span className="stat-label" id="restToLiveLabel" data-i18n="stat_rest_to_live">Reste à vivre</span>
-                        <span className="stat-value" id="valRestToLive">0.00 €</span>
-                        <div className="stat-subtext privacy-blur" id="valRestToLiveSub" style={{display: 'none', fontWeight: '600', fontSize: '11px', marginTop: '4px'}}></div>
-                    </div>
-                    <div className="stat-box" id="nextPayBox" style={{borderColor: 'rgba(51, 102, 255, 0.4)', backgroundColor: 'rgba(51, 102, 255, 0.1)'}}>
-                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                            <span className="stat-label" style={{color: 'var(--accent)', fontWeight: '600'}} data-i18n="stat_next_pay_estimated">Prochaine paie (Estimée)</span>
-                            <div style={{display: 'flex', gap: '8px'}}>
-                                <span style={{cursor: 'pointer', fontSize: '14px'}} onClick={() => app.showPayHistoryModal()} data-i18n-title="tooltip_estimation_details" title="Détails de l'estimation">ℹ️</span>
-                                <span style={{cursor: 'pointer', fontSize: '14px'}} onClick={() => app.showPayOverrideModal()} data-i18n-title="tooltip_correct_prediction" title="Corriger la prédiction">✏️</span>
-                            </div>
-                        </div>
-                        <span className="stat-value" id="valNextPayAmount" style={{color: 'var(--text-main)'}}>0.00 €</span>
-                        <div className="stat-subtext" id="valNextPayDate" style={{fontWeight: '600', color: 'var(--text-muted)', marginTop: '4px'}}></div>
-                    </div>
+                    <SidebarFinancialSummary app={app} navigate={navigate} t={key => locale.t(key)}
+                        translateIncome={(key,values) => locale.tp(key,values)} money={n => formatCurrency(n)} date={d => formatDate(d)}/>
                     <SidebarOverdraft locate={id => {
                         if (window.AllOperationsView) {
                             window.AllOperationsView._pendingHighlightTxId=id;
@@ -109,37 +88,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     }}/>
                     <div id="sidebarBudgetBars"></div>
                 </div>
-                <div id="quickSettingsBox" style={{marginTop: 'auto', padding: '14px', borderRadius: '8px', backgroundColor: 'var(--bg-body)', border: '1px solid var(--border-color)'}}>
-                    <div className="sidebar-section-title" style={{marginBottom: '10px'}} data-i18n="dashboard_quick_settings">JOUR DE PAIE</div>
-                    <div id="quickPayContainer" style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-                        <div id="quickPayTypeContainer" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                            <span style={{fontSize: '12.5px', color: 'var(--text-muted)', fontWeight: '500'}} data-i18n="label_pay_type">Paie type :</span>
-                            <select id="quickPayType" className="inline-input" style={{padding: '4px 8px', fontSize: '12.5px', borderRadius: '6px'}} onChange={() => app.onQuickPayTypeChange(true)}>
-                                <option value="monthly" data-i18n="opt_pay_monthly">Mensuelle</option>
-                                <option value="bimonthly" id="quickPayOptBimonthly" hidden data-i18n="opt_pay_bimonthly">Bi-mensuelle</option>
-                            </select>
-                        </div>
-                        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                            <span style={{fontSize: '12.5px', color: 'var(--text-muted)', fontWeight: '500'}} id="lblQuickPayDay1" data-i18n="label_pay_day">Jour :</span>
-                            <div style={{display: 'flex', gap: '5px'}}>
-                                <CommittedInput type="number" id="quickPayDay" className="inline-input" style={{width: '52px', padding: '5px 6px', fontSize: '13.5px', textAlign: 'center', fontWeight: 'bold', borderRadius: '6px', border: '1px solid var(--accent)', color: 'var(--accent)'}} min="1" max="31" onCommit={() => app.saveQuickPay()} />
-                                <CommittedInput type="number" id="quickPayDay2" className="inline-input" style={{display: 'none', width: '52px', padding: '5px 6px', fontSize: '13.5px', textAlign: 'center', fontWeight: 'bold', borderRadius: '6px', border: '1px solid var(--accent)', color: 'var(--accent)'}} min="1" max="31" onCommit={() => app.saveQuickPay()} />
-                            </div>
-                        </div>
-                        <div style={{borderTop: '1px dashed var(--border-color)', margin: '4px 0'}}></div>
-                        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                            <span style={{fontSize: '12.5px', color: 'var(--text-muted)', fontWeight: '500'}} data-i18n="label_pay_category">Catégorie paie :</span>
-                            <select id="quickPayCategory" className="inline-input" style={{padding: '4px 8px', fontSize: '12px', borderRadius: '6px', width: '115px'}} onChange={() => app.saveQuickPay()}>
-                                <option value="" data-i18n="opt_any_category">-- Toutes --</option>
-                            </select>
-                        </div>
-                        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                            <span style={{fontSize: '12.5px', color: 'var(--text-muted)', fontWeight: '500'}} data-i18n="label_pay_threshold">Seuil mini (%) :</span>
-                            <CommittedInput type="number" id="quickPayThreshold" className="inline-input" style={{width: '60px', padding: '4px 6px', fontSize: '12.5px', textAlign: 'center', borderRadius: '6px'}} min="0" max="100" placeholder="30" onCommit={() => app.saveQuickPay()} />
-                        </div>
-                    </div>
-                    <p style={{fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '8px', lineHeight: '1.35'}} data-i18n="dashboard_pay_algo_hint">Sert de base à l'algorithme pour repérer tes salaires dans l'historique.</p>
-                </div>
+                <QuickPaySettings save={values => app.saveQuickPay(values)} t={key => locale.t(key)}/>
             </aside>
             <main className="app-main" id="mainContent">
             </main>

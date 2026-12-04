@@ -2091,6 +2091,14 @@ async function compareNavigation(pages, pairs, id, width) {
         await dismissOverlays(page);
         await expect.poll(() => page.evaluate(() => window.app.currentView)).toBe(target);
         if (index === 1) assert.ok(page.url().includes(target));
+        if (mobile) {
+            const journal = page.locator('.mobile-tabbar [data-view="dashboard"]');
+            await journal.click();
+            await expect.poll(() => page.evaluate(() => window.app.currentView)).toBe('dashboard');
+            await page.reload();
+            await dismissOverlays(page);
+            await expect.poll(() => page.evaluate(() => window.app.currentView)).toBe('dashboard');
+        }
     }));
     console.log('PASS',id);
 }
@@ -2834,6 +2842,86 @@ async function compareTransactionScrolling(pages, width, lang) {
     console.log('PASS transaction_scrolling-' + lang + '-' + width);
 }
 
+async function compareQuickPay(pages, pairs, id, width) {
+    const configUrl = url => url.pathname === '/api/config/';
+    const statsUrl = url => url.pathname === '/api/stats/dashboard';
+    const snapshots = await Promise.all(pages.map(async page => {
+        const state = {...await (await page.request.get('/api/config/')).json(), enable_org_mode:'false',enable_bimonthly:'true',
+            base_pay_type:'monthly',base_pay_day:'4',base_pay_day_2:'18',pay_threshold_percent:'30'};
+        let lastWrite;
+        await page.route(configUrl, route => {
+            if (route.request().method() === 'POST') {
+                lastWrite=route.request().postDataJSON();
+                Object.assign(state,lastWrite);
+            }
+            return route.fulfill({json:state});
+        });
+        await page.route(statsUrl, async route => {
+            const response=await route.fetch();
+            return route.fulfill({response,json:{...await response.json(),next_pay_date:'2026-12-05',next_pay_amount:2010.03,
+                unreconciled_expenses:20.61,rest_to_live:34.58,unreconciled_income:4.11,rest_to_live_with_income:38.69}});
+        });
+        await page.reload();
+        await dismissOverlays(page);
+        await page.evaluate(async () => {await window.app.loadView('dashboard'); await window.app.refreshSidebar();});
+        if (width === 390) await page.locator('.tabbar-more').click();
+        await page.evaluate(() => {
+            const save = window.app.saveQuickPay.bind(window.app);
+            window.app.saveQuickPay = (...args) => (window.quickPayFixtureWrite = save(...args));
+        });
+        const settle = () => page.evaluate(() => window.quickPayFixtureWrite);
+        const type=page.locator('#quickPayType');
+        await type.selectOption('bimonthly');
+        await expect.poll(() => lastWrite?.base_pay_type).toBe('bimonthly');
+        await settle();
+        await expect(page.locator('#quickPayDay2')).toBeVisible();
+        for(const [selector,key,value] of [['#quickPayDay','base_pay_day','7'],['#quickPayDay2','base_pay_day_2','22'],['#quickPayThreshold','pay_threshold_percent','35']]){
+            const field=page.locator(selector);
+            await field.fill(value);
+            await field.press('Tab');
+            await expect.poll(() => lastWrite?.[key]).toBe(value);
+            await settle();
+        }
+        const values = async () => Promise.all(['#valNextPayAmount','#valRestToLive','#valRestToLiveSub','#valUnreconciled'].map(selector=>page.locator(selector).innerText()));
+        const navigation=await values();
+        await expect(page.locator('#valNextPayAmount')).toContainText(/2.?010[,.]03/);
+        await page.reload();
+        await dismissOverlays(page);
+        await page.evaluate(() => window.app.refreshSidebar());
+        if (width === 390) await page.locator('.tabbar-more').click();
+        await expect(type).toHaveValue('bimonthly');
+        await expect(page.locator('#quickPayDay2')).toHaveValue('22');
+        assert.deepEqual(await values(),navigation);
+        return navigation;
+    }));
+    assert.deepEqual(snapshots[1],snapshots[0]);
+    await capturePair(pages,pairs,id+'-schedule','#quickSettingsBox');
+    await Promise.all(pages.map(async page => {
+        await page.locator('[data-i18n-title="tooltip_correct_prediction"]').click();
+        await expect(page.locator('#overridePayAmount')).toHaveValue('2010.03');
+        await page.locator('#overridePayDate').fill('2026-12-09');
+        await page.locator('#overridePayAmount').fill('2000.97');
+    }));
+    await capturePair(pages,pairs,id+'-override','#payOverrideModal .modal');
+    await Promise.all(pages.map(async page => {
+        const sent=page.waitForRequest(request=>new URL(request.url()).pathname==='/api/stats/override_paycheck' && request.method()==='POST');
+        await page.route('**/api/stats/override_paycheck',route=>route.fulfill({json:{ok:true}}));
+        await page.locator('#payOverrideModal .btn-primary').click();
+        assert.deepEqual((await sent).postDataJSON(),{date:'2026-12-09',amount:2000.97});
+        await expect(page.locator('#payOverrideModal')).toBeHidden();
+        if(width===390) {
+            await page.locator('.mobile-quick-actions-grid button').filter({hasText:/Serveur|Server/}).click();
+            await expect(page.locator('#serverConfigModal')).toBeVisible();
+        }
+        await page.unroute(configUrl);
+        await page.unroute(statsUrl);
+        await page.unroute('**/api/stats/override_paycheck');
+        await page.reload();
+        await dismissOverlays(page);
+    }));
+    console.log('PASS',id);
+}
+
 async function compareSidebar(pages, pairs, id) {
     const payHistory = [
         {logical_period:'2026-11',date:'2026-11-30',amount:null,is_placeholder:true},
@@ -2858,9 +2946,11 @@ async function compareSidebar(pages, pairs, id) {
                 {id:2, name:'Prêt', balance:-512.04, currency:'EUR', interest_rate:2.5, is_loan:true},
                 {id:3, name:'Clôturé', balance:231.04, is_closed:true},
             ]}));
+            const dashboardResponse = await page.request.get(new URL('/api/stats/dashboard', page.url()).href);
+            assert.ok(dashboardResponse.ok());
+            const dashboardFixture = await dashboardResponse.json();
             await page.route(dashboard, async route => {
-                const response = await route.fetch();
-                await route.fulfill({response, json:{...await response.json(), loan_total:501.03, liquid_net_worth:0, pay_history:payHistory,
+                await route.fulfill({json:{...dashboardFixture, loan_total:501.03, liquid_net_worth:0, pay_history:payHistory,
                     overdraft_warning:{transaction_id:73,date:'2026-12-19',transaction_description:'Loyer & Cie',projected_balance:-19.97,
                         covered_by_income:true,planned_income_before_risk:21.03},
                     budget_display:{show_totals:true,period_kind:'cycle',fixed_excluded:{monthly:1}},
@@ -2995,7 +3085,8 @@ async function compareSidebar(pages, pairs, id) {
             await selection;
             const rows = page.locator('#payCandidatesTableBody tr');
             await expect(rows).toHaveCount(2);
-            return rows.allInnerTexts();
+            await expect(page.locator('#payCandidatesModal')).toBeVisible();
+            return rows.evaluateAll(rows => rows.map(row => [...row.cells].map(cell => cell.innerText.trim())));
         }));
         assert.deepEqual(candidateRows[1], candidateRows[0]);
         await capturePair(pages, pairs, id + '-pay-candidates','#payCandidatesModal .modal');
@@ -4495,6 +4586,10 @@ async function main() {
                         }
                         if (view === 'transaction_scrolling') {
                             await compareTransactionScrolling(pages, width, lang);
+                            continue;
+                        }
+                        if (view === 'quick_pay') {
+                            await compareQuickPay(pages,pairs,view+'-'+lang+'-'+width,width);
                             continue;
                         }
                         if (view === 'sidebar') {
