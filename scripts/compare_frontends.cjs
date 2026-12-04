@@ -2805,20 +2805,35 @@ async function compareOperationAttachments(pages, pairs, id) {
     console.log('PASS', id);
 }
 
-async function compareTransactionScrolling(pages, width, lang) {
+function assertLedgerBaseline(data, view, width, lang, id) {
+    if (process.env.COMPARE_LEDGER_UPSTREAM !== '1' || width !== 390 || !['dashboard','all_operations'].includes(view) || !data[0].actions) {
+        assert.deepEqual(data[1], data[0], id);
+        return;
+    }
+    const oldLabel = '⚙️ ' + (lang === 'fr' ? 'Auto-Pilote' : 'Auto-Pilot');
+    const newLabel = '⚙️ ' + (lang === 'fr' ? 'Automatismes' : 'Automations');
+    assert.ok(data[0].actions.includes(oldLabel), id + ' upstream automation label');
+    assert.ok(data[1].actions.includes(newLabel), id + ' React automation label');
+    const prior = {...data[0], actions:data[0].actions.map(label => label === oldLabel ? newLabel : label)};
+    assert.deepEqual(data[1], prior, id);
+}
+
+async function compareTransactionScrolling(pages, pairs, width, lang) {
     const url = url => url.pathname === '/api/transactions/' && url.searchParams.has('limit');
     const date = new Date().toISOString().slice(0, 10);
     const items = Array.from({length:420}, (_, i) => ({
         id:10000 + i, description:'Opération ' + i, type:'expense_var', amount:i + 0.35, category:'Divers',
         date_saisie:date, date_operation:date, from_account_id:1,
     }));
-    await Promise.all(pages.map(async page => {
-        const handler = route => route.fulfill({json:items});
-        await page.route(url, handler);
-        try {
+    const handler = route => route.fulfill({json:items});
+    try {
+        await Promise.all(pages.map(async page => {
+            await page.route(url, handler);
             await page.reload();
             await dismissOverlays(page);
-            for (const [view, body, controller] of [['dashboard','timelineBody','TimelineView'], ['all_operations','allOperationsBody','AllOperationsView']]) {
+        }));
+        for (const [view, body, controller] of [['dashboard','timelineBody','TimelineView'], ['all_operations','allOperationsBody','AllOperationsView']]) {
+            await Promise.all(pages.map(async page => {
                 await page.evaluate(view => window.app.loadView(view), view);
                 await page.waitForFunction(controller => window[controller].transactions.length === 420, controller);
                 const rows = page.locator('#' + body + ' tr[data-id]');
@@ -2832,13 +2847,16 @@ async function compareTransactionScrolling(pages, width, lang) {
                 await expect(target).toBeInViewport();
                 await expect(target.locator('.col-desc')).toHaveText('Opération 203');
                 assert.equal((await target.locator('.col-amount').textContent()).trim(), await page.evaluate(() => formatCurrency(203.35)));
-            }
-        } finally {
+            }));
+            await capturePair(pages,pairs,`transaction_scrolling-${lang}-${width}-${view}`,'#'+body+' tr[data-id="10203"]');
+        }
+    } finally {
+        await Promise.all(pages.map(async page => {
             await page.unroute(url, handler);
             await page.reload();
             await dismissOverlays(page);
-        }
-    }));
+        }));
+    }
     console.log('PASS transaction_scrolling-' + lang + '-' + width);
 }
 
@@ -4585,7 +4603,7 @@ async function main() {
                             continue;
                         }
                         if (view === 'transaction_scrolling') {
-                            await compareTransactionScrolling(pages, width, lang);
+                            await compareTransactionScrolling(pages, pairs, width, lang);
                             continue;
                         }
                         if (view === 'quick_pay') {
@@ -5573,7 +5591,7 @@ async function main() {
                         }
                         if (view === 'autopilot' && process.env.COMPARE_AUTOPILOT_UPSTREAM === '1') {
                             comparePilotBaselines(data[1], data[0], lang, id);
-                        } else assert.deepEqual(data[1], data[0], id);
+                        } else assertLedgerBaseline(data, view, width, lang, id);
                         if (view === 'recurrences') {
                             await compareRecurrenceMenus(pages,pairs,id);
                             await Promise.all(pages.map(async page => {

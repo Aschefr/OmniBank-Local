@@ -32,5 +32,7 @@ export const SearchAndReset: StoryObj<typeof meta> = {
         await userEvent.keyboard('{Enter}');
         await userEvent.click(canvas.getByRole('checkbox', { name:fr.filter_all_categories }));
         await expect(args.change).toHaveBeenLastCalledWith([]);
+        await userEvent.click(toggle.ownerDocument.body);
+        await expect(toggle).toHaveAttribute('aria-expanded','false');
     },
 };

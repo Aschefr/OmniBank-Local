@@ -1,5 +1,6 @@
+import {emptyLedgerFilters} from './ledgerFilterValues';
 import {ledgerControls} from './ledgerControls';
-import {payPeriodData, fallbackStart, type PeriodDirection} from './PayPeriod';
+import {payPeriodData, fallbackStart} from './ledgerPayPeriod';
 import {reconciliationActions} from './reconciliation';
 import {transactionBudgetMaps} from './historyFilterChoices';
 import {filterTransactions} from './filterTransactions';
@@ -12,7 +13,7 @@ export const createTimeline = () => ({
     _pendingHighlightTxId: null as number | null,
     ...ledgerControls('timeline'),
     _vt: null as VirtualTable<LedgerTransaction> | null,
-    currentPeriodIndex: parseInt(ProfileStorage.get('timeline_period_index') ?? '') || 0,
+    get currentPeriodIndex():number {return window.app.mountedScreen?.readLedgerFilters?.().periodIndex ?? 0;},
     _isFullLoaded: false,
 
     transactions: [] as LedgerTransaction[],
@@ -26,8 +27,7 @@ export const createTimeline = () => ({
             const pf = this.pendingFilter;
             this.pendingFilter = null;
             if (pf.unreconciledBeforeDate) {
-                const check = document.querySelector<HTMLInputElement>('#timelineUnreconciledFilter');
-                if (check) check.checked = true;
+                window.app.mountedScreen?.updateLedgerFilters?.({unreconciled:true});
             }
         }
     },
@@ -45,37 +45,18 @@ export const createTimeline = () => ({
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
 
-        const periodSelect = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
-        const dateRange = document.getElementById('timelineDateRange');
-
+        const storedIndex=Number(ProfileStorage.get('timeline_period_index'));
+        window.app.mountedScreen?.updateLedgerFilters?.({periodIndex:Number.isInteger(storedIndex) && storedIndex>0 ? storedIndex : 0});
         if (isOrgMode) {
-            if (periodSelect) periodSelect.style.display = 'none';
-            if (dateRange) dateRange.style.display = 'flex';
-
-            const savedStart = ProfileStorage.get('timeline_start_date');
-            const savedEnd = ProfileStorage.get('timeline_end_date');
-            const startInput = document.querySelector<HTMLInputElement>('#timelineStartDate');
-            const endInput = document.querySelector<HTMLInputElement>('#timelineEndDate');
-
             const now = new Date();
-            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-            const pad = (n:number) => n < 10 ? '0'+n : n;
-            const fmtStart = `${startOfMonth.getFullYear()}-${pad(startOfMonth.getMonth()+1)}-${pad(startOfMonth.getDate())}`;
-
-            if (startInput) startInput.value = savedStart || fmtStart;
-            if (endInput) endInput.value = savedEnd || '';
+            const first = new Date(now.getFullYear(), now.getMonth(), 1);
+            window.app.mountedScreen?.updateLedgerFilters?.({
+                start:ProfileStorage.get('timeline_start_date') || [first.getFullYear(), String(first.getMonth()+1).padStart(2,'0'),'01'].join('-'),
+                end:ProfileStorage.get('timeline_end_date') || '',
+            });
         } else {
-            if (periodSelect) periodSelect.style.display = '';
-            if (dateRange) dateRange.style.display = 'none';
-
-            const savedPeriod = ProfileStorage.get('timeline_period_filter');
-            if (periodSelect) {
-                periodSelect.value = savedPeriod || 'current';
-            }
-            if (!periodSelect || periodSelect.value === 'current') {
-                this.currentPeriodIndex = 0;
-                ProfileStorage.set('timeline_period_index', 0);
-            }
+            const period = ProfileStorage.get('timeline_period_filter') || 'current';
+            window.app.mountedScreen?.updateLedgerFilters?.({period});
         }
 
         if (window.BankSyncView && typeof window.BankSyncView.ensureSyncButtonsVisibility === 'function') {
@@ -88,7 +69,7 @@ export const createTimeline = () => ({
             this._applyPendingFilter();
             this._ensureVT();
             if (this.categories && this.categories.length > 0) {
-                if (document.getElementById('timelineFilterBar')) window.app.mountedScreen?.updateCategories?.(this.categories);
+                if (window.app.currentView === 'dashboard') window.app.mountedScreen?.updateCategories?.(this.categories);
             }
             if (this._stats) {
                 this.renderPaycheckWidget(this._stats);
@@ -98,13 +79,6 @@ export const createTimeline = () => ({
         }
 
         await this.loadData(false, didSWR);
-    },
-
-    // Mobile: the period bar is collapsed behind the "Période" button in the header.
-    toggleMobilePeriod() {
-        const open = ProfileStorage.get('timeline_mobile_period_open') !== '1';
-        ProfileStorage.set('timeline_mobile_period_open', open ? '1' : '0');
-        window.app.mountedScreen?.setPeriodOpen?.(open);
     },
 
     renderPaycheckWidget(stats:Stats) {
@@ -117,7 +91,7 @@ export const createTimeline = () => ({
         }
         const max = this._maxPeriodIndex();
         if (this.currentPeriodIndex > max) {
-            this.currentPeriodIndex = 0;
+            screen.updateLedgerFilters?.({periodIndex:0});
             ProfileStorage.set('timeline_period_index', 0);
         }
         const index = this.currentPeriodIndex;
@@ -134,19 +108,12 @@ export const createTimeline = () => ({
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
 
+        const filters = window.app.mountedScreen?.readLedgerFilters?.() ?? emptyLedgerFilters;
         if (isOrgMode) {
-            const startInput = document.querySelector<HTMLInputElement>('#timelineStartDate');
-            const endInput = document.querySelector<HTMLInputElement>('#timelineEndDate');
-            if (startInput) ProfileStorage.set('timeline_start_date', startInput.value);
-            if (endInput) ProfileStorage.set('timeline_end_date', endInput.value);
+            ProfileStorage.set('timeline_start_date', filters.start);
+            ProfileStorage.set('timeline_end_date', filters.end);
         } else {
-            const select = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
-            if (select) {
-                ProfileStorage.set('timeline_period_filter', select.value);
-                if (select.value === 'current') {
-                    this.currentPeriodIndex = 0;
-                }
-            }
+            ProfileStorage.set('timeline_period_filter', filters.period);
         }
         ProfileStorage.set('timeline_period_index', this.currentPeriodIndex);
     },
@@ -168,18 +135,7 @@ export const createTimeline = () => ({
         return app.payHistory ? app.payHistory.length : 0;
     },
 
-    navigatePeriod(direction:PeriodDirection) {
-        if (direction === 'current') {
-            this.currentPeriodIndex = 0;
-        } else if (direction === 'prev') {
-            if (this.currentPeriodIndex < this._maxPeriodIndex()) {
-                this.currentPeriodIndex++;
-            }
-        } else if (direction === 'next') {
-            if (this.currentPeriodIndex > 0) {
-                this.currentPeriodIndex--;
-            }
-        }
+    navigatePeriod() {
         this.savePeriod();
         this.renderPaycheckWidget({
             next_pay_date: window.app.nextPayDate,
@@ -194,8 +150,7 @@ export const createTimeline = () => ({
             // Determine if windowed query (timeline_window=true: unreconciled + last 120 days) is sufficient
             const cfg = window.app && window.app.config ? window.app.config : {};
             const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
-            const periodSelect = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
-            const periodVal = periodSelect ? periodSelect.value : (ProfileStorage.get('timeline_period_filter') || 'current');
+            const periodVal = window.app.mountedScreen?.readLedgerFilters?.().period || ProfileStorage.get('timeline_period_filter') || 'current';
 
             const canUseWindow = !forceFull && !isOrgMode && periodVal !== 'all' && (this.currentPeriodIndex || 0) <= 1;
             const txUrl = canUseWindow
@@ -209,12 +164,14 @@ export const createTimeline = () => ({
                 ? window.BankSyncView.loadPendingSync().catch(e => { console.warn('Impossible de charger les opérations en attente', e); return null; })
                 : Promise.resolve(null);
 
+            const screen = window.app.mountedScreen;
             const [allTransactions, budgets, stats, categoriesList] = await Promise.all([
                 API.get<LedgerTransaction[]>(txUrl),
                 API.get<Parameters<typeof transactionBudgetMaps>[0]>('/api/budgets/').catch(e => { console.error('Impossible de charger les enveloppes', e); return []; }),
                 API.get<Stats>('/api/stats/dashboard').catch(e => { console.error('Impossible de charger la période de paie', e); return null; }),
                 API.get<(string | {name:string})[]>('/api/categories/').catch(e => { return []; })
             ]);
+            if (!screen || screen !== window.app.mountedScreen || window.app.currentView !== 'dashboard') return;
 
             // Keep all transactions, filtering will be done in renderTable
             this.transactions = allTransactions;
@@ -226,7 +183,7 @@ export const createTimeline = () => ({
             ].filter((c):c is string => !!c))].sort();
             this.categories = categories;
 
-            if (document.getElementById('timelineFilterBar')) window.app.mountedScreen?.updateCategories?.(categories);
+            if (window.app.currentView === 'dashboard') window.app.mountedScreen?.updateCategories?.(categories);
 
             this._applyPendingFilter();
 
@@ -242,23 +199,17 @@ export const createTimeline = () => ({
             this.renderTable(!preserveScroll);
 
             // When pending bank sync completes in background, refresh the ghost box and mobile pending badge
-            pendingSyncPromise.then(() => {
-                const ghostContainer = document.getElementById('timelineGhostBox');
-                if (ghostContainer && window.BankSyncView && typeof window.BankSyncView.renderGhostBox === 'function') {
-                    window.BankSyncView.renderGhostBox(ghostContainer);
-                }
-            });
+            pendingSyncPromise.then(() => {if (screen === window.app.mountedScreen) window.BankSyncView?.renderGhostBox();});
 
             if (this._pendingHighlightTxId) {
                 const txId = this._pendingHighlightTxId;
                 this._pendingHighlightTxId = null;
                 // Use rAF to ensure DOM is painted before highlight
-                requestAnimationFrame(() => this.highlightRow(txId));
+                this.highlightRow(txId);
             }
         } catch (e) {
             console.error("Impossible de charger le journal", e);
-            const tbody = document.getElementById('timelineBody');
-            if (tbody) {
+            if (window.app.currentView === 'dashboard') {
                 const msg = (window.i18n && (window.i18n.t('error_loading') || window.i18n.t('msg_error_generic'))) || 'Erreur de chargement';
                 this._ensureVT().setError(msg);
             }
@@ -266,8 +217,7 @@ export const createTimeline = () => ({
     },
 
     async applyFilters() {
-        const periodSelect = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
-        const periodVal = periodSelect ? periodSelect.value : 'current';
+        const periodVal = window.app.mountedScreen?.readLedgerFilters?.().period || 'current';
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
 
@@ -279,26 +229,15 @@ export const createTimeline = () => ({
     },
 
     renderTable(autoScroll = true) {
-        const tbody = document.getElementById('timelineBody');
-        if (!tbody) return;
+        if (window.app.currentView !== 'dashboard') return;
 
         // Read filters
-        const searchInput = document.querySelector<HTMLInputElement>('#timelineSearch');
-        const typeFilter = document.querySelector<HTMLSelectElement>('#timelineTypeFilter');
-        const attachFilter = document.querySelector<HTMLInputElement>('#timelineAttachmentFilter');
-
-        const q = searchInput ? window.cleanStringForSearch(searchInput.value) : '';
-        const tType = typeFilter ? typeFilter.value : '';
+        const {query, period:periodValue, start, end, type:tType, attachments:tAttach, unreconciled:unrecChecked} = window.app.mountedScreen?.readLedgerFilters?.() ?? emptyLedgerFilters;
+        const q = window.cleanStringForSearch(query);
         const selectedCats = window.app.mountedScreen?.selectedCategories?.() || [];
-        const tAttach = attachFilter ? attachFilter.checked : false;
 
         // Rendu du bloc d'opérations fantômes bancaires en attente
-        if (window.BankSyncView && typeof window.BankSyncView.renderGhostBox === 'function') {
-            const ghostContainer = document.getElementById('timelineGhostBox');
-            if (ghostContainer) {
-                window.BankSyncView.renderGhostBox(ghostContainer);
-            }
-        }
+        window.BankSyncView?.renderGhostBox();
 
         const accountNames = q ? Object.fromEntries((window.app.accounts || []).map(a => [a.id, a.name])) : {};
         let filtered = filterTransactions(this.transactions, {
@@ -306,24 +245,18 @@ export const createTimeline = () => ({
             accounts: accountNames, budgets: this.budgetsMap || {}, match: window.permissiveMatch,
         });
 
-        const unrecFilter = document.querySelector<HTMLInputElement>('#timelineUnreconciledFilter');
-        const unrecChecked = unrecFilter ? unrecFilter.checked : false;
 
         const cfg = window.app && window.app.config ? window.app.config : {};
         const isOrgMode = cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true;
 
-        const periodFilter = document.querySelector<HTMLSelectElement>('#timelineReconciledPeriod');
-        const periodValue = periodFilter ? periodFilter.value : 'current';
         window.app.mountedScreen?.updateFilterCount?.(tType, selectedCats.length, tAttach && cfg.enable_attachments === 'true',
             !isOrgMode && unrecChecked, !isOrgMode && periodValue !== 'current');
         let startDateStr = '';
         let endDateStr = '';
 
         if (isOrgMode) {
-            const startInput = document.querySelector<HTMLInputElement>('#timelineStartDate');
-            const endInput = document.querySelector<HTMLInputElement>('#timelineEndDate');
-            startDateStr = startInput ? startInput.value : '';
-            endDateStr = endInput ? endInput.value : '';
+            startDateStr = start;
+            endDateStr = end;
         } else {
             let baseStartDateStr = '';
 
@@ -456,22 +389,16 @@ export const createTimeline = () => ({
         this._ensureVT().setData(rows, { anchors, scrollToIndex: autoScroll ? Math.max(0, unreconciled.length - 1) : undefined });
 
         // Fix sticky headers
-        this._initStickyObserver();
     },
 
     async toggleSkip(id:number) {
-        // PERF: UI Optimiste — feedback visuel immédiat avant la réponse API
-        const row = document.querySelector<HTMLElement>(`tr[data-tx-id="${id}"]`);
-        if (row) row.style.opacity = '0.5';
         try {
             const res = await API.post<{action_id:number}>(`/api/transactions/${id}/toggle_skip`);
-            if (row) row.style.opacity = '';
             this._pendingHighlightTxId = id;
             showUndoToast(window.i18n.t('toast_tx_updated') || "Opération modifiée", res.action_id, () => this.loadData());
             // PERF: Refresh en arrière-plan, non-bloquant
             Promise.all([window.app.refreshSidebar(), this.loadData()]).catch(e => console.error('[Timeline] Erreur refresh arrière-plan:', e));
         } catch (e) {
-            if (row) row.style.opacity = '';
             console.error(e);
             showToast("Erreur lors de la modification", "error");
         }
@@ -480,28 +407,18 @@ export const createTimeline = () => ({
     async toggleReconciliation(id:number) {
         this._pendingHighlightTxId = id;
         await reconciliationActions.toggle(id, {
-            rowSelector: `tr[data-tx-id="${id}"]`,
             refreshView: () => this.loadData()
         });
     },
 
     async delete(id:number) {
         if (await showInlineConfirm(window.i18n.t('title_confirmation'), window.i18n.t('confirm_delete_operation'))) {
-            // PERF: UI Optimiste — masquer la ligne immédiatement
-            const row = document.querySelector<HTMLElement>(`tr[data-tx-id="${id}"]`);
-            if (row) {
-                row.style.transition = 'opacity 0.2s, transform 0.2s';
-                row.style.opacity = '0';
-                row.style.transform = 'translateX(-20px)';
-            }
             try {
                 const res = await API.del<{action_id:number}>(`/api/transactions/${id}`);
                 showUndoToast(window.i18n.t('toast_tx_deleted') || "Opération supprimée", res.action_id, () => this.loadData());
                 // PERF: Refresh en arrière-plan, non-bloquant
                 Promise.all([window.app.refreshSidebar(), this.loadData()]).catch(e => console.error('[Timeline] Erreur refresh arrière-plan:', e));
             } catch (e) {
-                // Rollback: restaurer la ligne
-                if (row) { row.style.opacity = ''; row.style.transform = ''; }
                 console.error(e);
             }
         }

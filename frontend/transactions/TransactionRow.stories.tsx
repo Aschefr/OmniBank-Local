@@ -77,3 +77,31 @@ export const InlineActions: Story = {
         await expect(args.s.edit).not.toHaveBeenCalled();
     },
 };
+
+export const MobileRowActions: Story = {
+    play:async ({canvas,args,userEvent}) => {
+        const oldMedia=window.matchMedia;
+        window.matchMedia=query => query==='(max-width: 768px)' ? {...oldMedia.call(window,query),matches:true} as MediaQueryList : oldMedia.call(window,query);
+        try {
+            await userEvent.click(canvas.getByText('Abonnement <test>'));
+            await expect(args.s.edit).toHaveBeenCalledWith(47);
+            await userEvent.click(canvas.getByTitle(fr.tooltip_skip));
+            await expect(args.s.skip).toHaveBeenCalledWith(47);
+            await userEvent.click(canvas.getByTitle(fr.btn_delete));
+            await expect(args.s.remove).toHaveBeenCalledWith(47);
+            await expect(args.s.edit).toHaveBeenCalledTimes(1);
+            const edit=canvas.getByTitle(fr.tooltip_edit);
+            edit.focus();
+            await userEvent.keyboard('{Enter}');
+            await expect(args.s.edit).toHaveBeenCalledTimes(2);
+        } finally {window.matchMedia=oldMedia;}
+    },
+};
+
+export const UpcomingBankMatch:Story = {
+    args:{s:{...services,reconciliationState:()=> 'match_coming'}},
+    play:async ({canvas,args,userEvent}) => {
+        await userEvent.click(canvas.getByTitle(fr.bank_sync_coming_tooltip));
+        await expect(args.s.fast).toHaveBeenCalledWith(47);
+    },
+};

@@ -1,4 +1,4 @@
-import {mountPendingOperations,type PendingBalance} from './PendingOperations';
+import type {JournalPending,PendingBalance} from './PendingOperations';
 import {mountPendingControls} from './PendingControls';
 import {controllerMethods} from '../controllerMethods';
 
@@ -27,7 +27,7 @@ interface PendingHost {
     pendingAccounts: PendingAccount[];
     previewData?: PendingData | null;
     _lastPendingSyncData?: PendingData | null;
-    _ghostBoxManualCollapse?: boolean;
+    _lastPendingSyncTime?: number;
     pendingMatches: Record<string,PendingOperation>;
     reconcileAllPending():void; commitAllGhosts():void; openPendingReviewModal(trigger:HTMLElement,id?:number):void;
     openBalanceAdjustModal(id:number|null,name:string,bank:number,local:number,delta:number):void;
@@ -244,54 +244,6 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         };
     },
 
-    _updateMobilePendingBadge(ghostCount: number, confirmedCount: number, hasDiscrepancy: boolean) {
-        const btn = document.getElementById('btnMobilePendingSync');
-        if (!btn) return;
-
-        const totalItems = (ghostCount || 0) + (confirmedCount || 0);
-        if (totalItems === 0 && !hasDiscrepancy) {
-            btn.classList.remove('active');
-            this._syncPendingMenuItem();
-            return;
-        }
-
-        btn.classList.add('active');
-        const lbl = document.getElementById('btnMobilePendingSyncLabel');
-        const cnt = document.getElementById('btnMobilePendingSyncCount');
-
-        if (totalItems > 0) {
-            if (lbl) lbl.textContent = window.i18n ? window.i18n.t('bank_sync_pending_badge_short') || 'En attente' : 'En attente';
-            if (cnt) {
-                cnt.textContent = String(totalItems);
-                cnt.style.display = 'inline-block';
-            }
-        } else if (hasDiscrepancy) {
-            if (lbl) lbl.textContent = window.i18n ? window.i18n.t('bank_sync_balance_diff') || 'Écart' : 'Écart';
-            if (cnt) {
-                cnt.textContent = '!';
-                cnt.style.display = 'inline-block';
-            }
-        }
-        this._syncPendingMenuItem();
-    },
-
-    // Mobile "⋯" menu entry mirrors the header pending button (label + count)
-    _syncPendingMenuItem() {
-        const btn = document.getElementById('btnMobilePendingSync');
-        const item = document.getElementById('btnTimelinePendingMenu');
-        if (!btn || !item) return;
-        const lbl = document.getElementById('btnMobilePendingSyncLabel');
-        const cnt = document.getElementById('btnMobilePendingSyncCount');
-        const count = cnt ? cnt.textContent.trim() : '';
-        const hasPending = btn.classList.contains('active') && count !== '' && count !== '0';
-        const badge = item.querySelector<HTMLElement>('.pending-menu-count')!;
-        item.querySelector('.pending-menu-label')!.textContent = lbl ? lbl.textContent : '';
-        badge.textContent = count;
-        badge.hidden = !hasPending;
-        const header = document.getElementById('timelineHeader');
-        if (header) header.classList.toggle('has-pending', hasPending);
-    },
-
     smartOrigin(g: PendingOperation) {
         if (!g.smart_suggested) return;
         const conf = typeof g.smart_confidence === 'number' ? Math.round(g.smart_confidence * 100) : 85;
@@ -325,16 +277,9 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         return {icon,tip};
     },
 
-    renderGhostBox(container: HTMLElement | null, accountFilter: string | number | null = null) {
-        let box = document.getElementById('ghostRowsBox');
-        if (!box) {
-            box = document.createElement('div');
-            box.id = 'ghostRowsBox';
-            if (container) {
-                container.insertBefore(box, container.firstChild);
-            }
-        }
-
+    renderGhostBox(_host?:HTMLElement|null, accountFilter:string|number|null=null) {
+        const update = window.app.mountedScreen?.updateJournalPending;
+        if (!update) return;
         let ghosts = this.ghostTransactions || [];
         if (accountFilter) {
             ghosts = ghosts.filter(g => String(g.account_id) === String(accountFilter));
@@ -371,25 +316,10 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         });
         const confirmedMatchCount = Object.values(this.pendingMatches || {}).filter(m => !m.is_coming).length;
 
-        // Mise à jour du badge mobile d'en-tête (ouvre la revue détaillée sur demande)
-        this._updateMobilePendingBadge(totalCount, confirmedMatchCount, hasDiscrepancy);
-
-        // Masquer si aucune opération fantôme, aucun écart de solde ET aucun rapprochement confirmé
         if (!hasGhosts && !hasDiscrepancy && confirmedMatchCount === 0) {
-            box.style.display = 'none';
-            mountPendingOperations(box,null);
-            if (container) container.style.display = 'none';
+            update(null);
             return;
         }
-
-        box.style.display = 'block';
-        if (container) container.style.display = 'block';
-
-        // État replié/déplié : déplié si opérations fantômes ou rapprochements, replié si seulement écarts
-        const defaultCollapsed = !hasGhosts && confirmedMatchCount === 0;
-        const isCollapsed = (this._ghostBoxManualCollapse !== undefined)
-            ? this._ghostBoxManualCollapse
-            : defaultCollapsed;
 
         // Réinitialiser le flag de résolution delta sur les fantômes
         ghosts.forEach(g => { g._resolves_diff = false; });
@@ -418,15 +348,12 @@ export const pendingSummary = controllerMethods<PendingHost>()({
             difference = (total > 0 ? '+' : '') + total.toFixed(2) + ' €';
         }
 
-        mountPendingOperations(box,{
+        const pending:JournalPending={
+            difference, generation:this._lastPendingSyncTime,
             header:{
                 confirmed:confirmedMatchCount, fresh:totalCount, reviewVisible:true,
                 confirmedItems:this.getConfirmedMatchesList(this._lastPendingSyncData), freshItems:ghosts,
                 ...this.pendingControlsActions(),
-                disclosure:{collapsed:isCollapsed,difference,toggle:() => {
-                    this._ghostBoxManualCollapse = !isCollapsed;
-                    this.renderGhostBox(container,accountFilter);
-                }},
             },
             balances,
             rows:ghosts.map(operation=>({
@@ -435,16 +362,7 @@ export const pendingSummary = controllerMethods<PendingHost>()({
             })),
             actions:{validate:id=>this.validateGhostRow(id),link:id=>this.openLinkGhostModal(id),
                 edit:id=>this.editGhostRow(id),dismiss:id=>this.dismissGhostRow(id)},
-        });
-    },
-
-    toggleGhostBox() {
-        const content = document.getElementById('ghostBoxContent');
-        const isCurrentlyCollapsed = content ? content.style.display === 'none' : true;
-        this._ghostBoxManualCollapse = !isCurrentlyCollapsed;
-        const box = document.getElementById('ghostRowsBox');
-        if (box && box.parentElement) {
-            this.renderGhostBox(box.parentElement);
-        }
+        };
+        update(pending);
     },
 });

@@ -1,3 +1,5 @@
+import {useState} from 'react';
+import {payPeriodData} from './PayPeriod';
 import { historyFilterChoices } from './historyFilterChoices';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, within } from 'storybook/test';
@@ -13,7 +15,7 @@ export default { title: 'Écrans/Opérations', component: TransactionsScreen, ar
     ], 1), view: 'history', periodOpen: false, drilldown: true, t: key => (fr as Record<string,string>)[key] ?? key,
     config: {}, settings: transactionColumnSettings({}, null), toggle: fn(),
     actions: { navigatePeriod: fn(), skipPeriod: fn(), back: fn(), pending: fn(), period: fn(), importFile: fn(),
-        sync: fn(), automations: fn(), add: fn(), filter: fn(), changePeriod: fn(), navigateMonth: fn(), resetCategories: fn() },
+        sync: fn(), automations: fn(), add: fn(), filter: fn(), changePeriod: fn(), resetCategories: fn() },
 } } satisfies Meta<typeof TransactionsScreen>;
 type Story = StoryObj<typeof TransactionsScreen>;
 export const AllOperations: Story = {
@@ -49,11 +51,15 @@ export const HistoryFilterOptions: Story = {
         await expect(canvas.getByRole('group', {name:'2026'})).toBeInTheDocument();
         const month = canvas.getByRole('option', {name:'décembre'}).closest('select')!;
         await userEvent.selectOptions(month, '2026-12');
-        await expect(args.actions.changePeriod).toHaveBeenCalledOnce();
+        await expect(month).toHaveValue('2026-12');
+        await userEvent.click(canvas.getByTitle(fr.transaction_prev_month));
+        await expect(month).toHaveValue('2025-04');
+        await userEvent.click(canvas.getByTitle(fr.transaction_next_month));
+        await expect(month).toHaveValue('2026-12');
         const account = canvas.getByRole('option', {name:'🏦 Projet'}).closest('select')!;
         await userEvent.selectOptions(account, '3');
         await expect(account).toHaveDisplayValue('📑 Maison');
-        await expect(args.actions.filter).toHaveBeenCalledOnce();
+        await expect(args.actions.filter).toHaveBeenCalledTimes(4);
     },
 };
 
@@ -71,5 +77,106 @@ export const MobileToolbar: Story = {
         await userEvent.click(filters);
         await expect(filters).toHaveAttribute('aria-expanded','false');
         await expect(canvas.getByPlaceholderText(fr.ph_search)).toBeInTheDocument();
+    },
+};
+
+export const FilterAndMenuCommands: Story = {
+    args:{config:{enable_attachments:'true'}},
+    play:async ({canvas, canvasElement, args, userEvent}) => {
+        const type=canvas.getByRole('option',{name:fr.type_income}).closest('select')!;
+        await userEvent.selectOptions(type,'income');
+        await expect(type).toHaveValue('income');
+        for (const id of ['historyUnreconciledFilter','historyAttachmentFilter']) {
+            const toggle=canvasElement.querySelector<HTMLInputElement>('#'+id)!;
+            await userEvent.click(toggle);
+            await expect(toggle).toBeChecked();
+        }
+        const trigger=canvasElement.querySelector<HTMLButtonElement>('.mobile-actions-toggle')!;
+        await userEvent.click(trigger);
+        await userEvent.click(canvasElement.querySelector<HTMLButtonElement>('#btnImportStatement')!);
+        await expect(args.actions.importFile).toHaveBeenCalledOnce();
+        await userEvent.click(trigger);
+        await userEvent.click(canvas.getByTitle(fr.op_automations_title));
+        await expect(args.actions.automations).toHaveBeenCalledOnce();
+        await expect(trigger).toHaveAttribute('aria-expanded','false');
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_add_operation}));
+        await expect(args.actions.add).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_columns}));
+        const dialog=canvas.getByRole('dialog');
+        await userEvent.click(dialog.parentElement!);
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_columns}));
+        await userEvent.click(within(canvas.getByRole('dialog')).getAllByRole('button',{name:fr.btn_close})[0]);
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+    },
+};
+
+export const OrganizationDateRange: Story = {
+    args:{view:'timeline',config:{enable_org_mode:'true'}},
+    play:async ({canvasElement,args,userEvent}) => {
+        const start=canvasElement.querySelector<HTMLInputElement>('#timelineStartDate')!;
+        const end=canvasElement.querySelector<HTMLInputElement>('#timelineEndDate')!;
+        await userEvent.type(start,'2024-02-29');
+        await userEvent.type(end,'2024-03-31');
+        await expect(start).toHaveValue('2024-02-29');
+        await expect(end).toHaveValue('2024-03-31');
+        await expect(args.actions.changePeriod).toHaveBeenCalled();
+    },
+};
+export const JournalReviewAndPeriod: Story = {
+    args:{view:'timeline',payPeriod:payPeriodData({history:false,skipped:false,bounds:null,previous:true,next:false,nextDate:'2026-12-25',nextAmount:1250.75}),
+        pending:{header:{fresh:2,confirmed:0,confirmedItems:[],freshItems:[],reviewVisible:true,reconcile:fn(),commit:fn(),review:fn()},
+            balances:[], rows:[], actions:{validate:fn(),link:fn(),edit:fn(),dismiss:fn()}}},
+    play:async ({canvasElement,args,userEvent}) => {
+        const review=canvasElement.querySelector<HTMLButtonElement>('#btnMobilePendingSync')!;
+        await expect(review).toHaveTextContent('2');
+        await userEvent.click(review);
+        await expect(args.actions.pending).toHaveBeenCalledWith(review);
+        const period=canvasElement.querySelector<HTMLButtonElement>('#btnMobilePeriodToggle')!;
+        await userEvent.click(period);
+        await expect(args.actions.period).toHaveBeenCalledWith(true);
+        await expect(period).toHaveAttribute('aria-expanded','true');
+    },
+};
+
+export const StickyHeaderCleanup:Story = {
+    render:function HeaderHarness(args) {
+        const [visible,setVisible]=useState(false);
+        return <><button onClick={()=>setVisible(!visible)}>Changer de vue</button>{visible && <TransactionsScreen {...args}/>}</>;
+    },
+    play:async ({canvas,userEvent}) => {
+        const Original=window.ResizeObserver;
+        const media=window.matchMedia;
+        let observed=false;
+        let disconnected=false;
+        const change=canvas.getByRole('button',{name:'Changer de vue'});
+        class TrackingObserver extends Original {
+            private header=false;
+            observe(target:Element,options?:ResizeObserverOptions) {
+                if (target.id==='historyHeader') {this.header=true; observed=true;}
+                super.observe(target,options);
+            }
+            disconnect() {
+                if(this.header) disconnected=true;
+                super.disconnect();
+            }
+        }
+        try {
+            window.ResizeObserver=TrackingObserver;
+            window.matchMedia=query=>{
+                const result=media.call(window,query);
+                if(query==='(min-width: 1025px)') Object.defineProperty(result,'matches',{value:true,configurable:true});
+                return result;
+            };
+            await userEvent.click(change);
+            await expect(observed).toBe(true);
+            const table=canvas.getByRole('table');
+            await expect(table.style.getPropertyValue('--sticky-top')).toMatch(/^\d+px$/);
+            await userEvent.click(change);
+            await expect(disconnected).toBe(true);
+        } finally {
+            window.ResizeObserver=Original;
+            window.matchMedia=media;
+        }
     },
 };

@@ -22,8 +22,20 @@ export const ClosedManually: StoryObj<typeof meta> = {
 };
 export const PastPeriod: StoryObj<typeof meta> = {
     args:{ data:payPeriodData({...source, history:true, bounds:{ start:'2026-10-28', end:'2026-11-27' }, next:true}) },
-    play: async ({canvas}) => {
+    play: async ({canvas,userEvent,args}) => {
         await expect(canvas.getByText(/2026-10-28/)).toHaveTextContent('2026-11-27');
         await expect(canvas.getByTitle(fr.tooltip_historical_disabled)).toBeDisabled();
+        await userEvent.click(canvas.getByTitle(fr.tooltip_next_period));
+        await expect(args.navigate).toHaveBeenLastCalledWith('next');
+        await userEvent.click(canvas.getByTitle(fr.btn_current_period));
+        await expect(args.navigate).toHaveBeenLastCalledWith('current');
+    },
+};
+
+export const SkipCurrentPeriod:StoryObj<typeof meta> = {
+    args:{data:payPeriodData({...source,skipped:false})},
+    play:async ({canvas,args,userEvent}) => {
+        await userEvent.click(canvas.getByText(fr.paycheck_widget_btn_force));
+        await expect(args.skip).toHaveBeenCalledOnce();
     },
 };

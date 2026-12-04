@@ -90,7 +90,7 @@ declare global {
             setButtonsState(state:string):void; _startSyncPollingTracker?():void;
             openReviewModal?(connectionId?: string, preview?: object):void;
             ghostTransactions?: {csv_id?:string;account_id?: number; date_operation?: string; raw_amount?: number | string; amount: number | string}[];
-            renderGhostBox(host:HTMLElement):void;
+            renderGhostBox(host?:HTMLElement|null):void;
             syncConnection?(id:number|string):void; promptAndSync(id:number):void; unlockVaultManually():void; openPendingReviewModal(button:HTMLElement|null,account:number|null,connection?:number):void;
             ensureSyncButtonsVisibility():Promise<void>;
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;

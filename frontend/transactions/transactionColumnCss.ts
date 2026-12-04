@@ -1,4 +1,4 @@
-import { transactionColumns } from './TransactionColumns';
+import { transactionColumns } from './columnPreferences';
 
 const sizes: Record<keyof typeof transactionColumns, [number, number]> = {
     dateSaisie: [1,95], date: [1,95], desc: [2.2,160], type: [1.3,110], cat: [1.5,125],

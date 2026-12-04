@@ -1,5 +1,5 @@
 import {controllerMethods} from '../controllerMethods';
-import {transactionColumnSettings} from './TransactionColumns';
+import {transactionColumnSettings} from './columnPreferences';
 import type {LedgerTransaction} from './TransactionRow';
 
 export function ledgerControls(prefix: 'timeline' | 'history') {
@@ -10,32 +10,6 @@ export function ledgerControls(prefix: 'timeline' | 'history') {
 
         applyColSettings() {
             window.app.mountedScreen?.updateColumns?.(this.getColSettings());
-        },
-
-        _stickyObserver: null as ResizeObserver | null,
-        _initStickyObserver() {
-            if (window.innerWidth <= 1024) {
-                if (this._stickyObserver) {
-                    this._stickyObserver.disconnect();
-                    this._stickyObserver = null;
-                }
-                return;
-            }
-            const header = document.getElementById(prefix + 'Header');
-            const table = document.querySelector<HTMLElement>('.data-table');
-            if (!header || !table) return;
-
-            const update = () => {
-                // Lire le `top` CSS réel (négatif) pour compenser correctement (desktop: -32px, mobile: -12px)
-                const topOffset = parseFloat(getComputedStyle(header).top) || 0;
-                const offset = header.offsetHeight + topOffset;
-                table.style.setProperty('--sticky-top', Math.max(0, Math.floor(offset) - 2) + 'px');
-            };
-            update();
-
-            if (this._stickyObserver) this._stickyObserver.disconnect();
-            this._stickyObserver = new ResizeObserver(update);
-            this._stickyObserver.observe(header);
         },
 
         edit(id:number) {

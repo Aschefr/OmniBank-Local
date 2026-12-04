@@ -1,152 +1,118 @@
-import { Fragment, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { flushSync } from 'react-dom';
+import {Fragment, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref} from 'react';
 
-interface TableOptions<T> {
-    tbodyId: string;
-    scrollContainerSelector?: string;
-    rowHeight?: number;
-    bufferRows?: number;
-    colCount?: number;
-    empty: string;
-    render(row: T, anchor?: string): ReactNode;
+interface ScrollTarget {
+    scrollToIndex?: number;
+    anchors?: Record<number, string>;
 }
-interface ScrollTarget { scrollToIndex?: number; anchors?: Record<number, string> }
 type HighlightStyle = 'timeline' | 'highlight-flash' | 'overdraft-flash';
+export interface VirtualTable<T> {
+    setData(rows:T[], target?:ScrollTarget):void;
+    setError(message:string):void;
+    refresh():void;
+    reveal(id:number|string, style:HighlightStyle):boolean;
+}
+interface VirtualRowsProps<T> {
+    control:Ref<VirtualTable<T>>;
+    id:string;
+    selector?:string;
+    rowHeight?:number;
+    buffer?:number;
+    columns?:number;
+    empty:string;
+    render(row:T, anchor?:string, highlight?:string):ReactNode;
+}
 
-export class VirtualTable<T extends { id: number }> {
-    private readonly root: Root;
-    private anchors: Record<number,string> = {};
-    private error?: string;
-    private readonly body: HTMLTableSectionElement;
-    private readonly scroller: HTMLElement;
-    private readonly media = matchMedia('(max-width: 1024px)');
-    private rows: T[] = [];
-    private height: number;
-    private first = -1;
-    private last = -1;
-    private frame = 0;
-    private targetFrame = 0;
-    private measured = false;
-    private highlight?: { id: string; style: HighlightStyle };
-    private highlightTimer = 0;
-
-    constructor(private readonly options: TableOptions<T>) {
-        const body = document.getElementById(options.tbodyId);
-        const scroller = body?.closest(options.scrollContainerSelector ?? '.app-main');
-        if (!(body instanceof HTMLTableSectionElement) || !(scroller instanceof HTMLElement)) {
-            throw new Error('Table ou zone de défilement introuvable');
+export function VirtualRows<T extends {id:number}>({control,id,selector='.app-main',rowHeight=38,buffer=20,columns=15,empty,render}:VirtualRowsProps<T>) {
+    const body = useRef<HTMLTableSectionElement>(null);
+    const [data, setData] = useState<{rows:T[]; target:ScrollTarget; error?:string}>({rows:[],target:{}});
+    const latest = useRef(data);
+    const [height, setHeight] = useState(rowHeight);
+    const [range, setRange] = useState({start:0,end:buffer*2});
+    const [highlight,setHighlight] = useState<{id:string; style:HighlightStyle}>();
+    const [mobile,setMobile] = useState(() => matchMedia('(max-width: 1024px)').matches);
+    const scrollOrigin = () => body.current?.closest<HTMLElement>(selector);
+    const measure = useCallback(() => {
+        const section = body.current;
+        const container = section?.closest<HTMLElement>(selector);
+        if (!section || !container) return;
+        const measured = section.querySelector<HTMLTableRowElement>('tr[data-id]')?.offsetHeight;
+        const size = measured && Math.abs(measured-height)>2 ? measured : height;
+        if (size !== height) setHeight(size);
+        const offset = container.getBoundingClientRect().top-section.getBoundingClientRect().top;
+        const count = latest.current.rows.length;
+        const start = Math.min(count, Math.max(0, Math.floor(offset/size)-buffer));
+        const end = Math.min(count, Math.max(start, Math.ceil((offset+container.clientHeight)/size)+buffer+1));
+        setRange(prev => prev.start===start && prev.end===end ? prev : {start,end});
+    }, [selector,height,buffer]);
+    useLayoutEffect(() => {
+        const scroller = scrollOrigin();
+        const media = matchMedia('(max-width: 1024px)');
+        let frame = 0;
+        const scroll = () => {
+            if (!media.matches && !frame) frame=requestAnimationFrame(() => {frame=0; measure();});
+        };
+        const resize = () => {setMobile(media.matches);measure();};
+        scroller?.addEventListener('scroll',scroll,{passive:true});
+        window.addEventListener('resize',resize);
+        media.addEventListener('change',resize);
+        return () => {
+            scroller?.removeEventListener('scroll',scroll);
+            window.removeEventListener('resize',resize);
+            media.removeEventListener('change',resize);
+            cancelAnimationFrame(frame);
+        };
+    }, [measure,selector]);
+    useLayoutEffect(() => { if (!mobile && data.rows.length) measure(); }, [range,data,mobile,measure]);
+    function center(index:number) {
+        const section=body.current;
+        const scroller=scrollOrigin();
+        if (!scroller || !section) return;
+        const top=section.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;
+        scroller.scrollTop=Math.max(0,top+(index+.5)*height-scroller.clientHeight/2);
+        measure();
+    }
+    useLayoutEffect(() => {
+        const index=data.target.scrollToIndex;
+        if (index!=null && data.rows[index]) {
+            if (mobile) body.current?.querySelector('tr[data-id="'+data.rows[index].id+'"]')?.scrollIntoView({block:'center'});
+            else center(index);
         }
-        this.body = body;
-        this.root = createRoot(body);
-        this.scroller = scroller;
-        this.height = options.rowHeight ?? 38;
-        scroller.addEventListener('scroll', this.onScroll, {passive:true});
-        window.addEventListener('resize', this.refresh);
-    }
-
-    setData(rows: T[], target: ScrollTarget = {}) {
-        this.rows = rows;
-        this.error = undefined;
-        this.anchors = target.anchors ?? {};
-        cancelAnimationFrame(this.targetFrame);
-        this.refresh();
-        const index = target.scrollToIndex;
-        if (index == null || index < 0 || index >= rows.length) return;
-        if (this.media.matches) {
-            const id = rows[index].id;
-            this.targetFrame = requestAnimationFrame(() => this.body.querySelector('tr[data-id="' + id + '"]')?.scrollIntoView({block:'center'}));
-        } else this.scrollToIndex(index);
-    }
-    setError(message: string) {
-        this.rows = [];
-        this.error = message;
-        this.refresh();
-    }
-
-    refresh = () => {
-        this.measured = false;
-        this.first = -1;
-        this.render(true);
-    };
-
-    reveal(id: number | string, style: HighlightStyle) {
-        const key = String(id);
-        const index = this.rows.findIndex(row => String(row.id) === key);
-        if (index < 0) return false;
-        this.clearHighlight();
-        this.highlight = {id:key, style};
-        if (!this.media.matches) this.scrollToIndex(index);
-        this.applyHighlight();
-        const row = this.body.querySelector<HTMLTableRowElement>('tr[data-id="' + CSS.escape(key) + '"]');
-        row?.scrollIntoView({block:'center', behavior:this.media.matches ? 'auto' : 'smooth'});
-        this.highlightTimer = window.setTimeout(() => this.clearHighlight(), style === 'timeline' ? 3100 : 4300);
-        return true;
-    }
-
-    destroy() {
-        this.scroller.removeEventListener('scroll', this.onScroll);
-        window.removeEventListener('resize', this.refresh);
-        cancelAnimationFrame(this.frame);
-        cancelAnimationFrame(this.targetFrame);
-        this.clearHighlight();
-        this.root.unmount();
-    }
-
-    private clearHighlight() {
-        clearTimeout(this.highlightTimer);
-        if (this.highlight) this.body.querySelector('.vt-highlight')?.classList.remove('vt-highlight', this.highlight.style);
-        this.highlight = undefined;
-    }
-    private applyHighlight() {
-        if (!this.highlight) return;
-        const {id,style} = this.highlight;
-        this.body.querySelector('tr[data-id="' + CSS.escape(id) + '"]')?.classList.add('vt-highlight', style);
-    }
-
-    private onScroll = () => {
-        if (this.frame || this.media.matches || !this.rows.length) return;
-        this.frame = requestAnimationFrame(() => { this.frame = 0; this.render(false); });
-    };
-    private scrollToIndex(index: number) {
-        const top = this.body.getBoundingClientRect().top - this.scroller.getBoundingClientRect().top + this.scroller.scrollTop;
-        this.scroller.scrollTop = Math.max(0, top + (index + .5) * this.height - this.scroller.clientHeight / 2);
-        this.render(true);
-    }
-    private spacer(height: number) {
-        return height > 0 ? <tr className="vt-spacer" aria-hidden="true"><td colSpan={this.options.colCount ?? 15}
-            style={{height,padding:0,border:'none'}}/></tr> : null;
-    }
-    private render(force: boolean) {
-        const count = this.rows.length;
-        if (!count) {
-            flushSync(() => this.root.render(<tr><td className={this.error ? 'row-marker' : undefined}/>
-                <td colSpan={this.error ? 15 : 13} style={{textAlign:'center', padding:this.error ? 25 : 20, color:'var(--text-muted)', fontStyle:this.error ? 'italic' : undefined}}>
-                    {this.error ? '⚠️ ' + this.error : this.options.empty}</td></tr>));
-            return;
-        }
-        let start = 0;
-        let end = count;
-        if (!this.media.matches) {
-            const offset = this.scroller.getBoundingClientRect().top - this.body.getBoundingClientRect().top;
-            const buffer = this.options.bufferRows ?? 20;
-            start = Math.min(count, Math.max(0, Math.floor(offset / this.height) - buffer));
-            end = Math.min(count, Math.max(start, Math.ceil((offset + this.scroller.clientHeight) / this.height) + buffer + 1));
-        }
-        if (!force && start === this.first && end === this.last) return;
-        this.first = start;
-        this.last = end;
-        flushSync(() => this.root.render(<>{this.spacer(start * this.height)}
-            {this.rows.slice(start, end).map(row => <Fragment key={row.id}>{this.options.render(row, this.anchors[row.id])}</Fragment>)}
-            {this.spacer((count-end) * this.height)}</>));
-        this.applyHighlight();
-        if (this.measured || this.media.matches) return;
-        const row = this.body.querySelector<HTMLTableRowElement>('tr:not(.vt-spacer)');
-        if (!row?.offsetHeight) return;
-        this.measured = true;
-        if (Math.abs(row.offsetHeight - this.height) > 2) {
-            this.height = row.offsetHeight;
-            this.render(true);
-        }
-    }
+        measure();
+    }, [data,mobile,measure]);
+    useLayoutEffect(() => {
+        if (!highlight) return;
+        const row=body.current?.querySelector('tr[data-id="'+CSS.escape(highlight.id)+'"]');
+        row?.scrollIntoView({block:'center',behavior:mobile ? 'auto' : 'smooth'});
+        const timer=window.setTimeout(()=>setHighlight(undefined),highlight.style==='timeline'?3100:4300);
+        return ()=>clearTimeout(timer);
+    },[highlight,mobile]);
+    useImperativeHandle(control, () => ({
+        setData(rows,target={}) {
+            const next={rows,target};
+            latest.current=next;
+            setData(next);
+        },
+        setError(error) {
+            const next={rows:[],target:{},error};
+            latest.current=next;
+            setData(next);
+        },
+        refresh:measure,
+        reveal(id,style) {
+            const index=latest.current.rows.findIndex(row=>String(row.id)===String(id));
+            if (index<0) return false;
+            if (!mobile) center(index);
+            setHighlight({id:String(id),style});
+            return true;
+        },
+    }));
+    const {rows,error,target}=data;
+    const start=mobile?0:Math.min(rows.length,range.start);
+    const end=mobile?rows.length:range.end;
+    const spacer=(size:number)=>size>0 && <tr className="vt-spacer" aria-hidden="true"><td colSpan={columns} style={{height:size,padding:0,border:'none'}}/></tr>;
+    return <tbody id={id} ref={body} style={{overflowAnchor:'none'}}>{rows.length ? <>
+        {spacer(start*height)}
+        {rows.slice(start,end).map(row=><Fragment key={row.id}>{render(row,target.anchors?.[row.id],highlight?.id===String(row.id)?'vt-highlight '+highlight.style:undefined)}</Fragment>)}
+        {spacer((rows.length-end)*height)}
+    </> : <tr><td className={error?'row-marker':undefined}/><td colSpan={error?15:13} style={{textAlign:'center',padding:error?25:20,color:'var(--text-muted)',fontStyle:error?'italic':undefined}}>{error?'⚠️ '+error:empty}</td></tr>}</tbody>;
 }

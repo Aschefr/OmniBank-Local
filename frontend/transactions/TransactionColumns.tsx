@@ -1,27 +1,5 @@
-
-
-export const transactionColumns = {
-    dateSaisie: 'col_date_entry', date: 'col_date_op', desc: 'col_description', type: 'col_type', cat: 'col_category',
-    amount: 'col_amount', recon: 'col_reconciled', budget: 'col_envelope', depuis: 'col_from', vers: 'col_to',
-    recurrence: 'col_recurrence', slip: 'col_slip', attachments: 'col_attachments', createdBy: 'col_created_by', modifiedBy: 'col_modified_by',
-};
-type Column = keyof typeof transactionColumns;
-type Config = { enable_attachments?: string; enable_check_slips?: string; enable_org_mode?: boolean | string };
-const columnKeys = Object.keys(transactionColumns) as Column[];
-
-function enabled(column: Column, config: Config) {
-    if (column === 'slip') return config.enable_check_slips === 'true';
-    if (column === 'attachments') return config.enable_attachments === 'true';
-    if (column === 'createdBy' || column === 'modifiedBy') return config.enable_org_mode === true || config.enable_org_mode === 'true';
-    return true;
-}
-
-export function transactionColumnSettings(config: Config, stored: string | null) {
-    const defaults = ['date', 'desc', 'cat', 'amount', 'recon', 'slip', 'attachments'];
-    let saved: Partial<Record<Column, boolean>> = {};
-    try { saved = JSON.parse(stored ?? '{}') ?? {}; } catch { /* Les préférences illisibles reprennent les valeurs par défaut. */ }
-    return Object.fromEntries(columnKeys.map(key => [key, enabled(key, config) && (saved[key] ?? defaults.includes(key))]));
-}
+import {columnEnabled,columnKeys,transactionColumns,type Column,type Config} from './columnPreferences';
+export {transactionColumns,transactionColumnSettings} from './columnPreferences';
 
 export interface ColumnsProps {
     view: 'timeline' | 'history';
@@ -44,7 +22,7 @@ export function TransactionColumns({ view, config, settings, t, toggle, open, on
             </div>
             <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
                 <div className={view === 'history' ? 'op-form-grid-2' : undefined} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 15 }}>
-                    {columnKeys.filter(key => enabled(key, config)).map(key =>
+                    {columnKeys.filter(key => columnEnabled(key, config)).map(key =>
                         <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 500 }}>
                             <input type="checkbox" id={prefix + key} checked={settings[key]} onChange={e => toggle(key, e.currentTarget.checked)}
                                 style={{ accentColor: 'var(--accent)', width: 16, height: 16 }} /> {t(transactionColumns[key])}

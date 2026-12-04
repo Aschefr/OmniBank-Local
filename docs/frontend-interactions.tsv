@@ -1,6 +1,6 @@
 routes	interaction	owner	status	evidence	native lifecycle
 overview	Select the cockpit chart period	frontend/overview/ChartPeriods.tsx	verified	frontend/overview/ChartPeriods.stories.tsx#Organisation	
-dashboard,all_operations	Open the bank match	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#BankMatch	
+dashboard,all_operations	Accept a confirmed bank match from the ledger row	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#BankMatch	
 dashboard,all_operations	Duplicate a ledger entry	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#BankMatch	
 dashboard,all_operations	Open an attached file	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#BankMatch	
 dashboard,all_operations	Open transaction review	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#Review	
@@ -346,25 +346,25 @@ config	Cancel creating a profile	frontend/settings/CreateProfileDialog.tsx	verif
 config	Toggle PIN protection for a new profile	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#DateCycleAndCancel	
 config	Choose the date format for a new profile	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#DateCycleAndCancel	
 config	Set the pay-cycle day for a new profile	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#DateCycleAndCancel	
-dashboard,all_operations	Search ledger entries	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:34 at 2635380a.
-dashboard,all_operations	Expand mobile ledger filters	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:35 at 2635380a.
-dashboard,all_operations	Filter entries by transaction type	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:50 at 2635380a.
-dashboard,all_operations	Show only unreconciled entries before pay	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:64 at 2635380a.
-dashboard,all_operations	Show only entries with attachments	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:64 at 2635380a.
-dashboard,all_operations	Open the mobile ledger action menu	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:107 at 2635380a.
-dashboard,all_operations	Dismiss mobile ledger actions by clicking outside	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:88 at 2635380a.
-dashboard,all_operations	Open ledger column preferences	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:111 at 2635380a.
-dashboard,all_operations	Open ledger automation settings	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:114 at 2635380a.
-dashboard,all_operations	Start a new ledger entry	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:115 at 2635380a.
-dashboard,all_operations	Show or hide a ledger column	frontend/transactions/TransactionColumns.tsx	review	frontend/transactions/TransactionColumns.stories.tsx#PersonalPreferences	Source frontend/transactions/TransactionColumns.tsx:49 at 2635380a.
-dashboard,all_operations	Close column preferences using the backdrop	frontend/transactions/TransactionColumns.tsx	review		Source frontend/transactions/TransactionColumns.tsx:37 at 2635380a.
-dashboard,all_operations	Accept the fast reconciliation suggestion	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:64 at 2635380a.
-dashboard,all_operations	Open the envelope attached to a ledger row	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:101 at 2635380a.
-dashboard,all_operations	Skip or restore a ledger entry	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:114 at 2635380a.
-dashboard,all_operations	Edit a ledger entry	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:117 at 2635380a.
-dashboard,all_operations	Delete a ledger entry	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:118 at 2635380a.
-dashboard,all_operations	Tap a mobile row outside its nested controls to edit	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:86 at 2635380a. The row checks closest() to exclude interactive descendants.
-dashboard,all_operations	Scroll the virtual ledger to reveal additional rows	frontend/transactions/VirtualTable.tsx	review		Source frontend/transactions/VirtualTable.tsx:36 at 2635380a. Constructor registers passive scroll and window resize listeners; destroy removes listeners and cancels pending frames.
+dashboard,all_operations	Search ledger entries	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#AllOperations	
+dashboard,all_operations	Expand mobile ledger filters	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#MobileToolbar	
+dashboard,all_operations	Filter entries by transaction type	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
+dashboard,all_operations	Show only unreconciled entries before pay	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
+dashboard,all_operations	Show only entries with attachments	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
+dashboard,all_operations	Open the mobile ledger action menu	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#MobileToolbar	
+dashboard,all_operations	Dismiss mobile ledger actions by clicking outside	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#MobileToolbar	TransactionsScreen removes the document capture listener when the menu closes or the route unmounts.
+dashboard,all_operations	Open ledger column preferences	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#AllOperations	
+dashboard,all_operations	Open ledger automation settings	frontend/transactions/TransactionsScreen.tsx	review		The toolbar is React-owned. The dialog host is still created by allOperations.openAutomationsModal.
+dashboard,all_operations	Start a new ledger entry	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
+dashboard,all_operations	Show or hide a ledger column	frontend/transactions/TransactionColumns.tsx	verified	frontend/transactions/TransactionColumns.stories.tsx#PersonalPreferences	
+dashboard,all_operations	Close column preferences using the backdrop	frontend/transactions/TransactionColumns.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
+dashboard,all_operations	Accept an upcoming bank match from the ledger row	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#UpcomingBankMatch	
+dashboard,all_operations	Open the envelope attached to a ledger row	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#InlineActions	
+dashboard,all_operations	Skip or restore a ledger entry	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#MobileRowActions	
+dashboard,all_operations	Edit a ledger entry	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#MobileRowActions	
+dashboard,all_operations	Delete a ledger entry	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#MobileRowActions	
+dashboard,all_operations	Tap a mobile row outside its nested controls to edit	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#MobileRowActions	
+dashboard,all_operations	Scroll the virtual ledger to reveal additional rows	frontend/transactions/VirtualTable.tsx	verified	frontend/transactions/VirtualTable.stories.tsx#NativeScrollbarAndCleanup	VirtualRows releases the native scroll, window resize and media-query listeners on unmount. It cancels the animation frame and removes the highlight timer.
 dashboard,all_operations	Edit the transaction amount	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	
 dashboard,all_operations	Override the exchange rate manually	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
 dashboard,all_operations	Clear the source account	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
@@ -404,18 +404,18 @@ dashboard,all_operations	Remove a file from the draft	frontend/transactions/Oper
 dashboard,all_operations	Edit the series from its operation	frontend/transactions/SeriesActions.tsx	verified	frontend/transactions/SeriesActions.stories.tsx#ReconciledOccurrence	Source frontend/transactions/SeriesActions.tsx:44 at 2635380a.
 dashboard,all_operations	Locate the series on the recurrence route	frontend/transactions/SeriesActions.tsx	verified	frontend/transactions/SeriesActions.stories.tsx#ReconciledOccurrence	Source frontend/transactions/SeriesActions.tsx:45 at 2635380a.
 dashboard,all_operations	Detach an occurrence from its series	frontend/transactions/SeriesActions.tsx	verified	frontend/transactions/SeriesActions.stories.tsx#ReconciledOccurrence	Source frontend/transactions/SeriesActions.tsx:47 at 2635380a.
-dashboard	Skip a pay period	frontend/transactions/PayPeriod.tsx	review		Source frontend/transactions/PayPeriod.tsx:65 at 2635380a.
-dashboard	View the previous pay period	frontend/transactions/PayPeriod.tsx	review		Source frontend/transactions/PayPeriod.tsx:73 at 2635380a.
-dashboard	Return to the current pay period	frontend/transactions/PayPeriod.tsx	review		Source frontend/transactions/PayPeriod.tsx:74 at 2635380a.
-dashboard	View the next pay period	frontend/transactions/PayPeriod.tsx	review		Source frontend/transactions/PayPeriod.tsx:75 at 2635380a.
-dashboard	Change the journal forecast window	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:37 at 2635380a.
-dashboard	Set journal start and end dates	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:46 at 2635380a.
-dashboard	Open pending bank operations from the ledger	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:102 at 2635380a.
-dashboard	Expand the mobile pay-period widget	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:105 at 2635380a.
-all_operations	Filter operations by month	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:39 at 2635380a.
-all_operations	Step to an adjacent ledger month	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:30 at 2635380a.
-all_operations	Filter operations by account	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:54 at 2635380a.
-all_operations	Return from an operations drilldown	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:106 at 2635380a.
+dashboard	Skip a pay period	frontend/transactions/PayPeriod.tsx	verified	frontend/transactions/PayPeriod.stories.tsx#SkipCurrentPeriod	
+dashboard	View the previous pay period	frontend/transactions/PayPeriod.tsx	verified	frontend/transactions/PayPeriod.stories.tsx#ClosedManually	
+dashboard	Return to the current pay period	frontend/transactions/PayPeriod.tsx	verified	frontend/transactions/PayPeriod.stories.tsx#PastPeriod	
+dashboard	View the next pay period	frontend/transactions/PayPeriod.tsx	verified	frontend/transactions/PayPeriod.stories.tsx#PastPeriod	
+dashboard	Change the journal forecast window	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#Journal	
+dashboard	Set journal start and end dates	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#OrganizationDateRange	
+dashboard	Open pending bank operations from the ledger	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#JournalReviewAndPeriod	
+dashboard	Expand the mobile pay-period widget	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#JournalReviewAndPeriod	
+all_operations	Filter operations by month	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#HistoryFilterOptions	
+all_operations	Step to an adjacent ledger month	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#HistoryFilterOptions	
+all_operations	Filter operations by account	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#HistoryFilterOptions	
+all_operations	Return from an operations drilldown	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#AllOperations	
 overview	Open the cockpit account selector	frontend/overview/OverviewAccountSelect.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	
 overview	Choose the cockpit account	frontend/overview/OverviewAccountSelect.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	
 overview	Dismiss the account selector with Escape	frontend/overview/OverviewAccountSelect.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	
@@ -933,3 +933,8 @@ shared	Choose an organisation user on the startup screen	frontend/settings/Sessi
 shared	Lock the organisation session from the switcher	frontend/settings/OrganizationUsers.tsx	verified	frontend/settings/OrganizationUsers.stories.tsx#SwitchUser	
 shared	Reset the inactivity timer with pointer, touch, scroll or keyboard activity	frontend/settings/useSessionIdleLock.tsx	verified	frontend/settings/LockScreen.stories.tsx#IdleListeners	The hook removes five passive activity listeners and clears the timer on deactivation, delay change or unmount.
 shared	Choose the quick-pay income category	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
+dashboard,all_operations	Open statement import from the ledger toolbar	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
+dashboard,all_operations	Close column preferences using the dialog buttons	frontend/transactions/TransactionColumns.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	The header close control and footer close the same React dialog. The footer is also covered by PersonalPreferences.
+dashboard,all_operations	Open the ledger category checklist by pointer or keyboard	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	The trigger focuses the search input when the checklist opens.
+dashboard,all_operations	Dismiss the ledger category checklist by clicking outside	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	The React effect removes its document listener when the checklist closes or unmounts.
+dashboard,all_operations	Reset category filtering from the ledger toolbar	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#Journal	

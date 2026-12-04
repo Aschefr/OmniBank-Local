@@ -13,13 +13,13 @@ interface PendingHost {
     connections: Connection[]; ghostTransactions: PendingOperation[]; pendingAccounts: PendingAccount[];
     pendingMatches: Record<string,PendingOperation>; pendingDiscrepancies: Record<string,unknown>; totalDiscrepancies: number;
     _ghostCategoryCache: Record<string,PendingOperation>; _ghostCategorizing: boolean;
-    _ghostBoxManualCollapse?: boolean; _inFlightPendingSyncPromise?: Promise<PendingData | null> | null;
+    _inFlightPendingSyncPromise?: Promise<PendingData | null> | null;
     _lastPendingSyncData?: PendingData | null; _lastPendingSyncTime?: number; _isOpeningPendingReview?: boolean;
     _linkFromReviewContext?: {accountIndex: number; csvId: string} | null;
     activeConnId: number | null; previewData: PendingData | null; COOLDOWN_MS: number;
     addForceMatch(connId: number, csvId: string, dbId: number): void;
     ensureModalsExist(): void; isAIEnabled(): boolean;
-    renderPendingSyncBox(data: PendingData): void; renderGhostBox(host: HTMLElement | null): void;
+    renderPendingSyncBox(data: PendingData): void; renderGhostBox(): void;
     showToast(message: string, type: string): void;
     getCachedPreview(id:number): {data: PendingData; timestamp:number} | null;
     saveCachedPreview(id:number, data: PendingData): void;
@@ -122,7 +122,6 @@ export const pendingActions = controllerMethods<PendingHost>()({
                     this.autoCategorizeGhosts().catch(e => console.warn('[BankSync] Erreur auto-catégorisation en arrière-plan:', e));
                 }
 
-                this._ghostBoxManualCollapse = undefined;
                 this.renderPendingSyncBox(data);
                 this._lastPendingSyncData = data;
                 this._lastPendingSyncTime = Date.now();
@@ -198,10 +197,7 @@ export const pendingActions = controllerMethods<PendingHost>()({
             }
 
             // Re-render ghost box in current view
-            const box = document.getElementById('ghostRowsBox');
-            if (box && box.parentElement) {
-                this.renderGhostBox(box.parentElement);
-            }
+            this.renderGhostBox();
             // Re-render unreconciled table in Vue d'ensemble if present
             if (window.OverviewView && typeof window.OverviewView._renderUnreconciled === 'function' && window.OverviewView._transactions) {
                 window.OverviewView._renderUnreconciled(window.OverviewView._transactions);

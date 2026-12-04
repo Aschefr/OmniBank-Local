@@ -821,15 +821,8 @@ export class App {
     }
 
     renderView(viewName:string) {
-        // Destroy any active VirtualTable instances before swapping DOM
-        if (window.TimelineView && window.TimelineView._vt) {
-            window.TimelineView._vt.destroy();
-            window.TimelineView._vt = null;
-        }
-        if (window.AllOperationsView && window.AllOperationsView._vt) {
-            window.AllOperationsView._vt.destroy();
-            window.AllOperationsView._vt = null;
-        }
+        if (window.TimelineView) window.TimelineView._vt = null;
+        if (window.AllOperationsView) window.AllOperationsView._vt = null;
         if (this.mountedScreen) {
             this.mountedScreen.unmount();
             this.mountedScreen = null;
@@ -896,8 +889,8 @@ export class App {
                 actions: {
                     back: () => { const dest = view.backToView || 'analytics'; view.backToView = undefined; this.loadView(dest); },
                     pending: anchor => window.BankSyncView?.openPendingReviewModal(anchor),
-                    period: () => window.TimelineView.toggleMobilePeriod(),
-                    navigatePeriod: direction => window.TimelineView.navigatePeriod(direction),
+                    period: open => ProfileStorage.set('timeline_mobile_period_open', open ? '1' : '0'),
+                    navigatePeriod: () => window.TimelineView.navigatePeriod(),
                     skipPeriod: () => this.skipPayPeriod(),
                     importFile: () => window.ImportWizard.open(),
                     sync: () => window.BankSyncView ? window.BankSyncView.triggerBackgroundSyncNow() : this.loadView('accounts'),
@@ -906,9 +899,7 @@ export class App {
                     changePeriod: () => {
                         if (journal) window.TimelineView.savePeriod();
                         view.applyFilters();
-                        if (!journal) window.AllOperationsView.updateMonthNavButtons();
                     },
-                    navigateMonth: delta => window.AllOperationsView.navigateMonthFilter(delta),
                     resetCategories: () => { this.mountedScreen?.setCategories?.([]); view.applyFilters(); },
                 },
                 view: prefix, config: this.config || {}, t: key => window.i18n.t(key), settings: view.getColSettings(),

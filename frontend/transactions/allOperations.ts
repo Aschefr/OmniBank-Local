@@ -1,7 +1,8 @@
+import {emptyLedgerFilters} from './ledgerFilterValues';
 import {ledgerControls} from './ledgerControls';
 import {filterTransactions} from './filterTransactions';
 import {transactionBudgetMaps} from './historyFilterChoices';
-import {transactionTotals} from './TransactionTotals';
+import {transactionTotals} from './ledgerTotals';
 import {reconciliationActions} from './reconciliation';
 import {mountOperationAutomations} from '../main';
 import type {VirtualTable} from './VirtualTable';
@@ -45,14 +46,12 @@ export const allOperations = {
             const accList = this.accounts ? Object.values(this.accounts) : (window.app?.accounts || []);
             this.populateFilterDropdowns(accList, this.transactions);
             this.renderTable(false);
-            this.updateMonthNavButtons();
         }
 
         await this.loadData();
     },
 
     populateFilterDropdowns(accs: Account[], transactions: LedgerTransaction[]) {
-        if (!document.getElementById('historyFilterBar')) return;
         window.app.mountedScreen?.updateHistoryFilters?.(accs || [], transactions || [], window.i18n.lang || 'fr');
 
         // Populate category multi-select (including uncategorized option if present)
@@ -72,11 +71,13 @@ export const allOperations = {
     async loadData() {
         try {
             // PERF: Fetch budgets, accounts, and transactions in parallel
+            const screen = window.app.mountedScreen;
             const [budgets, accs, allTx] = await Promise.all([
                 API.get<Parameters<typeof transactionBudgetMaps>[0]>('/api/budgets/').catch(e => { console.error('Erreur de chargement des enveloppes', e); return []; }),
                 API.get<Account[]>('/api/accounts/'),
                 API.get<LedgerTransaction[]>('/api/transactions/?limit=10000')
             ]);
+            if (!screen || screen !== window.app.mountedScreen || window.app.currentView !== 'all_operations') return;
 
             // Process budgets map
             Object.assign(this, transactionBudgetMaps(budgets));
@@ -120,39 +121,29 @@ export const allOperations = {
                 }
                 // Set month filter
                 if (pf.monthKey) {
-                    const monthInput = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
-                    if (monthInput) monthInput.value = pf.monthKey;
+                    window.app.mountedScreen?.updateLedgerFilters?.({month:pf.monthKey});
                 }
                 // Set type filter
                 if (pf.type) {
-                    const typeInput = document.querySelector<HTMLSelectElement>('#historyTypeFilter');
-                    if (typeInput) typeInput.value = pf.type;
+                    window.app.mountedScreen?.updateLedgerFilters?.({type:pf.type});
                 }
                 // Set account filter
                 if (pf.accountId) {
-                    const accInput = document.querySelector<HTMLSelectElement>('#historyAccountFilter');
-                    if (accInput) accInput.value = pf.accountId.toString();
+                    window.app.mountedScreen?.updateLedgerFilters?.({account:String(pf.accountId)});
                 }
                 // Set year or text in search
                 if (pf.year) {
-                    const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
-                    if (searchInput) searchInput.value = String(pf.year);
+                    window.app.mountedScreen?.updateLedgerFilters?.({query:String(pf.year)});
                 }
                 if (pf.search) {
-                    const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
-                    if (searchInput) searchInput.value = pf.search;
+                    window.app.mountedScreen?.updateLedgerFilters?.({query:pf.search});
                 }
             } else {
                 this.isDrillDown = false;
                 this.backToView = null;
             }
 
-            const backBtn = document.getElementById('btnHistoryBackToAnalytics');
-            if (backBtn) {
-                const hasBack = !!this.isDrillDown;
-                backBtn.classList.toggle('visible', hasBack);
-                backBtn.style.display = hasBack ? 'inline-flex' : 'none';
-            }
+            window.app.mountedScreen?.setDrilldown?.(!!this.isDrillDown);
 
             // Check if we need to highlight a specific transaction (e.g. autopilot or overdraft locate)
             if (this._pendingHighlightTxId) {
@@ -163,48 +154,24 @@ export const allOperations = {
 
                 const targetTx = (this.transactions || []).find(t => String(t.id) === String(txId));
                 if (targetTx) {
-                    const monthSelect = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
-                    const accSelect = document.querySelector<HTMLSelectElement>('#historyAccountFilter');
-                    const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
-                    const typeSelect = document.querySelector<HTMLSelectElement>('#historyTypeFilter');
-                    const attachFilter = document.querySelector<HTMLInputElement>('#historyAttachmentFilter');
-                    const unrecFilter = document.querySelector<HTMLInputElement>('#historyUnreconciledFilter');
-
-                    if (searchInput && searchInput.value) {
-                        searchInput.value = '';
-                    }
-                    if (typeSelect && typeSelect.value) {
-                        typeSelect.value = '';
-                    }
-                    if (attachFilter && attachFilter.checked && !targetTx.attachments) {
-                        attachFilter.checked = false;
-                    }
-                    if (unrecFilter && unrecFilter.checked && targetTx.reconciliation_date) {
-                        unrecFilter.checked = false;
-                    }
+                    const filters = window.app.mountedScreen?.readLedgerFilters?.() ?? emptyLedgerFilters;
+                    window.app.mountedScreen?.updateLedgerFilters?.({query:'', type:'',
+                        attachments:filters.attachments && !!targetTx.attachments,
+                        unreconciled:filters.unreconciled && !targetTx.reconciliation_date});
                     window.app.mountedScreen?.setCategories?.([]);
-                    if (monthSelect && targetTx.date_operation) {
-                        const targetMonth = targetTx.date_operation.substring(0, 7);
-                        if (monthSelect.value && monthSelect.value !== targetMonth) {
-                            monthSelect.value = targetMonth;
-                        }
+                    if (filters.month && targetTx.date_operation) {
+                        window.app.mountedScreen?.updateLedgerFilters?.({month:targetTx.date_operation.slice(0,7)});
                     }
-                    if (accSelect && accSelect.value) {
-                        const selAcc = parseInt(accSelect.value);
-                        if (targetTx.from_account_id !== selAcc && targetTx.to_account_id !== selAcc) {
-                            accSelect.value = '';
-                        }
+                    if (filters.account && targetTx.from_account_id !== Number(filters.account) && targetTx.to_account_id !== Number(filters.account)) {
+                        window.app.mountedScreen?.updateLedgerFilters?.({account:''});
                     }
                 }
 
                 if (targetTx) {
                     this.renderTable(false);
-                    this.updateMonthNavButtons();
-                    // Let VirtualTable finish initial render and geometry calculation
-                    setTimeout(() => this.scrollToAndHighlight(txId, cssClass), 150);
+                    this.scrollToAndHighlight(txId, cssClass);
                 } else {
                     this.renderTable(false);
-                    this.updateMonthNavButtons();
                     if (typeof showToast === 'function') {
                         const notFoundMsg = (window.i18n && window.i18n.t('autopilot_target_not_found')) || 'Opération introuvable ou supprimée de la base de données.';
                         showToast(`⚠️ ${notFoundMsg}`, 'warning');
@@ -212,12 +179,10 @@ export const allOperations = {
                 }
             } else {
                 this.renderTable();
-                this.updateMonthNavButtons();
             }
         } catch (e) {
             console.error("Erreur de chargement des opérations", e);
-            const tbody = document.getElementById('allOperationsBody');
-            if (tbody) {
+            if (window.app.currentView === 'all_operations') {
                 const msg = (window.i18n && (window.i18n.t('error_loading') || window.i18n.t('msg_error_generic'))) || 'Erreur de chargement';
                 this._vt?.setError(msg);
             }
@@ -228,67 +193,13 @@ export const allOperations = {
         this.renderTable(false); // false means don't auto-scroll
     },
 
-    navigateMonthFilter(direction:number) {
-        const select = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
-        if (!select) return;
-
-        if (!select.value) return;
-
-        const newIndex = select.selectedIndex - direction;
-
-        if (newIndex >= 1 && newIndex < select.options.length) {
-            select.selectedIndex = newIndex;
-            this.applyFilters();
-            this.updateMonthNavButtons();
-        }
-    },
-
-    updateMonthNavButtons() {
-        const select = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
-        const prevBtn = document.getElementById('historyMonthPrevBtn');
-        const nextBtn = document.getElementById('historyMonthNextBtn');
-        if (!select || !prevBtn || !nextBtn) return;
-
-        const val = select.value;
-        if (!val) {
-            prevBtn.style.display = 'none';
-            nextBtn.style.display = 'none';
-            return;
-        }
-
-        const idx = select.selectedIndex;
-        // ◀ (previous month / older) is shown if we can go older (index can increase)
-        const showPrev = idx < select.options.length - 1;
-        // ▶ (next month / newer) is shown if we can go newer (index can decrease)
-        const showNext = idx > 1;
-
-        prevBtn.style.display = showPrev ? 'inline-block' : 'none';
-        nextBtn.style.display = showNext ? 'inline-block' : 'none';
-    },
-
     renderTable(autoScroll = true) {
-        const tbody = document.getElementById('allOperationsBody');
-        if (!tbody) return;
+        if (window.app.currentView !== 'all_operations') return;
 
         // Read filters
-        const searchInput = document.querySelector<HTMLInputElement>('#historySearch');
-        const typeFilter = document.querySelector<HTMLSelectElement>('#historyTypeFilter');
-        const accFilter = document.querySelector<HTMLSelectElement>('#historyAccountFilter');
-
-        const q = searchInput ? window.cleanStringForSearch(searchInput.value) : '';
-        const tType = typeFilter ? typeFilter.value : '';
-        const tAcc = accFilter ? accFilter.value : '';
+        const {query, account:tAcc, month:tMonth, type:tType, attachments:tAttach, unreconciled:unrecChecked} = window.app.mountedScreen?.readLedgerFilters?.() ?? emptyLedgerFilters;
+        const q = window.cleanStringForSearch(query);
         const selectedCats = window.app.mountedScreen?.selectedCategories?.() || [];
-
-        // Month filter (YYYY-MM)
-        const monthInput = document.querySelector<HTMLSelectElement>('#historyMonthFilter');
-        const tMonth = monthInput ? monthInput.value : '';
-
-        const attachFilter = document.querySelector<HTMLInputElement>('#historyAttachmentFilter');
-        const tAttach = attachFilter ? attachFilter.checked : false;
-
-        const unrecFilter = document.querySelector<HTMLInputElement>('#historyUnreconciledFilter');
-        const unrecChecked = unrecFilter ? unrecFilter.checked : false;
 
         window.app.mountedScreen?.updateFilterCount?.(tType, tAcc, tMonth, selectedCats.length, unrecChecked,
             tAttach && window.app.config.enable_attachments === 'true');
@@ -332,7 +243,6 @@ export const allOperations = {
         this._vt?.setData(filtered, { anchors, scrollToIndex: autoScroll ? index : undefined });
 
         // Fix sticky table headers position
-        this._initStickyObserver();
     },
 
     async toggleSkip(id:number) {

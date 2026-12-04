@@ -1,3 +1,4 @@
+import {useRef, useState} from 'react';
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 
 export interface LedgerTransaction {
@@ -68,8 +69,17 @@ function Reconciliation({tx,s}: {tx:LedgerTransaction;s:RowServices}) {
     return <button className="recon-btn recon-btn-unmatched" onClick={() => s.reconcile(tx.id)} title={t('btn_reconcile')}>{t('btn_reconcile')}</button>;
 }
 
-export function TransactionRow({tx,anchor,s}: {tx:LedgerTransaction;anchor?:string;s:RowServices}) {
+export function TransactionRow({tx,anchor,s,highlight}: {tx:LedgerTransaction;anchor?:string;s:RowServices;highlight?:string}) {
     const {t} = s;
+    const [pending,setPending]=useState(false);
+    const running=useRef(false);
+    async function perform(action:(id:number)=>unknown) {
+        if (running.current) return;
+        running.current=true;
+        setPending(true);
+        try { await action(tx.id); }
+        finally { running.current=false; setPending(false); }
+    }
     const journal = s.view === 'timeline';
     const recurring = Boolean(tx.recurrence_id || tx.is_monthly || tx.is_yearly);
     const label = s.typeLabel(tx.type) || (journal ? '-' : '');
@@ -83,10 +93,10 @@ export function TransactionRow({tx,anchor,s}: {tx:LedgerTransaction;anchor?:stri
     const crossStatus = !journal && tx.cross_profile_status;
     const openAttachment = () => { if (tx.attachments) s.attachmentsOpen(tx.attachments); };
     const singleAttachment = tx.attachments && !tx.attachments.includes(',');
-    return <tr onClick={event => {
-        if (window.matchMedia('(max-width: 768px)').matches && event.target instanceof Element &&
+    return <tr aria-busy={pending || undefined} style={pending ? {opacity:.5} : undefined} onClick={event => {
+        if (!pending && window.matchMedia('(max-width: 768px)').matches && event.target instanceof Element &&
             !event.target.closest('button, a, input, select, label, [role="button"]')) s.edit(tx.id);
-    }} data-id={tx.id} id={anchor} className={[tx.reconciliation_date && 'reconciled-row', tx.is_skipped && 'skipped-row', recurring ? 'recurrent-row' : 'non-recurrent-row'].filter(Boolean).join(' ')}>
+    }} data-id={tx.id} id={anchor} className={[highlight, tx.reconciliation_date && 'reconciled-row', tx.is_skipped && 'skipped-row', recurring ? 'recurrent-row' : 'non-recurrent-row'].filter(Boolean).join(' ')}>
         <td className="row-marker"/><td className="col-dateSaisie" data-label={t('dl_date_entry')}>{s.date(tx.date_saisie)}</td>
         <td className="col-date" data-label={t('dl_date_op')}>{s.overdue(tx) ? <span className="date-past-unreconciled" title={t('ledger_overdue')}>{s.date(tx.date_operation)}</span> : s.date(tx.date_operation)}</td>
         <td className="col-desc" data-label={t('dl_description')} title={tx.description || ''}><span className="desc-text">{tx.description}</span>
@@ -97,7 +107,7 @@ export function TransactionRow({tx,anchor,s}: {tx:LedgerTransaction;anchor?:stri
         <td className="col-cat" data-label={t('dl_category')} title={tx.category || ''} style={journal ? {whiteSpace:'nowrap'} : undefined}><span className="cat-badge">{tx.category || '-'}</span></td>
         <td className="col-amount" data-label={t('dl_amount')}><span className="privacy-blur" style={{color:amountColor,fontWeight:'bold'}}>{s.money(tx.amount)}</span>
             {!!tx.original_amount && tx.original_currency && <div className="ledger-original">🌐 {s.money(tx.original_amount,tx.original_currency)}</div>}</td>
-        <td className="col-recon" data-label={t('dl_reconciled')} style={{textAlign:'center'}}><Reconciliation tx={tx} s={s}/></td>
+        <td className="col-recon" data-label={t('dl_reconciled')} style={{textAlign:'center'}}><Reconciliation tx={tx} s={{...s, reconcile:() => perform(s.reconcile), fast:() => perform(s.fast)}}/></td>
         <td className="col-budget" data-label={t('dl_envelope')}>{budget ? <InlineRowAction className="budget-badge" title={budget} onClick={() => s.budgetOpen(budget)}>🗂️ {budget}</InlineRowAction> : <span style={{color:'var(--text-muted)',fontSize:11}}>—</span>}</td>
         <td className="col-depuis" data-label={t('dl_from')} title={from?.name || fallback || ''}><AccountBadge account={from} fallback={fallback}/></td>
         <td className="col-vers" data-label={t('dl_to')} title={to?.name || fallback || ''}><AccountBadge account={to} fallback={fallback}/></td>
@@ -111,9 +121,9 @@ export function TransactionRow({tx,anchor,s}: {tx:LedgerTransaction;anchor?:stri
                 onClick={singleAttachment ? e => { e.stopPropagation(); openAttachment(); } : undefined}>{tx.attachments && '📎'}</span>
             <span className="mflag" title={tx.budget_id ? t('col_envelope') : ''}>{!!tx.budget_id && '🗂️'}</span></td>
         <td className="col-actions mobile-card-actions"><div className="row-actions-group">
-            {tx.recurrence_id && (tx.is_skipped || !tx.reconciliation_date) ? <button className="btn-action-icon btn-action-skip" onClick={() => s.skip(tx.id)}
+            {tx.recurrence_id && (tx.is_skipped || !tx.reconciliation_date) ? <button className="btn-action-icon btn-action-skip" disabled={pending} onClick={() => perform(s.skip)}
                 title={t(tx.is_skipped ? 'tooltip_unskip' : 'tooltip_skip')}>{tx.is_skipped ? '↩️' : '⏭️'}</button> : <span className="btn-action-placeholder"/>}
             <button className="btn-action-icon btn-action-dup" onClick={() => s.duplicate(tx.id)} title={t('tooltip_duplicate')}>📋</button>
             <button className="btn-action-edit" onClick={() => s.edit(tx.id)} title={t('tooltip_edit')}><span className="btn-action-edit-icon">✏️</span><span className="btn-action-edit-label">{t('tooltip_edit')}</span></button>
-            <button className="btn-action-del" onClick={() => s.remove(tx.id)} title={t('btn_delete')}>✕</button></div></td></tr>;
+            <button className="btn-action-del" disabled={pending} onClick={() => perform(s.remove)} title={t('btn_delete')}>✕</button></div></td></tr>;
 }

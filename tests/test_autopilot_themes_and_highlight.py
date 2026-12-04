@@ -20,8 +20,10 @@ def test_all_operations_highlight_integrity():
     assert "this.transactions || []).find(t => String(t.id) === String(txId))" in content
     assert "this.txs || []" not in content
 
-    # 2. Must target allOperationsBody
-    assert "allOperationsBody" in content
+    # React mounts the virtual body used by the controller to reveal the requested row.
+    screen = (Path(BASE_DIR) / "frontend" / "transactions" / "TransactionsScreen.tsx").read_text(encoding="utf-8")
+    assert "<VirtualRows" in screen and "allOperationsBody" in screen
+    assert "this._vt.reveal(txId, cssClass)" in content
     # Ensure obsolete historyBody is not targeted in scrollToAndHighlight
     assert "document.getElementById('historyBody')" not in content
 

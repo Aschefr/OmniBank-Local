@@ -1,5 +1,5 @@
 import type {ComponentProps,CSSProperties} from 'react';
-import {renderContainer} from '../containerRoot';
+import {useState} from 'react';
 import {GhostOperation,type GhostActions} from './GhostOperation';
 import {PendingControls} from './PendingControls';
 
@@ -64,6 +64,15 @@ export function PendingOperations({header,balances,rows,actions,t,tp}:Props) {
     </div>;
 }
 
-export function mountPendingOperations(host:HTMLElement,props:Omit<Props,'t'|'tp'>|null) {
-    renderContainer(host,props && <PendingOperations {...props} t={key=>window.i18n.t(key)} tp={(key,params)=>window.i18n.tp(key,params)}/>);
+export interface JournalPending extends Omit<Props,'t'|'tp'|'header'> {
+    header:Omit<Props['header'],'disclosure'>;
+    difference?:string;
+    generation?:number;
+}
+
+export function JournalPendingOperations({pending,t}:{pending:JournalPending;t:Header['t']}) {
+    const [manualCollapse,setManualCollapse]=useState<boolean>();
+    const collapsed=manualCollapse ?? (!pending.rows.length && pending.header.confirmed===0);
+    return <PendingOperations {...pending} t={t} tp={(key,params)=>window.i18n.tp(key,params)}
+        header={{...pending.header,disclosure:{collapsed,difference:pending.difference,toggle:()=>setManualCollapse(!collapsed)}}}/>;
 }

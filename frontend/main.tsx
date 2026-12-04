@@ -1,3 +1,4 @@
+import {emptyLedgerFilters, type LedgerFilterControl, type LedgerFilterValues} from './transactions/ledgerFilterValues';
 import {exportControls} from './analytics/ExportControls';
 import {SettingsPage, type SettingsCallbacks} from './settings/SettingsPage';
 import {bankReview} from './banking/review';
@@ -82,8 +83,8 @@ import { historyFilterChoices } from './transactions/historyFilterChoices';
 export { transactionBudgetMaps } from './transactions/historyFilterChoices';
 import { OperationAutomations, type OperationAutomationProps } from './transactions/OperationAutomations';
 export { inferOperationType } from './transactions/OperationOptions';
-import { VirtualTable } from './transactions/VirtualTable';
-import { TransactionRow, type LedgerTransaction, type RowServices } from './transactions/TransactionRow';
+import type { VirtualTable } from './transactions/VirtualTable';
+import type { LedgerTransaction, RowServices } from './transactions/TransactionRow';
 export { filterTransactions } from './transactions/filterTransactions';
 export { payPeriodData } from './transactions/PayPeriod';
 export { decisionRow } from './autopilot/decisionRowModel';
@@ -119,29 +120,41 @@ export { accountGroup, accountColors } from './accounts/AccountDialog';
 
 
 export function mountTransactions(container: HTMLElement, props: TransactionsProps, matches: (value: string, query: string) => boolean) {
-    const screen = mountUpdatingScreen(container, props, state => <TransactionsScreen {...state} />);
+    const filterControl = createRef<LedgerFilterControl>();
+    const tableControl = createRef<VirtualTable<LedgerTransaction>>();
+    const screen = mountUpdatingScreen(container, props, state => <TransactionsScreen {...state} filterControl={filterControl} tableControl={tableControl} />);
     const update = (patch: Partial<TransactionsProps>) => { props = { ...props, ...patch }; screen.update(props); };
-    let items: string[] = [];
-    let selected: string[] = [];
-    const refreshCategories = () => update({ categoryFilter:{ items, selected, matches, change:values => {
-        selected = values;
-        refreshCategories();
-        props.actions.filter();
-    } } });
-    const setCategories = (values: string[]) => { selected = [...new Set(values)]; refreshCategories(); };
+    const selectedCategories = () => filterControl.current?.read().categories ?? [];
+    const setCategories = (values:string[]) => filterControl.current?.update({categories:[...new Set(values)]});
     let basePeriod = props.payPeriod;
-    return { updatePeriod: (payPeriod: TransactionsProps['payPeriod']) => { basePeriod = payPeriod; update({ payPeriod }); },
-        updateCategories: (values:string[]) => { items = values; setCategories(selected.filter(value => items.includes(value))); },
-        selectedCategories: () => selected, setCategories,
+    return {
+        attachLedger: (rowServices:RowServices):VirtualTable<LedgerTransaction> => {
+            update({rowServices});
+            return {
+                setData:(rows,target) => tableControl.current?.setData(rows,target),
+                setError:message => tableControl.current?.setError(message),
+                refresh:() => tableControl.current?.refresh(),
+                reveal:(id,style) => tableControl.current?.reveal(id,style) ?? false,
+            };
+        },
+        readLedgerFilters: () => filterControl.current?.read() ?? emptyLedgerFilters,
+        updateLedgerFilters: (patch:Partial<LedgerFilterValues>) => filterControl.current?.update(patch),
+        updatePeriod: (payPeriod: TransactionsProps['payPeriod']) => { basePeriod = payPeriod; update({ payPeriod }); },
+        updateCategories: (items:string[]) => {
+            setCategories(selectedCategories().filter(value => items.includes(value)));
+            update({categoryFilter:{items, selected:selectedCategories(), matches, change:() => props.actions.filter()}});
+        },
+        selectedCategories, setCategories,
         updateFilterCount: (...active: (boolean | string | number)[]) => {
             const filterCount = active.filter(Boolean).length;
             if (filterCount !== (props.filterCount ?? 0)) update({filterCount});
         },
+        updateJournalPending: (pending:TransactionsProps['pending']) => update({pending}),
+        setDrilldown: (drilldown:boolean) => update({drilldown}),
         updateHistoryFilters: (...args: Parameters<typeof historyFilterChoices>) => update({ filterChoices:historyFilterChoices(...args) }),
         updatePeriodWindow: (start: string, oldest: string) => {
             if (basePeriod) update({ payPeriod: { ...basePeriod, start: start || basePeriod.start, oldest } });
         },
-        setPeriodOpen: (periodOpen: boolean) => update({ periodOpen }),
         updateColumns: (settings: TransactionsProps['settings']) => update({ settings }),
         updateTotals: (totals: TransactionsProps['totals']) => update({ totals }), unmount: screen.unmount };
 }
@@ -205,13 +218,10 @@ export {mountAutopilotPage} from './autopilot/PilotPage';
 
 export {mountSidebarAccounts} from './accounts/mountSidebarAccounts';
 
-export function mountLedgerTable(s: RowServices) {
-    const journal = s.view === 'timeline';
-    return new VirtualTable<LedgerTransaction>({
-        tbodyId: journal ? 'timelineBody' : 'allOperationsBody',
-        empty: s.t(journal ? 'msg_no_operations_month' : 'msg_no_operations_period'),
-        render: (tx, anchor) => <TransactionRow tx={tx} anchor={anchor} s={s}/>,
-    });
+export function mountLedgerTable(s: RowServices): VirtualTable<LedgerTransaction> {
+    const screen = window.app.mountedScreen;
+    if (!screen?.attachLedger) throw new Error('Table ou zone de défilement introuvable');
+    return screen.attachLedger(s);
 }
 
 
