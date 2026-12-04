@@ -2379,6 +2379,38 @@ async function capturePair(pages, pairs, id, selector) {
         }
     }));
     pairs.push({ id, files });
+    // La branche amont possède un bandeau historique supplémentaire. Mesurer les deux
+    // écarts avec l'amont et appliquer le seuil visuel au changement entre les deux versions locales.
+    if (selector === '.op-automations-modal' && process.env.COMPARE_AUTOMATION_PREVIOUS_IMAGES) {
+        const previous = await fs.readFile(path.join(process.env.COMPARE_AUTOMATION_PREVIOUS_IMAGES,files[0]));
+        const measurements = await pages[0].evaluate(async sources => {
+            const bitmaps = await Promise.all(sources.map(async source => {
+                const img = new Image();
+                img.src = 'data:image/png;base64,' + source;
+                await img.decode();
+                return img;
+            }));
+            const width = Math.max(...bitmaps.map(img=>img.width));
+            const height = Math.max(...bitmaps.map(img=>img.height));
+            const pixels = bitmaps.map(img=>{
+                const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+                const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+                return ctx.getImageData(0,0,width,height).data;
+            });
+            function changed(left,right) {
+                let amount=0;
+                for(let i=0;i<left.length;i+=4) {
+                    if ([0,1,2,3].some(channel=>Math.abs(left[i+channel]-right[i+channel])>12)) amount++;
+                }
+                return amount/(width*height);
+            }
+            return {sizes:bitmaps.map(img=>[img.width,img.height]),oldGap:changed(pixels[0],pixels[1]),newGap:changed(pixels[0],pixels[2])};
+        },[images[0],previous,images[1]].map(image=>image.toString('base64')));
+        assert.deepEqual(measurements.sizes[1],measurements.sizes[2],id+' local dialog geometry');
+        assert.ok(Math.abs(measurements.newGap-measurements.oldGap)<.001,id+' changed upstream pixel difference');
+        await fs.writeFile(path.join(output,id+'-reference.json'),JSON.stringify(measurements,null,2));
+        images[0]=previous;
+    }
     // Le journal utilise un jeu de données fixe, la même police locale et le même moteur de rendu.
     if (['#propagateConfirmModal .modal', '#op_rec_options', '#pendingCrossList', '.op-automations-modal', '#op_desc', '#apDecisionsFeed', '#apReviewListContainer', '#accountsList', '.sidebar-accounts-card #valNetWorth'].includes(selector) && !images[0].equals(images[1])) {
         const fraction = await pages[0].evaluate(async encoded => {
@@ -2448,7 +2480,13 @@ async function comparePendingTransfers(pages, pairs, id) {
 async function compareOperationAutomations(pages, pairs, id) {
     const configUrl = url => url.pathname === '/api/config/';
     const historyUrl = url => url.pathname === '/api/transactions/autopilot/history';
-    const open = page => page.evaluate(() => window.AllOperationsView.openAutomationsModal());
+    async function open(page,view='all_operations') {
+        await page.evaluate(next => window.app.loadView(next),view);
+        const header=page.locator(view==='dashboard' ? '#timelineHeader' : '#historyHeader');
+        const button=header.locator(view==='dashboard' ? '#btnTimelineAutomations' : '#btnOperationsAutomations');
+        if (!await button.isVisible()) await header.locator('.mobile-actions-toggle').click();
+        await button.click();
+    }
     const writes = [[], []];
     await Promise.all(pages.map(async (page, i) => {
         const config = { auto_pilot_enabled:'true', auto_reconcile_transactions:'true' };
@@ -2468,6 +2506,7 @@ async function compareOperationAutomations(pages, pairs, id) {
         await open(page);
         await expect(page.locator('#opRecentAutomationsList')).toContainText('Achat <test>');
         await expect(page.locator('#cfg_auto_reconcile_transactions')).toBeChecked();
+        await expect(page.locator('#opRecentAutomationsList')).toContainText('-9.75 €');
     }));
     await capturePair(pages, pairs, id, '.op-automations-modal');
     await Promise.all(pages.map(async (page, i) => {
@@ -2475,7 +2514,7 @@ async function compareOperationAutomations(pages, pairs, id) {
         await page.keyboard.press('Escape');
         await expect(page.locator('#operationsAutomationsModal')).toHaveCount(0);
         assert.equal(writes[i].length, 0);
-        await open(page);
+        await open(page,'dashboard');
         const commit = page.locator('#cfg_auto_commit_incoming_transactions');
         await expect(commit).not.toBeChecked();
         await commit.check();
@@ -2484,8 +2523,12 @@ async function compareOperationAutomations(pages, pairs, id) {
         assert.deepEqual(writes[i], [{ auto_reconcile_transactions:'true', auto_commit_incoming_transactions:'true', auto_close_empty_import_sas:'false' }]);
         await page.reload();
         await dismissOverlays(page);
-        await open(page);
+        await open(page,'dashboard');
         await expect(commit).toBeChecked();
+        await expect(page.locator('#opRecentAutomationsList')).toContainText('-9.75 €');
+    }));
+    await capturePair(pages,pairs,id+'-saved-reload','.op-automations-modal');
+    await Promise.all(pages.map(async page=>{
         await page.keyboard.press('Escape');
         await page.unroute(configUrl);
         await page.unroute(historyUrl);

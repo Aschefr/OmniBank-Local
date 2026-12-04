@@ -1,3 +1,4 @@
+import {automationDialog} from './transactions/operationAutomationServices';
 import {DisplayPreferences} from './layout/displayPreferences';
 import {HeaderHistoryState, type HistoryAction, type HistoryStatus} from './history/headerState';
 import {renderQuickReview, type QuickReviewProps, type ReviewTransaction} from './autopilot/QuickReviewDialog';
@@ -821,6 +822,7 @@ export class App {
     }
 
     renderView(viewName:string) {
+        automationDialog.current?.close();
         if (window.TimelineView) window.TimelineView._vt = null;
         if (window.AllOperationsView) window.AllOperationsView._vt = null;
         if (this.mountedScreen) {

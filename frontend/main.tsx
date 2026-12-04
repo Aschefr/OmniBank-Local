@@ -81,7 +81,6 @@ export { recurrenceFields, occurrenceLimit } from './transactions/recurrenceFiel
 import { TransferDestination, type TransferDestinationProps } from './transactions/TransferDestination';
 import { historyFilterChoices } from './transactions/historyFilterChoices';
 export { transactionBudgetMaps } from './transactions/historyFilterChoices';
-import { OperationAutomations, type OperationAutomationProps } from './transactions/OperationAutomations';
 export { inferOperationType } from './transactions/OperationOptions';
 import type { VirtualTable } from './transactions/VirtualTable';
 import type { LedgerTransaction, RowServices } from './transactions/TransactionRow';
@@ -226,9 +225,7 @@ export function mountLedgerTable(s: RowServices): VirtualTable<LedgerTransaction
 
 
 
-export function mountOperationAutomations(container: HTMLElement, props: OperationAutomationProps) {
-    return mountUpdatingScreen(container, props, state => <OperationAutomations {...state}/>);
-}
+
 
 export function mountTransferDestination(container: HTMLElement, props: TransferDestinationProps) {
     return mountUpdatingScreen(container, props, state => <TransferDestination {...state}/>);

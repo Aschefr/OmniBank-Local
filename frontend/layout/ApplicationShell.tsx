@@ -3,6 +3,7 @@ import {RestoreNotice} from '../autopilot/RestoreNotice';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 import type {ShellActions} from './shellActions';
+import {OperationAutomationHost} from '../transactions/OperationAutomationHost';
 import {OperationDialog} from '../transactions/OperationDialog';
 import {operationForm} from '../transactions/formController';
 import {ApplicationChrome} from '../layout/ApplicationChrome';
@@ -28,6 +29,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <div id="promptMount"/>
         <PayDialogs {...actions}/>
         <OperationDialog form={operationForm}/>
+        <OperationAutomationHost/>
         <ImportExportDialogs {...actions}/>
         <CleanupWorkspace/>
         <LicenseDialogs {...actions}/>

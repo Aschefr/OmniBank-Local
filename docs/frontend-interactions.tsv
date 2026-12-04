@@ -354,7 +354,7 @@ dashboard,all_operations	Show only entries with attachments	frontend/transaction
 dashboard,all_operations	Open the mobile ledger action menu	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#MobileToolbar	
 dashboard,all_operations	Dismiss mobile ledger actions by clicking outside	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#MobileToolbar	TransactionsScreen removes the document capture listener when the menu closes or the route unmounts.
 dashboard,all_operations	Open ledger column preferences	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#AllOperations	
-dashboard,all_operations	Open ledger automation settings	frontend/transactions/TransactionsScreen.tsx	review		The toolbar is React-owned. The dialog host is still created by allOperations.openAutomationsModal.
+dashboard,all_operations	Open ledger automation settings	frontend/transactions/OperationAutomationHost.tsx	verified	frontend/transactions/OperationAutomationHost.stories.tsx#RequestAndRouteCleanup	The React host cancels stale configuration delivery on replacement, route exit and unmount.
 dashboard,all_operations	Start a new ledger entry	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
 dashboard,all_operations	Show or hide a ledger column	frontend/transactions/TransactionColumns.tsx	verified	frontend/transactions/TransactionColumns.stories.tsx#PersonalPreferences	
 dashboard,all_operations	Close column preferences using the backdrop	frontend/transactions/TransactionColumns.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#FilterAndMenuCommands	
@@ -794,7 +794,7 @@ dashboard,all_operations	Assign a project or savings envelope to the operation	f
 dashboard,all_operations	Choose an operation category	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#CategoryDraft	
 dashboard,all_operations	Mark the operation as salary	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
 dashboard,all_operations	Enter a cheque deposit slip number	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
-dashboard,all_operations	Change an operation automation rule	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#SaveChanges	
+dashboard,all_operations	Toggle automatic reconciliation of bank matches	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#ToggleEachRule	
 dashboard,all_operations	Save operation automation rules	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#SaveChanges	
 analytics	Open operations for a category and month from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
 analytics	Open operations for a category and year from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
@@ -938,3 +938,8 @@ dashboard,all_operations	Close column preferences using the dialog buttons	front
 dashboard,all_operations	Open the ledger category checklist by pointer or keyboard	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	The trigger focuses the search input when the checklist opens.
 dashboard,all_operations	Dismiss the ledger category checklist by clicking outside	frontend/transactions/CategoryFilter.tsx	verified	frontend/transactions/CategoryFilter.stories.tsx#SearchAndReset	The React effect removes its document listener when the checklist closes or unmounts.
 dashboard,all_operations	Reset category filtering from the ledger toolbar	frontend/transactions/TransactionsScreen.tsx	verified	frontend/transactions/TransactionsScreen.stories.tsx#Journal	
+dashboard,all_operations	Toggle automatic acceptance of incoming bank transactions	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#ToggleEachRule	
+dashboard,all_operations	Toggle automatic closure of an empty import review	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#ToggleEachRule	
+dashboard,all_operations	Cancel operation automation changes using the dialog buttons	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#DismissWithoutSaving	
+dashboard,all_operations	Dismiss ledger automation settings by clicking the backdrop	frontend/AutomationDialog.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#DismissWithoutSaving	
+dashboard,all_operations	Dismiss ledger automation settings with Escape	frontend/AutomationDialog.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#FailedSave	The shared dialog removes the document keydown listener when it unmounts.

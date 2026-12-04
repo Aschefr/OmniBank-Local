@@ -4,7 +4,7 @@ import {filterTransactions} from './filterTransactions';
 import {transactionBudgetMaps} from './historyFilterChoices';
 import {transactionTotals} from './ledgerTotals';
 import {reconciliationActions} from './reconciliation';
-import {mountOperationAutomations} from '../main';
+import {automationDialog} from './operationAutomationServices';
 import type {VirtualTable} from './VirtualTable';
 import type {LedgerTransaction} from './TransactionRow';
 interface Account {id:number; name:string; type?:string}
@@ -22,8 +22,6 @@ export const allOperations = {
     backToView: null as string | null,
     _pendingHighlightTxId: null as number | null,
     _pendingHighlightCssClass: null as Highlight | null,
-    _closeAutomations: null as (()=>void) | null,
-    _automationRequest: undefined as symbol | undefined,
     transactions: [] as LedgerTransaction[],
     accounts: {} as Record<number,Account>,
     pendingFilter: null as Drilldown | null,  // {category, monthKey} set by AnalyticsView before navigation
@@ -286,45 +284,7 @@ export const allOperations = {
         });
     },
 
-    async openAutomationsModal() {
-        this._closeAutomations?.();
-        const request = Symbol();
-        this._automationRequest = request;
-        let cfg = {};
-        try {
-            cfg = await API.get('/api/config/');
-        } catch (err) {
-            console.error('[AllOperations] Erreur chargement config automatismes:', err);
-            cfg = window.app?.config || {};
-        }
-
-        if (this._automationRequest !== request) return;
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const close = () => {
-            if (!host.isConnected) return;
-            screen.unmount();
-            host.remove();
-            this._closeAutomations = null;
-        };
-        const screen = mountOperationAutomations(host, {
-            config: cfg,
-            t: key => window.i18n.t(key),
-            history: () => API.get('/api/transactions/autopilot/history?limit=5'),
-            close,
-            save: async payload => {
-                try {
-                    await API.post('/api/config/', payload);
-                    if (window.app?.config) Object.assign(window.app.config, payload);
-                    showToast(window.i18n.t('op_auto_save_success'), 'success');
-                    return true;
-                } catch (err) {
-                    console.error('[AllOperations] Erreur sauvegarde config automatismes:', err);
-                    showToast(window.i18n.t('op_auto_save_error'), 'error');
-                    return false;
-                }
-            },
-        });
-        this._closeAutomations = close;
+    openAutomationsModal() {
+        return automationDialog.current?.open();
     },
 };

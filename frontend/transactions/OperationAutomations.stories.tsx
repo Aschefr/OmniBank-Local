@@ -34,3 +34,27 @@ export const FailedSave: Story = {
         await expect(args.close).toHaveBeenCalledOnce();
     },
 };
+
+export const DismissWithoutSaving:Story = {
+    play:async ({canvas,args,userEvent}) => {
+        const dialog=canvas.getByRole('dialog');
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_close}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_cancel}));
+        await userEvent.click(dialog.parentElement!);
+        await expect(args.close).toHaveBeenCalledTimes(3);
+        await expect(args.save).not.toHaveBeenCalled();
+    },
+};
+
+export const ToggleEachRule:Story = {
+    play:async ({canvasElement,args,userEvent}) => {
+        for (const key of ['auto_reconcile_transactions','auto_commit_incoming_transactions','auto_close_empty_import_sas'] as const) {
+            const checkbox=canvasElement.querySelector<HTMLInputElement>('#cfg_'+key)!;
+            const previous=checkbox.checked;
+            checkbox.focus();
+            await userEvent.keyboard(' ');
+            await expect(checkbox.checked).toBe(!previous);
+        }
+        await expect(args.save).not.toHaveBeenCalled();
+    },
+};

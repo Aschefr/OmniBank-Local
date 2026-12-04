@@ -57,6 +57,9 @@ function ActionRow({ action, t }: { action: Action; t: Translate }) {
 }
 
 export function OperationAutomations({config, history, t, save, close}: OperationAutomationProps) {
+    const [payload,setPayload]=useState<Payload>(()=>Object.fromEntries(
+        switches.map(([key])=>[key,String(config[key]==='true')])
+    ) as Payload);
     const [items, setItems] = useState<Action[] | null>(null);
     const [saving, setSaving] = useState(false);
     const active = config.auto_pilot_enabled === 'true';
@@ -71,19 +74,21 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                 onSubmit={async event => {
                     event.preventDefault();
                     if (saving) return;
-                    const data = new FormData(event.currentTarget);
-                    const payload = Object.fromEntries(switches.map(([key]) => [key, String(data.has(key))])) as Payload;
                     setSaving(true);
                     try { if (await save(payload)) close(); } finally { setSaving(false); }
                 }}>
                 <div style={{ flex:'1 1 auto', minHeight:0, overflowY:'auto', padding:'clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px)', display:'flex', flexDirection:'column', gap:14, scrollbarWidth:'thin' }}>
                     {switches.map(([key, prefix, icon]) => {
-                        const checked = config[key] === 'true';
-                        const driven = active && checked;
+                        const checked = payload[key] === 'true';
+                        const driven = active && config[key] === 'true';
                         return <div key={key} style={{ padding:'12px 14px', borderRadius:10, border:driven ? '1.5px solid rgba(16,185,129,.45)' : '1px solid var(--border-color)',
                             background:driven ? 'rgba(16,185,129,.05)' : 'var(--bg-base)', boxShadow:driven ? '0 0 12px rgba(16,185,129,.08)' : 'none', transition:'all .2s ease' }}>
                             <label style={{ display:'flex', alignItems:'flex-start', gap:12, cursor:'pointer', margin:0 }}>
-                                <input type="checkbox" id={'cfg_' + key} name={key} defaultChecked={checked}
+                                <input type="checkbox" id={'cfg_' + key} name={key} checked={checked}
+                                    onChange={event=>{
+                                        const value=String(event.currentTarget.checked);
+                                        setPayload(previous=>({...previous,[key]:value}));
+                                    }}
                                     style={{ marginTop:3, width:18, height:18, flexShrink:0, accentColor:driven ? '#10b981' : 'var(--accent, #6366f1)', cursor:'pointer' }}/>
                                 <span style={{ flex:1, minWidth:0 }}>
                                     <span style={{ fontSize:13, fontWeight:700, color:'var(--text-main)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:6 }}>
