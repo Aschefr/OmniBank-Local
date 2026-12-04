@@ -29,6 +29,17 @@ export const ConnectionStates: Story = {
         await expect(canvas.getByText(fr.bank_sync_status_error)).toBeVisible();
         await userEvent.click(canvas.getByRole('button', { name: fr.bank_sync_btn_validate_2fa }));
         await expect(args.services.sync).toHaveBeenCalledWith(2);
+        const connection = within(canvas.getByRole('heading', {name:'Épargne'}).closest<HTMLElement>('.bank-connection-item')!);
+        await userEvent.click(connection.getByRole('button', {name:fr.diag_btn_copy}));
+        await expect(args.services.copy).toHaveBeenCalledWith('Erreur connexion bancaire: demo - ' + fr.bank_sync_error_default);
+        await userEvent.click(connection.getByRole('button', {name:fr.diag_btn_diag}));
+        await expect(args.services.diagnostics).toHaveBeenCalledOnce();
+        await userEvent.click(connection.getByRole('button', {name:fr.bank_sync_statement_btn}));
+        await expect(args.services.statement).toHaveBeenCalledWith(3);
+        await userEvent.click(connection.getByRole('button', {name:fr.bank_sync_sync_btn}));
+        await expect(args.services.sync).toHaveBeenCalledWith(3);
+        await userEvent.click(canvas.getByRole('button', {name:fr.btn_import_statement}));
+        await expect(args.services.importFile).toHaveBeenCalledOnce();
     },
 };
 

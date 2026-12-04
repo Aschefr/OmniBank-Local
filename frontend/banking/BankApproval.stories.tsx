@@ -10,7 +10,7 @@ export const Code: StoryObj<typeof BankApproval> = {
     play:async ({canvas,args,userEvent}) => {
         await userEvent.type(canvas.getByRole('textbox'), '123456');
         await userEvent.click(canvas.getByRole('button',{name:fr.bank_sync_2fa_send_btn}));
-        await expect(args.submit).toHaveBeenCalledOnce();
+        await expect(args.submit).toHaveBeenCalledWith("123456");
     },
 };
 export const MobileConfirmation: StoryObj<typeof BankApproval> = {

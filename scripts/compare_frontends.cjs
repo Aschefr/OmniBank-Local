@@ -8,6 +8,54 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareBankConnection(pages, pairs, id) {
+    const banks = [
+        {name:'fixture_a',description:'Banque Saphir'},
+        {name:'fixture_b',description:'Banque Ambre'},
+    ];
+    const backendList = url => url.pathname === '/api/bank-sync/backends';
+    await Promise.all(pages.map(page => page.route(backendList, route => route.fulfill({json:banks}))));
+    async function open(page,index) {
+        await page.evaluate(() => window.app.loadView('bank_sync'));
+        const finances = await inspect(page, 'bank_sync');
+        await page.evaluate(async banks => {
+            await window.BankSyncView.loadBackends();
+            window.BankSyncView.backends = banks;
+            window.BankSyncView.openAddModal();
+        },banks);
+        const online = await page.evaluate(() => window.i18n.t('bank_link_method_online_title'));
+        await page.locator('#stepChooseMethod').getByText(online,{exact:false}).first().click();
+        await page.locator('#bankSearchInput').fill('saphir');
+        const choices = page.locator('#backendsGrid .backend-card');
+        await expect(choices).toHaveCount(1);
+        await expect(choices).toContainText('Banque Saphir');
+        if (index) await choices.press('Enter');
+        else await choices.click();
+        await expect(page.locator('#connLabelInput')).toHaveValue('Banque Saphir');
+        return finances;
+    }
+    const before = await Promise.all(pages.map(open));
+    assert.deepEqual(before[0],before[1]);
+    await capturePair(pages,pairs,id,'#addBankModal > :first-child');
+    await Promise.all(pages.map(async (page,index) => {
+        await page.locator('#connLabelInput').fill('Brouillon');
+        if (index) await page.locator('#connLabelInput').press('Escape');
+        else await page.locator('#addBankModal .modal-close-btn').click();
+        await expect(page.locator('#addBankModal')).toBeHidden();
+        await page.evaluate(() => window.app.loadView('history'));
+        await expect(page.locator('#bankConnectionsList')).toHaveCount(0);
+        assert.deepEqual(await open(page,index),before[index]);
+        await page.locator('#addBankModal .modal-close-btn').click();
+        await page.reload();
+        await dismissOverlays(page);
+        assert.deepEqual(await inspect(page,'bank_sync'),before[index]);
+        assert.deepEqual(await open(page,index),before[index]);
+        await page.locator('#addBankModal .modal-close-btn').click();
+    }));
+    await Promise.all(pages.map(page => page.unroute(backendList)));
+    console.log('PASS '+id);
+}
+
 async function compareReviewDisclosure(pages, pairs, id) {
     const section = '#apReviewSection';
     async function enter(page) {
@@ -19,7 +67,8 @@ async function compareReviewDisclosure(pages, pairs, id) {
         const panel = page.locator(section);
         const toggle = panel.locator('.ap-collapsible-header');
         if (await panel.evaluate(node => node.classList.contains('collapsed'))) await toggle.click();
-        const values = () => panel.locator('.privacy-blur:visible').allTextContents();
+        const values = () => panel.locator('.privacy-blur:visible').evaluateAll(nodes =>
+            nodes.map(node => node.textContent.trim()));
         await expect(panel.locator('.privacy-blur:visible').first()).toBeVisible();
         const before = await values();
         if (index) await toggle.press('Enter');
@@ -3154,6 +3203,10 @@ async function main() {
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
                     for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['changelog', 'forecast_tracking', 'categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'bank_connection') {
+                            await compareBankConnection(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'review_disclosure') {
                             await compareReviewDisclosure(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
@@ -4633,6 +4686,7 @@ async function main() {
                                     bank.connections = [{id:9801,backend:'demo',label:'Compte test'}];
                                     bank.vaultStatus = {is_unlocked:false,server_unlocked:false,remaining_seconds:0,remaining_days:0};
                                     bank.autoSyncSettings = {enabled:true,interval_hours:7};
+                                    bank.renderConnectionsList();
                                     bank.renderVaultStatusBar();
                                 });
                                 await expect(page.locator('#bankSyncAutoSyncCompact select')).toHaveValue('7');
@@ -4642,6 +4696,7 @@ async function main() {
                             await Promise.all(pages.map(page => page.evaluate(() => {
                                 Object.assign(window.BankSyncView,window.savedVaultFixture);
                                 delete window.savedVaultFixture;
+                                window.BankSyncView.renderConnectionsList();
                                 window.BankSyncView.renderVaultStatusBar();
                             })));
                             await Promise.all(pages.map(async page => {
@@ -4745,7 +4800,7 @@ async function main() {
                                 await page.locator('#twoFAOtpInput').fill('123456');
                                 await expect(page.locator('#twoFAAutoDetectBanner')).toBeHidden();
                             }));
-                            await capturePair(pages,pairs,id+'-approval-code','#twoFAModal > div');
+                            await capturePair(pages,pairs,id+'-approval-code','#twoFAModal > :first-child');
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => window.BankSyncView.show2FAModal('app_validation', 'Validation du relevé'));
                                 await expect(page.locator('#twoFAAutoDetectBanner')).toBeVisible();
@@ -4786,28 +4841,26 @@ async function main() {
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const bank = window.BankSyncView;
-                                    bank.openAddModal();
-                                    bank.chooseAddMethod('online');
-                                    const backend = {name:'fixture',description:'Banque de démonstration',fields:[
+                                    window.savedBackends = bank.backends;
+                                    bank.backends = [{name:'fixture',description:'Banque de démonstration',fields:[
                                         {id:'region',type:'select',label:'Région',choices:{s:'Sud',n:'Nord'},default:'n'},
                                         {id:'remember',type:'checkbox',label:'Mémoriser',default:'true'},
-                                    ]};
-                                    const original = bank.backends;
-                                    try {
-                                        bank.backends = [backend];
-                                        bank.selectBackend(backend.name);
-                                    } finally {
-                                        bank.backends = original;
-                                    }
+                                    ]}];
+                                    bank.openAddModal();
                                 });
+                                const online = await page.evaluate(() => window.i18n.t('bank_link_method_online_title'));
+                                await page.locator('#stepChooseMethod').getByText(online).first().click();
+                                await page.locator('#backendsGrid .backend-card').filter({hasText:'Banque de démonstration'}).click();
                                 await expect(page.locator('#cred_region')).toHaveValue('n');
                                 await expect(page.locator('#cred_remember')).toBeChecked();
                             }));
-                            await capturePair(pages, pairs, id + '-fields', '#addBankModal > div');
+                            await capturePair(pages, pairs, id + '-fields', '#addBankModal > :first-child');
                             for (const page of pages) {
+                                await page.locator('#addBankModal .modal-close-btn').click();
                                 const results = await page.evaluate(async () => {
                                     const bank = window.BankSyncView;
-                                    bank.closeAddModal();
+                                    bank.backends = window.savedBackends;
+                                    delete window.savedBackends;
                                     const first = bank.promptMasterPassword(null, null, true);
                                     const second = bank.promptMasterPassword(null, null, {forcePrompt:true, forSync:true});
                                     bank._cancelMasterPw();

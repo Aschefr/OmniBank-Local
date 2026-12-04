@@ -119,12 +119,12 @@ dashboard,all_operations	Refresh the exchange rate	frontend/transactions/useOper
 dashboard,all_operations	Change the source account	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
 dashboard,all_operations	Change the destination account	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
 dashboard,all_operations	Switch to a cross-profile transfer	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
-bank_sync	Add a bank connection	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Add a bank connection	frontend/banking/AddConnectionDialog.tsx	verified	frontend/banking/AddConnectionDialog.stories.tsx#Credentials	
 bank_sync	Import a bank statement	frontend/banking/BankSyncScreen.tsx	review		
-bank_sync	Validate two-factor authentication	frontend/banking/BankSyncScreen.tsx	review		
-bank_sync	Copy bank diagnostic details	frontend/banking/BankSyncScreen.tsx	review		
-bank_sync	Open the diagnostics page	frontend/banking/BankSyncScreen.tsx	review		
-bank_sync	Open a connection statement	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Validate two-factor authentication	frontend/banking/BankApproval.tsx	verified	frontend/banking/BankApproval.stories.tsx#Code	
+bank_sync	Copy bank diagnostic details	frontend/diagnostics/copyReportText.ts	native	frontend/diagnostics/CopyReport.stories.tsx#NativeFallbackCleanup	BankSyncScreen handles activation (ConnectionStates). The diagnostic service writes to navigator.clipboard. On older webviews it removes the temporary textarea and restores focus in finally after success or failure.
+bank_sync	Open the diagnostics page	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
+bank_sync	Open a connection statement	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
 bank_sync	Start synchronization	frontend/banking/BankSyncScreen.tsx	review		
 bank_sync	Edit account mapping	frontend/banking/BankSyncScreen.tsx	review		
 autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	review		
@@ -285,3 +285,10 @@ simulator	Inspect a projected monthly balance by hover or touch	frontend/simulat
 dashboard,all_operations	Edit the original currency amount	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
 dashboard,all_operations	Select the transfer recipient profile	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
 dashboard,all_operations	Search for an existing operation to link	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#SuggestionsFollowSearch	
+bank_sync	Find a bank by name and choose it with the keyboard	frontend/banking/AddConnectionDialog.tsx	verified	scripts/compare_frontends.cjs#compareBankConnection	
+bank_sync	Cancel connection setup with Escape	frontend/banking/AddConnectionDialog.tsx	verified	scripts/compare_frontends.cjs#compareBankConnection	
+bank_sync	Select file import from the connection dialog	frontend/banking/AddConnectionDialog.tsx	verified	frontend/banking/AddConnectionDialog.stories.tsx#FileImport	
+bank_sync	Retry with a master password after validation fails	frontend/banking/AddConnectionDialog.tsx	verified	frontend/banking/AddConnectionDialog.stories.tsx#Credentials	
+bank_sync	Cancel a bank app approval challenge	frontend/banking/BankApproval.tsx	verified	frontend/banking/BankApproval.stories.tsx#MobileConfirmation	
+bank_sync	Reopen the cached statement during the sync cooldown	frontend/banking/BankSecurityDialogs.tsx	verified	frontend/banking/BankSyncCooldown.stories.tsx#CachedStatement	
+bank_sync	Force synchronization during the cooldown	frontend/banking/BankSecurityDialogs.tsx	verified	frontend/banking/BankSyncCooldown.stories.tsx#NoCachedStatement	

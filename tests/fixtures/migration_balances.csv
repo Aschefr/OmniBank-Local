@@ -1,0 +1,4 @@
+﻿Date de saisie;Date opération;Description;Montant;Type;Catégorie;Date de rapprochement;Répétition mensuelle;Répétition annuelle;Depuis;Vers;ID
+01/12/2026;01/12/2026;Salaire test;1250,75;Recettes;Salaire;01/12/2026;FAUX;FAUX;;Compte test;401
+02/12/2026;02/12/2026;Tram test;18,25;Dépenses variables;Transport;02/12/2026;FAUX;FAUX;Compte test;;402
+03/12/2026;03/12/2026;Virement test;200,05;Virement;Épargne;03/12/2026;FAUX;FAUX;Compte test;Livret test;403

@@ -19,12 +19,12 @@ export function CredentialFields({fields, t}: {fields: CredentialField[]; t(key:
             </label>
             {field.description && <p style={{fontSize:12, color:'var(--text-muted)', margin:'2px 0 6px 0'}}>{field.description}</p>}
             {field.type === 'select' && field.choices
-                ? <select id={id} className="input-styled" defaultValue={field.default}>
+                ? <select name={id} id={id} className="input-styled" defaultValue={field.default}>
                     {Object.entries(field.choices).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
                 : field.type === 'checkbox'
-                    ? <input type="checkbox" id={id} defaultChecked={field.default === 'true'}/>
-                    : <input type={field.type === 'password' ? 'password' : 'text'} id={id}
+                    ? <input type="checkbox" name={id} id={id} defaultChecked={field.default === 'true'}/>
+                    : <input type={field.type === 'password' ? 'password' : 'text'} name={id} id={id}
                         className="input-styled" defaultValue={field.default || ''} required={field.required}/>}
         </div>;
     })}</>;

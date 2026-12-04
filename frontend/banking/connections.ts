@@ -1,5 +1,5 @@
-import {renderContainer} from '../containerRoot';
-import {renderBankChoices,renderBankCredentials,renderMappingLoading,renderConnectionError} from './ConnectionFeedback';
+import {addConnectionDialog} from './AddConnectionDialog';
+import {renderMappingLoading,renderConnectionError} from './ConnectionFeedback';
 import {bankAccountTypes,renderMapping} from './AccountMappingRows';
 import {controllerMethods} from '../controllerMethods';
 import {accountMapping} from '../accounts/accountMapping';
@@ -8,18 +8,19 @@ import type {CredentialField} from './CredentialFields';
 import type {bankDialogs} from './dialogs';
 import {errorMessage, type bankVault, type VaultState} from './vault';
 
-interface Backend {name:string;uuid?:string;id?:string;description?:string;fields?:CredentialField[]}
+export interface Backend {name:string;uuid?:string;id?:string;description?:string;fields?:CredentialField[]}
 export interface LocalAccount {id:number;name:string;type:string;is_closed?:boolean}
 export interface RemoteAccount {id:string;label:string;balance:number;type?:string;number?:string;currency?:string}
+export type ConnectionCredentials = Record<string, string | boolean>;
 type Mapping = Record<string,number|string>;
 interface ConnectionHost {
     connections:Connection[]; _connectionsLoaded:boolean; vaultStatus:VaultState;
-    backends:Backend[]; localAccounts:LocalAccount[]; selectedBackend:Backend|null;
+    backends:Backend[]; localAccounts:LocalAccount[];
     screen:{update(props:ConnectionsProps):void}|null; activeConnId:number|null; activeSessionId:string|null;
-    mappingEventSource:EventSource|null; currentConnection:Connection|null; currentRemoteAccounts:RemoteAccount[];
+    mappingEventSource:EventSource|null; _mappingRequest?: object; _savingMapping?: boolean; currentConnection:Connection|null; currentRemoteAccounts:RemoteAccount[];
     _justLinked:{remoteId:string;name:string}|null;
     updateSyncButtonsVisibility?():void; promptAndSync(id:number):void; openLastStatementModal(id:number):void;
-    renderDynamicFields(fields:CredentialField[]):void; show2FAModal(type:string, message:string):void;
+    show2FAModal(type:string, message:string):void; hide2FA():void;
     showToast(message:string, kind:string):void; getCachedRemoteAccounts(conn:Connection):RemoteAccount[]|null;
     saveCachedRemoteAccounts(conn:Connection, accounts:RemoteAccount[]):void; clearCachedRemoteAccounts(conn:Connection|number):void;
 }
@@ -91,139 +92,24 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
     },
 
     openAddModal() {
-        this.selectedBackend = null;
-        const modal = document.getElementById('addBankModal');
-        if (!modal) return;
-        modal.style.display = 'flex';
-
-        const stepMethod = document.getElementById('stepChooseMethod');
-        const stepBank = document.getElementById('stepSelectBank');
-        const stepCreds = document.getElementById('stepCredentials');
-        const btnSave = document.querySelector<HTMLButtonElement>('#btnSaveConnection');
-
-        if (stepMethod) stepMethod.style.display = 'block';
-        if (stepBank) stepBank.style.display = 'none';
-        if (stepCreds) stepCreds.style.display = 'none';
-        if (btnSave) btnSave.style.display = 'none';
-
-        this.renderBackendsGrid(this.backends);
+        addConnectionDialog.current?.open({
+            loadBanks: async () => { await this.loadBackends(); return this.backends; },
+            banks: this.backends,
+            unlocked: !!this.vaultStatus?.is_unlocked,
+            existing: !!this.connections.length,
+            days: this.vaultStatus?.remaining_days || 0,
+            t: key => window.i18n.t(key),
+            matches: (values, query) => window.permissiveMatch(values, query),
+            importFile: () => window.ImportWizard?.open(),
+            save: (backend, label, masterPw, credentials) => this.saveConnection(backend, label, masterPw, credentials),
+        });
     },
 
-    chooseAddMethod(method: string) {
-        if (method === 'online') {
-            const stepMethod = document.getElementById('stepChooseMethod');
-            const stepBank = document.getElementById('stepSelectBank');
-            if (stepMethod) stepMethod.style.display = 'none';
-            if (stepBank) stepBank.style.display = 'block';
-            const searchInput = document.querySelector<HTMLInputElement>('#bankSearchInput');
-            if (searchInput) {
-                searchInput.value = '';
-                this.renderBackendsGrid(this.backends);
-                setTimeout(() => searchInput.focus(), 50);
-            }
-        } else if (method === 'file') {
-            this.closeAddModal();
-            if (window.ImportWizard && typeof window.ImportWizard.open === 'function') {
-                window.ImportWizard.open();
-            }
-        }
-    },
-
-    backToMethodSelection() {
-        const stepMethod = document.getElementById('stepChooseMethod');
-        const stepBank = document.getElementById('stepSelectBank');
-        const stepCreds = document.getElementById('stepCredentials');
-        const btnSave = document.querySelector<HTMLButtonElement>('#btnSaveConnection');
-
-        if (stepMethod) stepMethod.style.display = 'block';
-        if (stepBank) stepBank.style.display = 'none';
-        if (stepCreds) stepCreds.style.display = 'none';
-        if (btnSave) btnSave.style.display = 'none';
-    },
-
-    closeAddModal() {
-        document.getElementById('addBankModal')!.style.display = 'none';
-    },
-
-    filterBackends(query: string) {
-        const q = query || '';
-        const filtered = this.backends.filter(b =>
-            window.permissiveMatch([b.name, b.description, b.uuid, b.id], q)
-        );
-        this.renderBackendsGrid(filtered);
-    },
-
-    renderBackendsGrid(backendsList: Backend[]) {
-        const grid = document.getElementById('backendsGrid');
-        if (!grid) return;
-
-        renderBankChoices(grid,backendsList,name => this.selectBackend(name));
-    },
-
-    selectBackend(backendName: string) {
-        const backend = this.backends.find(b => b.name === backendName);
-        if (!backend) return;
-
-        this.selectedBackend = backend;
-        document.getElementById('stepSelectBank')!.style.display = 'none';
-        document.getElementById('stepCredentials')!.style.display = 'block';
-        document.querySelector<HTMLButtonElement>('#btnSaveConnection')!.style.display = 'inline-block';
-
-        document.querySelector<HTMLInputElement>('#connLabelInput')!.value = backend.description || backend.name;
-        renderBankCredentials(backend,!!this.vaultStatus?.is_unlocked,!!this.connections?.length,this.vaultStatus?.remaining_days || 0);
-        this.renderDynamicFields(backend.fields || []);
-    },
-
-    backToBankSelection() {
-        document.getElementById('stepSelectBank')!.style.display = 'block';
-        document.getElementById('stepCredentials')!.style.display = 'none';
-        document.querySelector<HTMLButtonElement>('#btnSaveConnection')!.style.display = 'none';
-    },
-
-    async saveConnection() {
-        if (!this.selectedBackend) return;
-
-        const label = document.querySelector<HTMLInputElement>('#connLabelInput')!.value.trim();
-        const masterPw = document.querySelector<HTMLInputElement>('#connMasterPwInput')?.value;
-        const isUnlocked = this.vaultStatus?.is_unlocked;
+    async saveConnection(backend: string, label: string, masterPw: string, credentials: ConnectionCredentials) {
         const token = this.getVaultToken();
-        const errDiv = document.getElementById('addBankErrorMsg');
-        if (!errDiv) return;
-        errDiv.style.display = 'none';
-
-        if (!label) {
-            renderContainer(errDiv,window.i18n ? window.i18n.t('bank_sync_conn_name_required') : 'Veuillez saisir un nom pour cette connexion.');
-            errDiv.style.display = 'block';
-            return;
-        }
-        if (!masterPw && !isUnlocked) {
-            renderContainer(errDiv,window.i18n ? window.i18n.t('bank_sync_master_pw_required') : 'Veuillez saisir le mot de passe maître pour chiffrer vos identifiants.');
-            errDiv.style.display = 'block';
-            return;
-        }
-
-        const credentials:Record<string,string|boolean|undefined> = {};
-        const fields = this.selectedBackend.fields || [];
-        if (fields.length === 0) {
-            credentials.login = document.querySelector<HTMLInputElement>('#cred_login')?.value?.trim();
-            credentials.password = document.querySelector<HTMLInputElement>('#cred_password')?.value;
-        } else {
-            fields.forEach(f => {
-                const el = document.getElementById(`cred_${f.id}`);
-                if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
-                    credentials[f.id] = el instanceof HTMLInputElement && f.type === 'checkbox' ? el.checked : el.value.trim();
-                }
-            });
-        }
-
-        const btn = document.querySelector<HTMLButtonElement>('#btnSaveConnection');
-        if (!btn) return;
-        btn.disabled = true;
-        btn.innerText = window.i18n ? window.i18n.t('bank_sync_save_btn') || 'Chiffrement & Sauvegarde...' : 'Chiffrement & Sauvegarde...';
-
         try {
             const payload = {
-                backend: this.selectedBackend.name,
+                backend,
                 label: label,
                 master_password: masterPw || null,
                 vault_token: token || null,
@@ -247,7 +133,6 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             }
 
             this.clearCachedRemoteAccounts(newConn);
-            this.closeAddModal();
             await this.loadConnections();
             this.showToast(window.i18n ? window.i18n.t('bank_sync_toast_conn_saved') : 'Connexion bancaire ajoutée et chiffrée avec succès !', 'success');
 
@@ -255,17 +140,13 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             setTimeout(() => this.openMappingModal(newConn.id, true), 400);
 
         } catch (err) {
-            const rawMsg = errorMessage(err) || 'Erreur lors de la création de la connexion.';
-            renderConnectionError(errDiv,{message:rawMsg,report:'Erreur création connexion: '+(this.selectedBackend?.name || ''),close:() => this.closeAddModal()});
-            errDiv.style.display = 'block';
-        } finally {
-            btn.disabled = false;
-            btn.innerText = window.i18n.t('bank_sync_save_btn');
+            throw new Error(errorMessage(err) || t('bank_sync_error_default', 'Erreur lors de la création de la connexion.'));
         }
     },
 
     // ── MAPPING DES COMPTES ──────────────────────────────────────────
     async openMappingModal(connId: number, forceRefresh = false) {
+        if (this._savingMapping) return;
         this._justLinked = null;
         this.activeConnId = connId;
         const conn = this.connections.find(c => c.id === connId);
@@ -274,6 +155,11 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         const modal = document.getElementById('mappingModal');
         const container = document.getElementById('mappingRowsContainer');
         if (!modal || !container) return;
+        const request = {};
+        this._mappingRequest = request;
+        this.mappingEventSource?.close();
+        this.mappingEventSource = null;
+        this.currentConnection = null;
         modal.style.display = 'flex';
 
         // 1. Vérifier si les comptes distants sont déjà en cache pour cette connexion exacte
@@ -300,6 +186,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             );
         }
 
+        if (this._mappingRequest !== request) return;
         if (!pw) {
             if (cachedAccounts && cachedAccounts.length > 0) {
                 this.currentConnection = conn;
@@ -311,18 +198,15 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             return;
         }
 
-        // Fermer un éventuel flux précédent
-        if (this.mappingEventSource) {
-            this.mappingEventSource.close();
-            this.mappingEventSource = null;
-        }
-
         const streamPath = `/api/bank-sync/connections/${connId}/test-stream`;
         const sseUrl = window.API ? window.API.fullUrl(streamPath) : streamPath;
-        const es = new EventSource(window.API ? await window.API.withSession(sseUrl) : sseUrl);
+        const sessionUrl = window.API ? await window.API.withSession(sseUrl) : sseUrl;
+        if (this._mappingRequest !== request) return;
+        const es = new EventSource(sessionUrl);
         this.mappingEventSource = es;
 
         es.addEventListener('progress', (e) => {
+            if (this._mappingRequest !== request) return;
             try {
                 const d = JSON.parse(e.data);
                 const txt = document.getElementById('mappingModalLoadingText');
@@ -331,6 +215,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         });
 
         es.addEventListener('2fa_required', (e) => {
+            if (this._mappingRequest !== request) return;
             try {
                 const d = JSON.parse(e.data);
                 this.activeSessionId = d.session_id;
@@ -339,12 +224,12 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         });
 
         es.addEventListener('accounts', (e) => {
+            if (this._mappingRequest !== request) return;
             try {
                 const d = JSON.parse(e.data);
                 es.close();
                 this.mappingEventSource = null;
-                const twoFAModal = document.getElementById('twoFAModal');
-                if (twoFAModal) twoFAModal.style.display = 'none';
+                this.hide2FA();
                 this.currentConnection = conn;
                 this.currentRemoteAccounts = d.accounts || [];
                 this.saveCachedRemoteAccounts(conn, this.currentRemoteAccounts);
@@ -356,9 +241,9 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         });
 
         es.addEventListener('error', (e) => {
+            if (this._mappingRequest !== request) return;
             let errorMsg = 'Erreur lors de la communication avec la banque.';
-            const twoFAModal = document.getElementById('twoFAModal');
-            if (twoFAModal) twoFAModal.style.display = 'none';
+            this.hide2FA();
             try {
                 if (e instanceof MessageEvent && e.data) {
                     const d = JSON.parse(e.data);
@@ -382,6 +267,8 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
     },
 
     closeMappingModal() {
+        this._mappingRequest = undefined;
+        this.currentConnection = null;
         this._justLinked = null;
         if (this.mappingEventSource) {
             this.mappingEventSource.close();
@@ -610,19 +497,23 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
 
     async saveMapping() {
         const connId = this.activeConnId;
-        if (!connId) return;
+        if (!connId || this.currentConnection?.id !== connId || this._savingMapping) return;
 
         const mapping = this._readMappingFromDom();
+        const request = this._mappingRequest;
+        this._savingMapping = true;
 
         try {
             await API.put(`/api/bank-sync/connections/${connId}`, {
                 account_mapping: mapping
             });
-            this.closeMappingModal();
+            if (this._mappingRequest === request) this.closeMappingModal();
             await this.loadConnections();
             this.showToast('Association des comptes enregistrée !', 'success');
         } catch (err) {
             this.showToast('Erreur : ' + (errorMessage(err)), 'error');
+        } finally {
+            this._savingMapping = false;
         }
     },
 

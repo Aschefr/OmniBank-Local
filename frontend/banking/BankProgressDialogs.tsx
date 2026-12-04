@@ -1,8 +1,9 @@
+import {BankApprovalHost} from './BankApproval';
 import {BankDialogFrame, type BankDialogProps} from './BankDialogFrame';
 
 export function BankProgressDialogs({bank}: BankDialogProps) {
     return <>
-        <BankDialogFrame id="twoFAModal" level={10100} opacity={0.75} blur={6}/>
+        <BankApprovalHost/>
         <BankDialogFrame id="syncProgressModal" level={10050} opacity={0.7}>
             <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '500px', padding: '28px', textAlign: 'center', boxShadow: '0 20px 40px rgba(0,0,0,0.4)'}}>
             <div style={{fontSize: '40px', marginBottom: '14px', display: 'inline-block', animation: 'spin-reverse 2s linear infinite'}}>🔄</div>

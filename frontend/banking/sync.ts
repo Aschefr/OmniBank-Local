@@ -1,4 +1,6 @@
-import {mountBankApproval} from './BankApproval';
+import {showBankSyncCooldown} from './BankSecurityDialogs';
+import {containerRoot} from '../containerRoot';
+import {bankApproval} from './BankApproval';
 import {controllerMethods} from '../controllerMethods';
 import type {Connection} from './BankSyncScreen';
 import {errorMessage, type VaultState} from './vault';
@@ -449,54 +451,22 @@ export const syncController = controllerMethods<SyncHost>()({
         await this._startFreshSync(connId);
     },
 
-    showCooldownModal(_connId: number, elapsedMs: number, cached: Cached | null) {
-        const modal = document.getElementById('bankSyncCooldownModal')!;
-        const msgEl = document.getElementById('cooldownModalMsg')!;
-        const btnReopen = document.getElementById('btnReopenCachedPreview')!;
-
-        const elapsedSec = Math.floor(elapsedMs / 1000);
-        const elapsedMin = Math.floor(elapsedSec / 60);
-        const remainingSec = Math.floor((this.COOLDOWN_MS - elapsedMs) / 1000);
-        const remainingMin = Math.ceil(remainingSec / 60);
-
-        const timeAgoStr = elapsedMin > 0 ? `${elapsedMin} min` : `${elapsedSec} sec`;
-
-        msgEl.innerHTML = `
-            Une synchronisation a déjà été effectuée il y a <strong>${timeAgoStr}</strong> (délai de sécurité conseillé : <strong>5 min</strong> — reste ~${remainingMin} min).<br><br>
-            Pour préserver l'accès à votre banque et éviter tout blocage ou demande de code 2FA répétée, vous pouvez consulter directement le dernier relevé obtenu sans réinterroger les serveurs de la banque.
-        `;
-
-        if (cached && cached.data) {
-            let totalOps = 0;
-            (cached.data.accounts || []).forEach(a => totalOps += (a.transactions || []).length);
-            btnReopen.innerHTML = `📋 Rouvrir le dernier aperçu (${totalOps} opérations)`;
-            btnReopen.style.display = 'flex';
-        } else {
-            btnReopen.style.display = 'none';
-        }
-
-        modal.style.display = 'flex';
-    },
-
-    async reopenCachedPreview() {
-        this.closeCooldownModal();
-        if (this.activeConnId) {
-            const cached = this.getCachedPreview(this.activeConnId);
-            if (cached && cached.data) {
-                await this.openReviewModal(this.activeConnId, cached.data);
-            }
-        }
-    },
-
-    async forceSyncAnyway() {
-        this.closeCooldownModal();
-        if (this.activeConnId) {
-            await this._startFreshSync(this.activeConnId);
-        }
-    },
-
-    closeCooldownModal() {
-        document.getElementById('bankSyncCooldownModal')!.style.display = 'none';
+    showCooldownModal(connId: number, elapsedMs: number, cached: Cached | null) {
+        const host = document.getElementById('bankSyncCooldownHost');
+        if (!host) return;
+        const close = () => containerRoot(host).render(null);
+        showBankSyncCooldown(host, {
+            elapsedSeconds: Math.max(0, Math.floor(elapsedMs / 1000)),
+            remainingMinutes: Math.ceil((this.COOLDOWN_MS - elapsedMs) / 60_000),
+            operationCount: cached?.data ? (cached.data.accounts || []).reduce((total, account) => total + (account.transactions?.length ?? 0), 0) : null,
+            close,
+            reopen: () => {
+                close();
+                if (cached?.data) void this.openReviewModal(connId, cached.data);
+            },
+            force: () => { close(); void this._startFreshSync(connId); },
+            t: key => window.i18n.t(key),
+        });
     },
 
     async _startFreshSync(connId: number) {
@@ -556,8 +526,7 @@ export const syncController = controllerMethods<SyncHost>()({
             this.refreshActiveViews().then(() => {
                 window.dispatchEvent(new CustomEvent('bank_sync_completed'));
             });
-            const twoFAModal = document.getElementById('twoFAModal')!;
-            if (twoFAModal) twoFAModal.style.display = 'none';
+            this.hide2FA();
             setTimeout(() => {
                 progressModal.style.display = 'none';
                 this.openReviewModal(connId, previewData);
@@ -570,8 +539,7 @@ export const syncController = controllerMethods<SyncHost>()({
             progressBar.style.width = '100%';
             es.close();
             this.eventSource = null;
-            const twoFAModal = document.getElementById('twoFAModal')!;
-            if (twoFAModal) twoFAModal.style.display = 'none';
+            this.hide2FA();
             setTimeout(() => {
                 progressModal.style.display = 'none';
                 if (data.accounts) {
@@ -595,8 +563,7 @@ export const syncController = controllerMethods<SyncHost>()({
             es.close();
             this.eventSource = null;
             progressModal.style.display = 'none';
-            const twoFAModal = document.getElementById('twoFAModal')!;
-            if (twoFAModal) twoFAModal.style.display = 'none';
+            this.hide2FA();
             this.showToast('Échec de la synchronisation : ' + msg, 'error');
             this.loadConnections();
         });
@@ -607,55 +574,45 @@ export const syncController = controllerMethods<SyncHost>()({
         const progressModal = document.getElementById('syncProgressModal')!;
         if (progressModal) progressModal.style.display = 'none';
 
-        const modal = document.getElementById('twoFAModal')!;
-        mountBankApproval(modal, {app:type === 'app_validation', message, t:key => window.i18n.t(key),
-            submit:() => this.submit2FA(), cancel:() => this.cancel2FA()});
-        modal.style.display = 'flex';
-        const input = modal.querySelector<HTMLInputElement>('#twoFAOtpInput');
-        if (input) input.value = '';
-        const confirm = modal.querySelector<HTMLButtonElement>('#twoFAConfirmBtn')!;
-        confirm.disabled = false;
-        confirm.textContent = window.i18n.t(type === 'app_validation' ? 'bank_sync_2fa_app_confirm_btn' : 'bank_sync_2fa_send_btn');
+        const sessionId = this.activeSessionId;
+        bankApproval.current?.show({app:type === 'app_validation', message, t:key => window.i18n.t(key),
+            submit:value => this.submit2FA(sessionId, value), cancel:() => this.cancel2FA()});
     },
 
-    async submit2FA() {
-        if (!this.activeSessionId) return;
-
-        const otpInput = document.querySelector<HTMLInputElement>('#twoFAOtpInput')!;
-        const isOtp = document.getElementById('twoFAOtpInputContainer')!.style.display !== 'none';
-        const value = isOtp ? otpInput.value.trim() : null;
-        const confirmBtn = document.querySelector<HTMLButtonElement>('#twoFAConfirmBtn')!;
-
-        if (!isOtp && confirmBtn) {
-            confirmBtn.disabled = true;
-            confirmBtn.innerHTML = `<span class="spinner-small" style="width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;display:inline-block;animation:spin 0.8s linear infinite;margin-right:6px;vertical-align:middle;"></span> Vérification...`;
-        }
-
+    async submit2FA(sessionId: string | null, value: string | null) {
+        if (!sessionId || sessionId !== this.activeSessionId) return false;
         try {
             await API.post('/api/bank-sync/2fa/respond', {
-                session_id: this.activeSessionId,
-                response_type: isOtp ? 'otp_code' : 'app_validated',
-                value: value
+                session_id: sessionId,
+                response_type: value === null ? 'app_validated' : 'otp_code',
+                value
             });
-            if (isOtp) {
-                document.getElementById('twoFAModal')!.style.display = 'none';
+            if (value !== null && sessionId === this.activeSessionId) {
+                this.hide2FA();
             }
+            return true;
         } catch (err) {
-            if (confirmBtn) confirmBtn.disabled = false;
-            this.showToast('Erreur validation 2FA : ' + (errorMessage(err)), 'error');
+            this.showToast('Erreur validation 2FA : ' + errorMessage(err), 'error');
+            return false;
         }
+    },
+
+    hide2FA() {
+        bankApproval.current?.hide();
     },
 
     async cancel2FA() {
-        if (this.activeSessionId) {
+        const sessionId = this.activeSessionId;
+        if (sessionId) {
             try {
                 await API.post('/api/bank-sync/2fa/respond', {
-                    session_id: this.activeSessionId,
+                    session_id: sessionId,
                     response_type: 'cancel'
                 });
             } catch (_) {}
         }
-        document.getElementById('twoFAModal')!.style.display = 'none';
+        if (sessionId !== this.activeSessionId) return;
+        this.hide2FA();
         this.abortSync();
     },
 

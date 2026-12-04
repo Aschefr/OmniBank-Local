@@ -1,3 +1,4 @@
+import {copyReportText} from './copyReportText';
 interface FrontendIncident {
     type: string; timestamp: string; message?: string; detail?: string; filename?: string;
     lineno?: number; colno?: number; stack?: string | null; endpoint?: string; status?: number;
@@ -271,17 +272,7 @@ export const errorReporter = {
     async copyReportToClipboard(userNote = '') {
         try {
             const report = await this.generateMarkdownReport(userNote);
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(report);
-            } else {
-                // Fallback for older webviews
-                const ta = document.createElement('textarea');
-                ta.value = report;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-            }
+            await copyReportText(report);
             const successMsg = window.i18n?.t('diag_copied_toast') || '📋 Rapport copié dans le presse-papier ! Vous pouvez le coller dans une Issue GitHub.';
             if (typeof showToast === 'function') {
                 showToast(successMsg, 'success', 5000);

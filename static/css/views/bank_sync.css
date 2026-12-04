@@ -309,3 +309,29 @@ input[type="range"]::-moz-range-thumb:hover {
 .bank-empty-actions { justify-content: center; }
 .bank-empty-actions button { font-size: 12px; padding: 7px 16px; border-radius: 8px; }
 .bank-loading { padding: 20px; text-align: center; color: var(--text-muted); }
+
+.bank-method-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: start;
+    padding: 18px;
+    background: var(--bg-card);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    color: var(--text-main);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color .2s ease, transform .2s ease;
+}
+.bank-method-card:hover, .bank-method-card:focus-visible {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+.bank-method-heading { display: flex; justify-content: space-between; align-items: center; font-size: 28px; margin-bottom: 12px; }
+.bank-method-badge { border: 1px solid; border-radius: 20px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+.bank-method-badge.online { background: rgba(16,185,129,.15); color: #10b981; border-color: rgba(16,185,129,.3); }
+.bank-method-badge.file { background: rgba(99,102,241,.15); color: var(--accent); border-color: rgba(99,102,241,.3); }
+.bank-method-card strong { margin-bottom: 8px; font-size: 14px; }
+.bank-method-description { flex: 1; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+.bank-method-next { margin-top: 16px; font-size: 13px; font-weight: 600; color: var(--accent); }

@@ -1,17 +1,36 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
+import {createRef, useImperativeHandle, useRef, useState} from 'react';
+import {BankDialogFrame} from './BankDialogFrame';
 
 interface Props {
     app: boolean;
     message?: string;
     t(key: string): string;
-    submit(): void;
+    submit(value: string | null): Promise<boolean> | boolean | void;
     cancel(): void;
 }
 
 export function BankApproval({app, message, t, submit, cancel}: Props) {
+    const input = useRef<HTMLInputElement>(null);
+    const submitting = useRef(false);
+    const [busy, setBusy] = useState(false);
     return (
-        <div style={{background:'var(--bg-card)', border:'2px solid var(--accent)', borderRadius:'20px', width:'95%', maxWidth:'480px', padding:'28px', textAlign:'center', boxShadow:'0 25px 50px rgba(0,0,0,0.5)'}}>
+        <form onSubmit={async event => {
+            event.preventDefault();
+            if (submitting.current) return;
+            submitting.current = true;
+            setBusy(true);
+            let keepWaiting = false;
+            try {
+                const accepted = await submit(app ? null : input.current?.value.trim() ?? '');
+                keepWaiting = app && accepted === true;
+                if (accepted && input.current) input.current.value = '';
+            } finally {
+                if (!keepWaiting) {
+                    submitting.current = false;
+                    setBusy(false);
+                }
+            }
+        }} style={{background:'var(--bg-card)', border:'2px solid var(--accent)', borderRadius:'20px', width:'95%', maxWidth:'480px', padding:'28px', textAlign:'center', boxShadow:'0 25px 50px rgba(0,0,0,0.5)'}}>
             <div id="twoFAIcon" style={{fontSize:'48px', marginBottom:'16px'}}>{app ? '📱' : '🔑'}</div>
             <h3 id="twoFATitle" style={{margin:'0 0 10px 0', fontSize:'20px', fontWeight:'800', color:'var(--text-main)'}} >
                 {t(app ? 'bank_sync_2fa_app_title' : 'bank_sync_2fa_otp_title')}
@@ -26,21 +45,30 @@ export function BankApproval({app, message, t, submit, cancel}: Props) {
             </div>
 
             <div id="twoFAOtpInputContainer" style={{display:app ? 'none' : 'block', marginBottom:'20px'}}>
-                <input type="text" id="twoFAOtpInput" aria-labelledby="twoFATitle" autoComplete="one-time-code" className="input-styled" style={{width:'100%', fontSize:'20px', letterSpacing:'6px', textAlign:'center', padding:'12px'}} placeholder="123456" />
+                <input autoFocus={!app} ref={input} type="text" id="twoFAOtpInput" aria-labelledby="twoFATitle" autoComplete="one-time-code" className="input-styled" style={{width:'100%', fontSize:'20px', letterSpacing:'6px', textAlign:'center', padding:'12px'}} placeholder="123456" />
             </div>
 
             <div style={{display:'flex', gap:'10px', justifyContent:'center'}}>
-                <button className="btn btn-secondary" onClick={cancel} style={{flex:'1'}} data-i18n="bank_sync_cancel">
+                <button type="button" className="btn btn-secondary" onClick={() => { if (input.current) input.current.value = ""; cancel(); }} style={{flex:'1'}} data-i18n="bank_sync_cancel">
                     {t('bank_sync_cancel')}
                 </button>
-                <button id="twoFAConfirmBtn" className="btn btn-primary" onClick={submit} style={{flex:'1', fontWeight:'700'}} >
+                <button autoFocus={app} id="twoFAConfirmBtn" type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy} style={{flex:'1', fontWeight:'700'}} >
                     {t(app ? 'bank_sync_2fa_app_confirm_btn' : 'bank_sync_2fa_send_btn')}
                 </button>
             </div>
-        </div>
+        </form>
     );
 }
 
-export function mountBankApproval(host: HTMLElement, props: Props) {
-    flushSync(() => containerRoot(host).render(<BankApproval {...props}/>));
+export const bankApproval = createRef<{show(props:Props):void; hide():void}>();
+
+export function BankApprovalHost() {
+    const [challenge,setChallenge] = useState<{id:number; props:Props} | null>(null);
+    useImperativeHandle(bankApproval, () => ({
+        show(props) { setChallenge(previous => ({id:(previous?.id ?? 0) + 1, props})); },
+        hide() { setChallenge(null); },
+    }), []);
+    return <BankDialogFrame id="twoFAModal" level={10100} opacity={0.75} blur={6} open={!!challenge} labelledBy="twoFATitle">
+        {challenge && <BankApproval key={challenge.id} {...challenge.props}/>}
+    </BankDialogFrame>;
 }

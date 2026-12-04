@@ -1,29 +1,9 @@
+import {containerRoot} from '../containerRoot';
 import {BankDialogFrame, type BankDialogProps} from './BankDialogFrame';
 
 export function BankSecurityDialogs({bank}: BankDialogProps) {
     return <>
-        <BankDialogFrame id="bankSyncCooldownModal" level={10150} opacity={0.7}>
-            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '480px', padding: '26px', textAlign: 'center', boxShadow: '0 25px 50px rgba(0,0,0,0.5)'}}>
-            <div style={{fontSize: '42px', marginBottom: '12px'}}>⏳</div>
-            <h3 style={{margin: '0 0 8px 0', fontSize: '18px', fontWeight: '800', color: 'var(--text-main)'}} data-i18n="bank_sync_cooldown_title">
-                {window.i18n.t('bank_sync_cooldown_title')}
-            </h3>
-            <p id="cooldownModalMsg" style={{fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.5', margin: '0 0 20px 0'}} data-i18n="bank_sync_cooldown_msg">
-                {window.i18n.t('bank_sync_cooldown_msg')}
-            </p>
-            <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
-                <button id="btnReopenCachedPreview" className="btn btn-primary" style={{display: 'none', fontWeight: '700', padding: '10px', borderRadius: '10px', justifyContent: 'center'}} onClick={() => bank.reopenCachedPreview()} data-i18n="bank_sync_reopen_cached_btn">
-                    {window.i18n.t('bank_sync_reopen_cached_btn')}
-                </button>
-                <button className="btn btn-secondary" style={{fontSize: '12px', padding: '8px', borderRadius: '8px'}} onClick={() => bank.forceSyncAnyway()} data-i18n="bank_sync_force_sync_btn">
-                    {window.i18n.t('bank_sync_force_sync_btn')}
-                </button>
-                <button className="btn btn-secondary" style={{fontSize: '12px', padding: '8px', borderRadius: '8px', opacity: '0.8'}} onClick={() => bank.closeCooldownModal()} data-i18n="bank_sync_close_btn">
-                    {window.i18n.t('bank_sync_close_btn')}
-                </button>
-            </div>
-        </div>
-        </BankDialogFrame>
+        <div id="bankSyncCooldownHost" />
         <BankDialogFrame id="masterPasswordModal" level={10200} opacity={0.7}>
             <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '440px', padding: '24px', textAlign: 'center', boxShadow: '0 25px 50px rgba(0,0,0,0.5)'}}>
             <div style={{fontSize: '40px', marginBottom: '12px'}}>🔐</div>
@@ -73,4 +53,38 @@ export function BankSecurityDialogs({bank}: BankDialogProps) {
         </div>
         </BankDialogFrame>
     </>;
+}
+
+
+export function BankSyncCooldown({operationCount, elapsedSeconds, remainingMinutes, reopen, force, close, t}: {
+    operationCount: number | null;
+    elapsedSeconds: number;
+    remainingMinutes: number;
+    reopen(): void;
+    force(): void;
+    close(): void;
+    t(key: string): string;
+}) {
+    const time = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined);
+    const elapsed = elapsedSeconds >= 60
+        ? time.format(-Math.floor(elapsedSeconds / 60), 'minute')
+        : time.format(-elapsedSeconds, 'second');
+    return <BankDialogFrame id="bankSyncCooldownModal" level={10150} opacity={0.7} open labelledBy="bankSyncCooldownTitle">
+        <div style={{background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:18,width:'95%',maxWidth:480,padding:26,textAlign:'center'}}>
+            <div style={{fontSize:42,marginBottom:12}}>⏳</div>
+            <h3 id="bankSyncCooldownTitle">{t('bank_sync_cooldown_title')}</h3>
+            <p id="cooldownModalMsg">{t('bank_sync_cooldown_msg')}<br/><strong>{elapsed} · {time.format(remainingMinutes, 'minute')}</strong></p>
+            <div style={{display:'flex',flexDirection:'column',gap:10}}>
+                {operationCount !== null && <button type="button" id="btnReopenCachedPreview" className="btn btn-primary" onClick={reopen}>
+                    {t('bank_sync_reopen_cached_btn')} ({operationCount})
+                </button>}
+                <button type="button" className="btn btn-secondary" onClick={force}>{t('bank_sync_force_sync_btn')}</button>
+                <button type="button" autoFocus className="btn btn-secondary" onClick={close}>{t('bank_sync_close_btn')}</button>
+            </div>
+        </div>
+    </BankDialogFrame>;
+}
+
+export function showBankSyncCooldown(host: HTMLElement, props: Parameters<typeof BankSyncCooldown>[0]) {
+    containerRoot(host).render(<BankSyncCooldown {...props}/>);
 }

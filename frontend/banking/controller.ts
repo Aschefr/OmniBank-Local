@@ -33,7 +33,6 @@ export const bankSync = controllerMethods<BankModules>()({
     _connectionsPromise: null,
     backends: [],
     localAccounts: [],
-    selectedBackend: null,
     activeSessionId: null,
     eventSource: null,
 
