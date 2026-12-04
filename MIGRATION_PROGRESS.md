@@ -2,6 +2,15 @@
 
 <!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,887 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,887 nonblank lines.<!-- migration-loc:end -->
 
+## Dormant React component verification
+
+Thirteen Year-End Wizard controls and thirteen legacy preview controls have direct passing component evidence. Their register rows identify owners, tests and production reachability.
+
+The dashboard numerator counts reachable React actions. The total includes dormant controls, and the legend shows their passing component evidence separately.
+
+[Evidence gallery](docs/migration-screenshots/dormant-component-status/index.html)
+
+
 ## Shared import and statement intake
 
 The React file input allows choosing the same file twice. The local intake service serializes direct requests and retains the account used for a background analysis.

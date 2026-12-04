@@ -1,0 +1,210 @@
+[
+  {
+    "routes": "recurrences",
+    "interaction": "Include or exclude a series from renewal",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Edit a renewal description",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Set the renewal frequency",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Assign a renewal category",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Enter the renewal amount",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Set the renewal day",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Change the target renewal year",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Choose the reference year",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Reset the renewal draft",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Select or clear all renewals",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Add a series to the renewal draft",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Save the renewal draft and close",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "recurrences",
+    "interaction": "Validate the annual renewal",
+    "owner": "frontend/recurrences/RenewalWizard.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+    "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Filter the import preview by action",
+    "owner": "frontend/import/ImportExportDialogs.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportIntake.stories.tsx#ConditionalPreviewControls",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Cancel the import preview",
+    "owner": "frontend/import/ImportExportDialogs.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportIntake.stories.tsx#ConditionalPreviewControls",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Save the reviewed import",
+    "owner": "frontend/import/ImportExportDialogs.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportIntake.stories.tsx#ConditionalPreviewControls",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Edit a proposed import description",
+    "owner": "frontend/import/ImportPreviewRows.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportPreviewRows.stories.tsx#EditDraft",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Remove an import preview row",
+    "owner": "frontend/import/ImportPreviewRows.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportPreviewRows.stories.tsx#RemoveReconciled",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Select an attachment folder",
+    "owner": "frontend/import/AttachmentFolder.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/AttachmentFolder.stories.tsx#Choose",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Continue without the requested attachment folder",
+    "owner": "frontend/import/AttachmentFolder.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/AttachmentFolder.stories.tsx#Choose",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Edit the import posting date",
+    "owner": "frontend/import/ImportPreviewRows.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportPreviewRows.stories.tsx#EditDraft",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Edit the import amount",
+    "owner": "frontend/import/ImportPreviewRows.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportPreviewRows.stories.tsx#RemoveReconciled",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Categorise one import preview row with AI",
+    "owner": "frontend/import/ImportPreviewRows.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportPreviewRows.stories.tsx#EditDraft",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Categorise all new import rows with AI",
+    "owner": "frontend/import/ImportExportDialogs.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportIntake.stories.tsx#ConditionalPreviewControls",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Change an editable legacy import category",
+    "owner": "frontend/import/ImportPreviewRows.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/ImportPreviewRows.stories.tsx#ChooseDraftCategory",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  },
+  {
+    "routes": "shared",
+    "interaction": "Include or omit matching local attachments before saving",
+    "owner": "frontend/import/AttachmentFolder.tsx",
+    "status": "verified-component",
+    "evidence": "frontend/import/AttachmentFolder.stories.tsx#AttachmentChoice",
+    "native lifecycle": "Excluded from reachable action count. The browser fixture invokes ImportWizard.renderImportTable directly. Standard file selection routes to unified statement review or error feedback. Component evidence is recorded separately."
+  }
+]

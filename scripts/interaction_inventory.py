@@ -1,6 +1,6 @@
 """Render the manually reviewed interaction register and surface additional source review candidates."""
 from collections import Counter, defaultdict
-from migration_dashboard import SURFACES
+from migration_dashboard import STATUSES, SURFACES
 import csv
 from html import escape
 from pathlib import Path
@@ -24,8 +24,7 @@ def ownership_chart(root, candidates):
     covered = set()
     seen = set()
     details = defaultdict(list)
-    statuses = {'verified': 'React verified', 'native': 'Native verified',
-                'controller': 'Controller', 'review': 'Review pending'}
+    statuses = dict(STATUSES)
     for row in rows:
         route, action, owner, status, evidence, lifecycle = (row[key] for key in
             ('routes','interaction','owner','status','evidence','native lifecycle'))
@@ -34,8 +33,10 @@ def ownership_chart(root, candidates):
             raise ValueError(f'Invalid interaction inventory entry {key!r} ({owner}, {status})')
         seen.add(key)
         covered.update(route.split(','))
-        if status == 'verified' and (not owner.endswith('.tsx') or not evidence):
+        if status in {'verified', 'verified-component'} and (not owner.endswith('.tsx') or not evidence):
             raise ValueError(f'Missing verified React owner or evidence for {key!r}')
+        if status == 'verified-component' and not lifecycle:
+            raise ValueError(f'Missing component lifecycle and reachability evidence for {key!r}')
         if status == 'native' and (not evidence or not lifecycle):
             raise ValueError(f'Missing native cleanup or verification for {key!r}')
         if evidence:
@@ -56,18 +57,21 @@ def ownership_chart(root, candidates):
     counts = Counter(row['status'] for row in rows)
     total = len(rows)
     pct = counts['verified'] / total
+    component_pct = counts['verified-component'] / total
     backlog = ''.join(f'<tr><td><a href="../{escape(name)}">{escape(name)}</a></td>'
                       + ''.join(f'<td>{n}</td>' for n in hits) + '</tr>' for name, hits in candidates)
-    return ('<figure class="size-chart" aria-labelledby="ownership-title"><h2 id="ownership-title">Verified React-owned interactions</h2>'
+    return ('<figure class="size-chart" aria-labelledby="ownership-title"><h2 id="ownership-title">Reachable React-owned interactions verified</h2>'
             f'<div class="size-label"><b>{counts["verified"]} of {total} inventoried actions</b><span>{pct:.1%}</span></div>'
             f'<div class="size-track" role="progressbar" aria-labelledby="ownership-title" aria-valuemin="0" '
             f'aria-valuenow="{counts["verified"]}" aria-valuemax="{total}" '
             f'aria-valuetext="{counts["verified"]} of {total} interactions verified">'
-            f'<span class="size-ts" style="width:{pct:.4%}"></span><span class="size-js" style="flex:1"></span></div>'
-            f'<p>{counts["native"]} tested native actions are documented in the register. '
+            f'<span class="size-ts" style="width:{pct:.4%}"></span>'
+            f'<span class="dash-verified-component" style="width:{component_pct:.4%}"></span><span class="size-js" style="flex:1"></span></div>'
+            f'<p>{counts["verified-component"]} dormant React controls have passing direct component tests and no production entry. '
+            f'{counts["native"]} tested native actions are documented in the register. '
             f'{counts["controller"]} actions have controller owners and {counts["review"]} await ownership and evidence review.</p>'
             '<figcaption>Inventory in progress across all 14 routes and shared UI. Each row represents a user action. Shared actions count once. '
-            'The numerator requires a reviewed React owner and a passing interaction test. Newly discovered actions can change the denominator.</figcaption>'
+            'The numerator counts reachable React actions with a reviewed owner and a passing test. The denominator includes dormant controls.</figcaption>'
             + ''.join(f'<details><summary>{escape(SURFACES.get(route,route))} · {len(records)} interactions</summary>'
                       f'<div class="scroll" id="route-evidence-{route}" tabindex="-1"><table><caption>{escape(SURFACES.get(route,route))} interaction owners and verification evidence</caption><thead><tr>'
                       '<th>Route or surface</th><th>User action</th><th>Owner or entry point</th><th>Status</th><th>Test evidence</th><th>Native integration</th>'

@@ -14,7 +14,8 @@ SURFACES = {
     'categories': 'Categories', 'simulator': 'Simulator',
     'chat': 'Assistant', 'history': 'History', 'config': 'Settings', 'shared': 'Shared UI',
 }
-STATUSES = [('verified', 'React verified'), ('native', 'Native verified'),
+STATUSES = [('verified', 'Reachable React verified'), ('verified-component', 'Dormant React component tested'),
+            ('native', 'Native verified'),
             ('controller', 'Controller-owned'), ('review', 'Awaiting review')]
 
 
@@ -38,7 +39,7 @@ def dashboard(root, report, ts, js, quoted, handler_baseline, listeners, listene
                 + track([('verified', fraction)]) + f'<small>{note}</small></a>')
 
     legend = ''.join(f'<span><i class="dash-{key}"></i>{name} <b>{counts[key]}</b></span>' for key,name in STATUSES)
-    ownership = (f'<a class="dash-ownership" href="#ownership-title"><span>Verified React-owned interactions</span>'
+    ownership = (f'<a class="dash-ownership" href="#ownership-title"><span>Reachable React-owned interactions verified</span>'
                  f'<strong>{counts["verified"]:,} / {total:,} <small>{counts["verified"]/total:.1%}</small></strong>'
                  + track([(key, counts[key]/total) for key,_ in STATUSES]) + '</a>')
     cards = (metric('Production TypeScript', f'{ts/(ts+js):.1%}', ts/(ts+js), f'{ts:,} of {ts+js:,} source lines', 'size-title')
@@ -55,7 +56,10 @@ def dashboard(root, report, ts, js, quoted, handler_baseline, listeners, listene
     galleries = re.findall(r"""<section\b[^>]*?\bid=["']([^"']+)["'][^>]*>\s*<h2[^>]*>([^<]+)</h2>""", report)
     links = ''.join(f'<li><a href="#{escape(target)}">{escape(unescape(label))}</a></li>' for target,label in galleries)
     return ('<div class="migration-dashboard" aria-label="Migration dashboard">' + ownership
-            + '<div class="dash-legend">' + legend + '</div><div class="dash-metrics">' + cards + '</div>'
+            + '<div class="dash-legend">' + legend + '</div>'
+            + '<p class="note">The main count includes reachable React actions. The inventory total includes dormant controls. '
+            'The purple segment shows React components with passing direct tests and no production entry. '
+            'Route counts use the same definition.</p><div class="dash-metrics">' + cards + '</div>'
             + '<details><summary>Test results and screenshot comparisons</summary><ul class="dash-links">'
             + links + '</ul><p>GitHub Actions · <a href="https://github.com/holblin/OmniBank-Local/actions?query=branch%3Amain">Main</a>'
             + ' · <a href="https://github.com/holblin/OmniBank-Local/actions?query=branch%3At3%2Fmigrate-vite-react-typescript">Migration branch</a></p></details>'

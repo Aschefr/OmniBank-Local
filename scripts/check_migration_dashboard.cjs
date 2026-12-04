@@ -10,6 +10,8 @@ async function checkDashboard() {
     const [before, output] = process.argv.slice(2);
     const rows = fs.readFileSync(path.join(root,'docs/frontend-interactions.tsv'),'utf8').trim().split(/\r?\n/).slice(1)
         .map(line=>line.split('\t'));
+    const reachableCount = rows.filter(row=>row[3]==='verified').length;
+    const componentCount = rows.filter(row=>row[3]==='verified-component').length;
     const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || 'chromium'});
     try {
         for (const width of [1440,390]) {
@@ -23,7 +25,12 @@ async function checkDashboard() {
             const dashboard=page.locator('.migration-dashboard');
             await expect(dashboard).toBeVisible();
             assert.ok(await dashboard.evaluate(node=>node.previousElementSibling.tagName==='H1'));
-            await expect(dashboard.locator('.dash-ownership strong')).toContainText(rows.filter(row=>row[3]==='verified').length+' / '+rows.length);
+            await expect(dashboard.locator('.dash-ownership strong')).toContainText(reachableCount.toLocaleString('en-US')+' / '+rows.length.toLocaleString('en-US'));
+            await expect(dashboard.locator('.dash-legend span').filter({hasText:'Dormant React component tested'}).locator('b')).toHaveText(String(componentCount));
+            await expect(dashboard.locator('.dash-legend span').filter({hasText:'Reachable React verified'}).locator('b')).toHaveText(String(reachableCount));
+            await expect(dashboard).toContainText('The main count includes reachable React actions.');
+            const componentBar = dashboard.locator('.dash-ownership .dash-verified-component');
+            assert.ok(Math.abs(parseFloat(await componentBar.evaluate(el=>el.style.width))-100*componentCount/rows.length)<0.001);
             assert.equal(await dashboard.evaluate(node=>node.scrollWidth <= document.documentElement.clientWidth),true);
             for (const href of await dashboard.locator('a[href^="#"]').evaluateAll(links=>links.map(link=>link.hash))) {
                 assert.ok(await page.evaluate(id=>!!document.getElementById(id),decodeURIComponent(href.slice(1))),href);
@@ -66,6 +73,7 @@ async function checkDashboard() {
                 const target=page.locator('#'+id);
                 await expect(target).toBeVisible();
                 assert.equal(await target.locator('tbody tr').count(),scoped.length);
+                assert.equal(await target.getByRole('cell',{name:'Dormant React component tested',exact:true}).count(),scoped.filter(row=>row[3]==='verified-component').length);
             }
             const gallery=dashboard.getByText('Test results and screenshot comparisons');
             await gallery.click();
