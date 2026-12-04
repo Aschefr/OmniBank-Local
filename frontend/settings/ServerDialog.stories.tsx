@@ -1,3 +1,4 @@
+import {useMobileSidebar} from '../layout/useMobileSidebar';
 import {useState} from 'react';
 import fr from '../../static/i18n/fr.json';
 import en from '../../static/i18n/en.json';
@@ -117,7 +118,9 @@ export const DemoBanner: StoryObj<typeof ServerConnectionForm> = {
 export const NativeBackCleanup: StoryObj<typeof ServerConnectionForm> = {
     render: () => {
         const [mounted,setMounted] = useState(false);
-        return <><button onClick={() => setMounted(!mounted)}>{mounted ? 'Unmount' : 'Mount'}</button>
+        const [open,setOpen] = useMobileSidebar();
+        return <><button aria-expanded={open} onClick={() => setOpen(true)}>Sidebar</button>
+            <button onClick={() => setMounted(!mounted)}>{mounted ? 'Unmount' : 'Mount'}</button>
             {mounted && <ServerDialog server={ServerConfig}/>}</>;
     },
     play: async ({canvas,userEvent}) => {
@@ -134,6 +137,11 @@ export const NativeBackCleanup: StoryObj<typeof ServerConnectionForm> = {
             window.Capacitor = {Plugins:{App:{addListener, minimizeApp}}};
             await userEvent.click(canvas.getByRole('button',{name:'Mount'}));
             await expect(addListener).toHaveBeenCalledWith('backButton',expect.any(Function));
+            const sidebar = canvas.getByRole('button',{name:'Sidebar'});
+            await userEvent.click(sidebar);
+            back?.();
+            await waitFor(() => expect(sidebar).toHaveAttribute('aria-expanded','false'));
+            await expect(minimizeApp).not.toHaveBeenCalled();
             back?.();
             await expect(minimizeApp).toHaveBeenCalledOnce();
             await userEvent.click(canvas.getByRole('button',{name:'Unmount'}));

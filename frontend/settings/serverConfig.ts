@@ -1,3 +1,4 @@
+import {dismissMobileSidebar} from '../layout/useMobileSidebar';
 export interface FoundServer {ip: string; port: string; name: string; version: string}
 // server_config.js - Remote Server, Local Network Auto-Discovery & Offline Store Demo Mode
 
@@ -252,16 +253,10 @@ export const ServerConfig = {
                         this.closeModal();
                         return;
                     }
-                    const sidebar = document.querySelector('.app-sidebar.mobile-open');
-                    if (sidebar) {
-                        document.getElementById('sidebarCloseBtn')?.click();
+                    if (!window.dispatchEvent(new Event(dismissMobileSidebar, {cancelable:true}))) return;
+                    if (window.app?.currentView && window.app.currentView !== 'dashboard') {
+                        window.app.loadView('dashboard');
                         return;
-                    }
-                    if (window.app && window.app.currentView && window.app.currentView !== 'dashboard') {
-                        if (typeof window.app.switchView === 'function') {
-                            window.app.switchView('dashboard');
-                            return;
-                        }
                     }
                     if (typeof plugins.App?.minimizeApp === 'function') {
                         plugins.App.minimizeApp().catch(() => {});

@@ -1,5 +1,6 @@
 import {CleanupWorkspace} from '../settings/CleanupWorkspace';
 import {RestoreNotice} from '../autopilot/RestoreNotice';
+import {NavigationProvider} from './NavigationPresentation';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 import type {ShellActions} from './shellActions';
@@ -22,7 +23,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <RestoreNotice/>
         <ModalBackdropGuard/>
         <OfflineDemoBanner server={actions.server}/>
-        <ApplicationChrome {...actions}/>
+        <NavigationProvider><ApplicationChrome {...actions}/></NavigationProvider>
         <div id="confirmMount"/>
         <div id="quickReviewMount"/>
         <div id="aiActionMount"/>

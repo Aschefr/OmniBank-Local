@@ -2679,6 +2679,8 @@
   "msg_uploading_attachments": "Uploading attachments...",
   "nav_accounts": "Accounts",
   "nav_analytics": "Summary",
+  "nav_pilot_new_reviews": "{count} new transaction(s) to review",
+  "nav_pilot_reviews": "{count} transaction(s) to review",
   "nav_autopilot": "Auto-Pilot",
   "nav_bank_sync": "Banks",
   "nav_budgets": "Budgets",

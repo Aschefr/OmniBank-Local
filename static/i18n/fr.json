@@ -2679,6 +2679,8 @@
   "msg_uploading_attachments": "Upload des pièces jointes...",
   "nav_accounts": "Comptes",
   "nav_analytics": "Synthèse",
+  "nav_pilot_new_reviews": "{count} nouvelle(s) opération(s) à vérifier",
+  "nav_pilot_reviews": "{count} opération(s) à vérifier",
   "nav_autopilot": "Auto-Pilote",
   "nav_bank_sync": "Banques",
   "nav_budgets": "Budgets",

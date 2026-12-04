@@ -50,5 +50,10 @@ export const SharedProfileSettings: StoryObj = {
         await expect(density.querySelectorAll('rect')).toHaveLength(4);
         await expect(localStorage.getItem('omni_compact')).toBe('true');
         await expect(refresh).toHaveBeenCalledTimes(1);
+        privacy.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(privacy).toHaveTextContent('🙈');
+        await expect(mobilePrivacy).toHaveAttribute('aria-pressed','true');
+        await expect(ProfileStorage.get('omni_privacy')).toBe('true');
     },
 };

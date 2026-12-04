@@ -1,3 +1,4 @@
+import {navigationDisplay} from '../layout/NavigationPresentation';
 import {sidebarSummary} from './SidebarFinancialSummary';
 import {quickPay} from './QuickPaySettings';
 import {overdraftAlert, type OverdraftWarning} from './OverdraftAlert';
@@ -26,16 +27,8 @@ export const sidebar = controllerMethods<Host>()({
     _sidebarRequest: 0,
     updateNavToggles() {
         const isAiEnabled = Boolean(this.config && (this.config.enable_ai === 'true' || this.config.enable_ai === true));
-        document.querySelectorAll<HTMLElement>('.nav-btn[data-view="chat"]').forEach(btn => {
-            btn.style.display = isAiEnabled ? '' : 'none';
-            btn.classList.toggle('is-hidden', !isAiEnabled);
-        });
-
-        const isSimEnabled = !this.config || (this.config.enable_simulator !== 'false' && this.config.enable_simulator !== false);
-        document.querySelectorAll<HTMLElement>('.nav-btn[data-view="simulator"]').forEach(btn => {
-            btn.style.display = isSimEnabled ? '' : 'none';
-            btn.classList.toggle('is-hidden', !isSimEnabled);
-        });
+        const isSimEnabled = !this.config || String(this.config.enable_simulator) !== 'false';
+        navigationDisplay.current?.update({chat:isAiEnabled, simulator:isSimEnabled});
     },
 
     showUnreconciledBeforePay() {

@@ -1,3 +1,4 @@
+import {useMobileSidebar} from './useMobileSidebar';
 import {SessionHeader} from '../settings/SessionHeader';
 import {SetupWizardWorkspace} from '../onboarding/SetupWizardWorkspace';
 import {NotificationCenter} from '../notifications/NotificationCenter';
@@ -5,8 +6,8 @@ import {DesktopThemeMenu,ThemePicker} from './ThemePicker';
 import {DesktopLanguageMenu} from '../locale/DesktopLanguageMenu';
 import {LanguagePicker} from '../LanguagePicker';
 import {HeaderDisplayControls} from './HeaderDisplayControls';
-import {useLayoutEffect, useState, useSyncExternalStore} from 'react';
-import {DesktopNavigation, RouteButtons} from './DesktopNavigation';
+import {useSyncExternalStore} from 'react';
+import {DesktopNavigation, MobileRouteTab, RouteButtons} from './DesktopNavigation';
 import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
 import {SidebarFinancialSummary} from '../accounts/SidebarFinancialSummary';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
@@ -19,13 +20,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
     const selectedTheme = useSyncExternalStore(theme.subscribe,theme.snapshot);
     const themeProps = {themes:theme.THEMES,selected:selectedTheme,t:(key:string) => locale.t(key),choose:(id:string) => theme.applyTheme(id)};
     const picker = {languages, selected, onSelect: (code: string) => app.setLanguage(code)};
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-    useLayoutEffect(() => {
-        if (!sidebarOpen) return;
-        const previous = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => { document.body.style.overflow = previous; };
-    }, [sidebarOpen]);
+    const [sidebarOpen, setSidebarOpen] = useMobileSidebar();
     function navigate(view:string) {
         setSidebarOpen(false);
         app.loadView(view);
@@ -94,22 +89,8 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
             </main>
         </div>
         <nav className="mobile-tabbar" aria-label="Navigation">
-            <button type="button" className="nav-btn tabbar-btn" data-view="overview" onClick={() => navigate('overview')}>
-                <svg className="nav-ico" aria-hidden="true"><use href="#ni-gauge" /></svg>
-                <span data-i18n="nav_cockpit">Cockpit</span>
-            </button>
-            <button type="button" className="nav-btn tabbar-btn" data-view="dashboard" onClick={() => navigate('dashboard')}>
-                <svg className="nav-ico" aria-hidden="true"><use href="#ni-notebook" /></svg>
-                <span data-i18n="nav_dashboard">Journal</span>
-            </button>
-            <button type="button" className="nav-btn tabbar-btn" data-view="autopilot" onClick={() => navigate('autopilot')}>
-                <svg className="nav-ico" aria-hidden="true"><use href="#ni-steering-wheel" /></svg>
-                <span data-i18n="nav_autopilot">Auto-Pilote</span>
-            </button>
-            <button type="button" className="nav-btn tabbar-btn" data-view="chat" onClick={() => navigate('chat')}>
-                <svg className="nav-ico" aria-hidden="true"><use href="#ni-chats-circle" /></svg>
-                <span data-i18n="nav_chat">Chat IA</span>
-            </button>
+            {['overview','dashboard','autopilot','chat'].map(view=>
+                <MobileRouteTab key={view} view={view} navigate={navigate}/>)}
             <button type="button" className="tabbar-btn tabbar-more" aria-controls="sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
                 <svg className="nav-ico" aria-hidden="true"><use href="#ni-list" /></svg>
                 <span data-i18n="nav_more">Plus</span>

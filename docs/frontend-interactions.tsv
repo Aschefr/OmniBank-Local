@@ -686,9 +686,9 @@ shared	Correct a salary prediction	frontend/accounts/SidebarFinancialSummary.tsx
 shared	Select a quick pay schedule	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
 shared	Save quick pay settings	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
 shared	Navigate using the mobile tab bar	frontend/layout/ApplicationChrome.tsx	verified	scripts/compare_frontends.cjs#compareNavigation	The normal tab click and a cold reload both restore the selected journal route.
-shared	Navigate using a visible desktop route tab	frontend/layout/DesktopNavigation.tsx	review		Source frontend/layout/DesktopNavigation.tsx:37 at 2635380a.
-shared	Return to the cockpit using the brand button	frontend/layout/HeaderBrand.tsx	review		Source frontend/layout/HeaderBrand.tsx:13 at 2635380a.
-shared	Toggle amount privacy from the desktop header	frontend/layout/HeaderDisplayControls.tsx	review		Source frontend/layout/HeaderDisplayControls.tsx:20 at 2635380a.
+shared	Navigate using a visible desktop route tab	frontend/layout/DesktopNavigation.tsx	verified	frontend/layout/DesktopNavigation.stories.tsx#VisibleRouteSelection	NavigationProvider owns route visibility, active state and review counts. The layout effect restores its transient measurement classes before React commits the measured overflow list. It disconnects its observers, cancels its animation frame and unregisters scroll and resize handlers on unmount.
+shared	Return to the cockpit using the brand button	frontend/layout/HeaderBrand.tsx	verified	frontend/layout/HeaderBrand.stories.tsx#KeyboardNavigation	The native button supports Enter and Space. React dispatches the route change.
+shared	Toggle amount privacy from the desktop header	frontend/layout/HeaderDisplayControls.tsx	verified	frontend/layout/HeaderDisplayControls.stories.tsx#SharedProfileSettings	The React controls unsubscribe from shared display preferences on unmount.
 shared	Undo the last action from the header	frontend/history/HeaderHistoryControls.tsx	review	frontend/history/HeaderHistoryControls.stories.tsx#AvailableUndo	Source frontend/history/HeaderHistoryControls.tsx:33 at 2635380a.
 shared	Redo the last action from the header	frontend/history/HeaderHistoryControls.tsx	review		Source frontend/history/HeaderHistoryControls.tsx:33 at 2635380a.
 shared	Switch between sidebar panels	frontend/accounts/SidebarAccounts.tsx	verified	frontend/accounts/SidebarAccounts.stories.tsx#Balances	Sidebar comparisons also verify these controls against the previous and upstream builds.
@@ -705,8 +705,8 @@ shared	Copy the report from a toast	frontend/common/ToastStack.tsx	review		Sourc
 shared	Accept a text prompt with Enter	frontend/common/InlineDialog.tsx	review		Source frontend/common/InlineDialog.tsx:55 at 2635380a.
 shared	Cancel a shared prompt or confirmation	frontend/common/InlineDialog.tsx	review		Source frontend/common/InlineDialog.tsx:60 at 2635380a.
 shared	Accept a shared prompt or confirmation	frontend/common/InlineDialog.tsx	review		Source frontend/common/InlineDialog.tsx:63 at 2635380a.
-shared	Dismiss the mobile action sheet with Escape	frontend/PhoneSheet.tsx	review	frontend/PhoneSheet.stories.tsx#FermerEtChoisir	Source frontend/PhoneSheet.tsx:23 at 2635380a.
-shared	Dismiss the mobile action sheet using its backdrop	frontend/PhoneSheet.tsx	review		Source frontend/PhoneSheet.tsx:35 at 2635380a.
+shared	Dismiss the mobile action sheet with Escape	frontend/PhoneSheet.tsx	verified	frontend/PhoneSheet.stories.tsx#FermerEtChoisir	The hook removes its Escape listener on close or unmount. Escape and backdrop dismissal restore focus to the invoking control.
+shared	Dismiss the mobile action sheet using its backdrop	frontend/PhoneSheet.tsx	verified	frontend/PhoneSheet.stories.tsx#FermerEtChoisir	The hook removes its Escape listener on close or unmount. Escape and backdrop dismissal restore focus to the invoking control.
 shared	Choose a statement file	frontend/import/ImportExportDialogs.tsx	review		Source frontend/import/ImportExportDialogs.tsx:6 at 2635380a.
 shared	Select the import destination account	frontend/import/ImportExportDialogs.tsx	review		Source frontend/import/ImportExportDialogs.tsx:14 at 2635380a.
 shared	Select a statement section	frontend/import/ImportExportDialogs.tsx	review		Source frontend/import/ImportExportDialogs.tsx:20 at 2635380a. import/wizard.ts:817 rebuilds the section options.
@@ -811,7 +811,7 @@ shared	Return from PIN entry	frontend/settings/LockScreen.tsx	verified	frontend/
 shared	Start profile recovery	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
 shared	Submit a replacement PIN or remove it with a recovery code	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
 shared	Cancel profile recovery	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
-shared	Choose a mobile drawer language	frontend/LanguagePicker.tsx	review		Source frontend/LanguagePicker.tsx:25 at 2635380a.
+shared	Choose a mobile drawer language	frontend/LanguagePicker.tsx	verified	frontend/LanguagePicker.stories.tsx#Mobile	The shared React picker dispatches the chosen locale. The locale subscription is released on unmount.
 shared	Dismiss the setup wizard early	frontend/onboarding/SetupWizardWorkspace.tsx	verified	scripts/compare_frontends.cjs#dismissSetupWizard	The workspace cancels the entry animation frame and dismissal timer. RemoveBrowserListeners verifies disposal of the visibility and data mutation listeners.
 shared	Set a pay override date	frontend/accounts/PayDialogs.tsx	verified	frontend/accounts/PayDialogs.stories.tsx#EditRestoreCancel	
 shared	Set a pay override amount	frontend/accounts/PayDialogs.tsx	verified	frontend/accounts/PayDialogs.stories.tsx#EditRestoreCancel	
@@ -953,3 +953,4 @@ shared	Edit the linked reconciliation date	frontend/banking/GhostLinkDialog.tsx	
 shared	Dismiss the manual-link dialog with its close control or Escape	frontend/banking/GhostLinkDialog.tsx	verified	frontend/banking/GhostLinkDialog.stories.tsx#DismissAndReset	useBankDialogFocus restores focus and removes its document keydown listener on dismissal.
 accounts,dashboard,bank_sync	Inspect the operations included in bulk reconciliation	frontend/banking/PendingControls.tsx	verified	frontend/banking/PendingControls.stories.tsx#InspectBulkDetails	React tracks pointer hover and keyboard focus.
 accounts,dashboard,bank_sync	Inspect the operations included in bulk validation	frontend/banking/PendingControls.tsx	verified	frontend/banking/PendingControls.stories.tsx#InspectBulkDetails	React tracks pointer hover and keyboard focus.
+shared	Close the mobile sidebar with the device Back button	frontend/layout/useMobileSidebar.tsx	verified	frontend/settings/ServerDialog.stories.tsx#NativeBackCleanup	The React hook handles the Capacitor back request while the drawer is open. Closing or unmounting unregisters the listener and restores body scrolling. The native subscription is removed even when its handle resolves after unmount.

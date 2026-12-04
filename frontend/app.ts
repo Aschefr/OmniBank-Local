@@ -1,3 +1,4 @@
+import {navigationDisplay} from './layout/NavigationPresentation';
 import {automationDialog} from './transactions/operationAutomationServices';
 import {DisplayPreferences} from './layout/displayPreferences';
 import {HeaderHistoryState, type HistoryAction, type HistoryStatus} from './history/headerState';
@@ -486,46 +487,7 @@ export class App {
             const reviewCount = status ? (status.review_queue_count || 0) : 0;
             const unseenReviewCount = status ? (status.unseen_review_count ?? 0) : 0;
 
-            const desktopIcon = document.getElementById('autopilotNavIcon') || document.querySelector('button[data-view="autopilot"] svg');
-            const mobileIcon = document.getElementById('autopilotMobileNavIcon') || document.querySelector('.mobile-nav button[data-view="autopilot"] svg');
-
-            // Attirer l'oeil (ambre + lueur) uniquement s'il y a de nouvelles opérations à vérifier non encore consultées
-            const isCurrentlyOnAutopilotView = (this.currentView === 'autopilot');
-            const shouldAlert = !isCurrentlyOnAutopilotView && unseenReviewCount > 0;
-            const iconColor = shouldAlert ? '#f59e0b' : '';
-
-            let tooltip = '';
-            if (shouldAlert) {
-                tooltip = `${unseenReviewCount} nouvelle(s) opération(s) à vérifier`;
-            } else if (reviewCount > 0) {
-                tooltip = `${reviewCount} opération(s) à vérifier`;
-            }
-
-            [desktopIcon, mobileIcon].forEach(icon => {
-                if (icon) {
-                    icon.style.color = iconColor;
-                    if (shouldAlert) {
-                        icon.style.filter = 'drop-shadow(0 0 3px rgba(245, 158, 11, 0.6))';
-                        icon.setAttribute('title', tooltip);
-                    } else {
-                        icon.style.filter = '';
-                        if (tooltip) {
-                            icon.setAttribute('title', tooltip);
-                        } else {
-                            icon.removeAttribute('title');
-                        }
-                    }
-                }
-            });
-
-            const navBtns = document.querySelectorAll('button[data-view="autopilot"]');
-            navBtns.forEach(btn => {
-                if (tooltip) {
-                    btn.setAttribute('title', `Auto-Pilote (${tooltip})`);
-                } else {
-                    btn.removeAttribute('title');
-                }
-            });
+            navigationDisplay.current?.update({reviewCount, unseenCount:unseenReviewCount});
         } catch (e) {
             // Silently ignore during initial boot
         }
@@ -839,17 +801,7 @@ export class App {
         ProfileStorage.set('omni_current_view', navView);
         this.updateHeaderHistoryState();
 
-        // Update nav buttons active state
-        document.querySelectorAll<HTMLElement>('.nav-btn').forEach(b => {
-            if (b.getAttribute('data-view') === navView) {
-                b.classList.add('active');
-                if (b.closest('.main-nav')) {
-                    b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-                }
-            } else {
-                b.classList.remove('active');
-            }
-        });
+        navigationDisplay.current?.update({active:navView});
 
         const main = document.getElementById('mainContent');
         if (!main) return;

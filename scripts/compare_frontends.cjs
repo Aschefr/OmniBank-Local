@@ -8,6 +8,62 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareRouteAppearance(pages,pairs,id,width,lang) {
+    const status=url=>url.pathname==='/api/autopilot/status';
+    const labels=await Promise.all(pages.map(async (page,index)=>{
+        const response=await page.request.get('/api/autopilot/status');
+        assert.ok(response.ok());
+        const fixture={...await response.json(),review_queue_count:5,unseen_review_count:2};
+        let reads=0;
+        await page.route(status,route=>{reads++;return route.fulfill({json:fixture});});
+        await page.evaluate(async ()=>{
+            await window.app.loadView('dashboard');
+            window.app.config.enable_ai='false';
+            window.app.config.enable_simulator='false';
+            window.app.updateNavToggles();
+            window.API._invalidateInflight();
+            await window.app.updateAutopilotBadge();
+        });
+        for(const name of ['chat','simulator']) {
+            await expect(page.locator('.main-nav [data-view="'+name+'"]')).toHaveClass(/is-hidden/);
+            await expect(page.locator('.mobile-nav [data-view="'+name+'"]')).toHaveClass(/is-hidden/);
+        }
+        const pilot=page.locator('.mobile-nav [data-view="autopilot"]');
+        await expect.poll(async()=>{
+            await page.evaluate(async()=>{window.API._invalidateInflight(); await window.app.updateAutopilotBadge();});
+            return pilot.getAttribute('title');
+        }).toMatch(/2/);
+        assert.ok(reads>0,'Badge requested the intercepted status');
+        const title=await pilot.getAttribute('title');
+        if(index===1 && lang==='en') assert.match(title,/2 new transaction/);
+        else assert.match(title,/2 nouvelle/);
+        if(width===390) await page.locator('.tabbar-more').click();
+        return title;
+    }));
+    if(lang==='fr') assert.equal(labels[0],labels[1]);
+    await capturePair(pages,pairs,id+'-filters',width===390?'.mobile-nav':'.main-nav');
+    await Promise.all(pages.map(async page=>{
+        if(width===390) await page.locator('#sidebarCloseBtn').click();
+        await page.evaluate(async ()=>{
+            window.app.config.enable_ai='true';
+            window.app.config.enable_simulator='true';
+            window.app.updateNavToggles();
+            await window.app.loadView('autopilot');
+            window.API._invalidateInflight();
+            await window.app.updateAutopilotBadge();
+        });
+        const active=page.locator('.main-nav [data-view="autopilot"]');
+        await expect(active).toHaveClass(/active/);
+        await expect(active).toHaveAttribute('title',/5/);
+        await page.reload();
+        await dismissOverlays(page);
+        await expect(active).toHaveClass(/active/);
+        await expect.poll(()=>page.evaluate(()=>window.app.currentView)).toBe('autopilot');
+        await page.unroute(status);
+    }));
+    console.log('PASS',id);
+}
+
 async function compareCategoryDialogs(pages, pairs, id, width) {
     const collection = url => url.pathname === '/api/categories/';
     const deletion = url => url.pathname === '/api/categories/91';
@@ -4113,6 +4169,10 @@ async function main() {
                         }
                         if (view === 'display_preferences') {
                             await compareDisplayPreferences(pages, pairs, view+'-'+lang+'-'+width, width);
+                            continue;
+                        }
+                        if (view === 'route_appearance') {
+                            await compareRouteAppearance(pages,pairs,view+'-'+lang+'-'+width,width,lang);
                             continue;
                         }
                         if (view === 'navigation') {

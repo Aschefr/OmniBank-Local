@@ -1,3 +1,4 @@
+import {routePresentation,useNavigationView} from './NavigationPresentation';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -19,21 +20,39 @@ const routes = [
 type Route = typeof routes[number];
 type Navigate = (view:string) => void;
 
-function RouteLabel({route, iconId, overflow}: {route:Route; iconId?:string; overflow?:HTMLElement}) {
-    const svg = overflow?.querySelector('svg');
-    return <><svg className="nav-ico" id={iconId} aria-hidden="true"
-        style={svg ? {color:svg.style.color, filter:svg.style.filter} : undefined}>
-        {svg?.getAttribute('title') && <title>{svg.getAttribute('title')}</title>}
+function RouteLabel({route, iconId}: {route:Route; iconId?:string}) {
+    const {alert,tooltip}=routePresentation(route.view,useNavigationView());
+    return <><svg className="nav-ico" id={iconId} aria-hidden="true" {...(tooltip && {title:tooltip})}
+        style={alert ? {color:'#f59e0b',filter:'drop-shadow(0 0 3px rgba(245, 158, 11, 0.6))'} : undefined}>
+        {tooltip && <title>{tooltip}</title>}
         <use href={'#ni-'+route.icon}/></svg>
         <span data-i18n={route.key}>{window.i18n?.t(route.key) || route.label}</span></>;
 }
 
-export function RouteButtons({navigate, mobile = false}: {navigate:Navigate; mobile?:boolean}) {
+export function MobileRouteTab({view,navigate}:{view:string;navigate:Navigate}) {
+    const model=useNavigationView();
+    const route=routes.find(item=>item.view===view)!;
+    const {active,hidden,buttonTitle}=routePresentation(view,model);
+    return <button type="button" className={'nav-btn tabbar-btn'+(active?' active':'')+(hidden?' is-hidden':'')}
+        style={hidden?{display:'none'}:undefined} data-view={view} title={buttonTitle} onClick={()=>navigate(view)}>
+        <svg className="nav-ico" aria-hidden="true"><use href={'#ni-'+route.icon}/></svg>
+        <span data-i18n={route.key}>{window.i18n?.t(route.key) || route.label}</span>
+    </button>;
+}
+
+export function RouteButtons({navigate, mobile = false, overflow = []}: {navigate:Navigate; mobile?:boolean; overflow?:string[]}) {
+    const model=useNavigationView();
+    const selected=useRef<HTMLButtonElement>(null);
+    useLayoutEffect(()=>{
+        if (!mobile) selected.current?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
+    },[model.active,mobile]);
     return <>{routes.map(route => {
         const pilot = route.view === 'autopilot';
+        const {active,hidden,buttonTitle}=routePresentation(route.view,model);
         const label = <RouteLabel route={route} iconId={pilot ? (mobile ? 'autopilotMobileNavIcon' : 'autopilotNavIcon') : undefined}/>;
-        return <button key={route.view} data-view={route.view} className={'nav-btn'+(route.view === 'dashboard' ? ' active' : '')}
-            style={mobile ? {textAlign:'left', ...(pilot && {display:'flex', justifyContent:'space-between', alignItems:'center'})} : undefined}
+        return <button key={route.view} data-view={route.view} ref={active?selected:undefined} title={buttonTitle}
+            className={'nav-btn'+(active?' active':'')+(hidden?' is-hidden':'')+(overflow.includes(route.view)?' nav-overflowed':'')}
+            style={{...(mobile && {textAlign:'left' as const,...(pilot && {display:'flex',justifyContent:'space-between',alignItems:'center'})}),...(hidden && {display:'none'})}}
             onClick={() => navigate(route.view)}>
             {mobile && pilot ? <span style={{display:'flex', alignItems:'center', gap:10}}>{label}</span> : label}
         </button>;
@@ -54,7 +73,10 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
             frame = 0;
             if (bar.offsetParent === null) { setPosition(null); return; }
             const items = [...bar.querySelectorAll<HTMLButtonElement>('button[data-view]')];
-            items.forEach(item => item.classList.remove('nav-overflowed'));
+            // Measure the actual flex layout, including translated labels and font metrics.
+            const previous = items.filter(item => item.classList.contains('nav-overflowed'));
+            const previousMore = more.hidden;
+            previous.forEach(item => item.classList.remove('nav-overflowed'));
             more.hidden = true;
             const tooWide = () => bar.scrollWidth > bar.clientWidth + 1;
             if (tooWide()) {
@@ -65,12 +87,13 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
                 }
             }
             const hidden = items.filter(item => item.classList.contains('nav-overflowed')).map(item => item.dataset.view!);
-            more.hidden = !hidden.length;
+            const rect = more.getBoundingClientRect();
+            items.forEach(item => item.classList.toggle('nav-overflowed',previous.includes(item)));
+            more.hidden = previousMore;
             mutations.takeRecords();
             setOverflow(previous => previous.join() === hidden.join() ? previous : hidden);
             if (!hidden.length) setPosition(null);
             else {
-                const rect = more.getBoundingClientRect();
                 const right = Math.max(8, window.innerWidth - rect.right);
                 setPosition(old => old && (old.top !== rect.bottom+6 || old.right !== right) ? {top:rect.bottom+6,right} : old);
             }
@@ -108,7 +131,7 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
         return () => { document.removeEventListener('click',dismiss); window.removeEventListener('keydown',escape); };
     }, [position]);
     return <nav ref={nav} className="main-nav">
-        <RouteButtons navigate={navigate}/>
+        <RouteButtons navigate={navigate} overflow={overflow}/>
         <button ref={trigger} type="button" className="nav-btn nav-more-btn" hidden={!overflow.length}
             aria-haspopup="true" aria-expanded={!!position} onClick={() => {
                 const rect = trigger.current!.getBoundingClientRect();
@@ -120,7 +143,7 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
         {createPortal(<div ref={menu} className="nav-more-menu" hidden={!position} style={position ?? undefined}>
             {position && routes.filter(route => overflow.includes(route.view)).map(route =>
                 <button type="button" className="nav-more-item" key={route.view} onClick={() => {setPosition(null); navigate(route.view);}}>
-                    <RouteLabel route={route} overflow={nav.current?.querySelector<HTMLElement>('[data-view="'+route.view+'"]') ?? undefined}/>
+                    <RouteLabel route={route}/>
                 </button>)}
         </div>,document.body)}
     </nav>;

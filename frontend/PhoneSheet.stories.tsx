@@ -34,6 +34,11 @@ export const FermerEtChoisir: StoryObj<typeof Example> = {
         await expect(open).toHaveFocus();
         await expect(body.queryByRole('menu')).toBeNull();
         await userEvent.click(open);
+        const backdrop = body.getByRole('menu').parentElement!;
+        await userEvent.click(backdrop);
+        await expect(body.queryByRole('menu')).toBeNull();
+        await expect(open).toHaveFocus();
+        await userEvent.click(open);
         await userEvent.click(body.getByRole('menuitem', { name: 'Modifier' }));
         await expect(args.run).toHaveBeenCalledOnce();
         await expect(body.queryByRole('menu')).toBeNull();
