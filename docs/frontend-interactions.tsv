@@ -110,7 +110,7 @@ accounts	Set an account as the main account from its menu	frontend/accounts/Acco
 overview	Show forecast tracking help	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#Forecast	React owns the help disclosure state for the rendered cockpit.
 overview	Expand forecast tracking	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#CollapsedExerciseTracking	Chart canvas mounts with expansion. Chart.destroy releases its listeners and resize observation on collapse, dataset change, or route unmount.
 overview	Open the operation editor from the cockpit	frontend/overview/OverviewScreen.tsx	review		
-overview	Start background bank synchronization from the cockpit	frontend/banking/sync.ts	controller		The synchronization controller creates button progress HTML and updates visibility. Migration remains pending.
+overview,dashboard,all_operations,bank_sync	Start a background sync from the route toolbar	frontend/banking/BackgroundSyncButton.tsx	verified	scripts/compare_frontends.cjs#compareBackgroundSync	All four route toolbars share one React subscriber. Unmount releases the subscription. The clock and bank polling are held by the sync service. Progress verifies disabled state, pointer styling, and exact progress.
 dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/formController.ts	controller		The form controller still renders the mode and schedules a scroll.
 dashboard,all_operations	Close the mobile editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileClose	
 dashboard,all_operations	Show foreign currency fields	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
@@ -125,7 +125,7 @@ bank_sync	Validate two-factor authentication	frontend/banking/BankApproval.tsx	v
 bank_sync	Copy bank diagnostic details	frontend/diagnostics/copyReportText.ts	native	frontend/diagnostics/CopyReport.stories.tsx#NativeFallbackCleanup	BankSyncScreen handles activation (ConnectionStates). The diagnostic service writes to navigator.clipboard. On older webviews it removes the temporary textarea and restores focus in finally after success or failure.
 bank_sync	Open the diagnostics page	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
 bank_sync	Open a connection statement	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
-bank_sync	Start synchronization	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Start synchronization for one bank connection	frontend/banking/BankSyncScreen.tsx	review		
 bank_sync	Edit account mapping	frontend/banking/BankSyncScreen.tsx	review		
 autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	review		

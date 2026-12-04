@@ -1,3 +1,4 @@
+import {BackgroundSyncButton} from './BackgroundSyncButton';
 export interface Connection {
     is_active?: boolean; account_mapping?: Record<string, number | string> | string;
     id: number; label: string; backend: string;
@@ -70,10 +71,7 @@ export function ConnectionList(p: ConnectionsProps) {
 }
 
 export function SyncButton({ t, visible, run }: { t: ConnectionsProps['t']; visible: boolean; run: () => void }) {
-    return <button id="btnHeaderBgSync" className="btn btn-secondary overview-bank-sync-btn" data-i18n-title="bank_sync_run_background_tooltip"
-        title={t('bank_sync_run_background_tooltip')} style={{ display: visible ? 'inline-flex' : 'none' }} onClick={run}>
-        <span>⚡</span> <span data-i18n="bank_sync_run_background_btn">{t('bank_sync_run_background_btn')}</span>
-    </button>;
+    return <BackgroundSyncButton id="btnHeaderBgSync" className="btn btn-secondary" visible={visible} run={run} t={t} />;
 }
 
 export function BankSyncScreen({ services: p, syncAll }: { services: ConnectionsProps; syncAll: () => void }) {

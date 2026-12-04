@@ -128,15 +128,11 @@ export const bankVault = controllerMethods<BankHost>()({
 
     renderVaultStatusBar() {
         const autoSyncBoxes = document.querySelectorAll<HTMLElement>('#bankSyncAutoSyncCompact, #apAutoSyncCompact, .bank-sync-auto-sync-widget-slot');
-        const headerBtn = document.getElementById('btnHeaderBgSync');
 
         const hasConnections = this.connections && this.connections.length > 0;
 
         const apBankGroup = document.getElementById('apBankSyncGroup');
 
-        if (headerBtn) {
-            headerBtn.style.display = hasConnections ? 'inline-flex' : 'none';
-        }
         if (apBankGroup) {
             apBankGroup.style.display = hasConnections ? 'inline-flex' : 'none';
         }

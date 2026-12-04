@@ -1,3 +1,4 @@
+import {publishBackgroundSync} from './BackgroundSyncButton';
 import {showBankSyncCooldown} from './BankSecurityDialogs';
 import {containerRoot} from '../containerRoot';
 import {bankApproval} from './BankApproval';
@@ -38,14 +39,10 @@ function requiresApproval(connection: Bank) {
     return connection.last_sync_status === '2fa_required' || connection.last_error?.toLowerCase().includes('2fa');
 }
 
-function syncButtons() {
-    return document.querySelectorAll<HTMLButtonElement>('.overview-bank-sync-btn, #btnTriggerAutoSync, #btnTimelineBgSync, #btnHeaderBgSync, #btnHistoryBgSync');
-}
-
 export const syncController = controllerMethods<SyncHost>()({
 
-    _syncState: 'idle',
-    _syncStateHtml: null as string | null,
+    _syncState: 'idle' as 'idle' | 'syncing' | 'error' | 'success',
+    _syncLabel: null as string | null,
     _syncPollingTimer: null as number | null,
     _syncFinishing: false,
     _labelsRefiningTimer: null as number | null,
@@ -60,9 +57,9 @@ export const syncController = controllerMethods<SyncHost>()({
         const within = 0.9 * (1 - Math.exp(-(progress.current_elapsed || 0) / 10));
         const pct = ((progress.done + within) / progress.total) * 100;
         this._syncProgressPct = Math.max(this._syncProgressPct, Math.min(97, Math.max(4, pct)));
-        this._paintSyncProgress();
+        publishBackgroundSync({progress:this._syncProgressPct});
         const label = this._syncPhaseLabel(progress);
-        if (label && this._syncState === 'syncing' && label !== this._syncStateHtml) this.setButtonsState('syncing', label);
+        if (label && this._syncState === 'syncing' && label !== this._syncLabel) this.setButtonsState('syncing', label);
     },
 
     // « Crédit Agricole · Livret A… » : ce que le relevé est en train de faire
@@ -74,58 +71,23 @@ export const syncController = controllerMethods<SyncHost>()({
             account: progress.account ? `${progress.account}…` : null,
             classify: t('bank_sync_phase_classify', 'classement…'),
         }[progress.phase!];
-        return phase ? `${window.escapeHtml(progress.current)} · ${window.escapeHtml(phase)}` : window.escapeHtml(progress.current);
+        return phase ? `${progress.current} · ${phase}` : progress.current;
     },
 
-    _paintSyncProgress() {
-        Array.from(syncButtons()).filter(btn => btn.classList.contains('is-syncing'))
-            .forEach(btn => btn.style.setProperty('--sync-progress', this._syncProgressPct + '%'));
-    },
-
-    setButtonsState(state: string, customHtml: string | null = null) {
+    setButtonsState(state: 'idle' | 'syncing' | 'error' | 'success', label: string | null = null) {
         if (state === 'syncing' && this._syncState !== 'syncing') this._syncProgressPct = 4;
         this._syncState = state;
-        this._syncStateHtml = customHtml;
+        this._syncLabel = label;
         this.applySyncButtonsState();
     },
 
     applySyncButtonsState() {
-        const state = this._syncState || 'idle';
-        const customHtml = this._syncStateHtml;
-        const buttons = syncButtons();
-        buttons.forEach(btn => {
-            btn.classList.remove('is-syncing', 'is-success', 'is-error');
-            if (state === 'syncing') {
-                btn.classList.add('is-syncing');
-                btn.disabled = true;
-                btn.style.setProperty('--sync-progress', this._syncProgressPct + '%');
-                btn.innerHTML = `<span>⚡</span> <span>${customHtml || (window.i18n ? window.i18n.t('bank_sync_progress_loading') || 'Relevé en cours...' : 'Relevé en cours...')}</span>`;
-            } else if (state === 'success') {
-                btn.classList.add('is-success');
-                btn.disabled = false;
-                btn.innerHTML = `<span>✅</span> <span>${customHtml || (window.i18n ? window.i18n.t('bank_sync_progress_done') || 'Relevé terminé !' : 'Relevé terminé !')}</span>`;
-            } else if (state === 'error') {
-                btn.classList.add('is-error');
-                btn.disabled = false;
-                btn.innerHTML = `<span>⚠️</span> <span>${customHtml || (window.i18n ? window.i18n.t('bank_sync_progress_error') || 'Erreur relevé' : 'Erreur relevé')}</span>`;
-            } else if (this._labelsRefining) {
-                // Le relevé est fini et le bouton reste utilisable : seule l'analyse IA tourne encore
-                btn.disabled = false;
-                btn.innerHTML = `<span>✨</span> <span>${window.i18n ? window.i18n.t('bank_sync_refining') || 'Analyse IA des libellés…' : 'Analyse IA des libellés…'}</span>`;
-            } else {
-                btn.disabled = false;
-                btn.innerHTML = `<span>⚡</span> <span data-i18n="bank_sync_run_background_btn">${window.i18n ? window.i18n.t('bank_sync_run_background_btn') || 'Relever en ligne' : 'Relever en ligne'}</span>`;
-            }
-        });
-        this.updateSyncButtonsVisibility();
+        publishBackgroundSync({phase:this._syncState, label:this._syncLabel, progress:this._syncProgressPct,
+            refining:this._labelsRefining, available:this.connections?.some(connection => connection.is_active) ?? false});
     },
 
     updateSyncButtonsVisibility() {
-        const hasActiveConns = Array.isArray(this.connections) && this.connections.some(c => c.is_active);
-        const buttons = syncButtons();
-        buttons.forEach(btn => {
-            btn.style.display = hasActiveConns ? '' : 'none';
-        });
+        publishBackgroundSync({available:this.connections?.some(connection => connection.is_active) ?? false});
     },
 
     async ensureSyncButtonsVisibility(force = false) {

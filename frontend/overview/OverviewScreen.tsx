@@ -1,3 +1,4 @@
+import {BackgroundSyncButton} from '../banking/BackgroundSyncButton';
 import {InfoSheet} from './InfoSheet';
 import {OverviewPilot} from './OverviewPilot';
 import {OverviewAccountSelect,type OverviewAccounts} from './OverviewAccountSelect';
@@ -34,9 +35,7 @@ export function OverviewScreen({ actions, t, sync, tracking, accounts, money }: 
                         expire={() => window.app?._accelerateSyncWatcher?.()} refresh={() => actions._renderAutopilotWidget()}
                         navigate={() => window.app.loadView('autopilot')}/>
 
-                    <button className="overview-bank-sync-btn" style={{ display: 'none' }} onClick={sync} data-i18n-title="bank_sync_run_background_tooltip" title={t('bank_sync_run_background_tooltip')}>
-                        <span>⚡</span> <span className="ov-btn-text-full" data-i18n="bank_sync_run_background_btn">{t('bank_sync_run_background_btn')}</span><span className="ov-btn-text-short">{t('overview_sync_short')}</span>
-                    </button>
+                    <BackgroundSyncButton cockpit t={t} run={sync} />
                 </div>
             </div>
         </div>

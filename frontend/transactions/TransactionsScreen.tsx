@@ -1,3 +1,4 @@
+import {BackgroundSyncButton} from '../banking/BackgroundSyncButton';
 import { CategoryFilter } from './CategoryFilter';
 import type { HistoryFilterChoices } from './historyFilterChoices';
 import { TransactionTotals, type Totals } from './TransactionTotals';
@@ -110,7 +111,8 @@ export function TransactionsScreen(props: TransactionsProps) {
                     {journal && <button id="btnTimelinePendingMenu" className="btn btn-secondary toolbar-btn mobile-pending-menu-item" onClick={pending} title={t('bank_sync_pending_review_tooltip')}><span>📥</span> <span className="pending-menu-label">{t('bank_sync_pending_badge_short')}</span> <span className="pending-menu-count badge" /></button>}
                     <button className="btn btn-secondary toolbar-btn" data-i18n="btn_columns" onClick={() => setColumnsOpen(true)}>{t('btn_columns')}</button>
                     <button id="btnImportStatement" className="btn btn-secondary toolbar-btn" onClick={actions.importFile}><span>📥</span> <span data-i18n="btn_import_statement">{t('btn_import_statement')}</span></button>
-                    <button id={journal ? 'btnTimelineBgSync' : 'btnHistoryBgSync'} className="btn btn-secondary toolbar-btn overview-bank-sync-btn" style={{ display: 'none' }} onClick={actions.sync} title={t('bank_sync_run_background_tooltip')}><span>⚡</span> <span data-i18n="bank_sync_run_background_btn">{t('bank_sync_run_background_btn')}</span></button>
+                    <BackgroundSyncButton id={journal ? 'btnTimelineBgSync' : 'btnHistoryBgSync'}
+                        className="btn btn-secondary toolbar-btn" t={t} run={actions.sync} />
                     <button id={journal ? 'btnTimelineAutomations' : 'btnOperationsAutomations'} className="btn btn-secondary toolbar-btn" title={t('op_automations_title')} onClick={actions.automations}><span>⚙️</span> <span>{t('op_automations_btn')}</span></button>
                     <button className="btn btn-primary toolbar-btn mobile-fab" data-i18n="btn_add_operation" aria-label={t('btn_add_operation')} onClick={actions.add}>{t('btn_add_operation')}</button>
                 </div>

@@ -72,6 +72,75 @@ async function compareHistoryActions(pages, pairs, id) {
     console.log('PASS',id);
 }
 
+async function compareBackgroundSync(pages, pairs, id) {
+    const connections = url => url.pathname === '/api/bank-sync/connections';
+    const bankStatus = url => url.pathname === '/api/bank-sync/status';
+    const pilotStatus = url => url.pathname === '/api/autopilot/status';
+    for (const page of pages) {
+        const pilot = await (await page.request.get('/api/autopilot/status')).json();
+        const running = () => page.evaluate(() => !!window.syncFixture?.calls && window.BankSyncView?._syncState === 'syncing');
+        await page.route(pilotStatus, async route => route.fulfill({json:{...pilot, is_syncing:await running()}}));
+        await page.route(bankStatus, async route => route.fulfill({json:{is_running:await running()}}));
+        await page.route(connections, route => route.fulfill({json:[
+            {id:79, bank_name:'Banque locale', backend_name:'fixture', is_active:true},
+        ]}));
+    }
+    for (const route of ['overview', 'dashboard', 'all_operations', 'bank_sync']) {
+        await Promise.all(pages.map(async page => {
+            await page.evaluate(route => window.app.loadView(route), route);
+            const button = page.locator('#mainContent .overview-bank-sync-btn').first();
+            await expect(button).toBeAttached();
+            await page.evaluate(() => {
+                const bank = window.BankSyncView;
+                window.syncFixture = {run:bank.triggerBackgroundSyncNow, connections:bank.connections, calls:0};
+                bank.connections = [{id:79, is_active:true}];
+                bank.triggerBackgroundSyncNow = () => {
+                    ++window.syncFixture.calls;
+                    bank.setButtonsState('syncing');
+                    bank._updateSyncProgress({total:2, done:1, current:'Banque <locale>', phase:'account', account:'Livret'});
+                };
+                bank.applySyncButtonsState();
+            });
+            try {
+                if (page.viewportSize().width <= 768 && ['dashboard','all_operations'].includes(route)) {
+                    await page.locator('#mainContent .mobile-actions-toggle').click();
+                }
+                await expect(button).toBeVisible();
+                await button.press('Enter');
+                await expect(button).toBeDisabled();
+                await expect(button).toContainText('Banque <locale> · Livret');
+                await expect.poll(() => button.evaluate(el => el.style.getPropertyValue('--sync-progress'))).toBe('50%');
+                if (!(await button.isVisible()) && page.viewportSize().width <= 768 && ['dashboard','all_operations'].includes(route)) {
+                    await page.locator('#mainContent .mobile-actions-toggle').click();
+                }
+            } catch (error) {
+                throw new Error(route+' background sync: '+error.message, {cause:error});
+            }
+        }));
+        await capturePair(pages,pairs,id+'-'+route,'#mainContent .overview-bank-sync-btn');
+        await Promise.all(pages.map(async page => {
+            await page.evaluate(() => window.BankSyncView.setButtonsState('success'));
+            const button = page.locator('#mainContent .overview-bank-sync-btn').first();
+            await expect(button).toHaveClass(/is-success/);
+            await button.click();
+            await expect.poll(() => page.evaluate(() => window.syncFixture.calls)).toBe(2);
+            await page.evaluate(() => {
+                const bank = window.BankSyncView;
+                bank.triggerBackgroundSyncNow = window.syncFixture.run;
+                bank.connections = window.syncFixture.connections;
+                bank.setButtonsState('idle');
+                delete window.syncFixture;
+            });
+        }));
+    }
+    await Promise.all(pages.map(async page => {
+        for (const endpoint of [connections, bankStatus, pilotStatus]) await page.unroute(endpoint);
+        await page.reload();
+        await dismissOverlays(page);
+    }));
+    console.log('PASS',id);
+}
+
 async function compareBankConnection(pages, pairs, id) {
     const banks = [
         {name:'fixture_a',description:'Banque Saphir'},
@@ -3332,6 +3401,10 @@ async function main() {
                     for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['changelog', 'forecast_tracking', 'categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
                         if (view === 'history_actions') {
                             await compareHistoryActions(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'background_sync') {
+                            await compareBackgroundSync(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'bank_connection') {

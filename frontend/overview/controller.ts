@@ -1,3 +1,4 @@
+import {publishBackgroundSync} from '../banking/BackgroundSyncButton';
 import {infoSheet} from './InfoSheet';
 import {refreshCompactBadge} from './CompactCards';
 import {controllerMethods} from '../controllerMethods';
@@ -252,14 +253,11 @@ export const overview = controllerMethods<{}>()({
             await window.BankSyncView.ensureSyncButtonsVisibility();
             return;
         }
-        const syncBtn = document.querySelector<HTMLElement>('.overview-bank-sync-btn');
         try {
-            const conns = await API.get<{is_active:boolean}[]>('/api/bank-sync/connections');
-            if (syncBtn) {
-                syncBtn.style.display = (conns && conns.some(c => c.is_active)) ? 'inline-flex' : 'none';
-            }
-        } catch (_) {
-            if (syncBtn) syncBtn.style.display = 'none';
+            const connections = await API.get<{is_active:boolean}[]>('/api/bank-sync/connections');
+            publishBackgroundSync({available:connections.some(connection => connection.is_active)});
+        } catch {
+            publishBackgroundSync({available:false});
         }
     },
 
