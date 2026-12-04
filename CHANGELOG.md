@@ -16,7 +16,7 @@ All notable changes to this project will be documented in this file.
 - Recurring expenses keep the selected calendar day in time zones west of UTC.
 - Opening Accounts now waits for the account balances before displaying totals.
 - Bookmark a screen or return to it using the browser’s Back and Forward buttons.
-- On phones, the What's new window no longer runs off the screen and its close button sits in the corner. Auto-Pilot no longer shows an empty box when no bank is connected. The bank synchronisation title and category names look as they did before.
+- On phones, the What's new window no longer runs off the screen and its close button sits in the corner. Auto-Pilot no longer shows an empty box when no bank is connected. The bank synchronisation title and category names look as they did before. The profile switching screen is centred again, with its loading indicator.
 
 ## [1.15.0] - 2026-12-03
 

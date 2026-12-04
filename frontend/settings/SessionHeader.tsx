@@ -61,8 +61,11 @@ export function SessionSwitchDialogs({activate}:{activate:PinProps['activate']})
     const {pinFor,switching}=useSyncExternalStore(sessionHeader.subscribe,sessionHeader.snapshot);
     const t=(key:string)=>window.i18n?.t(key) ?? key;
     return <><SwitchPinForm key={pinFor || ''} id={pinFor} t={t} cancel={()=>sessionHeader.update({pinFor:null})} activate={activate}/>
-        {switching && <div role="status" style={{position:'fixed',inset:0,background:'var(--bg-base)',zIndex:100000,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}}>
-            <div style={{fontSize:42,marginBottom:16}}>💼</div><strong>{t('loader_switching_profile_title')}</strong><p>{t('loader_switching_profile_sub')}</p>
+        {switching && <div role="status" aria-live="polite" style={{position:'fixed',inset:0,background:'var(--bg-base, #0b1120)',zIndex:100000,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'0 24px',textAlign:'center'}}>
+            <div aria-hidden="true" style={{fontSize:42,marginBottom:16,animation:'pulse 1.5s infinite ease-in-out'}}>💼</div>
+            <div style={{fontSize:18,fontWeight:700,color:'var(--text-main, #f8fafc)',marginBottom:8}}>{t('loader_switching_profile_title')}</div>
+            <div style={{fontSize:13,color:'var(--text-muted, #94a3b8)',maxWidth:340}}>{t('loader_switching_profile_sub')}</div>
+            <div className="import-spinner" aria-hidden="true" style={{marginTop:22,width:34,height:34,borderWidth:3}}/>
         </div>}
     </>;
 }
