@@ -1,18 +1,34 @@
 import {SyncCountdown} from './SyncCountdown';
 import {OverridePanelHost} from './OverridePanel';
-import type {MouseEvent} from 'react';
+import {useImperativeHandle, useRef, useState, type MouseEvent, type Ref} from 'react';
 import {Icon} from './AutomationSettings';
 
 export interface PilotShellProps {
     actions: {
         showEngagementHud():void; openSettingsDrawer():void; onHeroSwitchClick(event:MouseEvent):void;
         onCylonScannerClick(event:MouseEvent):void; toggleMasterSwitch(enabled:boolean):void;
-        toggleReviewSection():void;
     };
+    reviewRef?:Ref<{reveal():void}>;
     statement():void;
     t(key:string):string;
 }
-export function PilotShell({actions,statement,t}:PilotShellProps) {
+export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
+    const section = useRef<HTMLDivElement>(null);
+    const [collapsed,setCollapsed] = useState(() => {
+        try { return localStorage.getItem('autopilot_collapse_review') === '1'; }
+        catch { return false; }
+    });
+    useImperativeHandle(reviewRef, () => ({
+        reveal() {
+            setCollapsed(false);
+            section.current?.scrollIntoView({behavior:'smooth', block:'center'});
+        },
+    }), []);
+    function toggleReview() {
+        setCollapsed(!collapsed);
+        try { localStorage.setItem('autopilot_collapse_review', collapsed ? '0' : '1'); }
+        catch { /* La préférence reste disponible pendant la session. */ }
+    }
     return (
         <div className="autopilot-container" style={{maxWidth: "1440px", width: "100%", margin: "0 auto", paddingBottom: "40px", position: "relative"}}>
             {/* Cockpit Take Control / Engagement HUD Overlay */}
@@ -115,12 +131,15 @@ export function PilotShell({actions,statement,t}:PilotShellProps) {
                 {/* COLONNE DROITE (1fr) : Tables et Données */}
                 <div className="ap-right-column" style={{display: "flex", flexDirection: "column", gap: "20px", minWidth: "0"}}>
                     {/* Section 2.5 : Opérations à vérifier (Revue manuelle) */}
-                    <div id="apReviewSection" className="ap-collapsible-card" style={{border: "1px solid rgba(245, 158, 11, 0.35)", background: "var(--bg-card, var(--bg-surface))"}}>
-                        <div className="ap-collapsible-header" onClick={() => actions.toggleReviewSection()}>
+                    <div ref={section} id="apReviewSection" className={collapsed ? "ap-collapsible-card collapsed" : "ap-collapsible-card"} style={{border: "1px solid rgba(245, 158, 11, 0.35)", background: "var(--bg-card, var(--bg-surface))"}}>
+                        <div className="ap-collapsible-header" role="button" tabIndex={0} aria-expanded={!collapsed} aria-controls="apReviewContent" aria-labelledby="apReviewTitle"
+                            onClick={toggleReview} onKeyDown={event => {
+                                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleReview(); }
+                            }}>
                             <div className="ap-collapsible-title-group">
                                 <span className="ap-collapsible-icon" style={{color: "#f59e0b"}}><Icon name="warning-circle" size={16} /></span>
                                 <div>
-                                    <h3 className="ap-collapsible-title" data-i18n="autopilot_review_title">
+                                    <h3 id="apReviewTitle" className="ap-collapsible-title" data-i18n="autopilot_review_title">
                                         {t('autopilot_review_title')}
                                     </h3>
                                     <p className="ap-collapsible-subtitle" data-i18n="autopilot_review_subtitle">

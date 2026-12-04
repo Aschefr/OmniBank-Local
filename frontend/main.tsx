@@ -259,13 +259,14 @@ export function mountAutopilot(containers: AutopilotContainers, props: WorkshopP
 
 export function mountAutopilotPage(container:HTMLElement, actions:PilotShellProps['actions'], props:Parameters<typeof mountAutopilot>[1]) {
     const root = createRoot(container);
-    flushSync(() => root.render(<PilotShell actions={actions} statement={props.review.statement} t={props.t}/>));
+    const reviewRef = createRef<{reveal():void}>();
+    flushSync(() => root.render(<PilotShell reviewRef={reviewRef} actions={actions} statement={props.review.statement} t={props.t}/>));
     const panels = mountAutopilot({
         mission:container.querySelector('#apMissionMount')!, counters:container.querySelector('#apPerformanceCounters')!,
         workshop:container.querySelector('#apWorkshopMount')!, settings:container.querySelector('#apDrawerMount')!,
         feed:container.querySelector('#apDecisionCard')!, review:container.querySelector('#apReviewListContainer')!,
     },props);
-    return {...panels,unmount() {panels.unmount();root.unmount();}};
+    return {...panels,revealReview() {reviewRef.current?.reveal();},unmount() {panels.unmount();root.unmount();}};
 }
 
 export {mountSidebarAccounts} from './accounts/mountSidebarAccounts';

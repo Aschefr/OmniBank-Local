@@ -310,18 +310,6 @@ export const pilotFeed = controllerMethods<Host>()({
         }
     },
 
-    toggleReviewSection() {
-        const section = document.getElementById('apReviewSection');
-        if (!section) return;
-        const collapsed = section.classList.toggle('collapsed');
-        try { localStorage.setItem('autopilot_collapse_review', collapsed ? '1' : '0'); } catch (e) {}
-    },
-
-    initCollapsibleSections() {
-        document.getElementById('apReviewSection')?.classList.toggle('collapsed', localStorage.getItem('autopilot_collapse_review') === '1');
-        this.updateSummaryPills();
-    },
-
     updateSummaryPills() {
         // Header Automatismes Badge
         const briquesBadge = document.getElementById('apActiveBriquesBadge');

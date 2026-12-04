@@ -7,7 +7,7 @@ import {PilotShell} from './PilotShell';
 
 const actions = {
     showEngagementHud:fn(), openSettingsDrawer:fn(), onHeroSwitchClick:fn(), onCylonScannerClick:fn(),
-    toggleMasterSwitch:fn(), toggleReviewSection:fn(),
+    toggleMasterSwitch:fn(),
 };
 export default {title:'Écrans/Auto-Pilote/Centre de contrôle', component:PilotShell,
     args:{actions,statement:fn(),t:key => (fr as Record<string,string>)[key] ?? key},
@@ -22,8 +22,16 @@ export const Navigation:StoryObj<typeof PilotShell> = {
         await expect(args.actions.showEngagementHud).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByTitle(fr.autopilot_master_toggle_title));
         await expect(args.actions.onHeroSwitchClick).toHaveBeenCalledOnce();
-        await userEvent.click(canvas.getByRole('heading',{name:fr.autopilot_review_title}));
-        await expect(args.actions.toggleReviewSection).toHaveBeenCalledOnce();
+        const toggle = canvas.getByRole('button', {name:fr.autopilot_review_title});
+        const initial = toggle.getAttribute('aria-expanded') === 'true';
+        await userEvent.click(toggle);
+        await expect(toggle).toHaveAttribute('aria-expanded', String(!initial));
+        await expect(localStorage.getItem('autopilot_collapse_review')).toBe(initial ? '1' : '0');
+        toggle.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(toggle).toHaveAttribute('aria-expanded', String(initial));
+        await userEvent.keyboard(' ');
+        await expect(toggle).toHaveAttribute('aria-expanded', String(!initial));
     },
 };
 

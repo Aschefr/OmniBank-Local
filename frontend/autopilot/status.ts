@@ -10,7 +10,7 @@ interface Status extends WidgetStatus {
 }
 interface Host {
     _pendingReviewTxId:number | null;
-    initCollapsibleSections():void; openReviewModal(id:number):void; loadReviewQueue():Promise<void>;
+    openReviewModal(id:number):void; loadReviewQueue():Promise<void>;
     loadDecisions():Promise<void>;loadLearnedRules():Promise<void>;updateSummaryPills():void;
 }
 
@@ -36,7 +36,7 @@ export const pilotStatus = controllerMethods<Host>()({
             })
             .catch(() => {});
 
-        this.initCollapsibleSections();
+        this.updateSummaryPills();
 
         // SWR : Rendu instantané si des données sont déjà en mémoire de session (0 ms)
         if (this._status) {
@@ -52,16 +52,10 @@ export const pilotStatus = controllerMethods<Host>()({
         if (this._pendingReviewTxId) {
             const txIdToOpen = this._pendingReviewTxId;
             this._pendingReviewTxId = null;
-            setTimeout(() => {
-                const revSec = document.getElementById('apReviewSection');
-                if (revSec && revSec.classList.contains('collapsed')) {
-                    revSec.classList.remove('collapsed');
-                }
-                if (revSec) {
-                    revSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
+            if (window.app.currentView === 'autopilot') {
+                window.app.mountedScreen?.revealReview?.();
                 this.openReviewModal(txIdToOpen);
-            }, 300);
+            }
         }
 
         // Reactive events are handled globally and debounced by App.refreshActiveView

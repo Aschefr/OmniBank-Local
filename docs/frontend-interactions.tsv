@@ -131,7 +131,7 @@ autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	review
 autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	review		
 autopilot	Change the master switch	frontend/autopilot/status.ts	controller		The status controller updates the master checkbox and state presentation. Migration remains pending.
-autopilot	Expand the review section	frontend/autopilot/feed.ts	controller		The feed controller toggles the section class and writes the collapse preference. Migration remains pending.
+autopilot	Expand the review section	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	The shell reads and writes the existing localStorage preference. An explicit review request can reveal the section for the current visit.
 autopilot	Close the override panel using its backdrop	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
 budgets	Open the tools menu	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#Tools	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 budgets	Start a new envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.

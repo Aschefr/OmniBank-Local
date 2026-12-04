@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,538 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,538 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,542 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,542 nonblank lines.<!-- migration-loc:end -->
+
+React now owns expansion of the Auto-Pilot review section. Pointer activation, Enter and Space toggle the section. The collapsed preference survived leaving the route and reloading the page. After expansion the displayed review amounts matched the preceding build in French and English at 390 and 1440 px. All 319 Storybook tests passed. The register verifies 217 of 286 interactions. GitHub reported no push workflow for the preceding checkpoint 4603fafe when this batch was prepared. [Before and after screenshots](docs/frontend-migration-report.html#review-disclosure)
 
 The combined candidate passed 319 Storybook tests, 1,354 backend tests, strict TypeScript, the Vite build, the static Storybook build and the Node analytics/PDF tests. Verified React ownership is 216 of 286 interactions (75.5%). Two native interactions have evidence, four remain controller-owned and 64 await review. Both published branches passed Actions at 0e8ab608. Local changes have no Actions run.
 

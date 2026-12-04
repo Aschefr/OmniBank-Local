@@ -8,6 +8,40 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareReviewDisclosure(pages, pairs, id) {
+    const section = '#apReviewSection';
+    async function enter(page) {
+        await page.evaluate(() => window.app.loadView('autopilot'));
+        await expect(page.locator('#kpiAccuracy')).toHaveText('97.4%');
+    }
+    const snapshots = await Promise.all(pages.map(async (page,index) => {
+        await enter(page);
+        const panel = page.locator(section);
+        const toggle = panel.locator('.ap-collapsible-header');
+        if (await panel.evaluate(node => node.classList.contains('collapsed'))) await toggle.click();
+        const values = () => panel.locator('.privacy-blur:visible').allTextContents();
+        await expect(panel.locator('.privacy-blur:visible').first()).toBeVisible();
+        const before = await values();
+        if (index) await toggle.press('Enter');
+        else await toggle.click();
+        await expect(panel).toHaveClass(/collapsed/);
+        await page.evaluate(() => window.app.loadView('history'));
+        await expect(panel).toHaveCount(0);
+        await enter(page);
+        await expect(panel).toHaveClass(/collapsed/);
+        await page.reload();
+        await dismissOverlays(page);
+        await expect(panel).toHaveClass(/collapsed/);
+        if (index) await toggle.press('Space');
+        else await toggle.click();
+        await expect.poll(values).toEqual(before);
+        return before;
+    }));
+    assert.deepEqual(snapshots[1], snapshots[0]);
+    await capturePair(pages,pairs,id,section);
+    console.log('PASS '+id);
+}
+
 async function compareChangelog(pages,pairs,id,lang,width) {
     const endpoint = url => url.pathname === '/api/changelog';
     const fixture = {version:'1.13.0', history:[
@@ -3120,6 +3154,10 @@ async function main() {
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
                     for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['changelog', 'forecast_tracking', 'categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'review_disclosure') {
+                            await compareReviewDisclosure(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'forecast_tracking') {
                             await compareForecastTracking(pages,pairs,view+'-'+lang+'-'+width,width);
                             continue;
