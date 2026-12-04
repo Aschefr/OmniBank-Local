@@ -15,15 +15,16 @@ interface Diagnostics {
     recent_logs?: {message?: string; level: string; logger: string; timestamp: string}[];
 }
 export const errorReporter = {
-    _initialized: false,
+    dispose:null as (() => void) | null,
     _frontendErrors: [] as FrontendIncident[],
     _breadcrumbs: [] as {category: string; message: string; timestamp: string}[],
     _consoleLogs: [] as {level: string; message: string; timestamp: string}[],
     _maxItems: 20,
 
-    init() {
-        if (this._initialized) return;
-        this._initialized = true;
+    init(output:Pick<Console,'warn'|'error'> = console) {
+        if (this.dispose) return;
+        const lifecycle = new AbortController();
+        const undo: Array<() => void> = [];
 
         // 1. Global JS runtime error listener
         window.addEventListener('error', (event) => {
@@ -36,7 +37,7 @@ export const errorReporter = {
                 stack: event.error && event.error.stack ? this.sanitize(event.error.stack) : null,
                 timestamp: new Date().toISOString()
             });
-        });
+        }, {signal:lifecycle.signal});
 
         // 2. Global Unhandled Promise Rejection listener
         window.addEventListener('unhandledrejection', (event) => {
@@ -62,19 +63,28 @@ export const errorReporter = {
                 stack: stackStr,
                 timestamp: new Date().toISOString()
             });
-        });
+        }, {signal:lifecycle.signal});
 
         // 3. Hook console.error and console.warn
         for (const method of ['error', 'warn'] as const) {
-            const original = console[method];
-            console[method] = (...args: unknown[]) => {
+            const original = output[method];
+            const capture = (...args: unknown[]) => {
                 try {
                     const message = args.map(value => typeof value === 'object' ? JSON.stringify(value) : String(value)).join(' ');
                     this.recordConsoleLog(method.toUpperCase(), message);
                 } catch { /* Les objets cycliques restent visibles dans la console. */ }
-                original.apply(console, args);
+                original.apply(output, args);
             };
+            output[method] = capture;
+            undo.push(() => {if (output[method] === capture) output[method] = original;});
         }
+
+        this.dispose = () => {
+            lifecycle.abort();
+            undo.forEach(restore => restore());
+            this.dispose = null;
+        };
+        window.addEventListener('pagehide',event => {if (!event.persisted) this.dispose?.();}, {signal:lifecycle.signal});
 
         // Record initial app startup breadcrumb
         this.recordBreadcrumb('SYSTEM', 'App initialized');
@@ -281,7 +291,7 @@ export const errorReporter = {
             }
             return true;
         } catch (e) {
-            console.error('[ErrorReporter] Failed to copy report:', e);
+            console.error('[Diagnostics] Échec de la copie du rapport :', e);
             if (typeof showToast === 'function') {
                 showToast('Échec de la copie du rapport : ' + (e instanceof Error ? e.message : String(e)), 'error');
             }
@@ -295,10 +305,10 @@ export const errorReporter = {
             const title = encodeURIComponent('[Bug Report] ' + (userNote ? userNote.substring(0, 50) : 'Incident report'));
             const body = encodeURIComponent(report);
             const issueUrl = `https://github.com/Aschefr/OmniBank-Local/issues/new?title=${title}&body=${body}`;
-            window.open(issueUrl, '_blank');
+            window.open(issueUrl, '_blank', 'noopener,noreferrer');
         } catch (e) {
-            console.error('[ErrorReporter] Failed to open GitHub issue:', e);
-            window.open('https://github.com/Aschefr/OmniBank-Local/issues/new', '_blank');
+            console.error('[Diagnostics] Échec de l’ouverture du signalement GitHub :', e);
+            window.open('https://github.com/Aschefr/OmniBank-Local/issues/new', '_blank', 'noopener,noreferrer');
         }
     },
 

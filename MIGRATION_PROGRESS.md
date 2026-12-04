@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,961 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,961 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,951 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,951 nonblank lines.<!-- migration-loc:end -->
+
+React owns the local assistant controls, report note, preview, refresh, clipboard and issue-draft handoff. The diagnostic reporter restores console methods and removes window listeners when the document closes. BrowserCaptureLifecycle checks disposal. The focused browser tests verify clipboard contents and the issue title using a local interception. 689 of 913 inventoried interactions have verified React owners. The 428 Storybook cases, 1,355 backend tests including the exact CSV fixture round trip, strict TypeScript, Vite, static Storybook and Node financial assertions passed. Eight French and English comparisons passed at 390 and 1440 px on the previous build 85ff9364 and upstream b077853d. Twelve additional assistant and diagnostic cases passed on the candidate, previous build and upstream. [Comparison screenshots](docs/frontend-migration-report.html#settings-diagnostics-local-assistant).
 
 ## Recurrence filters, annual details and dialog ownership
 

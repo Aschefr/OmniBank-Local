@@ -176,8 +176,8 @@ config	Change organisation mode	frontend/settings/SettingsPage.tsx	verified	scri
 config	Open profile creation	frontend/settings/CreateProfileDialog.tsx	verified	scripts/compare_frontends.cjs#compareProfileCreationDialog	
 config	Set the automatic lock timeout	frontend/settings/LockTimeout.tsx	verified	frontend/settings/LockTimeout.stories.tsx#StoredTimeout	
 config	Add an organisation member	frontend/settings/MemberManagement.tsx	verified	scripts/compare_frontends.cjs#compareMemberEdits	
-config	Open server configuration	frontend/settings/SettingsPage.tsx	review		
-config	Enable the local assistant	frontend/settings/SettingsPage.tsx	review		
+config	Open server configuration	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
+config	Enable the local assistant	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
 accounts	Change the account type in the editor	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanFields	
 accounts	Enter a custom account type	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	
 accounts	Realign the account balance	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	React clears the field highlight timer when the dialog unmounts or the balance is realigned again. Browser comparisons verify exact cents in the saved payload.
@@ -296,21 +296,21 @@ config	Rename an organisation member	frontend/settings/MemberManagement.tsx	veri
 config	Deactivate an organisation member	frontend/settings/MemberManagement.tsx	verified	scripts/compare_frontends.cjs#compareMemberEdits	
 config	Create a profile with a PIN and a chosen currency	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#ProtectedProfile	After the server activates the new profile, createProfile saves its session and reloads the document. This one-shot navigation has no listener. The config comparison observes main-frame navigation and the submitted payload.
 config	Test the server address before saving it	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#TestBeforeSaving	ServerConnectionForm ignores stale results on session change or unmount. ServerConfig.testConnection clears its four-second abort timer in finally. The config comparison tests a blank address and a successful discovery response.
-config	Change the local assistant address	frontend/settings/SettingsPage.tsx	review		
-config	Test the local assistant connection	frontend/settings/SettingsPage.tsx	review		
-config	Select the local assistant model in settings	frontend/settings/SettingsPage.tsx	review		
-config	Change temperature with the number input	frontend/settings/SettingsPage.tsx	review		
-config	Change temperature with the slider	frontend/settings/SettingsPage.tsx	review		
-config	Enter a custom context length	frontend/settings/SettingsPage.tsx	review		
-config	Choose a context length preset	frontend/settings/SettingsPage.tsx	review		
-config	Toggle reasoning for the local assistant	frontend/settings/SettingsPage.tsx	review		
-config	Enable the cockpit AI summary	frontend/settings/SettingsPage.tsx	review		
+config	Change the local assistant address	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Test the local assistant connection	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Select the local assistant model in settings	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Change temperature with the number input	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Change temperature with the slider	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Enter a custom context length	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Choose a context length preset	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Toggle reasoning for the local assistant	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Enable the cockpit AI summary	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
 config	Enable scheduled AI reports	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#ReportSchedule	
 config	Select the AI report frequency	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#ReportSchedule	
 config	Generate a report immediately	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#ReportSchedule	
 config	Download the current profile backup	frontend/settings/backupDownloads.ts	native	frontend/settings/BackupDownloads.stories.tsx#BrowserArchiveCleanup	SettingsPage initiates profile download. BrowserArchiveCleanup checks object URL revocation and temporary anchor removal after both success and a thrown click. NativeArchiveHandoff checks the shell endpoint.
 config	Download a backup of all profiles	frontend/settings/backupDownloads.ts	native	frontend/settings/BackupDownloads.stories.tsx#BrowserArchiveCleanup	SettingsPage initiates global download. BrowserArchiveCleanup checks object URL revocation and temporary anchor removal after both success and a thrown click. NativeArchiveHandoff checks the shell endpoint.
-config	Export raw database CSV	frontend/settings/SettingsPage.tsx	review		
+config	Export raw database CSV	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
 config	Choose a raw database CSV to import	frontend/settings/SettingsFilePicker.tsx	verified	frontend/settings/SettingsFilePicker.stories.tsx#RepeatedFileSelection	The React button opens its referenced file input. Resetting its value as soon as React takes the File permits choosing the same file twice. Component unmount releases the reference.
 config	Enable automatic backups	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#BackupSchedule	
 config	Select automatic backup frequency	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#BackupSchedule	
@@ -318,12 +318,12 @@ config	Set how many backups to retain	frontend/settings/ScheduledPreferences.tsx
 config	Run an automatic backup now	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#BackupSchedule	
 config	Choose a backup to restore the current profile	frontend/settings/SettingsFilePicker.tsx	verified	frontend/settings/SettingsFilePicker.stories.tsx#RestoreArchive	A referenced input restricts the picker to ZIP archives. The React component clears it after taking the selected File.
 config	Choose a backup to restore all profiles	frontend/settings/SettingsFilePicker.tsx	verified	frontend/settings/SettingsFilePicker.stories.tsx#RestoreArchive	A referenced input restricts the picker to ZIP archives. The React component clears it after taking the selected File.
-config	Request a database reset	frontend/settings/SettingsPage.tsx	review		
+config	Request a database reset	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
 config	Change the accounting base currency in settings	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Refresh configured exchange rates	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Add an exchange rate	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
-config	Open the setup wizard from settings	frontend/settings/SettingsPage.tsx	review		
-config	Open the data cleanup dialog	frontend/settings/SettingsPage.tsx	review		
+config	Open the setup wizard from settings	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
+config	Open the data cleanup dialog	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
 config	Edit the assistant personality	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestorePersonality	
 config	Save the assistant personality	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestorePersonality	
 config	Restore the default assistant personality	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestorePersonality	
@@ -778,15 +778,15 @@ config	Search saved smart labels	frontend/settings/SmartLabelsPanel.tsx	verified
 config	Clear category search in the mapping editor	frontend/settings/SmartLabelEditor.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
 config	Save a mapping by double-clicking its category	frontend/settings/SmartLabelEditor.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
 config	Unassign the mapping category	frontend/settings/SmartLabelEditor.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
-config	Expand advanced assistant settings	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:173 at 2635380a.
-config	Expand danger-zone settings	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:329 at 2635380a.
+config	Expand advanced assistant settings	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#AssistantPreferences	
+config	Expand danger-zone settings	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
 config	Expand exchange-rate details	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Expand an assembled prompt layer	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#RolePreview	The component invalidates pending preview results on role change and unmount. The story resolves an obsolete role request.
-config	Copy the application diagnostic report	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:22 at 2635380a.
-config	Open a diagnostic issue	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:25 at 2635380a.
-config	Toggle the diagnostic log preview	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:28 at 2635380a.
-config	Clear diagnostic logs	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:31 at 2635380a.
-config	Refresh the diagnostic preview	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:38 at 2635380a.
+config	Copy the application diagnostic report	frontend/diagnostics/DiagnosticsPanel.tsx	verified	frontend/diagnostics/DiagnosticsPanel.stories.tsx#ReportActions	
+config	Open a diagnostic issue	frontend/diagnostics/DiagnosticsPanel.tsx	verified	frontend/diagnostics/DiagnosticsPanel.stories.tsx#OpenIssueDraft	DiagnosticsPanel initiates a native issue draft with noopener and noreferrer. OpenIssueDraft verifies the handoff. The error reporter removes its two capture listeners and pagehide handler and restores console wrappers on disposal. BrowserCaptureLifecycle verifies cleanup.
+config	Toggle the diagnostic log preview	frontend/diagnostics/DiagnosticsPanel.tsx	verified	frontend/diagnostics/DiagnosticsPanel.stories.tsx#ReportActions	
+config	Clear diagnostic logs	frontend/diagnostics/DiagnosticsPanel.tsx	verified	frontend/diagnostics/DiagnosticsPanel.stories.tsx#ReportActions	
+config	Refresh the diagnostic preview	frontend/diagnostics/DiagnosticsPanel.tsx	verified	frontend/diagnostics/DiagnosticsPanel.stories.tsx#ReportActions	
 simulator	Close the template chooser without applying a template	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
 simulator	Cancel event editing without submitting	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ProjectionAndPersistence	
 dashboard,all_operations	Restore the original bank description	frontend/transactions/OperationDescription.tsx	verified	frontend/transactions/OperationDescription.stories.tsx#RestoreBankDescription	
@@ -889,7 +889,7 @@ recurrences	Toggle a series automation rule	frontend/recurrences/SeriesAutomatio
 recurrences	Set the start date for automatic recurrence promotion	frontend/recurrences/SeriesAutomations.tsx	verified	frontend/recurrences/SeriesAutomations.stories.tsx#DependentOptions	
 recurrences	Save recurrence automation preferences	frontend/recurrences/SeriesAutomations.tsx	verified	frontend/recurrences/SeriesAutomations.stories.tsx#DependentOptions	
 shared	Edit the amount of a statement row	frontend/banking/ReviewRow.tsx	review		Source frontend/banking/ReviewRow.tsx:84 at 2635380a.
-config	Set the recurrence forecast horizon	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:79 at 2635380a.
+config	Set the recurrence forecast horizon	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
 shared	Change the first or second quick payday	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:123 at 2635380a.
 shared	Change the quick pay threshold	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:136 at 2635380a.
 bank_sync	Choose a type for the local account being created	frontend/banking/AccountMappingRows.tsx	review		Source frontend/banking/AccountMappingRows.tsx:72 at 2635380a.
