@@ -1,0 +1,4 @@
+prior {"currency":"CHF","initial_balance":-995.23,"monthly_payment":65.37,"interest_rate":4.1,"borrowed_amount":1300.11,"loan_insurance":2.11} -995,23 CHF
+candidate {"currency":"CHF","initial_balance":-995.23,"monthly_payment":65.37,"interest_rate":4.1,"borrowed_amount":1300.11,"loan_insurance":2.11} -995,23 CHF
+upstream {"currency":"CHF","initial_balance":-995.23,"monthly_payment":65.37,"interest_rate":4.1,"borrowed_amount":1300.11,"loan_insurance":2.11} -995,23 CHF
+candidate2 {"currency":"CHF","initial_balance":-995.23,"monthly_payment":65.37,"interest_rate":4.1,"borrowed_amount":1300.11,"loan_insurance":2.11} -995,23 CHF

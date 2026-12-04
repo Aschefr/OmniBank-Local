@@ -450,20 +450,20 @@ categories	Choose where affected operations go when deleting a category	frontend
 categories	Submit category deletion	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
 categories	Cancel the category dialog	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
 categories	Close the category dialog using its backdrop	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
-accounts	Link a bank from the accounts screen	frontend/accounts/AccountsScreen.tsx	review		Source frontend/accounts/AccountsScreen.tsx:126 at 2635380a.
-accounts	Open the account transaction history	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:54 at 2635380a.
-accounts	Open the account editor	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:55 at 2635380a.
-accounts	Apply a color directly from the account menu	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:62 at 2635380a.
-accounts	Close or reopen an account	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:64 at 2635380a.
-accounts	Request account deletion	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:65 at 2635380a.
-accounts	Dismiss account actions using the mobile sheet backdrop	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:67 at 2635380a.
-accounts	Edit the account name	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:94 at 2635380a.
-accounts	Select the account currency	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:98 at 2635380a.
-accounts	Enter the starting balance	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:100 at 2635380a.
-accounts	Edit the annual interest rate	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:107 at 2635380a.
-accounts	Edit loan parameters	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:109 at 2635380a.
-accounts	Edit the amount of annual interest to post	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:90 at 2635380a.
-accounts	Set the annual interest posting date	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:91 at 2635380a.
+accounts	Link a bank from the accounts screen	frontend/accounts/AccountsScreen.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountsScreen.tsx:126 at 2635380a.
+accounts	Open the account transaction history	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	Source frontend/accounts/AccountMenu.tsx:54 at 2635380a.
+accounts	Open the account editor	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	Source frontend/accounts/AccountMenu.tsx:55 at 2635380a.
+accounts	Apply a color directly from the account menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountMenu.tsx:62 at 2635380a.
+accounts	Close or reopen an account	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountMenu.tsx:64 at 2635380a.
+accounts	Request account deletion	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountMenu.tsx:65 at 2635380a.
+accounts	Dismiss account actions using the mobile sheet backdrop	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	Source frontend/accounts/AccountMenu.tsx:67 at 2635380a.
+accounts	Edit the account name	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:94 at 2635380a.
+accounts	Select the account currency	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:98 at 2635380a.
+accounts	Enter the starting balance	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:100 at 2635380a.
+accounts	Edit the annual interest rate	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:107 at 2635380a.
+accounts	Edit loan parameters	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:109 at 2635380a.
+accounts	Edit the amount of annual interest to post	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	Source frontend/accounts/AccountDialog.tsx:90 at 2635380a.
+accounts	Set the annual interest posting date	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	Source frontend/accounts/AccountDialog.tsx:91 at 2635380a.
 analytics	Open the comparison year selector	frontend/analytics/AnalyticsScreen.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	useDismissibleMenu subscribes to document click and keydown only while open; cleanup removes both listeners and Escape restores focus. AnalyticsScreen#Filters.
 analytics	Include or exclude an analytics year	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	
 analytics	Change the analytics display mode	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	
@@ -906,3 +906,9 @@ dashboard,all_operations	Open an attachment from the operation editor	frontend/t
 dashboard,all_operations	Accept an incoming transfer in the pending-transfer dialog	frontend/transactions/PendingTransfers.tsx	verified	frontend/transactions/PendingTransfers.stories.tsx#Review	
 dashboard,all_operations	Reject an incoming transfer in the pending-transfer dialog	frontend/transactions/PendingTransfers.tsx	verified	frontend/transactions/PendingTransfers.stories.tsx#Review	
 dashboard,all_operations	Close the pending-transfer dialog	frontend/transactions/PendingTransfers.tsx	verified	frontend/transactions/PendingTransfers.stories.tsx#Cleared	
+accounts	Synchronize an online account using its mobile sheet	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	
+accounts	Open the account-scoped import wizard	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	
+accounts	Open the annual interest dialog for a savings account	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	
+accounts	Edit the annual interest description	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	
+accounts	Dismiss the account editor via the overlay	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	
+accounts	Close the account editor via its header button	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	

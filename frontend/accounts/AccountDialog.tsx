@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-export const accountColors = ['#3366ff', '#36b37e', '#ff5630', '#ffab00', '#00b8d9', '#6554c0', '#ff8a65', '#e91e8a', '#8bc34a', '#795548'];
-export function accountGroup(type: string) {
-    if (/prêt|pret|emprunt|loan|crédit|credit/i.test(type)) return 'loans';
-    if (/livret|saving|epargne|épargne|pea|assurance|per|titres/i.test(type)) return 'savings';
-    return 'checking';
-}
+import {accountColors, accountGroup} from './accountFigures';
+export {accountColors, accountGroup} from './accountFigures';
 
 interface Values {
     id?: number; name: string; type: string; color: string; currency: string;

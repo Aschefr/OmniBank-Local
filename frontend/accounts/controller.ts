@@ -14,6 +14,7 @@ export const accountsController = {
     screen: null as ReturnType<typeof mountAccounts> | null,
     dialog: undefined as AccountsProps['dialog'],
     accounts: [] as Account[],
+    loadGeneration: 0,
     mainAccountId: null as number | null,
     bankConnections: [] as Connection[],
     fileAccountMapping: {} as ReturnType<typeof accountMapping>,
@@ -25,6 +26,7 @@ export const accountsController = {
         return {
             refresh: () => this.loadData(),
             unmount: () => {
+                this.loadGeneration++;
                 this.dialog = undefined;
                 this.screen?.unmount();
                 this.screen = null;
@@ -40,6 +42,7 @@ export const accountsController = {
                     estimatedInterest: this._estimatedInterest(account), source: feed.type, sourceText: this._feedSourceText(feed) };
             }),
             connections: window.BankSyncView?.connectionProps(),
+            showLinkButton: !!(window.BankSyncView?.connections?.length || this.bankConnections.length),
             dialog: this.dialog, mainId: this.mainAccountId, base: this._baseCurrency(), hasConnections: !!window.BankSyncView?.connections?.length,
             t: key => window.i18n.t(key), money: formatCurrency, rate: rate => this._formatRate(rate),
             add: () => this.openCreateModal(), sync: () => this.syncOnlineAccount(),
@@ -62,6 +65,7 @@ export const accountsController = {
     },
 
     async loadData() {
+        const generation = ++this.loadGeneration;
         try {
             const [accs, mainAcc, configs, conns] = await Promise.all([
                 API.get<Account[]>('/api/accounts/'),
@@ -70,17 +74,17 @@ export const accountsController = {
                 API.get<Connection[]>('/api/bank-sync/connections').catch(() => [])
             ]);
 
+            if (generation !== this.loadGeneration) return;
             this.accounts = accs || [];
             this.mainAccountId = mainAcc?.id || null;
             this.bankConnections = conns || [];
             this.fileAccountMapping = accountMapping(configs.file_account_mapping);
 
             this.renderTable();
-            this._updateLinkButton();
 
             if (window.BankSyncView && typeof window.BankSyncView.init === 'function') {
                 window.BankSyncView.init()
-                    .then(() => this._updateLinkButton())
+                    .then(() => { if (generation === this.loadGeneration) this.renderTable(); })
                     .catch(e => console.warn('[BankSync] Erreur init:', e));
             }
         } catch (e) {
@@ -88,15 +92,6 @@ export const accountsController = {
         }
     },
 
-    /** « Lier des comptes » appears in the section header only when a connection exists; the empty state carries its own button. */
-    _updateLinkButton() {
-        const btn = document.getElementById('accLinkBankBtn');
-        if (!btn) return;
-        const conns = (window.BankSyncView && Array.isArray(window.BankSyncView.connections) && window.BankSyncView.connections.length)
-            ? window.BankSyncView.connections
-            : this.bankConnections;
-        btn.style.display = (conns && conns.length > 0) ? 'inline-flex' : 'none';
-    },
 
     _getAccountFeedSource(accountId: number): Feed {
         // 1. Vérifier si associé à une connexion Woob en ligne

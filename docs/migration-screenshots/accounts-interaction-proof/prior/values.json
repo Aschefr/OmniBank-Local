@@ -1,0 +1,298 @@
+[
+  {
+    "lang": "fr",
+    "width": 1440,
+    "baseline": "390f60e1",
+    "sameValues": true,
+    "before": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2,5 % · Intérêts estimés au 31/12 : +0,10 €",
+        ""
+      ],
+      [
+        "21,15 €",
+        ""
+      ],
+      [
+        "49,95 €",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4,1 % · Mensualité : 65,37 € (Capital : 61,97 € · Intérêts : 3,40 €)",
+        ""
+      ],
+      [
+        "-1 300,11 €",
+        ""
+      ],
+      [
+        "-995,23 €",
+        ""
+      ]
+    ],
+    "after": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2,5 % · Intérêts estimés au 31/12 : +0,10 €",
+        ""
+      ],
+      [
+        "21,15 €",
+        ""
+      ],
+      [
+        "49,95 €",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4,1 % · Mensualité : 65,37 € (Capital : 61,97 € · Intérêts : 3,40 €)",
+        ""
+      ],
+      [
+        "-1 300,11 €",
+        ""
+      ],
+      [
+        "-995,23 €",
+        ""
+      ]
+    ]
+  },
+  {
+    "lang": "fr",
+    "width": 390,
+    "baseline": "390f60e1",
+    "sameValues": true,
+    "before": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2,5 % · Intérêts estimés au 31/12 : +0,10 € · Saisie manuelle",
+        ""
+      ],
+      [
+        "21,15 €",
+        ""
+      ],
+      [
+        "49,95 €",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4,1 % · Mensualité : 65,37 € (Capital : 61,97 € · Intérêts : 3,40 €) · Saisie manuelle",
+        ""
+      ],
+      [
+        "-1 300,11 €",
+        ""
+      ],
+      [
+        "-995,23 €",
+        ""
+      ]
+    ],
+    "after": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2,5 % · Intérêts estimés au 31/12 : +0,10 € · Saisie manuelle",
+        ""
+      ],
+      [
+        "21,15 €",
+        ""
+      ],
+      [
+        "49,95 €",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4,1 % · Mensualité : 65,37 € (Capital : 61,97 € · Intérêts : 3,40 €) · Saisie manuelle",
+        ""
+      ],
+      [
+        "-1 300,11 €",
+        ""
+      ],
+      [
+        "-995,23 €",
+        ""
+      ]
+    ]
+  },
+  {
+    "lang": "en",
+    "width": 1440,
+    "baseline": "390f60e1",
+    "sameValues": true,
+    "before": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2.5 % · Estimated interest at Dec 31 : +€0.10",
+        ""
+      ],
+      [
+        "€21.15",
+        ""
+      ],
+      [
+        "€49.95",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4.1 % · Monthly payment: €65.37 (Principal: €61.97 · Interest: €3.40)",
+        ""
+      ],
+      [
+        "-€1,300.11",
+        ""
+      ],
+      [
+        "-€995.23",
+        ""
+      ]
+    ],
+    "after": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2.5 % · Estimated interest at Dec 31 : +€0.10",
+        ""
+      ],
+      [
+        "€21.15",
+        ""
+      ],
+      [
+        "€49.95",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4.1 % · Monthly payment: €65.37 (Principal: €61.97 · Interest: €3.40)",
+        ""
+      ],
+      [
+        "-€1,300.11",
+        ""
+      ],
+      [
+        "-€995.23",
+        ""
+      ]
+    ]
+  },
+  {
+    "lang": "en",
+    "width": 390,
+    "baseline": "390f60e1",
+    "sameValues": true,
+    "before": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2.5 % · Estimated interest at Dec 31 : +€0.10 · Manual entry",
+        ""
+      ],
+      [
+        "€21.15",
+        ""
+      ],
+      [
+        "€49.95",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4.1 % · Monthly payment: €65.37 (Principal: €61.97 · Interest: €3.40) · Manual entry",
+        ""
+      ],
+      [
+        "-€1,300.11",
+        ""
+      ],
+      [
+        "-€995.23",
+        ""
+      ]
+    ],
+    "after": [
+      [
+        "Livret A",
+        ""
+      ],
+      [
+        "Livret · 2.5 % · Estimated interest at Dec 31 : +€0.10 · Manual entry",
+        ""
+      ],
+      [
+        "€21.15",
+        ""
+      ],
+      [
+        "€49.95",
+        ""
+      ],
+      [
+        "Prêt B",
+        ""
+      ],
+      [
+        "Prêt / Emprunt · 4.1 % · Monthly payment: €65.37 (Principal: €61.97 · Interest: €3.40) · Manual entry",
+        ""
+      ],
+      [
+        "-€1,300.11",
+        ""
+      ],
+      [
+        "-€995.23",
+        ""
+      ]
+    ]
+  }
+]

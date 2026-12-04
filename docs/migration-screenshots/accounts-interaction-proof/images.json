@@ -1,0 +1,686 @@
+{
+  "prior": [
+    {
+      "state": "accounts-en-1440-account-actions",
+      "images": [
+        "prior/interactions/accounts-en-1440-account-actions-before.png",
+        "prior/interactions/accounts-en-1440-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          248,
+          237
+        ],
+        [
+          248,
+          237
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-1440",
+      "images": [
+        "prior/interactions/accounts-en-1440-before.png",
+        "prior/interactions/accounts-en-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-1440-edit-balance",
+      "images": [
+        "prior/interactions/accounts-en-1440-edit-balance-before.png",
+        "prior/interactions/accounts-en-1440-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          540,
+          664
+        ],
+        [
+          540,
+          664
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-390-account-actions",
+      "images": [
+        "prior/interactions/accounts-en-390-account-actions-before.png",
+        "prior/interactions/accounts-en-390-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          536
+        ],
+        [
+          390,
+          536
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-390",
+      "images": [
+        "prior/interactions/accounts-en-390-before.png",
+        "prior/interactions/accounts-en-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-390-edit-balance",
+      "images": [
+        "prior/interactions/accounts-en-390-edit-balance-before.png",
+        "prior/interactions/accounts-en-390-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          736
+        ],
+        [
+          366,
+          736
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-1440-account-actions",
+      "images": [
+        "prior/interactions/accounts-fr-1440-account-actions-before.png",
+        "prior/interactions/accounts-fr-1440-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          248,
+          256
+        ],
+        [
+          248,
+          256
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-1440",
+      "images": [
+        "prior/interactions/accounts-fr-1440-before.png",
+        "prior/interactions/accounts-fr-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-1440-edit-balance",
+      "images": [
+        "prior/interactions/accounts-fr-1440-edit-balance-before.png",
+        "prior/interactions/accounts-fr-1440-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          540,
+          664
+        ],
+        [
+          540,
+          664
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-390-account-actions",
+      "images": [
+        "prior/interactions/accounts-fr-390-account-actions-before.png",
+        "prior/interactions/accounts-fr-390-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          536
+        ],
+        [
+          390,
+          536
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-390",
+      "images": [
+        "prior/interactions/accounts-fr-390-before.png",
+        "prior/interactions/accounts-fr-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-390-edit-balance",
+      "images": [
+        "prior/interactions/accounts-fr-390-edit-balance-before.png",
+        "prior/interactions/accounts-fr-390-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          736
+        ],
+        [
+          366,
+          736
+        ]
+      ]
+    },
+    {
+      "state": "en-1440-editor",
+      "images": [
+        "prior/loan/en-1440-editor-before.png",
+        "prior/loan/en-1440-editor-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "en-1440-route",
+      "images": [
+        "prior/loan/en-1440-route-before.png",
+        "prior/loan/en-1440-route-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "en-390-editor",
+      "images": [
+        "prior/loan/en-390-editor-before.png",
+        "prior/loan/en-390-editor-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "en-390-route",
+      "images": [
+        "prior/loan/en-390-route-before.png",
+        "prior/loan/en-390-route-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "fr-1440-editor",
+      "images": [
+        "prior/loan/fr-1440-editor-before.png",
+        "prior/loan/fr-1440-editor-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "fr-1440-route",
+      "images": [
+        "prior/loan/fr-1440-route-before.png",
+        "prior/loan/fr-1440-route-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "fr-390-editor",
+      "images": [
+        "prior/loan/fr-390-editor-before.png",
+        "prior/loan/fr-390-editor-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "fr-390-route",
+      "images": [
+        "prior/loan/fr-390-route-before.png",
+        "prior/loan/fr-390-route-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    }
+  ],
+  "upstream": [
+    {
+      "state": "accounts-en-1440-account-actions",
+      "images": [
+        "upstream/interactions/accounts-en-1440-account-actions-before.png",
+        "upstream/interactions/accounts-en-1440-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          248,
+          237
+        ],
+        [
+          248,
+          237
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-1440",
+      "images": [
+        "upstream/interactions/accounts-en-1440-before.png",
+        "upstream/interactions/accounts-en-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-1440-edit-balance",
+      "images": [
+        "upstream/interactions/accounts-en-1440-edit-balance-before.png",
+        "upstream/interactions/accounts-en-1440-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          540,
+          658
+        ],
+        [
+          540,
+          664
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-390-account-actions",
+      "images": [
+        "upstream/interactions/accounts-en-390-account-actions-before.png",
+        "upstream/interactions/accounts-en-390-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          536
+        ],
+        [
+          390,
+          536
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-390",
+      "images": [
+        "upstream/interactions/accounts-en-390-before.png",
+        "upstream/interactions/accounts-en-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "accounts-en-390-edit-balance",
+      "images": [
+        "upstream/interactions/accounts-en-390-edit-balance-before.png",
+        "upstream/interactions/accounts-en-390-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          736
+        ],
+        [
+          366,
+          736
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-1440-account-actions",
+      "images": [
+        "upstream/interactions/accounts-fr-1440-account-actions-before.png",
+        "upstream/interactions/accounts-fr-1440-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          248,
+          256
+        ],
+        [
+          248,
+          256
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-1440",
+      "images": [
+        "upstream/interactions/accounts-fr-1440-before.png",
+        "upstream/interactions/accounts-fr-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-1440-edit-balance",
+      "images": [
+        "upstream/interactions/accounts-fr-1440-edit-balance-before.png",
+        "upstream/interactions/accounts-fr-1440-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          540,
+          658
+        ],
+        [
+          540,
+          664
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-390-account-actions",
+      "images": [
+        "upstream/interactions/accounts-fr-390-account-actions-before.png",
+        "upstream/interactions/accounts-fr-390-account-actions-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          536
+        ],
+        [
+          390,
+          536
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-390",
+      "images": [
+        "upstream/interactions/accounts-fr-390-before.png",
+        "upstream/interactions/accounts-fr-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "accounts-fr-390-edit-balance",
+      "images": [
+        "upstream/interactions/accounts-fr-390-edit-balance-before.png",
+        "upstream/interactions/accounts-fr-390-edit-balance-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          752
+        ],
+        [
+          366,
+          736
+        ]
+      ]
+    },
+    {
+      "state": "en-1440-editor",
+      "images": [
+        "upstream/loan/en-1440-editor-before.png",
+        "upstream/loan/en-1440-editor-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "en-1440-route",
+      "images": [
+        "upstream/loan/en-1440-route-before.png",
+        "upstream/loan/en-1440-route-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "en-390-editor",
+      "images": [
+        "upstream/loan/en-390-editor-before.png",
+        "upstream/loan/en-390-editor-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "en-390-route",
+      "images": [
+        "upstream/loan/en-390-route-before.png",
+        "upstream/loan/en-390-route-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "fr-1440-editor",
+      "images": [
+        "upstream/loan/fr-1440-editor-before.png",
+        "upstream/loan/fr-1440-editor-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "fr-1440-route",
+      "images": [
+        "upstream/loan/fr-1440-route-before.png",
+        "upstream/loan/fr-1440-route-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "fr-390-editor",
+      "images": [
+        "upstream/loan/fr-390-editor-before.png",
+        "upstream/loan/fr-390-editor-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "fr-390-route",
+      "images": [
+        "upstream/loan/fr-390-route-before.png",
+        "upstream/loan/fr-390-route-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    }
+  ]
+}

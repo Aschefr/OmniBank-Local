@@ -1,6 +1,25 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,907 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,907 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,913 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,913 nonblank lines.<!-- migration-loc:end -->
+
+## Account and loan interaction ownership
+
+React owns connection-button visibility. Account grouping, currency totals and loan-payment calculations share TypeScript functions. The evidence maps 35 actions, including the account menu, editor, loan fields and annual interest form.
+
+French and English desktop and mobile comparisons produced 40 screenshot pairs. The seeded loan split a 65.37 payment into 61.97 capital and 3.40 interest. The upstream loan editor differed in header, spacing and example placeholders. Browser checks preserved the financial values on reload.
+
+384 full-suite Storybook plays and 1355 backend tests passed. Strict TypeScript, the Vite production build, and the static Storybook build passed. The linked browser captures and test counts describe the earlier isolated 390f60e1 comparison.
+
+[Browser gallery](docs/migration-screenshots/accounts-interaction-proof/index.html) · [Interaction evidence](docs/migration-screenshots/accounts-interaction-proof/owners.tsv) · [Previous-build financial snapshots](docs/migration-screenshots/accounts-interaction-proof/prior/values.json) · [Upstream financial snapshots](docs/migration-screenshots/accounts-interaction-proof/upstream/values.json) · [Persisted loan values](docs/migration-screenshots/accounts-interaction-proof/loan-write.log)
+
+
+The report opens with the overall ownership bar, source migration metrics and links to the evidence for all 14 routes and shared UI. Browser checks matched every route count against the register and opened all 15 detail tables with a keyboard at 1440 px and a pointer at 390 px. [Report screenshots](docs/frontend-migration-report.html#migration-dashboard-validation). The preceding supporting-records batch passed GitHub Actions on [main](https://github.com/holblin/OmniBank-Local/actions/runs/47265711795) and the [migration branch](https://github.com/holblin/OmniBank-Local/actions/runs/47265711775). The cockpit focus test passes with the entry animation disabled in that story.
+
+
+React owns the selected account, chart period, detail sheet and Auto-Pilot panel. Browser checks exercise chart coordinates, account selection, keyboard dismissal and the financial values shown in personal and organisation mode. The chart effect destroys its Chart.js instance and cancels its pending frame on close or unmount. The register now records 611 of 907 verified React-owned interactions. All 413 Storybook interaction cases and 1,355 backend tests passed, along with strict TypeScript, the Vite production build, the static Storybook build and the standalone financial tests. [Before-and-after screenshots](docs/frontend-migration-report.html#cockpit-account-and-chart-controls).
+
+Both ledger routes now use the React operation draft for the envelope, recurring schedule, attachments, incoming transfers and occurrence propagation. Twelve existing actions and four newly inventoried actions gained verified owners. The register records 590 of 907 verified React-owned interactions. The production TypeScript and Vite build, static Storybook, all 408 Storybook cases, the standalone Node financial regression and all 1,355 backend tests passed. Across French and English at 390 and 1440 px, all 40 production comparisons passed against 83de00e1 and pinned upstream b077853d. The suite captured 120 before-and-after screenshot pairs. The gallery shows 40 pairs. [Before-and-after screenshots and native integration tests](docs/frontend-migration-report.html#operation-supporting-records).
+
 
 The dashboard is visible on entry. Detailed measurements, route ownership tables and screenshot galleries open on demand. Chart links and direct section URLs reveal the selected evidence through native HTML disclosures. The desktop keyboard and mobile pointer checks cover all 15 chart destinations, independent chapter toggles and a direct gallery link. [Before, after and expanded screenshots](docs/frontend-migration-report.html#report-section-navigation).
 

@@ -1,3 +1,4 @@
+import {accountTotals, loanPaymentParts} from './accountFigures';
 import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { AccountMenu, type AccountMenuActions } from './AccountMenu';
 import { AccountDialog, type AccountDialogProps } from './AccountDialog';
@@ -17,6 +18,7 @@ export interface AccountsProps {
     mainId: number | null;
     base: string;
     hasConnections: boolean;
+    showLinkButton?: boolean;
     t: (key: string) => string;
     money: (v: number, currency: string) => string;
     rate: (v: number) => string;
@@ -51,8 +53,7 @@ function AccountRow({ account: a, screen, expanded, toggle }: { account: Account
         const annualRate = a.interest_rate || 0;
         if (annualRate > 0) parts.push(rate(annualRate));
         if (payment > 0) {
-            const interest = annualRate > 0 ? Math.round(Math.abs(a.balance) * (annualRate / 100) / 12 * 100) / 100 : 0;
-            const capital = Math.round(Math.max(0, payment - interest) * 100) / 100;
+            const {interest, capital} = loanPaymentParts(a.balance, annualRate, payment);
             parts.push(<>{t('acc_monthly_payment_label')} <b className="privacy-blur">{money(payment, currency)}</b> <span className="acc-nowrap">(<span className="privacy-blur">{t('acc_capital_label')} {money(capital, currency)}</span> · <span className="privacy-blur">{t('acc_interest_label')} {money(interest, currency)}</span>)</span></>);
         }
     }
@@ -106,24 +107,17 @@ export function AccountsScreen(p: AccountsProps) {
             {groups.map(([group, title, label]) => {
                 const rows = p.accounts.filter(a => a.group === group);
                 if (!rows.length) return null;
-                const totals: Record<string, number> = {};
-                for (const a of rows) {
-                    const currency = a.currency || 'EUR';
-                    if (!a.is_closed) totals[currency] = (totals[currency] || 0) + a.balance;
-                }
-                if (!Object.keys(totals).length) totals[p.base] = 0;
-                const currencies = Object.keys(totals).sort((a,b) => a === p.base ? -1 : b === p.base ? 1 : a.localeCompare(b));
+                const totals = accountTotals(rows, p.base);
                 return <Fragment key={group}><tr className="acc-group-tr"><td colSpan={5}><div className="acc-group-row">
                     <span className="acc-group-title">{t(title)} <span className="acc-group-count">{rows.length}</span></span>
-                    <span className="acc-group-total"><span className="acc-group-label">{t(label)}</span> {currencies.map((c,i) => {
-                        const total = Math.round(totals[c] * 100) / 100;
+                    <span className="acc-group-total"><span className="acc-group-label">{t(label)}</span> {totals.map(({currency:c,total},i) => {
                         return <Fragment key={c}>{i > 0 && <span className="acc-dot-sep">·</span>}<b className={'privacy-blur' + (total < 0 ? ' acc-neg' : '')}>{p.money(total,c)}</b></Fragment>;
                     })}</span></div></td></tr>{rows.map(a => <AccountRow key={a.id} account={a} screen={p} expanded={menu?.id === a.id}
                         toggle={trigger => menu?.id === a.id ? close(true) : setMenu({id:a.id, trigger})} />)}</Fragment>;
             })}
         </tbody></table></div>
         <div className="acc-conn-head"><h3 className="acc-sect-title">{t('acc_section_connections')}</h3>
-            <button id="accLinkBankBtn" className="btn btn-secondary acc-head-btn" style={{ display: p.hasConnections ? 'inline-flex' : 'none' }} onClick={p.link}><AccountIcon name="plus" size={14} /><span>{t('bank_link_add_btn')}</span></button></div>
+            <button id="accLinkBankBtn" className="btn btn-secondary acc-head-btn" style={{ display: (p.showLinkButton ?? p.hasConnections) ? 'inline-flex' : 'none' }} onClick={p.link}><AccountIcon name="plus" size={14} /><span>{t('bank_link_add_btn')}</span></button></div>
         <div id="bankConnectionsList">{p.connections && <ConnectionList {...p.connections} />}</div>
         {menu && menuAccount && !p.dialog && <AccountMenu a={menuAccount} screen={p} trigger={menu.trigger} close={close} />}
         {p.dialog && <AccountDialog key={p.dialog.mode + '-' + (p.dialog.account.id ?? 'new')} {...p.dialog} />}

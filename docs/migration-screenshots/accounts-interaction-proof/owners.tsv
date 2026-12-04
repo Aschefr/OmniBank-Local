@@ -1,0 +1,36 @@
+routes	interaction	owner	status	evidence	native lifecycle
+accounts	Start account creation from the empty list	frontend/accounts/AccountsScreen.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#Empty	
+accounts	Open account actions	frontend/accounts/AccountsScreen.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
+accounts	Dismiss account actions with Escape	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+accounts	Dismiss account actions by clicking outside	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+accounts	Dismiss account actions on outer scroll	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+accounts	Dismiss account actions on resize	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
+accounts	Set an account as the main account from its menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
+accounts	Change the account type in the editor	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanFields	
+accounts	Enter a custom account type	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	
+accounts	Realign the account balance	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	React clears the field highlight timer when the dialog unmounts or the balance is realigned again. Browser comparisons verify exact cents in the saved payload.
+accounts	Choose an account color in the editor	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	
+accounts	Save an account	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#EditBalance	
+accounts	Cancel account editing	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	The document keydown listener is installed by the dialog effect and removed on cleanup. DismissEditor exercises Escape and cancel.
+accounts	Dismiss the account dialog with Escape	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	The document keydown listener is installed by the dialog effect and removed on cleanup. DismissEditor exercises Escape and cancel.
+accounts	Submit annual account interest	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	Browser comparisons intercept the write and verify amount, date, trimmed description and category.
+accounts	Link a bank from the accounts screen	frontend/accounts/AccountsScreen.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountsScreen.tsx:126 at 2635380a.
+accounts	Open the account transaction history	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	Source frontend/accounts/AccountMenu.tsx:54 at 2635380a.
+accounts	Open the account editor	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	Source frontend/accounts/AccountMenu.tsx:55 at 2635380a.
+accounts	Apply a color directly from the account menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountMenu.tsx:62 at 2635380a.
+accounts	Close or reopen an account	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountMenu.tsx:64 at 2635380a.
+accounts	Request account deletion	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#AccountActions	Source frontend/accounts/AccountMenu.tsx:65 at 2635380a.
+accounts	Dismiss account actions using the mobile sheet backdrop	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	Source frontend/accounts/AccountMenu.tsx:67 at 2635380a.
+accounts	Edit the account name	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:94 at 2635380a.
+accounts	Select the account currency	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:98 at 2635380a.
+accounts	Enter the starting balance	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:100 at 2635380a.
+accounts	Edit the annual interest rate	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:107 at 2635380a.
+accounts	Edit loan parameters	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#LoanPayload	Source frontend/accounts/AccountDialog.tsx:109 at 2635380a.
+accounts	Edit the amount of annual interest to post	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	Source frontend/accounts/AccountDialog.tsx:90 at 2635380a.
+accounts	Set the annual interest posting date	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	Source frontend/accounts/AccountDialog.tsx:91 at 2635380a.
+accounts	Synchronize an online account using its mobile sheet	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	
+accounts	Open the account-scoped import wizard	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	
+accounts	Open the annual interest dialog for a savings account	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MobileSheet	
+accounts	Edit the annual interest description	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	
+accounts	Dismiss the account editor via the overlay	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	
+accounts	Close the account editor via its header button	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	
