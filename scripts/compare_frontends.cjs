@@ -8,6 +8,47 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareCategoryDialogs(pages, pairs, id, width) {
+    const collection = url => url.pathname === '/api/categories/';
+    const deletion = url => url.pathname === '/api/categories/91';
+    await Promise.all(pages.map(async page => {
+        const rows = ['Bus', 'Train'].map((name, index) => ({id: 91 + index, name, type: 'expense_var', is_closed: false}));
+        await page.route(collection, route => route.fulfill({json: rows}));
+        await page.route(deletion, route => {
+            assert.equal(route.request().method(), 'DELETE');
+            assert.equal(new URL(route.request().url()).searchParams.get('reallocate_to'), 'Train');
+            rows.splice(0, 1);
+            return route.fulfill({json: {action_id: 0}});
+        });
+        await page.evaluate(async () => {
+            await window.app.loadView('history');
+            window.API._invalidateInflight();
+            await window.app.loadView('categories');
+        });
+        const row = page.locator('.cat-row').filter({hasText: 'Bus'});
+        if (width === 390) {
+            await row.locator('.cat-more').click();
+            await page.locator('.acc-menu-item.is-danger:visible').click();
+        } else {
+            await row.locator('.cat-action-btn.btn-danger').focus();
+            await page.keyboard.press('Enter');
+        }
+        await page.locator('#del_reallocate_target').selectOption('Train');
+    }));
+    await capturePair(pages, pairs, id + '-reallocation', '#catDeleteModal .modal');
+    await Promise.all(pages.map(async page => {
+        await page.locator('#catDeleteModal .btn-danger').click();
+        await expect(page.locator('.cat-row').filter({hasText: 'Bus'})).toHaveCount(0);
+        await expect(page.locator('.cat-row').filter({hasText: 'Train'})).toBeVisible();
+        await page.reload();
+        await dismissOverlays(page);
+        await expect(page.locator('.cat-row').filter({hasText: 'Train'})).toBeVisible();
+        await expect(page.locator('.cat-row').filter({hasText: 'Bus'})).toHaveCount(0);
+        await page.unroute(collection);
+        await page.unroute(deletion);
+    }));
+}
+
 async function compareHistoryActions(pages, pairs, id) {
     const listUrl = url => url.pathname === '/api/history';
     const purgeUrl = url => url.pathname === '/api/history/purge';
@@ -3429,6 +3470,10 @@ async function main() {
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
                     for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['changelog', 'forecast_tracking', 'categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'category_dialogs') {
+                            await compareCategoryDialogs(pages, pairs, view+'-'+lang+'-'+width, width);
+                            continue;
+                        }
                         if (view === 'history_actions') {
                             await compareHistoryActions(pages,pairs,view+'-'+lang+'-'+width);
                             continue;

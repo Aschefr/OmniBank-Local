@@ -439,17 +439,17 @@ history	Undo a specific history entry	frontend/history/HistoryPage.tsx	verified	
 history	Open a history row action sheet on mobile	frontend/history/HistoryPage.tsx	verified	scripts/compare_frontends.cjs#compareHistoryActions	usePhoneSheet registers Escape only while open and removes its listener on close or unmount. The mobile comparison opens the sheet and dismisses it with Escape.
 history	Go to the previous history page	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
 history	Go to the next history page	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
-categories	Open category automation settings	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:81 at 2635380a.
-categories	Save custom transaction type labels	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:86 at 2635380a.
-categories	Close or reopen a category	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:134 at 2635380a.
-categories	Start deleting a category	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:135 at 2635380a.
-categories	Open the mobile category action sheet	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:129 at 2635380a.
-categories	Choose a type for a new category	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:116 at 2635380a.
-categories	Change an existing category type	frontend/categories/CategoryDialog.tsx	review		Source frontend/categories/CategoryDialog.tsx:47 at 2635380a.
-categories	Choose where affected operations go when deleting a category	frontend/categories/CategoryDialog.tsx	review		Source frontend/categories/CategoryDialog.tsx:53 at 2635380a.
-categories	Submit category deletion	frontend/categories/CategoryDialog.tsx	review		Source frontend/categories/CategoryDialog.tsx:34 at 2635380a.
-categories	Cancel the category dialog	frontend/categories/CategoryDialog.tsx	review		Source frontend/categories/CategoryDialog.tsx:61 at 2635380a.
-categories	Close the category dialog using its backdrop	frontend/categories/CategoryDialog.tsx	review		Source frontend/categories/CategoryDialog.tsx:33 at 2635380a.
+categories	Open category automation settings	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#TypesAndAutomation	
+categories	Save custom transaction type labels	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#TypesAndAutomation	
+categories	Close or reopen a category	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	
+categories	Start deleting a category	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	
+categories	Open the mobile category action sheet	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#PhoneActions	
+categories	Choose a type for a new category	frontend/categories/CategoriesScreen.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#TypesAndAutomation	
+categories	Change an existing category type	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#TypesAndAutomation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
+categories	Choose where affected operations go when deleting a category	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
+categories	Submit category deletion	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
+categories	Cancel the category dialog	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
+categories	Close the category dialog using its backdrop	frontend/categories/CategoryDialog.tsx	verified	frontend/categories/CategoriesScreen.stories.tsx#DeletionAndCancellation	The dialog effect calls showModal, closes on unmount and restores focus to its connected trigger.
 accounts	Link a bank from the accounts screen	frontend/accounts/AccountsScreen.tsx	review		Source frontend/accounts/AccountsScreen.tsx:126 at 2635380a.
 accounts	Open the account transaction history	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:54 at 2635380a.
 accounts	Open the account editor	frontend/accounts/AccountMenu.tsx	review		Source frontend/accounts/AccountMenu.tsx:55 at 2635380a.

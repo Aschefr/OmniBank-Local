@@ -5,6 +5,7 @@ export type Dialog = { mode: 'edit' | 'delete'; category: Category };
 
 interface Props {
     dialog: Dialog;
+    trigger: HTMLElement | null;
     categories: Category[];
     services: CategoryServices;
     busy: boolean;
@@ -14,7 +15,7 @@ interface Props {
     remove: (target: string) => void;
 }
 
-export function CategoryDialog({ dialog, categories, services, busy, error, close, save, remove }: Props) {
+export function CategoryDialog({ dialog, trigger, categories, services, busy, error, close, save, remove }: Props) {
     const { t, typeLabel } = services;
     const { category, mode } = dialog;
     const editing = mode === 'edit';
@@ -26,10 +27,19 @@ export function CategoryDialog({ dialog, categories, services, busy, error, clos
     useEffect(() => {
         const element = ref.current!;
         element.showModal();
-        return () => element.close();
-    }, []);
+        return () => {
+            element.close();
+            if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+        };
+    }, [trigger]);
     return <dialog ref={ref} className="category-dialog" id={editing ? 'catEditModal' : 'catDeleteModal'}
         aria-labelledby="category-dialog-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}
+        onKeyDown={event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                if (!busy) close();
+            }
+        }}
         onClick={event => { if (!busy && event.target === ref.current) close(); }}>
         <form className="modal" onSubmit={event => {
             event.preventDefault();
