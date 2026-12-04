@@ -1,0 +1,38 @@
+[
+  {
+    "lang": "fr",
+    "width": 1440,
+    "source": "normal file input",
+    "accountAssignment": 17,
+    "matchedModes": true,
+    "filtered": true,
+    "scores": true
+  },
+  {
+    "lang": "fr",
+    "width": 390,
+    "source": "normal file input",
+    "accountAssignment": 17,
+    "matchedModes": true,
+    "filtered": true,
+    "scores": true
+  },
+  {
+    "lang": "en",
+    "width": 1440,
+    "source": "normal file input",
+    "accountAssignment": 17,
+    "matchedModes": true,
+    "filtered": true,
+    "scores": true
+  },
+  {
+    "lang": "en",
+    "width": 390,
+    "source": "normal file input",
+    "accountAssignment": 17,
+    "matchedModes": true,
+    "filtered": true,
+    "scores": true
+  }
+]

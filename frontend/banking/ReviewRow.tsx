@@ -1,6 +1,5 @@
 import {useReducer} from 'react';
 import {CommittedInput} from '../CommittedInput';
-import {renderContainer} from '../containerRoot';
 import {CategoryTrigger} from '../categories/CategoryTrigger';
 import {categoryPicker} from '../categories/categoryPicker';
 import {reviewStatus,SmartBadge,type ReviewLabels} from './ReviewBadges';
@@ -76,8 +75,8 @@ export function ReviewRow(props:Props) {
             : <div className="review-cat-wrap" style={{display:'flex',gap:4,alignItems:'center'}}><span className="review-picker-host" style={{display:'contents'}}>
                 <CategoryTrigger key={tx.category} picker={categoryPicker} options={{id:'catSel_'+id,value:tx.category || '',allowedTypes:debit ? ['expense_var','expense_fixed'] : ['income'],
                     direction:debit ? 'debit' : 'credit',inputClass:'input-styled sync-cat',placeholder:t('bank_sync_select_category'),onChange:v=>actions.updateTxCat(index,id,v)}}/></span>
-                <button className="btn btn-secondary review-ai-btn" style={{padding:'3px 6px',fontSize:12,borderRadius:6}} onClick={e=>actions.classifyRowWithAI(id,e.currentTarget)}
-                    title={t(aiEnabled ? 'smart_label_ai_classify_tooltip' : 'smart_label_auto_classify_tooltip')}>✨</button></div>}</td>
+                <button className="btn btn-secondary review-ai-btn" style={{padding:'3px 6px',fontSize:12,borderRadius:6}} disabled={!!tx._ai_analyzing} onClick={e=>actions.classifyRowWithAI(id,e.currentTarget)}
+                    title={t(aiEnabled ? 'smart_label_ai_classify_tooltip' : 'smart_label_auto_classify_tooltip')}>{tx._ai_analyzing ? '⏳' : '✨'}</button></div>}</td>
         <td className="review-cell-amount" style={{...pad,textAlign:'right'}}><div style={{display:'flex',flexDirection:'column',alignItems:'flex-end'}}>
             {statement || rec ? <span className="review-amount-text" style={{fontWeight:700,color}}>{debit ? '-' : '+'} {money(amount)}</span> :
                 <CommittedInput type="number" step="0.01" className="input-styled review-amount-input" value={amount.toFixed(2)}
@@ -90,9 +89,4 @@ export function ReviewRow(props:Props) {
             {scores && rec && (tx.match_score ?? 0)>0 && <Score labels={labels} value={tx.match_score!}/>}</div></td>
         <td className="review-cell-actions"><div className="review-actions-wrap"><span className="review-action-text" style={status.actionStyle}>{status.actionText}</span><div className="review-action-btns"><RowActions {...props}/></div></div></td>
     </tr>;
-}
-
-export function mountReviewRows(host:HTMLElement,rows:ReviewOperation[],props:Omit<Props,'tx'>,empty?:{text:string;columns:number}) {
-    renderContainer(host,empty ? <tr><td colSpan={empty.columns} style={{textAlign:'center',padding:40,color:'var(--text-muted)'}}>{empty.text}</td></tr> :
-        rows.map(tx=><ReviewRow key={props.index+'-'+tx.csv_id} tx={tx} {...props}/>));
 }

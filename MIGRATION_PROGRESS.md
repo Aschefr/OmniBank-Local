@@ -1,6 +1,15 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,279 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,279 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,887 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,887 nonblank lines.<!-- migration-loc:end -->
+
+## Shared import and statement intake
+
+The React file input allows choosing the same file twice. The local intake service serializes direct requests and retains the account used for a background analysis.
+
+Edge compared failed upload feedback, real entry into mounted statement review, and direct invocation of the dormant preview against the immediately preceding boot build in French and English on desktop and mobile. The exact bootstrap HTML and bundle were served after reload. Banking retains ownership of balance adjustment and manual linking.
+
+[Evidence gallery](docs/migration-screenshots/shared-import-intake/index.html)
+
 
 React owns the startup screen, profile-switch messages, shell reveal and upgrade notices. Interaction tests cover the startup guard and fade timers, including cleanup. Browser runs verify the actual candidate HTML and bundle at startup and reload, and compare each build’s changelog label with its version endpoint. The register records 883 of 961 verified React-owned interactions. All 474 Storybook cases and 1,355 backend tests passed, along with TypeScript, Vite, static Storybook and the standalone financial tests. Comparisons used the previous build 644076941d46a2059a30041d2b322403a1fa0415 and pinned upstream b077853d in French and English at 390 and 1440 px. [Before-and-after screenshots](docs/frontend-migration-report.html#startup-and-profile-presentation).
 

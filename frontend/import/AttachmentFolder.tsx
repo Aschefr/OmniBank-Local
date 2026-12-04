@@ -71,11 +71,14 @@ export function openAttachmentFolderPrompt(props: PromptProps) {
         upload={async files => {try {await props.upload(files);} finally {close();}}} />);
 }
 
-export function renderAttachmentOption(visible: boolean) {
-    const host = document.getElementById('importAttachmentOption');
-    if (!host) return;
-    renderContainer(host, visible ? <label style={{display:'flex', alignItems:'center', gap:8, marginTop:10, fontSize:13, cursor:'pointer'}}>
+export function AttachmentOption() {
+    return <label style={{display:'flex', alignItems:'center', gap:8, marginTop:10, fontSize:13, cursor:'pointer'}}>
         <input type="checkbox" id="importAttachmentsCheck" defaultChecked />
         {window.i18n.t('import_include_attachments')}
-    </label> : null);
+    </label>;
+}
+
+export function renderAttachmentOption(visible: boolean) {
+    const host = document.getElementById('importAttachmentOption');
+    if (host) renderContainer(host,visible ? <AttachmentOption/> : null);
 }

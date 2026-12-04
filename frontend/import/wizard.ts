@@ -1,7 +1,6 @@
-import {renderImportRows} from './ImportPreviewRows';
-import {chooseAttachmentFolder, renderAttachmentOption} from './AttachmentFolder';
+import {chooseAttachmentFolder} from './AttachmentFolder';
 import {uploadAttachments} from './attachments';
-import {renderImportFeedback} from './ImportFeedback';
+import {importDialogState} from './importDialogState';
 import {categoryPicker} from '../categories/categoryPicker';
 import {errorMessage} from '../banking/vault';
 
@@ -53,6 +52,7 @@ function analysisRequest(file: File, section: string | null) {
 
 export const importWizard = {
     selectedFile: null as File | null,
+    importingFile: false,
     targetAccountId: null as number | null,
     _pendingAIResult: null as ImportResult | null,
     _pendingAIAccountId: null as string | null | undefined,
@@ -71,10 +71,7 @@ export const importWizard = {
     async loadDescriptions() {
         try {
             this.descriptions = await API.get('/api/transactions/descriptions');
-            const dataList = document.getElementById('importDescList');
-            if (dataList) {
-                dataList.innerHTML = Object.keys(this.descriptions).map(d => `<option value="${window.escapeHtml(d)}">`).join('');
-            }
+            importDialogState.update({descriptions:Object.keys(this.descriptions)});
         } catch (e) {
             console.error('Échec du chargement des libellés', e);
         }
@@ -97,29 +94,33 @@ export const importWizard = {
     },
 
     open(targetAccountId: number | string | null = null) {
-        this.targetAccountId = targetAccountId ? parseInt(String(targetAccountId), 10) : null;
+        if (this.importingFile) return;
         if (this._pendingAIResult) {
-            this._openWithPendingAI();
+            void this._openWithPendingAI().catch(error=>{
+                console.error('[ImportWizard] Échec de la réouverture du résultat IA',error);
+                this.showImportError('ai',errorMessage(error));
+                importDialogState.update({open:true});
+            });
             return;
         }
         // If AI analysis is in progress, re-open modal with loading view
         if (this._aiAbortController && !this._aiAborted) {
             this._aiDismissed = false;
-            document.getElementById('importDataModal')!.style.display = 'flex';
+            importDialogState.update({open:true});
             return;
         }
-        document.getElementById('globalCsvFileInput')!.click();
+        this.targetAccountId = targetAccountId ? parseInt(String(targetAccountId), 10) : null;
+        importDialogState.openFilePicker();
     },
 
     // ── Adaptateur CSV → previewData → Cockpit Unifié ──────────────────
-    openReviewFromCSV(result: ImportResult, accountId?: string | null) {
+    openReviewFromCSV(result: ImportResult, accountId?: string | null):void|Promise<void> {
         // Jalon 3.9 & 5.5 : Si l'Auto-Pilote / Automatismes a traité 100% des opérations (pending === 0)
         const autoSummary = result._autopilot_summary;
         const shouldAutoClose = autoSummary?.auto_close_sas ?? (window.app?.config?.auto_close_empty_import_sas === 'true');
         if (autoSummary && autoSummary.status === 'completed' && autoSummary.pending === 0 && autoSummary.total > 0 && shouldAutoClose) {
             // Fermer le pré-wizard d'import sans ouvrir de modale de revue vide
-            const modalEl = document.getElementById('importDataModal');
-            if (modalEl) modalEl.style.display = 'none';
+            importDialogState.update({open:false});
 
             // Toast informatif bilingue avec bilan chiffré
             const rawToast = window.i18n?.t('autopilot_import_complete_toast') || '🎉 Importation terminée : {total} opérations importées et traitées avec succès ({reconciled} rapprochées, {committed} enregistrées).';
@@ -193,7 +194,7 @@ export const importWizard = {
         }
 
         // Fermer le pré-wizard d'import
-        document.getElementById('importDataModal')!.style.display = 'none';
+        importDialogState.update({open:false});
 
         // Rafraîchir immédiatement le sas d'attente pour que les opérations fantômes s'affichent
         if (window.BankSyncView && window.BankSyncView.loadPendingSync) {
@@ -201,40 +202,28 @@ export const importWizard = {
         }
 
         // Ouvrir le cockpit unifié avec le preview multi-comptes
-        window.BankSyncView?.openReviewModal?.('csv_import', previewData);
+        return window.BankSyncView?.openReviewModal?.('csv_import', previewData);
     },
 
     async onFileSelected(event: Event) {
         if (!(event.target instanceof HTMLInputElement)) return;
-        this.selectedFile = event.target.files?.[0] ?? null;
-        if (!this.selectedFile) return;
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (file) await this.selectFile(file);
+    },
 
-        const file = this.selectedFile;
-        event.target.value = ''; // reset input so same file can be re-selected if needed
+    async selectFile(file: File) {
+        if (this.importingFile) return;
+        this.selectedFile = file;
 
         // Réinitialiser les états et masquer les sous-composants préliminaires
         this.fileBalance = null;
-        document.getElementById('importDataTable')!.style.display = 'none';
-        renderImportRows(document.getElementById('importDataBody')!, null);
-        const summaryDiv = document.getElementById('importSummaryText');
-        if (summaryDiv) summaryDiv.style.display = 'none';
-        renderAttachmentOption(false);
-        const alertBox = document.getElementById('importAlertBox');
-        if (alertBox) alertBox.style.display = 'none';
-        const sectionContainer = document.getElementById('importSectionContainer');
-        if (sectionContainer) sectionContainer.style.display = 'none';
-        const filtersContainer = document.getElementById('importFiltersContainer');
-        if (filtersContainer) filtersContainer.style.display = 'none';
-        const saveBtns = document.getElementById('importSaveButtons');
-        if (saveBtns) saveBtns.style.display = 'none';
-        const analysisBtns = document.getElementById('importAnalysisButtons');
-        if (analysisBtns) analysisBtns.style.display = 'none';
-        const accSelectBox = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.parentElement;
-        if (accSelectBox) accSelectBox.style.display = 'none';
+        importDialogState.update({preview:false,rows:null,analysis:false,attachments:false,showAccount:false,showSections:false,
+            warnings:[],summary:null,balance:null,accountChanged:false});
 
         // Afficher l'indicateur d'analyse
         this.showImportLoading('direct');
-        document.getElementById('importDataModal')!.style.display = 'flex';
+        importDialogState.update({open:true});
 
         // Ingestion directe multi-comptes dans le Sas d'attente
         const formData = new FormData();
@@ -244,6 +233,7 @@ export const importWizard = {
             this.targetAccountId = null;
         }
 
+        this.importingFile = true;
         try {
             const res = await fetch('/api/csv/import_to_pending', {
                 method: 'POST',
@@ -253,47 +243,37 @@ export const importWizard = {
             if (res.ok) {
                 this.fileBalance = result._fileBalance ?? result.file_balance ?? null;
                 // Ouvrir immédiatement le cockpit unifié avec tous les comptes et rapprochements
-                this.openReviewFromCSV(result);
+                await this.openReviewFromCSV(result);
             } else {
-                if (accSelectBox) accSelectBox.style.display = 'flex';
+                importDialogState.update({showAccount:true});
                 this.showImportError('direct', result.detail);
             }
         } catch (e) {
             console.error('[ImportWizard] Erreur import_to_pending:', e);
-            if (accSelectBox) accSelectBox.style.display = 'flex';
+            importDialogState.update({showAccount:true});
             this.showImportError('direct', window.i18n ? window.i18n.t('msg_network_error') : 'Erreur de communication réseau');
+        } finally {
+            this.importingFile = false;
         }
     },
 
-    _setAnalysisButtonsEnabled(enabled: boolean) {
-        const btns = document.querySelectorAll<HTMLButtonElement>('#importAnalysisButtons button:not([data-i18n="btn_cancel"]):not([data-i18n="btn_hide"])');
-        btns.forEach(btn => { btn.disabled = !enabled; btn.style.opacity = enabled ? '' : '0.5'; });
-    },
-
     showImportLoading(mode: 'ai' | 'direct') {
-        renderImportFeedback({state:'loading',mode});
-        const isAI = mode === 'ai';
-        this._setAnalysisButtonsEnabled(false);
-        // Show hide button during AI analysis
-        const hideBtn = document.getElementById('btnImportHide');
-        if (hideBtn) hideBtn.style.display = isAI ? 'inline-block' : 'none';
+        importDialogState.update({feedback:{state:'loading',mode},loading:true,canHide:mode==='ai'});
     },
 
     showImportError(mode: 'ai' | 'direct', detail?: string) {
-        renderImportFeedback({state:'error',mode,detail,
-            retry:mode === 'direct' && window.app?.config.enable_ai === 'true' ? () => this.analyzeAI() : undefined});
-        const analysisBtns = document.getElementById('importAnalysisButtons');
-        if (analysisBtns) analysisBtns.style.display = 'flex';
-        this._setAnalysisButtonsEnabled(true);
+        const retry=mode==='direct' && window.app?.config.enable_ai==='true' ? ()=>void this.analyzeAI() : undefined;
+        importDialogState.update({feedback:{state:'error',mode,detail,retry},analysis:true,loading:false,canHide:false});
     },
 
     async analyzeHeuristic() {
-        if (!this.selectedFile) return;
+        if (!this.selectedFile || this.importingFile || this._aiAbortController) return;
 
         const {formData, accountId} = analysisRequest(this.selectedFile, this.detectedSections.length > 1 ? this.recommendedSection : null);
 
         this.showImportLoading('direct');
 
+        this.importingFile = true;
         try {
             const res = await fetch('/api/csv/import_to_pending', {
                 method: 'POST',
@@ -303,18 +283,20 @@ export const importWizard = {
             if (res.ok) {
                 this.fileBalance = result._fileBalance ?? result.file_balance ?? null;
                 // Déléguer au cockpit unifié
-                this.openReviewFromCSV(result, accountId);
+                await this.openReviewFromCSV(result, accountId);
             } else {
                 this.showImportError('direct', result.detail);
             }
         } catch (e) {
             console.error(e);
             this.showImportError('direct', window.i18n.t('msg_network_error'));
+        } finally {
+            this.importingFile = false;
         }
     },
 
     async analyzeAI() {
-        if (!this.selectedFile) return;
+        if (!this.selectedFile || this.importingFile) return;
 
         const {formData, accountId} = analysisRequest(this.selectedFile, this.detectedSections.length > 1 ? this.recommendedSection : null);
 
@@ -329,8 +311,7 @@ export const importWizard = {
 
         // Auto-hide modal after 5s if still open
         this._bgTimer = window.setTimeout(() => {
-            const modal = document.getElementById('importDataModal');
-            if (modal && modal.style.display !== 'none' && !this._aiAborted) {
+            if (importDialogState.read().open && !this._aiAborted) {
                 this.hideImportModal();
             }
         }, 5000);
@@ -347,7 +328,7 @@ export const importWizard = {
             if (res.ok) {
                 if (this._aiDismissed) {
                     this._pendingAIResult = result;
-                    this._pendingAIAccountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+                    this._pendingAIAccountId = accountId;
                     this._setImportBtnState('ready');
                     showToast(window.i18n.t('msg_ai_ready'), 'success', 8000);
                     if (window.BankSyncView && window.BankSyncView.loadPendingSync) {
@@ -357,8 +338,7 @@ export const importWizard = {
                     this._setImportBtnState('idle');
                     this.fileBalance = result.file_balance ?? null;
                     // Déléguer au cockpit unifié
-                    const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
-                    this.openReviewFromCSV(result, accountId);
+                    await this.openReviewFromCSV(result, accountId);
                 }
             } else {
                 this._setImportBtnState('idle');
@@ -384,8 +364,7 @@ export const importWizard = {
             if (this._aiAbortController === controller) {
                 clearTimeout(this._bgTimer);
                 this._aiAbortController = null;
-                const hideBtn = document.getElementById('btnImportHide');
-                if (hideBtn) hideBtn.style.display = 'none';
+                importDialogState.update({canHide:false,loading:false});
             }
         }
     },
@@ -399,28 +378,20 @@ export const importWizard = {
         }
         this._setImportBtnState('idle');
         this._pendingAIResult = null;
-        const hideBtn = document.getElementById('btnImportHide');
-        if (hideBtn) hideBtn.style.display = 'none';
-        document.getElementById('importDataModal')!.style.display = 'none';
+        this._pendingAIAccountId = null;
+        importDialogState.update({open:false,canHide:false,loading:false});
     },
 
     hideImportModal() {
         this._aiDismissed = true;
-        document.getElementById('importDataModal')!.style.display = 'none';
+        importDialogState.update({open:false});
         if (!this._aiAborted) {
             showToast(window.i18n.t('msg_ai_background'), 'info', 5000);
         }
     },
 
     _setImportBtnState(state: 'idle' | 'ready' | 'working') {
-        const btn = document.getElementById('btnImportStatement');
-        if (!btn) return;
-        btn.classList.remove('btn-ai-working', 'btn-ai-ready');
-        if (state === 'working') {
-            btn.classList.add('btn-ai-working');
-        } else if (state === 'ready') {
-            btn.classList.add('btn-ai-ready');
-        }
+        importDialogState.update({launcher:state});
     },
 
     async _openWithPendingAI() {
@@ -433,7 +404,7 @@ export const importWizard = {
 
         this.fileBalance = result.file_balance ?? null;
         // Déléguer au cockpit unifié
-        this.openReviewFromCSV(result, accountId);
+        await this.openReviewFromCSV(result, accountId);
     },
 
     async renderImportTable(txs: ImportRow[], alerts: ImportAlerts = {}) {
@@ -445,52 +416,19 @@ export const importWizard = {
                 window.app.categoriesList = [];
             }
         }
-        const summaryDiv = document.getElementById('importSummaryText');
-        if (summaryDiv) {
-            summaryDiv.style.display = 'block';
-            summaryDiv.textContent = window.i18n.tp('msg_analysis_complete', {count: txs.length});
-        }
-        document.getElementById('importDataDesc')!.style.display = 'none';
-        document.getElementById('importDataTable')!.style.display = 'table';
-        document.getElementById('btnSaveImport')!.style.display = 'inline-block';
+        const ai=window.app.config?.enable_ai==='true';
+        this.currentFilter='all';
+        importDialogState.update({preview:true,analysis:false,filter:'all',ai,warnings:[],accountChanged:false});
 
-        const filtersContainer = document.getElementById('importFiltersContainer');
-        if (filtersContainer) {
-            filtersContainer.style.display = 'flex';
-        }
-        this.currentFilter = 'all';
-        this.updateFilterButtons();
+        importDialogState.update({attachments:window.app.config?.enable_attachments==='true' && txs.some(tx=>tx.attachments)});
 
-        const analysisBtns = document.getElementById('importAnalysisButtons');
-        if (analysisBtns) analysisBtns.style.display = 'none';
-        const saveBtns = document.getElementById('importSaveButtons');
-        if (saveBtns) saveBtns.style.display = 'flex';
-
-        const btnCatAll = document.querySelector<HTMLButtonElement>('#btnCategorizeAllAI');
-        if (btnCatAll) {
-            if (window.app.config && window.app.config.enable_ai === 'true') {
-                btnCatAll.style.display = 'flex';
-            } else {
-                btnCatAll.style.display = 'none';
-            }
-        }
-
-        renderAttachmentOption(window.app.config?.enable_attachments === 'true' && txs.some(tx => tx.attachments));
-
-        const tbody = document.getElementById('importDataBody');
-        if (!tbody) return;
-        renderImportRows(tbody, null);
+        importDialogState.update({rows:null});
 
         // Store account used for these alerts
         const currentAccountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
         this._lastAnalyzedAccountId = currentAccountId || null;
 
-        // Render alert box
-        const alertBox = document.getElementById('importAlertBox');
-        if (alertBox) {
-            alertBox.style.display = 'none';
-            alertBox.innerHTML = '';
-
+        {
             const warningMsgs = [];
             if (alerts.all_duplicate) {
                 warningMsgs.push(`⚠️ ${window.i18n.t('import_alert_all_duplicate')}`);
@@ -515,15 +453,8 @@ export const importWizard = {
                     .replace('{date_import}', formatDate(alerts.latest_import_date))}`);
             }
 
-            if (warningMsgs.length > 0) {
-                alertBox.style.display = 'block';
-                alertBox.innerHTML = warningMsgs.map(m => `<div style="margin-bottom: 5px; line-height: 1.4;">${m}</div>`).join('');
-            }
+            importDialogState.update({warnings:warningMsgs});
         }
-
-        // Reset scroll to top so the first row is always visible
-        const tableContainer = document.getElementById('importTableContainer');
-        if (tableContainer) tableContainer.scrollTop = 0;
 
         // Enrichissement Smart Label sur les opérations importées
         const unrecTxs = txs.filter(t => !t.is_reconciled && t.description);
@@ -551,13 +482,11 @@ export const importWizard = {
             }
         }
 
-        renderImportRows(tbody, {
+        importDialogState.update({version:importDialogState.read().version+1,rows:{
             rows:txs, ai:window.app.config?.enable_ai === 'true', t:key => window.i18n.t(key),
             description:input => this.onDescriptionInput(input), categorize:button => this.categorizeRow(button),
             changed:() => this.updateImportSummary(),
-        });
-
-        this.updateImportSummary();
+        }});
     },
 
     updateImportSummary() {
@@ -579,35 +508,12 @@ export const importWizard = {
             }
         });
 
-        const summaryDiv = document.getElementById('importSummaryText');
-        if (summaryDiv) {
-            summaryDiv.style.display = rows.length > 0 ? 'block' : 'none';
-            let summaryHtml = `<strong style="font-size: 14px; margin-bottom: 8px; display: block;">Si vous validez cet import :</strong><ul style="margin: 0 0 0 20px; padding: 0; line-height: 1.6;">`;
-
-            if (newCount > 0) {
-                summaryHtml += `<li><span style="color: var(--color-expense); font-weight: bold;">${newCount} opération(s)</span> seront ajoutées comme <strong>nouvelles</strong>.</li>`;
-            } else {
-                summaryHtml += `<li><span style="color: var(--text-muted);">Aucune nouvelle opération ne sera ajoutée.</span></li>`;
-            }
-
-            if (recCount > 0) {
-                summaryHtml += `<li><span style="color: var(--color-income); font-weight: bold;">${recCount} opération(s)</span> seront <strong>rapprochées</strong> (marquées comme validées). <em>Aucun doublon.</em></li>`;
-            }
-
-            if (ignoredCount > 0) {
-                summaryHtml += `<li><span style="color: var(--text-muted); font-weight: bold;">${ignoredCount} opération(s)</span> seront <strong>ignorées</strong> (déjà rapprochées).</li>`;
-            }
-
-            summaryHtml += `</ul>`;
-            summaryDiv.innerHTML = summaryHtml;
-        }
+        importDialogState.update({summary:rows.length ? {fresh:newCount,reconciled:recCount,ignored:ignoredCount} : null});
 
         this.updateBalanceVerification();
     },
 
     updateBalanceVerification() {
-        const box = document.getElementById('balanceVerificationBox');
-        if (!box) return;
 
         if (this.selectedFile) {
             this.reinspectFileSections();
@@ -615,20 +521,10 @@ export const importWizard = {
 
         const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
 
-        // Handle account changed warnings
-        const alertBox = document.getElementById('importAlertBox');
-        if (alertBox) {
-            if (this._lastAnalyzedAccountId !== undefined && this._lastAnalyzedAccountId !== (accountId || null)) {
-                alertBox.style.display = 'block';
-                alertBox.innerHTML = `<div style="line-height: 1.4; color: #e67e22;">⚠️ ${window.i18n.t('import_alert_account_changed')}</div>`;
-            } else if (this._lastAnalyzedAccountId === (accountId || null) && alertBox.innerHTML.includes('import_alert_account_changed')) {
-                alertBox.style.display = 'none';
-                alertBox.innerHTML = '';
-            }
-        }
-
+        const accountChanged=this._lastAnalyzedAccountId!==undefined && this._lastAnalyzedAccountId!==(accountId || null);
+        importDialogState.update({accountChanged});
         if (!accountId) {
-            box.style.display = 'none';
+            importDialogState.update({balance:null});
             return;
         }
 
@@ -653,23 +549,12 @@ export const importWizard = {
 
         const finalDbBalance = account.balance + newAmountSum;
 
-        box.style.display = 'block';
-        if (this.fileBalance === null) {
-            box.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
-            box.style.borderColor = 'var(--border-color)';
-            box.innerHTML = window.i18n.tp('msg_balance_info', {balance: formatCurrency(finalDbBalance)});
-        } else {
-            const diff = Math.abs(finalDbBalance - this.fileBalance);
-            if (diff < 0.05) {
-                box.style.backgroundColor = 'rgba(46, 204, 113, 0.1)';
-                box.style.borderColor = 'rgba(46, 204, 113, 0.5)';
-                box.innerHTML = window.i18n.tp('msg_balance_ok', {fileBalance: formatCurrency(this.fileBalance)});
-            } else {
-                box.style.backgroundColor = 'rgba(231, 76, 60, 0.1)';
-                box.style.borderColor = 'rgba(231, 76, 60, 0.5)';
-                box.innerHTML = window.i18n.tp('msg_balance_diff', {fileBalance: formatCurrency(this.fileBalance), dbBalance: formatCurrency(finalDbBalance), diff: formatCurrency(diff)});
-            }
-        }
+        const kind=this.fileBalance===null ? 'info' : Math.abs(finalDbBalance-this.fileBalance)<0.05 ? 'match' : 'mismatch';
+        const text=kind==='info' ? window.i18n.tp('msg_balance_info',{balance:formatCurrency(finalDbBalance)})
+            : kind==='match' ? window.i18n.tp('msg_balance_ok',{fileBalance:formatCurrency(this.fileBalance!)})
+            : window.i18n.tp('msg_balance_diff',{fileBalance:formatCurrency(this.fileBalance!),dbBalance:formatCurrency(finalDbBalance),
+                diff:formatCurrency(Math.abs(finalDbBalance-this.fileBalance!))});
+        importDialogState.update({balance:{text,kind}});
     },
 
     async categorizeRow(btn: HTMLButtonElement) {
@@ -680,23 +565,13 @@ export const importWizard = {
 
         if (!desc) return;
 
-        btn.innerHTML = '⏳';
-        btn.disabled = true;
-
         try {
             const res = await API.post<{category?: string}>('/api/ai/categorize', { description: desc });
             if (res.category && catInput) {
-                if (categoryPicker && catInput.id) {
-                    categoryPicker.setValue(catInput.id, res.category, true);
-                } else {
-                    catInput.value = res.category;
-                }
+                if (catInput.id) categoryPicker.setValue(catInput.id,res.category,true);
             }
         } catch (e) {
             console.error("Erreur IA", e);
-        } finally {
-            btn.innerHTML = '🧠';
-            btn.disabled = false;
         }
     },
 
@@ -712,11 +587,7 @@ export const importWizard = {
             return;
         }
 
-        const btnAll = document.querySelector<HTMLButtonElement>('#btnCategorizeAllAI');
-        if (!btnAll) return;
-        const originalHtml = btnAll.innerHTML;
-        btnAll.innerHTML = '<span style="font-size: 14px;">⏳</span> Traitement...';
-        btnAll.disabled = true;
+        importDialogState.update({bulkBusy:true});
 
         const descriptions = rows.map(tr => tr.querySelector<HTMLInputElement>('.import-desc')!.value);
 
@@ -730,11 +601,7 @@ export const importWizard = {
                     if (cat) {
                         const catInput = tr.querySelector<HTMLInputElement>('.import-cat');
                         if (catInput) {
-                            if (categoryPicker && catInput.id) {
-                                categoryPicker.setValue(catInput.id, cat, true);
-                            } else {
-                                catInput.value = cat;
-                            }
+                            if (catInput.id) categoryPicker.setValue(catInput.id,cat,true);
                         }
                     }
                 });
@@ -743,8 +610,7 @@ export const importWizard = {
             console.error("Erreur IA Batch", e);
             showInlineMessage(window.i18n.t('title_error'), window.i18n.t('msg_ai_failed'));
         } finally {
-            btnAll.innerHTML = originalHtml;
-            btnAll.disabled = false;
+            importDialogState.update({bulkBusy:false});
         }
     },
 
@@ -796,7 +662,7 @@ export const importWizard = {
             chooseAttachmentFolder(async files => {
                 try {
                     const saved = files?.length && await uploadAttachments(files, txsWithAttachments.map(tx => tx.attachments),
-                        () => renderImportFeedback({state:'uploading'}));
+                        () => importDialogState.update({feedback:{state:'uploading'}}));
                     if (saved) {
                         for (const tx of txsWithAttachments) tx.attachments = saved[tx.attachments!] || null;
                     }
@@ -812,58 +678,19 @@ export const importWizard = {
     },
 
     populateSectionsDropdown() {
-        const select = document.querySelector<HTMLSelectElement>('#importSectionSelect');
-        if (!select) return;
-        select.innerHTML = '';
-
-        this.detectedSections.forEach(sec => {
-            const opt = document.createElement('option');
-            opt.value = sec;
-            opt.textContent = sec;
-            if (sec === this.recommendedSection) {
-                opt.selected = true;
-            }
-            select.appendChild(opt);
-        });
+        importDialogState.update({sections:this.detectedSections,section:this.recommendedSection || '',
+            showSections:this.detectedSections.length>1 && this.sectionConfidence<50});
     },
 
-    onSectionChanged() {
-        const select = document.querySelector<HTMLSelectElement>('#importSectionSelect');
-        if (select) {
-            this.recommendedSection = select.value;
-        }
-
-        document.getElementById('importDataTable')!.style.display = 'none';
-        renderImportRows(document.getElementById('importDataBody')!, null);
-        this.fileBalance = null;
-        document.getElementById('balanceVerificationBox')!.style.display = 'none';
-
-        const alertBox = document.getElementById('importAlertBox');
-        if (alertBox) {
-            alertBox.style.display = 'none';
-            alertBox.innerHTML = '';
-        }
-
-        document.getElementById('btnSaveImport')!.style.display = 'none';
-
-        const saveBtns = document.getElementById('importSaveButtons');
-        if (saveBtns) saveBtns.style.display = 'none';
-
-        const analysisBtns = document.getElementById('importAnalysisButtons');
-        if (analysisBtns) analysisBtns.style.display = 'flex';
-
-        const filtersContainer = document.getElementById('importFiltersContainer');
-        if (filtersContainer) {
-            filtersContainer.style.display = 'none';
-        }
-
-        this._setAnalysisButtonsEnabled(true);
+    onSectionChanged(value=importDialogState.read().section) {
+        this.recommendedSection=value;
+        this.fileBalance=null;
+        importDialogState.update({section:value,preview:false,rows:null,analysis:true,attachments:false,loading:false,warnings:[],balance:null,summary:null});
     },
 
     async reinspectFileSections() {
         if (!this.selectedFile) return;
 
-        const sectionContainer = document.getElementById('importSectionContainer');
         const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
 
         const formData = new FormData();
@@ -885,21 +712,6 @@ export const importWizard = {
 
                 this.populateSectionsDropdown();
 
-                if (this.detectedSections.length > 1) {
-                    if (this.sectionConfidence < 50) {
-                        if (sectionContainer) {
-                            sectionContainer.style.display = 'flex';
-                        }
-                    } else {
-                        if (sectionContainer) {
-                            sectionContainer.style.display = 'none';
-                        }
-                    }
-                } else {
-                    if (sectionContainer) {
-                        sectionContainer.style.display = 'none';
-                    }
-                }
             }
         } catch (e) {
             console.error("Erreur d’analyse des sections du fichier :", e);
@@ -907,53 +719,8 @@ export const importWizard = {
     },
 
     setFilter(type: 'all' | 'add' | 'reconcile') {
-        this.currentFilter = type;
-        this.updateFilterButtons();
-
-        const rows = document.querySelectorAll<HTMLTableRowElement>('#importDataBody tr');
-        rows.forEach(tr => {
-            const isRec = tr.querySelector<HTMLInputElement>('.import-reconciled')!.value === 'true';
-            const alreadyRec = tr.querySelector<HTMLInputElement>('.import-already-rec')!.value === 'true';
-
-            if (type === 'all') {
-                tr.style.display = '';
-            } else if (type === 'add') {
-                tr.style.display = !isRec ? '' : 'none';
-            } else if (type === 'reconcile') {
-                tr.style.display = (isRec && !alreadyRec) ? '' : 'none';
-            }
-        });
-    },
-
-    updateFilterButtons() {
-        const btnAll = document.getElementById('btnFilterAll');
-        const btnAdd = document.getElementById('btnFilterAdd');
-        const btnRec = document.getElementById('btnFilterReconcile');
-        if (!btnAll || !btnAdd || !btnRec) return;
-
-        const resetBtn = (btn: HTMLElement) => {
-            btn.style.background = 'transparent';
-            btn.style.color = 'var(--text-muted)';
-            btn.style.borderColor = 'var(--border-color)';
-        };
-
-        const activeBtn = (btn: HTMLElement) => {
-            btn.style.background = 'var(--accent)';
-            btn.style.color = 'white';
-            btn.style.borderColor = 'var(--accent)';
-        };
-
-        resetBtn(btnAll);
-        resetBtn(btnAdd);
-        resetBtn(btnRec);
-
-        if (this.currentFilter === 'all') {
-            activeBtn(btnAll);
-        } else if (this.currentFilter === 'add') {
-            activeBtn(btnAdd);
-        } else if (this.currentFilter === 'reconcile') {
-            activeBtn(btnRec);
-        }
+        this.currentFilter=type;
+        importDialogState.update({filter:type});
     },
 
     async finalizeSave(txs: ImportRow[], accountId: string) {
@@ -965,7 +732,7 @@ export const importWizard = {
                 lang: window.i18n?.currentLang || 'fr'
             });
             showInlineMessage(window.i18n.t('title_info'), window.i18n.tp('msg_import_done', {count: res.imported}));
-            document.getElementById('importDataModal')!.style.display = 'none';
+            importDialogState.update({open:false});
             if (window.BankSyncView && typeof window.BankSyncView.refreshActiveViews === 'function') {
                 await window.BankSyncView.refreshActiveViews();
             } else if (window.app && typeof window.app.loadView === 'function') {

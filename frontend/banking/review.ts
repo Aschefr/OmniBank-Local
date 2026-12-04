@@ -1,6 +1,6 @@
+import {statementReviewState} from './statementReviewState';
 import {ghostLink} from './GhostLinkDialog';
-import {mountReviewAccountTabs,mountReviewSummary,type ReviewBalance} from './ReviewSummary';
-import {mountReviewRows} from './ReviewRow';
+import type {ReviewBalance} from './ReviewSummary';
 import {categoryPicker} from '../categories/categoryPicker';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from './vault';
@@ -73,8 +73,10 @@ function reviewCounts(transactions:ReviewOperation[]) {
 }
 
 export const bankReview = controllerMethods<Host & Cache>()({
+    accountAssignmentVersion:0,
 
     async openReviewModal(connId:ConnectionId, previewData:Preview | null, targetAccountId:number | null = null, options:{initialMode?:string;statementData?:Preview} = {}) {
+        this.accountAssignmentVersion++;
         this.ensureModalsExist();
         options = options || {};
         if (!previewData) {
@@ -128,10 +130,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
             statementCount += (acc.transactions || []).length;
         });
 
-        const badgePending = document.getElementById('badgeReviewModePendingCount');
-        if (badgePending) badgePending.textContent = String(pendingCount);
-        const badgeStmt = document.getElementById('badgeReviewModeStatementCount');
-        if (badgeStmt) badgeStmt.textContent = String(statementCount);
+        statementReviewState.update({pendingCount,statementCount});
 
         // Déterminer le mode initial :
         // 1. Si explicitement demandé via options.initialMode ('statement' ou 'pending')
@@ -145,10 +144,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         // Charger les descriptions historiques pour l'autocomplétion / saisie assistée
         try {
             this.descriptions = await API.get('/api/transactions/descriptions');
-            const dataList = document.getElementById('bankSyncDescList');
-            if (dataList && this.descriptions) {
-                dataList.innerHTML = Object.keys(this.descriptions).map(d => `<option value="${(window.escapeHtml ? window.escapeHtml(d) : d).replace(/"/g, '&quot;')}">`).join('');
-            }
+            statementReviewState.update({descriptions:Object.keys(this.descriptions || {})});
         } catch (e) {
             console.warn('[BankSync] Erreur chargement descriptions:', e);
             this.descriptions = {};
@@ -203,13 +199,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         this.currentFilter = (targetMode === 'statement') ? 'all' : 'pending';
         this.showMatchScores = localStorage.getItem('omnibank_review_show_scores') === 'true';
 
-        const scoreBtn = document.getElementById('btnSyncToggleScores');
-        if (scoreBtn) {
-            scoreBtn.style.background = this.showMatchScores ? 'rgba(99, 102, 241, 0.15)' : 'transparent';
-            scoreBtn.style.borderColor = this.showMatchScores ? 'var(--accent)' : 'var(--border-color)';
-            scoreBtn.style.color = this.showMatchScores ? 'var(--accent)' : 'var(--text-muted)';
-            scoreBtn.style.fontWeight = this.showMatchScores ? '700' : 'normal';
-        }
+
 
         // 1. Résolution proactive Smart Label pour garantir l'application des règles et la conservation du nom brut
         try {
@@ -285,56 +275,13 @@ export const bankReview = controllerMethods<Host & Cache>()({
             console.warn('[BankSync] Erreur smart label resolve dans review modal:', e);
         }
 
-        // ── Adaptation dynamique du cockpit selon le mode d'entrée ──
-        const titleIcon = document.getElementById('reviewModalIcon');
-        const titleText = document.getElementById('reviewModalTitleText');
-        const subtitle = document.getElementById('reviewModalSubtitle');
-        const csvBar = document.getElementById('reviewCsvBar');
-        const comingBtn = document.getElementById('btnSyncFilterComing');
-        const commitBtn = document.getElementById('btnCommitSync');
-
-        if (isCsvImport) {
-            if (titleIcon) titleIcon.textContent = '📄';
-            if (titleText) titleText.textContent = window.i18n ? window.i18n.t('import_review_title') || 'Import de Relevé Bancaire' : 'Import de Relevé Bancaire';
-            if (subtitle) subtitle.textContent = window.i18n ? window.i18n.t('import_review_subtitle') || 'Vérifiez, modifiez les catégories ou ignorez des opérations avant d\'enregistrer.' : 'Vérifiez, modifiez les catégories ou ignorez des opérations avant d\'enregistrer.';
-            if (comingBtn) comingBtn.style.display = 'none';
-            if (commitBtn) commitBtn.textContent = window.i18n ? window.i18n.t('btn_validate_save') || 'Valider et Sauvegarder' : 'Valider et Sauvegarder';
-
-            // Afficher la barre CSV (compte + alertes)
-            if (csvBar) {
-                csvBar.style.display = 'block';
-                // Peupler la liste des comptes
-                const accSelect = document.querySelector<HTMLSelectElement>('#reviewCsvAccountSelect');
-                if (accSelect) {
-                    const currentVal = this.previewData?.accounts?.[this.currentAccountIndex || 0]?.account_id || '';
-                    accSelect.innerHTML = `<option value="">${window.i18n ? window.i18n.t('opt_no_account') || '-- Aucun compte sélectionné --' : '-- Aucun compte sélectionné --'}</option>`;
-                    if (window.app && window.app.accounts) {
-                        window.app.accounts.filter(a => !a.is_closed).forEach(acc => {
-                            const sel = acc.id == currentVal ? 'selected' : '';
-                            accSelect.innerHTML += `<option value="${acc.id}" ${sel}>${window.escapeHtml ? window.escapeHtml(acc.name) : acc.name}</option>`;
-                        });
-                    }
-                }
-                // Afficher les alertes CSV si présentes
-                this._renderCsvAlerts();
-            }
-        } else {
-            if (titleIcon) titleIcon.textContent = '📥';
-            if (titleText) titleText.textContent = window.i18n ? window.i18n.t('bank_sync_review_title') : 'Revue des opérations synchronisées';
-            if (subtitle) subtitle.textContent = window.i18n ? window.i18n.t('bank_sync_review_subtitle') : '';
-            if (comingBtn) comingBtn.style.display = '';
-            if (commitBtn) commitBtn.textContent = window.i18n ? window.i18n.t('bank_sync_btn_commit') : 'Valider la synchronisation';
-            if (csvBar) csvBar.style.display = 'none';
-        }
-
-        const modal = document.getElementById('bankSyncReviewModal');
-        if (modal) modal.style.display = 'flex';
-
-        // Adapter la visibilité du bouton IA global selon paramètre enable_ai
-        const aiBtn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
-        if (aiBtn) {
-            aiBtn.style.display = this.isAIEnabled() ? 'inline-flex' : 'none';
-        }
+        const account=this.previewData?.accounts?.[this.currentAccountIndex];
+        statementReviewState.update({
+            open:true, csv:isCsvImport, scores:!!this.showMatchScores,
+            accountId:String(account?.account_id || ''),
+            accounts:window.app?.accounts?.filter(a=>a.id!=null).map(a=>({id:a.id!,name:a.name})) ?? [],
+        });
+        if (isCsvImport) this._renderCsvAlerts();
 
         this.renderAccountTabs();
         this.switchReviewMode(targetMode, false);
@@ -355,27 +302,13 @@ export const bankReview = controllerMethods<Host & Cache>()({
     },
 
     closeReviewModal() {
-        const modal = document.getElementById('bankSyncReviewModal');
-        if (modal) modal.style.display = 'none';
-        this.hideAiBanner();
+        this.accountAssignmentVersion++;
+        statementReviewState.reset();
         this.previewData = null;
         this.pendingSyncData = null;
         this.statementData = null;
         this.reviewMode = 'pending';
         this._reviewSource = 'bank_sync';
-        // Masquer la barre CSV
-        const csvBar = document.getElementById('reviewCsvBar');
-        if (csvBar) csvBar.style.display = 'none';
-        const stmtBanner = document.getElementById('reviewStatementBanner');
-        if (stmtBanner) stmtBanner.style.display = 'none';
-        const suspBanner = document.getElementById('reviewSuspiciousBanner');
-        if (suspBanner) suspBanner.style.display = 'none';
-        const dateBadge = document.getElementById('statementDateBadge');
-        if (dateBadge) dateBadge.style.display = 'none';
-        const tabPending = document.getElementById('btnReviewModePending');
-        const tabStmt = document.getElementById('btnReviewModeStatement');
-        if (tabPending) tabPending.classList.add('active');
-        if (tabStmt) tabStmt.classList.remove('active');
     },
 
     viewTransactionInApp(txId:number) {
@@ -391,111 +324,15 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
     switchReviewMode(mode:string, reRender = true) {
         this.reviewMode = mode;
-        const modalEl = document.getElementById('bankSyncReviewModal');
-        if (modalEl) {
-            modalEl.classList.toggle('mode-statement', mode === 'statement');
-            modalEl.classList.toggle('mode-pending', mode === 'pending');
-            modalEl.setAttribute('data-review-mode', mode);
-        }
-
-        const cancelBtn = document.querySelector('.review-btn-cancel');
-        if (cancelBtn) {
-            if (mode === 'statement') {
-                cancelBtn.textContent = window.i18n ? window.i18n.t('btn_close') || 'Fermer' : 'Fermer';
-            } else {
-                cancelBtn.textContent = window.i18n ? window.i18n.t('bank_sync_btn_cancel') || 'Annuler' : 'Annuler';
-            }
-        }
-
-        const btnPending = document.getElementById('btnReviewModePending');
-        const btnStmt = document.getElementById('btnReviewModeStatement');
-        if (btnPending) btnPending.classList.toggle('active', mode === 'pending');
-        if (btnStmt) btnStmt.classList.toggle('active', mode === 'statement');
-
-        const stmtBanner = document.getElementById('reviewStatementBanner');
-        const dateBadge = document.getElementById('statementDateBadge');
-        const dateText = document.getElementById('statementDateText');
-        const commitBtn = document.getElementById('btnCommitSync');
-        const purgeBtn = document.querySelector<HTMLButtonElement>('.review-btn-purge');
-        const aiBtn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
-        const checkAll = document.querySelector<HTMLInputElement>('#syncCheckAll');
-        const checkAllMobile = document.querySelector<HTMLInputElement>('#syncCheckAllMobile');
-
-        // Boutons de filtres
-        const filterPending = document.getElementById('btnSyncFilterPending');
-        const filterAdd = document.getElementById('btnSyncFilterAdd');
-        const filterReconcile = document.getElementById('btnSyncFilterReconcile');
-        const filterIgnored = document.getElementById('btnSyncFilterIgnored');
-        const filterAutoRec = document.getElementById('btnSyncFilterAutoReconciled');
-        const filterAutoCom = document.getElementById('btnSyncFilterAutoCommitted');
-        const filterAlreadyInDb = document.getElementById('btnSyncFilterAlreadyInDb');
-
-        if (mode === 'statement') {
-            this.previewData = this.statementData || { accounts: [] };
-
-            if (stmtBanner) stmtBanner.style.display = 'flex';
-            let dateStr = '';
-            if (this.statementData?.updated_at) {
-                try {
-                    const d = new Date(this.statementData.updated_at);
-                    dateStr = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    if (dateText) dateText.textContent = d.toLocaleString();
-                    if (dateBadge) dateBadge.style.display = 'inline-flex';
-                } catch (_) {
-                    if (dateBadge) dateBadge.style.display = 'none';
-                }
-            } else if (dateBadge) {
-                dateBadge.style.display = 'none';
-            }
-
-            const statsContainer = document.getElementById('reviewStatementStatsBadges');
-            if (statsContainer && this.statementData) {
-                const total = this.statementData.total_count ?? 0;
-                const autoRec = this.statementData.auto_reconciled_count ?? 0;
-                const autoCom = this.statementData.auto_committed_count ?? 0;
-                const pending = this.statementData.pending_count ?? 0;
-                statsContainer.innerHTML = `
-                    <span class="badge" style="background: rgba(255,255,255,0.08); color: var(--text-main); font-size: 12px; padding: 2px 7px; border-radius: 6px;">Total : <strong>${total}</strong></span>
-                    ${autoRec > 0 ? `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 12px; padding: 2px 7px; border-radius: 6px;">🤖 Auto-rapprochées : <strong>${autoRec}</strong></span>` : ''}
-                    ${autoCom > 0 ? `<span class="badge" style="background: rgba(99, 102, 241, 0.15); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.35); font-size: 12px; padding: 2px 7px; border-radius: 6px;">🤖 Auto-enregistrées : <strong>${autoCom}</strong></span>` : ''}
-                    ${pending > 0 ? `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 12px; padding: 2px 7px; border-radius: 6px;">⚡ À traiter : <strong>${pending}</strong></span>` : ''}
-                    ${dateStr ? `<span class="badge" style="background: rgba(255,255,255,0.06); color: var(--text-muted); font-size: 12px; padding: 2px 6px; border-radius: 6px;">🕒 ${dateStr}</span>` : ''}
-                `;
-            }
-
-            if (filterPending) filterPending.style.display = 'none';
-            if (filterAdd) filterAdd.style.display = 'none';
-            if (filterReconcile) filterReconcile.style.display = 'none';
-            if (filterIgnored) filterIgnored.style.display = 'none';
-            if (filterAutoRec) filterAutoRec.style.display = 'inline-flex';
-            if (filterAutoCom) filterAutoCom.style.display = 'inline-flex';
-            if (filterAlreadyInDb) filterAlreadyInDb.style.display = 'inline-flex';
-
-            if (aiBtn) aiBtn.style.display = 'none';
-            if (commitBtn) commitBtn.style.display = 'none';
-            if (purgeBtn) purgeBtn.style.display = 'none';
-            if (checkAll) { checkAll.disabled = true; checkAll.style.opacity = '0.3'; }
-            if (checkAllMobile) { checkAllMobile.disabled = true; checkAllMobile.style.opacity = '0.3'; }
-        } else {
-            this.previewData = this.pendingSyncData || { accounts: [] };
-
-            if (stmtBanner) stmtBanner.style.display = 'none';
-            if (dateBadge) dateBadge.style.display = 'none';
-
-            if (filterPending) filterPending.style.display = 'inline-flex';
-            if (filterAdd) filterAdd.style.display = 'inline-flex';
-            if (filterReconcile) filterReconcile.style.display = 'inline-flex';
-            if (filterIgnored) filterIgnored.style.display = 'inline-flex';
-            if (filterAutoRec) filterAutoRec.style.display = 'none';
-            if (filterAutoCom) filterAutoCom.style.display = 'none';
-            if (filterAlreadyInDb) filterAlreadyInDb.style.display = 'none';
-
-            if (aiBtn) aiBtn.style.display = this.isAIEnabled() ? 'inline-flex' : 'none';
-            if (commitBtn) commitBtn.style.display = 'inline-flex';
-            if (purgeBtn) purgeBtn.style.display = 'inline-flex';
-            if (checkAll) { checkAll.disabled = false; checkAll.style.opacity = '1'; }
-            if (checkAllMobile) { checkAllMobile.disabled = false; checkAllMobile.style.opacity = '1'; }
-        }
+        const statement=mode==='statement';
+        this.previewData=(statement ? this.statementData : this.pendingSyncData) || {accounts:[]};
+        const data=statement ? this.statementData : null;
+        const date=data?.updated_at ? new Date(data.updated_at) : null;
+        statementReviewState.update({
+            statement, date:date && Number.isFinite(date.getTime()) ? date.toLocaleString() : '',
+            stats:data ? {total:data.total_count ?? 0,reconciled:data.auto_reconciled_count ?? 0,
+                committed:data.auto_committed_count ?? 0,pending:data.pending_count ?? 0} : null,
+        });
 
         if (!this.previewData?.accounts || this.currentAccountIndex >= this.previewData.accounts.length) {
             this.currentAccountIndex = 0;
@@ -558,38 +395,15 @@ export const bankReview = controllerMethods<Host & Cache>()({
     },
 
     showAiBanner(msg = '', isSuccess = false) {
-        const banner = document.getElementById('reviewAiStatusBanner');
-        const icon = document.getElementById('reviewAiStatusIcon');
-        const text = document.getElementById('reviewAiStatusText');
-        const spinner = document.getElementById('reviewAiSpinner');
-        if (!banner || !text) return;
-
-        if (isSuccess) {
-            banner.style.background = 'rgba(16, 185, 129, 0.12)';
-            banner.style.border = '1px solid rgba(16, 185, 129, 0.35)';
-            banner.style.color = '#10b981';
-            if (icon) icon.textContent = '✨';
-            if (spinner) spinner.style.display = 'none';
-            text.textContent = msg || ((window.i18n && window.i18n.t('smart_review_ai_banner_idle')) || 'Catégorisation IA terminée');
-            setTimeout(() => {
-                if (banner && banner.style.color === 'rgb(16, 185, 129)') {
-                    banner.style.display = 'none';
-                }
-            }, 3500);
-        } else {
-            banner.style.background = 'rgba(236, 72, 153, 0.12)';
-            banner.style.border = '1px solid rgba(236, 72, 153, 0.35)';
-            banner.style.color = '#ec4899';
-            if (icon) icon.textContent = '🧠';
-            if (spinner) spinner.style.display = 'inline-block';
-            text.textContent = msg || ((window.i18n && window.i18n.t('smart_review_ai_banner_processing')) || "Consultation de l'IA locale (Ollama) en cours pour la catégorisation intelligente...");
-        }
-        banner.style.display = 'flex';
+        const banner={text:msg || window.i18n.t(isSuccess ? 'smart_review_ai_banner_idle' : 'smart_review_ai_banner_processing'),complete:isSuccess};
+        statementReviewState.update({aiBanner:banner});
+        if (isSuccess) setTimeout(() => {
+            if (statementReviewState.read().aiBanner===banner) this.hideAiBanner();
+        },3500);
     },
 
     hideAiBanner() {
-        const banner = document.getElementById('reviewAiStatusBanner');
-        if (banner) banner.style.display = 'none';
+        statementReviewState.update({aiBanner:null});
     },
 
     async runAsyncAiClassification() {
@@ -621,11 +435,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
         // Afficher immédiatement la bannière animée et désactiver le bouton IA
         this.showAiBanner();
-        const aiBtn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
-        if (aiBtn) {
-            aiBtn.disabled = true;
-            aiBtn.innerHTML = `<span>⏳</span> <span>${(window.i18n && window.i18n.t('smart_review_ai_btn_running')) || 'Analyse IA locale...'}</span>`;
-        }
+        statementReviewState.update({aiBusy:true});
 
         try {
             const rawLabels = Array.from(new Set(candidates.map(t => t.raw_description || t.description)));
@@ -688,9 +498,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
                     candidates.forEach(tx => {
                         delete tx._ai_just_updated;
                     });
-                    document.querySelectorAll('.review-tx-row.is-ai-updated').forEach(el => {
-                        el.classList.remove('is-ai-updated');
-                    });
+                    if (statementReviewState.read().open) this.renderReviewTable();
                 }, 3500);
 
                 if (updatedCount > 0) {
@@ -724,13 +532,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
             this.renderReviewTable();
             this.hideAiBanner();
         } finally {
-            if (aiBtn) {
-                aiBtn.disabled = false;
-                aiBtn.innerHTML = `<span>✨</span> <span>${window.i18n ? window.i18n.t('bank_categorize_all_ai') : 'Tout catégoriser par l\'IA'}</span>`;
-                if (this.reviewMode === 'statement') {
-                    aiBtn.style.display = 'none';
-                }
-            }
+            statementReviewState.update({aiBusy:false});
         }
     },
 
@@ -745,8 +547,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
     // ── Méthodes spécifiques au mode CSV Import ──────────────────────
     _renderCsvAlerts() {
-        const alertBox = document.getElementById('reviewCsvAlertBox');
-        if (!alertBox || !this.previewData) return;
+        if (!this.previewData) return;
         const currentAcc = this.previewData.accounts?.[this.currentAccountIndex || 0];
         const alerts = currentAcc?.alerts || this.previewData._csvAlerts || {};
         const warningMsgs = [];
@@ -766,33 +567,15 @@ export const bankReview = controllerMethods<Host & Cache>()({
             let msg = window.i18n ? window.i18n.t('import_alert_gap') || 'Il y a un écart de dates entre la base et l\'import.' : 'Il y a un écart de dates entre la base et l\'import.';
             warningMsgs.push(`⚠️ ${msg}`);
         }
-        if (warningMsgs.length > 0) {
-            alertBox.style.display = 'block';
-            alertBox.innerHTML = warningMsgs.map(m => `<div style="margin-bottom: 3px;">${m}</div>`).join('');
-        } else {
-            alertBox.style.display = 'none';
-        }
+        statementReviewState.update({warnings:warningMsgs});
     },
 
     _renderSuspiciousBanner() {
-        const banner = document.getElementById('reviewSuspiciousBanner');
-        if (!banner) return;
-        const currentAcc = this.previewData?.accounts?.[this.currentAccountIndex || 0];
-        if (!currentAcc || !currentAcc.is_suspicious_statement || currentAcc._suspicious_dismissed) {
-            banner.style.display = 'none';
-            return;
-        }
-
-        const fp = currentAcc.suspicious_fingerprint || {};
-        const count = fp.db_recent_count || 0;
-        const textEl = document.getElementById('reviewSuspiciousText');
-        if (textEl) {
-            const rawMsg = (window.i18n && window.i18n.tp)
-                ? window.i18n.tp('bank_sync_guard_suspicious_desc', { count: count })
-                : `Aucune des opérations reçues ne correspond à l'historique récent de ce compte en base (${count} opérations récentes connues). Par sécurité contre une inversion de compte bancaire, les écritures automatiques ont été suspendues.`;
-            textEl.textContent = rawMsg;
-        }
-        banner.style.display = 'flex';
+        const account=this.previewData?.accounts?.[this.currentAccountIndex || 0];
+        const suspicious=account?.is_suspicious_statement && !account._suspicious_dismissed
+            ? window.i18n.tp('bank_sync_guard_suspicious_desc',{count:account.suspicious_fingerprint?.db_recent_count || 0})
+            : '';
+        statementReviewState.update({suspicious});
     },
 
     retryAccountSync() {
@@ -809,16 +592,16 @@ export const bankReview = controllerMethods<Host & Cache>()({
         if (currentAcc) {
             currentAcc._suspicious_dismissed = true;
         }
-        const banner = document.getElementById('reviewSuspiciousBanner');
-        if (banner) banner.style.display = 'none';
+        statementReviewState.update({suspicious:''});
         this.renderAccountTabs();
         this.renderReviewTable();
     },
 
-    async onCsvAccountChanged() {
+    async onCsvAccountChanged(value=statementReviewState.read().accountId) {
         if (this._reviewSource !== 'csv_import' || !this.previewData) return;
-        const accSelect = document.querySelector<HTMLSelectElement>('#reviewCsvAccountSelect');
-        const newAccId = accSelect ? parseInt(accSelect.value) || null : null;
+        const version=++this.accountAssignmentVersion;
+        const newAccId=parseInt(value) || null;
+        statementReviewState.update({accountId:value});
         const currentAcc = this.previewData.accounts?.[this.currentAccountIndex || 0];
         if (currentAcc) {
             currentAcc.account_id = newAccId;
@@ -829,13 +612,16 @@ export const bankReview = controllerMethods<Host & Cache>()({
             if (newAccId) {
                 try {
                     const refreshed = await API.post<Preview>('/api/bank-sync/re-evaluate-preview', this.previewData);
-                    if (refreshed && refreshed.accounts) {
-                        this.previewData = refreshed;
+                    if (version!==this.accountAssignmentVersion) return;
+                    if (refreshed?.accounts) {
+                        this.previewData=refreshed;
+                        this.pendingSyncData=refreshed;
                     }
                 } catch (errRec) {
                     console.warn('[BankSync] Erreur re-évaluation CSV après changement de compte:', errRec);
                 }
 
+                if (version!==this.accountAssignmentVersion) return;
                 // 2. Mémoriser de façon persistante le mapping pour les prochains imports
                 const secTitle = currentAcc.section_title || currentAcc.account_name;
                 if (secTitle) {
@@ -855,8 +641,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
     },
 
     renderAccountTabs() {
-        const container = document.getElementById('reviewAccountTabs');
-        if (!container || !this.previewData || !this.previewData.accounts) return;
+        if (!this.previewData?.accounts) return;
 
         const accounts = this.previewData.accounts;
         const label = window.i18n.t('th_account');
@@ -866,15 +651,12 @@ export const bankReview = controllerMethods<Host & Cache>()({
             unassigned:!acc.account_id,pending:(acc.transactions || []).filter(tx=>!ignoredInReview(tx)).length,
         }));
         if (!tabs.length) tabs.push({name:label,suspicious:false,unassigned:true,pending:0});
-        mountReviewAccountTabs(container,tabs,this.currentAccountIndex,index=>this.switchAccountTab(index));
+        statementReviewState.update({tabs:{tabs,active:this.currentAccountIndex,select:index=>this.switchAccountTab(index)}});
     },
 
     switchAccountTab(idx:number) {
         this.currentAccountIndex = idx;
-        const accSelect = document.querySelector<HTMLSelectElement>('#reviewCsvAccountSelect');
-        if (accSelect && this.previewData?.accounts?.[idx]) {
-            accSelect.value = String(this.previewData.accounts[idx].account_id || '');
-        }
+        statementReviewState.update({accountId:String(this.previewData?.accounts?.[idx]?.account_id || '')});
         if (this._reviewSource === 'csv_import') {
             this._renderCsvAlerts();
         }
@@ -886,67 +668,14 @@ export const bankReview = controllerMethods<Host & Cache>()({
     setReviewFilter(filter:string) {
         this.currentFilter = filter;
 
-        [
-            'btnSyncFilterPending', 'btnSyncFilterAll', 'btnSyncFilterAdd',
-            'btnSyncFilterReconcile', 'btnSyncFilterComing', 'btnSyncFilterIgnored',
-            'btnSyncFilterAutoReconciled', 'btnSyncFilterAutoCommitted', 'btnSyncFilterAlreadyInDb'
-        ].forEach(id => {
-            const btn = document.getElementById(id);
-            if (btn) {
-                btn.style.background = 'transparent';
-                btn.style.borderColor = 'var(--border-color)';
-                btn.style.color = 'var(--text-muted)';
-            }
-        });
-
-        const activeMap:Record<string,string> = {
-            'pending': 'btnSyncFilterPending',
-            'all': 'btnSyncFilterAll',
-            'add': 'btnSyncFilterAdd',
-            'reconcile': 'btnSyncFilterReconcile',
-            'coming': 'btnSyncFilterComing',
-            'ignored': 'btnSyncFilterIgnored',
-            'auto_reconciled': 'btnSyncFilterAutoReconciled',
-            'auto_committed': 'btnSyncFilterAutoCommitted',
-            'already_in_db': 'btnSyncFilterAlreadyInDb'
-        };
-        const activeBtn = document.getElementById(activeMap[filter]);
-        if (activeBtn) {
-            if (filter === 'coming') {
-                activeBtn.style.background = '#d97706';
-                activeBtn.style.borderColor = '#d97706';
-            } else if (filter === 'pending') {
-                activeBtn.style.background = 'linear-gradient(135deg, #d97706 0%, #b45309 100%)';
-                activeBtn.style.borderColor = '#92400e';
-            } else if (filter === 'auto_reconciled') {
-                activeBtn.style.background = '#10b981';
-                activeBtn.style.borderColor = '#10b981';
-            } else if (filter === 'auto_committed') {
-                activeBtn.style.background = 'var(--accent)';
-                activeBtn.style.borderColor = 'var(--accent)';
-            } else if (filter === 'already_in_db') {
-                activeBtn.style.background = '#0ea5e9';
-                activeBtn.style.borderColor = '#0ea5e9';
-            } else {
-                activeBtn.style.background = 'var(--accent)';
-                activeBtn.style.borderColor = 'var(--accent)';
-            }
-            activeBtn.style.color = 'white';
-        }
-
+        statementReviewState.update({filter});
         this.renderReviewTable();
     },
 
     toggleReviewScores() {
         this.showMatchScores = !this.showMatchScores;
         localStorage.setItem('omnibank_review_show_scores', this.showMatchScores ? 'true' : 'false');
-        const btn = document.getElementById('btnSyncToggleScores');
-        if (btn) {
-            btn.style.background = this.showMatchScores ? 'rgba(99, 102, 241, 0.15)' : 'transparent';
-            btn.style.borderColor = this.showMatchScores ? 'var(--accent)' : 'var(--border-color)';
-            btn.style.color = this.showMatchScores ? 'var(--accent)' : 'var(--text-muted)';
-            btn.style.fontWeight = this.showMatchScores ? '700' : 'normal';
-        }
+        statementReviewState.update({scores:this.showMatchScores});
         this.renderReviewTable();
     },
 
@@ -959,15 +688,14 @@ export const bankReview = controllerMethods<Host & Cache>()({
     },
 
     renderReviewTable() {
-        const tbody = document.getElementById('bankSyncReviewBody');
-        if (!tbody || !this.previewData || !this.previewData.accounts) return;
+        if (!this.previewData?.accounts) return;
 
         const props = {index:this.currentAccountIndex,statement:this.reviewMode==='statement',aiEnabled:this.isAIEnabled(),scores:this.showMatchScores,actions:this,labels:window.i18n,money:formatCurrency};
         this._renderSuspiciousBanner();
 
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
         if (!currentAcc || !currentAcc.transactions) {
-            mountReviewRows(tbody,[],props,{text:window.i18n.t('bank_sync_no_transactions'),columns:6});
+            statementReviewState.update({table:{rows:[],props,empty:{text:window.i18n.t('bank_sync_no_transactions'),columns:6}}});
             return;
         }
 
@@ -994,13 +722,13 @@ export const bankReview = controllerMethods<Host & Cache>()({
         visibleTxs.sort((a, b) => (b.date_operation || '').localeCompare(a.date_operation || ''));
 
         if (visibleTxs.length === 0) {
-            mountReviewRows(tbody,[],props,{text:window.i18n.t('bank_sync_no_transactions_filter'),columns:7});
+            statementReviewState.update({table:{rows:[],props,empty:{text:window.i18n.t('bank_sync_no_transactions_filter'),columns:7}}});
             this.updateReviewSummary();
             this._updateMasterCheckboxState();
             return;
         }
 
-        mountReviewRows(tbody,visibleTxs,props);
+        statementReviewState.update({table:{rows:visibleTxs,props}});
         this.updateReviewSummary();
         this._updateMasterCheckboxState();
     },
@@ -1029,51 +757,15 @@ export const bankReview = controllerMethods<Host & Cache>()({
             tx._excluded = !isChecked;
         });
 
-        const masterCheck = document.querySelector<HTMLInputElement>('#syncCheckAll');
-        const masterCheckMobile = document.querySelector<HTMLInputElement>('#syncCheckAllMobile');
-        if (masterCheck) masterCheck.checked = isChecked;
-        if (masterCheckMobile) masterCheckMobile.checked = isChecked;
-
         this.renderReviewTable();
     },
 
     _updateMasterCheckboxState() {
-        const masterCheck = document.querySelector<HTMLInputElement>('#syncCheckAll');
-        const masterCheckMobile = document.querySelector<HTMLInputElement>('#syncCheckAllMobile');
-
-        if (this.reviewMode === 'statement') {
-            const chks = [masterCheck, masterCheckMobile].filter((input):input is HTMLInputElement => input !== null);
-            chks.forEach(c => {
-                c.disabled = true;
-                c.checked = false;
-                c.indeterminate = false;
-                c.style.opacity = '0.3';
-            });
-            return;
-        }
-
-        if (!this.previewData?.accounts) return;
-        const currentAcc = this.previewData.accounts[this.currentAccountIndex];
-        if (!currentAcc || !currentAcc.transactions) return;
-
-        const visibleTxs = currentAcc.transactions.filter(tx=>visibleInReview(tx,this.currentFilter));
-
-        const chks = [masterCheck, masterCheckMobile].filter((input):input is HTMLInputElement => input !== null);
-        if (chks.length === 0) return;
-
-        if (visibleTxs.length === 0) {
-            chks.forEach(c => { c.checked = false; c.indeterminate = false; });
-            return;
-        }
-
-        const checkedCount = visibleTxs.filter(t => !t._excluded).length;
-        if (checkedCount === visibleTxs.length) {
-            chks.forEach(c => { c.checked = true; c.indeterminate = false; });
-        } else if (checkedCount === 0) {
-            chks.forEach(c => { c.checked = false; c.indeterminate = false; });
-        } else {
-            chks.forEach(c => { c.checked = false; c.indeterminate = true; });
-        }
+        const visible=(this.previewData?.accounts?.[this.currentAccountIndex]?.transactions || [])
+            .filter(tx=>visibleInReview(tx,this.currentFilter));
+        const selected=visible.filter(tx=>!tx._excluded).length;
+        const master=this.reviewMode==='statement' || !selected ? 'none' : selected===visible.length ? 'all' : 'some';
+        statementReviewState.update({master});
     },
 
     unlinkReviewRow(csvId:string) {
@@ -1140,16 +832,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
                 if (categoryPicker) {
                     categoryPicker.setValue(`catSel_${csvId}`, data.category, false);
                 }
-                const triggerEl = document.getElementById(`catSel_${csvId}_trigger`);
-                if (triggerEl) {
-                    triggerEl.style.transition = 'box-shadow 0.2s ease, border-color 0.2s ease';
-                    triggerEl.style.borderColor = 'var(--accent, #6366f1)';
-                    triggerEl.style.boxShadow = '0 0 0 2px rgba(99, 102, 241, 0.25)';
-                    setTimeout(() => {
-                        triggerEl.style.borderColor = '';
-                        triggerEl.style.boxShadow = '';
-                    }, 800);
-                }
+
             }
         }
     },
@@ -1225,16 +908,11 @@ export const bankReview = controllerMethods<Host & Cache>()({
     },
 
     // ── AUTO-CATÉGORISATION & NOMMAGE (Déterministe & IA) ───────────
-    async classifyRowWithAI(csvId:string, btnEl:HTMLButtonElement | null) {
+    async classifyRowWithAI(csvId:string, _button?:HTMLButtonElement | null) {
         const currentAcc = this.previewData?.accounts[this.currentAccountIndex];
         const tx = currentAcc?.transactions.find(t => t.csv_id === csvId);
         if (!tx) return;
 
-        const originalText = btnEl ? btnEl.innerText : '✨';
-        if (btnEl) {
-            btnEl.innerText = '⏳';
-            btnEl.disabled = true;
-        }
 
         tx._ai_analyzing = true;
         this.renderReviewTable();
@@ -1275,8 +953,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
                 setTimeout(() => {
                     delete tx._ai_just_updated;
-                    const rowEl = document.getElementById(`syncRow_${tx.csv_id}`);
-                    if (rowEl) rowEl.classList.remove('is-ai-updated');
+                    if (statementReviewState.read().open) this.renderReviewTable();
                 }, 3500);
 
                 const isAi = (res.source === 'ai');
@@ -1300,11 +977,6 @@ export const bankReview = controllerMethods<Host & Cache>()({
             tx._ai_analyzing = false;
             this.renderReviewTable();
             this.showToast('Erreur : ' + (err instanceof Error && 'detail' in err && err.detail ? String(err.detail) : errorMessage(err)), 'error');
-        } finally {
-            if (btnEl) {
-                btnEl.innerText = originalText;
-                btnEl.disabled = false;
-            }
         }
     },
 
@@ -1331,11 +1003,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         this.renderReviewTable();
 
         this.showAiBanner();
-        const btn = document.querySelector<HTMLButtonElement>('#btnSyncCategorizeAllAI');
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = `<span>⏳</span> <span>${(window.i18n && window.i18n.t('smart_review_ai_btn_running')) || 'Analyse IA locale...'}</span>`;
-        }
+        statementReviewState.update({aiBusy:true});
 
         try {
             const rawLabels = Array.from(new Set(uncatTxs.map(t => t.raw_description || t.description)));
@@ -1398,9 +1066,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
                     uncatTxs.forEach(tx => {
                         delete tx._ai_just_updated;
                     });
-                    document.querySelectorAll('.review-tx-row.is-ai-updated').forEach(el => {
-                        el.classList.remove('is-ai-updated');
-                    });
+                    if (statementReviewState.read().open) this.renderReviewTable();
                 }, 3500);
 
                 if (updatedCount > 0) {
@@ -1427,16 +1093,12 @@ export const bankReview = controllerMethods<Host & Cache>()({
             this.hideAiBanner();
             this.showToast('Erreur IA en lot : ' + (err instanceof Error && 'detail' in err && err.detail ? String(err.detail) : errorMessage(err)), 'error');
         } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = `<span>✨</span> <span>${window.i18n.t('bank_categorize_all_ai')}</span>`;
-            }
+            statementReviewState.update({aiBusy:false});
         }
     },
 
     updateReviewSummary() {
-        const box = document.getElementById('reviewSummaryBox');
-        if (!box || !this.previewData || !this.previewData.accounts) return;
+        if (!this.previewData?.accounts) return;
 
         const currentAcc = this.previewData.accounts[this.currentAccountIndex];
         const currentTxs = currentAcc?.transactions || [];
@@ -1446,31 +1108,10 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const {fresh:accNew,reconciled:accReconciled,coming:accComing,ignored:accIgnored,comingAmount:accComingAmount} =
             counts[this.currentAccountIndex] ?? reviewCounts([]);
 
-        // Mise à jour dynamique des boutons de filtre avec les compteurs
-        const btnPending = document.getElementById('btnSyncFilterPending');
-        const btnAll = document.getElementById('btnSyncFilterAll');
-        const btnAdd = document.getElementById('btnSyncFilterAdd');
-        const btnRec = document.getElementById('btnSyncFilterReconcile');
-        const btnComing = document.getElementById('btnSyncFilterComing');
-        const btnIgnored = document.getElementById('btnSyncFilterIgnored');
-
-        const accPending = accNew + accReconciled + accComing;
-        const lblPending = (window.i18n && window.i18n.t('bank_sync_filter_pending')) || 'À traiter';
-        const lblAll = (window.i18n && window.i18n.t('bank_sync_filter_all')) || 'Toutes';
-        const lblAdd = (window.i18n && window.i18n.t('bank_sync_filter_add')) || 'À ajouter';
-        const lblRec = (window.i18n && window.i18n.t('bank_sync_filter_reconcile')) || 'À rapprocher';
-        const lblComing = (window.i18n && window.i18n.t('bank_sync_filter_coming')) || 'En attente en ligne';
-        const lblIgnored = (window.i18n && window.i18n.t('bank_sync_status_already_processed_short')) || 'Déjà traitées';
-
-        if (btnPending) btnPending.textContent = `⚡ ${lblPending} (${accPending})`;
-        if (btnAll) btnAll.textContent = `${lblAll} (${currentTxs.length})`;
-        if (btnAdd) btnAdd.textContent = `${lblAdd} (+${accNew})`;
-        if (btnRec) btnRec.textContent = `${lblRec} (${accReconciled})`;
-        if (btnComing) {
-            btnComing.textContent = `⏳ ${lblComing} (${accComing})`;
-            btnComing.style.display = accComing > 0 ? 'inline-block' : 'none';
-        }
-        if (btnIgnored) btnIgnored.textContent = `${lblIgnored} (${accIgnored})`;
+        statementReviewState.update({filterCounts:{
+            pending:accNew+accReconciled+accComing,all:currentTxs.length,add:accNew,
+            reconcile:accReconciled,coming:accComing,ignored:accIgnored,
+        }});
 
         // Compteurs globaux pour le résumé
         let totalNew = 0;
@@ -1560,17 +1201,17 @@ export const bankReview = controllerMethods<Host & Cache>()({
                 {count:countPending,icon:'⚡',key:'bank_review_pending',color:'#d97706'},
                 {count:countAlready,icon:'✅',key:'bank_review_already',color:'var(--text-muted)'},
             ];
-            mountReviewSummary(box,statementMetrics.filter((metric,i)=>i===0 || metric.count>0).map(metric=>({
+            statementReviewState.update({summary:{metrics:statementMetrics.filter((metric,i)=>i===0 || metric.count>0).map(metric=>({
                 ...metric,label:window.i18n.tp(metric.key,{count:metric.count}),
-            })),balance);
+            })),balance}});
             return;
         }
 
-        mountReviewSummary(box,[
+        statementReviewState.update({summary:{metrics:[
             {icon:'🟢',label:toAddStr},{icon:'🔵',label:toRecStr},
             ...(!isCsvMode && totalComing>0 ? [{icon:'⏳',label:comingStr,color:'#d97706',title:t('bank_review_filter_coming'),click:()=>this.setReviewFilter('coming')}] : []),
             {icon:'⚪',label:ignoredStr,color:'var(--text-muted)'},
-        ],balance);
+        ],balance}});
     },
 
     async commitSync() {

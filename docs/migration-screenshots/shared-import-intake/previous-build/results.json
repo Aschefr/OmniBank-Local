@@ -1,0 +1,146 @@
+[
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "c348193d6a1ae1b3453933e9c98e4b7e6b3f776476f51f2b9cb4d89b115451a3"
+    },
+    "revision": "bank-before",
+    "lang": "fr",
+    "width": 390,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "c348193d6a1ae1b3453933e9c98e4b7e6b3f776476f51f2b9cb4d89b115451a3"
+    },
+    "revision": "bank-before",
+    "lang": "fr",
+    "width": 1440,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "c348193d6a1ae1b3453933e9c98e4b7e6b3f776476f51f2b9cb4d89b115451a3"
+    },
+    "revision": "bank-before",
+    "lang": "en",
+    "width": 390,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "c348193d6a1ae1b3453933e9c98e4b7e6b3f776476f51f2b9cb4d89b115451a3"
+    },
+    "revision": "bank-before",
+    "lang": "en",
+    "width": 1440,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "62304fcf22e39567b5fe6833107b0c8fb2a7ec8f879d8b3e48be51fe8f5f6d1f"
+    },
+    "revision": "intake-after",
+    "lang": "fr",
+    "width": 390,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "62304fcf22e39567b5fe6833107b0c8fb2a7ec8f879d8b3e48be51fe8f5f6d1f"
+    },
+    "revision": "intake-after",
+    "lang": "fr",
+    "width": 1440,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "62304fcf22e39567b5fe6833107b0c8fb2a7ec8f879d8b3e48be51fe8f5f6d1f"
+    },
+    "revision": "intake-after",
+    "lang": "en",
+    "width": 390,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "62304fcf22e39567b5fe6833107b0c8fb2a7ec8f879d8b3e48be51fe8f5f6d1f"
+    },
+    "revision": "intake-after",
+    "lang": "en",
+    "width": 1440,
+    "unifiedReview": true,
+    "requests": 2,
+    "nativePickerReset": true,
+    "previewReachability": "Explicit controller call renderImportTable after a synthetic failed upload. Normal upload did not display the legacy editor.",
+    "previewValues": {
+      "amount": "-18.75",
+      "date": "2026-03-05",
+      "description": "Market <A>"
+    }
+  }
+]

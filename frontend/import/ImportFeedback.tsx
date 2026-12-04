@@ -1,6 +1,3 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
-
 type Feedback = {state:'uploading'} | {state:'loading'; mode:'direct' | 'ai'} |
     {state:'error'; mode:'direct' | 'ai'; detail?:string; retry?:()=>void};
 
@@ -22,12 +19,4 @@ export function ImportFeedback({feedback, translate:t}: {feedback:Feedback; tran
             </button>
         </div>}
     </div>;
-}
-
-export function renderImportFeedback(feedback: Feedback) {
-    const host = document.getElementById('importDataDesc');
-    if (!host) return;
-    host.style.display = 'block';
-    host.style.color = '';
-    flushSync(() => containerRoot(host).render(<ImportFeedback feedback={feedback} translate={key => window.i18n.t(key)}/>));
 }

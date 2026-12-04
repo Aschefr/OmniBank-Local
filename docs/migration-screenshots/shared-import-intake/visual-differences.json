@@ -1,0 +1,194 @@
+[
+  {
+    "case": "fr-390-error",
+    "beforeSize": [
+      366,
+      616
+    ],
+    "afterSize": [
+      366,
+      616
+    ],
+    "identical": true
+  },
+  {
+    "case": "fr-390-controller-preview",
+    "beforeSize": [
+      366,
+      722
+    ],
+    "afterSize": [
+      366,
+      722
+    ],
+    "identical": false
+  },
+  {
+    "case": "fr-390-unified-review",
+    "beforeSize": [
+      390,
+      844
+    ],
+    "afterSize": [
+      390,
+      844
+    ],
+    "identical": false
+  },
+  {
+    "case": "csv-fr-390",
+    "beforeSize": [
+      366,
+      652
+    ],
+    "afterSize": [
+      366,
+      652
+    ],
+    "identical": true
+  },
+  {
+    "case": "fr-1440-error",
+    "beforeSize": [
+      900,
+      376
+    ],
+    "afterSize": [
+      900,
+      376
+    ],
+    "identical": true
+  },
+  {
+    "case": "fr-1440-controller-preview",
+    "beforeSize": [
+      900,
+      544
+    ],
+    "afterSize": [
+      900,
+      544
+    ],
+    "identical": false
+  },
+  {
+    "case": "fr-1440-unified-review",
+    "beforeSize": [
+      1384,
+      828
+    ],
+    "afterSize": [
+      1384,
+      828
+    ],
+    "identical": true
+  },
+  {
+    "case": "csv-fr-1440",
+    "beforeSize": [
+      450,
+      446
+    ],
+    "afterSize": [
+      450,
+      446
+    ],
+    "identical": true
+  },
+  {
+    "case": "en-390-error",
+    "beforeSize": [
+      366,
+      616
+    ],
+    "afterSize": [
+      366,
+      616
+    ],
+    "identical": false
+  },
+  {
+    "case": "en-390-controller-preview",
+    "beforeSize": [
+      366,
+      722
+    ],
+    "afterSize": [
+      366,
+      722
+    ],
+    "identical": false
+  },
+  {
+    "case": "en-390-unified-review",
+    "beforeSize": [
+      390,
+      844
+    ],
+    "afterSize": [
+      390,
+      844
+    ],
+    "identical": false
+  },
+  {
+    "case": "csv-en-390",
+    "beforeSize": [
+      366,
+      652
+    ],
+    "afterSize": [
+      366,
+      652
+    ],
+    "identical": true
+  },
+  {
+    "case": "en-1440-error",
+    "beforeSize": [
+      900,
+      376
+    ],
+    "afterSize": [
+      900,
+      376
+    ],
+    "identical": true
+  },
+  {
+    "case": "en-1440-controller-preview",
+    "beforeSize": [
+      900,
+      544
+    ],
+    "afterSize": [
+      900,
+      544
+    ],
+    "identical": false
+  },
+  {
+    "case": "en-1440-unified-review",
+    "beforeSize": [
+      1384,
+      828
+    ],
+    "afterSize": [
+      1384,
+      828
+    ],
+    "identical": false
+  },
+  {
+    "case": "csv-en-1440",
+    "beforeSize": [
+      450,
+      446
+    ],
+    "afterSize": [
+      450,
+      446
+    ],
+    "identical": true
+  }
+]

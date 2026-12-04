@@ -1,3 +1,4 @@
+import {importDialogState} from '../import/importDialogState';
 import {BankLoading,useBankAction} from '../banking/useBankAction';
 import {JournalPendingOperations, type JournalPending} from '../banking/PendingOperations';
 import {VirtualRows, type VirtualTable} from './VirtualTable';
@@ -10,7 +11,7 @@ import { CategoryFilter } from './CategoryFilter';
 import type { HistoryFilterChoices } from './historyFilterChoices';
 import { TransactionTotals, type Totals } from './TransactionTotals';
 import { transactionColumnCss } from './transactionColumnCss';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PayPeriod, type PayPeriodData, type PeriodDirection } from './PayPeriod';
 import { TransactionColumns, transactionColumns, type ColumnsProps } from './TransactionColumns';
 
@@ -95,6 +96,7 @@ function Filters({ view, t, config, actions, filterCount = 0, filterChoices, cat
 }
 
 export function TransactionsScreen(props: TransactionsProps) {
+    const {launcher}=useSyncExternalStore(importDialogState.subscribe,importDialogState.read);
     const { view, drilldown, actions, t } = props;
     const review=useBankAction('pending-review');
     const [periodOpen,setPeriodOpen]=useState(props.periodOpen);
@@ -172,7 +174,7 @@ export function TransactionsScreen(props: TransactionsProps) {
                 <div className="view-header-toolbar">
                     {journal && <button id="btnTimelinePendingMenu" className="btn btn-secondary toolbar-btn mobile-pending-menu-item" disabled={review.pending} onClick={event => {const anchor=event.currentTarget;void review.run(()=>actions.pending(anchor));}} title={t('bank_sync_pending_review_tooltip')}>{review.pending?<BankLoading label={t('loading')}/>:<><span>📥</span> <span className="pending-menu-label">{pendingLabel}</span> <span className="pending-menu-count badge" hidden={!pendingCount}>{pendingCount || '0'}</span></>}</button>}
                     <button className="btn btn-secondary toolbar-btn" data-i18n="btn_columns" onClick={() => setColumnsOpen(true)}>{t('btn_columns')}</button>
-                    <button id="btnImportStatement" className="btn btn-secondary toolbar-btn" onClick={actions.importFile}><span>📥</span> <span data-i18n="btn_import_statement">{t('btn_import_statement')}</span></button>
+                    <button id="btnImportStatement" className={'btn btn-secondary toolbar-btn'+(launcher==='idle' ? '' : ' btn-ai-'+launcher)} onClick={actions.importFile}><span>📥</span> <span data-i18n="btn_import_statement">{t('btn_import_statement')}</span></button>
                     <BackgroundSyncButton id={journal ? 'btnTimelineBgSync' : 'btnHistoryBgSync'}
                         className="btn btn-secondary toolbar-btn" t={t} run={actions.sync} />
                     <button id={journal ? 'btnTimelineAutomations' : 'btnOperationsAutomations'} className="btn btn-secondary toolbar-btn" title={t('op_automations_title')} onClick={actions.automations}><span>⚙️</span> <span>{t('op_automations_btn')}</span></button>

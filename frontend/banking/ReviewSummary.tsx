@@ -1,5 +1,4 @@
 import type {CSSProperties} from 'react';
-import {renderContainer} from '../containerRoot';
 
 interface AccountTab {name:string;pending:number;suspicious:boolean;unassigned:boolean}
 export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active:number;select(index:number):void}) {
@@ -13,10 +12,6 @@ export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active
                 padding:'1px 6px',borderRadius:10,fontSize:12,marginLeft:6,fontWeight:700}}>{tab.pending}</span>}
         </button>;
     });
-}
-
-export function mountReviewAccountTabs(host:HTMLElement,tabs:AccountTab[],active:number,select:(index:number)=>void) {
-    renderContainer(host,<ReviewAccountTabs tabs={tabs} active={active} select={select}/>);
 }
 
 export interface ReviewBalance {
@@ -47,8 +42,4 @@ export function ReviewSummary({metrics,balance}:{metrics:Metric[];balance?:Revie
         return metric.click ? <button key={metric.icon+metric.label} onClick={metric.click} style={{...plainButton,color:metric.color}} title={metric.title}>{content}</button>
             : <span key={metric.icon+metric.label} style={{color:metric.color}} title={metric.title}>{content}</span>;
     })}{balance && <BalanceBadge balance={balance}/>}</>;
-}
-
-export function mountReviewSummary(host:HTMLElement,metrics:Metric[],balance?:ReviewBalance) {
-    renderContainer(host,<ReviewSummary metrics={metrics} balance={balance}/>);
 }

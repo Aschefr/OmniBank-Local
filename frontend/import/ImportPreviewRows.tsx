@@ -1,6 +1,7 @@
+import {useSyncExternalStore} from 'react';
+import {importDialogState} from './importDialogState';
 import {useState} from 'react';
 import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
 import {CategoryTrigger} from '../categories/CategoryTrigger';
 import {categoryPicker} from '../categories/categoryPicker';
 import type {ImportRow} from './wizard';
@@ -8,12 +9,20 @@ import type {ImportRow} from './wizard';
 interface Props {
     rows:ImportRow[]; ai:boolean; t(key:string):string;
     description(input:HTMLInputElement):void;
-    categorize(button:HTMLButtonElement):void;
+    categorize(button:HTMLButtonElement):void|Promise<void>;
     changed():void;
 }
 
 export function ImportPreviewRows({rows, ai, t, description, categorize, changed}:Props) {
+    const filter=useSyncExternalStore(importDialogState.subscribe,importDialogState.read).filter;
     const [removed,setRemoved] = useState<Set<number>>(() => new Set());
+    const [inProgress,setInProgress]=useState<ReadonlySet<number>>(()=>new Set());
+    async function classify(index:number,button:HTMLButtonElement) {
+        setInProgress(current=>new Set(current).add(index));
+        try {await categorize(button);} finally {
+            setInProgress(current=>{const next=new Set(current);next.delete(index);return next;});
+        }
+    }
     const cell = {borderBottom:'1px solid var(--border-color)'};
     return rows.map((tx,i) => {
         if (removed.has(i)) return null;
@@ -29,7 +38,7 @@ export function ImportPreviewRows({rows, ai, t, description, categorize, changed
             ['already-rec',String(already)], ['matched-id',tx.matched_db_id || ''],
             ['attachments',tx.attachments || ''], ['check',tx.check_slip_number || ''],
         ];
-        return <tr key={i}>
+        return <tr key={i} style={{display:(filter==='add' && reconciled) || (filter==='reconcile' && (!reconciled || already)) ? 'none' : undefined}}>
             <td style={cell}><input type="date" className="import-date inline-input" defaultValue={tx.date_operation || tx.date}
                 style={{width:130,border:'1px solid var(--border-color)',padding:5}}/></td>
             <td style={cell}>
@@ -50,7 +59,7 @@ export function ImportPreviewRows({rows, ai, t, description, categorize, changed
                     onChange:value => { tx.category = value; },
                 }}/></div>
                 {ai && <button className="btn btn-secondary" style={{padding:'4px 6px',border:'none',background:'transparent',cursor:'pointer',fontSize:13}}
-                    title={t('tooltip_categorize_ai')} onClick={event => categorize(event.currentTarget)}>🧠</button>}
+                    title={t('tooltip_categorize_ai')} disabled={inProgress.has(i)} onClick={event => void classify(i,event.currentTarget)}>{inProgress.has(i) ? '⏳' : '🧠'}</button>}
             </div>}</td>
             <td style={{...cell,textAlign:'right'}}><div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:3}}>
                 <input type="number" step="0.01" className="import-amt inline-input" defaultValue={tx.amount || 0}
@@ -71,8 +80,4 @@ export function ImportPreviewRows({rows, ai, t, description, categorize, changed
             </div></td>
         </tr>;
     });
-}
-
-export function renderImportRows(host:HTMLElement, props:Props | null) {
-    flushSync(() => containerRoot(host).render(props && <ImportPreviewRows {...props}/>));
 }
