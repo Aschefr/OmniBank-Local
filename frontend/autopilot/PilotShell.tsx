@@ -1,3 +1,4 @@
+import {AutoSyncSchedule} from '../banking/AutoSyncSchedule';
 import {SyncCountdown} from './SyncCountdown';
 import {RestorePromptHost} from './RestoreOptions';
 import {OverridePanelHost} from './OverridePanel';
@@ -83,9 +84,7 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
                 </div>
                 <div className="autopilot-header-toolbar">
                     {/* Encadré 1 : Relevé Bancaire Automatique */}
-                    <div id="apBankSyncGroup" className="autopilot-toolbar-group ap-toolbar-sync-group" style={{display: "none"}}>
-                        <div id="apAutoSyncCompact" className="bank-sync-auto-sync-widget-slot"></div>
-                    </div>
+                    <AutoSyncSchedule t={t} pilot/>
 
                     {/* Encadré 2 : Actions Rapides & Automatismes */}
                     <div id="apActionButtonsGroup" className="autopilot-toolbar-group ap-toolbar-actions-group">

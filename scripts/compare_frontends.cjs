@@ -1713,6 +1713,118 @@ async function checkPilotReturnAndReload(page) {
     assert.deepEqual(await readings(),original,'Auto-Pilot cold reload');
 }
 
+async function compareBankSchedule(pages,pairs,id) {
+    const states=pages.map(() => ({enabled:false,interval_hours:7}));
+    const balances = async page => {
+        const response=await page.request.get(new URL('/api/accounts/',page.url()).href);
+        assert.equal(response.status(),200);
+        return (await response.json()).map(({current_balance}) => Math.round(current_balance*100));
+    };
+    const initialBalances=await Promise.all(pages.map(balances));
+    assert.deepEqual(initialBalances[0],initialBalances[1]);
+    assert.equal(initialBalances[0].length,2);
+    const writes=pages.map(() => []);
+    const pathIs = path => url => url.pathname===path;
+    const schedule = pathIs('/api/bank-sync/settings/auto-sync');
+    const connections = pathIs('/api/bank-sync/connections');
+    const vault = pathIs('/api/bank-sync/vault/status');
+    const pilot = pathIs('/api/autopilot/status');
+    const bank='#bankSyncAutoSyncCompact', header='#apAutoSyncCompact';
+    async function navigate(page,route) {
+        await page.evaluate(name => window.app.loadView(name),route);
+    }
+    async function controls(page,selector,enabled,hours) {
+        const widget=page.locator(selector);
+        await expect(widget).toBeVisible();
+        await expect(widget.locator('select')).toHaveValue(String(hours));
+        if (enabled) await expect(widget.locator('input')).toBeChecked();
+        else await expect(widget.locator('input')).not.toBeChecked();
+        return widget;
+    }
+    try {
+        await Promise.all(pages.map(async (page,index) => {
+            await page.route(schedule,async route => {
+                if (route.request().method()==='POST') {
+                    const change=route.request().postDataJSON();
+                    writes[index].push(change);
+                    Object.assign(states[index],change);
+                }
+                await route.fulfill({json:states[index]});
+            });
+            await page.route(connections,route => route.fulfill({json:[{id:9801,backend:'demo',label:'Compte test',accounts:[],is_active:true}]}));
+            await page.route(vault,route => route.fulfill({json:{is_unlocked:false,server_unlocked:false,remaining_seconds:0}}));
+            await page.route(pilot,route => route.fulfill({json:{is_enabled:true,managed_subtoggles:{},bank_auto_sync_enabled:true,vault_unlocked:false}}));
+            // Les réponses synthétiques s'appliquent dès le démarrage de la route bancaire.
+            await navigate(page,'bank_sync');
+            await expect(page.locator(bank)).toHaveCount(1);
+            await Promise.all([
+                page.waitForResponse(response => connections(new URL(response.url())) && response.ok()),
+                page.waitForResponse(response => schedule(new URL(response.url())) && response.ok()),
+                page.reload(),
+            ]);
+            await dismissOverlays(page);
+            const widget=await controls(page,bank,false,7);
+            await widget.locator('input').focus();
+            await widget.locator('input').press('Space');
+            await controls(page,bank,true,7);
+            await expect.poll(() => writes[index].length).toBe(1);
+            await widget.locator('select').selectOption('48');
+            await expect.poll(() => states[index].interval_hours).toBe(48);
+            await controls(page,bank,true,48);
+        }));
+        await capturePair(pages,pairs,id+'-bank',bank);
+        await Promise.all(pages.map(async page => {
+            await navigate(page,'autopilot');
+            const widget=await controls(page,header,true,48);
+            await expect(widget.locator('button')).toBeVisible();
+            await page.evaluate(() => {
+                window.scheduleUnlockPrompts=0;
+                window.schedulePreviousPrompt=window.BankSyncView.promptMasterPassword;
+                window.BankSyncView.promptMasterPassword=async () => {window.scheduleUnlockPrompts++;return null;};
+            });
+            try {await widget.locator('button').click();await expect.poll(() => page.evaluate(() => window.scheduleUnlockPrompts)).toBe(1);}
+            finally {await page.evaluate(() => {window.BankSyncView.promptMasterPassword=window.schedulePreviousPrompt;delete window.schedulePreviousPrompt;delete window.scheduleUnlockPrompts;});}
+        }));
+        await capturePair(pages,pairs,id+'-pilot',header);
+        const accountWidget='.acc-sync-zone '+bank;
+        await Promise.all(pages.map(async (page,index)=>{
+            await navigate(page,'accounts');
+            const widget=await controls(page,accountWidget,true,48);
+            await widget.locator('select').selectOption('24');
+            await expect.poll(()=>states[index].interval_hours).toBe(24);
+            await controls(page,accountWidget,true,24);
+            await page.evaluate(()=>{
+                window.scheduleUnlockPrompts=0;window.schedulePreviousPrompt=window.BankSyncView.promptMasterPassword;
+                window.BankSyncView.promptMasterPassword=async()=>{window.scheduleUnlockPrompts++;return null;};
+            });
+            try {await widget.locator('button').press('Enter');await expect.poll(()=>page.evaluate(()=>window.scheduleUnlockPrompts)).toBe(1);}
+            finally {await page.evaluate(()=>{window.BankSyncView.promptMasterPassword=window.schedulePreviousPrompt;delete window.schedulePreviousPrompt;delete window.scheduleUnlockPrompts;});}
+            await widget.locator('input').press('Space');await controls(page,accountWidget,false,24);
+            await widget.locator('input').click();await controls(page,accountWidget,true,24);
+            await widget.locator('select').selectOption('48');await controls(page,accountWidget,true,48);
+            await page.reload();await controls(page,accountWidget,true,48);
+        }));
+        await capturePair(pages,pairs,id+'-accounts',accountWidget);
+        await Promise.all(pages.map(async (page,index) => {
+            await navigate(page,'autopilot');await controls(page,header,true,48);
+            await page.reload();await controls(page,header,true,48);
+            await navigate(page,'bank_sync');
+            await controls(page,bank,true,48);
+            await page.locator(bank+' input').click();
+            await expect.poll(() => states[index].enabled).toBe(false);
+            await controls(page,bank,false,48);
+            await page.reload();
+            await controls(page,bank,false,48);
+            assert.deepEqual(writes[index].map(({enabled,interval_hours})=>[enabled,interval_hours]),[[true,7],[true,48],[true,24],[false,24],[true,24],[true,48],[false,48]]);
+        }));
+        await capturePair(pages,pairs,id+'-reload',bank);
+        assert.deepEqual(await Promise.all(pages.map(balances)),initialBalances,id+' account balances');
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(async page => {for(const path of [schedule,connections,vault,pilot]) await page.unroute(path);}));
+    }
+}
+
 async function checkReviewWrites(page) {
     await page.reload();
     await dismissOverlays(page);
@@ -3667,6 +3779,10 @@ async function main() {
                         }
                         if (view === 'bank_connection') {
                             await compareBankConnection(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'bank_schedule') {
+                            await compareBankSchedule(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'review_disclosure') {

@@ -1,3 +1,4 @@
+import {AutoSyncSchedule} from './AutoSyncSchedule';
 import {BackgroundSyncButton} from './BackgroundSyncButton';
 export interface Connection {
     is_active?: boolean; account_mapping?: Record<string, number | string> | string;
@@ -80,7 +81,7 @@ export function BankSyncScreen({ services: p, syncAll }: { services: Connections
     return <div id="bankSyncRoot" className="bank-sync-unified-card"><div className="bank-sync-heading">
         <div className="bank-sync-heading-label"><h3>⚡ {t('bank_sync_title')}</h3><span className="bank-sync-secure-badge" title={t('bank_sync_security_notice')}>🛡️ {t('bank_sync_badge_secure')}</span>
             <span id="bankSyncVaultPill" className="bank-sync-vault-wrapper" /></div>
-        <div className="bank-sync-heading-actions"><div id="bankSyncAutoSyncCompact" className="bank-sync-auto-sync-widget" style={{ display: connected ? 'inline-flex' : 'none' }} />
+        <div className="bank-sync-heading-actions"><AutoSyncSchedule t={t}/>
             <SyncButton t={t} visible={connected} run={syncAll} />
             <BankButton icon="📥" label={t('btn_import_statement')} onClick={p.importFile} />
             <BankButton icon="➕" label={t('bank_link_add_btn')} primary onClick={p.add} /></div></div>

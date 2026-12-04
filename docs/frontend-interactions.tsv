@@ -605,9 +605,9 @@ bank_sync	Save the connection mapping	frontend/banking/ConnectionDialogs.tsx	rev
 bank_sync	Cancel vault unlocking	frontend/banking/BankSecurityDialogs.tsx	review		Source frontend/banking/BankSecurityDialogs.tsx:41 at 2635380a.
 bank_sync	Request a vault reset	frontend/banking/BankSecurityDialogs.tsx	review		Source frontend/banking/BankSecurityDialogs.tsx:49 at 2635380a.
 bank_sync	Retry a failed bank connection	frontend/banking/ConnectionFeedback.tsx	review		Source frontend/banking/ConnectionFeedback.tsx:22 at 2635380a.
-bank_sync,autopilot	Toggle scheduled bank synchronisation	frontend/banking/VaultControls.tsx	review		Source frontend/banking/VaultControls.tsx:36 at 2635380a.
-bank_sync,autopilot	Change the automatic sync interval	frontend/banking/VaultControls.tsx	review		Source frontend/banking/VaultControls.tsx:40 at 2635380a.
-bank_sync,autopilot	Unlock the vault from the sync warning	frontend/banking/VaultControls.tsx	review		Source frontend/banking/VaultControls.tsx:46 at 2635380a.
+accounts,bank_sync,autopilot	Toggle scheduled bank synchronisation	frontend/banking/AutoSyncSchedule.tsx	verified	frontend/banking/AutoSyncSchedule.stories.tsx#PersistedSchedule	AutoSyncSchedule unsubscribes from its external settings store on unmount. scripts/compare_frontends.cjs#compareBankSchedule verifies both routes, saved settings, balances and reload.
+accounts,bank_sync,autopilot	Change the automatic sync interval	frontend/banking/AutoSyncSchedule.tsx	verified	frontend/banking/AutoSyncSchedule.stories.tsx#PersistedSchedule	AutoSyncSchedule unsubscribes from its external settings store on unmount. scripts/compare_frontends.cjs#compareBankSchedule verifies both routes, saved settings, balances and reload.
+accounts,bank_sync,autopilot	Unlock the vault from the sync warning	frontend/banking/AutoSyncSchedule.tsx	verified	frontend/banking/AutoSyncSchedule.stories.tsx#PersistedSchedule	AutoSyncSchedule unsubscribes from its external settings store on unmount. scripts/compare_frontends.cjs#compareBankSchedule verifies both routes, saved settings, balances and reload.
 dashboard,bank_sync	Reconcile all confirmed bank matches	frontend/banking/PendingControls.tsx	review		Source frontend/banking/PendingControls.tsx:47 at 2635380a.
 dashboard,bank_sync	Commit all new pending bank operations	frontend/banking/PendingControls.tsx	review		Source frontend/banking/PendingControls.tsx:52 at 2635380a.
 dashboard,bank_sync	Purge pending operations	frontend/banking/PendingControls.tsx	review		Source frontend/banking/PendingControls.tsx:58 at 2635380a.

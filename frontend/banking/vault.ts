@@ -1,4 +1,5 @@
-import {renderVault,renderSync} from './VaultControls';
+import {renderVault} from './VaultControls';
+import {publishSchedule} from './AutoSyncSchedule';
 // static/js/views/bank_sync_vault.js — Gestion du coffre-fort & relevé automatique
 // Enrichit window.BankSyncView via Object.assign()
 
@@ -127,56 +128,14 @@ export const bankVault = controllerMethods<BankHost>()({
     },
 
     renderVaultStatusBar() {
-        const autoSyncBoxes = document.querySelectorAll<HTMLElement>('#bankSyncAutoSyncCompact, #apAutoSyncCompact, .bank-sync-auto-sync-widget-slot');
-
-        const hasConnections = this.connections && this.connections.length > 0;
-
-        const apBankGroup = document.getElementById('apBankSyncGroup');
-
-        if (apBankGroup) {
-            apBankGroup.style.display = hasConnections ? 'inline-flex' : 'none';
-        }
-
-        const isServerUnlocked = !!(this.vaultStatus?.server_unlocked || this.vaultStatus?.is_unlocked);
-        const isAutoSyncEnabled = !!this.autoSyncSettings?.enabled;
-        const interval = this.autoSyncSettings?.interval_hours || 24;
-        this.updateVaultCountdownDisplay();
-        if (isServerUnlocked) this.startVaultCountdown(); else this.stopVaultCountdown();
-
-        autoSyncBoxes.forEach((autoSyncBox) => {
-            if (!hasConnections) {
-                renderSync(autoSyncBox,null);
-                autoSyncBox.style.display = 'none';
-                return;
-            }
-            autoSyncBox.style.display = 'inline-flex';
-
-            const isAutopilot = autoSyncBox.id === 'apAutoSyncCompact' || !!autoSyncBox.closest('#apBankSyncGroup') || !!autoSyncBox.closest('.autopilot-toolbar-group');
-            const isAutopilotMasterEnabled = !!(window.AutopilotView && window.AutopilotView._status && window.AutopilotView._status.is_enabled);
-            const isEffectiveAutoSyncActive = isAutopilot ? (isAutoSyncEnabled && isAutopilotMasterEnabled) : isAutoSyncEnabled;
-
-            const warning = isEffectiveAutoSyncActive && !isServerUnlocked;
-            const active = warning || (isAutoSyncEnabled && isServerUnlocked);
-            renderSync(autoSyncBox,{
-                active,warning,interval,t:key => window.i18n.t(key),toggle:value => this.toggleAutoSync(value),
-                change:value => this.changeAutoSyncInterval(value),unlock:() => this.unlockVaultManually(),
-            });
-
-            const state = warning ? 'locked-warning' : active ? 'active' : 'disabled';
-            autoSyncBox.classList.add('bank-sync-auto-sync-widget');
-            for (const variant of ['locked-warning','active','disabled']) {
-                autoSyncBox.classList.toggle('is-'+variant,state === variant);
-            }
-            Object.assign(autoSyncBox.style,{
-                display:'inline-flex',height:isAutopilot ? '40px' : '36px',alignItems:'center',gap:'8px',padding:'0 12px',
-                background:warning ? 'rgba(245,158,11,0.12)' : active ? 'rgba(16,185,129,0.08)' : 'var(--bg-card)',
-                border:warning ? '1.5px dashed #f59e0b' : active ? '1px solid rgba(16,185,129,0.4)' : '1px solid var(--border-color)',
-                borderRadius:'9px',fontSize:'12px',fontWeight:'600',color:warning ? '#f59e0b' : active ? 'var(--text-main)' : 'var(--text-muted)',
-                boxSizing:'border-box',boxShadow:warning ? '0 0 12px rgba(245,158,11,0.15)' : '0 1px 3px rgba(0,0,0,0.08)',transition:'all 0.25s ease',
-            });
-            const tooltip = warning ? 'warning' : active ? 'active' : isServerUnlocked ? 'enable' : 'enable_locked';
-            autoSyncBox.title = window.i18n.t('bank_sync_auto_sync_'+tooltip+'_tooltip').replace('{interval}',String(interval));
+        const unlocked = !!(this.vaultStatus?.server_unlocked || this.vaultStatus?.is_unlocked);
+        publishSchedule({
+            connected: !!this.connections?.length, unlocked, enabled: !!this.autoSyncSettings?.enabled,
+            masterEnabled: !!window.AutopilotView?._status?.is_enabled,
+            interval: this.autoSyncSettings?.interval_hours || 24, actions: this,
         });
+        this.updateVaultCountdownDisplay();
+        if (unlocked) this.startVaultCountdown(); else this.stopVaultCountdown();
     },
 
     async unlockVaultManually() {
@@ -251,48 +210,51 @@ export const bankVault = controllerMethods<BankHost>()({
         } catch (_) {}
     },
 
+    _scheduleWrite: Promise.resolve(),
+    _scheduleRequest: 0,
+
     async loadAutoSyncSettings() {
+        const request = ++this._scheduleRequest;
         try {
+            await this._scheduleWrite;
             const data = await API.get<SyncSettings>('/api/bank-sync/settings/auto-sync');
-            this.autoSyncSettings = data || { enabled: false, interval_hours: 24 };
+            if (request !== this._scheduleRequest) return;
+            this.autoSyncSettings = data || {enabled:false, interval_hours:24};
             this.renderVaultStatusBar();
         } catch (e) {
             console.warn('[BankSync] Erreur settings auto-sync:', e);
         }
     },
 
+    saveSchedule(change: Partial<SyncSettings>, notify: () => void) {
+        this._scheduleRequest++;
+        const write = this._scheduleWrite.then(async () => {
+            const settings = {...this.autoSyncSettings, ...change};
+            await API.post('/api/bank-sync/settings/auto-sync', settings);
+            this._scheduleRequest++;
+            this.autoSyncSettings = settings;
+            this.renderVaultStatusBar();
+            notify();
+            window.dispatchEvent(new CustomEvent('autopilot_updated'));
+        }).catch(err => this.showToast('Erreur : ' + errorMessage(err), 'error'));
+        this._scheduleWrite = write;
+        return write;
+    },
+
     async toggleAutoSync(enabled: boolean) {
-        this.autoSyncSettings.enabled = enabled;
-        this.renderVaultStatusBar();
-        try {
-            await API.post('/api/bank-sync/settings/auto-sync', {
-                enabled: enabled,
-                interval_hours: this.autoSyncSettings.interval_hours
-            });
+        await this.saveSchedule({enabled}, () => {
             if (enabled && !this.vaultStatus?.is_unlocked) {
                 this.showToast(window.i18n ? window.i18n.t('bank_sync_toast_auto_sync_enabled_warn') : 'Relevé auto activé. Note : le coffre doit être déverrouillé pour fonctionner.', 'warning');
             } else {
                 this.showToast(enabled ? (window.i18n ? window.i18n.t('bank_sync_toast_auto_sync_enabled') : 'Relevé automatique activé !') : (window.i18n ? window.i18n.t('bank_sync_toast_auto_sync_disabled') : 'Relevé automatique désactivé.'), 'info');
             }
-            window.dispatchEvent(new CustomEvent('autopilot_updated'));
-        } catch (err) {
-            this.showToast('Erreur : ' + errorMessage(err), 'error');
-        }
+        });
     },
 
     async changeAutoSyncInterval(interval: number | string) {
-        this.autoSyncSettings.interval_hours = parseInt(String(interval)) || 24;
-        this.renderVaultStatusBar();
-        try {
-            await API.post('/api/bank-sync/settings/auto-sync', {
-                enabled: this.autoSyncSettings.enabled,
-                interval_hours: this.autoSyncSettings.interval_hours
-            });
+        await this.saveSchedule({interval_hours:parseInt(String(interval)) || 24}, () => {
             const toastMsg = window.i18n ? window.i18n.tp('bank_sync_toast_interval_changed', { interval }) || `Fréquence ajustée : ${interval} heures.` : `Fréquence ajustée : ${interval} heures.`;
             this.showToast(toastMsg, 'info');
-            window.dispatchEvent(new CustomEvent('autopilot_updated'));
-        } catch (err) {
-            this.showToast('Erreur : ' + errorMessage(err), 'error');
-        }
+        });
     },
 });

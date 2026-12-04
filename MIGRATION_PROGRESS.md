@@ -1,6 +1,20 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,310 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,310 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,332 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,332 nonblank lines.<!-- migration-loc:end -->
+
+## Scheduled bank sync
+
+Accounts, Bank sync and Auto-Pilot now use the same React component to enable scheduled sync, select the interval and open the locked-vault prompt. These three actions bring project coverage to 828 of 944 verified interactions (87.7%).
+
+The bank opened at seven hours. Space enabled the schedule, selecting 48 hours persisted the new interval, and the warning opened the vault prompt once. Returning to the bank route, disabling sync and reloading retained 48 hours. On Accounts, keyboard and pointer input changed the interval to 24 hours, opened the locked-vault prompt, toggled the schedule off and on and restored 48 hours. Across all three routes the fixture recorded exactly seven settings writes. Account balances stayed at 1,032.45 and 200.05.
+
+The Storybook interaction checks the rejection path and retains the last confirmed value after a failed save. AutoSyncSchedule releases its external-store subscription when it unmounts. The TypeScript service serializes settings writes and ignores stale reads.
+
+Both French and English passed at 1440 and 390 pixels. Each baseline produced 32 before-and-after pairs covering the bank schedule and background-sync controls. 17 pairs were pixel-identical against the previous build (cd644942b974508c896ca60b55c74866460bddad) and 7 against upstream (b077853de2ee5b186322ffbd6833b9752c3b201c). The gallery contains all 32 schedule comparisons.
+
+Strict TypeScript, Vite and the static Storybook build passed. All 457 Storybook tests in 197 files and all 1,355 backend tests passed.
+
+[Previous schedule](docs/migration-screenshots/bank-schedule/prior/bank_schedule-fr-1440-bank-before.png) · [React schedule](docs/migration-screenshots/bank-schedule/prior/bank_schedule-fr-1440-bank-after.png) · [All schedule comparisons](docs/frontend-migration-report.html#bank-schedule)
 
 The React shell now owns the ledger automation dialog, its open request and all three rule switches. The toolbar opener and five newly inventoried switch or dismissal actions have verified owners. The register records 825 of 944 verified React-owned interactions. The production TypeScript and Vite build, all 456 Storybook cases, static Storybook, the standalone Node financial tests and all 1,355 Python tests passed. All eight production comparisons passed against the preceding ledger build and pinned upstream. French and English at 390 and 1440 px produced 16 screenshot pairs. Pinned upstream includes an additional Auto-Pilot status band and uses older automation labels. The comparison preserves those original screenshots. For each reference pair, it measures both the preceding and candidate builds against upstream on the same canvas and checks the candidate against the preceding image at the original 0.1% visual tolerance. The largest change in the upstream difference was 0.001 percentage points. [Before-and-after screenshots and native integration tests](docs/frontend-migration-report.html#ledger-automation-dialog).
 
