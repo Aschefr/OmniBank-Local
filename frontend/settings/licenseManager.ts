@@ -6,97 +6,60 @@ export interface LicenseStatus {
     kind?: string;
     org_mode_blocked?: boolean;
 }
+let resolveLicense: ((active: boolean) => void) | undefined;
+let contractOpen = false;
+const listeners = new Set<() => void>();
+
+function notify() {
+    listeners.forEach(listener => listener());
+}
+
 export const licenseManager = {
-    _resolve: null as ((active: boolean) => void) | null,  // Promise resolve for modal flow
     CONTRACT_VERSION: '2.0',
+    isOpen: () => Boolean(resolveLicense),
+    isContractOpen: () => contractOpen,
+    subscribe(listener: () => void) {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+    },
 
-    /**
-     * Opens the license modal and returns a Promise that resolves
-     * to true if license was activated, false if cancelled.
-     */
     open() {
+        resolveLicense?.(false);
         return new Promise<boolean>(resolve => {
-            this._resolve = resolve;
-            const modal = document.getElementById('licenseModal');
-            if (!modal) { resolve(false); return; }
-
-            // Clear previous state
-            document.querySelector<HTMLInputElement>('#licenseEmail')!.value = '';
-            document.querySelector<HTMLInputElement>('#licenseKey')!.value = '';
-            document.querySelector<HTMLInputElement>('#licenseAcceptContract')!.checked = false;
-            const err = document.getElementById('licenseError');
-            if (err) { err.style.display = 'none'; err.textContent = ''; }
-
-            window.i18n.translateDOM(modal);
-            modal.style.display = 'flex';
-            setTimeout(() => document.querySelector<HTMLInputElement>('#licenseEmail')?.focus(), 100);
+            resolveLicense = resolve;
+            notify();
         });
     },
 
-    close() {
-        document.getElementById('licenseModal')!.style.display = 'none';
-        if (this._resolve) {
-            this._resolve(false);
-            this._resolve = null;
-        }
+    close(active = false) {
+        const resolve = resolveLicense;
+        resolveLicense = undefined;
+        contractOpen = false;
+        notify();
+        resolve?.(active);
     },
 
-    async activate() {
-        const email = document.querySelector<HTMLInputElement>('#licenseEmail')?.value.trim();
-        const key = document.querySelector<HTMLInputElement>('#licenseKey')?.value.trim();
-        const err = document.getElementById('licenseError');
-
-        if (!email || !key) {
-            if (err) { err.textContent = window.i18n.t('license_invalid'); err.style.display = 'block'; }
-            return;
-        }
-
-        if (!document.querySelector<HTMLInputElement>('#licenseAcceptContract')?.checked) {
-            if (err) { err.textContent = window.i18n.t('license_contract_required'); err.style.display = 'block'; }
-            return;
-        }
-
-        const btn = document.querySelector<HTMLButtonElement>('#licenseActivateBtn');
-        if (btn) btn.disabled = true;
-
-        try {
-            const res = await API.post<{active: boolean}>('/api/license/activate', { email, key, contract_version: this.CONTRACT_VERSION });
-            if (res.active) {
-                document.getElementById('licenseModal')!.style.display = 'none';
-                showToast(window.i18n.t('license_activated'), 'success');
-                if (this._resolve) {
-                    this._resolve(true);
-                    this._resolve = null;
-                }
-            }
-        } catch (e) {
-            if (err) {
-                err.textContent = window.i18n.t('license_invalid');
-                err.style.display = 'block';
-            }
-        } finally {
-            if (btn) btn.disabled = false;
-        }
+    async activate(email: string, key: string) {
+        const result = await API.post<{active: boolean}>('/api/license/activate', {
+            email, key, contract_version: this.CONTRACT_VERSION,
+        });
+        return result.active;
     },
 
-    async showContract() {
-        const modal = document.getElementById('licenseContractModal');
-        const body = document.getElementById('licenseContractBody');
-        if (!modal || !body) return;
-        window.i18n.translateDOM(modal);
-        modal.style.display = 'flex';
-        try {
-            const res = await fetch(`/static/legal/LICENSE_ORGANISATION.md?v=${this.CONTRACT_VERSION}`);
-            if (!res.ok) throw new Error(String(res.status));
-            body.innerHTML = DOMPurify.sanitize(marked.parse(await res.text()));
-            body.scrollTop = 0;
-        } catch (e) {
-            body.textContent = window.i18n.t('license_contract_error');
-        }
+    showContract() {
+        contractOpen = true;
+        notify();
     },
 
     closeContract() {
-        document.getElementById('licenseContractModal')!.style.display = 'none';
+        contractOpen = false;
+        notify();
+    },
+
+    async contract() {
+        const response = await fetch(`/static/legal/LICENSE_ORGANISATION.md?v=${this.CONTRACT_VERSION}`);
+        if (!response.ok) throw new Error(String(response.status));
+        return DOMPurify.sanitize(marked.parse(await response.text()));
     },
 
     // Au démarrage : le mode Organisation a disparu sans que personne ne l'ait coupé, on dit pourquoi

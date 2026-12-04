@@ -1,59 +1,7 @@
 import {licenseManager} from './licenseManager';
-import {organizationMembers} from './members';
-import {renderMembers, renderStorage, type SharedStatus} from './OrganizationPanels';
+import {renderStorage, type SharedStatus} from './OrganizationPanels';
 
 export const organisationSettings = {
-    async _refreshOrgUsersPanel() {
-        const panel = document.getElementById('configOrgUsersPanel');
-        if (!panel) return;
-        const isOrg = document.querySelector<HTMLInputElement>('#conf_enable_org_mode')?.checked;
-        panel.style.display = isOrg ? 'block' : 'none';
-        if (!isOrg) return;
-
-        const list = panel.querySelector<HTMLElement>('#orgUsersList');
-        if (!list) return;
-        const users = await organizationMembers.list().catch(() => []);
-        if (list.isConnected) renderMembers(list, {users,
-            rename:(id,name) => this._renameOrgUser(id,name), toggle:(id,active) => this._toggleOrgUser(id,active),
-        });
-    },
-
-    async _addOrgUser() {
-        const input = document.querySelector<HTMLInputElement>('#newOrgUserName');
-        const name = input?.value.trim();
-        if (!input || !name) return;
-        try {
-            await organizationMembers.add(name);
-            input.value = '';
-            showToast(window.i18n.t('toast_user_added'), 'success');
-            this._refreshOrgUsersPanel();
-        } catch(e) {
-            showToast(e instanceof Error ? e.message : 'Error', 'error');
-        }
-    },
-
-    async _renameOrgUser(id: number, currentName: string) {
-        const newName = prompt(window.i18n.t('ph_user_name'), currentName);
-        if (!newName || newName.trim() === '' || newName.trim() === currentName) return;
-        try {
-            await organizationMembers.rename(id,newName.trim());
-            showToast(window.i18n.t('toast_user_updated'), 'success');
-            this._refreshOrgUsersPanel();
-        } catch(e) {
-            showToast(e instanceof Error ? e.message : 'Error', 'error');
-        }
-    },
-
-    async _toggleOrgUser(id: number, activate: boolean) {
-        try {
-            await organizationMembers.setActive(id,activate);
-            showToast(activate ? window.i18n.t('toast_user_reactivated') : window.i18n.t('toast_user_deactivated'), 'success');
-            this._refreshOrgUsersPanel();
-        } catch(e) {
-            showToast(e instanceof Error ? e.message : 'Error', 'error');
-        }
-    },
-
     // ── Improvement 03: Shared Mode ──────────────────────────────────
     async _refreshSharedModePanel() {
         const panel = document.getElementById('configSharedModePanel');

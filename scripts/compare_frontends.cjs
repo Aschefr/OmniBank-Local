@@ -1400,6 +1400,9 @@ async function inspect(page, view, cold = false) {
         const tabs = page.locator('#configTabsBar');
         await expect(tabs).toBeVisible();
         if (cold) await expect(tabs.locator('.active')).toHaveAttribute('data-tab', 'advanced');
+        await tabs.locator('[data-tab="ai"]').click();
+        await expect(page.locator('#conf_enable_ai')).toBeChecked();
+        await expect(page.locator('#ollamaSettings')).toBeVisible();
         await tabs.locator('[data-tab="general"]').click();
         const themes = page.locator('#themeConfigGrid .theme-card');
         await themes.nth(1).click();
@@ -2012,6 +2015,63 @@ async function compareChatConfirmation(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareMemberEdits(page) {
+    await page.locator('#newOrgUserName').fill('Membre test');
+    await page.locator('#configOrgUsersPanel').locator('button[data-i18n="btn_add_user"], form button').first().click();
+    await expect(page.locator('#orgUserName_6')).toHaveText('Membre test');
+    const row = page.locator('.org-user-row').filter({has: page.locator('#orgUserName_6')});
+    const acceptPrompt = dialog => dialog.accept('Membre renommé');
+    page.once('dialog', acceptPrompt);
+    await row.locator('button').first().click();
+    const editor = page.locator('#renameOrgUserInput');
+    if (await editor.isVisible()) {
+        page.off('dialog', acceptPrompt);
+        await editor.fill('Membre renommé');
+        await editor.press('Enter');
+    }
+    await expect(page.locator('#orgUserName_6')).toHaveText('Membre renommé');
+    await row.locator('button').last().click();
+    await expect(row.locator('.org-user-status')).toHaveClass(/inactive/);
+}
+
+async function compareOrganisationMode(page) {
+    await page.locator('#configTabsBar [data-tab="general"]').click();
+    await page.locator('#conf_enable_org_mode').evaluate(input => input.closest('label').click());
+    await expect(page.locator('#conf_enable_org_mode')).toBeChecked();
+    await page.locator('#configTabsBar [data-tab="profiles"]').click();
+    await expect(page.locator('#orgUsersList .org-user-row')).toHaveCount(2);
+    await expect(page.locator('#orgUserName_4')).toHaveText("D'Artagnan & Co");
+}
+
+async function compareProfileCreationDialog(page) {
+    await page.locator('#configProfilesCard button').first().click();
+    const form = page.locator('#masterProfileModal:visible, #createProfileModal:visible');
+    await form.locator('input[type=text]').first().fill('Profil synthétique');
+    await form.locator('select').first().selectOption('CHF');
+}
+
+async function compareFeatureSettings(page, writes) {
+    const states = {};
+    for (const name of ['enable_bimonthly', 'enable_attachments', 'enable_check_slips', 'enable_simulator']) {
+        const input = page.locator('#conf_' + name);
+        states[name] = !(await input.isChecked());
+        if (name === 'enable_attachments') {
+            await input.locator('xpath=ancestor::label').click();
+        } else {
+            await input.press('Space');
+        }
+        await expect.poll(() => writes.at(-1)?.[name]).toBe(String(states[name]));
+        await expect(input).toBeChecked({checked: states[name]});
+    }
+    return states;
+}
+
+async function verifyFeatureSettings(page, states) {
+    for (const [name, checked] of Object.entries(states)) {
+        await expect(page.locator('#conf_' + name)).toBeChecked({checked});
+    }
+}
+
 async function compareOrganizationUsers(pages, pairs, id) {
     const usersUrl = url => url.pathname === '/api/org_users/';
     const configUrl = url => url.pathname === '/api/config/';
@@ -2050,6 +2110,7 @@ async function compareOrganizationUsers(pages, pairs, id) {
         await expect(page.locator('#userPickerOverlay')).toBeHidden();
         await expect.poll(() => page.evaluate(() => window.organizationSelections)).toEqual([users[1].name,'Alex']);
         await page.reload();
+        await dismissOverlays(page);
         await expect(page.locator('#currentUserLabel')).toHaveText('Alex');
         await expect(page.locator('#userPickerOverlay')).toBeHidden();
         await page.unroute(usersUrl);
@@ -3193,7 +3254,9 @@ async function main() {
                             max_overdraft_amount: 45.67, avg_simulated_net: 2.34, avg_baseline_net: -1.23,
                         } });
                     });
-                    await openApp(page);
+                    const versionResponse = await page.request.get('/api/version');
+                    assert.ok(versionResponse.ok(), 'expected the fixture app version');
+                    await openApp(page, {version: (await versionResponse.json()).version});
                 }));
                 for (const lang of ['fr', 'en']) {
                     await Promise.all(pages.map(async page => {
@@ -4170,6 +4233,34 @@ async function main() {
                             await compareSidebar(pages, pairs, 'sidebar-' + lang + '-' + width);
                             continue;
                         }
+                        const settingsFixtures = view === 'config' ? await Promise.all(pages.map(async page => {
+                            const configUrl = url => url.pathname === '/api/config/';
+                            const licenseUrl = url => url.pathname === '/api/license/status';
+                            const defaultUserUrl = url => url.pathname === '/api/org_users/ensure_default';
+                            const memberUrl = url => url.pathname === '/api/org_users/';
+                            const modelUrl = url => url.pathname === '/api/config/ollama/models';
+                            const data = {...await (await page.request.get('/api/config/')).json(),
+                                enable_ai:'true', enable_org_mode:'false', enable_attachments:'false',
+                                ollama_url:'http://127.0.0.1:11434', ollama_temperature:'0.3', ollama_context:'32768',
+                                ollama_model:'model-a:local',
+                            };
+                            const writes = [];
+                            await page.route(configUrl, route => {
+                                if (route.request().method() === 'POST') {
+                                    const payload = route.request().postDataJSON();
+                                    writes.push(payload);
+                                    Object.assign(data, payload);
+                                    return route.fulfill({json:{ok:true}});
+                                }
+                                return route.fulfill({json:data});
+                            });
+                            await page.route(licenseUrl, route => route.fulfill({json:{active:true, kind:'legacy', id:'local-test'}}));
+                            await page.route(modelUrl, route => route.fulfill({json:{reachable:true,models:[{name:'model-a:local',size:1073741824},{name:'model-b:local',size:2147483648}]}}));
+                            await page.route(defaultUserUrl,
+                                route => route.fulfill({json:{name:"D'Artagnan & Co"}}));
+                            await page.evaluate(() => window.API._invalidateInflight());
+                            return {writes, configUrl, licenseUrl, modelUrl, defaultUserUrl, memberUrl};
+                        })) : null;
                         await Promise.all(pages.map(page => page.evaluate(view => { window.app.loadView(view); }, view)));
                         const data = await Promise.all(pages.map(page => inspect(page, view)));
                         const id = view + '-' + lang + '-' + width;
@@ -5482,16 +5573,64 @@ async function main() {
                             await Promise.all(pages.map(page => page.evaluate(() => window.AnalyticsView.setDisplayMode('tables'))));
                         }
                         if (view === 'config') {
-                            await Promise.all(pages.map(async page => {
+                            await Promise.all(pages.map(async (page, index) => {
+                                const {writes} = settingsFixtures[index];
+                                await page.locator('#configTabsBar [data-tab="general"]').click();
+                                const featureStates = await compareFeatureSettings(page, writes);
                                 await page.locator('#configTabsBar [data-tab="ai"]').click();
-                                const temperature = page.locator('#conf_ollama_temp_slider');
-                                await temperature.evaluate(input => {
-                                    input.value = '0.7';
-                                    input.dispatchEvent(new Event('input', {bubbles:true}));
-                                });
+                                await expect(page.locator('#conf_ollama_model option')).toHaveCount(2);
+                                await page.locator('#conf_ollama_model').selectOption('model-b:local');
+                                await expect.poll(() => writes.at(-1)?.ollama_model).toBe('model-b:local');
+                                await page.locator('#ollamaSettings summary[data-i18n="config_ai_advanced"]').click();
+                                await page.locator('#conf_ollama_temp').fill('0.7');
+                                await expect(page.locator('#conf_ollama_temp_slider')).toHaveValue('0.7');
+                                await page.locator('#conf_ollama_temp').press('Tab');
+                                await expect.poll(() => writes.at(-1)?.ollama_temperature).toBe('0.7');
+                                await page.locator('#ollamaSettings button').filter({hasText:/^64K$/}).click();
+                                await expect.poll(() => writes.at(-1)?.ollama_context).toBe('65536');
+                                await page.locator('#configTabsBar [data-tab="profiles"]').click();
+                                await page.locator('#autoLockMinutesSelect').selectOption('15');
+                                await page.evaluate(() => window.app.loadView('dashboard'));
+                                await page.evaluate(() => window.app.loadView('config'));
+                                await expect(page.locator('#autoLockMinutesSelect')).toHaveValue('15');
                                 await expect(page.locator('#conf_ollama_temp')).toHaveValue('0.7');
+                                await expect(page.locator('#conf_ollama_ctx')).toHaveValue('65536');
+                                await expect(page.locator('#conf_ollama_model')).toHaveValue('model-b:local');
+                                await verifyFeatureSettings(page, featureStates);
+                                await page.reload();
+                                await dismissOverlays(page);
+                                await page.evaluate(() => window.app.loadView('config'));
+                                await expect(page.locator('#autoLockMinutesSelect')).toHaveValue('15');
+                                await expect(page.locator('#conf_ollama_temp')).toHaveValue('0.7');
+                                await expect(page.locator('#conf_ollama_ctx')).toHaveValue('65536');
+                                await expect(page.locator('#conf_ollama_model')).toHaveValue('model-b:local');
+                                await verifyFeatureSettings(page, featureStates);
+                                await page.locator('#configTabsBar [data-tab="ai"]').click();
                             }));
                             await capturePair(pages,pairs,id+'-react-settings-tabs','#configTabsBar');
+                            const profileCreateUrl = url => url.pathname === '/api/profiles/';
+                            await Promise.all(pages.map(async page => {
+                                await page.locator('#configTabsBar [data-tab="profiles"]').click();
+                                await compareProfileCreationDialog(page);
+                            }));
+                            await capturePair(pages,pairs,id+'-profile-create','#masterProfileModal:visible > div, #createProfileModal:visible > form');
+                            await Promise.all(pages.map(async page => {
+                                await page.route(profileCreateUrl, route => route.request().method() === 'POST'
+                                    ? route.fulfill({json:{id:'default'}}) : route.fallback());
+                                const written = page.waitForRequest(request => request.method() === 'POST' && profileCreateUrl(new URL(request.url())));
+                                const form = page.locator('#masterProfileModal:visible, #createProfileModal:visible');
+                                const navigated = page.waitForEvent('framenavigated', {predicate:frame => frame === page.mainFrame()});
+                                await form.locator('#masterProfileSubmitBtn, #createProfileSubmitBtn').click();
+                                const payload = (await written).postDataJSON();
+                                assert.deepEqual(payload, {name:'Profil synthétique', color:'#6366f1', icon:'👤',
+                                    currency:'CHF', pay_cycle_day:28, date_format:'DD/MM/YYYY', auto_activate:true});
+                                await navigated;
+                                await page.waitForFunction(() => !!window.app?.loadView);
+                                await dismissOverlays(page);
+                                await page.evaluate(() => window.app.loadView('config'));
+                                await page.unroute(profileCreateUrl);
+                            }));
+
                             await Promise.all(pages.map(async page => {
                                 await page.route('**/api/profiles/?*', route => route.fulfill({json:{active_profile_id:'default',profiles:[
                                     {id:'default',name:'Famille',color:'#6366f1',icon:'👤',has_pin:true,has_recovery_code:false},
@@ -5551,20 +5690,31 @@ async function main() {
                                 await expect(page.locator('#masterProfileRemovePinBtn')).toBeVisible();
                                 await page.evaluate(() => window.ConfigView.closePinConfigModal());
                             }));
-                            await Promise.all(pages.map(async page => {
-                                await page.route(url => url.pathname === '/api/org_users/ensure_default', route => route.fulfill({json:{}}));
-                                await page.route(url => url.pathname === '/api/org_users/', route => route.fulfill({json:[
+                            await Promise.all(pages.map(async (page, index) => {
+                                const members = [
                                     {id:4,name:"D'Artagnan & Co",is_active:true},{id:5,name:'Camille',is_active:false},
-                                ]}));
-                                await page.evaluate(async () => {
-                                    document.getElementById('conf_enable_org_mode').checked = true;
-                                    window.API._invalidateInflight();
-                                    await window.ConfigView._refreshOrgUsersPanel();
+                                ];
+                                const fixture = settingsFixtures[index];
+                                fixture.memberUpdateUrl = url => /^\/api\/org_users\/\d+$/.test(url.pathname);
+                                await page.route(fixture.memberUrl, route => {
+                                    if (route.request().method() !== 'POST') return route.fulfill({json:members});
+                                    const payload = route.request().postDataJSON();
+                                    assert.deepEqual(payload, {name:'Membre test'});
+                                    const member = {id:6, ...payload, is_active:true};
+                                    members.push(member);
+                                    return route.fulfill({json:member});
                                 });
-                                await expect(page.locator('#orgUsersList .org-user-row')).toHaveCount(2);
-                                await expect(page.locator('#orgUserName_4')).toHaveText("D'Artagnan & Co");
+                                await page.route(fixture.memberUpdateUrl, route => {
+                                    const member = members.find(item => item.id === Number(new URL(route.request().url()).pathname.split('/').at(-1)));
+                                    Object.assign(member, route.request().postDataJSON());
+                                    return route.fulfill({json:member});
+                                });
+                                await compareOrganisationMode(page);
                             }));
                             await capturePair(pages,pairs,id + '-member-actions','#orgUsersList');
+                            await Promise.all(pages.map(async page => {
+                                await compareMemberEdits(page);
+                            }));
                             await Promise.all(pages.map(page => page.evaluate(() => {
                                 window.app.profiles = [
                                     {id:'default',name:'Famille',color:'#6366f1',has_pin:true},
@@ -5642,20 +5792,27 @@ async function main() {
                             }));
                             await capturePair(pages,pairs,id+'-backup-list','#autoBackupStatusPanel');
                             await Promise.all(pages.map(page => page.locator('#configTabsBar [data-tab="advanced"]').click()));
-                            const states = await Promise.all(pages.map(page => page.evaluate(async () => {
-                                window.ServerConfig.openModal();
-                                const host = document.getElementById('serverHostInput');
-                                const port = document.getElementById('serverPortInput');
-                                const status = document.getElementById('serverConfigStatus');
-                                if (port.value !== location.port) throw new Error('Incorrect initial server port');
-                                const initial = host.value;
-                                host.value = '';
-                                const valid = await window.ServerConfig.testConnection();
-                                const demo = await window.ServerConfig.handleDemoRequest('/api/stats/dashboard');
-                                window.ServerConfig.closeModal();
-                                return {initial, valid, text:status.textContent, demo:await demo.json()};
-                            })));
-                            assert.deepEqual(states[1], states[0], id + ' server configuration and offline demo');
+                            const states = await Promise.all(pages.map(async page => {
+                                await page.evaluate(() => window.ServerConfig.openModal());
+                                const host = page.locator('#serverHostInput');
+                                const port = page.locator('#serverPortInput');
+                                await expect(port).toHaveValue(new URL(page.url()).port);
+                                const initial = await host.inputValue();
+                                await host.fill('');
+                                await page.locator('#serverConfigModal .btn-secondary').filter({hasText:/^Tester$/}).click();
+                                const status = page.locator('#serverConfigStatus');
+                                await expect(status).toHaveText('Veuillez saisir une adresse IP ou un nom de domaine.');
+                                await page.evaluate(() => {
+                                    window._originalFetch = async () => new Response(JSON.stringify({name:'OmniBank Test', version:'1.0.0'}), {status:200});
+                                });
+                                await host.fill('127.0.0.1');
+                                await page.locator('#serverConfigModal .btn-secondary').filter({hasText:/^Tester$/}).click();
+                                await expect(status).toContainText('OmniBank Test (v1.0.0)');
+                                return {initial, text:await status.textContent()};
+                            }));
+                            assert.deepEqual(states[1], states[0], id + ' server configuration');
+                            await capturePair(pages,pairs,id+'-server-tested','#serverConfigModal > div');
+                            await Promise.all(pages.map(page => page.evaluate(() => window.ServerConfig.closeModal())));
                         }
                         if (view === 'accounts') {
                             await Promise.all(pages.map(async page => {
@@ -5737,6 +5894,15 @@ async function main() {
                         }));
                         assert.deepEqual(cold[0], data[0], id + ' baseline reload');
                         assert.deepEqual(cold[1], data[1], id + ' candidate reload');
+                        if (settingsFixtures) {
+                            await Promise.all(pages.map(async (page, index) => {
+                                const {configUrl, licenseUrl, modelUrl, defaultUserUrl, memberUrl, memberUpdateUrl} = settingsFixtures[index];
+                                await page.evaluate(() => window.ProfileSessionStorage.removeItem('omni_current_user'));
+                                for (const route of [configUrl, licenseUrl, modelUrl, defaultUserUrl, memberUrl, memberUpdateUrl]) {
+                                    await page.unroute(route);
+                                }
+                            }));
+                        }
                         if (view === 'autopilot') {
                             await Promise.all(pages.map(checkReviewWrites));
                             await Promise.all(pages.map(checkRestoreWrite));

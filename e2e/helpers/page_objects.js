@@ -63,7 +63,7 @@ async function dismissOverlays(page) {
 /**
  * Ouvre l'application et attend que le conteneur principal soit prêt
  */
-async function openApp(page, { autoDismiss = true, path = '/' } = {}) {
+async function openApp(page, { autoDismiss = true, path = '/', version } = {}) {
   // Pré-enregistrer la version vue pour éviter le popup du changelog
   let appVersion = '1.0.90';
   try {
@@ -84,7 +84,7 @@ async function openApp(page, { autoDismiss = true, path = '/' } = {}) {
         }
       }
     } catch (e) {}
-  }, appVersion);
+  }, version ?? appVersion);
 
   await page.goto(path);
   await page.waitForLoadState('domcontentloaded');

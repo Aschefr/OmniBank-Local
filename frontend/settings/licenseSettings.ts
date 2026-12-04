@@ -1,32 +1,19 @@
 import {renderLicense} from './OrganizationPanels';
 import { licenseManager } from './licenseManager';
 
-interface LicenseSettingsHost { _deactivateLicense():Promise<void>; _enterLicenseKey():Promise<void>; save(): void; _refreshSharedModePanel(): void; _refreshLicenseStatus(): Promise<void>; _onOrgModeToggle(): Promise<void> }
+interface LicenseSettingsHost { _deactivateLicense():Promise<void>; _enterLicenseKey():Promise<void>; updateSettings(values: {enable_org_mode: string}): Promise<void>; _refreshSharedModePanel(): void; _refreshLicenseStatus(): Promise<void>; _onOrgModeToggle(enabled: boolean): Promise<void> }
 export const licenseSettings = {
-    async _onOrgModeToggle(this: LicenseSettingsHost): Promise<void> {
-        const chk = document.querySelector<HTMLInputElement>('#conf_enable_org_mode');
-        if (!chk) return;
-
-        if (chk.checked) {
+    async _onOrgModeToggle(this: LicenseSettingsHost, enabled: boolean): Promise<void> {
+        if (enabled) {
             const status = await licenseManager.getStatus();
-            if (!status.active) {
-                const activated = await licenseManager.open();
-                if (!activated) {
-                    chk.checked = false;
-                    return;
-                }
-            }
+            if (!status.active && !await licenseManager.open()) return;
         }
-        this.save();
-        this._refreshLicenseStatus();
+        await this.updateSettings({enable_org_mode: String(enabled)});
+        await this._refreshLicenseStatus();
     },
 
     async _enterLicenseKey(this: LicenseSettingsHost): Promise<void> {
-        const activated = await licenseManager.open();
-        if (!activated) return;
-        const chk = document.querySelector<HTMLInputElement>('#conf_enable_org_mode');
-        if (chk) chk.checked = true;
-        this._onOrgModeToggle();
+        if (await licenseManager.open()) await this._onOrgModeToggle(true);
     },
 
     async _refreshLicenseStatus(this: LicenseSettingsHost): Promise<void> {
@@ -44,9 +31,7 @@ export const licenseSettings = {
         const question = window.i18n.t(status.kind === 'legacy' ? 'license_confirm_deactivate_legacy' : 'license_confirm_deactivate');
         if (!confirm(question)) return;
         await licenseManager.deactivate();
-        const chk = document.querySelector<HTMLInputElement>('#conf_enable_org_mode');
-        if (chk) chk.checked = false;
-        this.save();
-        this._refreshLicenseStatus();
+        await this.updateSettings({enable_org_mode: 'false'});
+        await this._refreshLicenseStatus();
     },
 };

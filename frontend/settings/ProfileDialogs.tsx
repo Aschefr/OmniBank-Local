@@ -1,8 +1,10 @@
 import type {ShellActions} from '../layout/shellActions';
 import {setDisplay} from '../layout/shellActions';
+import {CreateProfileDialog} from './CreateProfileDialog';
 
 export function ProfileDialogs({app, settings}: Pick<ShellActions, 'app' | 'settings'>) {
     return <>
+        <CreateProfileDialog />
         <div id="profilePinModal" className="modal-overlay" style={{display: 'none', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)', zIndex: '10000', alignItems: 'center', justifyContent: 'center'}}>
         <div style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '16px', width: '340px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.3)', textAlign: 'center', color: 'var(--text-main)'}}>
             <div style={{fontSize: '32px', marginBottom: '12px'}}>🔒</div>
@@ -70,16 +72,6 @@ export function ProfileDialogs({app, settings}: Pick<ShellActions, 'app' | 'sett
                     <button type="button" id="masterProfileQuickExportBackupBtn" className="btn btn-secondary" style={{fontSize: '12px', padding: '6px 12px'}} onClick={() => settings.downloadCurrentProfileBackup()} data-i18n="profiles_backup_quick_export">
                         📦 Exporter la sauvegarde du profil
                     </button>
-                </div>
-            </div>
-            <div id="masterProfilePinCreateSection" style={{marginBottom: '18px', borderTop: '1px solid var(--border-color)', paddingTop: '14px'}}>
-                <label style={{display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', color: 'var(--text-main)'}}>
-                    <input type="checkbox" id="masterProfileEnablePinCheck" style={{accentColor: 'var(--accent)'}} onChange={event => setDisplay('masterProfilePinInputGroup', event.currentTarget.checked ? 'block' : 'none')} />
-                    <span data-i18n="profiles_enable_pin_label">🔒 Protéger ce profil par un code PIN</span>
-                </label>
-                <div id="masterProfilePinInputGroup" style={{display: 'none', marginTop: '10px', paddingLeft: '24px'}}>
-                    <input type="password" id="masterProfilePinCreateInput" maxLength={10} placeholder="PIN (4 chiffres min)" style={{width: '100%', fontSize: '16px', letterSpacing: '4px', textAlign: 'center', padding: '8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} onKeyDown={event => { if (event.key === 'Enter') settings.submitMasterProfileModal(); }} />
-                    <span style={{display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px'}} data-i18n="profiles_pin_create_hint">Ce code PIN sera demandé lors de chaque ouverture ou basculement vers ce profil.</span>
                 </div>
             </div>
             <div id="masterProfileError" style={{display: 'none', color: '#ef4444', fontSize: '12px', marginBottom: '12px', background: 'rgba(239,68,68,0.1)', padding: '8px 12px', borderRadius: '6px'}}></div>

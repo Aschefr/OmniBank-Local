@@ -1,5 +1,10 @@
+import {AiPromptEditor} from './AiPromptEditor';
 import {CommittedInput} from '../common/CommittedInput';
-import {field} from './controller';
+import {useState} from 'react';
+import {useSettingsState, type SettingValues} from './settingsState';
+import {SettingSwitch} from './SettingSwitch';
+import {MemberManagement} from './MemberManagement';
+import {LockTimeout} from './LockTimeout';
 import {SettingsHeader, SettingsThemes, type SettingsProps} from './SettingsControls';
 import {SmartLabelsPanel} from './SmartLabelsPanel';
 import {DiagnosticsPanel} from '../diagnostics/DiagnosticsPanel';
@@ -17,6 +22,15 @@ export interface SettingsCallbacks {
 }
 export function SettingsPage({props, actions, saveLockTimeout, openServer, openWizard}: SettingsCallbacks & {props: SettingsProps}) {
     const active = props.active;
+    const {values, models, connection, ready} = useSettingsState();
+    const [urlDraft, setUrlDraft] = useState<string | null>(null);
+    const [temperatureDraft, setTemperatureDraft] = useState<string | null>(null);
+    const [contextDraft, setContextDraft] = useState<string | null>(null);
+    const isOrg = values.enable_org_mode === 'true';
+    const aiEnabled = values.enable_ai === 'true';
+    const save = (key: keyof SettingValues, value: string) => actions.updateSettings({[key]: value});
+    const toggle = (key: keyof SettingValues) => <SettingSwitch name={key} checked={values[key] === 'true'}
+        disabled={!ready} onChange={checked => save(key, String(checked))} />;
     return <>
         <div id="settingsControls" style={{display:"contents"}}><SettingsHeader {...props}/></div>
             <div className="config-tab-pane" id="configPane_general" style={{display: active === 'general' ? undefined : 'none'}}>
@@ -28,31 +42,19 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </p>
                     <div className="config-toggle-list">
                         <label className="config-toggle-row">
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_enable_bimonthly" onChange={() => actions.save()} />
-                                <span className="slider"></span>
-                            </span>
+                            {toggle('enable_bimonthly')}
                             <span data-i18n="config_opt_bimonthly">Activer la récurrence bi-mensuelle</span>
                         </label>
                         <label className="config-toggle-row">
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_enable_attachments" onChange={() => actions.save()} />
-                                <span className="slider"></span>
-                            </span>
+                            {toggle('enable_attachments')}
                             <span data-i18n="config_opt_attachments">Activer les documents joints (Upload de fichiers)</span>
                         </label>
                         <label className="config-toggle-row">
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_enable_check_slips" onChange={() => actions.save()} />
-                                <span className="slider"></span>
-                            </span>
+                            {toggle('enable_check_slips')}
                             <span data-i18n="config_opt_check_slips">Activer la saisie des numéros de bordereaux de chèques</span>
                         </label>
                         <label className="config-toggle-row">
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_enable_simulator" onChange={() => actions.save()} />
-                                <span className="slider"></span>
-                            </span>
+                            {toggle('enable_simulator')}
                             <span data-i18n="config_opt_simulator">Activer le simulateur de projets & What-If</span>
                         </label>
                     </div>
@@ -63,10 +65,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         {window.i18n.t('config_org_card_desc')}
                     </p>
                     <label className="config-toggle-row">
-                        <span className="toggle-switch">
-                            <input type="checkbox" id="conf_enable_org_mode" onChange={() => actions._onOrgModeToggle()} />
-                            <span className="slider"></span>
-                        </span>
+                        <SettingSwitch name="enable_org_mode" checked={isOrg} disabled={!ready} onChange={enabled => actions._onOrgModeToggle(enabled)} />
                         <span data-i18n="config_opt_org_mode">Activer le mode Organisation (Association/CSE)</span>
                     </label>
                     <div id="configLicenseStatus" className="license-status"></div>
@@ -96,29 +95,20 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <div id="profilesListContainer" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px'}}></div>
                     <div style={{marginTop: '15px', paddingTop: '12px', borderTop: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px'}}>
                         <div>
-                            <label style={{fontWeight: '600', fontSize: '12px', color: 'var(--text-main)'}} data-i18n="profiles_autolock_label">Verrouillage automatique (inactivité)</label>
+                            <label htmlFor="autoLockMinutesSelect" style={{fontWeight: '600', fontSize: '12px', color: 'var(--text-main)'}} data-i18n="profiles_autolock_label">Verrouillage automatique (inactivité)</label>
                             <div style={{fontSize: '11px', color: 'var(--text-muted)'}} data-i18n="profiles_autolock_hint">{window.i18n ? window.i18n.t('profiles_autolock_hint') : 'Actif si un code PIN de protection est configuré sur le profil'}</div>
                         </div>
-                        <select id="autoLockMinutesSelect" className="inline-input" style={{minWidth: '180px'}} onChange={event => saveLockTimeout(event.currentTarget.value)}>
-                            <option value="5" data-i18n="profiles_autolock_5m">Après 5 minutes (Recommandé)</option>
-                            <option value="1" data-i18n="profiles_autolock_1m">Après 1 minute</option>
-                            <option value="15" data-i18n="profiles_autolock_15m">Après 15 minutes</option>
-                            <option value="30" data-i18n="profiles_autolock_30m">Après 30 minutes</option>
-                            <option value="off" data-i18n="profiles_autolock_off">Désactivé</option>
-                        </select>
+                        <LockTimeout initialValue={window.ProfileStorage?.get('omni_autolock_minutes') || '5'}
+                            persist={saveLockTimeout} t={props.t} />
                     </div>
                     <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '15px', fontStyle: 'italic', background: 'rgba(99,102,241,0.05)', padding: '8px 12px', borderRadius: '8px', border: '1px dashed rgba(99,102,241,0.3)'}} data-i18n="profiles_pin_recovery_hint">
                         💡 Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge OmniBank (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).
                     </p>
                 </div>
-                <div id="configOrgUsersPanel" className="config-card" style={{display: 'none'}}>
+                <div id="configOrgUsersPanel" className="config-card" style={{display: isOrg ? undefined : 'none'}}>
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></span> <span data-i18n="config_org_users">{window.i18n.t('config_org_users')}</span></h3>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_org_users_desc">{window.i18n.t('config_org_users_desc')}</p>
-                    <div id="orgUsersList" style={{marginBottom: '12px'}}></div>
-                    <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                        <input type="text" id="newOrgUserName" className="inline-input" data-i18n-placeholder="ph_user_name" placeholder={window.i18n.t('ph_user_name')} style={{flex: '1', padding: '8px 12px', fontSize: '13px'}} />
-                        <button className="btn btn-primary" style={{padding: '8px 16px', fontSize: '13px', whiteSpace: 'nowrap'}} onClick={() => actions._addOrgUser()} data-i18n="btn_add_user">+ {window.i18n.t('btn_add_user')}</button>
-                    </div>
+                    {isOrg && <MemberManagement t={props.t} />}
                 </div>
                 <div id="configSharedModePanel" className="config-card">
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg></span> <span data-i18n="config_shared_mode">{window.i18n.t('config_shared_mode')}</span></h3>
@@ -145,28 +135,35 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <div className="config-card-header">
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2" /><circle cx="12" cy="5" r="2" /><path d="M12 7v4" /><line x1="8" y1="16" x2="8.01" y2="16" /><line x1="16" y1="16" x2="16.01" y2="16" /></svg></span> <span data-i18n="config_ai_title">{window.i18n.t('config_ai_title')}</span></h3>
                         <label>
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_enable_ai" onChange={event => { actions.toggleAI(event.currentTarget.checked); actions.save(); }} />
-                                <span className="slider"></span>
-                            </span>
+                            {toggle('enable_ai')}
                             <span data-i18n="config_ai_enable">{window.i18n.t('config_ai_enable')}</span>
                         </label>
                     </div>
-                    <div id="ollamaSettings">
+                    <div id="ollamaSettings" style={{display: aiEnabled ? undefined : 'none'}}>
                         <p data-i18n="config_ai_desc">{window.i18n.t('config_ai_desc')}</p>
                         <h4 className="config-group-title" data-i18n="config_ai_group_connection">{window.i18n.t('config_ai_group_connection')}</h4>
                         <div className="flex-row-mobile-col config-field-row">
                             <div className="config-field">
                                 <label className="config-label" htmlFor="conf_ollama_url" data-i18n="config_ai_url">URL Ollama</label>
-                                <CommittedInput type="text" id="conf_ollama_url" className="inline-input" placeholder="http://127.0.0.1:11434" onCommit={() => actions.save()} />
+                                <CommittedInput type="text" id="conf_ollama_url" className="inline-input" placeholder="http://127.0.0.1:11434" value={urlDraft ?? values.ollama_url}
+                                    onChange={event => setUrlDraft(event.currentTarget.value)}
+                                    onCommit={async input => { await save('ollama_url', input.value); setUrlDraft(null); }} />
                             </div>
-                            <button className="btn btn-secondary config-field-action" onClick={() => actions.fetchModels()} data-i18n="config_ai_test_btn">Tester la connexion</button>
+                            <button className="btn btn-secondary config-field-action" onClick={() => actions.testModels()} data-i18n="config_ai_test_btn">Tester la connexion</button>
                         </div>
-                        <p id="aiConnStatus" className="config-status" role="status"></p>
+                        <p id="aiConnStatus" className={'config-status' + (connection ? ' is-' + connection : '')} role="status">
+                            {connection === 'ok' ? props.t('config_ai_status_ok').replace('{n}', String(models.length))
+                                : connection ? props.t('config_ai_status_' + connection) : ''}
+                        </p>
                         <div className="config-field">
                             <label className="config-label" htmlFor="conf_ollama_model" data-i18n="config_ai_model">Modèle sélectionné</label>
-                            <select id="conf_ollama_model" className="inline-input" onChange={event => actions.onModelSelected(event.currentTarget.value)}>
-                                <option value="" data-i18n="config_ai_no_model">{window.i18n.t('config_ai_no_model')}</option>
+                            <select id="conf_ollama_model" className="inline-input" value={values.ollama_model} onChange={event => actions.onModelSelected(event.currentTarget.value)}>
+                                {!models.length && <option value={values.ollama_model} data-i18n={values.ollama_model ? undefined : 'config_ai_no_model'}>
+                                    {values.ollama_model || props.t('config_ai_no_model')}
+                                </option>}
+                                {models.map(model => <option key={model.name} value={model.name}>
+                                    {model.name} ({(model.size / 1024 ** 3).toFixed(1)} GB)
+                                </option>)}
                             </select>
                             <p className="config-help" data-i18n="config_ai_model_warning">{window.i18n.t('config_ai_model_warning')}</p>
                         </div>
@@ -178,29 +175,32 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                                 <div className="config-field">
                                     <label className="config-label" htmlFor="conf_ollama_temp_slider" data-i18n="config_ai_temp">Température (Créativité)</label>
                                     <div className="config-slider-row">
-                                        <CommittedInput type="range" id="conf_ollama_temp_slider" min="0" max="1" step="0.1" defaultValue="0.3" onInput={event => field('ollama_temp').value = event.currentTarget.value} onCommit={() => actions.save()} />
-                                        <CommittedInput type="number" id="conf_ollama_temp" className="inline-input" min="0" max="1" step="0.1" defaultValue="0.3" onInput={event => field('ollama_temp_slider').value = event.currentTarget.value} onCommit={() => actions.save()} />
+                                        <CommittedInput type="range" id="conf_ollama_temp_slider" min="0" max="1" step="0.1" value={temperatureDraft ?? values.ollama_temperature}
+                                            onChange={event => setTemperatureDraft(event.currentTarget.value)}
+                                            onCommit={async input => { await save('ollama_temperature', input.value); setTemperatureDraft(null); }} />
+                                        <CommittedInput type="number" id="conf_ollama_temp" className="inline-input" min="0" max="1" step="0.1" value={temperatureDraft ?? values.ollama_temperature}
+                                            onChange={event => setTemperatureDraft(event.currentTarget.value)}
+                                            onCommit={async input => { await save('ollama_temperature', input.value); setTemperatureDraft(null); }} />
                                     </div>
                                     <p className="config-help" data-i18n="config_ai_temp_hint">{window.i18n.t('config_ai_temp_hint')}</p>
                                 </div>
                                 <div className="config-field">
                                     <label className="config-label" htmlFor="conf_ollama_ctx" data-i18n="config_ai_ctx">Taille du Contexte</label>
-                                    <CommittedInput type="number" id="conf_ollama_ctx" className="inline-input" defaultValue="32768" min="16384" step="1024" onCommit={field => { if (+field.value < 16384) field.value = '16384'; actions.save(); }} />
+                                    <CommittedInput type="number" id="conf_ollama_ctx" className="inline-input" value={contextDraft ?? values.ollama_context} min="16384" step="1024"
+                                        onChange={event => setContextDraft(event.currentTarget.value)}
+                                        onCommit={async input => { await save('ollama_context', String(Math.max(16384, Number(input.value)))); setContextDraft(null); }} />
                                     <div className="config-chip-row">
-                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => { field('ollama_ctx').value='16384'; actions.save(); }}>16K</button>
-                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => { field('ollama_ctx').value='32768'; actions.save(); }}>32K</button>
-                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => { field('ollama_ctx').value='65536'; actions.save(); }}>64K</button>
-                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => { field('ollama_ctx').value='131072'; actions.save(); }}>128K</button>
+                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => save('ollama_context', '16384')}>16K</button>
+                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => save('ollama_context', '32768')}>32K</button>
+                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => save('ollama_context', '65536')}>64K</button>
+                                        <button type="button" className="btn btn-secondary config-chip" onClick={() => save('ollama_context', '131072')}>128K</button>
                                     </div>
                                     <p className="config-help" data-i18n="config_ai_ctx_hint">{window.i18n.t('config_ai_ctx_hint')}</p>
                                 </div>
                             </div>
                             <div className="config-toggle-list">
                                 <label className="config-toggle-row">
-                                    <span className="toggle-switch">
-                                        <input type="checkbox" id="conf_ollama_think" defaultChecked onChange={() => actions.save()} />
-                                        <span className="slider"></span>
-                                    </span>
+                                    {toggle('ollama_think')}
                                     <span data-i18n="config_ai_think">{window.i18n.t('config_ai_think')}</span>
                                 </label>
                             </div>
@@ -215,47 +215,16 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         </details>
                     </div>
                 </div>
-                <div className="config-card" id="configAiBehaviorCard">
+                <div className="config-card" id="configAiBehaviorCard" style={{display: aiEnabled ? undefined : 'none'}}>
                     <div className="config-card-header">
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg></span> <span data-i18n="config_ai_behavior_title">{window.i18n.t('config_ai_behavior_title')}</span></h3>
                     </div>
-                    <div className="config-field">
-                        <label className="config-label" htmlFor="conf_ai_personality" data-i18n="config_ai_personality_label">{window.i18n.t('config_ai_personality_label')}</label>
-                        <textarea id="conf_ai_personality" className="inline-input config-prompt-textarea" rows={9} spellCheck="false"></textarea>
-                        <p className="config-help" data-i18n="config_ai_personality_help">{window.i18n.t('config_ai_personality_help')}</p>
-                    </div>
-                    <div className="config-chip-row">
-                        <button type="button" className="btn btn-primary" onClick={() => actions.saveAiText('personality')} data-i18n="config_ai_personality_save">{window.i18n.t('config_ai_personality_save')}</button>
-                        <button type="button" className="btn btn-secondary" onClick={() => actions.restoreAiText('personality')} data-i18n="config_ai_personality_restore">{window.i18n.t('config_ai_personality_restore')}</button>
-                    </div>
-                    <details className="config-collapse">
-                        <summary data-i18n="config_ai_guide_label">{window.i18n.t('config_ai_guide_label')}</summary>
-                        <div className="config-field">
-                            <textarea id="conf_ai_guide" className="inline-input config-prompt-textarea" rows={12} spellCheck="false" aria-label={window.i18n.t('config_ai_guide_label')}></textarea>
-                            <p className="config-help" data-i18n="config_ai_guide_help">{window.i18n.t('config_ai_guide_help')}</p>
-                        </div>
-                        <div className="config-chip-row">
-                            <button type="button" className="btn btn-primary" onClick={() => actions.saveAiText('guide')} data-i18n="config_ai_personality_save">{window.i18n.t('config_ai_personality_save')}</button>
-                            <button type="button" className="btn btn-secondary" onClick={() => actions.restoreAiText('guide')} data-i18n="config_ai_personality_restore">{window.i18n.t('config_ai_personality_restore')}</button>
-                        </div>
-                    </details>
-                    <h4 className="config-group-title" data-i18n="config_ai_preview_title">{window.i18n.t('config_ai_preview_title')}</h4>
-                    <p className="config-help" data-i18n="config_ai_preview_help">{window.i18n.t('config_ai_preview_help')}</p>
-                    <div className="flex-row-mobile-col config-field-row">
-                        <div className="config-field">
-                            <label className="config-label" htmlFor="conf_ai_preview_role" data-i18n="config_ai_preview_role">{window.i18n.t('config_ai_preview_role')}</label>
-                            <select id="conf_ai_preview_role" className="inline-input">
-                                {['advisor', 'simulator', 'alerts', 'optimizer', 'budget_planner', 'forecaster', 'auditor'].map(role => <option key={role} value={role}>{props.t('config_ai_role_' + role)}</option>)}
-                            </select>
-                        </div>
-                        <button type="button" className="btn btn-secondary config-field-action" onClick={() => actions.previewAiPrompt()} data-i18n="config_ai_preview_btn">{window.i18n.t('config_ai_preview_btn')}</button>
-                    </div>
-                    <div id="aiPromptPreview" className="config-prompt-preview"></div>
+                    {ready && <AiPromptEditor t={props.t} lang={window.i18n.lang === 'en' ? 'en' : 'fr'} config={actions.configData} />}
                 </div>
-                <div className="config-card" id="configPointCard">
+                <div className="config-card" id="configPointCard" style={{display: isOrg ? 'none' : undefined}}>
                     <div className="config-card-header">
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg></span> <span data-i18n="settings_point_title">{window.i18n.t('settings_point_title')}</span></h3>
-                        <label id="configPointAiToggle">
+                        <label id="configPointAiToggle" style={{display: aiEnabled ? undefined : 'none'}}>
                             <span className="toggle-switch">
                                 <input type="checkbox" id="conf_home_point_ai" onChange={() => actions.save()} />
                                 <span className="slider"></span>
@@ -263,10 +232,10 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                             <span data-i18n="settings_point_ai">{window.i18n.t('settings_point_ai')}</span>
                         </label>
                     </div>
-                    <p id="configPointDescAi" data-i18n="settings_point_ai_desc">{window.i18n.t('settings_point_ai_desc')}</p>
-                    <p id="configPointDescNoAi" data-i18n="settings_point_no_ai_desc" style={{display: 'none'}}>{window.i18n.t('settings_point_no_ai_desc')}</p>
+                    <p id="configPointDescAi" style={{display: aiEnabled ? undefined : 'none'}} data-i18n="settings_point_ai_desc">{window.i18n.t('settings_point_ai_desc')}</p>
+                    <p id="configPointDescNoAi" data-i18n="settings_point_no_ai_desc" style={{display: aiEnabled ? 'none' : undefined}}>{window.i18n.t('settings_point_no_ai_desc')}</p>
                 </div>
-                <div className="config-card" id="configAiReportsCard">
+                <div className="config-card" id="configAiReportsCard" style={{display: isOrg && aiEnabled ? undefined : 'none'}}>
                     <div className="config-card-header">
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg></span> <span data-i18n="settings_ai_reports_title">Bilans périodiques</span></h3>
                         <label>

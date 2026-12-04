@@ -51,9 +51,8 @@ async function financialSnapshot(page) {
     return page.locator('#mainContent').evaluate(main => {
         const visible = node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden';
         const tokens = text => text.match(/[+−-]?\d[\d.,\u00a0\u202f ]*\s*(?:€|%|EUR|CHF|USD|CAD|GBP)|[$£]\s*[−-]?\d[\d.,]*/g) ?? [];
-        const values = [...main.querySelectorAll('*')].filter(visible).flatMap(node =>
-            [...node.childNodes].filter(child => child.nodeType === Node.TEXT_NODE)
-                .flatMap(child => tokens(child.textContent)));
+        // React may put the amount and its unit in separate text nodes.
+        const values = main.innerText.split(/\r?\n|\t/).flatMap(tokens);
         const charts = [...main.querySelectorAll('canvas')].filter(visible).flatMap(canvas => {
             const chart = window.Chart?.getChart?.(canvas);
             return chart ? [chart.data.datasets.map(series => series.data)] : [];
@@ -76,6 +75,25 @@ async function capture(page, route, file) {
     return {before,cold,matches:JSON.stringify(before) === JSON.stringify(cold)};
 }
 
+async function expandedProjection(page, file) {
+    await page.evaluate(() => window.app.loadView('simulator'));
+    await waitForRoute(page, 'simulator');
+    const body = page.locator('#simTableBody');
+    const header = page.locator('.sim-collapsible-header').filter({has: page.locator('#simTableChevron')});
+    const open = await body.evaluate(el => el.classList.contains('open'));
+    if (!open) await header.click();
+    try {
+        await expect(body.locator('tbody tr').first()).toBeVisible();
+        const rows = await body.locator('tr').evaluateAll(rows =>
+            rows.map(row => [...row.cells].map(cell => cell.innerText.trim())));
+        await body.locator('tfoot').scrollIntoViewIfNeeded();
+        await page.screenshot({path: file, animations:'disabled'});
+        return rows;
+    } finally {
+        if (!open) await header.click();
+    }
+}
+
 async function main() {
     if (!output || [upstream,candidate].some(url => !['localhost','127.0.0.1'].includes(new URL(url).hostname))) {
         throw new Error('Expected two local fixture server URLs and an output directory.');
@@ -93,11 +111,21 @@ async function main() {
                 try {
                     const pages = await Promise.all(contexts.map(context => context.newPage()));
                     await Promise.all(pages.map(async page => {
-                        await openApp(page);
+                        const response = await page.request.get('/api/version');
+                        assert.ok(response.ok(), 'expected the fixture app version');
+                        await openApp(page, {version: (await response.json()).version});
                         await page.waitForFunction(() => typeof window.app?.setLanguage === 'function');
                         await page.evaluate(lang => window.app.setLanguage(lang),lang);
                         await dismissOverlays(page);
                     }));
+                    if (process.env.COMPARE_EXPANDED_PROJECTION === '1') {
+                        const name = 'expanded-projection-'+lang+'-'+width;
+                        const [previous,current] = await Promise.all(pages.map((page,index) =>
+                            expandedProjection(page,path.join(output,name+'-'+(index ? 'after' : 'before')+'.png'))));
+                        assert.deepEqual(current, previous, name+' monthly cells');
+                        console.log('Matched '+name+', '+current.length+' rows including header and totals');
+                        continue;
+                    }
                     for (const route of routes) {
                         const name = route+'-'+lang+'-'+width;
                         const [previous,current] = await Promise.all(pages.map((page,index) => capture(page,route,
@@ -109,11 +137,13 @@ async function main() {
             }
         }
     } finally {
-        await fs.writeFile(path.join(output,'reload-results.json'),JSON.stringify(results,null,2));
+        if (results.length) await fs.writeFile(path.join(output,'reload-results.json'),JSON.stringify(results,null,2));
         await browser.close();
     }
     for (const row of results) {
-        if (!row.candidate.matches) throw new Error('Financial values changed after reload: '+row.name);
+        for (const build of ['upstream', 'candidate']) {
+            assert.ok(row[build].matches, build+' financial values changed after reload: '+row.name);
+        }
     }
 }
 main().catch(error => {console.error(error); process.exitCode = 1;});

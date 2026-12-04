@@ -19,10 +19,6 @@ export function MemberRows({users, t, rename, toggle}:MemberProps) {
             onClick={() => toggle(user.id,!user.is_active)}>{t(user.is_active ? 'btn_deactivate' : 'btn_reactivate')}</button>
     </div>);
 }
-export function renderMembers(host:HTMLElement, props:Omit<MemberProps,'t'>) {
-    renderContainer(host,<MemberRows t={translate} {...props}/>);
-}
-
 interface LicenseProps {status:LicenseStatus; activate():void; deactivate():void; t:Translate}
 export function LicenseSummary({status,activate,deactivate,t}:LicenseProps) {
     return <>

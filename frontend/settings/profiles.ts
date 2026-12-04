@@ -1,3 +1,4 @@
+import {profileCreation} from './profileCreation';
 import {mountProfileAppearance} from './ProfileAppearance';
 import {mountProfilePinActions} from './ProfilePinActions';
 import {errorMessage} from '../banking/vault';
@@ -52,10 +53,6 @@ export const profileSettings = {
                 remove:profile => this._deleteProfilePrompt(profile.id, profile.name ?? ''),
             });
 
-            const lockSel = document.querySelector<HTMLSelectElement>('#autoLockMinutesSelect');
-            if (lockSel && window.ProfileStorage) {
-                lockSel.value = window.ProfileStorage.get('omni_autolock_minutes') || '5';
-            }
         } catch (e) {
             console.error("Échec du chargement des profils", e);
         }
@@ -76,46 +73,7 @@ export const profileSettings = {
     },
 
     _showCreateProfileModal() {
-        this._editingProfileId = null;
-
-        const titleText = document.getElementById('masterProfileModalTitleText');
-        const titleIcon = document.getElementById('masterProfileModalIcon');
-        const submitBtn = document.getElementById('masterProfileSubmitBtn');
-        const nameInput = document.querySelector<HTMLInputElement>('#masterProfileNameInput');
-        const currSelect = document.querySelector<HTMLSelectElement>('#masterProfileCurrencySelect');
-        const dateSelect = document.querySelector<HTMLSelectElement>('#masterProfileDateFormatSelect');
-        const payCycleInput = document.querySelector<HTMLInputElement>('#masterProfilePayCycleDayInput');
-        const editExtraSec = document.getElementById('masterProfileEditExtraSection');
-        const pinCreateSec = document.getElementById('masterProfilePinCreateSection');
-        const enablePinCheck = document.querySelector<HTMLInputElement>('#masterProfileEnablePinCheck');
-        const pinCreateInput = document.querySelector<HTMLInputElement>('#masterProfilePinCreateInput');
-        const pinInputGroup = document.getElementById('masterProfilePinInputGroup');
-        const errDiv = document.getElementById('masterProfileError');
-        const modal = document.getElementById('masterProfileModal');
-
-        if (titleText) titleText.textContent = window.i18n ? window.i18n.t('profiles_create_modal_title') : "Nouveau profil maître";
-        if (titleIcon) titleIcon.textContent = "➕";
-        if (submitBtn) submitBtn.textContent = window.i18n ? window.i18n.t('profiles_btn_create') : "Créer et ouvrir le profil";
-        if (nameInput) nameInput.value = "";
-        if (currSelect) currSelect.value = "EUR";
-        if (dateSelect) dateSelect.value = "DD/MM/YYYY";
-        if (payCycleInput) payCycleInput.value = "28";
-        if (editExtraSec) editExtraSec.style.display = "none";
-        if (pinCreateSec) pinCreateSec.style.display = "block";
-        if (enablePinCheck) enablePinCheck.checked = false;
-        if (pinCreateInput) pinCreateInput.value = "";
-        if (pinInputGroup) pinInputGroup.style.display = "none";
-        if (errDiv) errDiv.style.display = "none";
-
-        this._showAppearance('👤', '#6366f1');
-
-        if (modal) {
-            modal.style.display = "flex";
-            if (window.i18n && window.i18n.translateDOM) {
-                window.i18n.translateDOM(modal);
-            }
-            setTimeout(() => { if (nameInput) nameInput.focus(); }, 100);
-        }
+        profileCreation.open();
     },
 
     async _showEditProfileModal(profileId: string, currentName?: string, currentColor?: string, currentIcon?: string, currentCurrency?: string, currentPayCycleDay?: number, currentDateFormat?: string) {
@@ -144,7 +102,6 @@ export const profileSettings = {
         const dateSelect = document.querySelector<HTMLSelectElement>('#masterProfileDateFormatSelect');
         const payCycleInput = document.querySelector<HTMLInputElement>('#masterProfilePayCycleDayInput');
         const editExtraSec = document.getElementById('masterProfileEditExtraSection');
-        const pinCreateSec = document.getElementById('masterProfilePinCreateSection');
         const inlinePinGroup = document.getElementById('masterProfileInlinePinBtnGroup');
         const pinStatusText = document.getElementById('masterProfilePinStatusText');
         const errDiv = document.getElementById('masterProfileError');
@@ -165,7 +122,6 @@ export const profileSettings = {
         if (currSelect) currSelect.value = pCurrency;
         if (dateSelect) dateSelect.value = pDateFormat;
         if (payCycleInput) payCycleInput.value = String(pPayCycleDay);
-        if (pinCreateSec) pinCreateSec.style.display = "none";
         if (errDiv) errDiv.style.display = "none";
 
         if (editExtraSec) editExtraSec.style.display = "block";
@@ -222,8 +178,6 @@ export const profileSettings = {
         const currSelect = document.querySelector<HTMLSelectElement>('#masterProfileCurrencySelect');
         const dateSelect = document.querySelector<HTMLSelectElement>('#masterProfileDateFormatSelect');
         const payCycleInput = document.querySelector<HTMLInputElement>('#masterProfilePayCycleDayInput');
-        const enablePinCheck = document.querySelector<HTMLInputElement>('#masterProfileEnablePinCheck');
-        const pinCreateInput = document.querySelector<HTMLInputElement>('#masterProfilePinCreateInput');
         const errDiv = document.getElementById('masterProfileError');
 
         const name = nameInput ? nameInput.value.trim() : "";
@@ -232,20 +186,10 @@ export const profileSettings = {
         const currency = currSelect ? currSelect.value : "EUR";
         const date_format = dateSelect ? dateSelect.value : "DD/MM/YYYY";
         const pay_cycle_day = payCycleInput ? parseInt(payCycleInput.value, 10) : 28;
-        const enablePin = enablePinCheck ? enablePinCheck.checked : false;
-        const pin = (enablePin && pinCreateInput) ? pinCreateInput.value.trim() : null;
 
         if (!name) {
             if (errDiv) {
                 errDiv.textContent = "Le nom du profil est requis.";
-                errDiv.style.display = "block";
-            }
-            return;
-        }
-
-        if (enablePin && (!pin || pin.length < 4)) {
-            if (errDiv) {
-                errDiv.textContent = "Le code PIN de protection doit comporter au moins 4 chiffres.";
                 errDiv.style.display = "block";
             }
             return;
@@ -281,16 +225,6 @@ export const profileSettings = {
                 if (window.app && window.app.refreshAll) {
                     await window.app.refreshAll();
                 }
-            } else {
-                const payload = { name, color, icon, currency, pay_cycle_day, date_format, auto_activate: true, ...(pin ? {pin} : {}) };
-                const created = await API.post<PinResponse & {id:string}>('/api/profiles/', payload);
-                if (created && created.session_token) API.setSessionToken(created.session_token, created.id);
-                if (created && created.id) API.setProfileId(created.id);
-                if (created && created.recovery_code && window.app && window.app.showRecoveryCode) {
-                    await window.app.showRecoveryCode(created.recovery_code);
-                }
-                showToast("Nouveau profil créé — ouverture en cours...", "success");
-                window.location.reload();
             }
         } catch (e) {
             if (errDiv) {

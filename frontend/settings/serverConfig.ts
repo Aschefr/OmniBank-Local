@@ -1,7 +1,22 @@
-import {renderServerResults,renderOfflineDemo,type FoundServer} from './ServerResults';
+import {renderOfflineDemo,type FoundServer} from './ServerResults';
 // server_config.js - Remote Server, Local Network Auto-Discovery & Offline Store Demo Mode
 
 import {demoResponse, initialDemoState} from './offlineDemo';
+interface ServerSession {host: string; port: string; autoScan: boolean}
+let session: ServerSession | null = null;
+const listeners = new Set<() => void>();
+function setSession(value: ServerSession | null) {
+    session = value;
+    listeners.forEach(listener => listener());
+}
+export const serverDialogSession = {
+    get: () => session,
+    subscribe(listener: () => void) {
+        listeners.add(listener);
+        return () => { listeners.delete(listener); };
+    },
+};
+
 export const ServerConfig = {
     _demoState: null as ReturnType<typeof initialDemoState> | null,
 
@@ -40,135 +55,50 @@ export const ServerConfig = {
         return demoResponse(url, config, this._getDemoState());
     },
 
-    openModal(opts: {autoScan?:boolean} = {}) {
-        const modal = document.getElementById('serverConfigModal');
-        if (!modal) return;
-
-        const currentUrl = API.getBaseUrl();
-        const hostInput = document.querySelector<HTMLInputElement>('#serverHostInput');
-        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
-        const statusEl = document.getElementById('serverConfigStatus');
-        const discContainer = document.getElementById('discoveredServersContainer');
-
-        if (statusEl) statusEl.style.display = 'none';
-        if (discContainer) discContainer.style.display = 'none';
-
-        if (currentUrl) {
+    openModal({autoScan = false} = {}) {
+        const saved = API.getBaseUrl();
+        const hostname = window.location.hostname;
+        let host = saved || (hostname === 'localhost' || hostname === '127.0.0.1' ? '' : hostname);
+        let port = window.location.port || '8434';
+        if (saved) {
             try {
-                const parsed = new URL(currentUrl);
-                if (hostInput) hostInput.value = parsed.hostname;
-                if (portInput) portInput.value = parsed.port || (parsed.protocol === 'https:' ? '443' : '8434');
-            } catch (e) {
-                if (hostInput) hostInput.value = currentUrl;
-            }
-        } else {
-            const hn = window.location.hostname || '';
-            if (hostInput) hostInput.value = (hn === 'localhost' || hn === '127.0.0.1') ? '' : hn;
-            if (portInput) portInput.value = window.location.port || '8434';
+                const parsed = new URL(saved);
+                host = parsed.hostname;
+                port = parsed.port || (parsed.protocol === 'https:' ? '443' : '8434');
+            } catch {}
         }
-
-        modal.style.display = 'flex';
-        if (opts && opts.autoScan) {
-            this.discoverServers();
-        }
+        setSession({host, port, autoScan});
     },
 
     closeModal() {
-        const modal = document.getElementById('serverConfigModal');
-        if (modal) modal.style.display = 'none';
+        setSession(null);
     },
 
-    async testConnection(targetHost?:string, targetPort?:string) {
-        const hostInput = document.querySelector<HTMLInputElement>('#serverHostInput');
-        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
-        const statusEl = document.getElementById('serverConfigStatus');
-
-        const host = targetHost || (hostInput ? hostInput.value.trim() : '');
-        let port = targetPort || (portInput ? portInput.value.trim() : '8434');
-
-        if (!host) {
-            if (statusEl) {
-                statusEl.style.display = 'block';
-                statusEl.style.background = 'rgba(239, 68, 68, 0.15)';
-                statusEl.style.color = '#ef4444';
-                statusEl.textContent = 'Veuillez saisir une adresse IP ou un nom de domaine.';
-            }
-            return false;
-        }
-
-        // Reconnaissance spéciale du mot-clé "demo" pour les vérificateurs Apple App Store / Google Play
-        if (host.toLowerCase() === 'demo' || host.toLowerCase() === 'demo.omnibank.local') {
-            this.enableDemoMode();
-            return 'demo';
-        }
-
-        let cleanHost = host.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-        let protocol = 'http';
-        if (host.startsWith('https://') || port === '443') {
-            protocol = 'https';
-        }
-
-        const testUrl = cleanHost.includes(':') ? `${protocol}://${cleanHost}` : `${protocol}://${cleanHost}:${port}`;
-
-        if (statusEl) {
-            statusEl.style.display = 'block';
-            statusEl.style.background = 'rgba(51, 102, 255, 0.15)';
-            statusEl.style.color = 'var(--accent)';
-            statusEl.textContent = '⏳ Test de connexion en cours...';
-        }
-
+    async testConnection(host: string, port: string) {
+        const cleanHost = host.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+        const protocol = host.startsWith('https://') || port === '443' ? 'https' : 'http';
+        const url = cleanHost.includes(':') ? `${protocol}://${cleanHost}` : `${protocol}://${cleanHost}:${port}`;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4000);
+        const fetchFn = window._originalFetch || window.fetch;
+        const options = {signal: controller.signal, headers: {Accept: 'application/json'}};
         try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-            const fetchFn = window._originalFetch || window.fetch;
-            let res = await fetchFn(`${testUrl}/api/system/discovery`, {
-                signal: controller.signal,
-                headers: { 'Accept': 'application/json' }
-            }).catch(() => null);
-
-            if (!res || !res.ok) {
-                res = await fetchFn(`${testUrl}/api/version`, {
-                    signal: controller.signal,
-                    headers: { 'Accept': 'application/json' }
-                });
-            }
-            clearTimeout(timeoutId);
-
-            if (res && res.ok) {
-                const json = await res.json();
-                const ver = json.version || 'Inconnue';
-                const srvName = json.name || 'OmniBank';
-                if (statusEl) {
-                    statusEl.style.background = 'rgba(54, 179, 126, 0.15)';
-                    statusEl.style.color = 'var(--success)';
-                    statusEl.textContent = `✅ Connexion réussie ! ${srvName} (v${ver}) disponible.`;
-                }
-                return testUrl;
-            } else {
-                throw new Error(`HTTP ${res ? res.status : 'Erreur'}`);
-            }
-        } catch (e) {
-            if (statusEl) {
-                statusEl.style.background = 'rgba(239, 68, 68, 0.15)';
-                statusEl.style.color = '#ef4444';
-                statusEl.textContent = `❌ Impossible de joindre le serveur (${e instanceof Error ? e.message : 'Délai dépassé'}). Vérifiez l'IP et le port.`;
-            }
-            return false;
+            let response = await fetchFn(url + '/api/system/discovery', options).catch(() => null);
+            if (!response?.ok) response = await fetchFn(url + '/api/version', options);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const {version = 'Inconnue', name = 'OmniBank'} = await response.json();
+            return {url, version, name};
+        } finally {
+            clearTimeout(timeout);
         }
     },
 
-    async saveConnection() {
-        const validatedUrl = await this.testConnection();
-        if (validatedUrl && validatedUrl !== 'demo') {
-            localStorage.removeItem('omnibank_demo_mode');
-            API.setBaseUrl(validatedUrl);
-            if (typeof showToast === 'function') {
-                showToast(`Serveur configuré : ${validatedUrl}`, 'success');
-            }
-            this.closeModal();
-            setTimeout(() => window.location.reload(), 500);
-        }
+    saveConnection(url: string) {
+        localStorage.removeItem('omnibank_demo_mode');
+        API.setBaseUrl(url);
+        if (typeof showToast === 'function') showToast(`Serveur configuré : ${url}`, 'success');
+        this.closeModal();
+        setTimeout(() => window.location.reload(), 500);
     },
 
     async getLocalIPSubnets() {
@@ -208,30 +138,13 @@ export const ServerConfig = {
         });
     },
 
-    async discoverServers() {
-        const statusEl = document.getElementById('serverConfigStatus');
-        const discContainer = document.getElementById('discoveredServersContainer');
-        const discList = document.getElementById('discoveredServersList');
-
-        if (statusEl) {
-            statusEl.style.display = 'block';
-            statusEl.style.background = 'rgba(51, 102, 255, 0.15)';
-            statusEl.style.color = 'var(--accent)';
-            statusEl.textContent = '🔍 Recherche des serveurs OmniBank sur le Wi-Fi local...';
-        }
-
-        if (discContainer) discContainer.style.display = 'block';
-        const paint = (servers:FoundServer[] | null) => {
-            if (discList) renderServerResults(discList,{servers,t:key => window.i18n.t(key),connect:(host,port) => this.selectDiscovered(host,port)});
-        };
-        paint(null);
+    async discoverServers(inputHost: string, port: string) {
         const found:FoundServer[] = [];
         const fetchFn = window._originalFetch || window.fetch;
 
         // Candidats prioritaires : mDNS .local et boucle locale
         const candidates = ['omnibank.local', 'unraid.local', 'localhost', '127.0.0.1'];
         const currentHost = window.location.hostname;
-        const inputHost = document.querySelector<HTMLInputElement>('#serverHostInput')?.value.trim() || '';
 
         const addHostAndSubnet = (hostStr:string) => {
             if (!hostStr) return;
@@ -264,9 +177,6 @@ export const ServerConfig = {
                 if (!candidates.includes(ip)) candidates.push(ip);
             }
         });
-
-        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
-        const port = portInput ? (portInput.value.trim() || '8434') : '8434';
 
         const checkServer = async (ip:string) => {
             try {
@@ -302,28 +212,7 @@ export const ServerConfig = {
             if (found.length > 0 && i >= 60) break;
         }
 
-        if (found.length > 0) {
-            if (statusEl) {
-                statusEl.style.background = 'rgba(54, 179, 126, 0.15)';
-                statusEl.style.color = 'var(--success)';
-                statusEl.textContent = `🎉 ${found.length} serveur(s) OmniBank détecté(s) !`;
-            }
-        } else {
-            if (statusEl) {
-                statusEl.style.background = 'rgba(245, 158, 11, 0.15)';
-                statusEl.style.color = '#f59e0b';
-                statusEl.textContent = 'Aucun serveur détecté sur le Wi-Fi. Saisissez l\'IP manuellement ou lancez le Mode Démo.';
-            }
-        }
-        paint(found);
-    },
-
-    selectDiscovered(ip:string, port:number | string) {
-        const hostInput = document.querySelector<HTMLInputElement>('#serverHostInput');
-        const portInput = document.querySelector<HTMLInputElement>('#serverPortInput');
-        if (hostInput) hostInput.value = ip;
-        if (portInput) portInput.value = String(port);
-        this.saveConnection();
+        return found;
     },
 
     resetLocalAppData() {
@@ -350,8 +239,7 @@ export const ServerConfig = {
             }
             if (plugins.App && typeof plugins.App.addListener === 'function') {
                 plugins.App.addListener('backButton', () => {
-                    const modal = document.getElementById('serverConfigModal');
-                    if (modal && modal.style.display === 'flex') {
+                    if (serverDialogSession.get()) {
                         this.closeModal();
                         return;
                     }
