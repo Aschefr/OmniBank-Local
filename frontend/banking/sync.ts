@@ -1,3 +1,4 @@
+import {bankProgress} from './BankProgressDialogs';
 import {publishBackgroundSync} from './BackgroundSyncButton';
 import {showBankSyncCooldown} from './BankSecurityDialogs';
 import {containerRoot} from '../containerRoot';
@@ -449,61 +450,70 @@ export const syncController = controllerMethods<SyncHost>()({
         this.startSyncStream(connId, pw !== "__USE_VAULT_TOKEN__" ? pw : null);
     },
 
+    _streamGeneration: 0,
+    _streamFinishTimer: undefined as number | undefined,
+
     async startSyncStream(connId: number, _masterPassword: string | null) {
-        const progressModal = document.getElementById('syncProgressModal')!;
-        const progressTitle = document.getElementById('syncProgressTitle')!;
-        const progressMsg = document.getElementById('syncProgressMsg')!;
-        const progressBar = document.getElementById('syncProgressBar')!;
-
-        progressModal.style.display = 'flex';
-        progressTitle.innerText = 'Connexion à la banque en cours...';
-        progressMsg.innerText = 'Établissement du canal sécurisé...';
-        progressBar.style.width = '25%';
-
+        this.abortSync();
+        const generation=this._streamGeneration;
+        bankProgress.current?.({title:'Connexion à la banque en cours...',message:'Établissement du canal sécurisé...',percent:25,visible:true});
         const url = `/api/bank-sync/connections/${connId}/sync-stream?since_days=90`;
-
-        const es = new EventSource(window.API ? await window.API.withSession(window.API.fullUrl(url)) : url);
+        let es:EventSource;
+        try {
+            const streamUrl=window.API ? await window.API.withSession(window.API.fullUrl(url)) : url;
+            if (generation!==this._streamGeneration) return;
+            es=new EventSource(streamUrl);
+        } catch (error) {
+            if (generation!==this._streamGeneration) return;
+            bankProgress.current?.(null);
+            this.showToast('Échec de la synchronisation : ' + errorMessage(error),'error');
+            return;
+        }
         this.eventSource = es;
+        const active=()=>this.eventSource===es;
+        const progressByStep=new Map([['auth',45],['2fa_checking',60],['sync_account',75]]);
 
         es.addEventListener('progress', (e) => {
+            if (!active()) return;
             const data = JSON.parse(e.data);
-            progressMsg.innerText = data.message || 'Synchronisation...';
-            if (data.step === 'auth') progressBar.style.width = '45%';
-            if (data.step === '2fa_checking') progressBar.style.width = '60%';
-            if (data.step === 'sync_account') progressBar.style.width = '75%';
+            const percent = progressByStep.get(data.step);
+            bankProgress.current?.({message:data.message || 'Synchronisation...',...(percent ? {percent} : {})});
         });
 
         es.addEventListener('2fa_required', (e) => {
+            if (!active()) return;
             const data = JSON.parse(e.data);
             this.activeSessionId = data.session_id;
             this.show2FAModal(data.type, data.message);
         });
 
         es.addEventListener('preview_ready', (e) => {
+            if (!active()) return;
             const previewData = JSON.parse(e.data);
             this.saveCachedPreview(connId, previewData);
-            progressBar.style.width = '100%';
+            bankProgress.current?.({percent:100});
             es.close();
             this.eventSource = null;
             this.refreshActiveViews().then(() => {
                 window.dispatchEvent(new CustomEvent('bank_sync_completed'));
             });
             this.hide2FA();
-            setTimeout(() => {
-                progressModal.style.display = 'none';
+            this._streamFinishTimer=window.setTimeout(() => {
+                bankProgress.current?.(null);
                 this.openReviewModal(connId, previewData);
                 this.loadConnections();
             }, 500);
         });
 
         es.addEventListener('done', (e) => {
+            if (!active()) return;
             const data = JSON.parse(e.data);
-            progressBar.style.width = '100%';
+            bankProgress.current?.({percent:100});
             es.close();
             this.eventSource = null;
             this.hide2FA();
-            setTimeout(() => {
-                progressModal.style.display = 'none';
+            this._streamFinishTimer=window.setTimeout(() => {
+                bankProgress.current?.(null);
                 if (data.accounts) {
                     this.saveCachedPreview(connId, data);
                     this.openReviewModal(connId, data);
@@ -515,6 +525,7 @@ export const syncController = controllerMethods<SyncHost>()({
         });
 
         es.addEventListener('error', (e) => {
+            if (!active()) return;
             let msg = 'Erreur lors de la synchronisation.';
             try {
                 if (e instanceof MessageEvent && e.data) {
@@ -524,7 +535,7 @@ export const syncController = controllerMethods<SyncHost>()({
             } catch (_) {}
             es.close();
             this.eventSource = null;
-            progressModal.style.display = 'none';
+            bankProgress.current?.(null);
             this.hide2FA();
             this.showToast('Échec de la synchronisation : ' + msg, 'error');
             this.loadConnections();
@@ -533,8 +544,7 @@ export const syncController = controllerMethods<SyncHost>()({
 
     // ── REVUE DES OPÉRATIONS (STYLE IMPORT CSV & IA CONDITIONNELLE) ──
     show2FAModal(type: string, message?: string) {
-        const progressModal = document.getElementById('syncProgressModal')!;
-        if (progressModal) progressModal.style.display = 'none';
+        bankProgress.current?.({visible:false});
 
         const sessionId = this.activeSessionId;
         bankApproval.current?.show({app:type === 'app_validation', message, t:key => window.i18n.t(key),
@@ -583,7 +593,10 @@ export const syncController = controllerMethods<SyncHost>()({
             this.eventSource.close();
             this.eventSource = null;
         }
-        document.getElementById('syncProgressModal')!.style.display = 'none';
+        this._streamGeneration++;
+        clearTimeout(this._streamFinishTimer);
+        this._streamFinishTimer=undefined;
+        bankProgress.current?.(null);
     },
 
 });

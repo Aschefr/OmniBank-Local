@@ -1,19 +1,66 @@
+import {createRef,useEffect,useImperativeHandle,useRef,useState,type FormEvent} from 'react';
+import {useBankDialogFocus} from './useBankDialogFocus';
 import {containerRoot} from '../containerRoot';
 import {BankDialogFrame, type BankDialogProps} from './BankDialogFrame';
 
+interface VaultPrompt {title:string;message:string;serverUnlocked:boolean}
+export const bankVaultPrompt=createRef<(prompt:VaultPrompt|null)=>void>();
+
 export function BankSecurityDialogs({bank}: BankDialogProps) {
+    const [prompt,setPrompt]=useState<VaultPrompt|null>(null);
+    const [error,setError]=useState('');
+    const [busy,setBusy]=useState(false);
+    const [remember,setRemember]=useState(true);
+    const [days,setDays]=useState(7);
+    const pending=useRef<symbol|undefined>(undefined);
+    const field=useRef<HTMLInputElement>(null);
+    function cancel() {
+        bank._cancelMasterPw();
+    }
+    const cancelButton=useBankDialogFocus(cancel,!!prompt);
+    useEffect(()=>field.current?.focus(),[prompt]);
+    useImperativeHandle(bankVaultPrompt,()=>next=>{
+        pending.current=undefined;
+        setError('');
+        setBusy(false);
+        setPrompt(next);
+    },[]);
+    async function submit(event:FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (pending.current) return;
+        const fields=new FormData(event.currentTarget);
+        const password=String(fields.get('password') ?? '');
+        if (!password) {
+            setError(window.i18n.t('bank_sync_master_pw_required'));
+            return;
+        }
+        const request=Symbol();
+        pending.current=request;
+        setBusy(true);
+        setError('');
+        try {
+            await bank._submitMasterPw(password,remember,days);
+        } catch (err) {
+            if (pending.current===request) setError(err instanceof Error ? err.message : String(err));
+        } finally {
+            if (pending.current===request) {
+                pending.current=undefined;
+                setBusy(false);
+            }
+        }
+    }
     return <>
         <div id="bankSyncCooldownHost" />
-        <BankDialogFrame id="masterPasswordModal" level={10200} opacity={0.7}>
-            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '440px', padding: '24px', textAlign: 'center', boxShadow: '0 25px 50px rgba(0,0,0,0.5)'}}>
+        <BankDialogFrame id="masterPasswordModal" level={10200} opacity={0.7} open={!!prompt} labelledBy="masterPwModalTitle">
+            {prompt && <form onSubmit={submit} style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '440px', padding: '24px', textAlign: 'center', boxShadow: '0 25px 50px rgba(0,0,0,0.5)'}}>
             <div style={{fontSize: '40px', marginBottom: '12px'}}>🔐</div>
-            <h3 id="masterPwModalTitle" style={{margin: '0 0 8px 0', fontSize: '18px', fontWeight: '700', color: 'var(--text-main)'}} data-i18n="bank_sync_vault_unlock_modal_title">
-                {window.i18n ? window.i18n.t('bank_sync_vault_unlock_modal_title') : 'Déverrouillage du coffre'}
+            <h3 id="masterPwModalTitle" style={{margin: '0 0 8px 0', fontSize: '18px', fontWeight: '700', color: 'var(--text-main)'}}>
+                {prompt.title}
             </h3>
-            <p id="masterPwModalMsg" style={{fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.4', margin: '0 0 16px 0'}} data-i18n="bank_sync_vault_unlock_modal_msg">
-                {window.i18n ? window.i18n.t('bank_sync_vault_unlock_modal_msg') : 'Entrez votre mot de passe maître pour déverrouiller le coffre en mémoire :'}
+            <p id="masterPwModalMsg" style={{fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.4', margin: '0 0 16px 0'}}>
+                {prompt.message}
             </p>
-            <div id="masterPwModalNotice" style={{display: 'none', marginBottom: '14px', padding: '10px 14px', background: 'rgba(99, 102, 241, 0.12)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '10px', fontSize: '12px', lineHeight: '1.45', color: 'var(--text-main)', textAlign: 'left'}}>
+            <div id="masterPwModalNotice" style={{display: prompt.serverUnlocked ? 'block' : 'none', marginBottom: '14px', padding: '10px 14px', background: 'rgba(99, 102, 241, 0.12)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '10px', fontSize: '12px', lineHeight: '1.45', color: 'var(--text-main)', textAlign: 'left'}}>
                 <div style={{fontWeight: '700', color: 'var(--accent, #6366f1)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px'}}>
                     <span>🌐</span> <span id="masterPwModalNoticeTitle" data-i18n="bank_sync_vault_server_active_title">{window.i18n ? window.i18n.t('bank_sync_vault_server_active_title') || 'Coffre-fort actif sur le serveur' : 'Coffre-fort actif sur le serveur'}</span>
                 </div>
@@ -22,35 +69,35 @@ export function BankSecurityDialogs({bank}: BankDialogProps) {
                 </div>
             </div>
             <div style={{marginBottom: '14px'}}>
-                <input type="password" id="masterPwModalInput" className="input-styled" style={{width: '100%', textAlign: 'center', fontSize: '16px', padding: '10px'}} placeholder={window.i18n ? window.i18n.t('bank_sync_master_pw_modal_placeholder') : 'Mot de passe maître'} data-i18n-placeholder="bank_sync_master_pw_modal_placeholder" onKeyDown={event => { if (event.key==='Enter') bank._submitMasterPw(); }} autoComplete="current-password" />
+                <input ref={field} name="password" type="password" id="masterPwModalInput" className="input-styled" style={{width: '100%', textAlign: 'center', fontSize: '16px', padding: '10px'}} placeholder={window.i18n ? window.i18n.t('bank_sync_master_pw_modal_placeholder') : 'Mot de passe maître'} data-i18n-placeholder="bank_sync_master_pw_modal_placeholder" autoComplete="current-password" />
             </div>
             <div style={{marginBottom: '18px', padding: '10px 14px', background: 'var(--bg-base)', border: '1px solid var(--border-color)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', textAlign: 'left'}}>
                 <label style={{display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12px', color: 'var(--text-main)', margin: '0'}}>
-                    <input type="checkbox" id="masterPwRememberCheck" defaultChecked />
+                    <input type="checkbox" id="masterPwRememberCheck" name="remember" checked={remember} onChange={event=>setRemember(event.currentTarget.checked)} />
                     <span data-i18n="bank_vault_remember_label">{window.i18n ? window.i18n.t('bank_vault_remember_label') : 'Mémoriser sur cet appareil pendant :'}</span>
                 </label>
-                <select id="masterPwRememberDays" className="input-styled" style={{padding: '2px 6px', fontSize: '12px', borderRadius: '6px'}}>
+                <select id="masterPwRememberDays" name="days" value={days} onChange={event=>setDays(Number(event.currentTarget.value))} className="input-styled" style={{padding: '2px 6px', fontSize: '12px', borderRadius: '6px'}}>
                     <option value="3" data-i18n="bank_vault_remember_days_3">{window.i18n ? window.i18n.t('bank_vault_remember_days_3') : '3 jours'}</option>
-                    <option value="7" selected data-i18n="bank_vault_remember_days_7">{window.i18n ? window.i18n.t('bank_vault_remember_days_7') : '7 jours'}</option>
+                    <option value="7" data-i18n="bank_vault_remember_days_7">{window.i18n ? window.i18n.t('bank_vault_remember_days_7') : '7 jours'}</option>
                     <option value="14" data-i18n="bank_vault_remember_days_14">{window.i18n ? window.i18n.t('bank_vault_remember_days_14') : '14 jours'}</option>
                     <option value="30" data-i18n="bank_vault_remember_days_30">{window.i18n ? window.i18n.t('bank_vault_remember_days_30') : '30 jours'}</option>
                 </select>
             </div>
-            <div id="masterPwModalError" style={{display: 'none', color: '#ef4444', fontSize: '12px', marginBottom: '14px', background: 'rgba(239,68,68,0.1)', padding: '8px', borderRadius: '8px'}}></div>
+            <div id="masterPwModalError" role="alert" style={{display: error ? 'block' : 'none', color: '#ef4444', fontSize: '12px', marginBottom: '14px', background: 'rgba(239,68,68,0.1)', padding: '8px', borderRadius: '8px'}}>{error}</div>
             <div style={{display: 'flex', gap: '10px'}}>
-                <button className="btn btn-secondary" style={{flex: '1'}} onClick={() => bank._cancelMasterPw()} data-i18n="bank_sync_btn_cancel">
+                <button className="btn btn-secondary" style={{flex: '1'}} ref={cancelButton} type="button" onClick={cancel} data-i18n="bank_sync_btn_cancel">
                     {window.i18n.t('bank_sync_btn_cancel')}
                 </button>
-                <button className="btn btn-primary" style={{flex: '1', fontWeight: '700'}} onClick={() => bank._submitMasterPw()} data-i18n="bank_sync_master_pw_unlock_btn">
+                <button className="btn btn-primary" style={{flex: '1', fontWeight: '700'}} type="submit" disabled={busy} data-i18n="bank_sync_master_pw_unlock_btn">
                     {window.i18n.t('bank_sync_master_pw_unlock_btn')}
                 </button>
             </div>
             <div style={{marginTop: '14px', textAlign: 'center', borderTop: '1px dashed var(--border-color)', paddingTop: '10px'}}>
-                <a href="javascript:void(0)" onClick={() => { bank._cancelMasterPw(); bank.resetVault(); }} style={{fontSize: '12px', color: 'var(--text-muted)', textDecoration: 'underline', cursor: 'pointer'}}>
+                <button type="button" onClick={() => { bank._cancelMasterPw(); bank.resetVault(); }} style={{fontSize: '12px', color: 'var(--text-muted)', textDecoration: 'underline', cursor: 'pointer', background:'none', border:0}}>
                     🔑 <span data-i18n="bank_sync_reset_vault_link">{window.i18n.t('bank_sync_reset_vault_link')}</span>
-                </a>
+                </button>
             </div>
-        </div>
+        </form>}
         </BankDialogFrame>
     </>;
 }

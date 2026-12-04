@@ -1,3 +1,5 @@
+import {bankVaultPrompt} from './BankSecurityDialogs';
+import {bankConfirmation} from './BankDeleteDialog';
 import {controllerMethods} from '../controllerMethods';
 import type {VaultState} from './vault';
 
@@ -51,56 +53,16 @@ export const bankDialogs = controllerMethods<DialogHost>()({
                 waiters.forEach(w => w(val));
             };
             this._pwForSync = forSync;
-            const modal = document.getElementById('masterPasswordModal');
-            if (modal && window.i18n && typeof window.i18n.translateDOM === 'function') {
-                window.i18n.translateDOM(modal);
-            }
-            const titleEl = document.getElementById('masterPwModalTitle');
-            const msgEl = document.getElementById('masterPwModalMsg');
-            const input = document.querySelector<HTMLInputElement>('#masterPwModalInput');
-            const errEl = document.getElementById('masterPwModalError');
-            const noticeEl = document.getElementById('masterPwModalNotice');
-
-            if (titleEl) titleEl.innerText = effectiveTitle;
-            if (msgEl) msgEl.innerText = effectiveMessage;
-            if (input) {
-                input.value = '';
-                if (window.i18n) {
-                    input.placeholder = window.i18n.t('bank_sync_master_pw_modal_placeholder');
-                }
-            }
-            if (errEl) errEl.style.display = 'none';
-            if (noticeEl) noticeEl.style.display = isServerUnlockedWithoutToken ? 'block' : 'none';
-
-            if (modal) {
-                modal.style.display = 'flex';
-                setTimeout(() => input && input.focus(), 50);
-            } else {
-                this._pwForSync = false;
-                const done = this._pwResolve;
-                this._pwResolve = null;
-                done(null);
-            }
+            const show=bankVaultPrompt.current;
+            if (show) show({title:effectiveTitle,message:effectiveMessage,serverUnlocked:isServerUnlockedWithoutToken});
+            else this._cancelMasterPw();
         });
     },
 
-    async _submitMasterPw() {
-        const input = document.querySelector<HTMLInputElement>('#masterPwModalInput');
-        if (!input) return;
-        const val = input.value;
-        const errEl = document.getElementById('masterPwModalError');
-        if (!errEl) return;
-        if (!val) {
-            errEl.innerText = window.i18n ? window.i18n.t('bank_sync_master_pw_required') : 'Veuillez saisir votre mot de passe maître.';
-            errEl.style.display = 'block';
-            return;
-        }
-
-        const rememberCheck = document.querySelector<HTMLInputElement>('#masterPwRememberCheck');
-        const rememberDaysSel = document.querySelector<HTMLSelectElement>('#masterPwRememberDays');
-        const shouldRemember = rememberCheck ? rememberCheck.checked : true;
-        const days = shouldRemember ? (rememberDaysSel ? parseInt(rememberDaysSel.value) : 7) : 1;
-
+    async _submitMasterPw(val:string, shouldRemember:boolean, rememberDays:number) {
+        const resolve=this._pwResolve;
+        if (!resolve) return;
+        const days=shouldRemember ? rememberDays : 1;
         const unlockPayload = {
             master_password: val,
             remember_days: days,
@@ -109,6 +71,7 @@ export const bankDialogs = controllerMethods<DialogHost>()({
 
         try {
             const res = await API.post<UnlockResult>('/api/bank-sync/vault/unlock', unlockPayload);
+            if (this._pwResolve!==resolve) return;
             if (res.vault_token) {
                 if (shouldRemember) {
                     this.setVaultToken(res.vault_token);
@@ -116,6 +79,7 @@ export const bankDialogs = controllerMethods<DialogHost>()({
                 this.vaultStatus = res;
                 this.renderVaultStatusBar();
                 await this.loadConnections();
+                if (this._pwResolve!==resolve) return;
 
                 // Si l'ouverture venait de "Relevé en ligne", ne pas déclencher le relevé passif ici :
                 // triggerBackgroundSyncNow() prend immédiatement le relais avec le forçage manuel.
@@ -138,46 +102,44 @@ export const bankDialogs = controllerMethods<DialogHost>()({
             }
         } catch (unlockErr) {
             console.warn('[BankSync] Erreur validation mot de passe maître:', unlockErr);
-            errEl.innerText = (unlockErr !== null && typeof unlockErr === 'object' && 'detail' in unlockErr && String(unlockErr.detail))
+            const message=(unlockErr !== null && typeof unlockErr === 'object' && 'detail' in unlockErr && String(unlockErr.detail))
                 || (unlockErr instanceof Error && unlockErr.message) || 'Mot de passe maître incorrect.';
-            errEl.style.display = 'block';
-            return;
+            throw new Error(message);
         }
 
-        this._pwForSync = false;
-        document.getElementById('masterPasswordModal')!.style.display = 'none';
-        if (this._pwResolve) {
-            this._pwResolve(val);
-            this._pwResolve = null;
-        }
+        if (this._pwResolve!==resolve) return;
+        this._pwForSync=false;
+        this._pwResolve=null;
+        bankVaultPrompt.current?.(null);
+        resolve(val);
     },
 
     _cancelMasterPw() {
-        this._pwForSync = false;
-        document.getElementById('masterPasswordModal')!.style.display = 'none';
-        if (this._pwResolve) {
-            this._pwResolve(null);
-            this._pwResolve = null;
-        }
+        this._pwForSync=false;
+        const resolve=this._pwResolve;
+        this._pwResolve=null;
+        bankVaultPrompt.current?.(null);
+        resolve?.(null);
     },
 
     // ── CONFIRM ACTION (Custom in-app modal) ────────────────────────
     confirmAction(title: string | null = null, message: string | null = null) {
         const effectiveTitle = title || (window.i18n ? window.i18n.t('bank_sync_delete_title') : 'Confirmer');
         const effectiveMessage = message || (window.i18n ? window.i18n.t('bank_sync_delete_msg') : 'Êtes-vous sûr ?');
+        this._confirmResolve?.(false);
+        const show = bankConfirmation.current;
+        if (!show) return Promise.resolve(false);
         return new Promise<boolean>((resolve) => {
             this._confirmResolve = resolve;
-            const modal = document.getElementById('confirmDeleteModal')!;
-            document.getElementById('confirmDeleteTitle')!.innerText = effectiveTitle;
-            document.getElementById('confirmDeleteMsg')!.innerText = effectiveMessage;
-            modal.style.display = 'flex';
+            show({title:effectiveTitle,message:effectiveMessage});
         });
     },
 
     finishConfirmation(confirmed: boolean) {
-        document.getElementById('confirmDeleteModal')!.style.display = 'none';
-        this._confirmResolve?.(confirmed);
-        this._confirmResolve = null;
+        bankConfirmation.current?.(null);
+        const resolve=this._confirmResolve;
+        this._confirmResolve=null;
+        resolve?.(confirmed);
     },
     _submitConfirm() { this.finishConfirmation(true); },
     _cancelConfirm() { this.finishConfirmation(false); },

@@ -325,6 +325,122 @@ async function compareBackgroundSync(pages, pairs, id) {
     console.log('PASS',id);
 }
 
+async function compareBankDialogs(pages,pairs,id) {
+    const snapshots=await Promise.all(pages.map(async page=>{
+        await page.evaluate(()=>window.app.loadView('bank_sync'));
+        const values=await inspect(page,'bank_sync');
+        await page.evaluate(()=>{
+            window.vaultAnswer='pending';
+            void window.BankSyncView.promptMasterPassword(null,null,true)
+                .then(value=>{window.vaultAnswer=value;});
+        });
+        await expect(page.locator('#masterPwModalInput')).toBeVisible();
+        return values;
+    }));
+    assert.deepEqual(snapshots[0],snapshots[1]);
+    await capturePair(pages,pairs,id+'-vault','#masterPasswordModal > :first-child');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.locator('#masterPasswordModal button').first().click();
+        await expect.poll(()=>page.evaluate(()=>window.vaultAnswer)).toBe(null);
+        await page.evaluate(()=>{
+            window.confirmation='pending';
+            void window.BankSyncView.confirmAction('Remove local test connection','Confirmation only')
+                .then(value=>{window.confirmation=value;});
+        });
+        await expect(page.locator('#confirmDeleteTitle')).toHaveText('Remove local test connection');
+        await expect(page.locator('#confirmDeleteModal')).toBeVisible();
+    }));
+    await capturePair(pages,pairs,id+'-confirm','#confirmDeleteModal > :first-child');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.locator('#confirmDeleteModal button').first().click();
+        await expect.poll(()=>page.evaluate(()=>window.confirmation)).toBe(false);
+        await page.evaluate(async ()=>{
+            class FixtureStream extends EventTarget {
+                close(){window.streamClosed=true;}
+            }
+            const OriginalStream=window.EventSource;
+            try {
+                window.streamClosed=false;
+                window.EventSource=FixtureStream;
+                await window.BankSyncView.startSyncStream(97,null);
+                window.BankSyncView.eventSource.dispatchEvent(new MessageEvent('progress',{data:JSON.stringify({step:'auth',message:'Canal 125.75'})}));
+            } finally {window.EventSource=OriginalStream;}
+        });
+        await expect(page.locator('#syncProgressMsg')).toHaveText('Canal 125.75');
+    }));
+    await capturePair(pages,pairs,id+'-progress','#syncProgressModal > :first-child');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.locator('#syncProgressModal button').click();
+        await expect(page.locator('#syncProgressModal')).toBeHidden();
+        assert.equal(await page.evaluate(()=>window.streamClosed),true);
+        await page.evaluate(()=>window.app.loadView('history'));
+        await page.evaluate(()=>window.app.loadView('bank_sync'));
+        assert.deepEqual(await inspect(page,'bank_sync'),snapshots[index]);
+        await page.reload();
+        await dismissOverlays(page);
+        assert.deepEqual(await inspect(page,'bank_sync'),snapshots[index]);
+    }));
+    console.log('PASS',id);
+}
+
+async function compareBankDialogs(pages,pairs,id) {
+    const snapshots=await Promise.all(pages.map(async page=>{
+        await page.evaluate(()=>window.app.loadView('bank_sync'));
+        const values=await inspect(page,'bank_sync');
+        await page.evaluate(()=>{
+            window.vaultAnswer='pending';
+            void window.BankSyncView.promptMasterPassword(null,null,true)
+                .then(value=>{window.vaultAnswer=value;});
+        });
+        await expect(page.locator('#masterPwModalInput')).toBeVisible();
+        return values;
+    }));
+    assert.deepEqual(snapshots[0],snapshots[1]);
+    await capturePair(pages,pairs,id+'-vault','#masterPasswordModal > :first-child');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.locator('#masterPasswordModal button').first().click();
+        await expect.poll(()=>page.evaluate(()=>window.vaultAnswer)).toBe(null);
+        await page.evaluate(()=>{
+            window.confirmation='pending';
+            void window.BankSyncView.confirmAction('Remove local test connection','Confirmation only')
+                .then(value=>{window.confirmation=value;});
+        });
+        await expect(page.locator('#confirmDeleteTitle')).toHaveText('Remove local test connection');
+        await expect(page.locator('#confirmDeleteModal')).toBeVisible();
+    }));
+    await capturePair(pages,pairs,id+'-confirm','#confirmDeleteModal > :first-child');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.locator('#confirmDeleteModal button').first().click();
+        await expect.poll(()=>page.evaluate(()=>window.confirmation)).toBe(false);
+        await page.evaluate(async ()=>{
+            class FixtureStream extends EventTarget {
+                close(){window.streamClosed=true;}
+            }
+            const OriginalStream=window.EventSource;
+            try {
+                window.streamClosed=false;
+                window.EventSource=FixtureStream;
+                await window.BankSyncView.startSyncStream(97,null);
+                window.BankSyncView.eventSource.dispatchEvent(new MessageEvent('progress',{data:JSON.stringify({step:'auth',message:'Canal 125.75'})}));
+            } finally {window.EventSource=OriginalStream;}
+        });
+        await expect(page.locator('#syncProgressMsg')).toHaveText('Canal 125.75');
+    }));
+    await capturePair(pages,pairs,id+'-progress','#syncProgressModal > :first-child');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.locator('#syncProgressModal button').click();
+        await expect(page.locator('#syncProgressModal')).toBeHidden();
+        assert.equal(await page.evaluate(()=>window.streamClosed),true);
+        await page.evaluate(()=>window.app.loadView('history'));
+        await page.evaluate(()=>window.app.loadView('bank_sync'));
+        assert.deepEqual(await inspect(page,'bank_sync'),snapshots[index]);
+        await page.reload();
+        await dismissOverlays(page);
+        assert.deepEqual(await inspect(page,'bank_sync'),snapshots[index]);
+    }));
+    console.log('PASS',id);
+}
+
 async function compareBankConnection(pages, pairs, id) {
     const banks = [
         {name:'fixture_a',description:'Banque Saphir'},
@@ -4243,6 +4359,14 @@ async function main() {
                         }
                         if (view === 'background_sync') {
                             await compareBackgroundSync(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'bank_dialogs') {
+                            await compareBankDialogs(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'bank_dialogs') {
+                            await compareBankDialogs(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'bank_connection') {
