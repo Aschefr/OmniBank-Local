@@ -1,3 +1,4 @@
+import {BankPendingControls} from './PendingControls';
 import {AutoSyncSchedule} from './AutoSyncSchedule';
 import {BackgroundSyncButton} from './BackgroundSyncButton';
 export interface Connection {
@@ -85,7 +86,7 @@ export function BankSyncScreen({ services: p, syncAll }: { services: Connections
             <SyncButton t={t} visible={connected} run={syncAll} />
             <BankButton icon="📥" label={t('btn_import_statement')} onClick={p.importFile} />
             <BankButton icon="➕" label={t('bank_link_add_btn')} primary onClick={p.add} /></div></div>
-        <div id="bankPendingSyncBox" style={{ display: 'none', marginBottom: 14 }} />
+        <BankPendingControls t={t}/>
         <div id="bankConnectionsList"><ConnectionList {...p} /></div>
     </div>;
 }

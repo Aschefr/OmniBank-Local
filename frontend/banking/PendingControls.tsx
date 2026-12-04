@@ -1,5 +1,6 @@
-import type {CSSProperties} from 'react';
-import {renderContainer} from '../containerRoot';
+import type {CSSProperties,ReactNode} from 'react';
+import {createRef,useImperativeHandle,useState} from 'react';
+import {BankLoading,useBankAction} from './useBankAction';
 import type {PendingOperation} from './pendingSummary';
 
 interface Props {
@@ -10,9 +11,18 @@ interface Props {
     disclosure?:{collapsed:boolean; difference?:string; toggle():void};
 }
 
-function OperationsTooltip({title,items,t}:{title:string;items:PendingOperation[];t:Props['t']}) {
+function OperationsTooltip({title,items,t,children}:{title:string;items:PendingOperation[];t:Props['t'];children:ReactNode}) {
+    const [hover,setHover]=useState(false),[focus,setFocus]=useState(false);
+    const visible=hover || focus;
+    return <div className="overview-bulk-wrapper" style={visible?{zIndex:150}:undefined}
+        onPointerEnter={()=>setHover(true)} onPointerLeave={()=>setHover(false)}
+        onFocus={()=>setFocus(true)} onBlur={()=>setFocus(false)}>
+        {children}<TooltipRows title={title} items={items} t={t} visible={visible}/>
+    </div>;
+}
+function TooltipRows({title,items,t,visible}:{title:string;items:PendingOperation[];t:Props['t'];visible:boolean}) {
     if (!items.length) return null;
-    return <div className="overview-bulk-tooltip">
+    return <div className="overview-bulk-tooltip" role="tooltip" style={{display:visible?'block':'none'}}>
         <div className="overview-tt-title">{title} ({items.length}) :</div>
         <div className="overview-tt-list">{items.slice(0,15).map((item,i)=>{
             const amount = parseFloat(String(item.raw_amount ?? item.amount)) || 0;
@@ -41,21 +51,20 @@ function Counts({confirmed,coming=0,fresh,disclosure,t}:Props) {
 
 export function PendingControls(props:Props) {
     const {confirmed,fresh,disclosure,t} = props;
+    const review=useBankAction('pending-review'),bulk=useBankAction('pending-bulk');
     const button:CSSProperties = {fontSize:12,padding:'5px 12px',borderRadius:6,fontWeight:600,height:disclosure ? 30 : 28,display:'inline-flex',alignItems:'center',gap:4};
     const actions = <div className={disclosure ? 'ghost-box-header-btn-wrap' : undefined} style={{...flex,gap:8}}>
-        {confirmed>0 && <div className="overview-bulk-wrapper">
-            <button className="btn btn-primary" style={{...button,fontWeight:disclosure ? 700 : 600}} onClick={props.reconcile}><span>⚡</span> <span>{t('bank_btn_reconcile_confirmed')} ({confirmed})</span></button>
-            <OperationsTooltip title={t('bank_btn_reconcile_confirmed_tooltip')} items={props.confirmedItems} t={t}/>
-        </div>}
-        {fresh>0 && <div className="overview-bulk-wrapper">
+        {confirmed>0 && <OperationsTooltip title={t('bank_btn_reconcile_confirmed_tooltip')} items={props.confirmedItems} t={t}>
+            <button className="btn btn-primary" style={{...button,fontWeight:disclosure ? 700 : 600}} disabled={bulk.pending} onClick={()=>void bulk.run(props.reconcile)}><span>⚡</span> <span>{t('bank_btn_reconcile_confirmed')} ({confirmed})</span></button>
+        </OperationsTooltip>}
+        {fresh>0 && <OperationsTooltip title={t('ghost_commit_all_tooltip')} items={props.freshItems} t={t}>
             <button className={'btn '+(confirmed>0 ? 'btn-secondary' : 'btn-primary')+(disclosure ? ' ghost-box-header-btn' : '')}
-                style={{...button,...(disclosure && {padding:'5px 14px',gap:6})}} onClick={props.commit}><span>📥</span> <span>{t('ghost_commit_all')} ({fresh})</span></button>
-            <OperationsTooltip title={t('ghost_commit_all_tooltip')} items={props.freshItems} t={t}/>
-        </div>}
+                style={{...button,...(disclosure && {padding:'5px 14px',gap:6})}} disabled={bulk.pending} onClick={()=>void bulk.run(props.commit)}><span>📥</span> <span>{t('ghost_commit_all')} ({fresh})</span></button>
+        </OperationsTooltip>}
         {props.reviewVisible && <button className="btn btn-secondary" style={button} title={disclosure && t('bank_sync_pending_review_tooltip')}
-            onClick={e=>props.review(e.currentTarget)}><span>📋</span> <span>{t('bank_sync_pending_review_btn')}</span></button>}
+            disabled={review.pending} onClick={e=>{const anchor=e.currentTarget;void review.run(()=>props.review(anchor));}}>{review.pending?<BankLoading label={t('loading')}/>:<><span>📋</span> <span>{t('bank_sync_pending_review_btn')}</span></>}</button>}
         {props.purge && <button className="btn btn-secondary" style={{...button,padding:'4px 8px',fontWeight:undefined,opacity:0.6,color:'var(--text-muted)'}}
-            onClick={props.purge} title={t('bank_sync_purge_tooltip')}><span>🗑️</span> <span>{t('bank_sync_purge_btn')}</span></button>}
+            disabled={bulk.pending} onClick={()=>{if(props.purge)void bulk.run(props.purge);}} title={t('bank_sync_purge_tooltip')}><span>🗑️</span> <span>{t('bank_sync_purge_btn')}</span></button>}
     </div>;
     const row:CSSProperties = {...flex,justifyContent:'space-between',gap:10};
     if (disclosure) return <div style={{...row,cursor:'pointer',userSelect:'none'}} onClick={e=>{if(e.target===e.currentTarget) disclosure.toggle();}}>
@@ -76,6 +85,13 @@ export function PendingControls(props:Props) {
     </div>;
 }
 
-export function mountPendingControls(host:HTMLElement,props:Omit<Props,'t'>|null) {
-    renderContainer(host,props && <PendingControls {...props} t={key=>window.i18n.t(key)}/>);
+export type BankPendingProps=Omit<Props,'t'>;
+export const bankPending=createRef<{update(next:BankPendingProps|null):void}>();
+
+export function BankPendingControls({t,compact}:{t:Props['t'];compact?:boolean}) {
+    const [data,setData]=useState<BankPendingProps|null>(null);
+    useImperativeHandle(bankPending,()=>({update:setData}),[]);
+    return <div id="bankPendingSyncBox" style={{display:data?'block':'none',marginBottom:compact?undefined:14}}>
+        {data && <PendingControls {...data} t={t}/>}
+    </div>;
 }

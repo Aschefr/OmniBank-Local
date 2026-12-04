@@ -1,5 +1,6 @@
 import type {ComponentProps,CSSProperties} from 'react';
 import {useState} from 'react';
+import {BankLoading,useBankAction} from './useBankAction';
 import {GhostOperation,type GhostActions} from './GhostOperation';
 import {PendingControls} from './PendingControls';
 
@@ -18,11 +19,12 @@ interface Props {
 const align = {display:'flex',alignItems:'center',flexWrap:'wrap'} as const;
 
 function BalanceStatus({balance:b,t,tp}:{balance:PendingBalance;t:Props['t'];tp:Props['tp']}) {
+    const review=useBankAction('pending-review');
     const base:CSSProperties={fontWeight:600,padding:'0 10px',height:26,borderRadius:6,fontSize:12,display:'inline-flex',alignItems:'center',gap:5,boxSizing:'border-box'};
     if(b.isSynced) return <span className="badge" style={{...base,background:'rgba(16,185,129,0.1)',color:'#10b981',border:'1px solid rgba(16,185,129,0.3)',gap:4}}
         title={t('bank_sync_balance_tooltip_synced')}>✓ {t('bank_sync_balance_synced')}</span>;
     if(b.isResolvedBySync) return <button className="badge" style={{...base,background:'rgba(99,102,241,0.12)',color:'#818cf8',border:'1px solid rgba(99,102,241,0.35)',cursor:'pointer'}}
-        title={t('bank_sync_delta_resolved_by_sync_tip')} onClick={e=>b.review(e.currentTarget)}>💡 {t('bank_sync_balance_will_sync')}</button>;
+        title={t('bank_sync_delta_resolved_by_sync_tip')} disabled={review.pending} onClick={e=>{const anchor=e.currentTarget;void review.run(()=>b.review(anchor));}}>{review.pending?<BankLoading label={t('loading')}/>:<>💡 {t('bank_sync_balance_will_sync')}</>}</button>;
     if(b.isExplainedByComing) return <span className="badge" style={{...base,background:'rgba(245,158,11,0.12)',color:'#d97706',border:'1px solid rgba(245,158,11,0.35)'}}
         title={tp('bank_sync_delta_explained_by_coming',{count:b.accComingCount ?? 0})}>⏳ {t('bank_sync_balance_explained_coming')}</span>;
     return <button type="button" className="badge" onClick={b.adjust} title={t('bank_sync_balance_adjust_tooltip')}

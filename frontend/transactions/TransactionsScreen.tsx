@@ -1,3 +1,4 @@
+import {BankLoading,useBankAction} from '../banking/useBankAction';
 import {JournalPendingOperations, type JournalPending} from '../banking/PendingOperations';
 import {VirtualRows, type VirtualTable} from './VirtualTable';
 import {TransactionRow, type LedgerTransaction, type RowServices} from './TransactionRow';
@@ -95,6 +96,7 @@ function Filters({ view, t, config, actions, filterCount = 0, filterChoices, cat
 
 export function TransactionsScreen(props: TransactionsProps) {
     const { view, drilldown, actions, t } = props;
+    const review=useBankAction('pending-review');
     const [periodOpen,setPeriodOpen]=useState(props.periodOpen);
     const draft=useLedgerFilters(props.filterControl);
     const journal = view === 'timeline';
@@ -160,15 +162,15 @@ export function TransactionsScreen(props: TransactionsProps) {
             <div className="view-header-bar" style={{ position: 'static', margin: 0, padding: '0 0 10px 0' }}>
                 <div className="view-header-title-group"><h2 className="view-header-title">{journal ? '📒' : '📋'} <span>{t(journal ? 'nav_timeline' : 'nav_history')}</span></h2>
                     {journal ? <>
-                        <button id="btnMobilePendingSync" className={'btn btn-gold btn-sm mobile-pending-sync-btn' + (pendingCount ? ' active' : '')} title={t('bank_sync_pending_review_tooltip')} onClick={e => actions.pending(e.currentTarget)}>
-                            <span>📥</span> <span id="btnMobilePendingSyncLabel">{pendingLabel}</span> <span id="btnMobilePendingSyncCount" className="badge" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff', padding: '1px 6px', borderRadius: 10, fontSize: 11, display:pendingCount ? 'inline-block' : undefined }}>{pendingCount || '0'}</span>
+                        <button id="btnMobilePendingSync" className={'btn btn-gold btn-sm mobile-pending-sync-btn' + (pendingCount ? ' active' : '')} title={t('bank_sync_pending_review_tooltip')} disabled={review.pending} onClick={e => {const anchor=e.currentTarget;void review.run(()=>actions.pending(anchor));}}>
+                            {review.pending?<BankLoading label={t('loading')}/>:<><span>📥</span> <span id="btnMobilePendingSyncLabel">{pendingLabel}</span> <span id="btnMobilePendingSyncCount" className="badge" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff', padding: '1px 6px', borderRadius: 10, fontSize: 11, display:pendingCount ? 'inline-block' : undefined }}>{pendingCount || '0'}</span></>}
                         </button>
                         <button id="btnMobilePeriodToggle" hidden={!props.payPeriod} className={'btn btn-secondary btn-sm mobile-period-toggle' + (periodOpen ? ' is-open' : '')} aria-controls="timelinePaycheckWidget" aria-expanded={periodOpen} onClick={()=>{setPeriodOpen(!periodOpen);actions.period(!periodOpen);}}><span>📅</span> <span>{t('label_period')}</span></button>
                     </> : <button id="btnHistoryBackToAnalytics" className={'btn btn-secondary toolbar-btn' + (drilldown ? ' visible' : '')} style={{ display: drilldown ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} title={t('btn_back')} onClick={actions.back}><span>⬅️</span> <span>{t('btn_back')}</span></button>}
                     <button className="btn btn-secondary btn-sm mobile-actions-toggle" ref={actionsTrigger} aria-expanded={actionsOpen} aria-label={t('label_more_actions')} title={t('label_more_actions')} onClick={() => setActionsOpen(!actionsOpen)}>⋯</button>
                 </div>
                 <div className="view-header-toolbar">
-                    {journal && <button id="btnTimelinePendingMenu" className="btn btn-secondary toolbar-btn mobile-pending-menu-item" onClick={event => actions.pending(event.currentTarget)} title={t('bank_sync_pending_review_tooltip')}><span>📥</span> <span className="pending-menu-label">{pendingLabel}</span> <span className="pending-menu-count badge" hidden={!pendingCount}>{pendingCount || '0'}</span></button>}
+                    {journal && <button id="btnTimelinePendingMenu" className="btn btn-secondary toolbar-btn mobile-pending-menu-item" disabled={review.pending} onClick={event => {const anchor=event.currentTarget;void review.run(()=>actions.pending(anchor));}} title={t('bank_sync_pending_review_tooltip')}>{review.pending?<BankLoading label={t('loading')}/>:<><span>📥</span> <span className="pending-menu-label">{pendingLabel}</span> <span className="pending-menu-count badge" hidden={!pendingCount}>{pendingCount || '0'}</span></>}</button>}
                     <button className="btn btn-secondary toolbar-btn" data-i18n="btn_columns" onClick={() => setColumnsOpen(true)}>{t('btn_columns')}</button>
                     <button id="btnImportStatement" className="btn btn-secondary toolbar-btn" onClick={actions.importFile}><span>📥</span> <span data-i18n="btn_import_statement">{t('btn_import_statement')}</span></button>
                     <BackgroundSyncButton id={journal ? 'btnTimelineBgSync' : 'btnHistoryBgSync'}

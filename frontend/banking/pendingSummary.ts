@@ -1,5 +1,5 @@
 import type {JournalPending,PendingBalance} from './PendingOperations';
-import {mountPendingControls} from './PendingControls';
+import {bankPending} from './PendingControls';
 import {controllerMethods} from '../controllerMethods';
 
 export interface PendingOperation {
@@ -122,8 +122,7 @@ export const pendingSummary = controllerMethods<PendingHost>()({
     },
 
     renderPendingSyncBox(data: PendingData) {
-        const box = document.getElementById('bankPendingSyncBox');
-        if (!box) return;
+        if (!bankPending.current) return;
 
         const totalMatches = data?.total_matches || 0;
         const totalConfirmedMatches = typeof data?.total_confirmed_matches === 'number'
@@ -138,13 +137,11 @@ export const pendingSummary = controllerMethods<PendingHost>()({
         const hasConnections = (this.connections && this.connections.length > 0) || hasPendingAccounts;
 
         if (!hasConnections || (totalMatches === 0 && totalNew === 0 && totalDiscrepancies === 0)) {
-            box.style.display = 'none';
-            mountPendingControls(box,null);
+            bankPending.current.update(null);
             return;
         }
 
-        box.style.display = 'block';
-        mountPendingControls(box,{
+        bankPending.current.update({
             confirmed:totalConfirmedMatches, coming:totalComingMatches, fresh:totalNew, reviewVisible:hasPendingAccounts,
             confirmedItems:this.getConfirmedMatchesList(data), freshItems:this.getGhostTransactionsList(data),
             ...this.pendingControlsActions(), purge:() => this.promptPurgeAllCaches(),

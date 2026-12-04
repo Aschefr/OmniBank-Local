@@ -1825,6 +1825,108 @@ async function compareBankSchedule(pages,pairs,id) {
     }
 }
 
+async function comparePendingBank(pages,pairs,id,width) {
+    const ghost={csv_id:'react-ghost',account_id:4,account_name:'Checking',description:'Tram <bank>',category:'Transport',amount:12.75,raw_amount:-12.75,date_operation:'2026-12-01'};
+    const match={...ghost,csv_id:'react-match',description:'Confirmed train',matched_db_id:78,is_reconciled:true};
+    const state=()=>({total_confirmed_matches:1,total_matches:1,total_new:1,matches_by_tx_id:{78:match},accounts:[{account_id:4,account_name:'Checking',connection_id:11,bank_balance:87.25,local_reconciled_balance:100,transactions:[ghost,match]}]});
+    const snapshots=pages.map(state),writes=pages.map(()=>[]);
+    const endpoint=url=>url.pathname.startsWith('/api/bank-sync/') && ['pending','commit-ghost','commit-all-ghosts','reconcile-all-pending','purge-pending','react-ghost'].includes(url.pathname.split('/').pop());
+    const apply=async(page,route,fresh=false)=>{
+        if(fresh)await page.reload();
+        else await page.evaluate(name=>window.app.loadView(name),route);
+        await dismissOverlays(page);
+        await page.waitForFunction(journal=>document.querySelector(journal?'#timelineGhostBox':'#bankPendingSyncBox'),route==='dashboard');
+        await page.evaluate(async journal=>{
+            const bank=window.BankSyncView;
+            if(bank._inFlightPendingSyncPromise)await bank._inFlightPendingSyncPromise;
+            window.API._invalidateInflight?.();
+            await bank.loadPendingSync(true);
+            if(journal)window.BankSyncView.renderGhostBox(document.getElementById('timelineGhostBox'));
+        },route==='dashboard');
+    };
+    const banner='#bankPendingSyncBox';
+    try {
+        await Promise.all(pages.map(async(page,i)=>{
+            await page.route(endpoint,async route=>{
+                const path=new URL(route.request().url()).pathname.split('/').pop();
+                if(path==='pending')return route.fulfill({json:snapshots[i]});
+                const body=route.request().postData();writes[i].push({path,body:body?JSON.parse(body):null});
+                return route.fulfill({json:{reconciled_count:1,committed_count:1,result:{created_ids:[78]},created_ids:[78]}});
+            });
+            await apply(page,'accounts');
+            const header=page.locator(banner);
+            await expect.poll(async()=>({
+                dom:await header.count(),buttons:await header.getByRole('button').count(),
+                amount:await page.evaluate(()=>window.BankSyncView._lastPendingSyncData?.total_new),page:i
+            })).toEqual({dom:1,buttons:4,amount:1,page:i});
+            await header.getByRole('button',{name:/⚡/}).hover();
+            await expect(header.locator('.overview-bulk-tooltip').first()).toContainText('Confirmed train');
+        }));
+        await capturePair(pages,pairs,id+'-accounts',banner);
+        await Promise.all(pages.map(async(page,i)=>{
+            await apply(page,'bank_sync');
+            const header=page.locator(banner);
+            await header.getByRole('button',{name:/⚡/}).press('Enter');
+            await expect.poll(()=>writes[i].filter(x=>x.path==='reconcile-all-pending').length).toBe(1);
+            await header.getByRole('button',{name:/🗑/}).click();
+            await page.locator('#confirmCancel').click();
+            assert.ok(writes[i].every(x=>x.path!=='purge-pending'));
+            await header.getByRole('button',{name:/🗑/}).click();
+            await page.locator('#confirmOk').click();
+            await expect.poll(()=>writes[i].filter(x=>x.path==='purge-pending').length).toBe(1);
+            await apply(page,'bank_sync',true);
+            await expect(header.getByRole('button',{name:/⚡/})).toContainText('(1)');
+        }));
+        await capturePair(pages,pairs,id+'-bank',banner);
+        await Promise.all(pages.map(async(page)=>{
+            await apply(page,'dashboard');
+            await expect(page.locator(width<768?'#ghostCard_react-ghost':'#ghostRow_react-ghost')).toContainText('- 12.75 €');
+        }));
+        if(width<768){
+            const more='#timelineHeader .mobile-actions-toggle',menu='#btnTimelinePendingMenu';
+            await Promise.all(pages.map(async page=>{
+                await page.locator(more).click();
+                await expect(page.locator(menu)).toBeVisible();
+            }));
+            await capturePair(pages,pairs,id+'-journal',menu);
+            await Promise.all(pages.map(async page=>{
+                await page.locator(menu).click();
+                await expect(page.locator('#bankSyncReviewModal').filter({visible:true})).toHaveCount(1);
+                await apply(page,'dashboard',true);
+                await page.locator(more).click();
+                await expect(page.locator(menu)).toBeVisible();
+            }));
+            console.log('PASS',id);return;
+        }
+        const row='#ghostRow_react-ghost';
+        await capturePair(pages,pairs,id+'-journal',row);
+        await Promise.all(pages.map(async(page,i)=>{
+            const labels=await page.evaluate(()=>Object.fromEntries(['ghost_link_single','ghost_edit_single','ghost_dismiss_single','ghost_validate_single'].map(key=>[key,window.i18n.t(key)])));
+            await page.locator(row).getByTitle(labels.ghost_link_single).click();
+            await expect(page.locator('#linkGhostSourceSummary')).toContainText('Tram <bank>');
+            await page.locator('#linkGhostModal .modal-close-btn').click();
+            await page.locator(row).getByTitle(labels.ghost_edit_single).click();
+            await expect(page.locator('#operationModal')).toBeVisible();
+            const amount=page.locator('#operationModal input').filter({visible:true});
+            await expect.poll(()=>amount.evaluateAll(inputs=>inputs.some(input=>Number(input.value)===12.75))).toBe(true);
+            await page.evaluate(()=>window.FormView.close());
+            await page.locator(row).getByRole('button',{name:new RegExp(labels.ghost_validate_single)}).click();
+            await expect.poll(()=>writes[i].filter(x=>x.path==='commit-ghost').length).toBe(1);
+            const posted=writes[i].find(x=>x.path==='commit-ghost').body;
+            assert.equal(posted.transaction.csv_id,ghost.csv_id);assert.equal(posted.transaction.raw_amount,-12.75);assert.equal(posted.connection_id,11);
+            await apply(page,'dashboard');
+            await page.locator(row).getByTitle(labels.ghost_dismiss_single).click();
+            await expect.poll(()=>writes[i].filter(x=>x.path===ghost.csv_id).length).toBe(1);
+            await apply(page,'dashboard',true);
+            await expect(page.locator(row)).toContainText('- 12.75 €');
+            const commit=page.locator('#ghostRowsBox .overview-bulk-wrapper button').filter({hasText:'📥'});
+            await commit.click();await page.locator('#confirmOk').click();
+            await expect.poll(()=>writes[i].filter(x=>x.path==='commit-all-ghosts').length).toBe(1);
+        }));
+        console.log('PASS',id);
+    } finally {await Promise.all(pages.map(page=>page.unroute(endpoint)));}
+}
+
 async function compareGhostLink(pages,pairs,id) {
     const target={id:42,description:'Ticket <local>',category:'Ticket',amount:17.50,date_operation:'2026-12-01',from_account_id:4};
     const ghost={csv_id:'local-1',description:'Bus <online>',raw_description:'TRANSIT TERMINAL',category:'Transport',account_id:4,account_name:'Checking',date_operation:'2026-12-01',raw_amount:-18.25,amount:18.25};
@@ -3907,6 +4009,10 @@ async function main() {
                         }
                         if (view === 'bank_schedule') {
                             await compareBankSchedule(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'pending_bank') {
+                            await comparePendingBank(pages,pairs,view+'-'+lang+'-'+width,width);
                             continue;
                         }
                         if (view === 'bank_link') {

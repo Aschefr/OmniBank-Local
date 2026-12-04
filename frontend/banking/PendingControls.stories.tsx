@@ -1,5 +1,5 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
-import {expect,fn} from 'storybook/test';
+import {expect,fn,waitFor,within} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import {PendingControls} from './PendingControls';
 
@@ -36,5 +36,35 @@ export const CollapsedReview:StoryObj<typeof PendingControls> = {
         toggle.focus();
         await userEvent.keyboard('{Enter}');
         await expect(args.disclosure!.toggle).toHaveBeenCalledOnce();
+    },
+};
+
+let finishReview:()=>void;
+const pendingReview=fn(()=>new Promise<void>(resolve=>{finishReview=resolve;}));
+export const LoadingReview:StoryObj<typeof PendingControls>={
+    args:{review:pendingReview},
+    play:async({canvas,userEvent})=>{
+        const button=canvas.getByRole('button',{name:/📋/});
+        button.focus();await userEvent.keyboard('{Enter}');
+        try {
+            await expect(button).toBeDisabled();await expect(button).toHaveTextContent(fr.loading);
+            await userEvent.keyboard('{Enter}');await expect(pendingReview).toHaveBeenCalledTimes(1);
+        } finally {finishReview?.();}
+        await waitFor(()=>expect(button).toBeEnabled());
+        await expect(button).toHaveTextContent(fr.bank_sync_pending_review_btn);
+    },
+};
+
+export const InspectBulkDetails:StoryObj<typeof PendingControls>={
+    play:async({canvas,userEvent})=>{
+        const reconcile=canvas.getByRole('button',{name:/⚡/}),commit=canvas.getByRole('button',{name:/📥/});
+        await userEvent.hover(reconcile);
+        await expect(within(canvas.getByRole('tooltip')).getByText('Tram 0')).toBeVisible();
+        await userEvent.unhover(reconcile);
+        await expect(canvas.queryByRole('tooltip')).toBeNull();
+        commit.focus();
+        await expect(within(await canvas.findByRole('tooltip')).getByText('Tram 14')).toBeVisible();
+        await userEvent.tab();
+        await expect(canvas.queryByRole('tooltip')).toBeNull();
     },
 };

@@ -1,3 +1,4 @@
+import {useBankAction} from './useBankAction';
 import type {CSSProperties} from 'react';
 import {signedAmount,type PendingOperation} from './pendingSummary';
 
@@ -13,22 +14,28 @@ const ellipsis:CSSProperties = {overflow:'hidden',textOverflow:'ellipsis',whiteS
 const cell:CSSProperties = {padding:'8px 10px',fontSize:12};
 const align:CSSProperties = {display:'flex',alignItems:'center'};
 
-function GhostActionsRow({operation,mobile,actions,t}:Props) {
+function GhostActionsRow({operation,mobile,actions,t,busy}:Props & {busy:boolean}) {
     const id = operation.csv_id;
     const call = (action:(id:string)=>void) => {if(id !== undefined) action(id);};
     const base:CSSProperties = {fontSize:12,borderRadius:6,height:mobile ? 32 : 26,display:'inline-flex',alignItems:'center',justifyContent:'center',gap:mobile ? 4 : 3};
     const secondary = mobile ? {...base,padding:'6px 10px'} : undefined;
     return <div style={mobile ? {...align,gap:6,marginTop:4,paddingTop:6,borderTop:'1px dashed var(--border-color)'} : {display:'inline-flex',alignItems:'center',gap:4,justifyContent:'flex-end'}}>
-        <button className="btn btn-primary" onClick={()=>call(actions.validate)} title={mobile ? undefined : t('ghost_validate_single')}
+        <button disabled={busy} className="btn btn-primary" onClick={()=>call(actions.validate)} title={mobile ? undefined : t('ghost_validate_single')}
             style={{...base,padding:mobile ? '6px 8px' : '0 8px',flex:mobile ? 1 : undefined,fontWeight:700,whiteSpace:'nowrap'}}>✔ {t('ghost_validate_single')}</button>
-        <button className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.link)} title={t('ghost_link_single')}>🔗{mobile && ' '+t('ghost_link_single_short')}</button>
-        <button className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.edit)} title={t('ghost_edit_single')}>✏️</button>
-        <button className={mobile ? 'btn btn-secondary' : 'btn-action-del'} style={mobile ? {...secondary,color:'var(--text-muted)'} : undefined} onClick={()=>call(actions.dismiss)} title={t('ghost_dismiss_single')}>✕</button>
+        <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.link)} title={t('ghost_link_single')}>🔗{mobile && ' '+t('ghost_link_single_short')}</button>
+        <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.edit)} title={t('ghost_edit_single')}>✏️</button>
+        <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-del'} style={mobile ? {...secondary,color:'var(--text-muted)'} : undefined} onClick={()=>call(actions.dismiss)} title={t('ghost_dismiss_single')}>✕</button>
     </div>;
 }
 
 export function GhostOperation(props:Props) {
     const {operation:g,mobile,color,origin,t}=props;
+    const mutation=useBankAction('ghost-row:'+g.csv_id);
+    const actionProps={...props,busy:mutation.pending,actions:{...props.actions,
+        validate:(id:string)=>mutation.run(()=>props.actions.validate(id)),
+        dismiss:(id:string)=>mutation.run(()=>props.actions.dismiss(id)),
+    }};
+    const activity:CSSProperties=mutation.pending?{opacity:0.15,transform:'translateX(-10px)',pointerEvents:'none',transition:'opacity 0.2s, transform 0.2s'}:{};
     const raw=signedAmount(g);
     const amount=(raw>=0 ? '+ ' : '- ')+Math.abs(parseFloat(String(g.amount)) || raw || 0).toFixed(2)+' €';
     const amountColor=raw>=0 ? 'var(--accent-success, #10b981)' : 'var(--text-main, #f87171)';
@@ -52,19 +59,19 @@ export function GhostOperation(props:Props) {
     </span>;
     const category=g.category ? <span title={mobile ? undefined : g.category} style={{background:'rgba(99,102,241,0.12)',color:'var(--accent, #6366f1)',padding:mobile ? '1px 6px' : '2px 6px',borderRadius:4,fontSize:12,fontWeight:600,...(!mobile && {...ellipsis,display:'inline-block',maxWidth:'100%'})}}>🏷️ {g.category}</span>
         : <span style={{color:'var(--text-muted)',fontSize:12,fontStyle:'italic'}}>{t('no_category')}</span>;
-    if(mobile) return <div id={'ghostCard_'+g.csv_id} className="ghost-mobile-card" style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderLeft,borderRadius:10,padding:'10px 12px',display:'flex',flexDirection:'column',gap:6,boxShadow:'var(--shadow-sm)'}}>
+    if(mobile) return <div id={'ghostCard_'+g.csv_id} aria-busy={mutation.pending || undefined} className="ghost-mobile-card" style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderLeft,borderRadius:10,padding:'10px 12px',display:'flex',flexDirection:'column',gap:6,boxShadow:'var(--shadow-sm)',...activity}}>
         <div style={{...align,justifyContent:'space-between'}}><div style={{...align,gap:6}}>{badges}<span style={{fontSize:12,color:'var(--text-muted)'}}>{date}</span></div>
             <span style={{fontSize:13,fontWeight:800,color:amountColor}}>{amount}</span></div>
         <div style={{fontSize:13,fontWeight:600,color:'var(--text-main)',lineHeight:1.3}}>{description}</div>
-        <div style={{...align,gap:6,flexWrap:'wrap',fontSize:12}}>{account}{category}</div><GhostActionsRow {...props}/>
+        <div style={{...align,gap:6,flexWrap:'wrap',fontSize:12}}>{account}{category}</div><GhostActionsRow {...actionProps}/>
     </div>;
-    return <tr id={'ghostRow_'+g.csv_id} className="ghost-row" style={{background:g._resolves_diff ? 'rgba(16,185,129,0.05)' : 'rgba(245,158,11,0.04)',borderLeft,transition:'background 0.15s ease'}}>
+    return <tr id={'ghostRow_'+g.csv_id} aria-busy={mutation.pending || undefined} className="ghost-row" style={{background:g._resolves_diff ? 'rgba(16,185,129,0.05)' : 'rgba(245,158,11,0.04)',borderLeft,transition:'background 0.15s ease',...activity}}>
         <td className="ghost-col-status" style={cell}><div style={{...align,gap:4,flexWrap:'wrap'}}>{badges}</div></td>
         <td className="ghost-col-date" style={{...cell,whiteSpace:'nowrap',color:'var(--text-muted)'}}>{date}</td>
         <td className="ghost-col-desc" style={{...cell,fontWeight:600,color:'var(--text-main)',overflow:'hidden'}}>{description}</td>
         <td className="ghost-col-account" style={{...cell,overflow:'hidden'}}>{account}</td>
         <td className="ghost-col-category" style={{...cell,overflow:'hidden'}}>{category}</td>
         <td className="ghost-col-amount" style={{...cell,fontWeight:700,textAlign:'right',color:amountColor,whiteSpace:'nowrap'}}>{amount}</td>
-        <td className="ghost-col-actions" style={{padding:'8px 10px',textAlign:'right',whiteSpace:'nowrap'}}><GhostActionsRow {...props}/></td>
+        <td className="ghost-col-actions" style={{padding:'8px 10px',textAlign:'right',whiteSpace:'nowrap'}}><GhostActionsRow {...actionProps}/></td>
     </tr>;
 }

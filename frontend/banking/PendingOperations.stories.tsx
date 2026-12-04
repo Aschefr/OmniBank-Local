@@ -1,5 +1,5 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
-import {expect,fn,within} from 'storybook/test';
+import {expect,fn,within,waitFor} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import {PendingOperations} from './PendingOperations';
 
@@ -41,5 +41,26 @@ export const MobileActions:StoryObj<typeof PendingOperations>={
         const review=canvas.getByTitle(fr.bank_sync_delta_resolved_by_sync_tip);
         await userEvent.click(review);
         await expect(args.balances[0].review).toHaveBeenCalledWith(review);
+    },
+};
+
+let finishValidation:()=>void;
+const deferredValidation=fn(()=>new Promise<void>(resolve=>{finishValidation=resolve;}));
+export const SharedMutationState:StoryObj<typeof PendingOperations>={
+    args:{actions:{validate:deferredValidation,edit:fn(),dismiss:fn(),link:fn()}},
+    play:async({args,canvasElement,userEvent})=>{
+        const validate=args.actions.validate;
+        try {
+            const desktop=canvasElement.querySelector<HTMLElement>('.ghost-row')!;
+            const mobile=canvasElement.querySelector<HTMLElement>('.ghost-mobile-card')!;
+            const action=within(desktop).getByTitle(fr.ghost_validate_single);
+            action.focus();await userEvent.keyboard('{Enter}');
+            await expect(validate).toHaveBeenCalledWith(operation.csv_id);
+            await expect(desktop).toHaveAttribute('aria-busy','true');
+            await expect(mobile).toHaveAttribute('aria-busy','true');
+            await expect(within(mobile).getByTitle(fr.ghost_edit_single)).toBeDisabled();
+            await userEvent.keyboard('{Enter}');await expect(validate).toHaveBeenCalledTimes(1);
+            finishValidation();await waitFor(()=>expect(action).toBeEnabled());
+        } finally {finishValidation?.();}
     },
 };

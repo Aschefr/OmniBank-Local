@@ -1,3 +1,4 @@
+import {BankPendingControls} from '../banking/PendingControls';
 import {accountTotals, loanPaymentParts} from './accountFigures';
 import {AutoSyncSchedule} from '../banking/AutoSyncSchedule';
 import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
@@ -99,7 +100,7 @@ export function AccountsScreen(p: AccountsProps) {
                 <button className="btn btn-secondary acc-head-btn" onClick={() => p.importFile()}><AccountIcon name="download" /><span>{t('btn_import_statement')}</span></button>
                 <button className="btn btn-primary acc-head-btn acc-new-btn" onClick={p.add}><AccountIcon name="plus" /><span>{t('acc_new_account')}</span></button>
             </div></div>
-        <div className="acc-sync-zone"><div className="acc-sync-row"><span id="bankSyncVaultPill" className="bank-sync-vault-wrapper" /><AutoSyncSchedule t={t}/></div><div id="bankPendingSyncBox" style={{ display: 'none' }} /></div>
+        <div className="acc-sync-zone"><div className="acc-sync-row"><span id="bankSyncVaultPill" className="bank-sync-vault-wrapper" /><AutoSyncSchedule t={t}/></div><BankPendingControls t={t} compact/></div>
         <div className="accounts-table-card acc-list-card"><table className="acc-t"><thead><tr>
             {['name', 'feed', 'initial_balance', 'current_balance', 'actions'].map((key, i) => <th key={key} className={'acc-col-' + ['name','src','num','num','act'][i]}><span className={i === 4 ? 'acc-sr' : undefined}>{t('acc_th_' + key)}</span></th>)}
         </tr></thead><tbody id="accountsBody">

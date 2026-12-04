@@ -1,6 +1,22 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,179 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,179 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,164 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,164 nonblank lines.<!-- migration-loc:end -->
+
+## Pending bank operations
+
+Pending operations in Accounts, Bank sync and the journal now share React-owned request state. Eight existing actions and two newly inventoried pointer/keyboard previews bring coverage to 856 of 954 (89.7%).
+
+Accounts and Bank sync render the banner in their React trees. A desktop journal entry for Tram <bank> retained its signed -12.75 debit, connection 11 and source ID through individual commit. The test opened the link and edit dialogs, confirmed one bulk commit, checked single dismissal, and verified that cancelling the purge sent no request before confirming it once.
+
+Both mobile builds hide journal rows at 390 px and expose pending review through the overflow menu. Tests opened the statement review from that menu, reloaded, and reopened the menu. Dedicated mobile-card stories verify the individual row buttons as well.
+
+Pending buttons subscribe to a shared in-flight request and unsubscribe when unmounted. Desktop and mobile copies of the same transaction disable together, suppress a duplicate keyboard action and recover on completion. React owns the progress text and pointer/focus bulk previews. The service keeps network writes and ledger refresh in TypeScript.
+
+French and English passed at 1440 and 390 pixels. The gallery contains 12 before-and-after pairs for each baseline, including Accounts, Bank sync and the journal. 11 were pixel-identical against b0d564537be061b3664b7c7733c2eb90d17801c4 and 4 against upstream b077853de2ee5b186322ffbd6833b9752c3b201c.
+
+Strict TypeScript, Vite and static Storybook passed along with all 464 Storybook cases and 1,355 backend tests (27 warnings).
+
+[Previous pending controls](docs/migration-screenshots/bank-pending-controls/prior/pending_bank-fr-1440-journal-before.png) · [React pending controls](docs/migration-screenshots/bank-pending-controls/prior/pending_bank-fr-1440-journal-after.png) · [All pending comparisons](docs/frontend-migration-report.html#bank-pending-controls)
 
 ## Manual bank linking
 

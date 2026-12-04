@@ -25,34 +25,11 @@ interface PendingHost {
     renderReviewTable(): void; triggerBackgroundSyncNow(): Promise<boolean>;
 }
 
-function fadeGhostRows(csvId: string) {
-    const rowEls = [
-        document.getElementById(`ovGhostRow_${csvId}`),
-        document.getElementById(`ghostRow_${csvId}`),
-        document.getElementById(`ghostCard_${csvId}`)
-    ].filter((el): el is HTMLElement => el !== null);
-
-    rowEls.forEach(el => {
-        el.style.transition = 'opacity 0.2s, transform 0.2s';
-        el.style.opacity = '0.15';
-        el.style.transform = 'translateX(-10px)';
-        el.style.pointerEvents = 'none';
-    });
-    return () => rowEls.forEach(el => {
-        el.style.opacity = '1';
-        el.style.transform = '';
-        el.style.pointerEvents = '';
-    });
-}
-
 export const pendingActions = controllerMethods<PendingHost>()({
 
     async loadPendingSync(force = false): Promise<PendingData | null> {
         if (!force && this._lastPendingSyncData && this._lastPendingSyncTime && (Date.now() - this._lastPendingSyncTime < 10000)) {
-            const box = document.getElementById('bankPendingSyncBox');
-            if (box && (!box.innerHTML || box.style.display === 'none')) {
-                this.renderPendingSyncBox(this._lastPendingSyncData);
-            }
+            this.renderPendingSyncBox(this._lastPendingSyncData);
             return this._lastPendingSyncData;
         }
         if (this._inFlightPendingSyncPromise) {
@@ -224,7 +201,6 @@ export const pendingActions = controllerMethods<PendingHost>()({
         const ghost = this.ghostTransactions.find(g => g.csv_id === csvId);
         if (!ghost) return;
 
-        const restoreRows = fadeGhostRows(csvId);
 
         try {
             const res = await API.post<{result?: {created_ids?: number[]; transactions?: {id: number}[]}}>('/api/bank-sync/commit-ghost', {
@@ -243,13 +219,11 @@ export const pendingActions = controllerMethods<PendingHost>()({
             this.showToast(window.i18n ? window.i18n.t('ghost_validated') || 'Opération validée' : 'Opération validée', 'success');
             await this.refreshActiveViews(createdTxId);
         } catch (err) {
-            restoreRows();
             this.showToast('Erreur validation : ' + (errorMessage(err)), 'error');
         }
     },
 
     async dismissGhostRow(csvId: string) {
-        const restoreRows = fadeGhostRows(csvId);
 
         try {
             await API.post(`/api/bank-sync/dismiss-ghost/${encodeURIComponent(csvId)}`);
@@ -257,7 +231,6 @@ export const pendingActions = controllerMethods<PendingHost>()({
             this.showToast(window.i18n ? window.i18n.t('ghost_dismissed') || 'Opération ignorée' : 'Opération ignorée', 'info');
             await this.refreshActiveViews();
         } catch (err) {
-            restoreRows();
             this.showToast('Erreur : ' + (errorMessage(err)), 'error');
         }
     },
@@ -353,29 +326,9 @@ export const pendingActions = controllerMethods<PendingHost>()({
         }
     },
 
-    async openPendingReviewModal(triggerEl: HTMLElement | null = null, targetAccountId: number | null = null, preferredConnId: number | null = null) {
+    async openPendingReviewModal(_triggerEl: HTMLElement | null = null, targetAccountId: number | null = null, preferredConnId: number | null = null) {
         if (this._isOpeningPendingReview) return;
         this._isOpeningPendingReview = true;
-
-        let btn = triggerEl;
-        if (!btn && typeof event !== 'undefined' && event) {
-            btn = (event.currentTarget instanceof HTMLElement ? event.currentTarget : (event.target instanceof HTMLElement ? event.target.closest('button') : null));
-        }
-        if (!btn) {
-            btn = document.getElementById('btnMobilePendingSync');
-        }
-
-        let origContent = null;
-        if (btn) {
-            btn.classList.add('loading');
-            btn.style.pointerEvents = 'none';
-            btn.style.opacity = '0.85';
-            origContent = btn.innerHTML;
-            btn.innerHTML = `
-                <span class="btn-spinner" style="display:inline-block; width:13px; height:13px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; vertical-align: middle;"></span>
-                <span>${window.i18n ? window.i18n.t('loading') || 'Chargement...' : 'Chargement...'}</span>
-            `;
-        }
 
         try {
             this.ensureModalsExist();
@@ -427,12 +380,6 @@ export const pendingActions = controllerMethods<PendingHost>()({
             console.error('[BankSync] Erreur ouverture des opérations en attente:', e);
             this.showToast('Erreur ouverture des opérations en attente : ' + (errorMessage(e) || e), 'error');
         } finally {
-            if (btn && origContent !== null) {
-                btn.classList.remove('loading');
-                btn.style.pointerEvents = '';
-                btn.style.opacity = '';
-                btn.innerHTML = origContent;
-            }
             this._isOpeningPendingReview = false;
         }
     },
@@ -440,14 +387,6 @@ export const pendingActions = controllerMethods<PendingHost>()({
     // ── RAPPROCHEMENT EN 1 CLIC (Depuis Dashboard ou Historique) ─────
     async reconcileFast(txId: number) {
         try {
-            const ovRow = document.getElementById(`ovRow_${txId}`);
-            if (ovRow) {
-                ovRow.style.transition = 'opacity 0.2s, transform 0.2s';
-                ovRow.style.opacity = '0.15';
-                ovRow.style.transform = 'translateX(-10px)';
-                ovRow.style.pointerEvents = 'none';
-            }
-
             const res = await API.post(`/api/bank-sync/reconcile-fast/${txId}`);
             this.showToast(window.i18n ? window.i18n.t('bank_sync_reconciled_success') || 'Opération rapprochée avec succès !' : 'Opération rapprochée avec succès !', 'success');
 
@@ -462,12 +401,6 @@ export const pendingActions = controllerMethods<PendingHost>()({
 
             await this.refreshActiveViews();
         } catch (err) {
-            const ovRow = document.getElementById(`ovRow_${txId}`);
-            if (ovRow) {
-                ovRow.style.opacity = '1';
-                ovRow.style.transform = '';
-                ovRow.style.pointerEvents = '';
-            }
             this.showToast('Erreur rapprochement : ' + (errorMessage(err)), 'error');
         }
     },
