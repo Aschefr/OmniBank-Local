@@ -5,7 +5,7 @@ import type {ImportFeedback} from './ImportFeedback';
 interface ImportDialogState {
     launcher:'idle'|'working'|'ready';
     open:boolean; analysis:boolean; loading:boolean; canHide:boolean; showAccount:boolean;
-    descriptions:string[]; sections:string[]; section:string; showSections:boolean;
+    accountId:string; descriptions:string[]; sections:string[]; section:string; showSections:boolean;
     filter:'all'|'add'|'reconcile'; preview:boolean; bulkBusy:boolean;
     ai:boolean; attachments:boolean; warnings:string[]; accountChanged:boolean;
     feedback:ComponentProps<typeof ImportFeedback>['feedback']|null;
@@ -14,7 +14,7 @@ interface ImportDialogState {
     balance:{text:string;kind:'info'|'match'|'mismatch'}|null;
 }
 const initial:ImportDialogState = {launcher:'idle',open:false,analysis:false,loading:false,canHide:false,showAccount:false,
-    descriptions:[],sections:[],section:'',showSections:false,filter:'all',preview:false,bulkBusy:false,
+    accountId:'',descriptions:[],sections:[],section:'',showSections:false,filter:'all',preview:false,bulkBusy:false,
     ai:false,attachments:false,warnings:[],accountChanged:false,feedback:null,rows:null,version:0,summary:null,balance:null};
 let view=initial;
 let filePicker:HTMLInputElement|null=null;

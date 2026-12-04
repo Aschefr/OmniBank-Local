@@ -1,0 +1,258 @@
+[
+  {
+    "build": "prior",
+    "lang": "fr",
+    "width": 1440,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "prior",
+    "lang": "fr",
+    "width": 390,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "prior",
+    "lang": "en",
+    "width": 1440,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "prior",
+    "lang": "en",
+    "width": 390,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "candidate",
+    "lang": "fr",
+    "width": 1440,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "58831da6e58e46f214cfbbde6a12fb28494d50007914468262a8bae92a8512e4"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "candidate",
+    "lang": "fr",
+    "width": 390,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "58831da6e58e46f214cfbbde6a12fb28494d50007914468262a8bae92a8512e4"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "candidate",
+    "lang": "en",
+    "width": 1440,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "58831da6e58e46f214cfbbde6a12fb28494d50007914468262a8bae92a8512e4"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "candidate",
+    "lang": "en",
+    "width": 390,
+    "hashes": {
+      "static/index.html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "static/js/react/omnibank.js": "58831da6e58e46f214cfbbde6a12fb28494d50007914468262a8bae92a8512e4"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "upstream",
+    "lang": "fr",
+    "width": 1440,
+    "hashes": {
+      "static/index.html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "static/js/views/import_wizard.js": "1faf061b5674f40928d3e49bb942661cafcecb1e4498a17a861eeb1d173e278b",
+      "static/js/views/all_operations.js": "f743caacebe2ed9e170f788a5a8e6eea2203af821762757d74b46d662bfe53a5"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "upstream",
+    "lang": "fr",
+    "width": 390,
+    "hashes": {
+      "static/index.html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "static/js/views/import_wizard.js": "1faf061b5674f40928d3e49bb942661cafcecb1e4498a17a861eeb1d173e278b",
+      "static/js/views/all_operations.js": "f743caacebe2ed9e170f788a5a8e6eea2203af821762757d74b46d662bfe53a5"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "upstream",
+    "lang": "en",
+    "width": 1440,
+    "hashes": {
+      "static/index.html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "static/js/views/import_wizard.js": "1faf061b5674f40928d3e49bb942661cafcecb1e4498a17a861eeb1d173e278b",
+      "static/js/views/all_operations.js": "f743caacebe2ed9e170f788a5a8e6eea2203af821762757d74b46d662bfe53a5"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  },
+  {
+    "build": "upstream",
+    "lang": "en",
+    "width": 390,
+    "hashes": {
+      "static/index.html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "static/js/views/import_wizard.js": "1faf061b5674f40928d3e49bb942661cafcecb1e4498a17a861eeb1d173e278b",
+      "static/js/views/all_operations.js": "f743caacebe2ed9e170f788a5a8e6eea2203af821762757d74b46d662bfe53a5"
+    },
+    "heuristicRequests": 3,
+    "aiRequests": 2,
+    "cancelledRequests": [
+      "net::ERR_ABORTED"
+    ],
+    "destinationPlaceholderOnly": true,
+    "sectionVisible": false,
+    "sectionInspectionRequests": 0,
+    "backgroundReopens": [
+      "working",
+      "ready"
+    ]
+  }
+]

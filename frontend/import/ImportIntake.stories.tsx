@@ -24,26 +24,18 @@ export const ReselectStatement:StoryObj<typeof meta> = {
 };
 
 export const ConditionalPreviewControls:StoryObj<typeof meta> = {
-    args:{wizard:{...importWizard,updateBalanceVerification:fn(),onSectionChanged:fn(),setFilter:fn(),
+    args:{wizard:{...importWizard,setFilter:fn(),
         cancelAI:fn(),hideImportModal:fn(),analyzeAI:fn(async()=>{}),analyzeHeuristic:fn(async()=>{}),categorizeAllNew:fn(async()=>{}),saveImport:fn(async()=>{})}},
     play:async({canvasElement,userEvent,args})=>{
         const modal=canvasElement.querySelector<HTMLElement>('#importDataModal')!;
-        importDialogState.update({open:true,analysis:true,preview:true,ai:true,canHide:true,showAccount:true,showSections:true,sections:['first']});
+        importDialogState.update({open:true,analysis:true,preview:true,ai:true,canHide:true});
         await waitFor(()=>expect(modal).toBeVisible());
-        const account=modal.querySelector<HTMLSelectElement>('#importAccountSelect')!;
-        account.add(new Option('Account','17'));
-        await userEvent.selectOptions(account,'17');
-        await expect(args.wizard.updateBalanceVerification).toHaveBeenCalledOnce();
-        const section=modal.querySelector<HTMLSelectElement>('#importSectionSelect')!;
-        await userEvent.selectOptions(section,'first');
-        await expect(args.wizard.onSectionChanged).toHaveBeenCalledOnce();
         for (const [id, callback] of [
             ['btnImportHide',args.wizard.hideImportModal],['btnImportCancel',args.wizard.cancelAI],
-            ['btnAnalyzeAI',args.wizard.analyzeAI],['btnAnalyzeDirect',args.wizard.analyzeHeuristic],
+            ['btnAnalyzeDirect',args.wizard.analyzeHeuristic],
             ['btnCategorizeAllAI',args.wizard.categorizeAllNew],['btnSaveImport',args.wizard.saveImport],
         ] as const) {
             const button=modal.querySelector<HTMLButtonElement>('#'+id)!;
-            button.style.display='inline-flex';
             await userEvent.click(button);
             await expect(callback).toHaveBeenCalledOnce();
         }
@@ -98,6 +90,30 @@ export const FileAndBackgroundLifecycle:StoryObj<typeof meta> = {
             importDialogState.reset();
             Object.assign(window,globals);
             Object.assign(wizard,importWizard);
+        }
+    },
+};
+
+export const DormantDestinationAndSection:StoryObj<typeof meta> = {
+    args: {
+        destinationAccounts:[{id:17,name:'Account'}],
+        wizard:{...importWizard,updateBalanceVerification:fn()},
+    },
+    play:async({canvasElement,userEvent,args})=>{
+        const modal=canvasElement.querySelector<HTMLElement>('#importDataModal')!;
+        importDialogState.update({open:true,showAccount:true,showSections:true,sections:['first','second'],section:'second'});
+        try {
+            const account=modal.querySelector<HTMLSelectElement>('#importAccountSelect')!;
+            const section=modal.querySelector<HTMLSelectElement>('#importSectionSelect')!;
+            await userEvent.selectOptions(account,'17');
+            await expect(account).toHaveValue('17');
+            await expect(args.wizard.updateBalanceVerification).toHaveBeenCalledOnce();
+            await userEvent.selectOptions(section,'first');
+            await expect(section).toHaveValue('first');
+            await expect(importDialogState.read().section).toBe('first');
+        } finally {
+            importDialogState.reset();
+            args.wizard.recommendedSection=null;
         }
     },
 };

@@ -1,6 +1,17 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,882 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,882 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,890 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,890 nonblank lines.<!-- migration-loc:end -->
+
+## Shared import retry and background lifecycle
+
+The existing file intake error opens two reachable retry paths. The direct button retries through CSV intake. When local AI is enabled, the retry in the error feedback starts the AI operation. The React progress controls can cancel that request or hide the dialog while the request continues.
+
+The history toolbar is the React owner of the busy and ready reopen actions. Edge used the mobile actions menu at 390 px. Cancelling aborted the HTTP request. The busy launcher reopened the same request. The ready launcher opened unified statement review with the completed result.
+
+Two legacy selection actions remain dormant. Both the previous build and upstream b077853d expose only the empty destination option on the visible failed upload path, and the section selector remains hidden. Direct Storybook interaction provides fixture destinations and sections, exercises their React values and resets the shared state.
+
+[Evidence gallery](docs/migration-screenshots/shared-import-followup/index.html)
+
 
 ## Global request progress
 

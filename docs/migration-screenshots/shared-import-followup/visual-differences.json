@@ -1,0 +1,226 @@
+[
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 390,
+    "state": "direct-error",
+    "cropMatches": false
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 390,
+    "state": "ai-loading",
+    "cropMatches": false
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 390,
+    "state": "background-ready",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 390,
+    "state": "completed-review",
+    "cropMatches": false
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 1440,
+    "state": "direct-error",
+    "cropMatches": false
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 1440,
+    "state": "ai-loading",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 1440,
+    "state": "background-ready",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 1440,
+    "state": "completed-review",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 390,
+    "state": "direct-error",
+    "cropMatches": false
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 390,
+    "state": "ai-loading",
+    "cropMatches": false
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 390,
+    "state": "background-ready",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 390,
+    "state": "completed-review",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 1440,
+    "state": "direct-error",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 1440,
+    "state": "ai-loading",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 1440,
+    "state": "background-ready",
+    "cropMatches": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 1440,
+    "state": "completed-review",
+    "cropMatches": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 390,
+    "state": "direct-error",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 390,
+    "state": "ai-loading",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 390,
+    "state": "background-ready",
+    "cropMatches": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 390,
+    "state": "completed-review",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 1440,
+    "state": "direct-error",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 1440,
+    "state": "ai-loading",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 1440,
+    "state": "background-ready",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 1440,
+    "state": "completed-review",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 390,
+    "state": "direct-error",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 390,
+    "state": "ai-loading",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 390,
+    "state": "background-ready",
+    "cropMatches": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 390,
+    "state": "completed-review",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 1440,
+    "state": "direct-error",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 1440,
+    "state": "ai-loading",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 1440,
+    "state": "background-ready",
+    "cropMatches": false
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 1440,
+    "state": "completed-review",
+    "cropMatches": false
+  }
+]

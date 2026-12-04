@@ -5,8 +5,9 @@ import {ImportFeedback} from './ImportFeedback';
 
 const retry = fn();
 export default {title:'Import CSV/Analyse',component:ImportFeedback,args:{
+    onRetryWithAI:retry,
     translate:key => fr[key as keyof typeof fr] ?? key,
-    feedback:{state:'error',mode:'direct',detail:'Colonne <montant> absente',retry},
+    feedback:{state:'error',mode:'direct',detail:'Colonne <montant> absente',canRetryWithAI:true},
 }} satisfies Meta<typeof ImportFeedback>;
 
 export const RetryWithLocalAI: StoryObj<typeof ImportFeedback> = {

@@ -1,7 +1,7 @@
 type Feedback = {state:'uploading'} | {state:'loading'; mode:'direct' | 'ai'} |
-    {state:'error'; mode:'direct' | 'ai'; detail?:string; retry?:()=>void};
+    {state:'error'; mode:'direct' | 'ai'; detail?:string; canRetryWithAI?:boolean};
 
-export function ImportFeedback({feedback, translate:t}: {feedback:Feedback; translate:(key:string)=>string}) {
+export function ImportFeedback({feedback, translate:t, onRetryWithAI}: {feedback:Feedback; translate:(key:string)=>string; onRetryWithAI?:()=>void}) {
     if (feedback.state === 'uploading') return <>{t('msg_uploading_attachments')}</>;
     const ai = feedback.mode === 'ai';
     if (feedback.state === 'loading') return <div className="import-loading-box" role="status">
@@ -13,8 +13,8 @@ export function ImportFeedback({feedback, translate:t}: {feedback:Feedback; tran
         <div className="import-error-title">⚠️ {t(ai ? 'msg_ai_error_title' : 'msg_heuristic_error_title')}</div>
         <div className="import-error-detail">{feedback.detail || t('msg_unknown_error')}</div>
         <div className="import-error-tip">💡 {t(ai ? 'msg_ai_error_tip' : 'msg_heuristic_error_tip')}</div>
-        {feedback.retry && <div style={{marginTop:12}}>
-            <button className="btn btn-primary" onClick={feedback.retry} style={{fontSize:13,display:'inline-flex',alignItems:'center',gap:6}}>
+        {feedback.canRetryWithAI && onRetryWithAI && <div style={{marginTop:12}}>
+            <button className="btn btn-primary" onClick={onRetryWithAI} style={{fontSize:13,display:'inline-flex',alignItems:'center',gap:6}}>
                 <span>🧠</span> <span>{t('btn_analyze_ai')}</span>
             </button>
         </div>}

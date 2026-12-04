@@ -5,7 +5,9 @@ import {ImportFeedback} from './ImportFeedback';
 import {importDialogState} from './importDialogState';
 import type {ShellActions} from '../layout/shellActions';
 
-export function ImportExportDialogs({wizard}: Pick<ShellActions, 'wizard'>) {
+export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<ShellActions, 'wizard'> & {
+    destinationAccounts?: ReadonlyArray<{id: number; name: string}>;
+}) {
     const view=useSyncExternalStore(importDialogState.subscribe,importDialogState.read);
     const scroll=useRef<HTMLDivElement>(null);
     useLayoutEffect(()=>{
@@ -28,18 +30,19 @@ export function ImportExportDialogs({wizard}: Pick<ShellActions, 'wizard'>) {
                 <h3 style={{margin: '0'}}>📥 <span data-i18n="modal_import_title">Vérification de l'Import</span></h3>
             </div>
             <div style={{marginBottom: '15px', display:view.showAccount || view.preview ? 'flex' : 'none', alignItems: 'center', gap: '10px', background: 'var(--bg-body)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-color)', flexWrap: 'wrap'}}>
-                <label style={{fontSize: '13px', fontWeight: '600'}} data-i18n="label_link_account">Lier au compte :</label>
-                <select id="importAccountSelect" className="inline-input" style={{padding: '6px', borderRadius: '6px', fontSize: '13px', minWidth: '200px', flex: '1'}} onChange={() => wizard.updateBalanceVerification()}>
-                    <option value="" data-i18n="opt_no_account">-- Aucun compte sélectionné --</option>
+                <label htmlFor="importAccountSelect" style={{fontSize: '13px', fontWeight: '600'}}>{t('label_link_account')}</label>
+                <select id="importAccountSelect" className="inline-input" style={{padding: '6px', borderRadius: '6px', fontSize: '13px', minWidth: '200px', flex: '1'}} value={view.accountId} onChange={event => wizard.onAccountChanged(event.currentTarget.value)}>
+                    <option value="">{t('opt_no_account')}</option>
+                    {destinationAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
                 </select>
             </div>
             <div id="importSectionContainer" style={{display:view.showSections ? 'flex' : 'none', marginBottom: '15px', alignItems: 'center', gap: '10px', background: 'var(--bg-body)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-color)', flexWrap: 'wrap'}}>
-                <label style={{fontSize: '13px', fontWeight: '600'}} data-i18n="import_select_section_label">Section du relevé :</label>
+                <label htmlFor="importSectionSelect" style={{fontSize: '13px', fontWeight: '600'}}>{t('import_select_section_label')}</label>
                 <select id="importSectionSelect" className="inline-input" style={{padding: '6px', borderRadius: '6px', fontSize: '13px', minWidth: '200px', flex: '1'}} value={view.section} onChange={event => wizard.onSectionChanged(event.currentTarget.value)}>{view.sections.map(section=><option key={section} value={section}>{section}</option>)}
                 </select>
             </div>
             <div style={{color: 'var(--text-muted)', fontSize: '13px', marginBottom: '15px',display:view.preview ? 'none' : undefined}} id="importDataDesc">
-                {view.feedback ? <ImportFeedback feedback={view.feedback} translate={t}/> : <span id="importMethodPrompt">{t('import_select_method')}</span>}
+                {view.feedback ? <ImportFeedback feedback={view.feedback} translate={t} onRetryWithAI={() => void wizard.analyzeAI()}/> : <span id="importMethodPrompt">{t('import_select_method')}</span>}
             </div>
             <datalist id="importDescList">{view.descriptions.map(value=><option key={value} value={value}/>)}</datalist>
             <div id="balanceVerificationBox" style={{display:view.balance ? 'block' : 'none',backgroundColor:balanceColors[0], padding: '10px', borderRadius: '8px', marginBottom: '15px', fontSize: '13px', border:'1px solid '+balanceColors[1]}}>
@@ -101,7 +104,6 @@ export function ImportExportDialogs({wizard}: Pick<ShellActions, 'wizard'>) {
                 <div id="importAnalysisButtons" style={{display:view.analysis || view.canHide ? 'flex' : 'none', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap'}}>
                     <button className="btn btn-secondary" id="btnImportCancel" onClick={() => wizard.cancelAI()} data-i18n="btn_cancel">Annuler</button>
                     <button className="btn btn-secondary" id="btnImportHide" onClick={() => wizard.hideImportModal()} style={{display:view.canHide ? 'inline-block' : 'none'}} data-i18n="btn_hide">Masquer</button>
-                    <button className="btn btn-secondary" onClick={() => wizard.analyzeAI()} id="btnAnalyzeAI" disabled={view.loading} style={{display:'none'}} data-i18n="btn_analyze_ai">🧠 Analyse IA</button>
                     <button className="btn btn-primary" onClick={() => wizard.analyzeHeuristic()} id="btnAnalyzeDirect" disabled={view.loading} data-i18n="btn_analyze_direct">⚡ Analyse Directe</button>
                 </div>
                 <div id="importSaveButtons" style={{display:view.preview ? 'flex' : 'none', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap'}}>

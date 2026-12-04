@@ -44,7 +44,7 @@ interface ImportResult {
 function analysisRequest(file: File, section: string | null) {
     const formData = new FormData();
     formData.append('file', file);
-    const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+    const accountId = importDialogState.read().accountId;
     if (accountId) formData.append('account_id', accountId);
     if (section) formData.append('section_title', section);
     return {formData, accountId};
@@ -218,7 +218,7 @@ export const importWizard = {
 
         // Réinitialiser les états et masquer les sous-composants préliminaires
         this.fileBalance = null;
-        importDialogState.update({preview:false,rows:null,analysis:false,attachments:false,showAccount:false,showSections:false,
+        importDialogState.update({preview:false,rows:null,analysis:false,attachments:false,showAccount:false,showSections:false,accountId:'',
             warnings:[],summary:null,balance:null,accountChanged:false});
 
         // Afficher l'indicateur d'analyse
@@ -262,8 +262,8 @@ export const importWizard = {
     },
 
     showImportError(mode: 'ai' | 'direct', detail?: string) {
-        const retry=mode==='direct' && window.app?.config.enable_ai==='true' ? ()=>void this.analyzeAI() : undefined;
-        importDialogState.update({feedback:{state:'error',mode,detail,retry},analysis:true,loading:false,canHide:false});
+        const canRetryWithAI=mode==='direct' && window.app?.config.enable_ai==='true';
+        importDialogState.update({feedback:{state:'error',mode,detail,canRetryWithAI},analysis:true,loading:false,canHide:false});
     },
 
     async analyzeHeuristic() {
@@ -425,7 +425,7 @@ export const importWizard = {
         importDialogState.update({rows:null});
 
         // Store account used for these alerts
-        const currentAccountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+        const currentAccountId = importDialogState.read().accountId;
         this._lastAnalyzedAccountId = currentAccountId || null;
 
         {
@@ -513,13 +513,18 @@ export const importWizard = {
         this.updateBalanceVerification();
     },
 
+    onAccountChanged(accountId: string) {
+        importDialogState.update({accountId});
+        this.updateBalanceVerification();
+    },
+
     updateBalanceVerification() {
 
         if (this.selectedFile) {
             this.reinspectFileSections();
         }
 
-        const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+        const accountId = importDialogState.read().accountId;
 
         const accountChanged=this._lastAnalyzedAccountId!==undefined && this._lastAnalyzedAccountId!==(accountId || null);
         importDialogState.update({accountChanged});
@@ -649,7 +654,7 @@ export const importWizard = {
             return;
         }
 
-        const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value || null;
+        const accountId = importDialogState.read().accountId || null;
         if (!accountId) {
             showInlineMessage(window.i18n.t('title_error'), window.i18n.t('msg_select_account'));
             return;
@@ -689,12 +694,13 @@ export const importWizard = {
     },
 
     async reinspectFileSections() {
-        if (!this.selectedFile) return;
+        const file = this.selectedFile;
+        if (!file) return;
 
-        const accountId = document.querySelector<HTMLSelectElement>('#importAccountSelect')?.value;
+        const accountId = importDialogState.read().accountId;
 
         const formData = new FormData();
-        formData.append("file", this.selectedFile);
+        formData.append("file", file);
         if (accountId) {
             formData.append("account_id", accountId);
         }
@@ -706,9 +712,10 @@ export const importWizard = {
             });
             if (res.ok) {
                 const data = await res.json();
+                if (this.selectedFile !== file || importDialogState.read().accountId !== accountId) return;
                 this.detectedSections = data.sections || [];
                 this.recommendedSection = data.recommended_section || null;
-                this.sectionConfidence = data.confidence || 100;
+                this.sectionConfidence = data.confidence ?? 100;
 
                 this.populateSectionsDropdown();
 
