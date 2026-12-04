@@ -1,0 +1,446 @@
+[
+  {
+    "lang": "fr",
+    "width": 1440,
+    "defaults": [
+      [
+        "Date de saisie",
+        "Date de saisie",
+        true
+      ],
+      [
+        "Date opération",
+        "Date opération",
+        true
+      ],
+      [
+        "Description",
+        "Description",
+        true
+      ],
+      [
+        "Montant",
+        "Montant",
+        true
+      ],
+      [
+        "Type",
+        "Type",
+        true
+      ],
+      [
+        "Catégorie",
+        "Catégorie",
+        true
+      ],
+      [
+        "Date de rapprochement",
+        "Date de rapprochement",
+        true
+      ],
+      [
+        "Répétition mensuelle",
+        "Répétition mensuelle",
+        true
+      ],
+      [
+        "Répétition annuelle",
+        "Répétition annuelle",
+        true
+      ],
+      [
+        "Répétition bi-mensuelle",
+        "Répétition bi-mensuelle",
+        true
+      ],
+      [
+        "Jour de récurrence 1",
+        "Jour de récurrence 1",
+        true
+      ],
+      [
+        "Jour de récurrence 2",
+        "Jour de récurrence 2",
+        true
+      ],
+      [
+        "Documents joints",
+        "Documents joints",
+        true
+      ],
+      [
+        "Bordereau de chèque",
+        "Bordereau de chèque",
+        true
+      ],
+      [
+        "Depuis",
+        "Depuis",
+        true
+      ],
+      [
+        "Vers",
+        "Vers",
+        true
+      ],
+      [
+        "ID",
+        "ID",
+        true
+      ]
+    ],
+    "selected": [
+      "Date opération",
+      "Description",
+      "Montant",
+      "Type",
+      "Catégorie",
+      "Date de rapprochement",
+      "Répétition mensuelle",
+      "Répétition annuelle",
+      "Répétition bi-mensuelle",
+      "Jour de récurrence 1",
+      "Jour de récurrence 2",
+      "Documents joints",
+      "Bordereau de chèque",
+      "Depuis",
+      "Vers",
+      "ID"
+    ],
+    "filename": "export_omnibank.csv",
+    "csv": "﻿\r\n"
+  },
+  {
+    "lang": "fr",
+    "width": 390,
+    "defaults": [
+      [
+        "Date de saisie",
+        "Date de saisie",
+        true
+      ],
+      [
+        "Date opération",
+        "Date opération",
+        true
+      ],
+      [
+        "Description",
+        "Description",
+        true
+      ],
+      [
+        "Montant",
+        "Montant",
+        true
+      ],
+      [
+        "Type",
+        "Type",
+        true
+      ],
+      [
+        "Catégorie",
+        "Catégorie",
+        true
+      ],
+      [
+        "Date de rapprochement",
+        "Date de rapprochement",
+        true
+      ],
+      [
+        "Répétition mensuelle",
+        "Répétition mensuelle",
+        true
+      ],
+      [
+        "Répétition annuelle",
+        "Répétition annuelle",
+        true
+      ],
+      [
+        "Répétition bi-mensuelle",
+        "Répétition bi-mensuelle",
+        true
+      ],
+      [
+        "Jour de récurrence 1",
+        "Jour de récurrence 1",
+        true
+      ],
+      [
+        "Jour de récurrence 2",
+        "Jour de récurrence 2",
+        true
+      ],
+      [
+        "Documents joints",
+        "Documents joints",
+        true
+      ],
+      [
+        "Bordereau de chèque",
+        "Bordereau de chèque",
+        true
+      ],
+      [
+        "Depuis",
+        "Depuis",
+        true
+      ],
+      [
+        "Vers",
+        "Vers",
+        true
+      ],
+      [
+        "ID",
+        "ID",
+        true
+      ]
+    ],
+    "selected": [
+      "Date opération",
+      "Description",
+      "Montant",
+      "Type",
+      "Catégorie",
+      "Date de rapprochement",
+      "Répétition mensuelle",
+      "Répétition annuelle",
+      "Répétition bi-mensuelle",
+      "Jour de récurrence 1",
+      "Jour de récurrence 2",
+      "Documents joints",
+      "Bordereau de chèque",
+      "Depuis",
+      "Vers",
+      "ID"
+    ],
+    "filename": "export_omnibank.csv",
+    "csv": "﻿\r\n"
+  },
+  {
+    "lang": "en",
+    "width": 1440,
+    "defaults": [
+      [
+        "Date de saisie",
+        "Entry date",
+        true
+      ],
+      [
+        "Date opération",
+        "Operation date",
+        true
+      ],
+      [
+        "Description",
+        "Description",
+        true
+      ],
+      [
+        "Montant",
+        "Amount",
+        true
+      ],
+      [
+        "Type",
+        "Type",
+        true
+      ],
+      [
+        "Catégorie",
+        "Category",
+        true
+      ],
+      [
+        "Date de rapprochement",
+        "Reconciliation date",
+        true
+      ],
+      [
+        "Répétition mensuelle",
+        "Monthly repetition",
+        true
+      ],
+      [
+        "Répétition annuelle",
+        "Yearly repetition",
+        true
+      ],
+      [
+        "Répétition bi-mensuelle",
+        "Bi-monthly repetition",
+        true
+      ],
+      [
+        "Jour de récurrence 1",
+        "Recurrence day 1",
+        true
+      ],
+      [
+        "Jour de récurrence 2",
+        "Recurrence day 2",
+        true
+      ],
+      [
+        "Documents joints",
+        "Attached documents",
+        true
+      ],
+      [
+        "Bordereau de chèque",
+        "Check slip number",
+        true
+      ],
+      [
+        "Depuis",
+        "From",
+        true
+      ],
+      [
+        "Vers",
+        "To",
+        true
+      ],
+      [
+        "ID",
+        "ID",
+        true
+      ]
+    ],
+    "selected": [
+      "Date opération",
+      "Description",
+      "Montant",
+      "Type",
+      "Catégorie",
+      "Date de rapprochement",
+      "Répétition mensuelle",
+      "Répétition annuelle",
+      "Répétition bi-mensuelle",
+      "Jour de récurrence 1",
+      "Jour de récurrence 2",
+      "Documents joints",
+      "Bordereau de chèque",
+      "Depuis",
+      "Vers",
+      "ID"
+    ],
+    "filename": "export_omnibank.csv",
+    "csv": "﻿\r\n"
+  },
+  {
+    "lang": "en",
+    "width": 390,
+    "defaults": [
+      [
+        "Date de saisie",
+        "Entry date",
+        true
+      ],
+      [
+        "Date opération",
+        "Operation date",
+        true
+      ],
+      [
+        "Description",
+        "Description",
+        true
+      ],
+      [
+        "Montant",
+        "Amount",
+        true
+      ],
+      [
+        "Type",
+        "Type",
+        true
+      ],
+      [
+        "Catégorie",
+        "Category",
+        true
+      ],
+      [
+        "Date de rapprochement",
+        "Reconciliation date",
+        true
+      ],
+      [
+        "Répétition mensuelle",
+        "Monthly repetition",
+        true
+      ],
+      [
+        "Répétition annuelle",
+        "Yearly repetition",
+        true
+      ],
+      [
+        "Répétition bi-mensuelle",
+        "Bi-monthly repetition",
+        true
+      ],
+      [
+        "Jour de récurrence 1",
+        "Recurrence day 1",
+        true
+      ],
+      [
+        "Jour de récurrence 2",
+        "Recurrence day 2",
+        true
+      ],
+      [
+        "Documents joints",
+        "Attached documents",
+        true
+      ],
+      [
+        "Bordereau de chèque",
+        "Check slip number",
+        true
+      ],
+      [
+        "Depuis",
+        "From",
+        true
+      ],
+      [
+        "Vers",
+        "To",
+        true
+      ],
+      [
+        "ID",
+        "ID",
+        true
+      ]
+    ],
+    "selected": [
+      "Date opération",
+      "Description",
+      "Montant",
+      "Type",
+      "Catégorie",
+      "Date de rapprochement",
+      "Répétition mensuelle",
+      "Répétition annuelle",
+      "Répétition bi-mensuelle",
+      "Jour de récurrence 1",
+      "Jour de récurrence 2",
+      "Documents joints",
+      "Bordereau de chèque",
+      "Depuis",
+      "Vers",
+      "ID"
+    ],
+    "filename": "export_omnibank.csv",
+    "csv": "﻿\r\n"
+  }
+]

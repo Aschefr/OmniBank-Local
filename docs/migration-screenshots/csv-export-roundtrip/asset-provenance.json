@@ -1,0 +1,17 @@
+{
+  "baseline": {
+    "sourceTree": "ea7c651f6a1c01887bc3d85b3a56932496d345bc",
+    "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+    "bundle": "c348193d6a1ae1b3453933e9c98e4b7e6b3f776476f51f2b9cb4d89b115451a3"
+  },
+  "intake": {
+    "sourceTree": "cf4ed0f836fc48b546083bf8373aefd7f0bbf4c1",
+    "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+    "bundle": "62304fcf22e39567b5fe6833107b0c8fb2a7ec8f879d8b3e48be51fe8f5f6d1f"
+  },
+  "csv": {
+    "sourceTree": "4c8eba14c37a474d6972e4cd8762b32653d4ea3b",
+    "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+    "bundle": "36b7e8acfe1f68ee285e146ce0b9028dfd0c205f4a9c8c7c1a992023326d21b4"
+  }
+}

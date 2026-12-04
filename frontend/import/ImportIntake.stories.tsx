@@ -4,12 +4,10 @@ import {expect, fn, waitFor} from 'storybook/test';
 import {ImportExportDialogs} from './ImportExportDialogs';
 import {importWizard} from './wizard';
 
-const settings = {confirmExportCSV:fn()} as unknown as import('react').ComponentProps<typeof ImportExportDialogs>['settings'];
-
 const meta = {
     component:ImportExportDialogs,
     title:'Import/File intake',
-    args:{wizard:{...importWizard,selectFile:fn(async (_file:File)=>{})},settings},
+    args:{wizard:{...importWizard,selectFile:fn(async (_file:File)=>{})}},
 } satisfies Meta<typeof ImportExportDialogs>;
 export default meta;
 

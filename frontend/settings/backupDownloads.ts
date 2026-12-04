@@ -1,4 +1,4 @@
-import {showExportColumns} from './ExportColumns';
+import {openCsvExport} from './ExportColumns';
 
 function downloadLink(url: string, filename: string) {
     const link = document.createElement('a');
@@ -54,22 +54,10 @@ async function downloadArchive(endpoint: string, kind: 'profile' | 'global' | 'a
 
 export const backupDownloads = {
     async exportCSV() {
-        const host = document.getElementById('exportColumnsContainer');
-        if (!host) {
-            await this._downloadCSV('/api/csv/export');
-            return;
-        }
-        showExportColumns(host);
-        document.getElementById('exportConfigModal')!.style.display = 'flex';
+        openCsvExport(columns => void this.confirmExportCSV(columns));
     },
 
-    confirmExportCSV() {
-        const columns = Array.from(document.querySelectorAll<HTMLInputElement>('.export-col-cb:checked'), cb => cb.value);
-        if (!columns.length) {
-            showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_select_columns'));
-            return;
-        }
-        document.getElementById('exportConfigModal')!.style.display = 'none';
+    confirmExportCSV(columns: readonly string[]) {
         return this._downloadCSV('/api/csv/export?cols=' + encodeURIComponent(columns.join(',')));
     },
 

@@ -3,10 +3,9 @@ import {ImportPreviewRows} from './ImportPreviewRows';
 import {Fragment, useLayoutEffect, useRef, useSyncExternalStore} from 'react';
 import {ImportFeedback} from './ImportFeedback';
 import {importDialogState} from './importDialogState';
-import {setDisplay} from '../layout/shellActions';
 import type {ShellActions} from '../layout/shellActions';
 
-export function ImportExportDialogs({wizard, settings}: Pick<ShellActions, 'wizard' | 'settings'>) {
+export function ImportExportDialogs({wizard}: Pick<ShellActions, 'wizard'>) {
     const view=useSyncExternalStore(importDialogState.subscribe,importDialogState.read);
     const scroll=useRef<HTMLDivElement>(null);
     useLayoutEffect(()=>{
@@ -109,20 +108,6 @@ export function ImportExportDialogs({wizard, settings}: Pick<ShellActions, 'wiza
                     <button className="btn btn-secondary" onClick={() => importDialogState.update({open:false})} data-i18n="btn_cancel">Annuler</button>
                     <button className="btn btn-primary" id="btnSaveImport" onClick={() => wizard.saveImport()} data-i18n="btn_validate_save">Valider et Sauvegarder</button>
                 </div>
-            </div>
-        </div>
-    </div>
-    <div id="exportConfigModal" className="modal-overlay" style={{display: 'none'}}>
-        <div className="modal" style={{width: 'min(450px, calc(100vw - 24px))', maxWidth: '95vw', padding: '22px', borderRadius: '14px'}}>
-            <h3 style={{marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px'}}>
-                ⚙️ <span data-i18n="modal_export_title">Options d'exportation</span>
-            </h3>
-            <p style={{color: 'var(--text-muted)', fontSize: '13px', marginBottom: '15px'}} data-i18n="modal_export_desc">Sélectionnez les colonnes à inclure dans le fichier CSV :</p>
-            <div id="exportColumnsContainer" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '20px', fontSize: '14px'}}>
-            </div>
-            <div style={{display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
-                <button className="btn btn-secondary" onClick={() => setDisplay('exportConfigModal', 'none')} data-i18n="btn_cancel">Annuler</button>
-                <button className="btn btn-primary" onClick={() => settings.confirmExportCSV()} data-i18n="btn_export">📥 Exporter</button>
             </div>
         </div>
     </div>

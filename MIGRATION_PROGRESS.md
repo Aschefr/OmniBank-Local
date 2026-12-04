@@ -1,6 +1,15 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,887 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,887 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,921 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,921 nonblank lines.<!-- migration-loc:end -->
+
+## React CSV export and financial round trip
+
+React owns the export dialog and its column selection. The download service receives an ordered list of original column IDs.
+
+Edge compared all 17 export defaults, selection, download and reopening across four French and English desktop and mobile cases. Two fresh databases each imported all three records, preserved balances of 1,032.45 and 200.05, and produced byte-identical CSV downloads.
+
+[Evidence gallery](docs/migration-screenshots/csv-export-roundtrip/index.html)
+
 
 ## Dormant React component verification
 

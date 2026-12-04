@@ -1,0 +1,80 @@
+[
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "36b7e8acfe1f68ee285e146ce0b9028dfd0c205f4a9c8c7c1a992023326d21b4"
+    },
+    "lang": "fr",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "file": "export-pass-1.csv",
+    "bytes": 595,
+    "balances": {
+      "Compte test": "1032.45",
+      "Livret test": "200.05"
+    },
+    "columnNames": [
+      "Date de saisie",
+      "Date opération",
+      "Description",
+      "Montant",
+      "Type",
+      "Catégorie",
+      "Date de rapprochement",
+      "Répétition mensuelle",
+      "Répétition annuelle",
+      "Répétition bi-mensuelle",
+      "Jour de récurrence 1",
+      "Jour de récurrence 2",
+      "Documents joints",
+      "Bordereau de chèque",
+      "Depuis",
+      "Vers",
+      "ID"
+    ],
+    "imported": 3,
+    "byteIdenticalToDefaultExport": true,
+    "byteIdenticalToPreviousExport": false
+  },
+  {
+    "assets": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "bundle": "36b7e8acfe1f68ee285e146ce0b9028dfd0c205f4a9c8c7c1a992023326d21b4"
+    },
+    "lang": "en",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "file": "export-pass-2.csv",
+    "bytes": 595,
+    "balances": {
+      "Compte test": "1032.45",
+      "Livret test": "200.05"
+    },
+    "columnNames": [
+      "Date de saisie",
+      "Date opération",
+      "Description",
+      "Montant",
+      "Type",
+      "Catégorie",
+      "Date de rapprochement",
+      "Répétition mensuelle",
+      "Répétition annuelle",
+      "Répétition bi-mensuelle",
+      "Jour de récurrence 1",
+      "Jour de récurrence 2",
+      "Documents joints",
+      "Bordereau de chèque",
+      "Depuis",
+      "Vers",
+      "ID"
+    ],
+    "imported": 3,
+    "byteIdenticalToDefaultExport": true,
+    "byteIdenticalToPreviousExport": true
+  }
+]
