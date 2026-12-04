@@ -8,6 +8,70 @@ const { openApp, dismissOverlays } = require('../e2e/helpers/page_objects');
 const [baseline, candidate, output] = process.argv.slice(2);
 if (!baseline || !candidate || !output) throw new Error('Usage: node scripts/compare_frontends.cjs BASE_URL NEW_URL OUTPUT_DIR');
 
+async function compareHistoryActions(pages, pairs, id) {
+    const listUrl = url => url.pathname === '/api/history';
+    const purgeUrl = url => url.pathname === '/api/history/purge';
+    const entries = Array.from({length:51}, (_, index) => ({
+        id:index+1, action_type:'UPDATE', entity_type:'transaction', entity_id:index+1,
+        user_name:'Camille '+(index+1), timestamp:'2026-02-11T12:00:00', is_undone:false,
+        previous_state:JSON.stringify({description:'Transport',amount:12.05}),
+        new_state:JSON.stringify({description:'Transport',amount:19.95}),
+    }));
+    await Promise.all(pages.map(async page => {
+        await page.route(listUrl, route => {
+            const offset = Number(new URL(route.request().url()).searchParams.get('offset'));
+            return route.fulfill({json:entries.slice(offset,offset+50)});
+        });
+        await page.evaluate(async () => {
+            await window.app.loadView('dashboard');
+            window.API._invalidateInflight?.();
+            await window.app.loadView('history');
+        });
+        await expect(page.locator('#historyTableBody tr')).toHaveCount(50);
+        await page.locator('#btnNextHistory').click();
+        await expect(page.locator('#historyTableBody tr')).toHaveCount(1);
+        await expect(page.locator('#historyTableBody')).toContainText('Camille 51');
+        await expect(page.locator('#btnNextHistory')).toBeDisabled();
+        await page.locator('#btnPrevHistory').press('Enter');
+        await expect(page.locator('#historyTableBody tr')).toHaveCount(50);
+        await expect(page.locator('#btnPrevHistory')).toBeDisabled();
+        if (page.viewportSize().width <= 768) {
+            await page.locator('#historyPhoneList .plist-more').first().click();
+            await expect(page.locator('.phone-sheet, .acc-sheet').first()).toBeVisible();
+        }
+    }));
+    const phone = pages[0].viewportSize().width <= 768;
+    await capturePair(pages,pairs,id+'-actions',phone ? '.acc-sheet' : 'div:has(> #btnPrevHistory)');
+    await Promise.all(pages.map(async (page,index) => {
+        if (phone) await page.keyboard.press('Escape');
+        let deletes = 0;
+        await page.route(purgeUrl, route => {
+            assert.equal(route.request().method(),'DELETE');
+            assert.equal(new URL(route.request().url()).searchParams.get('older_than_days'),'90');
+            deletes++;
+            return route.fulfill({json:{ok:true}});
+        });
+        try {
+            const trigger = page.locator('#mainContent .view-header-toolbar button').first();
+            for (const accept of [false,true]) {
+                if (index === 0) page.once('dialog', dialog => accept ? dialog.accept() : dialog.dismiss());
+                await trigger.click();
+                if (index === 1) {
+                    const modal = page.locator('#inlineConfirm:visible');
+                    await expect(modal).toContainText('90');
+                    await modal.locator(accept ? '#confirmOk' : '#confirmCancel').click();
+                    await expect(modal).toBeHidden();
+                }
+                await expect.poll(() => deletes).toBe(Number(accept));
+            }
+        } finally {
+            await page.unroute(purgeUrl);
+            await page.unroute(listUrl);
+        }
+    }));
+    console.log('PASS',id);
+}
+
 async function compareBankConnection(pages, pairs, id) {
     const banks = [
         {name:'fixture_a',description:'Banque Saphir'},
@@ -3266,6 +3330,10 @@ async function main() {
                     const selected = await Promise.all(pages.map(page => page.locator('#langMenu .active').innerText()));
                     assert.equal(selected[0].replace(/\s/g, ''), selected[1].replace(/\s/g, ''));
                     for (const view of process.env.COMPARE_VIEWS?.split(',') ?? ['changelog', 'forecast_tracking', 'categories', 'history', 'accounts', 'bank_sync', 'chat', 'recurrences', 'dashboard', 'all_operations', 'analytics', 'budgets', 'overview', 'config', 'simulator', 'autopilot', 'sidebar', 'transaction_scrolling', 'attachments', 'operation_editor', 'operation_automations', 'transfer_review', 'operation_schedule', 'shell_dialogs', 'diagnostics', 'model_selection', 'series_dialogs', 'maintenance', 'exports', 'organization_users', 'analytics_controls', 'language_menu', 'notification_menu', 'notification_filters', 'report_draft', 'stream_controls', 'reply_versions', 'message_changes', 'context_summary', 'context_dialog', 'theme_menu', 'display_preferences', 'navigation', 'chat_bank_sync', 'chat_confirmation', 'setup', 'import_preview']) {
+                        if (view === 'history_actions') {
+                            await compareHistoryActions(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'bank_connection') {
                             await compareBankConnection(pages,pairs,view+'-'+lang+'-'+width);
                             continue;

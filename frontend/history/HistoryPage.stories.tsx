@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { HistoryPage, type HistoryServices } from './HistoryPage';
 import type { HistoryAction } from './model';
@@ -36,5 +36,30 @@ export const CompareChanges: Story = {
         await expect(dialog.getAllByText('Courant (bank)')).toHaveLength(2);
         await userEvent.click(dialog.getByRole('button', { name: fr.btn_close }));
         await expect(canvas.queryByRole('dialog')).toBeNull();
+    },
+};
+
+export const BrowseAndPurge: Story = {
+    args:{services:{...services, list:async offset => Array.from({length:offset ? 1 : 50},(_,index) =>
+        ({...action, id:offset+index+1, user_name:'Camille '+(offset+index+1)}))}},
+    play:async ({canvas, userEvent, args}) => {
+        await canvas.findByText('Camille 50', {selector:'td'});
+        await userEvent.click(canvas.getByRole('button',{name:/Suivant/}));
+        await canvas.findByText('Camille 51', {selector:'td'});
+        await expect(canvas.getByRole('button',{name:/Suivant/})).toBeDisabled();
+        await userEvent.click(canvas.getByRole('button',{name:/Précédent/}));
+        const row = (await canvas.findByText('Camille 1',{selector:'td'})).closest('tr')!;
+        await userEvent.click(within(row).getByRole('button',{name:fr.history_undo_btn}));
+        await expect(args.services.undo).toHaveBeenCalledWith(1);
+        const purge = canvas.getByRole('button',{name:fr.history_purge_btn});
+        await userEvent.click(purge);
+        await expect(canvas.getByRole('button',{name:fr.btn_cancel})).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await expect(args.services.purge).not.toHaveBeenCalled();
+        await expect(purge).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_confirm}));
+        await waitFor(() => expect(canvas.queryByRole('dialog')).not.toBeInTheDocument());
+        await expect(args.services.purge).toHaveBeenCalledTimes(1);
     },
 };

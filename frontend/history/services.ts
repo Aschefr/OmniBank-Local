@@ -86,17 +86,16 @@ export const historyServices: HistoryServices = {
     },
 
     async purge() {
-        if (!confirm("Voulez-vous purger l'historique des actions de plus de 90 jours ?")) return;
         try {
             await API.delete('/api/history/purge?older_than_days=90');
-            showToast("Historique purgé.", "success");
+            showToast(window.i18n.t('history_purge_success'), "success");
             if (window.app && window.app.updateHeaderHistoryState) {
                 window.app.updateHeaderHistoryState();
             }
             await window.app.mountedScreen?.refresh();
         } catch (e) {
             console.error("Échec de la purge", e);
-            showToast("Failed to purge", "error");
+            showToast(window.i18n.t('history_purge_error'), "error");
         }
     },
 

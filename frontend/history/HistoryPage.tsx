@@ -2,6 +2,7 @@ import { SheetIcon, usePhoneSheet } from '../PhoneSheet';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { HistoryDetail, type References } from './HistoryDetail';
 import { HistoryScreen } from './HistoryScreen';
+import { InlineDialog } from '../common/InlineDialog';
 import { historyRow, type HistoryAction } from './model';
 
 export interface HistoryServices {
@@ -20,6 +21,8 @@ export function HistoryPage({ services, ref }: { services: HistoryServices; ref?
     const [offset, setOffset] = useState(0);
     const [actions, setActions] = useState<HistoryAction[] | null>(null);
     const [selected, setSelected] = useState<HistoryAction | null>(null);
+    const [confirmPurge, setConfirmPurge] = useState(false);
+    const [purging, setPurging] = useState(false);
     const generation = useRef(0);
     const refresh = useCallback(async () => {
         const version = ++generation.current;
@@ -52,7 +55,16 @@ export function HistoryPage({ services, ref }: { services: HistoryServices; ref?
                     ],
                 });
             }}
-            page={next => { setActions(null); setOffset(next); }} purge={() => void services.purge()} />
+            page={next => { setActions(null); setOffset(next); }} purge={() => setConfirmPurge(true)} />
+        {confirmPurge && <InlineDialog open dialog={{kind:'confirm', title:t('history_purge_btn'),
+            message:t('history_purge_question'), okLabel:t('btn_confirm'), cancelLabel:t('btn_cancel'),
+            busy:purging, focusOnOpen:true, finish:async accepted => {
+                if (purging) return;
+                if (!accepted) { setConfirmPurge(false); return; }
+                setPurging(true);
+                try { await services.purge(); }
+                finally { setPurging(false); setConfirmPurge(false); }
+            }}} />}
         {sheet.element}
         {selected && <HistoryDetail key={selected.id} action={selected} t={services.t} references={services.references} close={() => setSelected(null)} />}
     </>;

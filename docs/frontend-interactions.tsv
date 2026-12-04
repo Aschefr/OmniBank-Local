@@ -434,11 +434,11 @@ overview	Inspect cockpit Auto-Pilot status by click or hover	frontend/overview/O
 overview	Toggle Auto-Pilot in the cockpit panel	frontend/overview/OverviewPilot.tsx	review		Source frontend/overview/OverviewPilot.tsx:199 at 2635380a.
 overview	Navigate to Auto-Pilot from the cockpit panel	frontend/overview/OverviewPilot.tsx	review		Source frontend/overview/OverviewPilot.tsx:219 at 2635380a.
 overview	Close the cockpit Auto-Pilot panel	frontend/overview/OverviewPilot.tsx	review		Source frontend/overview/OverviewPilot.tsx:192 at 2635380a.
-history	Request a history purge	frontend/history/HistoryScreen.tsx	review		Source frontend/history/HistoryScreen.tsx:30 at 2635380a.
-history	Undo a specific history entry	frontend/history/HistoryScreen.tsx	review		Source frontend/history/HistoryScreen.tsx:42 at 2635380a.
-history	Open a history row action sheet on mobile	frontend/history/HistoryScreen.tsx	review		Source frontend/history/HistoryScreen.tsx:52 at 2635380a.
-history	Go to the previous history page	frontend/history/HistoryScreen.tsx	review		Source frontend/history/HistoryScreen.tsx:63 at 2635380a.
-history	Go to the next history page	frontend/history/HistoryScreen.tsx	review		Source frontend/history/HistoryScreen.tsx:65 at 2635380a.
+history	Request a history purge	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
+history	Undo a specific history entry	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
+history	Open a history row action sheet on mobile	frontend/history/HistoryPage.tsx	verified	scripts/compare_frontends.cjs#compareHistoryActions	usePhoneSheet registers Escape only while open and removes its listener on close or unmount. The mobile comparison opens the sheet and dismisses it with Escape.
+history	Go to the previous history page	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
+history	Go to the next history page	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
 categories	Open category automation settings	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:81 at 2635380a.
 categories	Save custom transaction type labels	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:86 at 2635380a.
 categories	Close or reopen a category	frontend/categories/CategoriesScreen.tsx	review		Source frontend/categories/CategoriesScreen.tsx:134 at 2635380a.

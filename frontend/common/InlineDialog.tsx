@@ -17,6 +17,7 @@ type Confirmation = Common & {
     kind: 'confirm' | 'message';
     message: string | HTMLElement | ReactElement;
     busy?:boolean;
+    focusOnOpen?: boolean;
     finish(value: boolean): void;
 };
 type Dialog = Prompt | Confirmation;
@@ -36,6 +37,14 @@ function Message({value}: {value: string | HTMLElement | ReactElement}) {
 
 export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
     const input = useRef<HTMLInputElement>(null);
+    const cancel = useRef<HTMLButtonElement>(null);
+    const focusOnOpen = dialog.kind !== 'prompt' && dialog.focusOnOpen;
+    useLayoutEffect(() => {
+        if (!open || !focusOnOpen) return;
+        const trigger = document.activeElement;
+        cancel.current?.focus();
+        return () => { if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus(); };
+    }, [open, focusOnOpen]);
     const prompt = dialog.kind === 'prompt';
     const prefix = prompt ? 'prompt' : 'confirm';
     const accept = () => {
@@ -44,6 +53,12 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
     };
     return <div id={prompt ? 'inlinePrompt' : 'inlineConfirm'} className="modal-overlay"
         role="dialog" aria-modal="true" aria-labelledby={prefix + 'Title'}
+        onKeyDown={event => {
+            if (focusOnOpen && event.key === 'Escape' && dialog.kind === 'confirm' && !dialog.busy) {
+                event.preventDefault();
+                dialog.finish(false);
+            }
+        }}
         style={{display: open ? 'flex' : 'none', zIndex: prompt ? 10001 : 10100}}>
         <div className="modal" style={prompt ? undefined : {maxWidth: 650}}>
             <h3 id={prefix + 'Title'}>{dialog.title}</h3>
@@ -56,7 +71,7 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
                 </div>
                 : <Message value={dialog.message} />}
             <div className="modal-actions">
-                {dialog.kind !== 'message' && <button id={prefix + 'Cancel'} className="btn btn-secondary"
+                {dialog.kind !== 'message' && <button ref={cancel} disabled={dialog.kind === 'confirm' && dialog.busy} id={prefix + 'Cancel'} className="btn btn-secondary"
                     onClick={() => dialog.kind === 'prompt' ? dialog.finish(null) : dialog.finish(false)}>
                     {dialog.cancelLabel}
                 </button>}
