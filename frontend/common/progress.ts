@@ -1,3 +1,4 @@
+import {startupState} from '../layout/startupState';
 export const GlobalProgress = {
     _element: null as HTMLElement | null,
     _activeCount: 0,
@@ -8,8 +9,7 @@ export const GlobalProgress = {
     _progressInterval: undefined as number | undefined,
 
     _isAppInitLoaderVisible() {
-        const loader = document.getElementById('appInitLoader');
-        return loader && loader.style.display !== 'none' && loader.style.opacity !== '0';
+        return startupState.started && !startupState.snapshot().revealed;
     },
 
     _getOrCreateElement() {

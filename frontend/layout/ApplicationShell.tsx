@@ -1,3 +1,4 @@
+import {StartupPresentation} from './StartupPresentation';
 import {ApplicationActivity} from './ApplicationActivity';
 import {CleanupWorkspace} from '../settings/CleanupWorkspace';
 import {RestoreNotice} from '../autopilot/RestoreNotice';
@@ -22,6 +23,7 @@ import {ModalBackdropGuard} from './ModalBackdropGuard';
 
 export function mountApplicationShell(element: HTMLElement, actions: ShellActions) {
     flushSync(() => containerRoot(element).render(<>
+        <StartupPresentation app={actions.app}/>
         <ApplicationActivity app={actions.app}/>
         <RestoreNotice/>
         <ToastStack/>

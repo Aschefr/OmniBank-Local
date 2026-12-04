@@ -1,3 +1,4 @@
+import {startupState} from './startupState';
 import {useMobileSidebar} from './useMobileSidebar';
 import {SessionHeader} from '../settings/SessionHeader';
 import {SetupWizardWorkspace} from '../onboarding/SetupWizardWorkspace';
@@ -15,6 +16,7 @@ import {QuickPaySettings} from '../accounts/QuickPaySettings';
 import type {ShellActions} from '../layout/shellActions';
 
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
+    const {revealed}=useSyncExternalStore(startupState.subscribe,startupState.snapshot);
     const locale = window.i18n;
     const {languages, selected, flag} = useSyncExternalStore(locale.subscribe, locale.snapshot);
     const selectedTheme = useSyncExternalStore(theme.subscribe,theme.snapshot);
@@ -26,7 +28,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
         app.loadView(view);
     }
     return <>
-        <div className="app-container" style={{opacity: '0', transition: 'opacity 0.3s ease'}}>
+        <div className="app-container" style={{opacity:revealed ? 1 : 0, transition:'opacity 0.3s ease'}}>
         <header className="app-header">
             <div style={{display: 'flex', alignItems: 'center', gap: '10px'}}>
                 <button id="mobileMenuBtn" aria-controls="sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)} className="mobile-only-btn" style={{display: 'none', fontSize: '20px', background: 'none', border: 'none', color: 'var(--text-main)', cursor: 'pointer'}}>☰</button>

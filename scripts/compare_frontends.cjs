@@ -410,7 +410,8 @@ async function compareReviewDisclosure(pages, pairs, id) {
 
 async function compareChangelog(pages,pairs,id,lang,width) {
     const endpoint = url => url.pathname === '/api/changelog';
-    const fixture = {version:'1.13.0', history:[
+    const versions=await Promise.all(pages.map(async page=>(await (await page.request.get('/api/version')).json()).version));
+    const fixture = {history:[
         {version:'Unreleased',notes:'## Budget · 125,75 €\n\n**Prévision** <iframe title="Removed by sanitizer"></iframe>'},
         {version:'1.12.0',notes:'## 19,55 €',date:'2026-11-30'},
     ]};
@@ -441,10 +442,10 @@ async function compareChangelog(pages,pairs,id,lang,width) {
     });
 
     try {
-        const before = await Promise.all(pages.map(async page => {
+        const before = await Promise.all(pages.map(async (page,index) => {
             await page.route(endpoint,route => {
                 assert.equal(new URL(route.request().url()).searchParams.get('lang'),lang);
-                return route.fulfill({json:fixture});
+                return route.fulfill({json:{...fixture,version:versions[index]}});
             });
             await page.reload();
             await dismissOverlays(page);
@@ -453,7 +454,9 @@ async function compareChangelog(pages,pairs,id,lang,width) {
             await reopen(page);
             return {finances,changelog:await read(page)};
         }));
-        assert.deepEqual(before[1],before[0]);
+        before.forEach((entry,index)=>assert.equal(entry.changelog.version,'v'+versions[index]));
+        const comparable=entry=>({finances:entry.finances,title:entry.changelog.title,amounts:entry.changelog.amounts,unreleased:entry.changelog.unreleased});
+        assert.deepEqual(comparable(before[1]),comparable(before[0]));
         await capturePair(pages,pairs,id,modal+' > .modal');
         await Promise.all(pages.map(async (page,index) => {
             await page.locator(close).click();
@@ -3901,6 +3904,8 @@ async function main() {
             try {
                 const bundles = [process.env.COMPARE_BASELINE_BUNDLE, process.env.COMPARE_CANDIDATE_BUNDLE];
                 await Promise.all(contexts.map(async (context, index) => {
+                    const documentPath = [process.env.COMPARE_BASELINE_HTML,process.env.COMPARE_CANDIDATE_HTML][index];
+                    if (documentPath) await context.route(url=>url.pathname==='/',route=>route.fulfill({path:documentPath,contentType:'text/html; charset=utf-8'}));
                     if (index === 1 && process.env.COMPARE_CANDIDATE_I18N) {
                         await context.route(url => /^\/static\/i18n\/(en|fr)\.json$/.test(url.pathname),route =>
                             route.fulfill({path:path.join(process.env.COMPARE_CANDIDATE_I18N,path.basename(new URL(route.request().url()).pathname)),contentType:'application/json'}));

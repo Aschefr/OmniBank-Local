@@ -1,3 +1,4 @@
+import {startupState} from './layout/startupState';
 import {navigationDisplay} from './layout/NavigationPresentation';
 import {ApplicationActivityState} from './layout/applicationActivityState';
 import {mountUnavailableRoute} from './layout/UnavailableRoute';
@@ -218,7 +219,7 @@ export class App {
                     const lastSeen = window.ProfileStorage.get('omni_last_seen_version');
                     if (lastSeen && lastSeen !== version) {
                         // Version changed (or first time feature is seen) → show changelog after UI loads
-                        setTimeout(() => this.showChangelog(), 1500);
+                        startupState.requestNotes();
                     }
                     window.ProfileStorage.set('omni_last_seen_version', version);
                 }
@@ -229,13 +230,6 @@ export class App {
     }
 
     async init() {
-        // Safety timeout to ensure appInitLoader can never freeze the screen
-        setTimeout(() => {
-            window.hideAppInitLoader();
-            const container = document.querySelector<HTMLElement>('.app-container');
-            if (container && container.style.opacity !== '1') container.style.opacity = '1';
-        }, 5000);
-
         try {
             // Init i18n
             await window.i18n.init();
@@ -285,8 +279,6 @@ export class App {
                 console.error("Failed to load profiles", (pDataRes.status === 'rejected' ? pDataRes.reason : 'Réponse vide'));
                 if (window.ServerConfig && typeof window.ServerConfig.openModal === 'function') {
                     window.hideAppInitLoader();
-                    const container = document.querySelector<HTMLElement>('.app-container');
-                    if (container) container.style.opacity = '1';
                     window.ServerConfig.openModal({ autoScan: true });
                 }
             }
@@ -308,8 +300,6 @@ export class App {
                 if (wizardShown) {
                     // Reveal UI behind wizard (for theme consistency)
                     window.hideAppInitLoader();
-                    const container = document.querySelector<HTMLElement>('.app-container');
-                    if (container) container.style.opacity = '1';
                     return; // Wizard handles the rest
                 }
             }
@@ -330,8 +320,6 @@ export class App {
             await this._initUI();
         } catch (e) {
             console.error('[App] init() fatal error — forcing UI reveal:', e);
-            const container = document.querySelector<HTMLElement>('.app-container');
-            if (container) container.style.opacity = '1';
             window.hideAppInitLoader();
         }
     }
@@ -397,8 +385,6 @@ export class App {
             console.error('[App] _initUI error:', uiError);
         } finally {
             // Reveal UI after init is complete (prevents FOUC)
-            const container = document.querySelector<HTMLElement>('.app-container');
-            if (container) container.style.opacity = '1';
             window.hideAppInitLoader();
         }
 
@@ -934,16 +920,7 @@ export class App {
 
 
 export function startApp() {
-    window.hideAppInitLoader = function() {
-        try {
-            sessionStorage.removeItem('omni_switching_profile');
-            const loader = document.getElementById('appInitLoader');
-            if (loader && loader.style.display !== 'none') {
-                loader.style.opacity = '0';
-                setTimeout(() => { loader.style.display = 'none'; }, 300);
-            }
-        } catch (_) {}
-    };
+    window.hideAppInitLoader = startupState.reveal;
 
     // ── Assemblage modulaire sur la classe App ──
     if (window.AppModules) {
@@ -1023,5 +1000,4 @@ export function startApp() {
             render({phase:'ready', tx, review:queue?.find(item => item.id === txId)});
         } catch { render({phase:'error'}); }
     };
-    document.addEventListener('DOMContentLoaded', () => app.init());
 }
