@@ -160,7 +160,7 @@ export const api = {
         // PERF: Déduplication — si un GET identique est déjà en cours, réutiliser la même Promise
         // Des en-têtes différents (jeton du coffre…) peuvent donner une autre réponse
         const cacheKey = extraOptions.headers ? `${endpoint}|${JSON.stringify(extraOptions.headers)}` : endpoint;
-        if (this._inflight[cacheKey]) {
+        if (!extraOptions.signal && this._inflight[cacheKey]) {
             return this._inflight[cacheKey] as Promise<T>;
         }
 
@@ -178,6 +178,8 @@ export const api = {
             return res.json();
         });
 
+        // Une lecture annulable appartient à son appelant : ne pas interrompre les autres consommateurs.
+        if (extraOptions.signal) return promise;
         this._inflight[cacheKey] = promise;
         // Auto-expire après 500ms pour éviter les données stale
         promise.finally(() => {

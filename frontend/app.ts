@@ -1,4 +1,6 @@
 import {navigationDisplay} from './layout/NavigationPresentation';
+import {ApplicationActivityState} from './layout/applicationActivityState';
+import {mountUnavailableRoute} from './layout/UnavailableRoute';
 import {automationDialog} from './transactions/operationAutomationServices';
 import {DisplayPreferences} from './layout/displayPreferences';
 import {HeaderHistoryState, type HistoryAction, type HistoryStatus} from './history/headerState';
@@ -57,6 +59,7 @@ type NotificationMethods = typeof import('./notifications/controller').notificat
 export interface App extends Session, Sidebar, NotificationMethods {}
 
 export class App {
+    readonly activity = new ApplicationActivityState();
     readonly headerHistory = new HeaderHistoryState();
     readonly displayPreferences = new DisplayPreferences(() => {
         window.TimelineView?._vt?.refresh();
@@ -66,7 +69,7 @@ export class App {
     config:Config = {}; profiles:Profile[] = []; activeProfileId = '';
     accounts:NonNullable<Window['app']['accounts']> = []; currentUser:string | null = null;
     mountedScreen:Mounted | null = null; navigate?:ReturnType<typeof startNavigation>;
-    _activeViewDebounceWaiters:(()=>void)[] = []; _staleSyncButtonChecks = 0; _bootTime = 0;
+    _staleSyncButtonChecks = 0; _bootTime = 0;
     _appVersion?:string; _appVersionLoaded = false; _uiInitialized = false;
     currentView = 'dashboard';
     restoreProfileView:boolean;
@@ -402,75 +405,7 @@ export class App {
         // Phase 9: Init user switcher if org mode
         this._initUserSwitcher();
 
-        // Init Notification Center
-        this._initNotifications();
-
-        // Reactive EventBus Data Sync (Automatic sidebar & active view refresh on mutations)
-        if (window.EventBus) {
-            let _mutationDebounceTimer:number | undefined;
-            window.EventBus.on('data:mutated', (detail) => {
-                const ep = detail && typeof detail === 'object' && 'endpoint' in detail ? String(detail.endpoint) : '';
-                // Ignorer les endpoints non financiers ou bac à sable (chat, logs, feedback, diagnostics, simulator, config UI, utilitaires IA)
-                if (ep.includes('/chat/') ||
-                    ep.includes('/feedback') ||
-                    ep.includes('/log_action') ||
-                    ep.includes('/diagnostics') ||
-                    ep.includes('/simulator/') ||
-                    ep.includes('/config') ||
-                    ep.includes('/ai/categorize') ||
-                    ep.includes('/smart-labels/')) {
-                    return;
-                }
-                clearTimeout(_mutationDebounceTimer);
-                _mutationDebounceTimer = window.setTimeout(() => {
-                    this.refreshSidebar().catch(e => console.warn('[App] EventBus refreshSidebar error:', e));
-                    this.refreshActiveView().catch(e => console.warn('[App] EventBus refreshActiveView error:', e));
-                }, 100);
-            });
-        }
-
-        // Global Real-Time Reactivity Listeners (Zero F5)
-        const reactiveRefreshHandler = () => this.refreshActiveView();
-        window.addEventListener('transactions_updated', reactiveRefreshHandler);
-        window.addEventListener('transactions_changed', reactiveRefreshHandler);
-        window.addEventListener('transactions-changed', reactiveRefreshHandler);
-        window.addEventListener('transactions:refresh', reactiveRefreshHandler);
-        window.addEventListener('bank_sync_completed', () => {
-            this.updateAutopilotBadge();
-            this.refreshActiveView();
-        });
-        window.addEventListener('autopilot_updated', () => {
-            this.updateAutopilotBadge();
-            this.refreshActiveView();
-        });
-        window.addEventListener('budgets:refresh', reactiveRefreshHandler);
-        window.addEventListener('timeline:refresh', reactiveRefreshHandler);
-        window.addEventListener('categoriesUpdated', reactiveRefreshHandler);
-        window.addEventListener('categories-changed', reactiveRefreshHandler);
-        window.addEventListener('recurrences:updated', reactiveRefreshHandler);
-
-        // Document visibility change (Alt-Tab, smartphone 2FA return)
-        document.addEventListener('visibilitychange', async () => {
-            if (document.hidden) return;
-            const now = Date.now();
-            // Période de grâce de 4s après le chargement initial pour ignorer les micro-transitions de rendu mobile
-            if (now - (this._bootTime || 0) < 4000) return;
-            // Cooldown de 3s pour éviter les multi-rechargements intempestifs
-            if (now - (this._lastActiveViewRefreshAt || 0) < 3000) return;
-
-            this._lastActiveViewRefreshAt = now;
-            this._accelerateSyncWatcher();
-            await Promise.all([
-                this.refreshActiveView(),
-                this.refreshSidebar(),
-                this.updateAutopilotBadge(),
-                typeof this.loadNotifications === 'function' ? this.loadNotifications(true) : Promise.resolve()
-            ]).catch(e => console.warn('[App] Visibility refresh error:', e));
-        });
-
-        // Initialize global bank sync & auto-pilot watcher
-        this._initGlobalSyncWatcher();
-
+        this.activity.start();
         this.updateHeaderHistoryState();
         this.updateAutopilotBadge();
     }
@@ -496,25 +431,20 @@ export class App {
     _refreshActiveViewInFlight = false;
     _queuedRefreshActiveView = false;
     _lastActiveViewRefreshAt = 0;
-    _activeViewDebounceTimer:number | undefined;
+    private refreshGeneration = 0;
+    disposeActivityRefresh() {
+        this.refreshGeneration++;
+        this._refreshActiveViewInFlight = false;
+        this._queuedRefreshActiveView = false;
+    }
 
     async refreshActiveView(options:{highlightTxId?:number | null; force?:boolean; immediate?:boolean} = {}):Promise<void> {
         const { highlightTxId = null, force = false, immediate = false } = options;
 
-        if (!immediate) {
-            clearTimeout(this._activeViewDebounceTimer);
-            return new Promise<void>((resolve) => {
-                // Un appel remplacé par un autre pendant ce délai répond avec lui : son attente ne reste jamais suspendue
-                (this._activeViewDebounceWaiters ||= []).push(resolve);
-                this._activeViewDebounceTimer = window.setTimeout(async () => {
-                    const waiters = this._activeViewDebounceWaiters;
-                    this._activeViewDebounceWaiters = [];
-                    await this.refreshActiveView({ highlightTxId, force, immediate: true });
-                    waiters.forEach(done => done());
-                }, 100);
-            });
+        if (!immediate && this.activity.controls) {
+            return this.activity.controls.debounce(() => this.refreshActiveView({highlightTxId,force,immediate:true}));
         }
-
+        const generation = this.refreshGeneration;
         if (this._refreshActiveViewInFlight) {
             this._queuedRefreshActiveView = true;
             return;
@@ -584,6 +514,7 @@ export class App {
         } catch (err) {
             console.warn(`[App] Erreur lors du refreshActiveView (${curView}):`, err);
         } finally {
+            if (generation !== this.refreshGeneration) return;
             this._refreshActiveViewInFlight = false;
             if (this._queuedRefreshActiveView) {
                 this._queuedRefreshActiveView = false;
@@ -592,7 +523,6 @@ export class App {
         }
     }
 
-    _syncWatcherTimer:number | undefined;
     _lastSyncExecutionAt:string | null = null;
     _isSyncRunning = false;
     _serverMarkers:{labels:string|null;budgets:string|null} | null = null;
@@ -622,107 +552,82 @@ export class App {
         }
     }
 
-    _initGlobalSyncWatcher() {
-        if (this._syncWatcherTimer) return;
+    async pollBankStatus(signal:AbortSignal):Promise<number> {
+        const status = await API.get<Status>('/api/autopilot/status', {silent:true,signal}).catch(() => null);
+        if (signal.aborted || !status) return 10000;
+        const prevIsSyncing = this._isSyncRunning;
+        const currentIsSyncing = Boolean(status.is_syncing);
+        const currentLastExec = status.last_bank_sync_at || status.last_execution_at || null;
+        const remSec = status.next_execution_countdown_seconds;
 
-        const checkStatus = async () => {
-            try {
-                if (document.hidden) {
-                    this._syncWatcherTimer = window.setTimeout(checkStatus, 15000);
-                    return;
-                }
+        this._isSyncRunning = currentIsSyncing;
 
-                const status = await API.get<Status>('/api/autopilot/status', { silent: true }).catch(() => null);
-                if (!status) {
-                    this._syncWatcherTimer = window.setTimeout(checkStatus, 10000);
-                    return;
-                }
-
-                const prevIsSyncing = this._isSyncRunning;
-                const currentIsSyncing = Boolean(status.is_syncing);
-                const currentLastExec = status.last_bank_sync_at || status.last_execution_at || null;
-                const remSec = status.next_execution_countdown_seconds;
-
-                this._isSyncRunning = currentIsSyncing;
-
-                // Changements faits côté serveur, sans passer par ce navigateur
-                const markers = { labels: status.labels_refined_at || null, budgets: status.background_changed_at || null };
-                if (this._serverMarkers) {
-                    if (markers.labels && markers.labels !== this._serverMarkers.labels) this._pendingServerRefresh.labels = true;
-                    if (markers.budgets && markers.budgets !== this._serverMarkers.budgets) this._pendingServerRefresh.budgets = true;
-                }
-                this._serverMarkers = markers;
-
-                const execChanged = (this._lastSyncExecutionAt && currentLastExec && this._lastSyncExecutionAt !== currentLastExec);
-                // La date du relevé avance dès son lancement et après chaque banque : tant qu'il tourne, rien n'est terminé
-                const syncJustCompleted = !currentIsSyncing && (prevIsSyncing || execChanged);
-
-                if (syncJustCompleted) {
-                    this._lastSyncExecutionAt = currentLastExec;
-                    this._pendingServerRefresh = { labels: false, budgets: false };
-                    console.info('[App] Synchronisation automatique terminée détectée. Actualisation réactive globale (Zero F5)...');
-
-                    window.dispatchEvent(new CustomEvent('bank_sync_completed'));
-                    window.dispatchEvent(new CustomEvent('autopilot_updated'));
-                    window.dispatchEvent(new CustomEvent('transactions_updated'));
-
-                    await Promise.all([
-                        this.refreshActiveView(),
-                        this.refreshSidebar()
-                    ]);
-                    this.updateAutopilotBadge();
-                    if (typeof this.loadNotifications === 'function') {
-                        this.loadNotifications(true);
-                    }
-                    // Relevé lancé depuis ce navigateur : son suivi mène le bouton jusqu'à « Relevé terminé »
-                    const bankSync = window.BankSyncView;
-                    if (bankSync && typeof bankSync.setButtonsState === 'function'
-                        && bankSync._syncState === 'syncing' && !bankSync._syncPollingTimer && !bankSync._syncFinishing) {
-                        bankSync.setButtonsState('idle');
-                    }
-                    if (window.BankSyncView && typeof window.BankSyncView.loadConnections === 'function') {
-                        window.BankSyncView.loadConnections().catch(() => {});
-                    }
-                } else if (!this._lastSyncExecutionAt && currentLastExec) {
-                    this._lastSyncExecutionAt = currentLastExec;
-                } else if (!currentIsSyncing) {
-                    this._applyPendingServerRefresh();
-                }
-
-                // Filet : bouton resté sur « Relevé en cours » sans relevé côté serveur ni suivi actif.
-                // Deux constats de suite, pour ne pas couper un relevé dont la demande vient de partir.
-                const bankSyncBtn = window.BankSyncView;
-                const staleSyncButton = !currentIsSyncing && bankSyncBtn && bankSyncBtn._syncState === 'syncing'
-                    && !bankSyncBtn._syncPollingTimer && !bankSyncBtn._syncFinishing;
-                this._staleSyncButtonChecks = staleSyncButton ? (this._staleSyncButtonChecks || 0) + 1 : 0;
-                if (this._staleSyncButtonChecks >= 2) {
-                    this._staleSyncButtonChecks = 0;
-                    bankSyncBtn.setButtonsState('idle');
-                }
-
-                if (remSec !== null && remSec <= 0 && status.is_enabled && status.bank_auto_sync_enabled && status.vault_unlocked && !currentIsSyncing) {
-                    if (this.currentView !== 'autopilot') {
-                        API.post('/api/bank-sync/trigger-auto-sync', { force: false, trigger_source: 'scheduled' }, { silent: true }).catch(() => {});
-                    }
-                }
-
-                const nextInterval = (currentIsSyncing || (remSec !== null && remSec <= 2)) ? 1500 : 10000;
-                this._syncWatcherTimer = window.setTimeout(checkStatus, nextInterval);
-            } catch (err) {
-                this._syncWatcherTimer = window.setTimeout(checkStatus, 12000);
-            }
-        };
-
-        this._syncWatcherTimer = window.setTimeout(checkStatus, 2500);
-    }
-
-    _accelerateSyncWatcher() {
-        if (this._syncWatcherTimer) {
-            clearTimeout(this._syncWatcherTimer);
-            this._syncWatcherTimer = undefined;
+        // Changements faits côté serveur, sans passer par ce navigateur
+        const markers = { labels: status.labels_refined_at || null, budgets: status.background_changed_at || null };
+        if (this._serverMarkers) {
+            if (markers.labels && markers.labels !== this._serverMarkers.labels) this._pendingServerRefresh.labels = true;
+            if (markers.budgets && markers.budgets !== this._serverMarkers.budgets) this._pendingServerRefresh.budgets = true;
         }
-        this._initGlobalSyncWatcher();
+        this._serverMarkers = markers;
+
+        const execChanged = (this._lastSyncExecutionAt && currentLastExec && this._lastSyncExecutionAt !== currentLastExec);
+        // La date du relevé avance dès son lancement et après chaque banque : tant qu'il tourne, rien n'est terminé
+        const syncJustCompleted = !currentIsSyncing && (prevIsSyncing || execChanged);
+
+        if (syncJustCompleted) {
+            this._lastSyncExecutionAt = currentLastExec;
+            this._pendingServerRefresh = { labels: false, budgets: false };
+            console.info('[App] Synchronisation automatique terminée détectée. Actualisation réactive globale (Zero F5)...');
+
+            window.dispatchEvent(new CustomEvent('bank_sync_completed'));
+            window.dispatchEvent(new CustomEvent('autopilot_updated'));
+            window.dispatchEvent(new CustomEvent('transactions_updated'));
+
+            await Promise.all([
+                this.refreshActiveView(),
+                this.refreshSidebar()
+            ]);
+            if (signal.aborted) return 10000;
+            this.updateAutopilotBadge();
+            if (typeof this.loadNotifications === 'function') {
+                this.loadNotifications(true);
+            }
+            // Relevé lancé depuis ce navigateur : son suivi mène le bouton jusqu'à « Relevé terminé »
+            const bankSync = window.BankSyncView;
+            if (bankSync && typeof bankSync.setButtonsState === 'function'
+                && bankSync._syncState === 'syncing' && !bankSync._syncPollingTimer && !bankSync._syncFinishing) {
+                bankSync.setButtonsState('idle');
+            }
+            if (window.BankSyncView && typeof window.BankSyncView.loadConnections === 'function') {
+                window.BankSyncView.loadConnections().catch(() => {});
+            }
+        } else if (!this._lastSyncExecutionAt && currentLastExec) {
+            this._lastSyncExecutionAt = currentLastExec;
+        } else if (!currentIsSyncing) {
+            this._applyPendingServerRefresh();
+        }
+
+        // Filet : bouton resté sur « Relevé en cours » sans relevé côté serveur ni suivi actif.
+        // Deux constats de suite, pour ne pas couper un relevé dont la demande vient de partir.
+        const bankSyncBtn = window.BankSyncView;
+        const staleSyncButton = !currentIsSyncing && bankSyncBtn && bankSyncBtn._syncState === 'syncing'
+            && !bankSyncBtn._syncPollingTimer && !bankSyncBtn._syncFinishing;
+        this._staleSyncButtonChecks = staleSyncButton ? (this._staleSyncButtonChecks || 0) + 1 : 0;
+        if (this._staleSyncButtonChecks >= 2) {
+            this._staleSyncButtonChecks = 0;
+            bankSyncBtn.setButtonsState('idle');
+        }
+
+        if (remSec !== null && remSec <= 0 && status.is_enabled && status.bank_auto_sync_enabled && status.vault_unlocked && !currentIsSyncing) {
+            if (this.currentView !== 'autopilot') {
+                API.post('/api/bank-sync/trigger-auto-sync', { force: false, trigger_source: 'scheduled' }, { silent: true }).catch(() => {});
+            }
+        }
+
+        return (currentIsSyncing || (remSec !== null && remSec <= 2)) ? 1500 : 10000;
     }
+
+    _accelerateSyncWatcher() {this.activity.controls?.accelerate();}
 
     async refreshAll() {
         await Promise.all([
@@ -929,7 +834,7 @@ export class App {
             pilot.init();
             this.updateAutopilotBadge();
         } else {
-            main.innerHTML = `<h2>${window.i18n.t('nav_' + viewName)}</h2><p>${window.i18n.t('label_in_construction')}</p>`;
+            this.mountedScreen = mountUnavailableRoute(main,window.i18n.t('nav_' + viewName),window.i18n.t('label_in_construction'));
         }
 
         window.i18n.translateDOM(main);

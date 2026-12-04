@@ -1,3 +1,4 @@
+import type {ApplicationActivityState} from '../layout/applicationActivityState';
 import {startReportChat} from '../chat/reportDraft';
 import {requestNotificationMenu} from './menuRequest';
 import {noticeAction} from './actions';
@@ -9,62 +10,13 @@ import {noticePresentation, noticeLink, type Notice} from './presentation';
 interface Host {
     currentView:string; loadView(view:string):void;
     _knownNotifIds?:Set<number>;
-    _notifInterval:number; _notifTimer:number | null; _fastPollingSafetyTimeout:number | null;
+    activity:ApplicationActivityState;
 }
 
 export const notifications = controllerMethods<Host & typeof noticePresentation>()({
     ...noticePresentation,
 
-    _initNotifications() {
-        // Load notifications initially
-        this.loadNotifications();
-
-        // Dynamic notification polling
-        this._notifInterval = 15000; // Base: 15s (Zero F5 réactivité)
-        this._notifTimer = null;
-        this._startNotifPolling();
-
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) {
-                this.loadNotifications();
-                this._startNotifPolling();
-            }
-        });
-    },
-
-    _startNotifPolling() {
-        if (this._notifTimer) clearTimeout(this._notifTimer);
-
-        const poll = async () => {
-            if (document.hidden) {
-                this._notifTimer = null;
-                return;
-            }
-            await this.loadNotifications();
-            this._notifTimer = window.setTimeout(poll, this._notifInterval);
-        };
-        this._notifTimer = window.setTimeout(poll, this._notifInterval);
-    },
-
-    setFastNotificationsPolling(active:boolean) {
-        const newInterval = active ? 2500 : 15000;
-        if (this._notifInterval !== newInterval) {
-            this._notifInterval = newInterval;
-            this._startNotifPolling();
-        }
-        // Auto-disable fast polling after a safety timeout (5 minutes) to avoid infinite polling if something goes wrong
-        if (active) {
-            if (this._fastPollingSafetyTimeout) clearTimeout(this._fastPollingSafetyTimeout);
-            this._fastPollingSafetyTimeout = window.setTimeout(() => {
-                this.setFastNotificationsPolling(false);
-            }, 300000);
-        } else {
-            if (this._fastPollingSafetyTimeout) {
-                clearTimeout(this._fastPollingSafetyTimeout);
-                this._fastPollingSafetyTimeout = null;
-            }
-        }
-    },
+    setFastNotificationsPolling(active:boolean) {this.activity.controls?.setFast(active);},
 
     openNotificationsMenu() {
         this.loadNotifications();
@@ -83,15 +35,16 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
         this.openNotificationsMenu();
     },
 
-    async loadNotifications(silent = true) {
+    async loadNotifications(silent = true, signal?:AbortSignal) {
         try {
-            const opt = silent ? { silent: true } : {};
+            const opt = {silent,signal};
             const [activeNotifs, archivedNotifs, pendingTransfers] = await Promise.all([
                 API.get('/api/notifications?archived=false', opt),
                 API.get('/api/notifications?archived=true', opt),
                 API.get('/api/cross-profile/pending', opt).catch(() => [])
             ]);
 
+            if (signal?.aborted) return;
             const data:NotificationData = {
                 active:Array.isArray(activeNotifs) ? activeNotifs : [],
                 archived:Array.isArray(archivedNotifs) ? archivedNotifs : [],
@@ -162,7 +115,7 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
                                             window.ChatView.selectSession(linkData.session_id);
                                         }
                                         if (linkData.message_id && linkData.variant_index !== undefined) {
-                                            setTimeout(() => {
+                                            this.activity.controls?.defer(() => {
                                                 if (linkData.message_id && linkData.variant_index !== undefined) window.ChatView?.switchMessageVariant(linkData.message_id, linkData.variant_index);
                                             }, 300);
                                         }
@@ -195,7 +148,7 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
             }
 
         } catch (e) {
-            console.error("Failed to load notifications", e);
+            if (!signal?.aborted) console.error('Échec du chargement des notifications',e);
         }
     },
 
