@@ -1,23 +1,37 @@
-import {useEffect} from 'react';
+import type {LearnedRule} from './smartLabels';
+import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 
 interface Props {
     cfg: Record<string, unknown>;
     close(): void;
-    save(): Promise<boolean>;
-    loadHistory(): void;
+    save(create:boolean, assign:boolean): Promise<boolean>;
+    loadHistory(): Promise<LearnedRule[]>;
 }
 
 export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
+    const closeButton = useRef<HTMLButtonElement>(null);
+    const [history, setHistory] = useState<LearnedRule[] | null>(null);
+    const [isCreateCats, setCreateCats] = useState(String(cfg.auto_create_missing_categories) === 'true');
+    const [isChameleon, setChameleon] = useState(String(cfg.auto_assign_chameleon_fallback) === 'true');
+    const [pending,setPending] = useState(false);
+    const isAutopilotActive = String(cfg.auto_pilot_enabled) === 'true';
     useEffect(() => {
-        const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
-        document.addEventListener('keydown', escape);
-        loadHistory();
-        return () => document.removeEventListener('keydown', escape);
-    }, [close, loadHistory]);
-        const isAutopilotActive = (cfg.auto_pilot_enabled ?? 'false') === 'true';
-        const isCreateCats = (cfg.auto_create_missing_categories ?? 'false') === 'true';
-        const isChameleon = (cfg.auto_assign_chameleon_fallback ?? 'false') === 'true';
+        let active = true;
+        const opener = document.activeElement;
+        closeButton.current?.focus();
+        void loadHistory().then(items => { if (active) setHistory(items); });
+        return () => {
+            active = false;
+            if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+        };
+    }, [loadHistory]);
+    async function submit() {
+        if (pending) return;
+        setPending(true);
+        try { if (await save(isCreateCats,isChameleon)) close(); }
+        finally { setPending(false); }
+    }
         const isAiEnabled = (cfg.enable_ai === 'true' || cfg.enable_ai === true);
 
         const isCreateCatsAp = isAutopilotActive && isCreateCats;
@@ -29,7 +43,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
     const badge = (<span className="badge" title={window.i18n?.t('autopilot_badge_driven_hint') || 'Cet automatisme est actuellement actif sous le contrôle de l\'Auto-Pilote.'} style={{fontSize: '12px', fontWeight: '700', padding: '2px 7px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.3)', display: 'inline-flex', alignItems: 'center', gap: '4px'}}>
                 🤖 {window.i18n?.t('autopilot_badge_driven') || 'Auto-Pilote'}
             </span>);
-    return <div id="smartLabelsAutomationsModal" onClick={event => { if (event.target === event.currentTarget) close(); }} className="modal-overlay" style={{position: 'fixed', inset: '0', zIndex: '10000', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflowY: 'auto', padding: 'clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px)', boxSizing: 'border-box'}}>
+    return <div id="smartLabelsAutomationsModal" role="dialog" aria-modal="true" aria-label={title} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }} onClick={event => { if (event.target === event.currentTarget) close(); }} className="modal-overlay" style={{position: 'fixed', inset: '0', zIndex: '10000', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflowY: 'auto', padding: 'clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px)', boxSizing: 'border-box'}}>
 <div className="modal smart-labels-automations-modal" style={{width: '96%', maxWidth: '640px', minWidth: '0', maxHeight: 'min(90vh, 90dvh)', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '14px', boxShadow: 'var(--shadow-md)', padding: '0', overflow: 'hidden', animation: 'modalFadeIn 0.3s ease'}}>
 
 
@@ -46,11 +60,11 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                             <div className="modal-header-desc">{desc}</div>
                         </div>
                     </div>
-                    <button type="button" className="modal-close-btn" onClick={close} aria-label={window.i18n?.t('btn_close') || 'Fermer'} title={window.i18n?.t('btn_close') || 'Fermer'}>✕</button>
+                    <button type="button" ref={closeButton} className="modal-close-btn" onClick={close} aria-label={window.i18n?.t('btn_close') || 'Fermer'} title={window.i18n?.t('btn_close') || 'Fermer'}>✕</button>
                 </div>
 
 
-                <form id="smartLabelsAutomationsForm" onSubmit={async event => { event.preventDefault(); if (await save()) close(); }} style={{display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: '0', overflow: 'hidden', margin: '0'}}>
+                <form id="smartLabelsAutomationsForm" onSubmit={async event => { event.preventDefault(); void submit(); }} style={{display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: '0', overflow: 'hidden', margin: '0'}}>
 
 
                     <div style={{flex: '1 1 auto', minHeight: '0', overflowY: 'auto', padding: 'clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px)', display: 'flex', flexDirection: 'column', gap: '14px', scrollbarWidth: 'thin'}}>
@@ -58,7 +72,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
 
                         <div style={{padding: '12px 14px', borderRadius: '10px', border: isCreateCatsAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isCreateCatsAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)', boxShadow: isCreateCatsAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', transition: 'all 0.2s ease'}}>
                             <label style={{display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer', margin: '0'}}>
-                                <input type="checkbox" id="cfg_auto_create_missing_categories" defaultChecked={isCreateCats} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isCreateCatsAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
+                                <input type="checkbox" id="cfg_auto_create_missing_categories" checked={isCreateCats} onChange={event => setCreateCats(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isCreateCatsAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
                                         <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>📁</span> <span>{window.i18n?.t('smart_label_auto_create_cats_label') || 'Création automatique des catégories manquantes'}</span></span>
@@ -81,7 +95,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
 
                         <div style={{padding: '12px 14px', borderRadius: '10px', border: isChameleonAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isChameleonAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)', boxShadow: isChameleonAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', transition: 'all 0.2s ease'}}>
                             <label style={{display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer', margin: '0'}}>
-                                <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" defaultChecked={isChameleon} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isChameleonAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
+                                <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" checked={isChameleon} onChange={event => setChameleon(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isChameleonAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
                                         <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>🦎</span> <span>{window.i18n?.t('smart_label_auto_chameleon_label') || 'Affectation automatique des marchands polyvalents'}</span></span>
@@ -102,9 +116,19 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                                 </span>
                             </div>
                             <div id="smartLabelRecentAutomationsList" style={{display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '240px', overflowY: 'auto', paddingRight: '2px', scrollbarWidth: 'thin'}}>
-                                <div style={{fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '10px'}}>
-                                    <span>⏳ Chargement...</span>
-                                </div>
+                                {history === null ? <span>{window.i18n.t('smart_label_loading')}</span> :
+                                    history.length ? history.map((rule,index) => {
+                                        const category = rule.category && rule.category !== '—' ? rule.category : window.i18n.t('uncategorized');
+                                        const date = rule.created_at && new Date(rule.created_at).toLocaleString(document.documentElement.lang || undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+                                        return <div key={rule.raw_pattern+index} style={{padding:'8px 10px',borderRadius:8,background:'var(--bg-base)',border:'1px solid var(--border-color)',fontSize:12}}>
+                                            <div style={{display:'flex',alignItems:'center',gap:6}}>
+                                                <span className="badge">🧠 {window.i18n.t('smart_label_learned_rule')}</span>
+                                                <strong title={rule.raw_pattern} style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{rule.clean_label || rule.raw_pattern}</strong>
+                                                {rule.is_multi_category && <span className="badge">Multi</span>}
+                                            </div>
+                                            <div style={{display:'flex',justifyContent:'space-between',gap:8,color:'var(--text-muted)'}}><span title={category}>📁 {category}</span>{date && <span>🕒 {date}</span>}</div>
+                                        </div>;
+                                    }) : <em>{window.i18n.t('smart_label_auto_history_empty')}</em>}
                             </div>
                         </div>
 
@@ -115,7 +139,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                         <button type="button" className="btn btn-secondary" onClick={close}>
                             {window.i18n?.t('btn_cancel') || 'Annuler'}
                         </button>
-                        <button type="submit" className="btn btn-primary" style={{fontWeight: '600'}}>
+                        <button type="submit" disabled={pending} className="btn btn-primary" style={{fontWeight: '600'}}>
                             {window.i18n?.t('btn_save') || 'Enregistrer'}
                         </button>
                     </div>

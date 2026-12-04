@@ -1,6 +1,3 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
-
 interface Result {source:string; is_gateway?:boolean; is_manual?:boolean; confidence?:number}
 const colors = {
     blue: ['rgba(14, 165, 233, 0.15)', '#0ea5e9'],
@@ -29,7 +26,4 @@ export function SmartLabelSource({result,gatewayLabel}: {result:Result;gatewayLa
     const [tone, text] = badge(result,gatewayLabel);
     const [background,color] = colors[tone];
     return <span className="badge" style={{background,color,fontWeight:700}}>{text}</span>;
-}
-export function renderSourceBadge(host:HTMLElement, result:Result, gatewayLabel:string) {
-    flushSync(() => containerRoot(host).render(<SmartLabelSource result={result} gatewayLabel={gatewayLabel}/>));
 }

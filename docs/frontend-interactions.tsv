@@ -765,19 +765,19 @@ chat	Start deleting a session group	frontend/chat/ChatSidebar.tsx	review		Source
 chat	Confirm deleting a session group	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:91 at 2635380a.
 chat	Cancel deleting a session group	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:92 at 2635380a.
 chat	Expand or collapse assistant reasoning	frontend/chat/FormattedReply.tsx	review		Source frontend/chat/FormattedReply.tsx:88 at 2635380a.
-config	Open a mapping by double-clicking its label	frontend/settings/SmartLabelRows.tsx	review		Source frontend/settings/SmartLabelRows.tsx:77 at 2635380a.
-config	Promote or demote a manual smart-label rule	frontend/settings/SmartLabelRows.tsx	review		Source frontend/settings/SmartLabelRows.tsx:49 at 2635380a.
-config	Toggle multi-category mapping	frontend/settings/SmartLabelRows.tsx	review		Source frontend/settings/SmartLabelRows.tsx:65 at 2635380a.
-config	Switch a mapping between associated and ignored	frontend/settings/SmartLabelRows.tsx	review		Source frontend/settings/SmartLabelRows.tsx:93 at 2635380a.
-config	Delete a smart-label mapping	frontend/settings/SmartLabelRows.tsx	review		Source frontend/settings/SmartLabelRows.tsx:116 at 2635380a.
-config	Test a raw label in the sandbox	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:46 at 2635380a.
-config	Close a sandbox result	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:55 at 2635380a.
-config	Save the sandbox result as a rule	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:77 at 2635380a.
-config	Add a smart-label mapping	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:94 at 2635380a.
-config	Search saved smart labels	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:99 at 2635380a.
-config	Clear category search in the mapping editor	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:162 at 2635380a.
-config	Save a mapping by double-clicking its category	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:164 at 2635380a.
-config	Unassign the mapping category	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:168 at 2635380a.
+config	Open a mapping by double-clicking its label	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
+config	Promote or demote a manual smart-label rule	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#CreateAndActOnRules	
+config	Toggle multi-category mapping	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#CreateAndActOnRules	
+config	Switch a mapping between associated and ignored	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#CreateAndActOnRules	
+config	Delete a smart-label mapping	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#CreateAndActOnRules	
+config	Test a raw label in the sandbox	frontend/settings/SmartLabelSandbox.tsx	verified	frontend/settings/SmartLabelSandbox.stories.tsx#SimulateDismissAndSave	
+config	Close a sandbox result	frontend/settings/SmartLabelSandbox.tsx	verified	frontend/settings/SmartLabelSandbox.stories.tsx#SimulateDismissAndSave	
+config	Save the sandbox result as a rule	frontend/settings/SmartLabelSandbox.tsx	verified	frontend/settings/SmartLabelSandbox.stories.tsx#SimulateDismissAndSave	
+config	Add a smart-label mapping	frontend/settings/AddSmartLabel.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#CreateAndActOnRules	
+config	Search saved smart labels	frontend/settings/SmartLabelsPanel.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
+config	Clear category search in the mapping editor	frontend/settings/SmartLabelEditor.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
+config	Save a mapping by double-clicking its category	frontend/settings/SmartLabelEditor.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
+config	Unassign the mapping category	frontend/settings/SmartLabelEditor.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
 config	Expand advanced assistant settings	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:173 at 2635380a.
 config	Expand danger-zone settings	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:329 at 2635380a.
 config	Expand exchange-rate details	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	

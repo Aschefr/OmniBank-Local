@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,641 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,641 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,445 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,445 nonblank lines.<!-- migration-loc:end -->
+
+The smart-label editor, rule simulation and categorization automation dialog now use React state. Thirteen more interactions have verified React owners, bringing the total to 425 of 897. The three-build matrix passed all 12 French and English desktop and mobile cases, including saving and reloading a rule and checking the selected category. All 376 Storybook cases, 1,355 backend tests, TypeScript, Vite and the static Storybook build passed. [Comparison screenshots](docs/frontend-migration-report.html#smart-label-rules). GitHub Actions passed for the preceding category batch on [main](https://github.com/holblin/OmniBank-Local/actions/runs/47257840261) and the [migration branch](https://github.com/holblin/OmniBank-Local/actions/runs/47257840148).
 
 All 11 remaining category interactions have verified React owners. React holds the new-category and label drafts and restores focus to the trigger when a dialog closes. Users can reassign operations before deletion. The browser comparisons checked the reassignment request, removal of the original category and preservation of the destination after reload. French and English passed at 390 and 1440 px against the preceding build and upstream. All 372 Storybook cases and 1,355 backend tests passed, along with strict TypeScript, Vite and the static Storybook build. The register now records 412 of 897 verified React-owned interactions. [Comparison screenshots](docs/frontend-migration-report.html#category-controls).
 

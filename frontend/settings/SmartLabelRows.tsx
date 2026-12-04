@@ -1,6 +1,6 @@
 import type {Mapping, smartLabels} from './smartLabels';
 
-type Actions = Pick<typeof smartLabels, 'toggleMappingStatus' | 'toggleManual' | 'toggleMultiMapping' | 'openEditModal' | 'deleteMapping'>;
+type Actions = Pick<typeof smartLabels, 'toggleMappingStatus' | 'toggleManual' | 'toggleMultiMapping' | 'deleteMapping'> & {openEditModal(id:number):void};
 interface RowProps {m: Mapping; actions: Actions}
 
 function DeleteRule({remove}: {remove(): void}) {
