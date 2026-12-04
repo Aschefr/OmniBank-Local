@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Auto-Pilot no longer records a one-off bank line as a fixed expense. A line in a fixed-expense category (such as Subscriptions for an Apple purchase) that matches no recurrence is recorded as a variable expense to check, so the editor no longer opens without its category.
 - Choosing a language during setup now updates both language menus. Escape closes the desktop language menu and returns focus to its button.
 - Pressing Escape in the navigation overflow menu returns keyboard focus to More.
 - Chat now disables the bank-sync button while the vault unlocks, preventing repeated taps from opening the prompt twice.

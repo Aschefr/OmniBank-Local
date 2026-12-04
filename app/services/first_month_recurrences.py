@@ -64,6 +64,16 @@ def _as_date(value) -> Optional[date]:
         return None
 
 
+def may_become_first_month(db: Session, tx: Transaction) -> bool:
+    """Charge fixe seule que la promotion « 1er mois » rattachera à une récurrence une fois débitée."""
+    from app.services.automation_switch import automation_active
+    from app.services.recurrence_detector import parse_fractional_signature
+    label = tx.raw_description or tx.description
+    return (automation_active(db, "auto_promote_recurrences") and is_monthly_family(tx.category)
+            and not _is_card_payment(label) and not _is_savings_payment(label)
+            and not parse_fractional_signature(label))
+
+
 def propose_first_month_recurrences(db: Session, account_id: int, batch_id: Optional[str] = None,
                                     profile_id: Optional[str] = None) -> int:
     """Crée une récurrence mensuelle pour chaque charge fixe récente encore sans modèle. Renvoie le nombre créé."""

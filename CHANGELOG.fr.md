@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- L'Auto-Pilote n'inscrit plus une opération bancaire isolée en dépense fixe. Une ligne classée dans une catégorie de dépense fixe (par exemple « Abonnements » pour un achat Apple) sans récurrence correspondante est inscrite en dépense variable, à vérifier : l'édition ne s'ouvre plus sans sa catégorie.
 - La langue choisie pendant la configuration est désormais cochée dans les deux menus de langue. Sur ordinateur, Échap ferme le menu et ramène le focus à son bouton.
 - Dans le menu de navigation « Plus », la touche Échap ramène le focus clavier au bouton Plus.
 - Dans le chat, le bouton de relevé bancaire se désactive pendant le déverrouillage du coffre pour éviter d’ouvrir deux fois la demande de mot de passe.

@@ -217,6 +217,22 @@ def test_new_category_needs_the_permission(db, monkeypatch):
     assert db.query(Category).filter_by(name="Bricolage inédit").first() is None
 
 
+def test_the_ai_does_not_give_a_fixed_category_to_a_lone_operation(db, monkeypatch):
+    """Une dépense fixe est récurrente : l'IA qui propose « Abonnements » pour une opération sans récurrence ne la
+    rend pas fixe. Elle garde sa catégorie de repli, à vérifier."""
+    _autopilot(db)
+    _ai(monkeypatch, category="Abonnements", name="Apple", is_new=True)
+    res = _ingest(db, _preview(db))
+    fallback = db.query(Transaction).one().category
+
+    label_refine.refine_labels(db, [{"conn_id": 7, "batch_id": res["batch_id"]}], PID)
+    db.expire_all()
+
+    tx = db.query(Transaction).one()
+    assert (tx.type, tx.category, tx.needs_review) == ("expense_var", fallback, True)
+    assert db.query(Category).filter_by(name="Abonnements").first() is None
+
+
 def test_new_category_is_created_when_allowed(db, monkeypatch):
     _autopilot(db)
     _ai(monkeypatch, category="Bricolage inédit", is_new=True)

@@ -4,7 +4,9 @@
   dans la catégorie de salaire, au lieu de « Revenus divers » (l'employeur ne dit rien aux mots-clés ni à l'IA) ;
 - la dépense fixe ou variable : une catégorie existante garde son type ; une catégorie nouvelle qui désigne une
   charge fixe (assurance, prêt, télécoms, énergie, abonnement, impôts…), ou un prélèvement / une échéance, donne
-  une dépense fixe. Tout passait en dépense variable, ce qui faussait enveloppes et Simulateur.
+  une dépense fixe. Tout passait en dépense variable, ce qui faussait enveloppes et Simulateur. Une dépense fixe est
+  récurrente : celle qui reste seule après la promotion des récurrences repasse en variable, à vérifier
+  (voir autopilot_service.demote_lone_fixed_entries).
 """
 from datetime import date, timedelta
 from typing import Optional
@@ -71,3 +73,13 @@ def expense_type_for(db: Session, category: Optional[str], raw_label: Optional[s
     if label.startswith(_DIRECT_DEBIT_PREFIXES) or " echeance" in f" {label}":
         return "expense_fixed"
     return "expense_var"
+
+
+def is_fixed_expense_category(db: Session, category: Optional[str]) -> bool:
+    """Vrai si cette catégorie est réservée aux dépenses fixes, donc récurrentes."""
+    if not category:
+        return False
+    existing = db.query(Category.type).filter(Category.name == category).first()
+    if existing:
+        return existing.type == "expense_fixed"
+    return is_fixed_category_name(category)

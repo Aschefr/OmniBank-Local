@@ -453,6 +453,8 @@
   "autopilot_reason_declared_salary_desc": "Revenu proche du jour de paie et du montant net déclarés dans l'assistant de démarrage, rangé en salaire.",
   "autopilot_reason_keyword_category": "Catégorie par mots-clés",
   "autopilot_reason_keyword_category_desc": "Catégorie déduite d'un mot-clé du libellé : carburant, péage, impôts, ou toute catégorie de départ quand l'IA est désactivée. Créée si elle manquait.",
+  "autopilot_reason_fixed_category_without_recurrence": "Catégorie fixe sans récurrence",
+  "autopilot_reason_fixed_category_without_recurrence_desc": "Le libellé évoque une dépense fixe, mais l'opération ne correspond à aucune récurrence : elle est inscrite en dépense variable, à vérifier.",
   "autopilot_reason_high_confidence": "Haute certitude",
   "autopilot_reason_high_confidence_desc": "Opération pointée et réconciliée automatiquement avec un score de certitude maximal.",
   "autopilot_reason_first_month_fixed": "Charge fixe (1er mois)",

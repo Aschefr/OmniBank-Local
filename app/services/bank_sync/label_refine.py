@@ -251,13 +251,13 @@ def _refine_committed(db: Session, batch_ids: set, answers: Dict[str, Dict[str, 
         from app.models import Category
         existing = db.query(Category).filter(Category.name == answer["category"]).first()
         wrong_direction = bool(existing and existing.type and ((tx.type == "income") != (existing.type == "income")))
-        if wrong_direction:
-            # Revenu face à une catégorie de dépense (ou l'inverse) : la catégorie actuelle reste, à vérifier
+        from app.services.bank_sync.declared_pay import is_fixed_expense_category
+        # Une dépense fixe est récurrente : une opération inscrite seule ne prend pas une catégorie fixe
+        fixed_without_recurrence = tx.type == "expense_var" and not tx.recurrence_id and is_fixed_expense_category(db, answer["category"])
+        if wrong_direction or fixed_without_recurrence:
+            # Revenu face à une catégorie de dépense (ou l'inverse), ou catégorie fixe : la catégorie actuelle reste, à vérifier
             pass
         elif not is_new_category or can_create_categories:
-            if tx.type == "expense_var":
-                from app.services.bank_sync.declared_pay import expense_type_for
-                tx.type = expense_type_for(db, answer["category"], tx.raw_description)
             tx.category = answer["category"]
             if is_new_category:
                 ensure_category_exists(db, tx.category, tx.type)

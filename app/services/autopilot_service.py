@@ -1275,6 +1275,15 @@ def process_incoming_batch(
         except Exception as promo_err:
             logger.warning(f"[AutoPilot] Avertissement lors de la détection/promotion des récurrences: {promo_err}")
 
+        # 4.6 Une dépense fixe est récurrente : celles de ce lot restées seules repassent en variable, à vérifier
+        try:
+            demoted = demote_lone_fixed_entries(db, batch_id)
+            needs_review_count += demoted
+            db.commit()
+        except Exception as demote_err:
+            db.rollback()
+            logger.warning(f"[AutoPilot] Avertissement lors du contrôle des dépenses fixes sans récurrence: {demote_err}")
+
         # 5. Étape 5 Auto-Pilote : Détection et suggestions/création d'enveloppes budgétaires
         try:
             from app.services.budget_service import suggest_new_envelopes
@@ -1316,6 +1325,60 @@ def process_incoming_batch(
         except Exception:
             pass
         raise e
+
+
+_LONE_FIXED_REVIEW_ACTION = {
+    "AUTO_COMMIT": "AUTO_COMMIT_PENDING_REVIEW",
+    "AUTO_COMMIT_COMING": "AUTO_COMMIT_COMING_PENDING_REVIEW",
+}
+
+
+def demote_lone_fixed_entries(db: Session, batch_id: str) -> int:
+    """Une catégorie fixe est réservée aux dépenses récurrentes. Une opération inscrite par ce lot en dépense fixe
+    (« Abonnements » trouvé par mot-clé pour un achat Apple), restée sans récurrence après la promotion, s'ouvrait en
+    édition sur la liste des catégories variables, sans sa catégorie. Elle repasse en dépense variable, dans la
+    catégorie de repli, à vérifier. Une charge mensuelle annoncée « à venir » garde sa catégorie : la promotion
+    « 1er mois » lui créera sa récurrence une fois débitée. Renvoie le nombre d'opérations qui passent à vérifier."""
+    from app.services.first_month_recurrences import may_become_first_month
+    from app.services.smart_label_service import resolve_fallback_category
+
+    demoted = 0
+    decisions = db.query(AutopilotDecisionLog).filter(
+        AutopilotDecisionLog.batch_id == batch_id,
+        AutopilotDecisionLog.decision_type == "new_entry",
+        AutopilotDecisionLog.entity_type == "transaction",
+        AutopilotDecisionLog.is_undone == False,
+    ).all()
+    for decision in decisions:
+        tx = db.query(Transaction).filter(Transaction.id == decision.entity_id).first()
+        if not tx or tx.type != "expense_fixed" or tx.recurrence_id is not None:
+            continue
+        if tx.reconciliation_date is None and may_become_first_month(db, tx):
+            continue
+        snap = json.loads(decision.raw_snapshot or "{}")
+        if snap.get("suspected_duplicate_forecast_id"):
+            continue  # à rattacher à sa prévision depuis la revue : elle y retrouve sa récurrence
+        was_reliable = not tx.needs_review
+        before = snapshot_entity(tx)
+        fixed_category = tx.category
+        is_coming = "COMING" in (decision.action or "")
+        tx.type = "expense_var"
+        tx.category = resolve_fallback_category(db, "expense_var")
+        tx.needs_review = True
+        tx.confidence_score = min(float(tx.confidence_score or 50.0), 50.0)
+        tx.created_by = "Automatisme (À venir / À vérifier)" if is_coming else "Automatisme (À vérifier)"
+        record_action(db, "transaction", tx.id, "UPDATE", before, snapshot_entity(tx), user_name=tx.created_by)
+
+        snap.update({"decision_reason": "fixed_category_without_recurrence", "fixed_category": fixed_category,
+                     "needs_review": True, "confidence_score": tx.confidence_score, "after": snapshot_entity(tx)})
+        decision.raw_snapshot = json.dumps(snap, default=str)
+        decision.action = _LONE_FIXED_REVIEW_ACTION.get(decision.action, decision.action)
+        decision.confidence_score = tx.confidence_score
+        demoted += was_reliable
+    db.flush()
+    if demoted:
+        logger.info(f"[AutoPilot] {demoted} dépense(s) fixe(s) sans récurrence repassée(s) en variable, à vérifier (lot {batch_id})")
+    return demoted
 
 
 def get_autopilot_status(db: Session, profile_id: Optional[str] = None) -> Dict[str, Any]:

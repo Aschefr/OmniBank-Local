@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import Category, GlobalConfig
-from app.services.bank_sync.declared_pay import expense_type_for, salary_category_for
+from app.services.bank_sync.declared_pay import expense_type_for, is_fixed_expense_category, salary_category_for
 from app.services.smart_label.normalization import display_name_from_label, normalize_raw_label
 
 
@@ -64,3 +64,13 @@ def test_fixed_or_variable_expense(db):
     db.add(Category(name="Assurance auto", type="expense_var"))  # choix de l'utilisateur respecté
     db.commit()
     assert expense_type_for(db, "Assurance auto", "CB AXA") == "expense_var"
+
+
+def test_fixed_expense_category(db):
+    assert is_fixed_expense_category(db, "Abonnements")          # catégorie nouvelle qui désigne une charge fixe
+    assert not is_fixed_expense_category(db, "Courses")
+    assert not is_fixed_expense_category(db, None)
+    db.add_all([Category(name="Assurance auto", type="expense_var"), Category(name="Netflix", type="expense_fixed")])
+    db.commit()
+    assert not is_fixed_expense_category(db, "Assurance auto")  # choix de l'utilisateur respecté
+    assert is_fixed_expense_category(db, "Netflix")

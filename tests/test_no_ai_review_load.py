@@ -247,3 +247,33 @@ def test_hybrid_mode_files_savings_before_the_ai():
     from app.services.smart_label.categories import keyword_before_ai
     assert keyword_before_ai("SURAVENIR", "expense_var") == ("Épargne et placements", "expense", False)
     assert keyword_before_ai("X1234 CAPI STYLE VILLE", "expense_var") is None   # commerce inconnu : à l'IA
+
+def test_a_fixed_category_without_recurrence_goes_back_to_variable_for_review(db):
+    """« Abonnements » trouvé par mot-clé pour un achat Apple : une dépense fixe sans récurrence s'ouvrait en édition
+    sur la liste des catégories variables, sans sa catégorie. Elle repasse en variable, à vérifier. Une box annoncée
+    « à venir » garde sa catégorie : la récurrence « 1er mois » la prendra une fois débitée."""
+    import json
+    set_autopilot_enabled(db, True, preset="full")
+    cc = Account(name="Compte courant", type="Compte courant", initial_balance=0)
+    db.add(cc)
+    db.commit()
+    apple = _line(cc, 2, -99.0, "X1234 APPLE.COM/FR STORE", 41)
+    apple_coming = _line(cc, -1, -99.0, "X1234 APPLE.COM/FR STORE", 42)
+    apple_coming.update({"is_coming": True, "csv_id": "woob_coming_fm_42", "date_operation": date.today().isoformat()})
+    box_coming = _line(cc, -2, -19.99, "FREE MOBILE", 43)
+    box_coming.update({"is_coming": True, "csv_id": "woob_coming_fm_43"})
+    preview = {"connection_id": 1, "accounts": [{"account_id": cc.id, "account_name": cc.name,
+                                                 "transactions": [apple, apple_coming, box_coming]}]}
+    result = process_incoming_batch(db, conn_id=1, preview_data=preview)
+
+    for csv_id in ("woob_fm_41", "woob_coming_fm_42"):
+        tx = db.query(Transaction).filter(Transaction.csv_id == csv_id).one()
+        assert (tx.type, tx.category, tx.needs_review, tx.recurrence_id) == ("expense_var", "Dépenses diverses", True, None)
+        decision = db.query(AutopilotDecisionLog).filter(AutopilotDecisionLog.entity_id == tx.id).one()
+        assert decision.action.endswith("PENDING_REVIEW")
+        snap = json.loads(decision.raw_snapshot)
+        assert snap["decision_reason"] == "fixed_category_without_recurrence" and snap["fixed_category"] == "Abonnements"
+        assert snap["after"]["category"] == "Dépenses diverses"
+    box = db.query(Transaction).filter(Transaction.csv_id == "woob_coming_fm_43").one()
+    assert (box.type, box.category) == ("expense_fixed", "Télécoms et internet")
+    assert result["needs_review"] >= 2

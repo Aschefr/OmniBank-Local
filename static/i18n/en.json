@@ -453,6 +453,8 @@
   "autopilot_reason_declared_salary_desc": "Income close to the pay day and net amount declared in the setup wizard, filed as salary.",
   "autopilot_reason_keyword_category": "Keyword category",
   "autopilot_reason_keyword_category_desc": "Category inferred from a keyword in the label: fuel, tolls, taxes, or any starter category when AI is off. Created if missing.",
+  "autopilot_reason_fixed_category_without_recurrence": "Fixed category without recurrence",
+  "autopilot_reason_fixed_category_without_recurrence_desc": "The label suggests a fixed expense, but the transaction matches no recurrence: it is recorded as a variable expense, to be checked.",
   "autopilot_reason_high_confidence": "High confidence",
   "autopilot_reason_high_confidence_desc": "Transaction matched and reconciled automatically with maximum confidence score.",
   "autopilot_reason_first_month_fixed": "Fixed charge (1st month)",
