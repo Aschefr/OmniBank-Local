@@ -5,17 +5,15 @@ import {errorMessage} from './vault';
 import {signedAmount, type PendingAccount, type PendingData, type PendingOperation} from './pendingSummary';
 import type {Connection} from './BankSyncScreen';
 
-import {showLinkTargets, showSearchStatus, type LinkTarget as Target} from './LinkTargets';
+import {ghostLink} from './GhostLinkDialog';
+import type {GhostLinkModel,GhostLinkValues} from './ghostLink';
 
-type Field = 'desc' | 'amount' | 'cat';
-type Source = 'db' | 'online';
 interface PendingHost {
     connections: Connection[]; ghostTransactions: PendingOperation[]; pendingAccounts: PendingAccount[];
     pendingMatches: Record<string,PendingOperation>; pendingDiscrepancies: Record<string,unknown>; totalDiscrepancies: number;
     _ghostCategoryCache: Record<string,PendingOperation>; _ghostCategorizing: boolean;
     _inFlightPendingSyncPromise?: Promise<PendingData | null> | null;
     _lastPendingSyncData?: PendingData | null; _lastPendingSyncTime?: number; _isOpeningPendingReview?: boolean;
-    _linkFromReviewContext?: {accountIndex: number; csvId: string} | null;
     activeConnId: number | null; previewData: PendingData | null; COOLDOWN_MS: number;
     addForceMatch(connId: number, csvId: string, dbId: number): void;
     ensureModalsExist(): void; isAIEnabled(): boolean;
@@ -524,302 +522,47 @@ export const pendingActions = controllerMethods<PendingHost>()({
 
 
     // ── LIAISON MANUELLE GHOST -> TRANSACTION DB ─────────────────────
-    _linkGhostCurrentGhost: null as PendingOperation | null,
-    _linkGhostSelectedTarget: null as Target | null,
-    _linkGhostFieldSources: { desc: 'db', amount: 'online', cat: 'db' } as Record<Field, Source>,
-    _linkGhostDebounceTimer: undefined as number | undefined,
-
-    async openLinkGhostModal(csvId: string) {
-        this.ensureModalsExist();
-        const ghost = this.ghostTransactions.find(g => g.csv_id === csvId);
+    openLinkGhostModal(csvId:string) {
+        const ghost=this.ghostTransactions.find(item => item.csv_id===csvId);
         if (!ghost) return;
-
-        this._linkGhostCurrentGhost = ghost;
-        this._linkGhostSelectedTarget = null;
-        this._linkGhostFieldSources = { desc: 'db', amount: 'online', cat: 'db' };
-
-        const modal = document.getElementById('linkGhostModal');
-        if (!modal) return;
-
-        if (window.i18n && typeof window.i18n.translateDOM === 'function') {
-            window.i18n.translateDOM(modal);
-        }
-
-        // Peupler la liste des catégories filtrée par type d'opération
-        const catSelect = document.querySelector<HTMLSelectElement>('#linkFinalCategory');
-        if (catSelect) {
-            let catNames: string[] = [];
-            try {
-                if (!window.app?.categoriesList || !window.app.categoriesList.length) {
-                    window.app = window.app || {};
-                    window.app.categoriesList = await API.get('/api/categories/');
-                }
-                const rawAmt = signedAmount(ghost);
-                const isDebit = rawAmt < 0;
-                const allowedTypes = isDebit ? ['expense_var', 'expense_fixed'] : ['income'];
-                const filteredCats = (window.app?.categoriesList || []).filter(c => !c.is_closed && allowedTypes.includes(c.type));
-                catNames = filteredCats.map(c => c.name);
-            } catch (_) {}
-            if (!catNames.length) {
-                catNames = (Number(ghost.raw_amount || 0) < 0) ? ['Alimentation', 'Loisirs', 'Transport', 'Logement', 'Autre'] : ['Salaire', 'Autre'];
-            }
-            catNames = Array.from(new Set(catNames)).sort((a, b) => a.localeCompare(b));
-            catSelect.innerHTML = `<option value="">-- ${window.i18n ? window.i18n.t('no_category') || 'Sans catégorie' : 'Sans catégorie'} --</option>` + catNames.map(cat => `<option value="${window.escapeHtml ? window.escapeHtml(cat) : cat}">${window.escapeHtml ? window.escapeHtml(cat) : cat}</option>`).join('');
-        }
-
-        // Rendu du résumé de l'opération fantôme source
-        const summaryEl = document.getElementById('linkGhostSourceSummary');
-        if (summaryEl) {
-            const rawAmt = signedAmount(ghost);
-            const isPositive = rawAmt >= 0;
-            const absAmt = Math.abs(parseFloat(String(ghost.amount)) || rawAmt || 0);
-            const amtFmt = (isPositive ? '+ ' : '- ') + absAmt.toFixed(2) + ' €';
-            const amtColor = isPositive ? 'var(--accent-success, #10b981)' : 'var(--text-main, #f87171)';
-            const dateStr = ghost.date_operation ? String(ghost.date_operation).substring(0, 10) : '';
-
-            summaryEl.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span class="badge ghost-badge" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px;">👻 ${window.i18n ? window.i18n.t('ghost_badge') || 'En ligne' : 'En ligne'}</span>
-                        <span style="font-weight: 700; font-size: 13px; color: var(--text-main);">${window.escapeHtml ? window.escapeHtml(ghost.description ?? '') : ghost.description}</span>
-                    </div>
-                    <span style="font-weight: 800; font-size: 14px; color: ${amtColor};">${amtFmt}</span>
-                </div>
-                <div style="display: flex; gap: 12px; font-size: 12px; color: var(--text-muted); flex-wrap: wrap;">
-                    <span>📅 ${dateStr}</span>
-                    <span>•</span>
-                    <span>💳 ${window.escapeHtml ? window.escapeHtml(ghost.account_name || '') : (ghost.account_name || '')}</span>
-                    ${ghost.raw_description && ghost.raw_description !== ghost.description ? `<span>•</span><span style="font-style: italic;">🏦 ${window.escapeHtml ? window.escapeHtml(ghost.raw_description) : ghost.raw_description}</span>` : ''}
-                </div>
-            `;
-        }
-
-        // Réinitialiser le panneau de résolution et le bouton
-        const resPanel = document.getElementById('linkGhostResolutionPanel');
-        if (resPanel) resPanel.style.display = 'none';
-        const btnSubmit = document.querySelector<HTMLButtonElement>('#btnSubmitLinkGhost');
-        if (btnSubmit) btnSubmit.disabled = true;
-
-        const searchInput = document.querySelector<HTMLInputElement>('#linkGhostSearchInput');
-        if (searchInput) {
-            searchInput.value = '';
-        }
-
-        modal.style.display = 'flex';
-
-        // Lancer la recherche initiale (non rapprochées en priorité sur le compte)
-        this.searchDbTransactions('', ghost.account_id, true);
+        this.ensureModalsExist();
+        ghostLink.current?.open({ghost});
     },
 
-    closeLinkGhostModal() {
-        const modal = document.getElementById('linkGhostModal');
-        if (modal) modal.style.display = 'none';
-        this._linkGhostCurrentGhost = null;
-        this._linkGhostSelectedTarget = null;
-        this._linkFromReviewContext = null;
-    },
+    closeLinkGhostModal() {ghostLink.current?.close();},
 
-    onLinkGhostSearchInput() {
-        if (this._linkGhostDebounceTimer) clearTimeout(this._linkGhostDebounceTimer);
-        this._linkGhostDebounceTimer = window.setTimeout(() => {
-            const searchInput = document.querySelector<HTMLInputElement>('#linkGhostSearchInput');
-            const query = searchInput ? searchInput.value.trim() : '';
-            const unrecCheck = document.querySelector<HTMLInputElement>('#linkGhostUnrecOnly');
-            const unrecOnly = unrecCheck ? unrecCheck.checked : false;
-            const accId = this._linkGhostCurrentGhost ? this._linkGhostCurrentGhost.account_id : null;
-            this.searchDbTransactions(query, accId, unrecOnly);
-        }, 200);
-    },
-
-    async searchDbTransactions(query: string, accountId?: number | null, unrecOnly = true) {
-        const listEl = document.getElementById('linkGhostResultsList');
-        if (!listEl) return;
-        showSearchStatus(listEl);
-
-        try {
-            let url = `/api/transactions/?limit=40&order=asc`;
-            if (accountId) url += `&account_id=${accountId}`;
-            if (unrecOnly) url += `&unreconciled_only=true`;
-            if (query) url += `&search=${encodeURIComponent(query)}`;
-
-            const results = await API.get<Target[]>(url);
-            // Tri chronologique croissant (les dates les plus proches / anciennes en premier)
-            const sortedResults = (results || []).slice().sort((a, b) => {
-                const cmp = (a.date_operation || '').localeCompare(b.date_operation || '');
-                if (cmp !== 0) return cmp;
-                return (a.id || 0) - (b.id || 0);
-            });
-            this.renderLinkGhostResults(sortedResults);
-        } catch (err) {
-            console.error('[BankSync] Erreur recherche transactions pour liaison:', err);
-            showSearchStatus(listEl,true);
-        }
-    },
-
-    renderLinkGhostResults(transactions: Target[]) {
-        const listEl = document.getElementById('linkGhostResultsList');
-        if (!listEl) return;
-
-        showLinkTargets(listEl, transactions || [], this._linkGhostSelectedTarget?.id, id => this.selectLinkTarget(id));
-    },
-
-    async selectLinkTarget(txId: number) {
-        try {
-            const tx = await API.get<Target>(`/api/transactions/${txId}`);
-            if (!tx) return;
-            this._linkGhostSelectedTarget = tx;
-
-            // Re-render pour mettre à jour la sélection visuelle
-            const searchInput = document.querySelector<HTMLInputElement>('#linkGhostSearchInput');
-            const query = searchInput ? searchInput.value.trim() : '';
-            const unrecCheck = document.querySelector<HTMLInputElement>('#linkGhostUnrecOnly');
-            const unrecOnly = unrecCheck ? unrecCheck.checked : false;
-            const accId = this._linkGhostCurrentGhost ? this._linkGhostCurrentGhost.account_id : null;
-            await this.searchDbTransactions(query, accId, unrecOnly);
-
-            const resPanel = document.getElementById('linkGhostResolutionPanel');
-            if (resPanel) resPanel.style.display = 'flex';
-
-            const btnSubmit = document.querySelector<HTMLButtonElement>('#btnSubmitLinkGhost');
-            if (btnSubmit) btnSubmit.disabled = false;
-
-            // Sens par défaut :
-            // - Libellé : DB
-            // - Montant : En ligne (Ghost)
-            // - Catégorie : DB (ou Ghost si DB n'en a pas)
-            this._linkGhostFieldSources = {
-                desc: 'db',
-                amount: 'online',
-                cat: tx.category ? 'db' : (this._linkGhostCurrentGhost?.category ? 'online' : 'db')
-            };
-
-            this.setLinkFieldSource('desc', this._linkGhostFieldSources.desc);
-            this.setLinkFieldSource('amount', this._linkGhostFieldSources.amount);
-            this.setLinkFieldSource('cat', this._linkGhostFieldSources.cat);
-
-            const dateInput = document.querySelector<HTMLInputElement>('#linkFinalReconDate');
-            if (dateInput) {
-                dateInput.value = new Date().toISOString().split('T')[0];
-            }
-        } catch (e) {
-            console.error('[BankSync] Erreur sélection transaction cible:', e);
-        }
-    },
-
-    setLinkFieldSource(field: Field, source: Source) {
-        this._linkGhostFieldSources[field] = source;
-        const ghost = this._linkGhostCurrentGhost;
-        const target = this._linkGhostSelectedTarget;
-        if (!ghost || !target) return;
-
-        if (field === 'desc') {
-            const val = source === 'db' ? target.description : (ghost.description || ghost.raw_description || '');
-            const input = document.querySelector<HTMLInputElement>('#linkFinalDesc');
-            if (input) input.value = val;
-            const hintEl = document.getElementById('linkDescOriginalHint');
-            if (hintEl) {
-                if (source === 'db') {
-                    const rawDesc = ghost.raw_description || ghost.description;
-                    if (rawDesc && rawDesc !== val) {
-                        hintEl.innerHTML = `🏦 Libellé en ligne (banque) : <span style="color:var(--text-main); font-style:italic;">${window.escapeHtml ? window.escapeHtml(rawDesc) : rawDesc}</span>`;
-                    } else {
-                        hintEl.innerHTML = '';
-                    }
-                } else {
-                    if (target.description && target.description !== val) {
-                        hintEl.innerHTML = `💾 Libellé OmniBank (base) : <span style="color:var(--text-main); font-style:italic;">${window.escapeHtml ? window.escapeHtml(target.description) : target.description}</span>`;
-                    } else {
-                        hintEl.innerHTML = '';
-                    }
-                }
-            }
-        } else if (field === 'amount') {
-            const ghostRawAmt = signedAmount(ghost);
-            const ghostAbsAmt = Math.abs(parseFloat(String(ghost.amount)) || ghostRawAmt || 0);
-            const val = source === 'db' ? (parseFloat(String(target.amount)) || 0) : ghostAbsAmt;
-            const input = document.querySelector<HTMLInputElement>('#linkFinalAmount');
-            if (input) input.value = val ? val.toFixed(2) : '';
-        } else if (field === 'cat') {
-            const val = (source === 'db' ? (target.category || '') : (ghost.category || '')).trim();
-            const select = document.querySelector<HTMLSelectElement>('#linkFinalCategory');
-            if (select) {
-                if (val) {
-                    let matchingOpt = Array.from(select.options).find(o => o.value.toLowerCase() === val.toLowerCase());
-                    if (!matchingOpt) {
-                        matchingOpt = document.createElement('option');
-                        matchingOpt.value = val;
-                        matchingOpt.textContent = val;
-                        select.appendChild(matchingOpt);
-                    }
-                    select.value = matchingOpt.value;
-                } else {
-                    select.value = '';
-                }
-            }
-        }
-
-        this.updateLinkPillStyles(field, source);
-    },
-
-    updateLinkPillStyles(field: Field, source: Source) {
-        const activeStyle = 'background: var(--accent, #6366f1); color: #ffffff; border: 1px solid var(--accent, #6366f1); font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 12px; cursor: pointer;';
-        const inactiveStyle = 'background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border-color); font-weight: 500; padding: 2px 8px; border-radius: 4px; font-size: 12px; cursor: pointer;';
-
-        const capField = field.charAt(0).toUpperCase() + field.slice(1);
-        const pillDb = document.getElementById(`linkPill${capField}Db`);
-        const pillOnline = document.getElementById(`linkPill${capField}Online`);
-
-        if (pillDb) pillDb.style.cssText = source === 'db' ? activeStyle : inactiveStyle;
-        if (pillOnline) pillOnline.style.cssText = source === 'online' ? activeStyle : inactiveStyle;
-    },
-
-    async submitGhostLink() {
-        const ghost = this._linkGhostCurrentGhost;
-        const target = this._linkGhostSelectedTarget;
-        if (!ghost || !target) return;
-
-        const btnSubmit = document.querySelector<HTMLButtonElement>('#btnSubmitLinkGhost');
-        if (btnSubmit) btnSubmit.disabled = true;
-
-        const finalDesc = document.querySelector<HTMLInputElement>('#linkFinalDesc')?.value || target.description;
-        const enteredAmount = parseFloat(document.querySelector<HTMLInputElement>('#linkFinalAmount')?.value ?? '');
-        const finalAmount = Number.isFinite(enteredAmount) ? enteredAmount : target.amount;
-        const finalCat = document.querySelector<HTMLSelectElement>('#linkFinalCategory')?.value || null;
-
+    async saveGhostLink({ghost,review}:GhostLinkModel,{target,description:finalDesc,amount:finalAmount,category:finalCat,date}:GhostLinkValues) {
         // ── MODE REVIEW : modification en RAM uniquement ──
-        if (this._linkFromReviewContext) {
-            const ctx = this._linkFromReviewContext;
+        if (review) {
+            const ctx = review;
             const acc = this.previewData?.accounts?.[ctx.accountIndex];
             const tx = acc?.transactions?.find(t => t.csv_id === ctx.csvId);
 
-            if (tx) {
-                tx.is_reconciled = true;
-                tx.already_reconciled = false;
-                tx.matched_db_id = target.id;
-                tx.db_description = target.description;
-                tx.description = finalDesc;
-                tx.amount = finalAmount;
-                tx.category = finalCat;
-                tx.is_mirror_transfer = false;
-                tx.is_orphan_transfer_link = false;
+            if (!tx || !acc || ctx.connectionId !== this.activeConnId || (acc.account_id ?? undefined) !== ghost.account_id) return false;
+            tx.is_reconciled = true;
+            tx.already_reconciled = false;
+            tx.matched_db_id = target.id;
+            tx.db_description = target.description;
+            tx.description = finalDesc;
+            tx.amount = finalAmount;
+            tx.category = finalCat;
+            tx.is_mirror_transfer = false;
+            tx.is_orphan_transfer_link = false;
 
-                // Persister le lien forcé (survit au F5 et au re-evaluate)
-                if (this.activeConnId && this.previewData) {
-                    this.addForceMatch(this.activeConnId, ctx.csvId, target.id);
-                    this.saveCachedPreview(this.activeConnId, this.previewData);
-                }
+            // Persister le lien forcé (survit au F5 et au re-evaluate)
+            if (this.activeConnId && this.previewData) {
+                this.addForceMatch(this.activeConnId, ctx.csvId, target.id);
+                this.saveCachedPreview(this.activeConnId, this.previewData);
             }
 
-            this._linkFromReviewContext = null;
-            this.closeLinkGhostModal();
             this.renderReviewTable();
             const successMsg = window.i18n ? window.i18n.t('bank_sync_relink_review_success') || 'Opération liée avec succès !' : 'Opération liée avec succès !';
             this.showToast(successMsg, 'success');
-            return;
+            return true;
         }
 
         const isComing = !!ghost.is_coming;
-        const finalReconDate = document.querySelector<HTMLInputElement>('#linkFinalReconDate')?.value || (isComing ? '' : new Date().toISOString().split('T')[0]);
+        const finalReconDate = date || (isComing ? '' : new Date().toISOString().split('T')[0]);
 
         try {
             const res = await API.post('/api/bank-sync/link-ghost', {
@@ -832,7 +575,6 @@ export const pendingActions = controllerMethods<PendingHost>()({
                 reconciliation_date: finalReconDate || null
             });
 
-            this.closeLinkGhostModal();
             this.ghostTransactions = this.ghostTransactions.filter(g => g.csv_id !== ghost.csv_id);
 
             // Propager le highlight pour la ligne ciblée modifiée/rapprochée
@@ -845,11 +587,13 @@ export const pendingActions = controllerMethods<PendingHost>()({
                 : (window.i18n ? window.i18n.t('ghost_link_success') || 'Opération liée et rapprochée avec succès !' : 'Opération liée et rapprochée avec succès !');
             this.showToast(successMsg, 'success');
 
-            await this.refreshActiveViews(target.id);
+            try {await this.refreshActiveViews(target.id);}
+            catch (error) {console.warn('[BankSync] Actualisation après liaison indisponible :',error);}
+            return true;
         } catch (err) {
             console.error('[BankSync] Erreur liaison ghost:', err);
-            if (btnSubmit) btnSubmit.disabled = false;
             this.showToast('Erreur lors de la liaison : ' + (errorMessage(err)), 'error');
+            return false;
         }
     }
 });

@@ -1,4 +1,4 @@
-import {renderContainer} from '../containerRoot';
+import {useState} from 'react';
 import type {PendingOperation} from './pendingSummary';
 
 export interface LinkTarget extends PendingOperation {
@@ -15,6 +15,7 @@ interface Props {
 }
 
 export function LinkTargets({transactions, accounts, selectedId, select, t}:Props) {
+    const [hovered,setHovered]=useState<number|null>(null);
     if (!transactions.length) return <ListMessage message={t('ghost_link_no_results')} empty/>;
     return transactions.map(tx => {
         const selected = selectedId === tx.id;
@@ -23,10 +24,9 @@ export function LinkTargets({transactions, accounts, selectedId, select, t}:Prop
         const reconciled = Boolean(tx.reconciliation_date);
         return <button type="button" key={tx.id} aria-pressed={selected} data-selected={selected || undefined}
             onClick={() => select(tx.id)}
-            onMouseEnter={e => {e.currentTarget.style.borderColor='var(--accent, #6366f1)';}}
-            onMouseLeave={e => {e.currentTarget.style.borderColor=selected ? 'var(--accent, #6366f1)' : 'var(--border-color)';}}
+            onMouseEnter={() => setHovered(tx.id)} onMouseLeave={() => setHovered(null)}
             style={{font:'inherit', textAlign:'left',background:selected ? 'rgba(99, 102, 241, 0.18)' : 'var(--bg-surface, var(--bg-base))',
-                border:'1px solid',borderColor:selected ? 'var(--accent, #6366f1)' : 'var(--border-color)',borderRadius:8,padding:'8px 12px',
+                border:'1px solid',borderColor:selected || hovered===tx.id ? 'var(--accent, #6366f1)' : 'var(--border-color)',borderRadius:8,padding:'8px 12px',
                 cursor:'pointer',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,transition:'all 0.15s ease'}}>
             <span style={{display:'flex',flexDirection:'column',gap:2,overflow:'hidden',flex:1}}>
                 <span style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
@@ -48,15 +48,6 @@ export function LinkTargets({transactions, accounts, selectedId, select, t}:Prop
     });
 }
 
-function ListMessage({message,error,empty}:{message:string;error?:boolean;empty?:boolean}) {
+export function ListMessage({message,error,empty}:{message:string;error?:boolean;empty?:boolean}) {
     return <div role="status" style={{padding:empty ? 14 : 12,textAlign:'center',color:error ? '#ef4444' : 'var(--text-muted)',fontSize:12}}>{message}</div>;
-}
-
-export function showSearchStatus(host:HTMLElement,error=false) {
-    renderContainer(host,<ListMessage error={error} message={window.i18n.t(error ? 'ghost_link_search_error' : 'loading')}/>);
-}
-
-export function showLinkTargets(host:HTMLElement,transactions:LinkTarget[],selectedId:number|undefined,select:Props['select']) {
-    renderContainer(host,<LinkTargets transactions={transactions} selectedId={selectedId} select={select}
-        accounts={window.app?.accounts || []} t={key=>window.i18n.t(key)}/>);
 }

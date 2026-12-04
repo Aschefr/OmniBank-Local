@@ -1,3 +1,4 @@
+import {ghostLink} from './GhostLinkDialog';
 import {mountReviewAccountTabs,mountReviewSummary,type ReviewBalance} from './ReviewSummary';
 import {mountReviewRows} from './ReviewRow';
 import {categoryPicker} from '../categories/categoryPicker';
@@ -32,9 +33,8 @@ interface Host {
     ensureModalsExist():void; openPendingReviewModal(trigger:null,account:number|null,connection?:ConnectionId | null):Promise<void>;
     activeConnId:ConnectionId | null; _reviewSource:string; pendingSyncData:Preview | null; statementData:Preview | null; previewData:Preview | null;
     descriptions:Record<string,{category?:string}>; reviewMode:string; currentAccountIndex:number;currentFilter:string; showMatchScores:boolean;
-    _linkFromReviewContext?:{csvId:string;accountIndex:number}; _linkGhostCurrentGhost?:object; _linkGhostSelectedTarget?:object | null; _linkGhostFieldSources?:object;
     showToast(message:string,kind:string,duration?:number):void; loadConnections():Promise<void>;loadPendingSync(force?:boolean):Promise<unknown>;
-    searchDbTransactions(query:string,id?:number | null,unreconciled?:boolean):Promise<void>; isAIEnabled():boolean;
+    isAIEnabled():boolean;
 }
 type Cache = Pick<typeof bankSync,'getRejectedMatches'|'getForceMatches'|'saveCachedPreview'|'clearCachedPreview'|'clearMatchOverrides'|'clearAllCaches'|'addRejectedMatch'|'removeForceMatch'>;
 
@@ -1111,11 +1111,6 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const tx = currentAcc?.transactions?.find(t => t.csv_id === csvId);
         if (!tx) return;
 
-        this._linkFromReviewContext = {
-            csvId: csvId,
-            accountIndex: this.currentAccountIndex
-        };
-
         // Alimenter un pseudo-ghost avec les données de la ligne de revue
         const ghostLike = {
             csv_id: tx.csv_id,
@@ -1124,87 +1119,13 @@ export const bankReview = controllerMethods<Host & Cache>()({
             amount: tx.amount,
             raw_amount: tx.raw_amount,
             date_operation: tx.date_operation,
-            account_id: currentAcc.account_id,
+            account_id: currentAcc.account_id ?? undefined,
             account_name: currentAcc.account_name,
             category: tx.category
         };
 
-        this._linkGhostCurrentGhost = ghostLike;
-        this._linkGhostSelectedTarget = null;
-        this._linkGhostFieldSources = { desc: 'db', amount: 'online', cat: 'db' };
-
         this.ensureModalsExist();
-        const modal = document.getElementById('linkGhostModal');
-        if (!modal) return;
-
-        if (window.i18n && typeof window.i18n.translateDOM === 'function') {
-            window.i18n.translateDOM(modal);
-        }
-
-        // Peupler la liste des catégories filtrée par type d'opération
-        const catSelect = document.getElementById('linkFinalCategory');
-        if (catSelect) {
-            let catNames:string[] = [];
-            try {
-                if (!window.app?.categoriesList || !window.app.categoriesList.length) {
-                    window.app = window.app || {};
-                    window.app.categoriesList = await API.get('/api/categories/');
-                }
-                const rawAmt = typeof ghostLike.raw_amount !== 'undefined' ? parseFloat(String(ghostLike.raw_amount)) : (parseFloat(String(ghostLike.amount)) || 0);
-                const isDebit = rawAmt < 0;
-                const allowedTypes = isDebit ? ['expense_var', 'expense_fixed'] : ['income'];
-                const filteredCats = (window.app?.categoriesList || []).filter(c => !c.is_closed && allowedTypes.includes(c.type));
-                catNames = filteredCats.map(c => c.name);
-            } catch (_) {}
-            if (!catNames.length) {
-                catNames = (Number(ghostLike.raw_amount) < 0) ? ['Alimentation', 'Loisirs', 'Transport', 'Logement', 'Autre'] : ['Salaire', 'Autre'];
-            }
-            catNames = Array.from(new Set(catNames)).sort((a, b) => a.localeCompare(b));
-            catSelect.innerHTML = `<option value="">-- ${window.i18n ? window.i18n.t('no_category') || 'Sans catégorie' : 'Sans catégorie'} --</option>` + catNames.map(cat => `<option value="${window.escapeHtml ? window.escapeHtml(cat) : cat}">${window.escapeHtml ? window.escapeHtml(cat) : cat}</option>`).join('');
-        }
-
-        // Rendu du résumé de l'opération source
-        const summaryEl = document.getElementById('linkGhostSourceSummary');
-        if (summaryEl) {
-            const rawAmt = typeof ghostLike.raw_amount !== 'undefined' ? parseFloat(String(ghostLike.raw_amount)) : (parseFloat(String(ghostLike.amount)) || 0);
-            const isPositive = rawAmt >= 0;
-            const absAmt = Math.abs(parseFloat(String(ghostLike.amount)) || rawAmt || 0);
-            const amtFmt = (isPositive ? '+ ' : '- ') + formatCurrency(absAmt);
-            const amtColor = isPositive ? 'var(--accent-success, #10b981)' : 'var(--text-main, #f87171)';
-            const dateStr = ghostLike.date_operation ? String(ghostLike.date_operation).substring(0, 10) : '';
-
-            summaryEl.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span class="badge ghost-badge" style="background: rgba(99, 102, 241, 0.2); color: #6366f1; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-size: 12px;">📋 ${window.i18n ? window.i18n.t('bank_sync_status_to_add') || 'Revue' : 'Revue'}</span>
-                        <span style="font-weight: 700; font-size: 13px; color: var(--text-main);">${window.escapeHtml ? window.escapeHtml(ghostLike.description) : ghostLike.description}</span>
-                    </div>
-                    <span style="font-weight: 800; font-size: 14px; color: ${amtColor};">${amtFmt}</span>
-                </div>
-                <div style="display: flex; gap: 12px; font-size: 12px; color: var(--text-muted); flex-wrap: wrap;">
-                    <span>📅 ${dateStr}</span>
-                    <span>•</span>
-                    <span>💳 ${window.escapeHtml ? window.escapeHtml(ghostLike.account_name || '') : (ghostLike.account_name || '')}</span>
-                    ${ghostLike.raw_description && ghostLike.raw_description !== ghostLike.description ? `<span>•</span><span style="font-style: italic;">🏦 ${window.escapeHtml ? window.escapeHtml(ghostLike.raw_description) : ghostLike.raw_description}</span>` : ''}
-                </div>
-            `;
-        }
-
-        // Réinitialiser le panneau de résolution et le bouton
-        const resPanel = document.getElementById('linkGhostResolutionPanel');
-        if (resPanel) resPanel.style.display = 'none';
-        const btnSubmit = document.querySelector<HTMLButtonElement>('#btnSubmitLinkGhost');
-        if (btnSubmit) btnSubmit.disabled = true;
-
-        const searchInput = document.querySelector<HTMLInputElement>('#linkGhostSearchInput');
-        if (searchInput) {
-            searchInput.value = '';
-        }
-
-        modal.style.display = 'flex';
-
-        // Lancer la recherche initiale
-        this.searchDbTransactions('', ghostLike.account_id, true);
+        ghostLink.current?.open({ghost:ghostLike,review:{accountIndex:this.currentAccountIndex,csvId,connectionId:this.activeConnId}});
     },
 
     onSyncDescInput(accIdx:number, csvId:string, inputEl:HTMLInputElement) {

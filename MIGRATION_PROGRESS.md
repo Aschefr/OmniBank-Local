@@ -1,6 +1,22 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,337 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,337 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,179 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,179 nonblank lines.<!-- migration-loc:end -->
+
+## Manual bank linking
+
+The manual-link dialog now controls the transaction search, unreconciled filter, selection, six source buttons, final description, amount, category and date, and dismissal. Five previously unlisted interactions and eight existing rows bring verified coverage to 846 of 952 (88.9%).
+
+The pending-bank fixture links an 18.25 debit to a 17.50 ledger candidate, edits the final amount to 0.00, and posts one link with the selected description, category, settlement date and target ID. The statement-review path changes the cached preview without a second POST. A stale review cannot apply edits to another connection or account.
+
+The existing upstream build replaced an explicit zero with the ledger amount (17.50). The prior React build preserved the zero when its TS method was invoked but ignored the enabled button because its React props still marked it disabled. The browser test reproduces each reference behavior. The new dialog accepts zero and commits via Enter.
+
+GhostLinkDialog clears its search debounce on change and on unmount, discards late responses, and restores focus after closing. SelectEditAndLink and DismissAndReset cover source changes, editable fields, zero, checkbox, keyboard submit, cancellation and restored focus.
+
+French and English passed at 1440 and 390 pixels, including navigation and cold reload. Each baseline produced eight before-and-after pairs. 0 were pixel-identical against balance adjustment commit 16f225aee3d14cf05d68871f111ee32c6bce9043 and 0 against upstream b077853de2ee5b186322ffbd6833b9752c3b201c.
+
+Strict TypeScript, Vite and the static Storybook build passed. All 461 Storybook tests across 199 files and all 1,355 backend tests passed (27 warnings).
+
+[Previous link dialog](docs/migration-screenshots/bank-manual-link/prior/bank_link-fr-1440-pending-before.png) · [React link dialog](docs/migration-screenshots/bank-manual-link/prior/bank_link-fr-1440-pending-after.png) · [All link comparisons](docs/frontend-migration-report.html#bank-manual-link)
 
 ## Bank balance adjustments
 

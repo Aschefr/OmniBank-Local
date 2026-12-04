@@ -1,4 +1,5 @@
-import {createRef,useEffect,useImperativeHandle,useRef,useState} from 'react';
+import {useBankDialogFocus} from './useBankDialogFocus';
+import {createRef,useImperativeHandle,useRef,useState} from 'react';
 import {BankDialogFrame} from './BankDialogFrame';
 import {BalanceHeader} from './BalanceHeader';
 
@@ -43,16 +44,7 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
     const [category,setCategory]=useState(() => (positive ? ['Intérêts','Épargne'] : ['Frais bancaires']).find(name => model.categories.includes(name)) ?? model.categories[0] ?? '');
     const [pending,setPending]=useState(false);
     const writing=useRef(false);
-    const closeButton=useRef<HTMLButtonElement>(null);
-    const finish=useRef(close);
-    finish.current=close;
-    useEffect(() => {
-        const previous=document.activeElement;
-        closeButton.current?.focus();
-        const handle=(event:KeyboardEvent) => {if(event.key==='Escape'){event.preventDefault();finish.current();}};
-        document.addEventListener('keydown',handle);
-        return () => {document.removeEventListener('keydown',handle);if(previous instanceof HTMLElement && previous.isConnected) previous.focus();};
-    },[]);
+    const closeButton=useBankDialogFocus(close);
     const difference=(model.delta>0?'+':'')+model.delta.toFixed(2)+' €';
     const buttonTitle=(key:string) => {const title=t(key);return title.includes('{diff}') ? title.replace('{diff}',difference) : title+' ('+difference+')';};
     async function submit(mode:AdjustmentValues['mode']) {

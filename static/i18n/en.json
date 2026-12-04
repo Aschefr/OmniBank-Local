@@ -2336,6 +2336,8 @@
   "ghost_link_select_hint": "Select a transaction below to link:",
   "ghost_link_single": "Link to an existing transaction",
   "ghost_link_single_short": "Link",
+  "ghost_link_online_description": "🏦 Bank description:",
+  "ghost_link_local_description": "💾 OmniBank description:",
   "ghost_link_source_db": "OmniBank",
   "ghost_link_source_online": "Online",
   "ghost_link_status_reconciled": "Reconciled",

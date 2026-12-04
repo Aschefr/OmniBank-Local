@@ -1825,6 +1825,78 @@ async function compareBankSchedule(pages,pairs,id) {
     }
 }
 
+async function compareGhostLink(pages,pairs,id) {
+    const target={id:42,description:'Ticket <local>',category:'Ticket',amount:17.50,date_operation:'2026-12-01',from_account_id:4};
+    const ghost={csv_id:'local-1',description:'Bus <online>',raw_description:'TRANSIT TERMINAL',category:'Transport',account_id:4,account_name:'Checking',date_operation:'2026-12-01',raw_amount:-18.25,amount:18.25};
+    const list=url=>url.pathname==='/api/transactions/' && url.searchParams.get('limit')==='40';
+    const detail=url=>url.pathname==='/api/transactions/42';
+    const submit=url=>url.pathname==='/api/bank-sync/link-ghost';
+    const writes=pages.map(()=>[]),lookups=pages.map(()=>[]);
+    async function submitLink(page,index) {
+        const button=page.locator('#btnSubmitLinkGhost');
+        await expect(button).toBeEnabled();await button.press('Enter');
+        // The prior React button retained disabled=true in its props after a controller enabled its DOM node.
+        if(index===0 && process.env.COMPARE_BASELINE_BUNDLE){
+            await expect(page.locator('#linkGhostModal')).toBeVisible();
+            await page.evaluate(()=>window.BankSyncView.submitGhostLink());
+        }
+        await expect(page.locator('#linkGhostModal')).toBeHidden();
+    }
+    const open=async(page,review)=> {
+        await page.evaluate(({ghost,review})=>{
+            const bank=window.BankSyncView;
+            window.app.categoriesList=['Ticket','Transport','Other'].map(name=>({name,type:'expense_var'}));
+            if(review){
+                bank.activeConnId=12;bank.currentAccountIndex=0;
+                bank.previewData={accounts:[{account_name:'Checking',account_id:4,transactions:[{...ghost}]}]};
+                return bank.openLinkFromReview(ghost.csv_id);
+            }
+            bank.ghostTransactions=[{...ghost}];
+            return bank.openLinkGhostModal(ghost.csv_id);
+        },{ghost,review});
+        await expect(page.locator('#linkGhostSourceSummary')).toContainText(ghost.description);
+        await expect(page.locator('#linkGhostResultsList')).toContainText(target.description);
+    };
+    try {
+        await Promise.all(pages.map(async(page,index)=>{
+            await page.route(list,route=>{lookups[index].push(new URL(route.request().url()).searchParams);return route.fulfill({json:[target]});});
+            await page.route(detail,route=>route.fulfill({json:target}));
+            await page.route(submit,route=>{writes[index].push(route.request().postDataJSON());return route.fulfill({json:{}});});
+            await open(page,false);
+            await page.locator('#linkGhostSearchInput').fill('Ticket');
+            await expect.poll(()=>lookups[index].some(q=>q.get('search')==='Ticket' && q.get('unreconciled_only')==='true')).toBe(true);
+            await page.locator('#linkGhostUnrecOnly').uncheck();
+            await expect.poll(()=>lookups[index].some(q=>q.get('search')==='Ticket' && !q.has('unreconciled_only'))).toBe(true);
+            await page.locator('#linkGhostResultsList').getByText(target.description,{exact:true}).click();
+            await expect(page.locator('#linkFinalDesc')).toHaveValue(target.description);
+            await expect(page.locator('#linkFinalAmount')).toHaveValue('18.25');
+            await page.locator('#linkPillAmountDb').click();await expect(page.locator('#linkFinalAmount')).toHaveValue('17.50');
+            await page.locator('#linkPillDescOnline').click();await expect(page.locator('#linkFinalDesc')).toHaveValue(ghost.description);
+            await page.locator('#linkPillCatOnline').click();await expect(page.locator('#linkFinalCategory')).toHaveValue('Transport');
+            await page.locator('#linkFinalAmount').fill('0');await page.locator('#linkFinalReconDate').fill('2026-12-02');
+        }));
+        await capturePair(pages,pairs,id+'-pending','#linkGhostModal > div');
+        await Promise.all(pages.map(async(page,index)=>{
+            await submitLink(page,index);
+            assert.deepEqual(writes[index],[{csv_id:ghost.csv_id,target_tx_id:42,description:ghost.description,amount:index===0 && !process.env.COMPARE_BASELINE_BUNDLE?17.5:0,category:'Transport',is_coming:false,reconciliation_date:'2026-12-02'}]);
+            await page.evaluate(()=>window.app.loadView('overview'));await open(page,true);
+            await page.locator('#linkGhostResultsList').getByText(target.description,{exact:true}).click();
+            await expect(page.locator('#linkFinalCategory')).toHaveValue(target.category);
+        }));
+        await capturePair(pages,pairs,id+'-review','#linkGhostModal > div');
+        await Promise.all(pages.map(async(page,index)=>{
+            const before=await page.locator('#linkGhostSourceSummary').innerText();
+            await submitLink(page,index);
+            const tx=await page.evaluate(()=>window.BankSyncView.previewData.accounts[0].transactions[0]);
+            assert.equal(tx.matched_db_id,42);assert.equal(tx.amount,18.25);assert.equal(tx.is_reconciled,true);
+            await page.reload();await page.waitForFunction(()=>window.BankSyncView && window.i18n?.t('ghost_link_modal_title')!=='ghost_link_modal_title' && window.app);
+            await open(page,true);assert.equal(await page.locator('#linkGhostSourceSummary').innerText(),before);
+            await page.locator('#linkGhostModal .modal-close-btn').click();assert.equal(writes[index].length,1);
+        }));
+        console.log('PASS',id);
+    } finally {await Promise.all(pages.map(async page=>{await page.unroute(list);await page.unroute(detail);await page.unroute(submit);}));}
+}
+
 async function compareBalanceAdjustment(pages,pairs,id) {
     const writes=pages.map(() => []);
     const endpoint=url => url.pathname==='/api/accounts/4/reconcile-balance-delta';
@@ -3837,6 +3909,10 @@ async function main() {
                             await compareBankSchedule(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
+                        if (view === 'bank_link') {
+                            await compareGhostLink(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
                         if (view === 'bank_adjustment') {
                             await compareBalanceAdjustment(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
@@ -5436,19 +5512,24 @@ async function main() {
                             await Promise.all(pages.map(page=>page.unroute('**/api/bank-sync/update-pending')));
                             await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeReviewModal())));
 
+                            const ledgerTargets=url=>url.pathname==='/api/transactions/' && url.searchParams.get('limit')==='40';
                             await Promise.all(pages.map(async page => {
-                                await page.evaluate(() => {
-                                    const bank = window.BankSyncView;
-                                    bank.ensureModalsExist();
-                                    document.getElementById('linkGhostModal').style.display = 'flex';
-                                    bank.renderLinkGhostResults([{id:9901,description:'Tram <A>',raw_description:'CB TRAM',category:'Transport',
-                                        amount:-12.75,date_operation:'2026-11-01'},{id:9902,description:'Solde',amount:0,reconciliation_date:'2026-11-01'}]);
+                                await page.route(ledgerTargets,route=>route.fulfill({json:[
+                                    {id:9901,description:'Tram <A>',raw_description:'CB TRAM',category:'Transport',amount:-12.75,date_operation:'2026-11-01'},
+                                    {id:9902,description:'Solde',amount:0,reconciliation_date:'2026-11-01'},
+                                ]}));
+                                await page.evaluate(async()=>{
+                                    const bank=window.BankSyncView;
+                                    const old=bank.ghostTransactions;
+                                    bank.ghostTransactions=[{csv_id:'capture-tram',account_id:4,description:'Tram',amount:12.75,raw_amount:-12.75}];
+                                    try {await bank.openLinkGhostModal('capture-tram');}
+                                    finally {bank.ghostTransactions=old;}
                                 });
                                 await expect(page.locator('#linkGhostResultsList')).toContainText('-12.75 €');
                                 await expect(page.locator('#linkGhostResultsList')).toContainText('Tram <A>');
                             }));
                             await capturePair(pages,pairs,id+'-link-targets','#linkGhostResultsList');
-                            await Promise.all(pages.map(page => page.evaluate(() => window.BankSyncView.closeLinkGhostModal())));
+                            await Promise.all(pages.map(async page=>{await page.evaluate(()=>window.BankSyncView.closeLinkGhostModal());await page.unroute(ledgerTargets);}));
                             await Promise.all(pages.map(async page => {
                                 await page.evaluate(() => {
                                     const bank=window.BankSyncView;

@@ -2336,6 +2336,8 @@
   "ghost_link_select_hint": "Sélectionnez une opération ci-dessous pour la lier :",
   "ghost_link_single": "Lier à une opération existante",
   "ghost_link_single_short": "Lier",
+  "ghost_link_online_description": "🏦 Libellé en ligne (banque) :",
+  "ghost_link_local_description": "💾 Libellé OmniBank (base) :",
   "ghost_link_source_db": "OmniBank",
   "ghost_link_source_online": "En ligne",
   "ghost_link_status_reconciled": "Rapprochée",
