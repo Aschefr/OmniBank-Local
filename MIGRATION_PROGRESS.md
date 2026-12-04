@@ -2,6 +2,8 @@
 
 <!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,907 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,907 nonblank lines.<!-- migration-loc:end -->
 
+The dashboard is visible on entry. Detailed measurements, route ownership tables and screenshot galleries open on demand. Chart links and direct section URLs reveal the selected evidence through native HTML disclosures. The desktop keyboard and mobile pointer checks cover all 15 chart destinations, independent chapter toggles and a direct gallery link. [Before, after and expanded screenshots](docs/frontend-migration-report.html#report-section-navigation).
+
 The report opens with the overall ownership bar, source migration metrics and links to the evidence for all 14 routes and shared UI. Browser checks matched every route count against the register and opened all 15 detail tables with a keyboard at 1440 px and a pointer at 390 px. [Report screenshots](docs/frontend-migration-report.html#migration-dashboard-validation). The preceding supporting-records batch passed GitHub Actions on [main](https://github.com/holblin/OmniBank-Local/actions/runs/47265711795) and the [migration branch](https://github.com/holblin/OmniBank-Local/actions/runs/47265711775). The cockpit focus test passes with the entry animation disabled in that story.
 
 

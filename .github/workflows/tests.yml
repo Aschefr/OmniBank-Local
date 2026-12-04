@@ -65,5 +65,7 @@ jobs:
       - run: npm run build
       - run: node tests/test_analytics_frontend.js
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify migration report navigation
+        run: node scripts/check_migration_dashboard.cjs
       - run: npm run test:storybook
       - run: npm run build-storybook

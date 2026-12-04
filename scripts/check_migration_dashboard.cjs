@@ -28,9 +28,34 @@ async function checkDashboard() {
             for (const href of await dashboard.locator('a[href^="#"]').evaluateAll(links=>links.map(link=>link.hash))) {
                 assert.ok(await page.evaluate(id=>!!document.getElementById(id),decodeURIComponent(href.slice(1))),href);
             }
+            const library=page.locator('.report-library');
+            const chapters=library.locator('.report-chapter');
+            assert.ok(await chapters.count()>100);
+            await expect(library).not.toHaveAttribute('open','');
+            assert.equal(await library.locator('.report-chapter[open]').count(),0);
+            const librarySummary=library.locator(':scope > summary');
+            await librarySummary.focus();
+            await page.keyboard.press('Enter');
+            await expect(library).toHaveAttribute('open','');
+            const chapter=chapters.first();
+            const chapterSummary=chapter.locator(':scope > summary');
+            await chapterSummary.click();
+            await expect(chapter).toHaveAttribute('open','');
+            assert.equal(await library.locator('.report-chapter[open]').count(),1);
+            await chapterSummary.click();
+            await expect(chapter).not.toHaveAttribute('open','');
+            await librarySummary.click();
+            await expect(library).not.toHaveAttribute('open','');
+            await page.evaluate(()=>window.scrollTo(0,0));
             const routeLinks=dashboard.locator('.dash-route');
             assert.equal(await routeLinks.count(),15);
-            if(output) await page.screenshot({path:path.join(output,'dashboard-'+width+'-after.png')});
+            if(output) await page.screenshot({fullPage:true,path:path.join(output,'dashboard-'+width+'-after.png')});
+            for (const metric of await dashboard.locator('.dash-ownership,.dash-card').all()) {
+                const hash=await metric.getAttribute('href');
+                await metric.click();
+                await expect(page.locator(hash)).toBeVisible();
+                await expect(library).toHaveAttribute('open','');
+            }
             for(const link of await routeLinks.all()) {
                 const id=(await link.getAttribute('href')).slice(1);
                 const route=id.slice('route-evidence-'.length);
@@ -45,6 +70,14 @@ async function checkDashboard() {
             const gallery=dashboard.getByText('Test results and screenshot comparisons');
             await gallery.click();
             await expect(dashboard.locator('.dash-links a').first()).toBeVisible();
+            const direct=await browser.newPage({viewport:{width,height:width===390?844:900},reducedMotion:'reduce'});
+            await direct.goto(report+'#cockpit-account-and-chart-controls',{waitUntil:'domcontentloaded'});
+            const section=direct.locator('#cockpit-account-and-chart-controls');
+            await expect(section).toBeVisible();
+            assert.equal(await direct.locator('.report-chapter[open]').count(),1);
+            await expect(direct.locator('.report-library')).toHaveAttribute('open','');
+            if(output) await direct.screenshot({path:path.join(output,'dashboard-'+width+'-expanded.png')});
+            await direct.close();
             await page.close();
             console.log('PASS',width+' px, 15 route counts and disclosures, ownership totals, keyboard/pointer and evidence links');
         }

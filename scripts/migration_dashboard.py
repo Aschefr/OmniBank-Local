@@ -2,6 +2,8 @@
 from collections import Counter
 import csv
 from html import escape, unescape
+from html.parser import HTMLParser
+from itertools import accumulate
 import re
 
 
@@ -61,3 +63,65 @@ def dashboard(root, report, ts, js, quoted, handler_baseline, listeners, listene
             + ''.join(bar for _,bar in sorted(route_bars)) + '</div>'
             + '<p class="note">Select a route for its owners and tests. Cross-route actions appear on each affected route and count once in the overall total.</p>'
             + '</div>')
+
+
+class _ReportSections(HTMLParser):
+    """Find headed sections while preserving the original markup and measurement markers."""
+    void = {'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
+
+    def __init__(self, source):
+        super().__init__()
+        self.lines = [0, *accumulate(map(len,source.splitlines(keepends=True)))]
+        self.stack = []
+        self.edits = []
+        self.source = source
+        self.pending = None
+
+    def source_offset(self):
+        line,column = self.getpos()
+        return self.lines[line-1]+column
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.void:
+            return
+        attrs = dict(attrs)
+        classes = attrs.get('class','').split()
+        if tag in ('section','figure') and self.pending is None:
+            parents = {kind for _,kind in self.stack}
+            if 'library' in parents and not parents.intersection({'chapter','section','figure'}):
+                self.pending = {'start':self.source_offset(),'depth':len(self.stack),'heading':[]}
+        kind = 'library' if 'report-library' in classes else 'chapter' if 'report-chapter' in classes else tag
+        self.stack.append((tag,kind))
+
+    def handle_data(self, data):
+        if self.pending is None or self.pending.get('complete'):
+            return
+        if any(tag in ('h2','h3') for tag,_ in self.stack[self.pending['depth']:]):
+            self.pending['heading'].append(data)
+
+    def handle_endtag(self, tag):
+        if not self.stack or self.stack[-1][0] != tag:
+            return
+        self.stack.pop()
+        item = self.pending
+        if item is None:
+            return
+        if tag in ('h2','h3') and item['heading']:
+            item['complete'] = True
+        if len(self.stack) == item['depth']:
+            title = ' '.join(''.join(item['heading']).split())
+            if title:
+                self.edits.append((item['start'],f'<details class="report-chapter"><summary>{escape(title)}</summary>'))
+                self.edits.append((self.source.index('>',self.source_offset())+1,'</details>'))
+            self.pending = None
+
+
+def collapse_report_sections(source):
+    parser = _ReportSections(source)
+    parser.feed(source)
+    chunks = []
+    cursor = 0
+    for offset,markup in parser.edits:
+        chunks.extend((source[cursor:offset],markup))
+        cursor = offset
+    return ''.join(chunks)+source[cursor:]
