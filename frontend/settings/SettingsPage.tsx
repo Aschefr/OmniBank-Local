@@ -1,3 +1,4 @@
+import {CleanupBadge} from './CleanupWorkspace';
 import {SettingsProfiles} from './SettingsProfiles';
 import {CurrencySettings} from './CurrencySettings';
 import {AiPromptEditor} from './AiPromptEditor';
@@ -321,7 +322,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         </button>
                         <button className="btn btn-secondary" id="btnOpenDataCleanupModal" onClick={() => actions.openDataCleanupModal()}>
                             <span data-i18n="maintenance_cleanup_modal_btn">{(window.i18n && window.i18n.t) ? window.i18n.t('maintenance_cleanup_modal_btn') || "Boîte à Outils d'Assainissement des Données" : "Boîte à Outils d'Assainissement des Données"}</span>
-                            <span id="cleanupModalTriggerBadge" className="cleanup-badge cleanup-badge-warning" style={{display: 'none'}}></span>
+                            <CleanupBadge/>
                         </button>
                     </div>
                 </div>

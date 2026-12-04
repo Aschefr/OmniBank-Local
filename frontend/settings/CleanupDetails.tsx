@@ -1,12 +1,11 @@
 import {useState, type CSSProperties, type ReactNode} from 'react';
-import {renderContainer} from '../containerRoot';
 
-export function renderEmptyCleanup(host:HTMLElement, title:string, description:string) {
-    renderContainer(host,<div style={{textAlign:'center',padding:'36px 20px'}}>
+export function EmptyCleanup({title,description}:{title:string;description:string}) {
+    return <div style={{textAlign:'center',padding:'36px 20px'}}>
         <div style={{fontSize:36,marginBottom:10}}>✨</div>
         <h4 style={{margin:'0 0 6px',fontSize:16,fontWeight:700,color:'var(--text-main)'}}>{title}</h4>
         <p style={{fontSize:13,color:'var(--text-muted)',maxWidth:480,margin:'0 auto',lineHeight:1.5}}>{description}</p>
-    </div>);
+    </div>;
 }
 interface ActionProps {id:string; icon:string; label:string; busy:string; apply():Promise<boolean>}
 export function CleanupButton({id,icon,label,busy,apply,danger=false,disabled=false,style}:ActionProps & {danger?:boolean;disabled?:boolean;style?:CSSProperties}) {
@@ -39,9 +38,6 @@ export function TypeMismatchDetail({count,categories,apply}:MismatchProps) {
                 {categories.map(c=><li key={c.name}><strong>{c.name}</strong> ({c.shared?'partagée':'exclusive'})</li>)}
             </ul></div></Detail>;
 }
-export function renderMismatchDetail(host:HTMLElement, props:MismatchProps) {
-    renderContainer(host,<TypeMismatchDetail {...props}/>);
-}
 interface ZeroedGroup {template_description:string; fallback_amount:number|null; transactions:{id:number;date_operation:string;description:string}[]}
 interface ZeroedProps {count:number; groups:ZeroedGroup[];currency(amount:number):string;apply(ids:number[]):Promise<boolean>}
 export function ZeroedDetail({count,groups,currency,apply}:ZeroedProps) {
@@ -62,9 +58,6 @@ export function ZeroedDetail({count,groups,currency,apply}:ZeroedProps) {
                     <span style={{color:'var(--text-muted)'}}>{tx.date_operation}</span>
                     <span style={{fontWeight:600,flex:1}}>{tx.description}</span><span style={{fontWeight:700}}>0,00 €</span>
                 </label>)}</div></div>)}</div></Detail>;
-}
-export function renderZeroedDetail(host:HTMLElement, props:ZeroedProps) {
-    renderContainer(host,<ZeroedDetail {...props}/>);
 }
 
 interface OrphanProps {
@@ -132,14 +125,11 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
         </div>
     </div>;
 }
-export function renderOrphanDetail(host: HTMLElement, props: OrphanProps) {
-    renderContainer(host, <OrphanDetail {...props} />);
-}
 
-export function renderCleanupStatus(host:HTMLElement,error?:string) {
-    renderContainer(host,error === undefined
+export function CleanupStatus({error}:{error?:string}) {
+    return error === undefined
         ? <div role="status" style={{display:'flex',alignItems:'center',justifyContent:'center',height:180,color:'var(--text-muted)',fontSize:13,gap:8}}>
             <span>⏳</span> <span>Chargement de l'outil...</span></div>
         : <div role="alert" style={{padding:20,color:'#ef4444',background:'rgba(239,68,68,0.1)',borderRadius:10,border:'1px solid rgba(239,68,68,0.25)'}}>
-            <strong>Erreur de chargement :</strong> {error}</div>);
+            <strong>Erreur de chargement :</strong> {error}</div>;
 }

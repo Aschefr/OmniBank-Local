@@ -12,6 +12,9 @@ export const KeepCategory:StoryObj<typeof MisplacedDetail> = {
         await userEvent.click(canvas.getByRole('button',{name:/Afficher/}));
         await expect(canvas.getByRole('cell',{name:'-32.45'})).toBeVisible();
         await userEvent.click(canvas.getByRole('radio',{name:/Garder/}));
+        await userEvent.click(canvas.getByRole('radio',{name:/Reclasser/}));
+        await expect(canvas.getByRole('radio',{name:/Reclasser/})).toBeChecked();
+        await userEvent.click(canvas.getByRole('radio',{name:/Garder/}));
         await userEvent.click(canvas.getByRole('checkbox'));
         await userEvent.click(canvas.getByRole('button',{name:/Appliquer/}));
         await expect(args.apply).toHaveBeenCalledWith([{category:'Eau <local>',new_type:'income'}],false);

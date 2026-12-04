@@ -858,12 +858,12 @@ config	Remove profile PIN protection	frontend/settings/ProfileSecurityDialogs.ts
 config	Save a changed profile PIN	frontend/settings/ProfileSecurityDialogs.tsx	verified	frontend/settings/ProfileSecurityDialogs.stories.tsx#SaveAndRemovePin	React owns the control and its event handler.
 config	Confirm profile deletion	frontend/settings/ProfileSecurityDialogs.tsx	verified	frontend/settings/ProfileSecurityDialogs.stories.tsx#ConfirmOrCancelDeletion	profiles.ts reloads after the API deletes the profile and the local session and profile selection are cleared. ProfileSecurityDialogs.stories.tsx checks cancel and confirm with isolated service actions.
 config	Delete an exchange rate	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
-config	Open a cleanup tool using pointer or keyboard	frontend/settings/CleanupTools.tsx	review		Source frontend/settings/CleanupTools.tsx:19 at 2635380a.
-config	Rescan for data cleanup candidates	frontend/settings/CleanupTools.tsx	review		Source frontend/settings/CleanupTools.tsx:55 at 2635380a.
-config	Choose the suggested category type	frontend/settings/MisplacedDetail.tsx	review		Source frontend/settings/MisplacedDetail.tsx:31 at 2635380a.
-config	Retain the current category type	frontend/settings/MisplacedDetail.tsx	review		Source frontend/settings/MisplacedDetail.tsx:35 at 2635380a.
-config	Expand affected transactions	frontend/settings/MisplacedDetail.tsx	review		Source frontend/settings/MisplacedDetail.tsx:76 at 2635380a.
-config	Toggle synchronising affected transactions	frontend/settings/MisplacedDetail.tsx	review		Source frontend/settings/MisplacedDetail.tsx:144 at 2635380a.
+config	Open a cleanup tool using pointer or keyboard	frontend/settings/CleanupTools.tsx	verified	frontend/settings/CleanupTools.stories.tsx#SelectTool	
+config	Rescan for data cleanup candidates	frontend/settings/CleanupTools.tsx	verified	frontend/settings/CleanupTools.stories.tsx#ScanAndClose	
+config	Choose the suggested category type	frontend/settings/MisplacedDetail.tsx	verified	frontend/settings/MisplacedDetail.stories.tsx#KeepCategory	
+config	Retain the current category type	frontend/settings/MisplacedDetail.tsx	verified	frontend/settings/MisplacedDetail.stories.tsx#KeepCategory	
+config	Expand affected transactions	frontend/settings/MisplacedDetail.tsx	verified	frontend/settings/MisplacedDetail.stories.tsx#KeepCategory	
+config	Toggle synchronising affected transactions	frontend/settings/MisplacedDetail.tsx	verified	frontend/settings/MisplacedDetail.stories.tsx#KeepCategory	
 shared	Open the organisation user switcher	frontend/settings/OrganizationUsers.tsx	review		Source frontend/settings/OrganizationUsers.tsx:32 at 2635380a.
 shared	Switch the active organisation user	frontend/settings/OrganizationUsers.tsx	review		Source frontend/settings/OrganizationUsers.tsx:40 at 2635380a.
 shared	Choose a locked profile with the keyboard	frontend/settings/LockProfiles.tsx	review		Source frontend/settings/LockProfiles.tsx:12 at 2635380a.

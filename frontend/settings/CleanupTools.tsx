@@ -1,4 +1,4 @@
-import {renderContainer} from '../containerRoot';
+import type {ReactNode} from 'react';
 
 export const cleanupTools = [
     {id: "abandoned_recurrences", icon: "🛑", key: "abandoned", title: "Récurrences abandonnées", description: "Clôture les modèles inactifs ou à 0 € et purge leurs opérations prévisionnelles fantômes."},
@@ -34,8 +34,8 @@ function ToolBadge({tool,count}:{tool:CleanupTool;count?:number}) {
         {count === undefined ? '⏳ Scan...' : count > 0 ? label('cleanup_badge_warning','⚠️ {count} à corriger').replace('{count}',String(count)) : label('cleanup_badge_ok','✓ Conforme')}
     </span>;
 }
-interface DialogProps extends ToolsProps {rescan():void; close():void; error:string|null; visible:boolean}
-export function CleanupDialog({rescan, close, error, visible, ...tools}: DialogProps) {
+interface DialogProps extends ToolsProps {children?:ReactNode;rescan():void; close():void; error:string|null; visible:boolean}
+export function CleanupDialog({rescan, close, error, visible, children, ...tools}: DialogProps) {
     const count = tools.overview?.total_anomalies;
     const state = error ? 'warning' : count === undefined ? 'scanning' : count > 0 ? 'warning' : 'ok';
     const [before, after] = label('cleanup_banner_warning', "Diagnostic : {count} suggestion(s) d'assainissement identifiée(s).").split('{count}');
@@ -69,10 +69,7 @@ export function CleanupDialog({rescan, close, error, visible, ...tools}: DialogP
                 <span id="cleanupStatusBannerBadge" className={'cleanup-badge cleanup-badge-' + state}>{count === undefined ? 'Diagnostic...' : count > 0 ? label('cleanup_badge_count','{count} anomalie(s)').replace('{count}',String(count)) : label('cleanup_badge_healthy','✓ Intégrité 100%')}</span>
             </div>
             <div className="cleanup-tools-grid" id="cleanupToolsGrid"><CleanupTools {...tools}/></div>
-            <div className="cleanup-detail-panel" id="cleanupDetailPanel"/>
+            <div className="cleanup-detail-panel" id="cleanupDetailPanel">{children}</div>
             <div style={{height:20,flexShrink:0}}/>
         </div></div></div>;
-}
-export function renderCleanupDialog(host:HTMLElement, props:DialogProps) {
-    renderContainer(host,<CleanupDialog {...props}/>);
 }

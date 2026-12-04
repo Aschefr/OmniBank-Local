@@ -10,6 +10,8 @@ export const SelectTool: StoryObj<typeof CleanupTools> = {
         orphan.focus();
         await userEvent.keyboard('{Enter}');
         await expect(args.select).toHaveBeenCalledWith('orphan_recurrences');
+        await userEvent.click(canvas.getByRole('button',{name:/Catégories mal classées/}));
+        await expect(args.select).toHaveBeenCalledWith('misplaced_categories');
     },
 };
 

@@ -1,3 +1,4 @@
+import {CleanupWorkspace} from '../settings/CleanupWorkspace';
 import {RestoreNotice} from '../autopilot/RestoreNotice';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
@@ -28,6 +29,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <PayDialogs {...actions}/>
         <OperationDialog form={operationForm}/>
         <ImportExportDialogs {...actions}/>
+        <CleanupWorkspace/>
         <LicenseDialogs {...actions}/>
         <ChangelogDialog/>
         <ProfileDialogs {...actions}/>

@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { renderContainer } from '../containerRoot';
 import { CleanupButton } from './CleanupDetails';
 
 interface Operation { id: number; amount: number; description: string; date_operation: string; category?: string }
@@ -189,7 +188,4 @@ export function AbandonedDetail({ templates, count, currency, apply }: Props) {
                 apply={() => apply(ids.filter(id => selected.includes(id)), unlink)} />
         </div>
     </div>;
-}
-export function renderAbandonedDetail(host: HTMLElement, props: Props) {
-    renderContainer(host, <AbandonedDetail {...props} />);
 }

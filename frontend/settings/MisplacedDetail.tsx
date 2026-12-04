@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { renderContainer } from '../containerRoot';
 import { CleanupButton } from './CleanupDetails';
 
 interface MisplacedCategory { name: string; current_type: string; suggested_type: string; templates_count: number; total_txs: number; reason: string }
@@ -149,7 +148,4 @@ export function MisplacedDetail({ preview, currency, apply }: Props) {
                 apply={() => apply(categories.map((c, i) => ({ category: c.name, new_type: choices[i] })), sync)} />
         </div>
     </div>;
-}
-export function renderMisplacedDetail(host: HTMLElement, props: Props) {
-    renderContainer(host, <MisplacedDetail {...props} />);
 }
