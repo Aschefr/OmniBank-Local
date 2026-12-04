@@ -457,11 +457,14 @@ def process_recurrence_promotions(
             existing_tpl = next((tpl for tpl in same_amount if not tpl.is_closed), None)
             closed_tpl = next((tpl for tpl in same_amount if tpl.is_closed), None)
 
-            # Vérifier les recurrence_id existants parmi les transactions
+            # Vérifier les recurrence_id existants parmi les transactions. Une opération déjà rangée à tort (un
+            # paiement PayPal de 49,99 € dans « Free Telecom ») n'y entraîne pas les autres : même contrôle des libellés.
             existing_rec_ids = {t.recurrence_id for t in o_txs if t.recurrence_id}
             if existing_rec_ids:
                 linked_tpls = db.query(RecurrenceTemplate).filter(RecurrenceTemplate.id.in_(existing_rec_ids)).all()
                 for lt in linked_tpls:
+                    if not template_matches_labels(db, lt, o_txs):
+                        continue
                     if lt.is_closed:
                         closed_tpl = lt
                     elif not existing_tpl:

@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Une opération rangée par erreur dans une récurrence (par exemple un achat PayPal dans l'abonnement de la box, au même montant) n'y entraîne plus le paiement suivant du même nom.
 - L'Auto-Pilote n'inscrit plus une opération bancaire isolée en dépense fixe. Une ligne classée dans une catégorie de dépense fixe (par exemple « Abonnements » pour un achat Apple) sans récurrence correspondante est inscrite en dépense variable, à vérifier : l'édition ne s'ouvre plus sans sa catégorie.
 - La langue choisie pendant la configuration est désormais cochée dans les deux menus de langue. Sur ordinateur, Échap ferme le menu et ramène le focus à son bouton.
 - Dans le menu de navigation « Plus », la touche Échap ramène le focus clavier au bouton Plus.

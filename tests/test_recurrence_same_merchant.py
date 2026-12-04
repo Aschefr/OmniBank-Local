@@ -69,6 +69,19 @@ def test_a_doctor_is_not_taken_by_the_bank_fee_of_the_same_amount(db):
         assert tx.recurrence_id is None and tx.type == "expense_var"
 
 
+def test_an_operation_already_filed_by_mistake_does_not_drag_the_next_one_in(db):
+    """Un paiement PayPal de 49,99 € rangé à tort dans « Free Telecom » (avant le contrôle des libellés) : le suivant,
+    nommé pareil d'après le montant, était rattaché à la même récurrence et bloqué en dépense fixe."""
+    acc = _account(db)
+    box = _template(db, acc, "Free Telecom", 49.99)
+    _bank_line(db, acc, 60, 49.99, "Free Telecom", "Free Telecom", "expense_fixed", box.id)
+    _bank_line(db, acc, 40, 49.99, "PayPal Europe S.a.r.l. et Cie S.", "Plugin audio", "expense_fixed", box.id)
+    plugin = _bank_line(db, acc, 5, 49.99, "PayPal Europe S.a.r.l. et Cie S.", "Plugin audio")
+    process_recurrence_promotions(db, acc.id)
+    db.refresh(plugin)
+    assert plugin.recurrence_id is None and plugin.type == "expense_var"
+
+
 def test_a_template_without_bank_line_is_matched_on_its_name(db):
     acc = _account(db)
     _template(db, acc, "Free Telecom", 49.99)
