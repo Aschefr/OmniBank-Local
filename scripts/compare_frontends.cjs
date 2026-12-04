@@ -4903,7 +4903,6 @@ async function main() {
                             }));
                             assert.deepEqual(totals[1],totals[0]);
                             await capturePair(pages,pairs,id + '-report','#exportPaperContainer .export-paper-sheet >> nth=0');
-                            const initialSheets = await Promise.all(pages.map(page => page.locator('#exportPaperContainer .export-paper-sheet').first().elementHandle()));
                             const presets = await Promise.all(pages.map(page => page.evaluate(() => {
                                 const view = window.AnalyticsView;
                                 const years = JSON.stringify(view.selectedYears);
@@ -4925,9 +4924,9 @@ async function main() {
                             assert.equal(presets[1].movedUp, true);
                             assert.ok(presets[1].checked.includes('transactions_list'));
                             await Promise.all(pages.map(page => expect(page.locator('#exportPaperContainer')).toContainText('Transports')));
-                            const presetValues = await Promise.all(pages.map(async (page,index) => {
-                                await page.waitForFunction(sheet => !sheet.isConnected,initialSheets[index]);
-                                await initialSheets[index].dispose();
+                            const presetValues = await Promise.all(pages.map(async page => {
+                                await expect(page.locator('#exportPaperContainer svg')).toHaveCount(0);
+                                await expect(page.locator('#exportPaperContainer .export-transactions-detail-block').first()).toBeVisible();
                                 return page.locator('#exportPaperContainer td').evaluateAll(cells => cells.map(cell => cell.textContent.trim()));
                             }));
                             assert.deepEqual(presetValues[1],presetValues[0]);

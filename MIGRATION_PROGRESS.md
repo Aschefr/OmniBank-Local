@@ -1,6 +1,22 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,445 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,445 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,418 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,418 nonblank lines.<!-- migration-loc:end -->
+
+## Analytics filters and report export
+
+React now owns 35 additional analytics interactions, including account, period and year selection, chart and table controls, and report assembly, preview and printing. The register identifies a component or hook and specific verification evidence for each action. This batch brings coverage to 460 of 897 inventoried interactions (51.3%).
+
+Browser comparisons checked the localized values for 136.00 in expenses, 19.55 in incoming transfers, 12.75 in outgoing transfers and a net change of âˆ’129.20, including navigation away, return and reload. Storybook checked a category with monthly entries +22.50 and âˆ’6.25, its +16.25 annual total and an inactive entry of âˆ’1.25.
+
+The year menu shares dismissal and focus restoration. Storybook exercised mouse and keyboard activation, section reordering, logo replacement and both logo position checkboxes. ReportLetterhead cancels pending file and image callbacks on replacement or unmount. ReportPaper renders the read-only report HTML, measures it with ResizeObserver and owns the native print call. Its effect disconnects the observer, removes the afterprint listener and body class, and clears the print timers on cleanup.
+
+The actual printed PDFs passed 270 personal and 193 organisation checks across 26 scenarios. These checks cover selected accounts and periods, signed values, section order, A4 pagination and text fit. The compact report passed 15 of 15 checks. Its variable expenses (−3,930.27), fixed expenses (−8,510.49), income (+23,916.15) and transfers (±3,150.00) match the previous PDF. The prior build passed 13 of 15 because annual headings overlapped by 4.7 pixels and overflowed their cells by 8.2 pixels.
+
+French and English browser comparisons at 1440 and 390 pixels produced 76 screenshot pairs against the previous build (75804ff573e350a2e088128f66cafa48b7e6fba3) and 76 against upstream (b077853de2ee5b186322ffbd6833b9752c3b201c). All 16 route and control runs passed. Pixel comparisons found 61 identical pairs against the previous build and 38 against upstream. The gallery includes 16 route comparisons and rasterized pages from both compact PDF files.
+
+Strict TypeScript, the Vite production build and the static Storybook build passed. All 381 Storybook interactions passed in 180 files. The Smart Labels Escape story now opens a fresh dialog before pressing Escape. This covers the failure reported in GitHub Actions run 47259015624 and passed in the local suite. The full backend suite reported 1355 passed.
+
+[Previous compact PDF](docs/migration-screenshots/analytics-ownership/print/compact-before.png) Â· [Corrected compact PDF](docs/migration-screenshots/analytics-ownership/print/compact-after.png) Â· [Before-and-after gallery and scenario results](docs/frontend-migration-report.html#analytics-ownership)
 
 The smart-label editor, rule simulation and categorization automation dialog now use React state. Thirteen more interactions have verified React owners, bringing the total to 425 of 897. The three-build matrix passed all 12 French and English desktop and mobile cases, including saving and reloading a rule and checking the selected category. All 376 Storybook cases, 1,355 backend tests, TypeScript, Vite and the static Storybook build passed. [Comparison screenshots](docs/frontend-migration-report.html#smart-label-rules). GitHub Actions passed for the preceding category batch on [main](https://github.com/holblin/OmniBank-Local/actions/runs/47257840261) and the [migration branch](https://github.com/holblin/OmniBank-Local/actions/runs/47257840148).
 

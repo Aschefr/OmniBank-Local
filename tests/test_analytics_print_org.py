@@ -109,7 +109,6 @@ def test_analytics_js_methods_and_architecture():
         "_buildReportHTML(options)",
         "_generateCompteResultatAgHTML(options)",
         "_generateQuitusAgHTML(options)",
-        "_applyReportDOMFilters(targetEl, options)",
         "executePrint()"
     ]
 
@@ -118,6 +117,7 @@ def test_analytics_js_methods_and_architecture():
         assert method_name in content, f"Méthode {method_name} absente de analytics.js"
 
     content += Path('frontend/analytics/ExportDialog.tsx').read_text(encoding='utf-8')
+    content += Path('frontend/analytics/ReportPaper.tsx').read_text(encoding='utf-8')
     # Vérification du Split-view et des composants A4
     assert "export-modal-split" in content
     assert "export-modal-body-split" in content
@@ -132,7 +132,7 @@ def test_analytics_js_methods_and_architecture():
     assert "isOrgOnly: true" in content
 
     # Single source of truth : _buildReportHTML doit être invoqué à la fois par _renderLivePreview et executePrint
-    preview_block = content[content.index("async _renderLivePreview()"):content.index("    _gatherExportOptions(modal:")]
+    preview_block = content[content.index("async _renderLivePreview()"):content.index("    _gatherExportOptions():")]
     assert "this._buildReportHTML(options)" in preview_block
 
     print_block = content[content.index("async executePrint()"):content.index("/** Bug #8 : Gestion de l'import de logo")]

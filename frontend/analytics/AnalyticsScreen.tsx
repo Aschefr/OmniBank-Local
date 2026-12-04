@@ -1,3 +1,7 @@
+import {useAnalyticsFilters} from './useAnalyticsFilters';
+import type {AnalyticsFilters} from './filterPreferences';
+import {ReportDialogHost} from './ExportDialog';
+import {useDismissibleMenu} from '../layout/useDismissibleMenu';
 import {MonthlyChart} from './MonthlyChart';
 import {TrendCards} from './TrendCards';
 import {ExpenseBreakdown} from './ExpenseBreakdown';
@@ -16,25 +20,18 @@ export interface AnalyticsProps {
     custom: { enabled: boolean; start: string | null; end: string | null };
     t(key: string): string;
     actions: {
-        setDisplayMode(value: string): void; changeFilter(key: string, value: string): void;
-        toggleAccount(id: number): void; toggleAllAccounts(): void; showExportModal(): void;
-        onYearToggle(year: string, checked: boolean): void; onCustomRangeToggle(checked: boolean): void; onCustomRangeChange(): void;
+        applyFilters(previous:AnalyticsFilters,next:AnalyticsFilters):void;
+        invalidRange():void;
+        showExportModal():void;
     };
 }
 const periods = [['m1','analytics_this_month'],['m3','analytics_rolling_3m'],['m6','analytics_rolling_6m'],['m12','analytics_rolling_12m'],['m24','analytics_rolling_24m'],['m0','analytics_all_history']];
 const statuses = [['all','analytics_all_amounts'],['reconciled','analytics_reconciled_only'],['unreconciled','analytics_unreconciled_only']];
 
-function Years({ years, selectedYears, t, actions }: AnalyticsProps) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (!open) return;
-        const outside = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-        document.addEventListener('click', outside);
-        return () => document.removeEventListener('click', outside);
-    }, [open]);
-    return <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
-        <button id="analyticsYearsBtn" className="btn btn-secondary toolbar-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{t('analytics_btn_years')}</button>
+function Years({ years, selectedYears, t, actions }: ReturnType<typeof useAnalyticsFilters>) {
+    const {open,setOpen,wrapper,trigger} = useDismissibleMenu();
+    return <div ref={wrapper} style={{ position: 'relative', display: 'inline-block' }}>
+        <button ref={trigger} aria-controls="analyticsYearsPopover" id="analyticsYearsBtn" className="btn btn-secondary toolbar-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{t('analytics_btn_years')}</button>
         <div id="analyticsYearsPopover" className="years-popover print-hide" style={{ display: open ? 'flex' : 'none', position: 'absolute', right: 0, top: 'calc(100% + 5px)', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 12, boxShadow: 'var(--shadow-md)', padding: 12, minWidth: 180, zIndex: 2500, flexDirection: 'column', gap: 8, backdropFilter: 'blur(12px)' }}>
             {years.length ? <><div style={{ fontWeight: 600, fontSize: 12, borderBottom: '1px solid var(--border-color)', paddingBottom: 6, marginBottom: 6, color: 'var(--text-main)' }}>{t('analytics_popover_years_title')}</div>
                 {years.map(year => <label key={year} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: 'var(--text-main)', userSelect: 'none', margin: '4px 0' }}>
@@ -69,10 +66,23 @@ function AnalyticsResults({content,t}:Pick<AnalyticsProps,'content'|'t'>) {
     </div>;
 }
 
-export function AnalyticsScreen(props: AnalyticsProps) {
+function CustomDates({custom, actions, t}: Pick<ReturnType<typeof useAnalyticsFilters>, 'custom' | 'actions' | 't'>) {
+    const [start,setStart] = useState(custom.start ?? '');
+    const [end,setEnd] = useState(custom.end ?? '');
+    useEffect(() => setStart(custom.start ?? ''), [custom.start]);
+    useEffect(() => setEnd(custom.end ?? ''), [custom.end]);
+    return <div id="analyticsCustomRangeInputs" style={{ display: custom.enabled ? 'flex' : 'none', alignItems: 'center', gap: 4, marginLeft: 6 }}>
+        <input type="date" aria-label={t('export_date_start')} id="analyticsCustomStart" className="inline-input" value={start} style={dateStyle}
+            onChange={({currentTarget:{value}}) => {setStart(value); actions.onCustomRangeChange(value || null,end || null);}} />
+        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>→</span>
+        <input type="date" aria-label={t('export_date_end')} id="analyticsCustomEnd" className="inline-input" value={end} style={dateStyle}
+            onChange={({currentTarget:{value}}) => {setEnd(value); actions.onCustomRangeChange(start || null,value || null);}} />
+    </div>;
+}
+
+export function AnalyticsScreen(initial: AnalyticsProps) {
+    const props=useAnalyticsFilters(initial);
     const { actions, t, custom } = props;
-    const periodRef = useRef<HTMLSelectElement>(null);
-    useEffect(() => { if (periodRef.current) periodRef.current.value = props.period; }, [props.period, props.years]);
     return <div style={{ padding: 0 }}>
         <div className="view-header-bar">
             <div className="view-header-title-group"><h2 className="view-header-title">📊 <span>{t('analytics_title')}</span></h2></div>
@@ -82,7 +92,7 @@ export function AnalyticsScreen(props: AnalyticsProps) {
                 </div>
                 <div id="analyticsPeriodWrapper" className="filter-pill" style={{ display: custom.enabled ? 'none' : undefined }}>
                     <span className="filter-pill-label">📅 <span>{t('budget_label_period')}</span></span>
-                    <select ref={periodRef} id="analyticsPeriod" className="filter-pill-select" disabled={custom.enabled} style={{ minWidth: 140 }} onChange={e => actions.changeFilter('period', e.currentTarget.value)}>
+                    <select value={props.period} id="analyticsPeriod" className="filter-pill-select" disabled={custom.enabled} style={{ minWidth: 140 }} onChange={e => actions.changeFilter('period', e.currentTarget.value)}>
                         {periods.map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}
                         <option disabled>{t('analytics_years_separator')}</option>
                         {props.years.map(year => <option key={year} value={'y' + year}>{t('label_year').replace('{year}', year)}</option>)}
@@ -98,16 +108,13 @@ export function AnalyticsScreen(props: AnalyticsProps) {
                 <div id="analyticsCustomRangeWrapper" className="filter-pill" style={{ display: props.customAllowed ? 'flex' : 'none' }}>
                     <label className="filter-pill-toggle"><span>{t('analytics_custom_range_toggle')}</span><span className="toggle-switch">
                         <input type="checkbox" id="analyticsCustomRangeToggle" checked={custom.enabled} onChange={e => actions.onCustomRangeToggle(e.currentTarget.checked)} /><span className="slider" /></span></label>
-                    <div id="analyticsCustomRangeInputs" style={{ display: custom.enabled ? 'flex' : 'none', alignItems: 'center', gap: 4, marginLeft: 6 }}>
-                        <input key={'start' + custom.start} type="date" id="analyticsCustomStart" className="inline-input" defaultValue={custom.start ?? ''} style={dateStyle} onChange={() => actions.onCustomRangeChange()} />
-                        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>→</span>
-                        <input key={'end' + custom.end} type="date" id="analyticsCustomEnd" className="inline-input" defaultValue={custom.end ?? ''} style={dateStyle} onChange={() => actions.onCustomRangeChange()} />
-                    </div>
+                    <CustomDates custom={custom} actions={actions} t={t}/>
                 </div>
             </div>
         </div>
         <div id="analyticsAccountBar" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}><AccountBadges accounts={props.accounts} selectedAccounts={props.selectedAccounts} allLabel={t('analytics_all_accounts')}
             toggle={id => id === null ? actions.toggleAllAccounts() : actions.toggleAccount(id)}/></div>
+        <ReportDialogHost/>
         <AnalyticsResults content={props.content} t={t}/>
     </div>;
 }

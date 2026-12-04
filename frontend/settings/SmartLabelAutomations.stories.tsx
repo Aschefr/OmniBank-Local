@@ -24,7 +24,14 @@ export const AdjustAutomations: StoryObj<typeof SmartLabelAutomations> = {
         await userEvent.click(canvas.getByRole('button',{name:en.btn_save}));
         await expect(args.save).toHaveBeenCalledWith(true,false);
         await waitFor(() => expect(args.close).toHaveBeenCalledTimes(1));
+    },
+};
+export const DismissWithEscape: StoryObj<typeof SmartLabelAutomations> = {
+    play:async ({canvas,userEvent,args}) => {
+        const close = await canvas.findByRole('button',{name:en.btn_close});
+        await expect(close).toHaveFocus();
         await userEvent.keyboard('{Escape}');
-        await expect(args.close).toHaveBeenCalledTimes(2);
+        await expect(args.close).toHaveBeenCalledOnce();
+        await expect(args.save).not.toHaveBeenCalled();
     },
 };

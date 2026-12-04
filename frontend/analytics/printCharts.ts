@@ -2,12 +2,13 @@
 // comme à l'écran), recettes et dépenses par mois (avec les transferts d'un compte filtré), évolution du solde et
 // moyennes. Couleurs fixes pour le papier (fond blanc), mêmes 12 couleurs que les graphiques de la page.
 import {balancePath, plotScale, sampledBalance, type AnalyticsAccount, type Point, type Range, type Rhythm} from './balancePlot.ts';
+import type {ExportPeriod} from './ExportDialog';
 import {analyticsTrends} from './trends.ts';
 type Amounts = Record<string,number>;
 interface Category {name:string; amount:number}
 interface Slice extends Category {color:string; members?:Category[]}
 interface ExportView {
-    _exportTabMode: string; selectedYear:number|null; _exportAccountIds?:number[]|null; reconciled:string; _cachedAccounts?:AnalyticsAccount[];
+    selectedYear:number|null; _exportAccountIds?:number[]|null; reconciled:string; _cachedAccounts?:AnalyticsAccount[];
     _cachedPrintTrends: {history:Point[]; rhythm:Rhythm | null; noLoans:boolean; range:Range} | null;
 }
 export const analyticsPrintCharts = {
@@ -246,12 +247,12 @@ export const analyticsPrintCharts = {
     },
 
     // Données du solde et des moyennes pour la période et les comptes de l'export
-    async fetchTrends(view:ExportView, modal: HTMLElement) {
-        const year = modal.querySelector<HTMLSelectElement>('#exportSelectYear')?.value;
-        const custom = view._exportTabMode === 'custom';
-        const start = custom ? modal.querySelector<HTMLInputElement>('#exportDateStart')?.value : `${year || view.selectedYear}-01-01`;
-        const end = custom ? modal.querySelector<HTMLInputElement>('#exportDateEnd')?.value : `${year || view.selectedYear}-12-31`;
-        if (!start || !end || start > end) { view._cachedPrintTrends = null; return; }
+    async fetchTrends(view:ExportView, period:ExportPeriod):Promise<ExportView['_cachedPrintTrends']> {
+        const {year} = period;
+        const custom = period.mode === 'custom';
+        const start = custom ? period.start : `${year || view.selectedYear}-01-01`;
+        const end = custom ? period.end : `${year || view.selectedYear}-12-31`;
+        if (!start || !end || start > end) return null;
         const ids = view._exportAccountIds && view._exportAccountIds.length ? view._exportAccountIds.slice().sort((a, b) => a - b).join(',') : 'total';
         const rec = view.reconciled === 'reconciled' ? 'reconciled' : 'all';
         const bal = analyticsTrends.balanceKey(view._exportAccountIds, view._cachedAccounts || (window.app && window.app.accounts));
@@ -259,7 +260,7 @@ export const analyticsPrintCharts = {
             API.get<{history:Point[]}>(`/api/stats/trends/${bal.key}?reconciled=${rec}`).catch(() => null),
             API.get<Rhythm>(`/api/stats/rhythm?lookback=all&sensitivity=5${ids !== 'total' ? `&account_ids=${ids}` : ''}&date_start=${start}&date_end=${end}`).catch(() => null),
         ]);
-        view._cachedPrintTrends = {
+        return {
             history: hist && Array.isArray(hist.history) ? hist.history : [],
             rhythm,
             noLoans: bal.noLoans,

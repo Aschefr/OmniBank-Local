@@ -18,7 +18,7 @@ export interface ReportOptions {
     includeInactive?:boolean; includeDetails?:boolean; includePieChart?:boolean; includeBarChart?:boolean; includeSignature?:boolean;
     includeCompteResultatAg?:boolean; includeQuitusAg?:boolean; agDate?:string; titleFontSize?:string; tableFontSize?:string;
     headerTitle?:string; headerLogoB64?:string|null; logoLeft?:boolean; logoRight?:boolean; exportAccIds?:number[]|null;
-    selectedBalanceIds?:number[]; orderedSectionIds?:string[]; typePageBreaks?:Record<string,boolean>; isSecChecked?(id:string):boolean;
+    typesWithExclusions?:string[]; selectedBalanceIds?:number[]; orderedSectionIds?:string[]; typePageBreaks?:Record<string,boolean>; isSecChecked?(id:string):boolean;
     printTrends?:{history:Point[];range:Range;noLoans:boolean;rhythm:Rhythm|null}|null;
 }
 interface Host {
@@ -116,6 +116,12 @@ export const analyticsReport = controllerMethods<Host>()({
                 #printContainer h3, #exportPaperContainer .export-paper-sheet h3 { font-size: calc(var(--print-title-size) * 0.8) !important; }
                 #printContainer .print-hide, #exportPaperContainer .export-paper-sheet .print-hide {
                     display: none !important;
+                }
+                #printContainer .year-br, #exportPaperContainer .export-paper-sheet .year-br {
+                    display: block;
+                }
+                #printContainer .year-br::before, #exportPaperContainer .export-paper-sheet .year-br::before {
+                    content: none;
                 }
                 #printContainer .data-table, #exportPaperContainer .export-paper-sheet .data-table {
                     background-color: #ffffff !important;
@@ -333,7 +339,7 @@ export const analyticsReport = controllerMethods<Host>()({
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid var(--border-color);gap:12px;">
                 ${leftLogo}
                 <div style="flex:1;text-align:center;">
-                    <h1 style="font-size:22px;font-weight:800;margin:0 0 4px 0;color:var(--text-main);letter-spacing:-0.5px;">${headerTitle || window.i18n.t('export_preset_annual') || 'Bilan Financier Annuel'}</h1>
+                    <h1 style="font-size:22px;font-weight:800;margin:0 0 4px 0;color:var(--text-main);letter-spacing:-0.5px;">${window.escapeHtml(headerTitle || window.i18n.t('export_preset_annual') || 'Bilan Financier Annuel')}</h1>
                     <div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">${periodLabel}</div>
                 </div>
                 ${rightLogo}
@@ -408,7 +414,7 @@ export const analyticsReport = controllerMethods<Host>()({
                 const c = a.color || '#3366ff';
                 return `<tr>
                     <td style="padding:6px 12px;border-bottom:1px solid #eee;"><span style="color:${c};font-weight:600;">● ${window.escapeHtml(a.name)}</span></td>
-                    <td style="padding:6px 12px;border-bottom:1px solid #eee;color:var(--text-muted);">${a.type}</td>
+                    <td style="padding:6px 12px;border-bottom:1px solid #eee;color:var(--text-muted);">${window.escapeHtml(a.type)}</td>
                     <td style="padding:6px 12px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${formatCurrency(a.balance)}</td>
                 </tr>`;
             }).join('');
@@ -437,6 +443,15 @@ export const analyticsReport = controllerMethods<Host>()({
         // 5. Type tables
         const typeTableItems: {hasBreakBefore:boolean;html:string}[] = [];
 
+        const reportTable = (type:string,data:TypeData) => {
+            const categories = Object.fromEntries(Object.entries(data.categories).filter(([name]) => selectedCats.includes(name)));
+            const inactive = Object.entries(data.inactive_by_cat || {}).filter(([name]) =>
+                includeInactive && (!options.typesWithExclusions?.includes(type) || selectedCats.includes(name)));
+            const visibleMonths = (months || []).filter(month => tabMode !== 'year' || month.slice(0,4) === selectedYear);
+            return this.renderTypeTable(type,{...data,categories,inactive_by_cat:Object.fromEntries(inactive)},
+                visibleMonths,revYears,includeInactive,true,parseFloat(tableSizeVal),selectedYearsTotals);
+        };
+
         if (by_type) {
             const typeEntries = Object.entries(by_type).filter(([txType]) => selectedTypes.includes(txType));
             typeEntries.forEach(([txType, typeData], idx) => {
@@ -446,7 +461,7 @@ export const analyticsReport = controllerMethods<Host>()({
                 const extraSpacing = (!hasTypeBreakBefore && !isLast) ? '<br><br>' : '';
                 typeTableItems.push({
                     hasBreakBefore: hasTypeBreakBefore && !isFirst,
-                    html: `<div class="${hasTypeBreakBefore && !isFirst ? 'print-page-break-before-forced' : 'print-page-break-auto'}">` + this.renderTypeTable(txType, typeData, months || [], revYears, includeInactive, true, parseFloat(tableSizeVal), selectedYearsTotals) + '</div>' + extraSpacing
+                    html: `<div class="${hasTypeBreakBefore && !isFirst ? 'print-page-break-before-forced' : 'print-page-break-auto'}">` + reportTable(txType,typeData) + '</div>' + extraSpacing
                 });
             });
         }
@@ -454,7 +469,7 @@ export const analyticsReport = controllerMethods<Host>()({
             Object.entries(printData.inactive_types).forEach(([txType, typeData]) => {
                 typeTableItems.push({
                     hasBreakBefore: false,
-                    html: '<br><br><div class="print-page-break-auto">' + this.renderTypeTable(txType, typeData, months || [], revYears, true, true, parseFloat(tableSizeVal), selectedYearsTotals) + '</div>'
+                    html: '<br><br><div class="print-page-break-auto">' + reportTable(txType,typeData) + '</div>'
                 });
             });
         }

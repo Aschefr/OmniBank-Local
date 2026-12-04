@@ -92,7 +92,7 @@ shared	Expand or collapse a notification group	frontend/notifications/Notificati
 shared	Mark all notifications as read	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#BulkActions	
 shared	Archive all notifications	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#BulkActions	
 shared	Clear archived notifications	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#BulkActions	The React effect cancels the 3.5-second confirmation timeout on reset and unmount. ArchiveConfirmationExpires checks expiry.
-shared	Open a notification’s linked action	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	
+shared	Open a notificationâ€™s linked action	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	""
 shared	Mark an individual notification as read	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	
 shared	Archive one notification	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	A React button sends the selected notice ID to the archive service.
 shared	Restore one archived notification	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#Archived	A React button sends the selected notice ID to the restore service.
@@ -464,34 +464,34 @@ accounts	Edit the annual interest rate	frontend/accounts/AccountDialog.tsx	revie
 accounts	Edit loan parameters	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:109 at 2635380a.
 accounts	Edit the amount of annual interest to post	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:90 at 2635380a.
 accounts	Set the annual interest posting date	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:91 at 2635380a.
-analytics	Open the comparison year selector	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:37 at 2635380a.
-analytics	Include or exclude an analytics year	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:41 at 2635380a.
-analytics	Change the analytics display mode	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:81 at 2635380a.
-analytics	Change the analytics reporting period	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:85 at 2635380a.
-analytics	Filter analytics by reconciliation state	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:92 at 2635380a.
-analytics	Open the PDF export dialog	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:97 at 2635380a.
-analytics	Enable a custom analytics date range	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:100 at 2635380a.
-analytics	Edit analytics range endpoints	frontend/analytics/AnalyticsScreen.tsx	review		Source frontend/analytics/AnalyticsScreen.tsx:102 at 2635380a.
-analytics	Include or exclude an account from analytics	frontend/analytics/AccountBadges.tsx	review		Source frontend/analytics/AccountBadges.tsx:11 at 2635380a.
-analytics	Reset the table gradient by click or keyboard	frontend/analytics/AnalyticsTable.tsx	review	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	Source frontend/analytics/AnalyticsTable.tsx:19 at 2635380a.
-analytics	Show or hide inactive table categories	frontend/analytics/AnalyticsTable.tsx	review	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	Source frontend/analytics/AnalyticsTable.tsx:111 at 2635380a.
-analytics	Choose a table gradient	frontend/analytics/AnalyticsTable.tsx	review	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	Source frontend/analytics/AnalyticsTable.tsx:115 at 2635380a.
-analytics	Choose a table color	frontend/analytics/AnalyticsTable.tsx	review		Source frontend/analytics/AnalyticsTable.tsx:120 at 2635380a.
-analytics	Drag a report section to reorder it	frontend/analytics/ExportSections.tsx	review		Source frontend/analytics/ExportSections.tsx:126 at 2635380a. The drag handler excludes interactive descendants with closest(); dragend saves the order.
-analytics	Move a section with an ordering button	frontend/analytics/ExportSections.tsx	review		Source frontend/analytics/ExportSections.tsx:151 at 2635380a.
-analytics	Remove a manual page break	frontend/analytics/ExportSections.tsx	review		Source frontend/analytics/ExportSections.tsx:153 at 2635380a.
-analytics	Expand section options	frontend/analytics/ExportSections.tsx	review		Source frontend/analytics/ExportSections.tsx:154 at 2635380a.
-analytics	Set custom report start and end dates	frontend/analytics/ExportDialog.tsx	review		Source frontend/analytics/ExportDialog.tsx:91 at 2635380a.
-analytics	Insert a manual page break	frontend/analytics/ExportDialog.tsx	review		Source frontend/analytics/ExportDialog.tsx:99 at 2635380a.
-analytics	Print the configured report	frontend/analytics/ExportDialog.tsx	review		Source frontend/analytics/ExportDialog.tsx:123 at 2635380a. exportController.ts:715 injects the printable report into the print container.
-analytics	Close the report dialog using its backdrop	frontend/analytics/ExportDialog.tsx	review		Source frontend/analytics/ExportDialog.tsx:43 at 2635380a.
-analytics	Select a report category group	frontend/analytics/ExportControls.tsx	review		Source frontend/analytics/ExportControls.tsx:38 at 2635380a.
-analytics	Insert a page break for a category group	frontend/analytics/ExportControls.tsx	review		Source frontend/analytics/ExportControls.tsx:43 at 2635380a.
-analytics	Select individual report categories	frontend/analytics/ExportControls.tsx	review		Source frontend/analytics/ExportControls.tsx:50 at 2635380a.
-analytics	Change a report font size	frontend/analytics/ExportControls.tsx	review		Source frontend/analytics/ExportControls.tsx:89 at 2635380a.
-analytics	Import a report logo	frontend/analytics/ReportLetterhead.tsx	review		Source frontend/analytics/ReportLetterhead.tsx:27 at 2635380a.
-analytics	Remove the report logo	frontend/analytics/ReportLetterhead.tsx	review		Source frontend/analytics/ReportLetterhead.tsx:28 at 2635380a.
-analytics	Set where the report logo appears	frontend/analytics/ReportLetterhead.tsx	review		Source frontend/analytics/ReportLetterhead.tsx:36 at 2635380a.
+analytics	Open the comparison year selector	frontend/analytics/AnalyticsScreen.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	useDismissibleMenu subscribes to document click and keydown only while open; cleanup removes both listeners and Escape restores focus. AnalyticsScreen#Filters.
+analytics	Include or exclude an analytics year	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
+analytics	Change the analytics display mode	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
+analytics	Change the analytics reporting period	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
+analytics	Filter analytics by reconciliation state	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
+analytics	Open the PDF export dialog	frontend/analytics/AnalyticsScreen.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#OpenPdfExport	""
+analytics	Enable a custom analytics date range	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#CustomDateRange	""
+analytics	Edit analytics range endpoints	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#CustomDateRange	""
+analytics	Include or exclude an account from analytics	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
+analytics	Reset the table gradient by click or keyboard	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Show or hide inactive table categories	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Choose a table gradient	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Choose a table color	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Drag a report section to reorder it	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	React drag handlers on the card read DataTransfer; dragend clears the active item and persists order. ExportDialog#SectionOrderAndAssemblyDate.
+analytics	Move a section with an ordering button	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
+analytics	Remove a manual page break	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
+analytics	Expand section options	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
+analytics	Set custom report start and end dates	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#CustomPeriod	""
+analytics	Insert a manual page break	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#Organization	The strict P6_ordre_et_saut PDF case in e2e/14_pdf_export_intent.spec.js adds a real page break and verifies the printed pages.
+analytics	Print the configured report	frontend/analytics/ReportPaper.tsx	verified	frontend/analytics/ReportPaper.stories.tsx#NativePrintLifecycle	ReportPaper owns the print portal, window.print and afterprint, timer fallback and body class. Completion/unmount clears timers and the listener, removes the portal and restores the body class. Its ResizeObserver disconnects on unmount. ReportPaper#NativePrintLifecycle; strict printed PDF benchmark.
+analytics	Close the report dialog using its backdrop	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
+analytics	Select a report category group	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	""
+analytics	Insert a page break for a category group	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	""
+analytics	Select individual report categories	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	""
+analytics	Change a report font size	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#TableTypography	""
+analytics	Import a report logo	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	ReportLetterhead owns the file picker and cancels its FileReader/image job on replacement, removal and unmount. exportController converts decoded pixels using a detached canvas. ReportLetterhead#ChangeLogo and #ReplacePendingUpload.
+analytics	Remove the report logo	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	""
+analytics	Set where the report logo appears	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	""
 recurrences	Return to the recurrence drilldown source	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:30 at 2635380a.
 recurrences	Open recurrence automation settings	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:32 at 2635380a.
 recurrences	Reset recurrence filters	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:36 at 2635380a.
@@ -796,12 +796,12 @@ dashboard,all_operations	Mark the operation as salary	frontend/transactions/Oper
 dashboard,all_operations	Enter a cheque deposit slip number	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:190 at 2635380a.
 dashboard,all_operations	Change an operation automation rule	frontend/transactions/OperationAutomations.tsx	review		Source frontend/transactions/OperationAutomations.tsx:86 at 2635380a.
 dashboard,all_operations	Save operation automation rules	frontend/transactions/OperationAutomations.tsx	review		Source frontend/transactions/OperationAutomations.tsx:71 at 2635380a.
-analytics	Open operations for a category and month from a table cell	frontend/analytics/AnalyticsTable.tsx	review	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	Source frontend/analytics/AnalyticsTable.tsx:98 at 2635380a.
-analytics	Open operations for a category and year from a table cell	frontend/analytics/AnalyticsTable.tsx	review	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	Source frontend/analytics/AnalyticsTable.tsx:102 at 2635380a.
-analytics	Restore the default analytics table color	frontend/analytics/AnalyticsTable.tsx	review		Source frontend/analytics/AnalyticsTable.tsx:121 at 2635380a.
-analytics	Include a specific account balance in the report	frontend/analytics/ExportControls.tsx	review		Source frontend/analytics/ExportControls.tsx:62 at 2635380a.
-analytics	Select annual totals to print	frontend/analytics/ExportControls.tsx	review		Source frontend/analytics/ExportControls.tsx:113 at 2635380a.
-analytics	Include inactive categories in the report	frontend/analytics/ExportControls.tsx	review		Source frontend/analytics/ExportControls.tsx:119 at 2635380a.
+analytics	Open operations for a category and month from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Open operations for a category and year from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Restore the default analytics table color	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Include a specific account balance in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	""
+analytics	Select annual totals to print	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	""
+analytics	Include inactive categories in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	""
 shared	Open the header profile chooser	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:35 at 2635380a.
 shared	Switch active profiles	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:45 at 2635380a.
 shared	Edit the active profile from the chooser	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:56 at 2635380a.
@@ -836,7 +836,7 @@ dashboard,all_operations	Apply an operation edit to future occurrences	frontend/
 dashboard,all_operations	Apply an operation edit to this occurrence only	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:13 at 2635380a.
 dashboard,all_operations	Start a new series from the edited occurrence	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:14 at 2635380a.
 dashboard,all_operations	Cancel the occurrence propagation prompt	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:15 at 2635380a.
-analytics	Set the general assembly date in an organisation report	frontend/analytics/ExportSections.tsx	review		Source frontend/analytics/ExportSections.tsx:48 at 2635380a.
+analytics	Set the general assembly date in an organisation report	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
 budgets	Enable suggestions for new envelopes	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
 budgets	Enable automatic envelope creation	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
 budgets	Enable recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	

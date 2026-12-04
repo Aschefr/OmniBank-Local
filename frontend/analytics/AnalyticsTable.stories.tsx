@@ -24,6 +24,17 @@ export const ReviewCategory:StoryObj<typeof AnalyticsTable> = {
         await expect(args.setPreference).toHaveBeenCalledWith('gradient','1.03');
         await userEvent.click(await canvas.findByRole('button',{name:'Réinitialiser (Proportionnel)'}));
         await expect(args.setPreference).toHaveBeenCalledWith('gradient','1.0');
+        await fireEvent.change(canvas.getByRole('slider'),{target:{value:'0.75'}});
+        canvas.getByRole('button',{name:'Réinitialiser (Proportionnel)'}).focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(canvas.getByRole('slider')).toHaveValue('1');
+        const color=canvas.getByTitle('Changer la couleur du tableau');
+        await fireEvent.input(color,{target:{value:'#ab1234'}});
+        await expect(args.setPreference).toHaveBeenCalledWith('color','#ab1234');
+        canvas.getByRole('button',{name:'Restaurer la couleur par défaut'}).focus();
+        await userEvent.keyboard('[Space]');
+        await expect(color).toHaveValue('#6366f1');
+        await expect(args.setPreference).toHaveBeenCalledWith('color',null);
     },
 };
 

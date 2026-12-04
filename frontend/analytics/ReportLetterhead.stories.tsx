@@ -21,3 +21,16 @@ export const ChangeLogo: StoryObj<typeof ReportLetterhead> = {
         await expect(canvas.queryByRole('button',{name:fr.export_header_logo_remove})).toBeNull();
     },
 };
+
+const cancelRead=fn();
+export const ReplacePendingUpload: StoryObj<typeof ReportLetterhead> = {
+    args:{logo:'data:image/png;base64,',upload:() => cancelRead},
+    play:async ({canvasElement,canvas,userEvent}) => {
+        const input=canvasElement.querySelector<HTMLInputElement>('input[type=file]')!;
+        await userEvent.upload(input,new File(['1'],'one.png',{type:'image/png'}));
+        await userEvent.upload(input,new File(['2'],'two.png',{type:'image/png'}));
+        await expect(cancelRead).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button',{name:fr.export_header_logo_remove}));
+        await expect(cancelRead).toHaveBeenCalledTimes(2);
+    },
+};

@@ -1,5 +1,7 @@
+import {createRef} from 'react';
+import type {ReportChoiceHandle} from './ReportChoices';
 import type {Meta, StoryObj} from '@storybook/react-vite';
-import {expect, fn, mocked, waitFor} from 'storybook/test';
+import {expect, fireEvent, fn, mocked, waitFor} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import {ExportDialog} from './ExportDialog';
 
@@ -11,7 +13,7 @@ const meta = {
             letterhead:{title:'',logo:null,left:true,right:false,t:key => key,save:fn(),remove:fn(),upload:fn()},controls:{current:null},initialOrder:[],definitions:{},collapsed:() => true,saveCollapsed:fn(),saveOrder:fn(),enable:fn(),date:'',setDate:fn(),t:key => key},
         org:false,years:['2026','2025'],year:'2025',start:'2025-01-01',end:'2025-12-31',
         t:key => (fr as Record<string,string>)[key] ?? key, refreshPreview:fn(),initialPeriod:'year',changePeriod:fn(),changeYear:fn(),
-        changeDates:fn(),addBreak:fn(),print:fn(),fitPreview:fn(),close:fn(),
+        changeDates:fn(),addBreak:fn(),print:fn(),close:fn(),
     },
 } satisfies Meta<typeof ExportDialog>;
 
@@ -65,6 +67,9 @@ export const CustomPeriod: StoryObj<typeof ExportDialog> = {
         await expect(canvas.getByLabelText(fr.export_date_start)).toBeVisible();
         await expect(canvas.getByLabelText(fr.export_select_year)).not.toBeVisible();
         await expect(args.changePeriod).toHaveBeenCalledWith('custom');
+        fireEvent.change(canvas.getByLabelText(fr.export_date_start),{target:{value:'2025-02-01'}});
+        fireEvent.change(canvas.getByLabelText(fr.export_date_end),{target:{value:'2025-11-30'}});
+        await expect(args.changeDates).toHaveBeenLastCalledWith('2025-02-01','2025-11-30');
     },
 };
 
@@ -122,5 +127,56 @@ export const PersonalPresets: StoryObj<typeof ExportDialog> = {
         await userEvent.keyboard('[Space]');
         await expect(balance).toBeChecked();
         await expect(args.sections.enable).toHaveBeenLastCalledWith('balance_chart',true);
+    },
+};
+
+export const SectionOrderAndAssemblyDate: StoryObj<typeof ExportDialog> = {
+    args:{org:true,sections:{...meta.args.sections, initialOrder:['quitus_ag','kpi','page_break_1'],
+        definitions:{quitus_ag:{title:'Quitus',isEnabled:true},kpi:{title:'Synthèse',isEnabled:true}},
+        t:key => (fr as Record<string,string>)[key] ?? key}},
+    play:async ({args,canvas,canvasElement,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button',{name:'Quitus'}));
+        const agDate = canvas.getByLabelText(fr.export_org_ag_date_label);
+        await expect(agDate).toBeVisible();
+        fireEvent.change(agDate,{target:{value:'2026-06-29'}});
+        await expect(args.sections.setDate).toHaveBeenCalledWith('2026-06-29');
+        await userEvent.click(canvas.getAllByTitle(fr.export_move_down)[0]);
+        await expect(args.sections.saveOrder).toHaveBeenLastCalledWith(['kpi','quitus_ag','page_break_1']);
+        const card = (id:string) => canvasElement.querySelector<HTMLElement>(`[data-section-id="${id}"]`)!;
+        const transfer = new DataTransfer();
+        const source = card('page_break_1'), target = card('kpi');
+        fireEvent.dragStart(source,{dataTransfer:transfer});
+        fireEvent.dragOver(target,{dataTransfer:transfer,clientY:target.getBoundingClientRect().top});
+        fireEvent.dragEnd(source,{dataTransfer:transfer});
+        await expect(args.sections.saveOrder).toHaveBeenLastCalledWith(['page_break_1','kpi','quitus_ag']);
+        await userEvent.click(canvas.getByTitle(fr.btn_delete));
+        await expect(args.sections.saveOrder).toHaveBeenLastCalledWith(['kpi','quitus_ag']);
+        await userEvent.click(canvasElement.querySelector<HTMLElement>('#exportPdfModal')!);
+        await expect(args.close).toHaveBeenCalledOnce();
+    },
+};
+
+const choiceHandle = createRef<ReportChoiceHandle>();
+export const ReportValues: StoryObj<typeof ExportDialog> = {
+    args:{choiceHandle, sections:{...meta.args.sections,initialOrder:['balances','type_tables'],collapsed:() => false,
+        definitions:{balances:{title:'Soldes',isEnabled:true},type_tables:{title:'Types',isEnabled:true}}},
+        choices:{groups:[{type:'expense_var',label:'Dépenses',categories:['Bus','Train'],selected:true,checkedCats:['Bus','Train'],pageBreak:false}],
+            accounts:[{id:1,name:'Banque',balance:543.21},{id:2,name:'Livret',balance:8.75}],selectedAccounts:null,
+            changeAccounts:fn(),saveSelection:fn(),changeBreak:fn(), years:['2026','2025'],savedYears:['2026'], includeInactive:true,
+            titleSize:null,tableSize:'medium',t:key => (fr as Record<string,string>)[key] ?? key,update:fn(),changeSize:fn()}},
+    play:async ({args,canvas,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button',{name:'Livret'}));
+        await expect(args.choices!.changeAccounts).toHaveBeenCalledWith([2]);
+        await userEvent.click(canvas.getByRole('checkbox',{name:/Banque/}));
+        await userEvent.click(canvas.getByRole('checkbox',{name:'2025'}));
+        await userEvent.click(canvas.getByRole('checkbox',{name:/catégories inactives/i}));
+        await userEvent.click(canvas.getByLabelText('Train'));
+        const snapshot = choiceHandle.current!.snapshot();
+        await expect(snapshot.selectedBalanceIds).toEqual([2]);
+        await expect(snapshot.selectedYearsTotals).toEqual(['2026','2025']);
+        await expect(snapshot.includeInactive).toBe(false);
+        await expect(snapshot.selectedCats).toEqual(['Bus']);
+        await expect(args.choices!.saveSelection).toHaveBeenCalledWith(['expense_var'],['Bus']);
+        await expect(canvas.getByRole('checkbox',{name:/Livret/})).toBeChecked();
     },
 };

@@ -8,8 +8,10 @@ export interface SectionActions {
     toggle(id:string):void;
     applyPreset(name:string):void;
     addBreak():void;
+    snapshot():{enabled:Record<string,boolean>;order:string[];columns:string[];title:string;date:string};
 }
 interface Props {
+    choices?:{annual?:ReactNode;types?:ReactNode;balances?:ReactNode};
     controls:RefObject<SectionActions|null>;
     columns:{id:string;label:string}[];
     savedCols:string[];
@@ -34,18 +36,18 @@ const presetOrder:Record<string,string[]> = {
     detailed:['kpi','balances','type_tables','transactions_list'],
 };
 
-function renderSectionBody({id,date,setDate,t,letterhead,columns}:Pick<Props,'date'|'setDate'|'t'> & {id:string;letterhead:ReactNode;columns:ReactNode}) {
+function renderSectionBody({id,date,setDate,t,letterhead,columns,choices}:Pick<Props,'date'|'setDate'|'t'|'choices'> & {id:string;letterhead:ReactNode;columns:ReactNode}) {
     const grid = {display:'grid',gap:6,background:'rgba(0,0,0,0.02)',padding:10,borderRadius:8};
     switch (id) {
         case 'header': return <div id="exportLetterhead">{letterhead}</div>;
         case 'compte_resultat_ag': return <div style={{fontSize:12,color:'var(--text-muted)'}}>{t('export_sec_compte_resultat_desc')}</div>;
-        case 'balances': return <div id="exportBalanceCheckboxes" style={{...grid,gridTemplateColumns:'repeat(auto-fill, minmax(220px, 1fr))'}}/>;
-        case 'type_tables': return <><div id="exportYearChoices"/><div id="exportTypeFilters"/></>;
+        case 'balances': return <div id="exportBalanceCheckboxes" style={{...grid,gridTemplateColumns:'repeat(auto-fill, minmax(220px, 1fr))'}}>{choices?.balances}</div>;
+        case 'type_tables': return <><div id="exportYearChoices">{choices?.annual}</div><div id="exportTypeFilters">{choices?.types}</div></>;
         case 'transactions_list': return <div id="exportColumnChoices" style={{...grid,gap:10,gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))'}}>{columns}</div>;
         case 'quitus_ag': return <div style={{display:'flex',flexDirection:'column',gap:8}}>
             <label style={{fontSize:12,display:'flex',alignItems:'center',gap:8}}>
                 <span>{t('export_org_ag_date_label')}</span>
-                <input type="date" id="exportAgDate" className="inline-input" defaultValue={date} style={{width:140}} onChange={e => setDate(e.currentTarget.value)}/>
+                <input type="date" id="exportAgDate" className="inline-input" value={date} style={{width:140}} onChange={e => setDate(e.currentTarget.value)}/>
             </label>
             <div style={{fontSize:11,color:'var(--text-muted)'}}>{t('export_org_quitus_text')}</div>
         </div>;
@@ -61,6 +63,7 @@ export function ExportSections(props:Props) {
     const [enabled,setEnabled] = useState(() => Object.fromEntries(Object.entries(definitions).map(([id,section]) => [id,section.isEnabled])));
     const [title,setTitle] = useState(props.letterhead.title);
     const [columns,setColumns] = useState(props.savedCols);
+    const [date,setDate] = useState(props.date);
     function changeTitle(value:string) {
         setTitle(value);
         props.letterhead.save('print_header_title',value);
@@ -114,11 +117,12 @@ export function ExportSections(props:Props) {
     }
     useImperativeHandle(props.controls,() => ({
         move,toggle,applyPreset,
+        snapshot:() => ({enabled,order,columns,title,date}),
         addBreak:() => changeOrder([...order,'page_break_'+Date.now()]),
     }));
     return order.map(id => {
         const pageBreak = id.startsWith('page_break_');
-        const body = renderSectionBody({id,date:props.date,setDate:props.setDate,t,letterhead,columns:columnChoices});
+        const body = renderSectionBody({id,date,setDate:value => {setDate(value);props.setDate(value);},t,letterhead,columns:columnChoices,choices:props.choices});
         const title = pageBreak ? '✂️ '+t('export_sec_page_break_card') : definitions[id].title;
         return <div key={id} data-section-id={id} draggable className={'export-section-card'+(pageBreak ? ' page-break-card' : '')+(dragging === id ? ' is-dragging' : '')}
             style={{marginBottom:10,border:pageBreak ? '1px dashed var(--accent)' : '1px solid var(--border-color)',borderRadius:8,

@@ -1,12 +1,16 @@
-import {createRoot} from 'react-dom/client';
-import {flushSync} from 'react-dom';
-import {createRef,useEffect,useRef,useState,type ComponentProps,type CSSProperties} from 'react';
+import {ReportPaper,type ReportPaperHandle} from './ReportPaper';
+import {useReportChoices,type ReportPreferences,type ReportChoiceHandle} from './ReportChoices';
+import {createPortal,flushSync} from 'react-dom';
+import {createRef,useImperativeHandle,useEffect,useRef,useState,type ComponentProps,type RefObject,type CSSProperties} from 'react';
 
 import {ExportSections,type SectionActions} from './ExportSections';
 
-type Period = 'year' | 'custom';
+export type ExportPeriod = {mode:'year' | 'custom'; year:string; start:string; end:string};
+type Period = ExportPeriod['mode'];
 
 interface DialogProps {
+    choices?:ReportPreferences;
+    choiceHandle?:RefObject<ReportChoiceHandle|null>;
     sections:ComponentProps<typeof ExportSections>;
     org:boolean;
     years:string[];
@@ -18,10 +22,10 @@ interface DialogProps {
     initialPeriod:Period;
     changePeriod(period:Period):void;
     changeYear(year:string):void;
-    changeDates():void;
+    changeDates(start:string,end:string):void;
     addBreak():void;
-    print():void;
-    fitPreview():void;
+    print():void | Promise<void>;
+    paperHandle?:RefObject<ReportPaperHandle|null>;
     close():void;
 }
 
@@ -29,16 +33,17 @@ const heading:CSSProperties = {marginBottom:8,color:'var(--text-muted)',fontSize
 const periodButton:CSSProperties = {padding:'6px 14px',border:'none',background:'none',cursor:'pointer',fontSize:13,outline:'none',transition:'all 0.2s'};
 const row:CSSProperties = {display:'flex',alignItems:'center',gap:10};
 
-export function ExportDialog({sections,org,years,year,start,end,t,refreshPreview,initialPeriod,changePeriod,changeYear,changeDates,addBreak,print,fitPreview,close}:DialogProps) {
+export function ExportDialog({choices,choiceHandle,sections,org,years,year,start,end,t,refreshPreview,initialPeriod,changePeriod,changeYear,changeDates,addBreak,print,paperHandle,close}:DialogProps) {
+    const fields = useReportChoices(choices,choiceHandle);
     const [pane,setPane] = useState<'config' | 'preview'>('config');
     const [period,setPeriod] = useState(initialPeriod);
-    const preview = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (!preview.current) return;
-        const observer = new ResizeObserver(fitPreview);
-        observer.observe(preview.current);
-        return () => observer.disconnect();
-    },[fitPreview]);
+    const [selectedYear,setSelectedYear] = useState(years.includes(year) ? year : years[0] ?? '');
+    const [dates,setDates] = useState({start,end});
+    const [printing,setPrinting] = useState(false);
+    async function requestPrint() {
+        setPrinting(true);
+        try { await print(); } finally { setPrinting(false); }
+    }
     return <div id="exportPdfModal" className="modal-overlay" style={{display:'flex',zIndex:10000}}
         onClick={event => {if (event.target === event.currentTarget) close();}}>
         <div className="modal export-modal-split" style={{display:'flex',flexDirection:'column'}}>
@@ -80,7 +85,7 @@ export function ExportDialog({sections,org,years,year,start,end,t,refreshPreview
                         </div>
                         <div id="exportTabContentYear" style={{...row,display:period === 'year' ? 'block' : 'none',gap:12}}>
                             <label htmlFor="exportSelectYear" style={{fontSize:13}}>{t('export_select_year')}</label>
-                            <select id="exportSelectYear" className="inline-input" style={{width:120}} defaultValue={year} onChange={event => changeYear(event.currentTarget.value)}>
+                            <select id="exportSelectYear" className="inline-input" style={{width:120}} value={selectedYear} onChange={({currentTarget:{value}}) => {setSelectedYear(value);changeYear(value);}}>
                                 {years.map(value => <option key={value} value={value}>{value}</option>)}
                             </select>
                         </div>
@@ -88,51 +93,66 @@ export function ExportDialog({sections,org,years,year,start,end,t,refreshPreview
                             {(['start','end'] as const).map(field => <label key={field} style={{...row,gap:6,fontSize:13}}>
                                 <span>{t('export_date_'+field)}</span>
                                 <input type="date" id={field === 'start' ? 'exportDateStart' : 'exportDateEnd'} className="inline-input"
-                                    defaultValue={field === 'start' ? start : end} style={{width:140}} onChange={changeDates}/>
+                                    value={dates[field]} style={{width:140}} onChange={({currentTarget:{value}}) => {
+                                        const next = {...dates,[field]:value};
+                                        setDates(next);
+                                        changeDates(next.start,next.end);
+                                    }}/>
                             </label>)}
                         </div>
                     </div>
-                    <div><h4 style={heading}>{t('export_modal_accounts')}</h4><div id="exportAccountBadges" style={{display:'flex',gap:6,flexWrap:'wrap'}}/></div>
+                    <div><h4 style={heading}>{t('export_modal_accounts')}</h4><div id="exportAccountBadges" style={{display:'flex',gap:6,flexWrap:'wrap'}}>{fields.accounts}</div></div>
                     <div>
                         <div style={{...row,gap:0,justifyContent:'space-between',marginBottom:10}}>
                             <h4 style={{...heading,margin:0}}>{t('export_sections_order_title')}</h4>
                             <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'4px 10px',display:'inline-flex',alignItems:'center',gap:6,background:'rgba(99,102,241,0.08)',color:'var(--accent)',border:'1px dashed var(--accent)',cursor:'pointer'}} onClick={addBreak}>➕ ✂️ {t('export_add_page_break')}</button>
                         </div>
-                        <div id="exportSectionsList"><ExportSections {...sections}/></div>
+                        <div id="exportSectionsList"><ExportSections {...sections} choices={fields}/></div>
                     </div>
                     <div style={{paddingTop:10,borderTop:'1px solid var(--border-color)'}}>
                         <h4 style={heading}>{t('export_font_sizes_section')}</h4>
-                        <div id="exportFontSizes" style={{display:'flex',gap:20,flexWrap:'wrap'}}/>
+                        <div id="exportFontSizes" style={{display:'flex',gap:20,flexWrap:'wrap'}}>{fields.fonts}</div>
                     </div>
                 </div>
-                <div ref={preview} id="exportPreviewPane" className={'export-preview-pane'+(pane === 'preview' ? ' active-pane' : '')}>
-                    <div style={{width:'100%',maxWidth:820,display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12,padding:'0 4px'}}>
-                        <div style={{...row,gap:8}}>
-                            <span style={{fontWeight:700,fontSize:12,color:'#475569',textTransform:'uppercase',letterSpacing:'0.5px'}}>👁️ {t('export_preview_title')}</span>
-                            <span id="exportPreviewStatus" style={{fontSize:11,fontWeight:600,color:'#10b981',background:'rgba(16,185,129,0.1)',padding:'2px 8px',borderRadius:10}}>✓ {t('export_preview_live_badge')}</span>
-                        </div>
-                        <span id="exportPageCountBadge" style={{fontSize:11,color:'#64748b',fontWeight:600}}>Format Page A4</span>
-                    </div>
-                    <div id="exportPaperContainer" className="export-paper-container"/>
-                </div>
+                <ReportPaper handle={paperHandle} visible={pane === 'preview'} t={t}/>
             </div>
             <div className="modal-actions" style={{marginTop:12,paddingTop:10,borderTop:'1px solid var(--border-color)',display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
                 <div style={{fontSize:11,color:'var(--text-muted)'}}>{t('export_modal_hint')}</div>
                 <div style={{display:'flex',gap:10}}>
                     <button className="btn btn-secondary" onClick={close}>{t('export_modal_cancel')}</button>
-                    <button className="btn btn-primary" onClick={print}>🖨️ {t('export_modal_print')}</button>
+                    <button className="btn btn-primary" disabled={printing} onClick={requestPrint}>{printing ? '⏳...' : '🖨️ '+t('export_modal_print')}</button>
                 </div>
             </div>
         </div>
     </div>;
 }
 
-export function renderExportDialog(props:Omit<DialogProps,'close' | 'sections'> & {sections:Omit<DialogProps['sections'],'controls'>}) {
-    const host = document.createElement('div');
-    document.body.append(host);
-    const root = createRoot(host);
-    const close = () => {root.unmount(); host.remove();};
+type OpenDialog = Omit<DialogProps,'close' | 'sections'> & {sections:Omit<DialogProps['sections'],'controls'>;onClose():void};
+const activeHost = createRef<{open(props:OpenDialog):ReturnType<typeof openReport>}>();
+
+function openReport(props:OpenDialog,present:(dialog:DialogProps|null)=>void) {
     const controls = createRef<SectionActions>();
-    flushSync(() => root.render(<ExportDialog {...props} sections={{...props.sections,controls}} close={close}/>));
-    return controls;
+    const choices = createRef<ReportChoiceHandle>();
+    const paper = createRef<ReportPaperHandle>();
+    const close = () => {props.onClose();present(null);};
+    flushSync(() => present({...props,sections:{...props.sections,controls},choiceHandle:choices,paperHandle:paper,close}));
+    return {sections:controls,choices,paper,close};
+}
+
+export function ReportDialogHost() {
+    const [dialog,setDialog] = useState<DialogProps|null>(null);
+    const onUnmount = useRef<(()=>void) | null>(null);
+    useImperativeHandle(activeHost,() => ({
+        open(props) {
+            onUnmount.current = props.onClose;
+            return openReport({...props,onClose:() => {onUnmount.current=null;props.onClose();}},setDialog);
+        },
+    }),[]);
+    useEffect(() => () => onUnmount.current?.(),[]);
+    return dialog && createPortal(<ExportDialog {...dialog}/>,document.body);
+}
+
+export function renderExportDialog(props:OpenDialog) {
+    if (!activeHost.current) throw new Error('La vue de synthèse est fermée.');
+    return activeHost.current.open(props);
 }

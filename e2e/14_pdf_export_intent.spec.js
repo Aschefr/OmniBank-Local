@@ -6,8 +6,8 @@ const path = require('path');
 const { dismissOverlays } = require('./helpers/page_objects');
 const { norm, readPdfPages, locate, computeExpected, parseAmount, measureLayout, readPrintDom } = require('./helpers/pdf_intent');
 
-const OUT = path.resolve(__dirname, '..', 'test-results', 'pdf-intent');
-const BASE = 'http://127.0.0.1:8435';
+const OUT = process.env.PDF_INTENT_OUT_DIR || path.resolve(__dirname, '..', 'test-results', 'pdf-intent');
+const BASE = process.env.PDF_INTENT_BASE_URL || 'http://127.0.0.1:8435';
 const YEAR = String(new Date().getFullYear());
 const PERSONAL_ALL = ['kpi', 'pie_chart', 'bar_chart', 'balances', 'type_tables', 'transactions_list'];
 const ORG_ALL = ['header', 'compte_resultat_ag', 'kpi', 'pie_chart', 'bar_chart', 'balances', 'type_tables', 'transactions_list', 'quitus_ag', 'signature'];
@@ -46,13 +46,13 @@ const ORG = [
 ];
 
 /** Un texte qui identifie chaque section dans le PDF, dans la langue de l'interface. */
-const sectionTokens = page => page.evaluate(() => {
+const sectionTokens = (page, flow) => page.evaluate(flow => {
   const t = (k, f) => { const v = window.i18n.t(k); return v && v !== k ? v : f; };
   return {
     kpiWanted: `${t('export_kpi_expenses', 'Dépenses')} / ${t('export_kpi_net', 'Résultat net')}`.toLowerCase(),
     kpi: t('export_kpi_net', t('stat_net_worth', 'Résultat Net')),
     pie_chart: t('print_chart_expenses_breakdown', 'Répartition des Dépenses'),
-    bar_chart: t('print_chart_monthly_compare', 'Comparatif Mensuel'),
+    bar_chart: flow ? t('analytics_chart_flow','Entrées et sorties par mois') : t('print_chart_monthly_compare','Comparatif Mensuel'),
     balances: t('export_balance_title', 'Situation'),
     type_tables: t('analytics_total_period', 'Total période'),
     transactions_list: t('export_sec_transactions_list', 'Détail des opérations'),
@@ -60,7 +60,7 @@ const sectionTokens = page => page.evaluate(() => {
     quitus_ag: t('export_sec_quitus_ag', 'Quitus'),
     signature: t('print_signature_audit_title', 'Validation'),
   };
-});
+},flow);
 
 async function openExport(page, s) {
   await page.goto(BASE);
@@ -77,7 +77,7 @@ async function openExport(page, s) {
   if (s.env && s.env.phone) await page.evaluate(() => document.querySelector('.nav-btn[data-view="analytics"]').click());
   else await page.click('.nav-btn[data-view="analytics"]');
   await page.waitForFunction(() => window.AnalyticsView && window.AnalyticsView.data && window.AnalyticsView.data.by_type, null, { timeout: 20000 });
-  await page.evaluate(() => window.AnalyticsView.showExportModal());
+  await page.getByRole('button',{name:/PDF/i}).click();
   await page.waitForSelector('#exportPdfModal');
   await page.waitForTimeout(1500);
 }
@@ -89,55 +89,72 @@ async function applyIntent(page, s, ctx) {
     await page.locator('#tabCustom').click();
     await page.fill('#exportDateStart', s.custom[0]);
     await page.fill('#exportDateEnd', s.custom[1]);
-    await page.evaluate(() => { document.getElementById('exportDateEnd').dispatchEvent(new Event('change', { bubbles: true })); });
   } else {
-    await page.evaluate(y => { const sel = document.getElementById('exportSelectYear'); if (sel && [...sel.options].some(o => o.value === y) && sel.value !== y) { sel.value = y; sel.dispatchEvent(new Event('change', { bubbles: true })); } }, YEAR);
+    const year = page.locator('#exportSelectYear');
+    if (await year.locator(`option[value="${YEAR}"]`).count()) await year.selectOption(YEAR);
   }
-  await page.waitForTimeout(600);
-  if (s.oneAccount) await page.evaluate(id => window.AnalyticsView._toggleExportAccount(id), ctx.accountId);
+  if (s.oneAccount) {
+    const account = ctx.accounts.find(item => item.id === ctx.accountId);
+    await page.locator('#exportAccountBadges').getByRole('button',{name:account.name,exact:true}).click();
+  }
+  const section = id => page.locator(`#exportSectionsList [data-section-id="${id}"]`);
+  async function expand(id) {
+    const toggle = section(id).locator('button[aria-expanded]');
+    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+  }
   if (!s.preset) {
-    await page.evaluate(({ wanted }) => {
-      document.querySelectorAll('.sec-enable-cb').forEach(cb => {
-        const id = cb.id.replace('sec_enable_', '');
-        const on = wanted.includes(id);
-        if (cb.checked !== on) cb.click();
-      });
-    }, { wanted: s.sections });
+    for (const checkbox of await page.locator('.sec-enable-cb').all()) {
+      const id = (await checkbox.getAttribute('id')).replace('sec_enable_', '');
+      await checkbox.setChecked(s.sections.includes(id));
+    }
   }
   if (s.order) {
-    await page.evaluate((order) => {
-      const V = window.AnalyticsView;
-      const list = document.getElementById('exportSectionsList');
-      const real = [];
-      for (const id of order) {
-        if (id === 'PB') { V._addPageBreakCard(); real.push(list.lastElementChild.getAttribute('data-section-id')); } else real.push(id);
+    const desired = [];
+    for (const id of s.order) {
+      if (id === 'PB') {
+        await page.locator('#exportConfigPane').getByRole('button',{name:/✂️/}).first().click();
+        desired.push(await page.locator('.page-break-card').last().getAttribute('data-section-id'));
+      } else desired.push(id);
+    }
+    for (const [index,id] of desired.entries()) {
+      const actual = await page.locator('.export-section-card').evaluateAll(cards => cards.map(card => card.dataset.sectionId));
+      for (let position = actual.indexOf(id); position > index; position--) {
+        await section(id).getByRole('button',{name:'▲',exact:true}).click();
       }
-      const rest = [...list.querySelectorAll('.export-section-card')].map(c => c.getAttribute('data-section-id')).filter(i => !real.includes(i));
-      [...real, ...rest].forEach(id => list.appendChild(list.querySelector(`[data-section-id="${id}"]`)));
-      V._saveSectionsOrder();
-    }, s.order);
+    }
   }
-  if (s.font) await page.evaluate(v => { const e = document.getElementById('exportTableFontSize'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, s.font);
-  if (s.yearTotals) await page.evaluate(ys => document.querySelectorAll('.export-year-total-cb').forEach(cb => { const on = ys.includes(cb.value); if (cb.checked !== on) cb.click(); }), s.yearTotals);
+  if (s.font) await page.locator('#exportTableFontSize').selectOption(s.font);
+  if (s.yearTotals || s.onlyType) await expand('type_tables');
+  if (s.yearTotals) {
+    for (const checkbox of await page.locator('.export-year-total-cb').all()) {
+      await checkbox.setChecked(s.yearTotals.includes(await checkbox.inputValue()));
+    }
+  }
   if (s.onlyType) {
-    ctx.cats = await page.evaluate(({ t, two }) => {
-      const out = [];
-      document.querySelectorAll('.export-type-cb').forEach(cb => { const on = cb.value === t; if (cb.checked !== on) cb.click(); });
-      document.querySelectorAll('.export-cat-cb').forEach(cb => {
-        if (cb.getAttribute('data-type') !== t) { cb.checked = false; return; }
-        const on = !two || out.length < 2;
-        cb.checked = on;
-        if (on) out.push(cb.value);
-      });
-      window.AnalyticsView._saveExportCategorySelection();
-      return out;
-    }, { t: s.onlyType, two: s.twoCats });
+    for (const checkbox of await page.locator('.export-type-cb').all()) {
+      await checkbox.setChecked(await checkbox.inputValue() === s.onlyType);
+    }
+    ctx.cats = [];
+    for (const checkbox of await page.locator('.export-cat-cb').all()) {
+      const include = await checkbox.getAttribute('data-type') === s.onlyType && (!s.twoCats || ctx.cats.length < 2);
+      await checkbox.setChecked(include);
+      if (include) ctx.cats.push(await checkbox.inputValue());
+    }
   }
-  if (s.cols) await page.evaluate(cols => document.querySelectorAll('.export-col-cb').forEach(cb => { cb.checked = cols.includes(cb.value); }), s.cols);
-  // Le champ peut être dans une section repliée : on écrit dedans comme le fait la saisie
-  if (s.headerTitle && !s.preset) await page.evaluate(t => { const e = document.getElementById('exportHeaderTitle'); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, s.headerTitle);
-  if (s.agDate) await page.evaluate(d => { const e = document.getElementById('exportAgDate'); if (e) { e.value = d; e.dispatchEvent(new Event('change', { bubbles: true })); } }, s.agDate);
-  await page.evaluate(() => window.AnalyticsView.triggerLivePreviewUpdate());
+  if (s.cols) {
+    await expand('transactions_list');
+    for (const checkbox of await page.locator('.export-col-cb').all()) {
+      await checkbox.setChecked(s.cols.includes(await checkbox.inputValue()));
+    }
+  }
+  if (s.headerTitle && !s.preset) {
+    await expand('header');
+    await page.locator('#exportHeaderTitle').fill(s.headerTitle);
+  }
+  if (s.agDate) {
+    await expand('quitus_ag');
+    await page.locator('#exportAgDate').fill(s.agDate);
+  }
   await page.waitForTimeout(1800);
 }
 
@@ -148,8 +165,8 @@ async function printToPdf(page, file) {
       const c = document.getElementById('printContainer');
       window.__printedHtml = c ? c.innerHTML : null;
     };
-    await window.AnalyticsView.executePrint();
   });
+  await page.locator('#exportPdfModal .modal-actions .btn-primary').click();
   await page.waitForFunction(() => window.__printedHtml !== undefined, null, { timeout: 30000 });
   await page.waitForTimeout(800);
   await page.evaluate(() => {
@@ -369,7 +386,8 @@ test('Export PDF : accord entre intention et résultat', async ({ browser, reque
       try {
         await openExport(page, s);
         await applyIntent(page, s, ctx);
-        const tokens = await sectionTokens(page);
+        const flow = s.oneAccount && ctx.allTx.some(tx => tx.type === 'transfer' && (tx.from_account_id === ctx.accountId || tx.to_account_id === ctx.accountId) && tx.date_operation?.startsWith(YEAR));
+        const tokens = await sectionTokens(page,flow);
         // Le contenu de chaque bouton de la fenêtre reste dans son bouton
         const brokenButtons = await page.evaluate(() => [...document.querySelectorAll('#exportPdfModal button')].filter(e => {
           const box = e.getBoundingClientRect();

@@ -1,6 +1,7 @@
+import {analyticsQuery} from './useAnalyticsFilters';
+import type {ExportPeriod} from './ExportDialog';
 import {clearToasts} from '../common/toastState.ts';
 import type {exportControls} from './ExportControls';
-import {toggleAccountSelection} from './accountSelection.ts';
 import {controllerMethods} from '../controllerMethods.ts';
 import {analyticsTable} from './table.ts';
 import {analyticsReport, type ReportData, type ReportOptions, type ReportAccount, type TypeData} from './report.ts';
@@ -21,11 +22,13 @@ function savedList(key:string):string[] | undefined {
     } catch { /* Préférence ancienne ou incomplète. */ }
 }
 
-export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof exportControls>()({
+const exportServices = controllerMethods<{selectedPeriod?:string} & typeof analyticsQuery & typeof exportControls>()({
     ...analyticsReport,
     ...analyticsTable,
     _sectionControls:null as ReturnType<typeof exportControls.renderExportDialog> | null,
-    _exportTabMode:'year',
+    _exportPeriod: null as ExportPeriod | null,
+    _exportRequest:0,
+    _pendingExport:Promise.resolve(),
     _exportAccountIds:null as number[] | null,
     _cachedPrintData:null as ReportData | null,
     _cachedPrintTrends:null as NonNullable<ReportOptions['printTrends']> | null,
@@ -37,7 +40,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     _previewDebounceTimer:undefined as number | undefined,
     showExportModal() {
         if (!this.data || !this.data.by_type) return;
-        if (document.getElementById('exportPdfModal')) return;
+        if (this._exportPeriod) return;
 
         // Extract years safely as strings
         const yearsSet = new Set<string>();
@@ -72,12 +75,12 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
 
         const savedPeriod = ProfileStorage.get('print_settings_tab_mode');
         const savedTabMode = savedPeriod ? (savedPeriod === 'year' ? 'year' : 'custom') : (hasCustomRange ? 'custom' : 'year');
-        this._exportTabMode = savedTabMode;
 
         const savedSelectedYear = ProfileStorage.get('print_settings_selected_year') || currentYear;
         const savedCustomStart = ProfileStorage.get('print_settings_custom_start') || defaultStart;
         const savedCustomEnd = ProfileStorage.get('print_settings_custom_end') || defaultEnd;
 
+        this._exportPeriod = {mode:savedTabMode,year:availableYears.includes(savedSelectedYear) ? savedSelectedYear : availableYears[0] ?? '',start:savedCustomStart ?? '',end:savedCustomEnd ?? ''};
         const savedYearsTotals = savedList('analytics_years_totals') ?? [currentYear];
         const savedTypes = savedList('print_settings_types') ?? types;
         const savedCats = savedList('print_settings_cats');
@@ -182,6 +185,22 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
 
         const update = () => this.triggerLivePreviewUpdate();
         this._sectionControls = this.renderExportDialog({
+            choices:{
+                years:availableYears,savedYears:savedYearsTotals,
+                includeInactive:ProfileStorage.get('print_settings_include_inactive') !== 'false',
+                titleSize:isOrgMode ? savedTitleFontSize : null,tableSize:savedTableFontSize,
+                accounts:(window.app.accounts || []).filter(a => !a.is_closed),selectedAccounts:this.selectedAccountIds,
+                groups:this._reportGroups(this.data.by_type).map(group => ({...group,selected:savedTypes.includes(group.type),
+                    checkedCats:group.categories.filter(cat => !savedCats || savedCats.includes(cat))})),
+                t:key => window.i18n.t(key),update,
+                changeAccounts:ids => {this._exportAccountIds=ids;this._refreshExportData().then(update);},
+                changeSize:(field,value) => {ProfileStorage.set('print_settings_'+field+'_font_size',value);update();},
+                saveSelection:(types,cats) => {
+                    ProfileStorage.set('print_settings_types',JSON.stringify(types));
+                    ProfileStorage.set('print_settings_cats',JSON.stringify(cats));
+                },
+                changeBreak:(type,value) => ProfileStorage.set('print_type_pagebreak_'+type,value),
+            },
             sections:{
                 definitions:sectionDefs, columns:allCols, savedCols,
                 letterhead:{
@@ -201,83 +220,53 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
                 setDate:value => { ProfileStorage.set('print_ag_date',value); this.triggerLivePreviewUpdate(); },
                 t:key => window.i18n.t(key),
             },
+            onClose:() => {
+                clearTimeout(this._previewDebounceTimer);
+                this._exportRequest++;
+                this._exportPeriod = null;
+                this._sectionControls = null;
+            },
             org:isOrgMode, years:availableYears, year:savedSelectedYear, start:savedCustomStart ?? '', end:savedCustomEnd ?? '',
             t:key => window.i18n.t(key),
             refreshPreview:update, initialPeriod:savedTabMode, changePeriod:period => this.updateReportPeriod(period),
-            changeYear:year => this.onExportYearChange(year), changeDates:() => this.onExportCustomDatesChange(),
-            addBreak:() => this._addPageBreakCard(), print:() => this.executePrint(), fitPreview:() => this._fitPreviewSheets(),
+            changeYear:year => this.onExportYearChange(year), changeDates:(start,end) => this.onExportCustomDatesChange(start,end),
+            addBreak:() => this._addPageBreakCard(), print:() => this.executePrint(),
         });
 
-        this.renderExportOptions({
-            years:availableYears, savedYears:savedYearsTotals,
-            includeInactive:ProfileStorage.get('print_settings_include_inactive') !== 'false',
-            titleSize:isOrgMode ? savedTitleFontSize : null, tableSize:savedTableFontSize,
-            t:key => window.i18n.t(key), update,
-            changeSize:(field,value) => {
-                ProfileStorage.set('print_settings_'+field+'_font_size',value);
-                update();
-            },
-        });
-        this._renderExportTypeFilters(this.data.by_type,
-            type => savedTypes.includes(type), cat => !savedCats || savedCats.includes(cat));
-        this.updateReportPeriod(savedTabMode);
         this._exportAccountIds = this.selectedAccountIds ? [...this.selectedAccountIds] : null;
-        this._renderExportAccountBadges();
-        this._renderExportBalanceCheckboxes();
-        const modalEl = document.getElementById('exportPdfModal');
-        if (!modalEl) return;
-
-        // Cacher données initiales et lancer l'aperçu immédiat
         this._cachedPrintData = this.data;
         this._cachedPrintTrends = null;
-        Promise.all([
-            this._fetchExportAuxiliaryData(),
-            analyticsPrintCharts ? analyticsPrintCharts.fetchTrends(this, modalEl).catch(() => {}) : null,
-        ]).then(() => {
-            this.triggerLivePreviewUpdate();
-        });
+        this._cachedAccounts = undefined;
+        this._cachedAllTx = [];
+        this.updateReportPeriod(savedTabMode);
+        this._fetchExportAuxiliaryData().then(update);
         this.triggerLivePreviewUpdate();
     },
 
-    _renderExportTypeFilters(byType: Record<string,TypeData>, isTypeChecked: (type:string)=>boolean, isCatChecked:(cat:string,type:string)=>boolean) {
-        const host = document.getElementById('exportTypeFilters');
-        if (host) this.renderExportTypes(host, byType, isTypeChecked, isCatChecked, {
-            t:key => window.i18n.t(key), save:() => this._saveExportCategorySelection(),
-            changeBreak:(type, enabled) => {
-                ProfileStorage.set('print_type_pagebreak_'+type,enabled);
-                this.triggerLivePreviewUpdate();
-            },
+    _reportGroups(byType:Record<string,TypeData>) {
+        return Object.entries(byType).map(([type,data]) => {
+            const categories = Object.keys(data.categories || {}).sort();
+            return {type,categories,checkedCats:categories,selected:true,label:window.app.getTypeLabel(type),
+                pageBreak:ProfileStorage.get('print_type_pagebreak_'+type) === 'true'};
         });
     },
 
-    /** Une nouvelle période peut apporter des types et catégories : ils arrivent cochés, les choix déjà faits restent. */
-    _syncExportTypeFilters(byType: Record<string,TypeData>) {
-        const container = document.getElementById('exportTypeFilters');
-        if (!container || !byType) return;
-        const uncheckedTypes = new Set(Array.from(container.querySelectorAll<HTMLInputElement>('.export-type-cb:not(:checked)')).map(cb => cb.value));
-        const uncheckedCats = new Set(Array.from(container.querySelectorAll<HTMLInputElement>('.export-cat-cb:not(:checked)')).map(cb => `${cb.getAttribute('data-type')}|${cb.value}`));
-        this._renderExportTypeFilters(
-            byType,
-            type => !uncheckedTypes.has(type),
-            (cat, type) => !uncheckedCats.has(`${type}|${cat}`)
-        );
-    },
-
     applyExportPreset(preset: string) {
-        this._sectionControls?.current?.applyPreset(preset);
+        this._sectionControls?.sections.current?.applyPreset(preset);
     },
 
     async onExportYearChange(year: string) {
+        if (!this._exportPeriod) return;
+        this._exportPeriod = {...this._exportPeriod,year};
         ProfileStorage.set('print_settings_selected_year', year);
         await this._refreshExportData();
         this.triggerLivePreviewUpdate();
     },
 
-    async onExportCustomDatesChange() {
-        const modal = document.getElementById('exportPdfModal');
-        if (!modal) return;
-        const start = modal.querySelector<HTMLInputElement>('#exportDateStart')?.value;
-        const end = modal.querySelector<HTMLInputElement>('#exportDateEnd')?.value;
+    async onExportCustomDatesChange(start:string,end:string) {
+        if (!this._exportPeriod) return;
+        this._exportPeriod = {...this._exportPeriod,start,end};
+        this._exportRequest++;
         if (start) ProfileStorage.set('print_settings_custom_start', start);
         if (end) ProfileStorage.set('print_settings_custom_end', end);
         if (start && end && start <= end) {
@@ -287,12 +276,14 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     },
 
     async _fetchExportAuxiliaryData() {
+        const dialog = this._sectionControls;
         try {
             const [accs, budgets, transactions] = await Promise.all([
                 API.get<ReportAccount[]>('/api/stats/accounts'),
                 API.get<Parameters<typeof transactionBudgetMaps>[0]>('/api/budgets/'),
                 API.get<LedgerTransaction[]>('/api/transactions/?limit=10000')
             ]);
+            if (dialog !== this._sectionControls) return;
             this._cachedAccounts = accs || [];
             this._cachedAllTx = transactions || [];
 
@@ -301,18 +292,22 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             this._cachedBudgetsMap = budgetsMap;
             this._cachedCategoryToBudgetMap = categoryToBudgetMap;
         } catch (e) {
-            console.error("Error fetching auxiliary export data", e);
+            console.error("Erreur de chargement des comptes et opérations du rapport", e);
         }
     },
 
-    async _refreshExportData() {
-        const modal = document.getElementById('exportPdfModal');
-        if (!modal) return;
-        const tabMode = this._exportTabMode || 'year';
-        const useCustom = tabMode === 'custom';
-        const selectedYear = modal.querySelector<HTMLSelectElement>('#exportSelectYear')?.value || this.selectedYear;
-        const customStart = modal.querySelector<HTMLInputElement>('#exportDateStart')?.value;
-        const customEnd = modal.querySelector<HTMLInputElement>('#exportDateEnd')?.value;
+    _refreshExportData() {
+        this._pendingExport = this._fetchExportData();
+        return this._pendingExport;
+    },
+
+    async _fetchExportData() {
+        const period = this._exportPeriod;
+        if (!period) return;
+        const request = ++this._exportRequest;
+        const {year:selectedYear,start:customStart,end:customEnd} = period;
+        const useCustom = period.mode === 'custom';
+        if (useCustom && (!customStart || !customEnd || customStart > customEnd)) return;
         const exportAccIds = this._exportAccountIds;
 
         let url = useCustom
@@ -321,20 +316,25 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         if (exportAccIds && exportAccIds.length > 0) url += `&account_ids=${exportAccIds.join(',')}`;
 
         try {
-            const [res] = await Promise.all([
+            const [res,trends] = await Promise.all([
                 API.get<ReportData>(url),
-                analyticsPrintCharts ? analyticsPrintCharts.fetchTrends(this, modal).catch(() => {}) : null,
+                analyticsPrintCharts.fetchTrends(this,period).catch(() => null),
             ]);
+            if (request !== this._exportRequest) return;
+            this._cachedPrintTrends = trends;
             if (res && res.by_type) {
                 this._cachedPrintData = res;
-                this._syncExportTypeFilters(res.by_type);
+                this._sectionControls?.choices.current?.replaceGroups(this._reportGroups(res.by_type));
             }
         } catch (e) {
-            console.error("Error refreshing export data", e);
+            if (request !== this._exportRequest) return;
+            this._cachedPrintData = null;
+            console.error("Erreur de chargement des données du rapport", e);
         }
     },
 
     triggerLivePreviewUpdate() {
+        if (!this._exportPeriod) return;
         if (this._previewDebounceTimer) clearTimeout(this._previewDebounceTimer);
         this._previewDebounceTimer = window.setTimeout(() => {
             this._renderLivePreview();
@@ -342,17 +342,9 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
     },
 
     async _renderLivePreview() {
-        const modal = document.getElementById('exportPdfModal');
-        if (!modal) return;
-        const container = document.getElementById('exportPaperContainer') || document.getElementById('exportPaperSheet');
-        if (!container) return;
-        const status = document.getElementById('exportPreviewStatus');
-        if (status) status.textContent = '⏳ ' + (window.i18n.t('export_preview_updating') || 'Actualisation...');
-
-        const options = this._gatherExportOptions(modal);
-        if (!this._cachedPrintData) {
-            this._cachedPrintData = this.data;
-        }
+        if (!this._sectionControls) return;
+        const options = this._gatherExportOptions();
+        if (!this._cachedPrintData) return;
         options.printData = this._cachedPrintData ?? undefined;
         options.accounts = this._cachedAccounts || window.app.accounts || [];
         options.allTx = this._cachedAllTx || [];
@@ -362,115 +354,22 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         options.printTrends = this._cachedPrintTrends || null;
 
 
-        const html = this._buildReportHTML(options);
-        container.innerHTML = html;
-
-        // Épuration directe du DOM pour masquer/supprimer les catégories/types/colonnes non sélectionnés
-        this._applyReportDOMFilters(container, options);
-
-        // Repères de coupe : là où l'impression passera réellement à la page suivante
-        this._fitPreviewSheets();
-        let estimatedTotalPages = 0;
-        const sheets = container.querySelectorAll<HTMLElement>('.export-paper-sheet');
-
-        sheets.forEach(sheet => {
-            const breaks = this._estimatePrintBreaks(sheet);
-            estimatedTotalPages += breaks.length + 1;
-            const wrapper = sheet.querySelector<HTMLElement>('.export-page-content-wrapper');
-            breaks.forEach(cutPos => {
-                const marker = document.createElement('div');
-                marker.className = 'export-a4-overflow-marker no-print';
-                marker.style.top = `${cutPos + (wrapper ? wrapper.offsetTop : 0)}px`;
-                marker.innerHTML = `
-                    <div class="export-a4-overflow-cut-line"></div>
-                    <div class="export-a4-overflow-cut-badge">
-                        <span>${window.i18n.t('export_page_cut_indicator') || '✂️ Ligne de coupe physique A4 (Page suivante à l\'impression)'}</span>
-                        <small>— ${window.i18n.t('export_page_cut_hint') || 'Insérez un saut de page pour maîtriser la séparation'}</small>
-                    </div>
-                `;
-                sheet.appendChild(marker);
-            });
-        });
-
-        const pageCountBadge = modal.querySelector<HTMLElement>('#exportPageCountBadge');
-        if (pageCountBadge) {
-            const displayCount = Math.max(sheets.length, estimatedTotalPages);
-            if (displayCount > 1) {
-                pageCountBadge.textContent = (window.i18n.t('export_page_count_badge') || '≈ {count} pages A4').replace('{count}', String(displayCount));
-            } else {
-                pageCountBadge.textContent = window.i18n.t('export_page_single_badge') || '≈ 1 page A4';
-            }
-        }
-
-        if (status) status.textContent = '✓ ' + (window.i18n.t('export_preview_live_badge') || 'Temps réel');
+        this._sectionControls?.paper.current?.preview(this._buildReportHTML(options));
     },
 
-    /** La feuille garde sa largeur d'impression, donc la même mise en page que le PDF : elle est réduite pour tenir dans un volet étroit. */
-    _fitPreviewSheets() {
-        const container = document.getElementById('exportPaperContainer');
-        if (!container || !container.clientWidth) return;
-        const SHEET_WIDTH = 774;
-        const zoom = container.clientWidth < SHEET_WIDTH ? container.clientWidth / SHEET_WIDTH : 1;
-        container.querySelectorAll<HTMLElement>('.export-paper-sheet').forEach(sheet => { sheet.style.zoom = String(zoom); });
-    },
-
-    /** Positions où le contenu d'une feuille change de page : blocs insécables et lignes de tableau, en-têtes répétés. */
-    _estimatePrintBreaks(sheet: HTMLElement) {
-        const PAGE_HEIGHT = 1047; // A4 à 96 ppp moins les marges d'impression de 10 mm
-        const wrapper = sheet.querySelector<HTMLElement>('.export-page-content-wrapper');
-        if (!wrapper) return [];
-        const atoms:Element[] = [];
-        const collect = (parent:Element) => {
-            for (const child of parent.children) {
-                const cs = getComputedStyle(child);
-                if (cs.display === 'none') continue;
-                const keepTogether = cs.breakInside === 'avoid' || cs.pageBreakInside === 'avoid' || child.tagName === 'TR' || child.tagName === 'svg';
-                if (!keepTogether && child.children.length) collect(child);
-                else atoms.push(child);
-            }
-        };
-        collect(wrapper);
-
-        // Les positions mesurées à l'écran sont réduites par le zoom de la feuille
-        const scale = parseFloat(sheet.style.zoom) || 1;
-        const origin = wrapper.getBoundingClientRect().top;
-        const breaks:number[] = [];
-        let pageTop = 0;
-        let repeated = 0;
-        atoms.forEach(atom => {
-            const rect = atom.getBoundingClientRect();
-            if (!rect.height) return;
-            const top = (rect.top - origin) / scale;
-            const bottom = (rect.bottom - origin) / scale;
-            if (bottom - pageTop + repeated > PAGE_HEIGHT && top > pageTop) {
-                // Le titre d'un tableau part avec sa première ligne
-                const titleAbove = atom.closest('[data-type]')?.querySelector<HTMLElement>('.analytics-card-header');
-                const titleTop = titleAbove && atom.closest('thead') ? (titleAbove.getBoundingClientRect().top - origin) / scale : null;
-                const cut = titleTop !== null && titleTop > pageTop ? titleTop : top;
-                breaks.push(cut);
-                pageTop = cut;
-                const head = atom.closest('tbody') ? atom.closest('table')?.tHead : null;
-                repeated = head ? head.getBoundingClientRect().height / scale : 0;
-            }
-        });
-        return breaks;
-    },
-
-    _gatherExportOptions(modal: HTMLElement):ExportSettings {
+    _gatherExportOptions():ExportSettings {
         const isOrgMode = window.app && window.app.config && (window.app.config.enable_org_mode === 'true' || window.app.config.enable_org_mode === true);
-        const tabMode = this._exportTabMode || 'year';
+        const tabMode = this._exportPeriod?.mode ?? 'year';
         const useCustomRange = tabMode === 'custom';
-        const selectedYear = modal.querySelector<HTMLSelectElement>('#exportSelectYear')?.value || null;
-        const customStart = useCustomRange ? (modal.querySelector<HTMLInputElement>('#exportDateStart')?.value || null) : null;
-        const customEnd = useCustomRange ? (modal.querySelector<HTMLInputElement>('#exportDateEnd')?.value || null) : null;
+        const selectedYear = this._exportPeriod?.year || null;
+        const customStart = useCustomRange ? this._exportPeriod?.start || null : null;
+        const customEnd = useCustomRange ? this._exportPeriod?.end || null : null;
 
-        const selectedYearsTotals = Array.from(modal.querySelectorAll<HTMLInputElement>('.export-year-total-cb:checked')).map(cb => cb.value);
-        const selectedTypes = Array.from(modal.querySelectorAll<HTMLInputElement>('.export-type-cb:checked')).map(cb => cb.value);
-        const selectedCats = Array.from(modal.querySelectorAll<HTMLInputElement>('.export-cat-cb:checked')).map(cb => cb.value);
-        const selectedCols = Array.from(modal.querySelectorAll<HTMLInputElement>('.export-col-cb:checked')).map(cb => cb.value);
-        const includeInactive = modal.querySelector<HTMLInputElement>('#exportIncludeInactive')?.checked ?? true;
-
-        const isSecChecked = (secId:string) => modal.querySelector<HTMLInputElement>(`#sec_enable_${secId}`)?.checked ?? false;
+        const {selectedYearsTotals,selectedTypes,selectedCats,includeInactive,titleFontSize,tableFontSize,
+            selectedBalanceIds,typesWithExclusions,typePageBreaks} = this._sectionControls!.choices.current!.snapshot();
+        const sections = this._sectionControls!.sections.current!.snapshot();
+        const selectedCols = sections.columns;
+        const isSecChecked = (secId:string) => sections.order.includes(secId) && !!sections.enabled[secId];
 
         const includeDetails = isSecChecked('transactions_list');
         const includePieChart = isSecChecked('pie_chart');
@@ -479,27 +378,13 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         const includeCompteResultatAg = isSecChecked('compte_resultat_ag');
         const includeQuitusAg = isSecChecked('quitus_ag');
 
-        const titleFontSize = modal.querySelector<HTMLSelectElement>('#exportTitleFontSize')?.value || 'medium';
-        const tableFontSize = modal.querySelector<HTMLSelectElement>('#exportTableFontSize')?.value || 'medium';
-
-        const headerTitle = modal.querySelector<HTMLInputElement>('#exportHeaderTitle')?.value?.trim() || '';
+        const headerTitle = sections.title.trim();
         const headerLogoB64 = ProfileStorage.get('print_header_logo') || null;
-        const logoLeft = modal.querySelector<HTMLInputElement>('#exportLogoLeft')?.checked ?? true;
-        const logoRight = modal.querySelector<HTMLInputElement>('#exportLogoRight')?.checked ?? true;
-        const agDate = modal.querySelector<HTMLInputElement>('#exportAgDate')?.value || ProfileStorage.get('print_ag_date') || '';
+        const logoLeft = ProfileStorage.get('print_logo_left') !== 'false';
+        const logoRight = ProfileStorage.get('print_logo_right') !== 'false';
+        const agDate = sections.date;
 
-        const balanceCbs = modal.querySelectorAll<HTMLInputElement>('.export-balance-cb:checked');
-        const selectedBalanceIds = Array.from(balanceCbs).map(cb => parseInt(cb.value));
-
-        const sectionCards = Array.from(modal.querySelectorAll<HTMLElement>('.export-section-card'));
-        const orderedSectionIds = sectionCards.map(card => card.getAttribute('data-section-id')!);
-
-        const typesWithExclusions = [...new Set(Array.from(modal.querySelectorAll<HTMLInputElement>('.export-cat-cb:not(:checked)')).map(cb => cb.getAttribute('data-type')!))];
-
-        const typePageBreaks:Record<string,boolean> = {};
-        modal.querySelectorAll<HTMLInputElement>('.export-type-pagebreak-cb').forEach(cb => {
-            typePageBreaks[cb.getAttribute('data-type')!] = cb.checked;
-        });
+        const orderedSectionIds = sections.order;
 
         return {
             isOrgMode,
@@ -535,81 +420,19 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         };
     },
 
-    _applyReportDOMFilters(targetEl: HTMLElement, options: ExportSettings) {
-        const { selectedTypes, selectedCats, includeInactive, printData, tabMode, selectedYear, selectedYearsTotals, typesWithExclusions = [] } = options;
-
-        const effectiveSelectedTypes = includeInactive && printData && printData.inactive_types
-            ? [...selectedTypes, ...Object.keys(printData.inactive_types)]
-            : selectedTypes;
-
-        targetEl.querySelectorAll<HTMLElement>('[data-type]').forEach(el => {
-            if (!effectiveSelectedTypes.includes(el.getAttribute('data-type') ?? '')) {
-                el.remove();
-            } else {
-                el.querySelectorAll<HTMLElement>('tr[data-category]').forEach(tr => {
-                    if (tr.hasAttribute('data-inactive') && includeInactive && !typesWithExclusions.includes(el.getAttribute('data-type') ?? '')) return;
-                    if (!selectedCats.includes(tr.getAttribute('data-category') ?? '')) {
-                        tr.remove();
-                    }
-                });
-            }
-        });
-
-        targetEl.querySelectorAll<HTMLElement>('[data-year]').forEach(el => {
-            const yr = el.getAttribute('data-year');
-            const colType = el.getAttribute('data-col-type');
-
-            if (colType === 'month') {
-                if (tabMode === 'year' && yr !== selectedYear) el.remove();
-            } else if (colType === 'year') {
-                if (yr === null || !selectedYearsTotals.includes(yr)) el.remove();
-            }
-        });
-    },
-
     updateReportPeriod(mode: 'year' | 'custom') {
-        this._exportTabMode = mode;
+        if (!this._exportPeriod) return;
+        this._exportPeriod = {...this._exportPeriod,mode};
         ProfileStorage.set('print_settings_tab_mode', mode);
         this._refreshExportData().then(() => this.triggerLivePreviewUpdate());
     },
 
-    _renderExportBalanceCheckboxes() {
-        const container = document.getElementById('exportBalanceCheckboxes');
-        if (!container) return;
-        const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        this.renderExportBalances(container,accounts,() => this.triggerLivePreviewUpdate());
-    },
-
-    _renderExportAccountBadges() {
-        const container = document.getElementById('exportAccountBadges');
-        if (!container) return;
-        const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        this.renderExportAccounts(container,accounts,this._exportAccountIds,id => this._toggleExportAccount(id));
-    },
-
-    _toggleExportAccount(id: number | null) {
-        const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        this._exportAccountIds = toggleAccountSelection(this._exportAccountIds,id,accounts.length);
-        this._renderExportAccountBadges();
-        this._refreshExportData().then(() => this.triggerLivePreviewUpdate());
-    },
-
     _moveSectionCard(secId:string,direction:number) {
-        this._sectionControls?.current?.move(secId,direction);
+        this._sectionControls?.sections.current?.move(secId,direction);
     },
 
     _toggleSectionCard(secId:string) {
-        this._sectionControls?.current?.toggle(secId);
-    },
-
-    _saveExportCategorySelection() {
-        const modal = document.getElementById('exportPdfModal');
-        if (!modal) return;
-        const selectedCats = Array.from(modal.querySelectorAll<HTMLInputElement>('.export-cat-cb:checked')).map(cb => cb.value);
-        const selectedTypes = Array.from(modal.querySelectorAll<HTMLInputElement>('.export-type-cb:checked')).map(cb => cb.value);
-        ProfileStorage.set('print_settings_cats', JSON.stringify(selectedCats));
-        ProfileStorage.set('print_settings_types', JSON.stringify(selectedTypes));
-        this.triggerLivePreviewUpdate();
+        this._sectionControls?.sections.current?.toggle(secId);
     },
 
     _onSectionEnableChange(secId: string, isChecked: boolean) {
@@ -624,42 +447,46 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         if (secId === 'transactions_list' && isChecked && (!this._cachedAllTx || this._cachedAllTx.length === 0)) {
             this._fetchExportAuxiliaryData().then(() => this.triggerLivePreviewUpdate());
         } else if ((secId === 'balance_chart' || secId === 'rhythm') && isChecked && !this._cachedPrintTrends && analyticsPrintCharts) {
-            const modal = document.getElementById('exportPdfModal');
-            if (!modal) return;
-            analyticsPrintCharts.fetchTrends(this, modal)
-                .catch(() => {}).then(() => this.triggerLivePreviewUpdate());
+            this._refreshExportData().then(() => this.triggerLivePreviewUpdate());
         } else {
             this.triggerLivePreviewUpdate();
         }
     },
 
     _addPageBreakCard() {
-        this._sectionControls?.current?.addBreak();
+        this._sectionControls?.sections.current?.addBreak();
     },
 
     async executePrint() {
-        const modal = document.getElementById('exportPdfModal');
-        if (!modal) return;
-
-        const options = this._gatherExportOptions(modal);
+        const dialog = this._sectionControls;
+        const period = this._exportPeriod;
+        if (!dialog || !period) return;
 
         // Validation
-        if (options.useCustomRange) {
-            if (!options.customStart || !options.customEnd) {
+        if (period.mode === 'custom') {
+            if (!period.start || !period.end) {
                 showToast(window.i18n.t('analytics_err_dates_required') || "Veuillez saisir les dates de début et de fin pour la période personnalisée.", "error");
                 return;
             }
-            if (options.customStart > options.customEnd) {
+            if (period.start > period.end) {
                 showToast(window.i18n.t('analytics_err_date_order') || "La date de début doit être antérieure à la date de fin.", "error");
                 return;
             }
         } else {
-            if (!options.selectedYear) {
+            if (!period.year) {
                 showToast(window.i18n.t('analytics_err_year_required') || "Veuillez sélectionner une année à afficher.", "error");
                 return;
             }
         }
 
+        const request = this._exportRequest;
+        await Promise.all([this._pendingExport,this._cachedAccounts ? undefined : this._fetchExportAuxiliaryData()]);
+        if (request !== this._exportRequest || this._sectionControls !== dialog || this._exportPeriod !== period) return;
+        if (!this._cachedPrintData || !this._cachedAccounts) {
+            showToast(window.i18n.t('analytics_no_data'),'error');
+            return;
+        }
+        const options = this._gatherExportOptions();
         // Mémoriser les choix utilisateur
         ProfileStorage.set('print_settings_tab_mode', options.tabMode);
         if (options.selectedYear) ProfileStorage.set('print_settings_selected_year', options.selectedYear);
@@ -676,25 +503,7 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         ProfileStorage.set('print_settings_title_font_size', options.titleFontSize);
         ProfileStorage.set('print_settings_table_font_size', options.tableFontSize);
 
-        const printBtn = modal.querySelector<HTMLButtonElement>('.modal-actions .btn-primary');
-        if (printBtn) { printBtn.disabled = true; printBtn.textContent = '⏳...'; }
-
-        try {
-            if (!this._cachedPrintData || !this._cachedAllTx || this._cachedAllTx.length === 0) {
-                await Promise.all([
-                    this._refreshExportData(),
-                    this._fetchExportAuxiliaryData()
-                ]);
-            } else if (!this._cachedPrintTrends && (options.isSecChecked('balance_chart') || options.isSecChecked('rhythm')) && analyticsPrintCharts) {
-                await analyticsPrintCharts.fetchTrends(this, modal);
-            }
-        } catch (e) {
-            console.error("Error fetching print data", e);
-        } finally {
-            if (printBtn) { printBtn.disabled = false; printBtn.textContent = window.i18n.t('export_modal_print'); }
-        }
-
-        options.printData = this._cachedPrintData ?? this.data ?? undefined;
+        options.printData = this._cachedPrintData;
         options.allTx = this._cachedAllTx || [];
         options.accountsMap = this._cachedAccountsMap || {};
         options.budgetsMap = this._cachedBudgetsMap || {};
@@ -703,29 +512,8 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         options.printTrends = this._cachedPrintTrends || null;
 
 
-        let printContainer = document.getElementById('printContainer');
-        if (!printContainer) {
-            printContainer = document.createElement('div');
-            printContainer.id = 'printContainer';
-            printContainer.style.cssText = 'display: none;';
-            document.body.appendChild(printContainer);
-        }
-
-        const reportHtml = this._buildReportHTML(options);
-        printContainer.innerHTML = reportHtml;
-
-        this._applyReportDOMFilters(printContainer, options);
-
         clearToasts();
-
-        document.body.classList.add('printing-offline');
-        setTimeout(() => {
-            window.print();
-            setTimeout(() => {
-                document.body.classList.remove('printing-offline');
-                printContainer.remove();
-            }, 500);
-        }, 100);
+        dialog.paper.current?.print(this._buildReportHTML(options));
     },
 
     /** Bug #8 : Gestion de l'import de logo — conversion en base64 et sauvegarde dans localStorage */
@@ -743,11 +531,11 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             return;
         }
         const reader = new FileReader();
+        const img = new Image();
         reader.onload = () => {
             const b64 = reader.result;
             if (typeof b64 !== 'string') return;
             // Resize via canvas pour garantir max-height:80px sur le print
-            const img = new Image();
             img.onload = () => {
                 const maxH = 200; // pixels max en storage (réduit la taille base64)
                 let { width, height } = img;
@@ -767,30 +555,11 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
             img.src = b64;
         };
         reader.readAsDataURL(file);
-    },
-
-    onYearToggle(yr: string, checked: boolean) {
-        if (!this.data) return;
-        // Initialize selectedYears if null (if null, all are selected initially)
-        if (!this.selectedYears) {
-            const yearsSet = new Set<string>();
-            (this.data.years || []).forEach(y => yearsSet.add(y.toString()));
-            if (this.data.months) {
-                this.data.months.forEach(m => yearsSet.add(m.split('-')[0]));
-            }
-            this.selectedYears = Array.from(yearsSet).sort().reverse();
-        }
-
-        if (checked) {
-            if (!this.selectedYears.includes(yr)) {
-                this.selectedYears.push(yr);
-            }
-        } else {
-            this.selectedYears = this.selectedYears.filter(y => y !== yr);
-        }
-
-        ProfileStorage.set('analytics_years_totals', JSON.stringify(this.selectedYears));
-        this.renderAll();
+        return () => {
+            reader.onload = null;
+            img.onload = null;
+            if (reader.readyState === FileReader.LOADING) reader.abort();
+        };
     },
 
     _generateSignatureBlockHTML() {
@@ -823,3 +592,5 @@ export const analyticsView = controllerMethods<{selectedPeriod?:string} & typeof
         </div>`;
     }
 });
+
+export const analyticsView = Object.assign(analyticsQuery,exportServices);

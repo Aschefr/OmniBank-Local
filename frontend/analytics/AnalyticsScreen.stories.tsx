@@ -1,27 +1,36 @@
 import {plotScale, balancePath} from './balancePlot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fireEvent, fn } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { AnalyticsScreen } from './AnalyticsScreen';
 export default { title: 'Écrans/Synthèse', component: AnalyticsScreen, args: {
     mode: 'tables', period: 'y2026', reconciled: 'all', years: ['2026','2025'], selectedYears: ['2026'],
     accounts: [{ id: 1, name: 'Courant' }, { id: 2, name: 'Épargne' }], selectedAccounts: [1],
     customAllowed: true, custom: { enabled: false, start: null, end: null }, t: key => (fr as Record<string,string>)[key] ?? key,
-    actions: { setDisplayMode: fn(), changeFilter: fn(), toggleAccount: fn(), toggleAllAccounts: fn(), showExportModal: fn(),
-        onYearToggle: fn(), onCustomRangeToggle: fn(), onCustomRangeChange: fn() },
+    actions: {applyFilters:fn(),invalidRange:fn(),showExportModal:fn()},
 } } satisfies Meta<typeof AnalyticsScreen>;
 export const Filters: StoryObj<typeof AnalyticsScreen> = {
     play: async ({ args, canvas, userEvent }) => {
         await expect(canvas.getByRole('button', { name: 'Épargne' })).toHaveAttribute('aria-pressed', 'false');
         await userEvent.click(canvas.getByRole('button', { name: 'Épargne' }));
-        await expect(args.actions.toggleAccount).toHaveBeenCalledWith(2);
+        await expect(canvas.getByRole('button',{name:'Épargne'})).toHaveAttribute('aria-pressed','true');
         await userEvent.click(canvas.getByRole('button', { name: fr.analytics_btn_years }));
         await userEvent.click(canvas.getByLabelText('2025'));
-        await expect(args.actions.onYearToggle).toHaveBeenCalledWith('2025', true);
+        await expect(canvas.getByLabelText('2025')).toBeChecked();
+        await userEvent.keyboard('{Escape}');
+        const yearButton = canvas.getByRole('button', { name: fr.analytics_btn_years });
+        await expect(yearButton).toHaveFocus();
+        await expect(yearButton).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.keyboard('{Enter}');
         await userEvent.selectOptions(canvas.getAllByRole('combobox')[0], 'm6');
-        await expect(args.actions.changeFilter).toHaveBeenCalledWith('period', 'm6');
+        await expect(canvas.getAllByRole('combobox')[0]).toHaveValue('m6');
+        await expect(yearButton).toHaveAttribute('aria-expanded', 'false');
         await userEvent.click(canvas.getByRole('button', { name: fr.analytics_mode_charts }));
-        await expect(args.actions.setDisplayMode).toHaveBeenCalledWith('charts');
+        await expect(canvas.getByRole('button',{name:fr.analytics_mode_charts})).toHaveAttribute('aria-pressed','true');
+        await userEvent.selectOptions(canvas.getAllByRole('combobox')[1], 'reconciled');
+        await expect(canvas.getAllByRole('combobox')[1]).toHaveValue('reconciled');
+        await userEvent.click(canvas.getByRole('button',{name:fr.analytics_all_accounts}));
+        await expect(args.actions.applyFilters).toHaveBeenLastCalledWith(expect.anything(),expect.objectContaining({mode:'charts',period:'m6',reconciled:'reconciled',selectedAccounts:null,selectedYears:['2026','2025']}));
     },
 };
 
@@ -29,7 +38,7 @@ export const ChartView: StoryObj<typeof AnalyticsScreen> = {
     args: {mode: 'charts'},
     play: async ({args, canvas, userEvent}) => {
         await userEvent.click(canvas.getByRole('button', {name: fr.analytics_mode_tables}));
-        await expect(args.actions.setDisplayMode).toHaveBeenCalledWith('tables');
+        await expect(canvas.getByRole('button',{name:fr.analytics_mode_tables})).toHaveAttribute('aria-pressed','true');
     },
 };
 
@@ -47,8 +56,17 @@ export const CustomDateRange: StoryObj<typeof AnalyticsScreen> = {
         await expect(toggle).toBeChecked();
         await expect(canvas.getByDisplayValue('2026-01-01')).toBeVisible();
         await expect(canvas.getByDisplayValue('2026-03-31')).toBeVisible();
+        const start = canvas.getByLabelText(fr.export_date_start);
+        const end = canvas.getByLabelText(fr.export_date_end);
+        fireEvent.change(start, { target: {value:'2026-04-01'} });
+        await expect(args.actions.invalidRange).toHaveBeenCalledOnce();
+        fireEvent.change(end, { target: {value:'2026-06-30'} });
+        await expect(args.actions.applyFilters).toHaveBeenLastCalledWith(expect.anything(),expect.objectContaining({custom:{enabled:true,start:'2026-04-01',end:'2026-06-30'}}));
+        await userEvent.clear(start);
+        await expect(args.actions.applyFilters).toHaveBeenLastCalledWith(expect.anything(),expect.objectContaining({custom:{enabled:true,start:null,end:'2026-06-30'}}));
         await userEvent.click(toggle);
-        await expect(args.actions.onCustomRangeToggle).toHaveBeenCalledWith(false);
+        await expect(toggle).not.toBeChecked();
+        await expect(canvas.getAllByRole('combobox')[0]).toBeEnabled();
     },
 };
 

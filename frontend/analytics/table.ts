@@ -1,25 +1,19 @@
 import type {TableProps} from './AnalyticsTable';
-import {toggleAccountSelection} from './accountSelection.ts';
+import type {analyticsQuery} from './useAnalyticsFilters';
+import {persistAnalyticsFilters,type AnalyticsFilters} from './filterPreferences';
 import {controllerMethods} from '../controllerMethods.ts';
 import type {AnalyticsProps, AnalyticsContent} from './AnalyticsScreen';
 import type {Amounts, ReportData, TypeData} from './report';
 
-interface Host {printAnalyticsTable(props:TableProps):string; showExportModal():void; onYearToggle(year:string, checked:boolean):void}
+interface Host {printAnalyticsTable(props:TableProps):string; showExportModal():void}
 interface Style {emoji:string; color:string; sign:string}
-export const analyticsTable = controllerMethods<Host>()({
-    selectedYears:null as string[] | null,
+export const analyticsTable = controllerMethods<Host & typeof analyticsQuery>()({
     customAllowed:false,
     _measureCtx:null as CanvasRenderingContext2D | null,
     data: null as ReportData | null,
-    months: null as number | null,
-    reconciled: 'all',
-    selectedYear: new Date().getFullYear() as number | null,
-    selectedAccountIds: null as number[] | null,  // null = all accounts
     _catColWidth: null as number | null,        // persisted category column width (px)
     content:undefined as AnalyticsContent|undefined,
-    customRange: { enabled: false, start: null as string | null, end: null as string | null },  // day-granularity custom period
     _cachedQueryKey: null as string | null,
-    displayMode: 'tables',     // 'tables' | 'charts', relu par profil dans init()
 
     TYPE_CONFIG: {
         'expense_var': { emoji: '🛍️', color: '#f59e0b', sign: '-' },
@@ -43,53 +37,21 @@ export const analyticsTable = controllerMethods<Host>()({
         window.app.mountedScreen?.updateAnalytics?.(this.screenProps());
     },
 
-    setDisplayMode(mode: string) {
-        this.displayMode = mode === 'charts' ? 'charts' : 'tables';
-        ProfileStorage.set('analytics_display_mode', this.displayMode);
-        this.refreshControls();
-        this.renderAll();
+    applyFilters(previous:AnalyticsFilters,next:AnalyticsFilters) {
+        persistAnalyticsFilters(previous,next);
+        if (previous.mode !== next.mode || previous.selectedYears !== next.selectedYears) {
+            this.renderAll();
+        } else if (previous.custom.enabled !== next.custom.enabled || !next.custom.enabled || (next.custom.start && next.custom.end)) {
+            this.loadData();
+        }
     },
 
+    invalidRange() {showToast(window.i18n.t('error_date_range_invalid'),'error');},
+
     async init() {
-        // Choix par profil : relu à chaque ouverture de la vue
-        this.displayMode = ProfileStorage.get('analytics_display_mode') === 'charts' ? 'charts' : 'tables';
         this.customAllowed = false;
-        const savedReconciled = ProfileStorage.get('analytics_reconciled');
-        if (savedReconciled) this.reconciled = savedReconciled;
-
-        const savedPeriod = ProfileStorage.get('analytics_period');
-        if (savedPeriod) {
-            if (savedPeriod.startsWith('y')) {
-                this.selectedYear = parseInt(savedPeriod.slice(1));
-                this.months = null;
-            } else if (savedPeriod.startsWith('m')) {
-                this.selectedYear = null;
-                this.months = parseInt(savedPeriod.slice(1));
-            }
-        }
-
-        // Restore saved category column width
         const savedColWidth = ProfileStorage.get('analytics_cat_col_width');
         this._catColWidth = savedColWidth ? parseInt(savedColWidth) : null;
-
-        // Restore selected years
-        let savedSelectedYears;
-        try { savedSelectedYears = JSON.parse(ProfileStorage.get('analytics_years_totals') ?? 'null'); } catch (e) { }
-        if (Array.isArray(savedSelectedYears)) {
-            this.selectedYears = savedSelectedYears.map(String);
-        } else {
-            this.selectedYears = null;
-        }
-
-        // Restore custom range state
-        const crEnabled = ProfileStorage.get('analytics_custom_range_enabled') === 'true';
-        const crStart = ProfileStorage.get('analytics_custom_range_start');
-        const crEnd = ProfileStorage.get('analytics_custom_range_end');
-        this.customRange = { enabled: crEnabled, start: crStart, end: crEnd };
-
-        // Reset account filter (all selected)
-        this.selectedAccountIds = null;
-
         // Render account bar immediately
         this.renderAccountBar();
 
@@ -103,19 +65,15 @@ export const analyticsTable = controllerMethods<Host>()({
 
         // SWR : Rendu instantané si des données correspondant à la requête actuelle sont déjà en mémoire
         const currentQueryKey = this._buildQueryUrl();
-        let didSWR = false;
         if (this._cachedQueryKey === currentQueryKey && this.data && this.data.by_type && Object.keys(this.data.by_type).length > 0) {
             this.refreshControls();
-            this.renderAll(false);
-            didSWR = true;
+            this.renderAll();
         }
 
-        await this.loadData(didSWR);
+        await this.loadData();
     },
 
     async renderAccountBar() {
-        const bar = document.getElementById('analyticsAccountBar');
-        if (!bar) return;
         // Ensure accounts are loaded (may not be on F5 due to race with refreshSidebar)
         if (!window.app.accounts || window.app.accounts.length === 0) {
             try {
@@ -123,75 +81,6 @@ export const analyticsTable = controllerMethods<Host>()({
             } catch (e) { /* silent */ }
         }
         this.refreshControls();
-    },
-
-    toggleAllAccounts() {
-        this.selectedAccountIds = null;
-        this.renderAccountBar();
-        this.loadData();
-    },
-
-    toggleAccount(id: number) {
-        const accounts = (window.app.accounts || []).filter(a => !a.is_closed);
-        this.selectedAccountIds = toggleAccountSelection(this.selectedAccountIds,id,accounts.length);
-        this.renderAccountBar();
-        this.loadData();
-    },
-
-    async changeFilter(key: string, val: string) {
-        if (key === 'reconciled') {
-            this.reconciled = val;
-            ProfileStorage.set('analytics_reconciled', val);
-        }
-        if (key === 'period') {
-            ProfileStorage.set('analytics_period', val);
-            if (val.startsWith('y')) {
-                this.selectedYear = parseInt(val.slice(1));
-                this.months = null;
-            } else if (val.startsWith('m')) {
-                this.selectedYear = null;
-                this.months = parseInt(val.slice(1));
-            }
-        }
-        this.refreshControls();
-        await this.loadData();
-    },
-
-    onCustomRangeToggle(enabled: boolean) {
-        this.customRange.enabled = enabled;
-        ProfileStorage.set('analytics_custom_range_enabled', enabled);
-        if (enabled) {
-            if (!this.customRange.start) {
-                // Default: first day of year to today
-                const now = new Date();
-                const startDate = `${now.getFullYear()}-01-01`;
-                const endDate = now.toISOString().split('T')[0];
-                this.customRange.start = startDate;
-                this.customRange.end = endDate;
-                ProfileStorage.set('analytics_custom_range_start', startDate);
-                ProfileStorage.set('analytics_custom_range_end', endDate);
-            }
-        }
-        this.refreshControls();
-        this.loadData();
-    },
-
-    onCustomRangeChange() {
-        const start = document.querySelector<HTMLInputElement>('#analyticsCustomStart')?.value || null;
-        const end = document.querySelector<HTMLInputElement>('#analyticsCustomEnd')?.value || null;
-        // Validation : ne pas envoyer si l'une des dates est absente ou si end < start
-        if (start && end) {
-            if (start > end) {
-                showToast(window.i18n.t('error_date_range_invalid') || 'End date must be after start date.', 'error');
-                return;
-            }
-        }
-        this.customRange.start = start;
-        this.customRange.end = end;
-        if (start) ProfileStorage.set('analytics_custom_range_start', start);
-        if (end) ProfileStorage.set('analytics_custom_range_end', end);
-        // Ne charger que si les deux dates sont présentes (sinon attendre la deuxième saisie)
-        if (start && end) this.loadData();
     },
 
     _buildQueryUrl() {
@@ -209,7 +98,7 @@ export const analyticsTable = controllerMethods<Host>()({
         return url;
     },
 
-    async loadData(preserveScroll = false) {
+    async loadData() {
         try {
             const url = this._buildQueryUrl();
             const data = await API.get<ReportData>(url);
@@ -217,7 +106,7 @@ export const analyticsTable = controllerMethods<Host>()({
             this.data = data;
             this._cachedQueryKey = url;
             this.refreshControls();
-            this.renderAll(preserveScroll);
+            this.renderAll();
         } catch (e) {
             if (!this.data) {
                 this.content={kind:'error',message:e instanceof Error ? e.message : String(e)};
@@ -241,11 +130,7 @@ export const analyticsTable = controllerMethods<Host>()({
         return raw.charAt(0).toUpperCase() + raw.slice(1);
     },
 
-    renderAll(preserveScroll = false) {
-        const container = document.getElementById('analyticsContainer');
-        if (!container) return;
-        const x = preserveScroll ? container.scrollLeft : 0;
-        const y = preserveScroll ? container.scrollTop : 0;
+    renderAll() {
         if (!this.data?.by_type || (!Object.keys(this.data.by_type).length && this.displayMode !== 'charts')) {
             this.content={kind:'empty'};
         } else if (this.displayMode==='charts' && window.AnalyticsCharts) {
@@ -256,10 +141,6 @@ export const analyticsTable = controllerMethods<Host>()({
             this.content={kind:'tables',tables:Object.entries(by_type).map(([type,data])=>this.tableProps(type,data,months,reversed))};
         }
         this.refreshControls();
-        if (preserveScroll) {
-            container.scrollLeft=x;
-            container.scrollTop=y;
-        }
     },
 
     // Text width in px (canvas, no layout needed) — used to size columns so amounts never overlap or get cut
