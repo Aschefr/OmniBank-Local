@@ -4,6 +4,18 @@ import en from '../../static/i18n/en.json';
 import { RecurrenceTimeline } from './RecurrenceTimeline';
 import styles from './recurrences.css?inline';
 
+export const HorizontalScroll: StoryObj<typeof RecurrenceTimeline> = {
+    decorators:[Story=><div style={{width:320}}><Story/></div>],
+    play: async ({canvas})=>{
+        const scroller=canvas.getByText('Transport').closest<HTMLElement>('.gantt-scroll-wrapper')!;
+        await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+        scroller.scrollLeft=120;
+        await expect(scroller.scrollLeft).toBeGreaterThan(0);
+        scroller.scrollLeft=0;
+        await expect(scroller.scrollLeft).toBe(0);
+    },
+};
+
 export default { title: 'Écrans/Récurrences/Chronogramme', component: RecurrenceTimeline,
     decorators: [Story => <><style>{styles}</style><Story /></>], args: {
         year: 2026, locale: 'en-GB', language: 'en', expanded: new Set<number>(),

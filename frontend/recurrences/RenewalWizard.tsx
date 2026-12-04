@@ -1,5 +1,5 @@
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
-import {mountDialog} from '../mountDialog';
+import {mountSeriesDialog} from './recurrenceEffects';
 import type {Category} from '../categories/types';
 import type {Occurrence, Series} from './series';
 
@@ -168,6 +168,6 @@ export function RenewalWizard({initialYear,series,transactions,categories,bimont
     );
 }
 
-export function showRenewalWizard(props:Omit<Props,'close'>) {
-    mountDialog(close=><RenewalWizard {...props} close={close}/>);
+export function showRenewalWizard(props:Omit<Props,'close'>,signal?:AbortSignal) {
+    mountSeriesDialog(close=><RenewalWizard {...props} close={close}/>,signal);
 }

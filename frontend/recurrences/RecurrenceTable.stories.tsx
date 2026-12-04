@@ -21,6 +21,11 @@ export const CategorizeAndSort: StoryObj<typeof RecurrenceTable> = {
         await expect(args.toggle).not.toHaveBeenCalled();
         await userEvent.click(canvas.getByRole('columnheader', { name: new RegExp(fr.col_total_annual) }));
         await expect(args.setSort).toHaveBeenCalledWith('annual_total');
+        const headers = canvas.getAllByRole('columnheader').filter(header => header.textContent?.trim());
+        for (const [index,key] of ['description','category','frequency','status','day','progress','amount'].entries()) {
+            await userEvent.click(headers[index]);
+            await expect(args.setSort).toHaveBeenLastCalledWith(key);
+        }
         await userEvent.click(canvas.getByText('Train'));
         await expect(args.toggle).toHaveBeenCalledWith(1);
     },

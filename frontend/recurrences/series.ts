@@ -1,3 +1,4 @@
+import type {RecurrenceEffects} from './recurrenceEffects';
 import type {TimelineProps} from './RecurrenceTimeline';
 type TimelineTransaction = TimelineProps['transactions'][number];
 export interface Occurrence extends TimelineTransaction {
@@ -10,6 +11,7 @@ export interface Series {
 }
 
 export interface SeriesEditorHost {
+    effects?:RecurrenceEffects;
     templates: Series[]; lastDisplayTemplates?: Series[]; allTransactions: Occurrence[];
     categories: import('../categories/types').Category[]; selectedYear: number; loadData(): Promise<void>;
 }

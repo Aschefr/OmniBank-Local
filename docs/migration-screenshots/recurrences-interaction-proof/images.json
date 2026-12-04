@@ -1,0 +1,1230 @@
+{
+  "prior": [
+    {
+      "state": "recurrences-en-1440-annual-details",
+      "images": [
+        "prior/interactions/recurrences-en-1440-annual-details-before.png",
+        "prior/interactions/recurrences-en-1440-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          184
+        ],
+        [
+          1050,
+          184
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440-annual-draft",
+      "images": [
+        "prior/interactions/recurrences-en-1440-annual-draft-before.png",
+        "prior/interactions/recurrences-en-1440-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          184
+        ],
+        [
+          1050,
+          184
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440",
+      "images": [
+        "prior/interactions/recurrences-en-1440-before.png",
+        "prior/interactions/recurrences-en-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440-menu-pending",
+      "images": [
+        "prior/interactions/recurrences-en-1440-menu-pending-before.png",
+        "prior/interactions/recurrences-en-1440-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440-menu-reconciled",
+      "images": [
+        "prior/interactions/recurrences-en-1440-menu-reconciled-before.png",
+        "prior/interactions/recurrences-en-1440-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          196
+        ],
+        [
+          260,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-annual-details",
+      "images": [
+        "prior/interactions/recurrences-en-390-annual-details-before.png",
+        "prior/interactions/recurrences-en-390-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          354
+        ],
+        [
+          314,
+          354
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-annual-draft",
+      "images": [
+        "prior/interactions/recurrences-en-390-annual-draft-before.png",
+        "prior/interactions/recurrences-en-390-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          354
+        ],
+        [
+          314,
+          354
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390",
+      "images": [
+        "prior/interactions/recurrences-en-390-before.png",
+        "prior/interactions/recurrences-en-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-menu-pending",
+      "images": [
+        "prior/interactions/recurrences-en-390-menu-pending-before.png",
+        "prior/interactions/recurrences-en-390-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-menu-reconciled",
+      "images": [
+        "prior/interactions/recurrences-en-390-menu-reconciled-before.png",
+        "prior/interactions/recurrences-en-390-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          196
+        ],
+        [
+          260,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-annual-details",
+      "images": [
+        "prior/interactions/recurrences-fr-1440-annual-details-before.png",
+        "prior/interactions/recurrences-fr-1440-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          184
+        ],
+        [
+          1050,
+          184
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-annual-draft",
+      "images": [
+        "prior/interactions/recurrences-fr-1440-annual-draft-before.png",
+        "prior/interactions/recurrences-fr-1440-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          190
+        ],
+        [
+          1050,
+          190
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440",
+      "images": [
+        "prior/interactions/recurrences-fr-1440-before.png",
+        "prior/interactions/recurrences-fr-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-menu-pending",
+      "images": [
+        "prior/interactions/recurrences-fr-1440-menu-pending-before.png",
+        "prior/interactions/recurrences-fr-1440-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-menu-reconciled",
+      "images": [
+        "prior/interactions/recurrences-fr-1440-menu-reconciled-before.png",
+        "prior/interactions/recurrences-fr-1440-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          261,
+          196
+        ],
+        [
+          261,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-annual-details",
+      "images": [
+        "prior/interactions/recurrences-fr-390-annual-details-before.png",
+        "prior/interactions/recurrences-fr-390-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          375
+        ],
+        [
+          314,
+          375
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-annual-draft",
+      "images": [
+        "prior/interactions/recurrences-fr-390-annual-draft-before.png",
+        "prior/interactions/recurrences-fr-390-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          375
+        ],
+        [
+          314,
+          375
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390",
+      "images": [
+        "prior/interactions/recurrences-fr-390-before.png",
+        "prior/interactions/recurrences-fr-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-menu-pending",
+      "images": [
+        "prior/interactions/recurrences-fr-390-menu-pending-before.png",
+        "prior/interactions/recurrences-fr-390-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-menu-reconciled",
+      "images": [
+        "prior/interactions/recurrences-fr-390-menu-reconciled-before.png",
+        "prior/interactions/recurrences-fr-390-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          261,
+          196
+        ],
+        [
+          261,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-annual-renewal",
+      "images": [
+        "prior/interactions/series_dialogs-en-1440-annual-renewal-before.png",
+        "prior/interactions/series_dialogs-en-1440-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          1200,
+          810
+        ],
+        [
+          1200,
+          810
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-automation-dependencies",
+      "images": [
+        "prior/interactions/series_dialogs-en-1440-automation-dependencies-before.png",
+        "prior/interactions/series_dialogs-en-1440-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          640,
+          696
+        ],
+        [
+          640,
+          696
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-close-custom",
+      "images": [
+        "prior/interactions/series_dialogs-en-1440-close-custom-before.png",
+        "prior/interactions/series_dialogs-en-1440-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          520,
+          560
+        ],
+        [
+          520,
+          560
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-series-edit",
+      "images": [
+        "prior/interactions/series_dialogs-en-1440-series-edit-before.png",
+        "prior/interactions/series_dialogs-en-1440-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          650,
+          868
+        ],
+        [
+          650,
+          868
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-annual-renewal",
+      "images": [
+        "prior/interactions/series_dialogs-en-390-annual-renewal-before.png",
+        "prior/interactions/series_dialogs-en-390-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          760
+        ],
+        [
+          366,
+          760
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-automation-dependencies",
+      "images": [
+        "prior/interactions/series_dialogs-en-390-automation-dependencies-before.png",
+        "prior/interactions/series_dialogs-en-390-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-close-custom",
+      "images": [
+        "prior/interactions/series_dialogs-en-390-close-custom-before.png",
+        "prior/interactions/series_dialogs-en-390-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          562
+        ],
+        [
+          366,
+          562
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-series-edit",
+      "images": [
+        "prior/interactions/series_dialogs-en-390-series-edit-before.png",
+        "prior/interactions/series_dialogs-en-390-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-annual-renewal",
+      "images": [
+        "prior/interactions/series_dialogs-fr-1440-annual-renewal-before.png",
+        "prior/interactions/series_dialogs-fr-1440-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          1200,
+          810
+        ],
+        [
+          1200,
+          810
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-automation-dependencies",
+      "images": [
+        "prior/interactions/series_dialogs-fr-1440-automation-dependencies-before.png",
+        "prior/interactions/series_dialogs-fr-1440-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          640,
+          726
+        ],
+        [
+          640,
+          726
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-close-custom",
+      "images": [
+        "prior/interactions/series_dialogs-fr-1440-close-custom-before.png",
+        "prior/interactions/series_dialogs-fr-1440-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          520,
+          560
+        ],
+        [
+          520,
+          560
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-series-edit",
+      "images": [
+        "prior/interactions/series_dialogs-fr-1440-series-edit-before.png",
+        "prior/interactions/series_dialogs-fr-1440-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          650,
+          868
+        ],
+        [
+          650,
+          868
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-annual-renewal",
+      "images": [
+        "prior/interactions/series_dialogs-fr-390-annual-renewal-before.png",
+        "prior/interactions/series_dialogs-fr-390-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          760
+        ],
+        [
+          366,
+          760
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-automation-dependencies",
+      "images": [
+        "prior/interactions/series_dialogs-fr-390-automation-dependencies-before.png",
+        "prior/interactions/series_dialogs-fr-390-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-close-custom",
+      "images": [
+        "prior/interactions/series_dialogs-fr-390-close-custom-before.png",
+        "prior/interactions/series_dialogs-fr-390-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          582
+        ],
+        [
+          366,
+          582
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-series-edit",
+      "images": [
+        "prior/interactions/series_dialogs-fr-390-series-edit-before.png",
+        "prior/interactions/series_dialogs-fr-390-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    }
+  ],
+  "upstream": [
+    {
+      "state": "recurrences-en-1440-annual-details",
+      "images": [
+        "upstream/interactions/recurrences-en-1440-annual-details-before.png",
+        "upstream/interactions/recurrences-en-1440-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          184
+        ],
+        [
+          1050,
+          184
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440-annual-draft",
+      "images": [
+        "upstream/interactions/recurrences-en-1440-annual-draft-before.png",
+        "upstream/interactions/recurrences-en-1440-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          190
+        ],
+        [
+          1050,
+          184
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440",
+      "images": [
+        "upstream/interactions/recurrences-en-1440-before.png",
+        "upstream/interactions/recurrences-en-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440-menu-pending",
+      "images": [
+        "upstream/interactions/recurrences-en-1440-menu-pending-before.png",
+        "upstream/interactions/recurrences-en-1440-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-1440-menu-reconciled",
+      "images": [
+        "upstream/interactions/recurrences-en-1440-menu-reconciled-before.png",
+        "upstream/interactions/recurrences-en-1440-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          261,
+          196
+        ],
+        [
+          260,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-annual-details",
+      "images": [
+        "upstream/interactions/recurrences-en-390-annual-details-before.png",
+        "upstream/interactions/recurrences-en-390-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          355
+        ],
+        [
+          314,
+          354
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-annual-draft",
+      "images": [
+        "upstream/interactions/recurrences-en-390-annual-draft-before.png",
+        "upstream/interactions/recurrences-en-390-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          355
+        ],
+        [
+          314,
+          354
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390",
+      "images": [
+        "upstream/interactions/recurrences-en-390-before.png",
+        "upstream/interactions/recurrences-en-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-menu-pending",
+      "images": [
+        "upstream/interactions/recurrences-en-390-menu-pending-before.png",
+        "upstream/interactions/recurrences-en-390-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-en-390-menu-reconciled",
+      "images": [
+        "upstream/interactions/recurrences-en-390-menu-reconciled-before.png",
+        "upstream/interactions/recurrences-en-390-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          261,
+          196
+        ],
+        [
+          260,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-annual-details",
+      "images": [
+        "upstream/interactions/recurrences-fr-1440-annual-details-before.png",
+        "upstream/interactions/recurrences-fr-1440-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          184
+        ],
+        [
+          1050,
+          184
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-annual-draft",
+      "images": [
+        "upstream/interactions/recurrences-fr-1440-annual-draft-before.png",
+        "upstream/interactions/recurrences-fr-1440-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          1050,
+          190
+        ],
+        [
+          1050,
+          190
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440",
+      "images": [
+        "upstream/interactions/recurrences-fr-1440-before.png",
+        "upstream/interactions/recurrences-fr-1440-after.png"
+      ],
+      "sizes": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-menu-pending",
+      "images": [
+        "upstream/interactions/recurrences-fr-1440-menu-pending-before.png",
+        "upstream/interactions/recurrences-fr-1440-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-1440-menu-reconciled",
+      "images": [
+        "upstream/interactions/recurrences-fr-1440-menu-reconciled-before.png",
+        "upstream/interactions/recurrences-fr-1440-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          196
+        ],
+        [
+          261,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-annual-details",
+      "images": [
+        "upstream/interactions/recurrences-fr-390-annual-details-before.png",
+        "upstream/interactions/recurrences-fr-390-annual-details-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          375
+        ],
+        [
+          314,
+          375
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-annual-draft",
+      "images": [
+        "upstream/interactions/recurrences-fr-390-annual-draft-before.png",
+        "upstream/interactions/recurrences-fr-390-annual-draft-after.png"
+      ],
+      "sizes": [
+        [
+          314,
+          375
+        ],
+        [
+          314,
+          375
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390",
+      "images": [
+        "upstream/interactions/recurrences-fr-390-before.png",
+        "upstream/interactions/recurrences-fr-390-after.png"
+      ],
+      "sizes": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-menu-pending",
+      "images": [
+        "upstream/interactions/recurrences-fr-390-menu-pending-before.png",
+        "upstream/interactions/recurrences-fr-390-menu-pending-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          230
+        ],
+        [
+          260,
+          230
+        ]
+      ]
+    },
+    {
+      "state": "recurrences-fr-390-menu-reconciled",
+      "images": [
+        "upstream/interactions/recurrences-fr-390-menu-reconciled-before.png",
+        "upstream/interactions/recurrences-fr-390-menu-reconciled-after.png"
+      ],
+      "sizes": [
+        [
+          260,
+          196
+        ],
+        [
+          261,
+          196
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-annual-renewal",
+      "images": [
+        "upstream/interactions/series_dialogs-en-1440-annual-renewal-before.png",
+        "upstream/interactions/series_dialogs-en-1440-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          1200,
+          810
+        ],
+        [
+          1200,
+          810
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-automation-dependencies",
+      "images": [
+        "upstream/interactions/series_dialogs-en-1440-automation-dependencies-before.png",
+        "upstream/interactions/series_dialogs-en-1440-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          640,
+          776
+        ],
+        [
+          640,
+          696
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-close-custom",
+      "images": [
+        "upstream/interactions/series_dialogs-en-1440-close-custom-before.png",
+        "upstream/interactions/series_dialogs-en-1440-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          520,
+          560
+        ],
+        [
+          520,
+          560
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-1440-series-edit",
+      "images": [
+        "upstream/interactions/series_dialogs-en-1440-series-edit-before.png",
+        "upstream/interactions/series_dialogs-en-1440-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          650,
+          868
+        ],
+        [
+          650,
+          868
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-annual-renewal",
+      "images": [
+        "upstream/interactions/series_dialogs-en-390-annual-renewal-before.png",
+        "upstream/interactions/series_dialogs-en-390-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          760
+        ],
+        [
+          366,
+          760
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-automation-dependencies",
+      "images": [
+        "upstream/interactions/series_dialogs-en-390-automation-dependencies-before.png",
+        "upstream/interactions/series_dialogs-en-390-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-close-custom",
+      "images": [
+        "upstream/interactions/series_dialogs-en-390-close-custom-before.png",
+        "upstream/interactions/series_dialogs-en-390-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          562
+        ],
+        [
+          366,
+          562
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-en-390-series-edit",
+      "images": [
+        "upstream/interactions/series_dialogs-en-390-series-edit-before.png",
+        "upstream/interactions/series_dialogs-en-390-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-annual-renewal",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-1440-annual-renewal-before.png",
+        "upstream/interactions/series_dialogs-fr-1440-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          1200,
+          810
+        ],
+        [
+          1200,
+          810
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-automation-dependencies",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-1440-automation-dependencies-before.png",
+        "upstream/interactions/series_dialogs-fr-1440-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          640,
+          776
+        ],
+        [
+          640,
+          726
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-close-custom",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-1440-close-custom-before.png",
+        "upstream/interactions/series_dialogs-fr-1440-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          520,
+          560
+        ],
+        [
+          520,
+          560
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-1440-series-edit",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-1440-series-edit-before.png",
+        "upstream/interactions/series_dialogs-fr-1440-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          650,
+          868
+        ],
+        [
+          650,
+          868
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-annual-renewal",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-390-annual-renewal-before.png",
+        "upstream/interactions/series_dialogs-fr-390-annual-renewal-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          760
+        ],
+        [
+          366,
+          760
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-automation-dependencies",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-390-automation-dependencies-before.png",
+        "upstream/interactions/series_dialogs-fr-390-automation-dependencies-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-close-custom",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-390-close-custom-before.png",
+        "upstream/interactions/series_dialogs-fr-390-close-custom-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          582
+        ],
+        [
+          366,
+          582
+        ]
+      ]
+    },
+    {
+      "state": "series_dialogs-fr-390-series-edit",
+      "images": [
+        "upstream/interactions/series_dialogs-fr-390-series-edit-before.png",
+        "upstream/interactions/series_dialogs-fr-390-series-edit-after.png"
+      ],
+      "sizes": [
+        [
+          366,
+          812
+        ],
+        [
+          366,
+          812
+        ]
+      ]
+    }
+  ]
+}

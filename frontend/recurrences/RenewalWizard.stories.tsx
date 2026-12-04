@@ -1,7 +1,32 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn} from 'storybook/test';
 import en from '../../static/i18n/en.json';
-import {RenewalWizard} from './RenewalWizard';
+import {RecurrenceEffects} from './recurrenceEffects';
+import {RenewalWizard,showRenewalWizard} from './RenewalWizard';
+
+export const DraftSelections:StoryObj<typeof RenewalWizard> = {
+    play:async({canvas,userEvent,args})=>{
+        const title=canvas.getByRole('spinbutton',{name:args.t('wizard_title_prep')});
+        await userEvent.clear(title);
+        await userEvent.type(title,'2028');
+        await userEvent.selectOptions(canvas.getByLabelText(args.t('wizard_ref_year_label')),'2026');
+        const all=canvas.getByTitle(args.t('wizard_tooltip_select_all'));
+        await userEvent.click(all);
+        await expect(all).toBeChecked();
+        await userEvent.click(all);
+        await expect(all).not.toBeChecked();
+        await userEvent.click(canvas.getByRole('checkbox',{name:'Rent'}));
+        await userEvent.selectOptions(canvas.getAllByLabelText(args.t('wizard_th_frequency'))[0],'Weekly');
+        for(const [key,value] of [['col_amount','-71.43'],['wizard_th_day','16']]){
+            const input=canvas.getAllByLabelText(args.t(key))[0];
+            await userEvent.clear(input);
+            await userEvent.type(input,value);
+        }
+        await userEvent.click(canvas.getByRole('button',{name:args.t('wizard_btn_save_close')}));
+        await expect(args.save).toHaveBeenCalledWith(expect.objectContaining({target_year:2028,generate_instances:false,
+            updates:expect.arrayContaining([expect.objectContaining({id:1,renew:true,amount:-71.43,day_of_month:16,frequency:'Weekly'}),expect.objectContaining({id:2,renew:false})])}));
+    },
+};
 
 const series = [
     {id:1,description:'Rent',frequency:'Monthly',amount:-125.75},
@@ -31,5 +56,21 @@ export const RenewReferenceYear:StoryObj<typeof RenewalWizard> = {
         await expect(args.save).toHaveBeenCalledWith(expect.objectContaining({target_year:2027,generate_instances:true,
             updates:expect.arrayContaining([expect.objectContaining({id:1,renew:false}),expect.objectContaining({id:3,amount:-80.25,day_of_month:8,renew:true})]),
             new_templates:[expect.objectContaining({description:'New plan',category:'Local <fees>',frequency:'Monthly'})]}));
+    },
+};
+
+export const RouteExitCleanup:StoryObj<typeof RenewalWizard> = {
+    render:()=><></>,
+    play:async({args})=>{
+        const effects=new RecurrenceEffects();
+        try {
+            showRenewalWizard(args,effects.signal);
+            await expect(document.querySelector('#recWizardModal')).toBeVisible();
+            effects.dispose();
+            await expect(document.querySelector('#recWizardModal')).toBeNull();
+            showRenewalWizard(args,effects.signal);
+            await expect(document.querySelector('#recWizardModal')).toBeNull();
+            await expect(args.save).not.toHaveBeenCalled();
+        } finally { effects.dispose(); }
     },
 };

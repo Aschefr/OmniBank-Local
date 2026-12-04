@@ -7,6 +7,7 @@ interface TimelineHost {
     toggleSkipInDetails(id:number, template:number):Promise<void>; restoreForecastAmount(id:number):Promise<void>;
     reopenTemplate(id:number):void; showCloseModal(id:number):void;
     templates: Series[]; lastDisplayTemplates?: Series[]; allTransactions: Occurrence[];
+    searchQuery: string;
     selectedYear: number; sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
     getAutoSkipStatus(tx: Occurrence, template?: Series): {popoverText: string} | null;
     refreshScreen(): void; renderMainContent(): void; loadData(): Promise<void>;
@@ -127,7 +128,8 @@ export const timelineActions = controllerMethods<TimelineHost>()({
         this.loadData();
     },
 
-    applyFilter() {
+    applyFilter(query: string) {
+        this.searchQuery = query;
         this.renderMainContent();
     },
 

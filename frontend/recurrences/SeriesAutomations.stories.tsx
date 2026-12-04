@@ -15,13 +15,15 @@ export const DependentOptions:StoryObj<typeof SeriesAutomations> = {
         await expect(date).toBeDisabled();
         await userEvent.click(box('promote'));
         await expect(date).toBeEnabled();
+        await userEvent.clear(date);
+        await userEvent.type(date,'2026-02-28');
         await expect(box('skip')).toBeDisabled();
         await userEvent.click(box('link_deviant'));
         await expect(box('close')).toBeEnabled();
         await userEvent.click(box('skip'));
         await expect(box('close')).toBeDisabled();
         await userEvent.click(canvas.getByRole('button',{name:args.t('btn_save')}));
-        await expect(args.save).toHaveBeenCalledWith({auto_promote_recurrences:'false',auto_promote_recurrences_since:'2026-01-15',
+        await expect(args.save).toHaveBeenCalledWith({auto_promote_recurrences:'false',auto_promote_recurrences_since:'2026-02-28',
             auto_link_deviant_recurrences:'true',auto_propagate_recurrence_hikes:'false',auto_skip_unreconciled_recurrences:'false',auto_close_unreconciled_recurrences:'false'});
     },
 };

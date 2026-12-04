@@ -1,6 +1,17 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,913 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,913 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,961 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,961 nonblank lines.<!-- migration-loc:end -->
+
+## Recurrence filters, annual details and dialog ownership
+
+React owns annual drawer rendering, search updates, and route cleanup for headers, dialogs, timers and animation frames. Of 48 reviewed controls, 35 have reachable route evidence. The other 13 belong to the dormant Year-End Wizard. Its components and cleanup passed direct tests. Both baselines lack a navigation entry, and the register retains their review status.
+
+Both baselines matched all four localized route and reload snapshots, including annual −200.10, monthly −16.68 and 50% reconciliation (1/2). The gallery contains 72 screenshot pairs. Four original upstream menu crops differed by one pixel, three drawer or draft crops differed in height, and two desktop automation dialogs included an additional upstream status card.
+
+388 full-suite Storybook plays and 1355 backend tests passed. Strict TypeScript, the Vite production build, and the static Storybook build passed. The linked browser captures and test counts describe the earlier isolated 390f60e1 comparison.
+
+[Browser gallery](docs/migration-screenshots/recurrences-interaction-proof/index.html) · [Interaction evidence](docs/migration-screenshots/recurrences-interaction-proof/owners.tsv) · [Previous-build financial snapshots](docs/migration-screenshots/recurrences-interaction-proof/prior/values.json) · [Upstream financial snapshots](docs/migration-screenshots/recurrences-interaction-proof/upstream/values.json) · [Nine upstream crop differences](docs/migration-screenshots/recurrences-interaction-proof/crop-review.md) · [Dormant wizard evidence](docs/migration-screenshots/recurrences-interaction-proof/dormant-wizard.json)
+
 
 ## Account and loan interaction ownership
 

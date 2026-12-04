@@ -1,6 +1,6 @@
 import {useState, type ReactNode} from 'react';
 import {AutomationDialog, DrivenBadge} from '../AutomationDialog';
-import {mountDialog} from '../mountDialog';
+import {mountSeriesDialog} from './recurrenceEffects';
 
 const switches = {
     promote: ['auto_promote_recurrences','rec_auto_promote','🔄'],
@@ -84,7 +84,7 @@ export function SeriesAutomations({config,since,t,close,save}:Props) {
 }
 
 let dismiss:(()=>void)|undefined;
-export function showSeriesAutomations(props:Omit<Props,'close'>) {
+export function showSeriesAutomations(props:Omit<Props,'close'>,signal?:AbortSignal) {
     dismiss?.();
-    dismiss = mountDialog(close=><SeriesAutomations {...props} close={close}/>);
+    dismiss = mountSeriesDialog(close=><SeriesAutomations {...props} close={close}/>,signal);
 }

@@ -1,11 +1,9 @@
 import type {CSSProperties} from 'react';
 import {CommittedInput} from '../CommittedInput';
-import {renderContainer} from '../containerRoot';
 import {occurrenceFlags,type Occurrence} from './series';
-
 type T=(key:string)=>string;
 type AutoSkip={detailedTip:string;shortBadgeText:string}|null;
-interface Props {
+export interface OccurrenceDetailsProps {
     id:number;transactions:Occurrence[];closed:boolean;modified:Set<number>;saved?:'saving'|'saved';last?:{txId:number;oldAmount:number}|null;
     auto(tx:Occurrence):AutoSkip;save():void;edit():void;toggleClosed():void;remove():void;segment(tx:number,el:HTMLElement):void;
     change(id:number,patch:Partial<Pick<Occurrence,'amount'|'date_operation'>>):void;
@@ -23,7 +21,7 @@ const badges={
 const inputStyle:CSSProperties={textAlign:'center',fontSize:13};
 const rowButton:CSSProperties={padding:5,fontSize:12,width:'100%',whiteSpace:'normal'};
 const grid:CSSProperties={display:'grid',gridTemplateColumns:'1fr 1fr 110px 140px',gap:10};
-function OccurrenceRow({tx,props}:{tx:Occurrence;props:Props}) {
+function OccurrenceRow({tx,props}:{tx:Occurrence;props:OccurrenceDetailsProps}) {
     const {skipped,reconciled,adjusted,autoSkipped}=occurrenceFlags(tx);
     const disabled=skipped || reconciled, modified=props.modified.has(tx.id);
     const auto=!disabled && !adjusted ? props.auto(tx) : null;
@@ -48,7 +46,7 @@ function OccurrenceRow({tx,props}:{tx:Occurrence;props:Props}) {
             modified && !reconciled ? <button className="btn btn-primary" style={rowButton} onClick={()=>props.propagate(tx.id)} data-i18n="btn_propagate_down">{props.t('btn_propagate_down')}</button> :
             adjusted && <button className="btn btn-secondary" style={{...rowButton,color:'#6366f1',fontWeight:600}} onClick={()=>props.restore(tx.id)}>↩️ {props.t('rec_action_restore_short')}</button>}</div></div>;
 }
-export function OccurrenceDetails(props:Props) {
+export function OccurrenceDetails(props:OccurrenceDetailsProps) {
     const {transactions,t,closed,saved}=props;
     if(!transactions.length) return <div style={{textAlign:'center',padding:20,color:'var(--text-muted)'}}>{t('msg_no_operations_this_year')}</div>;
     const dirty=transactions.some(tx=>props.modified.has(tx.id));
@@ -65,5 +63,3 @@ export function OccurrenceDetails(props:Props) {
         <div className="rec-instances-list" style={{display:'flex',flexDirection:'column',gap:8,maxHeight:380,overflowY:'auto',paddingRight:4}}>
             {transactions.map(tx=><OccurrenceRow key={tx.id} tx={tx} props={props}/>)}</div></>;
 }
-
-export function renderOccurrences(host:HTMLElement,props:Props) {renderContainer(host,<OccurrenceDetails {...props}/>);}

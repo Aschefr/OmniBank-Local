@@ -5,6 +5,7 @@ import {showRenewalWizard, type RenewalRequest} from './RenewalWizard';
 
 export const annualWizard = controllerMethods<SeriesEditorHost>()({
     async showWizard() {
+        const signal=this.effects?.signal;
         let categories:Category[] = [];
         try {
             categories = await API.get<Category[]>('/api/categories/');
@@ -30,7 +31,7 @@ export const annualWizard = controllerMethods<SeriesEditorHost>()({
                 }
             },
             save:request=>this.saveWizard(request),
-        });
+        },signal);
     },
 
     async saveWizard(request:RenewalRequest) {

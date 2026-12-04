@@ -1,3 +1,4 @@
+import {OccurrenceDetails} from './OccurrenceDetails';
 import { type CSSProperties } from 'react';
 import type { TimelineProps } from './RecurrenceTimeline';
 
@@ -5,7 +6,7 @@ interface Row {
     id: number; description: string; type?: string; category?: string; frequency: string; day_of_month?: number;
     is_closed?: boolean; totalAnnualAmount: number; displayAmount: number; progressPct: number; reconciledCount: number; totalCount: number;
 }
-export interface TableProps extends Pick<TimelineProps, 'expanded' | 'money' | 't' | 'toggle' | 'colors'> {
+export interface TableProps extends Pick<TimelineProps, 'details' | 'expanded' | 'money' | 't' | 'toggle' | 'colors'> {
     templates: Row[];
     categories: { name: string; type?: string; is_closed?: boolean }[];
     sortBy: string;
@@ -73,7 +74,7 @@ function RecurrenceRow({ row, screen }: { row: Row; screen: TableProps }) {
             <td data-label={t('col_total_annual')} className="rec-c-annual" style={{ ...amount, fontWeight: 700, fontSize: 14 }}><span className="privacy-blur">{money(row.totalAnnualAmount)}</span></td>
         </tr>
         <tr id={'details_row_' + id} className="rec-details-row" style={{ display: expanded.has(id) ? 'table-row' : 'none', background: 'var(--bg-sidebar)' }}>
-            <td colSpan={10} className="rec-details-cell" style={{ padding: '15px 20px', borderBottom: '1px solid var(--border-color)' }}><div id={'details_content_' + id} /></td>
+            <td colSpan={10} className="rec-details-cell" style={{ padding: '15px 20px', borderBottom: '1px solid var(--border-color)' }}><div id={'details_content_' + id}>{expanded.has(id) && screen.details && <OccurrenceDetails {...screen.details(id)}/>}</div></td>
         </tr>
     </>;
 }

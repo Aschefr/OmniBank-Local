@@ -1,0 +1,118 @@
+{
+  "previousRevision": "390f60e1",
+  "upstreamRevision": "b077853de2ee5b186322ffbd6833b9752c3b201c",
+  "previousDefinition": "frontend/recurrences/annualWizard.ts#showWizard",
+  "previousRegistration": "frontend/main.tsx Object.assign(window.RecurrenceView, annualWizard)",
+  "upstreamDefinition": "static/js/views/recurrences/recurrences_wizard.js#showWizard",
+  "verification": "Production templates, controllers and route header searched for showWizard and rec_wizard_btn in both pinned source trees. Only definitions and translations exist. The comparison fixture calls RecurrenceView.showWizard() directly.",
+  "uiOwner": "frontend/recurrences/RenewalWizard.tsx",
+  "serviceOwner": "frontend/recurrences/annualWizard.ts",
+  "cleanup": "frontend/recurrences/recurrenceEffects.ts#mountSeriesDialog removes the abort listener on close and unmounts on route disposal. A pre-aborted signal prevents late mounting.",
+  "cleanupPlay": "frontend/recurrences/RenewalWizard.stories.tsx#RouteExitCleanup",
+  "actions": [
+    {
+      "routes": "recurrences",
+      "interaction": "Include or exclude a series from renewal",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Edit a renewal description",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Set the renewal frequency",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Assign a renewal category",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Enter the renewal amount",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Set the renewal day",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Change the target renewal year",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Choose the reference year",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Reset the renewal draft",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Select or clear all renewals",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Add a series to the renewal draft",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Save the renewal draft and close",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    },
+    {
+      "routes": "recurrences",
+      "interaction": "Validate the annual renewal",
+      "owner": "frontend/recurrences/RenewalWizard.tsx",
+      "status": "review",
+      "evidence": "frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear",
+      "native lifecycle": "Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal."
+    }
+  ]
+}

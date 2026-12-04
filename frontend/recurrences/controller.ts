@@ -1,3 +1,5 @@
+import {RecurrenceEffects} from './recurrenceEffects';
+import type {OccurrenceDetailsProps} from './OccurrenceDetails';
 import {controllerMethods} from '../controllerMethods';
 import type {Category} from '../categories/types';
 import type {RecurrencesProps} from './RecurrencesScreen';
@@ -6,23 +8,25 @@ import type {TableProps} from './RecurrenceTable';
 import type {Series, Occurrence} from './series';
 import {recurrenceSummary} from './recurrenceSummary';
 import {mountRecurrences} from '../main';
-import {floatingHeaders} from '../layout/floatingHeaders';
 type DisplaySeries = ReturnType<typeof recurrenceSummary<Series>>['rows'][number];
 type SeriesHost = RecurrencesProps['actions'] & {
 
     backToView?: string | null; _pendingFocus?: {backToView?: string; year?:number; templateIds?:number[]; txIds?:number[]} | null;
-    _pendingHighlightTemplateId?: number | null; _pendingFlashTxIds?: number[] | null; _floatCleanup?: (()=>void) | null;
+    _pendingHighlightTemplateId?: number | null; _pendingFlashTxIds?: number[] | null;
     summary?: RecurrencesProps['stats']; timeline?: TimelineProps; table?: TableProps;
     sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
     categories: Category[]; allTransactions: Occurrence[]; config: Record<string,unknown>; lastDisplayTemplates?: DisplaySeries[];
     getAvailableFrequencies(): string[]; toggleRow(id:number): void; setSort(key:string): void;
     getTypeColors(tpl: TimelineProps['templates'][number]): ReturnType<TimelineProps['colors']>;
     changeTemplateCategory(select:HTMLSelectElement,id:number): void; showSegmentPopover(id:number, tpl:number, anchor:HTMLElement):void;
-    renderTemplateDetails(id:number):void;
+    occurrenceDetails(id:number):OccurrenceDetailsProps;
 };
 export const recurrenceController = controllerMethods<SeriesHost>()({
     templates: [] as Series[],
     transactions: [],
+    searchQuery: '',
+    effects: undefined as RecurrenceEffects|undefined,
+    loadGeneration: 0,
     selectedYear: new Date().getFullYear(),
     drafts: new Map<number, Pick<Occurrence, 'date_operation' | 'amount'>>(),
     saveStates: new Map<number, 'saving' | 'saved'>(),
@@ -40,15 +44,18 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
     mount(container: HTMLElement) {
         this.backToView = this._pendingFocus?.backToView || null;
         this.currentViewMode ||= ProfileStorage.get('recurrences_viewMode') || 'table';
+        this.searchQuery = '';
         this.summary = undefined;
         this.table = undefined;
         this.timeline = undefined;
+        const effects = this.effects = new RecurrenceEffects();
         const screen = mountRecurrences(container, this.screenProps());
-        return { ...screen, unmount: () => {
-            this._floatCleanup?.();
-            this._floatCleanup = null;
+        return {...screen, unmount:()=>{
+            this.loadGeneration++;
+            effects.dispose();
+            if (this.effects === effects) this.effects = undefined;
             screen.unmount();
-        } };
+        }};
     },
 
     refreshScreen() {
@@ -92,6 +99,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
     },
 
     async loadData() {
+        const generation=++this.loadGeneration;
         try {
             const [templates, categories, allTx, config] = await Promise.all([
                 API.get<Series[]>('/api/recurrences/?include_closed=true'),
@@ -100,6 +108,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
                 (window.app && window.app.config) ? window.app.config : API.get<Record<string,unknown>>('/api/config/').catch(() => ({}))
             ]);
 
+            if (generation !== this.loadGeneration) return;
             this.templates = templates || [];
             this.categories = categories || [];
             this.allTransactions = allTx || [];
@@ -136,7 +145,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
     
     getFilteredTemplates() {
         const templates = this.lastDisplayTemplates || [];
-        const q = window.cleanStringForSearch(document.querySelector<HTMLInputElement>('#recurrenceSearch')?.value || '');
+        const q = window.cleanStringForSearch(this.searchQuery);
         const durationFilter = this.activeDurationFilter || 'all';
         const periodFilter = this.activePeriodFilter || 'all';
         
@@ -174,8 +183,6 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
         this.timeline = undefined;
         this.table = undefined;
         if (!filteredTemplates.length) {
-            this._floatCleanup?.();
-            this._floatCleanup = null;
             this.refreshScreen();
             return;
         }
@@ -201,7 +208,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
         });
 
         const list = {
-            templates: filteredTemplates, t: (key: string) => window.i18n.t(key), expanded: this.expandedTemplateIds,
+            details:(id:number)=>this.occurrenceDetails(id), templates: filteredTemplates, t: (key: string) => window.i18n.t(key), expanded: this.expandedTemplateIds,
             money: formatCurrency, colors: (tpl: TimelineProps['templates'][number]) => this.getTypeColors(tpl), toggle: (id: number) => this.toggleRow(id),
         };
         if (this.currentViewMode === 'timeline') {
@@ -216,28 +223,18 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
                 setSort: (key: string) => this.setSort(key), changeCategory: (select: HTMLSelectElement, id: number) => this.changeTemplateCategory(select, id) };
         }
         this.refreshScreen();
-        this.expandedTemplateIds.forEach(id => this.renderTemplateDetails(id));
-
-        // Header that stays visible while the list scrolls
-        if (this._floatCleanup) this._floatCleanup();
-        const isTimeline = this.currentViewMode === 'timeline';
-        const box = tableContainer.querySelector<HTMLElement>(isTimeline ? '.gantt-scroll-wrapper' : '.table-responsive');
-        const head = tableContainer.querySelector<HTMLElement>(isTimeline ? '.gantt-header' : 'thead');
-        this._floatCleanup = (box && head && floatingHeaders)
-            ? floatingHeaders.attach([{ card: tableContainer, box, head }])
-            : null;
 
         // Check if there is a pending template to highlight
         if (this._pendingHighlightTemplateId) {
             const tid = this._pendingHighlightTemplateId;
             this._pendingHighlightTemplateId = null;
-            requestAnimationFrame(() => this.scrollToAndHighlightTemplate(tid));
+            this.effects?.frame(() => this.scrollToAndHighlightTemplate(tid));
         }
         if (this._pendingFlashTxIds) {
             const txIds = this._pendingFlashTxIds;
             this._pendingFlashTxIds = null;
             // Après le défilement vers la récurrence : la première échéance visée au centre, liste de détail comprise
-            setTimeout(() => {
+            this.effects?.delay(() => {
                 const rows = txIds
                     .map(id => document.getElementById(`rec_date_${id}`)?.closest<HTMLElement>('.rec-instance-row'))
                     .filter((row): row is HTMLElement => !!row);
@@ -251,7 +248,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
         }
 
         // Dynamically compute the sticky offset so headers stick flush at the scroll viewport top
-        requestAnimationFrame(() => {
+        this.effects?.frame(() => {
             const main = document.querySelector('.app-main');
             if (main) {
                 const padding = parseInt(getComputedStyle(main).paddingTop, 10) || 0;
@@ -286,7 +283,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
                 c.style.setProperty('background-color', 'rgba(99, 102, 241, 0.25)', 'important');
             });
 
-            setTimeout(() => {
+            this.effects?.delay(() => {
                 row.style.transition = 'background-color 1s ease-out, box-shadow 1s ease-out, border-color 1s ease-out';
                 row.style.backgroundColor = originalBg || '';
                 row.style.boxShadow = originalBoxShadow || '';
@@ -295,7 +292,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
                     c.style.transition = 'background-color 1s ease-out';
                     c.style.removeProperty('background-color');
                 });
-                setTimeout(() => {
+                this.effects?.delay(() => {
                     row.style.removeProperty('background-color');
                     row.style.removeProperty('box-shadow');
                     row.style.removeProperty('border-color');
@@ -309,7 +306,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
         if (row) {
             highlight(row);
         } else {
-            setTimeout(() => {
+            this.effects?.delay(() => {
                 const r = document.getElementById(`rec-row-${templateId}`);
                 if (r) highlight(r);
             }, 250);

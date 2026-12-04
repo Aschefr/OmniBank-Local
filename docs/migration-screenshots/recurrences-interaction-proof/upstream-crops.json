@@ -1,0 +1,407 @@
+{
+  "recurrences-en-1440-annual-draft": {
+    "originalUpstream": [
+      1050,
+      190
+    ],
+    "originalCandidate": [
+      1050,
+      184
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        1050,
+        190
+      ],
+      [
+        1050,
+        184
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        1050,
+        184
+      ],
+      [
+        1050,
+        184
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 325,
+        "y": 607.28125,
+        "width": 1050,
+        "height": 189.375
+      },
+      {
+        "x": 325,
+        "y": 607.28125,
+        "width": 1050,
+        "height": 183.5625
+      }
+    ],
+    "explanation": "The upstream propagation button shows longer French wording in the English draft and wraps. The prior and candidate English buttons fit on one line. The rerun measured 40 versus 26 CSS pixels for this button."
+  },
+  "recurrences-en-1440-menu-reconciled": {
+    "originalUpstream": [
+      261,
+      196
+    ],
+    "originalCandidate": [
+      260,
+      196
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        261,
+        196
+      ],
+      [
+        260,
+        196
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        260,
+        196
+      ],
+      [
+        260,
+        196
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 1028.0472412109375,
+        "y": 489.03948974609375,
+        "width": 257.8741455078125,
+        "height": 193.4056396484375
+      },
+      {
+        "x": 1029.31982421875,
+        "y": 488.5318908691406,
+        "width": 255.3603515625,
+        "height": 191.52023315429688
+      }
+    ],
+    "explanation": "Both implementations set the popover width to 260 CSS pixels. The positioned, animated popover captures rounded to 260 or 261 device pixels. Menu text and actions matched."
+  },
+  "recurrences-en-390-annual-details": {
+    "originalUpstream": [
+      314,
+      355
+    ],
+    "originalCandidate": [
+      314,
+      354
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        314,
+        355
+      ],
+      [
+        314,
+        354
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        314,
+        354
+      ],
+      [
+        314,
+        354
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 38,
+        "y": 732.984375,
+        "width": 314,
+        "height": 353.78125
+      },
+      {
+        "x": 38,
+        "y": 713.1875,
+        "width": 314,
+        "height": 353.78125
+      }
+    ],
+    "explanation": "The responsive drawer bounds fall at a fractional vertical offset, producing one extra raster row upstream in the original run. The saved date, amounts and action controls matched. The mobile footer overlays different parts of the scrolled drawer."
+  },
+  "recurrences-en-390-annual-draft": {
+    "originalUpstream": [
+      314,
+      355
+    ],
+    "originalCandidate": [
+      314,
+      354
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        314,
+        355
+      ],
+      [
+        314,
+        354
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        314,
+        354
+      ],
+      [
+        314,
+        354
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 38,
+        "y": 547.984375,
+        "width": 314,
+        "height": 353.78125
+      },
+      {
+        "x": 38,
+        "y": 362.1875,
+        "width": 314,
+        "height": 353.78125
+      }
+    ],
+    "explanation": "The responsive drawer bounds fall at a fractional vertical offset, producing one extra raster row upstream in the original run. The saved date, amounts and action controls matched. The mobile footer overlays different parts of the scrolled drawer."
+  },
+  "recurrences-en-390-menu-reconciled": {
+    "originalUpstream": [
+      261,
+      196
+    ],
+    "originalCandidate": [
+      260,
+      196
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        261,
+        196
+      ],
+      [
+        260,
+        196
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        260,
+        196
+      ],
+      [
+        260,
+        196
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 65.64682006835938,
+        "y": 460.6903991699219,
+        "width": 254.67510986328125,
+        "height": 191.00631713867188
+      },
+      {
+        "x": 66.03723907470703,
+        "y": 460.7421569824219,
+        "width": 253.925537109375,
+        "height": 190.44412231445312
+      }
+    ],
+    "explanation": "Both implementations set the popover width to 260 CSS pixels. The positioned, animated popover captures rounded to 260 or 261 device pixels. Menu text and actions matched."
+  },
+  "recurrences-fr-1440-menu-reconciled": {
+    "originalUpstream": [
+      260,
+      196
+    ],
+    "originalCandidate": [
+      261,
+      196
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        260,
+        196
+      ],
+      [
+        261,
+        196
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        261,
+        196
+      ],
+      [
+        261,
+        196
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 1027.22802734375,
+        "y": 489.37664794921875,
+        "width": 259.5439453125,
+        "height": 194.657958984375
+      },
+      {
+        "x": 1027.2100830078125,
+        "y": 489.3775939941406,
+        "width": 259.548583984375,
+        "height": 194.66140747070312
+      }
+    ],
+    "explanation": "Both implementations set the popover width to 260 CSS pixels. The positioned, animated popover captures rounded to 260 or 261 device pixels. Menu text and actions matched."
+  },
+  "recurrences-fr-390-menu-reconciled": {
+    "originalUpstream": [
+      260,
+      196
+    ],
+    "originalCandidate": [
+      261,
+      196
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        260,
+        196
+      ],
+      [
+        261,
+        196
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        261,
+        196
+      ],
+      [
+        261,
+        196
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 65.66536712646484,
+        "y": 461.282958984375,
+        "width": 254.66925048828125,
+        "height": 191.001953125
+      },
+      {
+        "x": 66.01929473876953,
+        "y": 461.13372802734375,
+        "width": 253.93017578125,
+        "height": 190.4476318359375
+      }
+    ],
+    "explanation": "Both implementations set the popover width to 260 CSS pixels. The positioned, animated popover captures rounded to 260 or 261 device pixels. Menu text and actions matched."
+  },
+  "series_dialogs-en-1440-automation-dependencies": {
+    "originalUpstream": [
+      640,
+      776
+    ],
+    "originalCandidate": [
+      640,
+      696
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        640,
+        776
+      ],
+      [
+        640,
+        696
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        640,
+        696
+      ],
+      [
+        640,
+        696
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 400,
+        "y": 62.46875,
+        "width": 640,
+        "height": 775.046875
+      },
+      {
+        "x": 400,
+        "y": 102.953125,
+        "width": 640,
+        "height": 694.09375
+      }
+    ],
+    "explanation": "Upstream includes a separate Auto-Pilot active status card and Control Center link above the rules. Both the previous build and candidate use the shorter shared automation dialog, with different heading copy and wrapping. The switch dependencies and saved values matched."
+  },
+  "series_dialogs-fr-1440-automation-dependencies": {
+    "originalUpstream": [
+      640,
+      776
+    ],
+    "originalCandidate": [
+      640,
+      726
+    ],
+    "rerunUpstreamAndCandidate": [
+      [
+        640,
+        776
+      ],
+      [
+        640,
+        726
+      ]
+    ],
+    "rerunPriorAndCandidate": [
+      [
+        640,
+        726
+      ],
+      [
+        640,
+        726
+      ]
+    ],
+    "measuredRects": [
+      {
+        "x": 400,
+        "y": 62.46875,
+        "width": 640,
+        "height": 775.046875
+      },
+      {
+        "x": 400,
+        "y": 87.859375,
+        "width": 640,
+        "height": 724.28125
+      }
+    ],
+    "explanation": "Upstream includes a separate Auto-Pilot active status card and Control Center link above the rules. Both the previous build and candidate use the shorter shared automation dialog, with different heading copy and wrapping. The switch dependencies and saved values matched."
+  }
+}

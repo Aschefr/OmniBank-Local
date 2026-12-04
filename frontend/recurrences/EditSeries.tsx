@@ -1,5 +1,5 @@
 import {useState, type ReactNode} from 'react';
-import {mountDialog} from '../mountDialog';
+import {mountSeriesDialog} from './recurrenceEffects';
 import type {Category} from '../categories/types';
 import type {Series} from './series';
 import {SeriesDialogFrame} from './SeriesDialogFrame';
@@ -108,6 +108,6 @@ export function EditSeries({series, accounts, categories, initiallyClosed, descr
     </SeriesDialogFrame>;
 }
 
-export function showEditSeries(props:Omit<Props,'close'>) {
-    return mountDialog(close=><EditSeries {...props} close={close}/>);
+export function showEditSeries(props:Omit<Props,'close'>,signal?:AbortSignal) {
+    return mountSeriesDialog(close=><EditSeries {...props} close={close}/>,signal);
 }

@@ -1,3 +1,4 @@
+import {OccurrenceDetails,type OccurrenceDetailsProps} from './OccurrenceDetails';
 import {occurrenceFlags} from './series';
 import { Fragment } from 'react';
 
@@ -9,6 +10,7 @@ interface Template {
     id: number; description: string; category?: string; frequency: string; displayAmount: number;
 }
 export interface TimelineProps {
+    details?(id:number):OccurrenceDetailsProps;
     templates: Template[]; transactions: Transaction[]; year: number; locale: string; language: string; expanded: Set<number>;
     money(value: number): string; t(key: string): string;
     colors(row: Template): { border: string; text: string; label: string };
@@ -93,7 +95,7 @@ export function RecurrenceTimeline(screen: TimelineProps) {
                         })}</div>
                     </div>
                     <div id={'details_row_' + row.id} style={{ display: expanded.has(row.id) ? undefined : 'none', background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border-color)' }}>
-                        <div style={{ padding: '15px 20px' }}><div id={'details_content_' + row.id} /></div>
+                        <div style={{ padding: '15px 20px' }}><div id={'details_content_' + row.id}>{expanded.has(row.id) && screen.details && <OccurrenceDetails {...screen.details(row.id)}/>}</div></div>
                     </div>
                 </Fragment>;
             })}

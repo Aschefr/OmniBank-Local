@@ -1,13 +1,16 @@
-import {renderOccurrences} from './OccurrenceDetails';
+import type {RecurrenceEffects} from './recurrenceEffects';
+import type {OccurrenceDetailsProps} from './OccurrenceDetails';
 import {controllerMethods} from '../controllerMethods';
 import type {Occurrence, Series} from './series';
 type Draft = Pick<Occurrence, 'amount' | 'date_operation'>;
 interface DetailsHost {
+    effects?: RecurrenceEffects;
     allTransactions: Occurrence[]; templates: Series[]; selectedYear: number; currentViewMode: string;
     expandedTemplateIds: Set<number>; drafts: Map<number, Draft>;
     saveStates: Map<number, 'saving' | 'saved'>;
     openEditModal(id:number):void; reopenTemplate(id:number):void; showCloseModal(id:number):void;
     deleteTemplate(id:number):void; showSegmentPopover(id:number,template:number,anchor:HTMLElement):void;
+    refreshScreen():void;
     loadData(): Promise<void>;
     getAutoSkipStatus(tx: Occurrence, template?: Series): {detailedTip: string; shortBadgeText: string} | null;
     lastPropagate?: {txId: number; templateId: number; oldDate: string; oldAmount: number} | null;
@@ -19,32 +22,17 @@ function annualOccurrences(host: DetailsHost, templateId: number) {
 // static/js/views/recurrences/recurrences_details.js — Tiroir de détails des opérations annuelles & propagation
 export const seriesDetails = controllerMethods<DetailsHost>()({
     toggleRow(templateId: number) {
-        const detailsRow = document.getElementById(`details_row_${templateId}`);
-        const chevron = document.getElementById(`chevron_${templateId}`);
-        if (!detailsRow) return;
-        
-        if (this.expandedTemplateIds.has(templateId)) {
-            this.expandedTemplateIds.delete(templateId);
-            detailsRow.style.setProperty('display', 'none', 'important');
-            if (chevron) chevron.style.transform = 'rotate(0deg)';
-        } else {
-            this.expandedTemplateIds.add(templateId);
-            const disp = (this.currentViewMode === 'timeline' || window.innerWidth <= 1024) ? 'block' : 'table-row';
-            detailsRow.style.setProperty('display', disp, 'important');
-            if (chevron) chevron.style.transform = 'rotate(90deg)';
-            this.renderTemplateDetails(templateId);
-        }
+        if (this.expandedTemplateIds.has(templateId)) this.expandedTemplateIds.delete(templateId);
+        else this.expandedTemplateIds.add(templateId);
+        this.refreshScreen();
     },
 
-    renderTemplateDetails(templateId: number) {
-        const container = document.getElementById(`details_content_${templateId}`);
-        if (!container) return;
-        
+    occurrenceDetails(templateId:number):OccurrenceDetailsProps {
         const template = this.templates.find(t => t.id === templateId);
         const transactions = annualOccurrences(this, templateId)
             .map(tx => ({...tx, ...this.drafts.get(tx.id)}))
             .sort((a,b) => a.date_operation.localeCompare(b.date_operation));
-        renderOccurrences(container, {
+        return {
             id: templateId, transactions, closed: !!template?.is_closed, modified: new Set(this.drafts.keys()),
             saved: this.saveStates.get(templateId), last: this.lastPropagate, t: key => window.i18n.t(key),
             auto: tx => this.getAutoSkipStatus(tx, template), save: () => this.saveTemplateChanges(templateId),
@@ -57,11 +45,11 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
                 const draft = this.drafts.get(id) ?? {amount: original.amount, date_operation: original.date_operation.split('T')[0]};
                 this.drafts.set(id, {...draft, ...patch});
                 if (this.saveStates.get(templateId) === 'saved') this.saveStates.delete(templateId);
-                this.renderTemplateDetails(templateId);
+                this.refreshScreen();
             },
             propagate: id => this.propagate(id), undo: () => this.undoPropagate(templateId),
             restore: id => this.restoreForecastAmount(id),
-        });
+        };
     },
     async toggleSkipInDetails(txId: number, templateId: number) {
         try {
@@ -86,6 +74,7 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
     },
     
     async saveTemplateChanges(templateId: number) {
+        const effects = this.effects;
         if (this.saveStates.get(templateId) === 'saving') return;
         const pending = annualOccurrences(this, templateId).flatMap(tx => {
             const draft = this.drafts.get(tx.id);
@@ -93,7 +82,7 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
         });
         if (!pending.length) return;
         this.saveStates.set(templateId, 'saving');
-        this.renderTemplateDetails(templateId);
+        this.refreshScreen();
         try {
             for (const {tx, draft} of pending) {
                 await API.put(`/api/transactions/${tx.id}`, draft);
@@ -103,10 +92,10 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
             window.app.refreshSidebar();
             await this.loadData();
             this.saveStates.set(templateId, 'saved');
-            setTimeout(() => {
+            effects?.delay(() => {
                 if (this.saveStates.get(templateId) === 'saved') {
                     this.saveStates.delete(templateId);
-                    this.renderTemplateDetails(templateId);
+                    this.refreshScreen();
                 }
             }, 4000);
         } catch (error) {
@@ -114,10 +103,11 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
             console.error('Échec de la sauvegarde des échéances', error);
             showToast("Erreur lors de la sauvegarde", "error");
         }
-        this.renderTemplateDetails(templateId);
+        this.refreshScreen();
     },
 
     async propagate(txId: number) {
+        const effects = this.effects;
         const originalTx = this.allTransactions.find(tx => tx.id === txId);
         const draft = this.drafts.get(txId);
         if (!originalTx || !draft?.date_operation || !Number.isFinite(draft.amount)) return;
@@ -144,7 +134,7 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
             await this.loadData();
             
             // Highlight updated inputs successfully
-            setTimeout(() => {
+            effects?.delay(() => {
                 const templateTx = this.allTransactions.filter(tx => tx.recurrence_id == templateId);
                 const affectedRows = templateTx.filter(t => t.date_operation >= dateVal);
                 affectedRows.forEach(t => {
@@ -153,12 +143,12 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
                     if (dInput && dInput.value !== originalTx.date_operation.split('T')[0]) {
                         dInput.style.transition = 'background-color 0.5s';
                         dInput.style.backgroundColor = 'rgba(40, 167, 69, 0.2)';
-                        setTimeout(() => dInput.style.backgroundColor = '', 2000);
+                        effects?.delay(() => dInput.style.backgroundColor = '', 2000);
                     }
                     if (aInput && parseFloat(aInput.value) !== originalTx.amount) {
                         aInput.style.transition = 'background-color 0.5s';
                         aInput.style.backgroundColor = 'rgba(40, 167, 69, 0.2)';
-                        setTimeout(() => aInput.style.backgroundColor = '', 2000);
+                        effects?.delay(() => aInput.style.backgroundColor = '', 2000);
                     }
                 });
             }, 100);

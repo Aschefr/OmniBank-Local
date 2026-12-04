@@ -1,6 +1,6 @@
 import {SeriesDialogFrame} from './SeriesDialogFrame';
 import {useRef, useState} from 'react';
-import {mountDialog} from '../mountDialog';
+import {mountSeriesDialog} from './recurrenceEffects';
 
 interface Props {
     description: string;
@@ -52,6 +52,6 @@ export function CloseSeries({description, today, monthEnd, t, close, save}: Prop
     </SeriesDialogFrame>;
 }
 
-export function showCloseSeries(props: Omit<Props, 'close'>) {
-    return mountDialog(close => <CloseSeries {...props} close={close}/>);
+export function showCloseSeries(props: Omit<Props, 'close'>,signal?:AbortSignal) {
+    return mountSeriesDialog(close => <CloseSeries {...props} close={close}/>,signal);
 }

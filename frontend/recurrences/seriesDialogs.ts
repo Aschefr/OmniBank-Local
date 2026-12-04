@@ -37,7 +37,7 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
                     return false;
                 }
             },
-        });
+        },this.effects?.signal);
     },
 
     async reopenTemplate(templateId: number) {
@@ -56,11 +56,12 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
                     return false;
                 }
             },
-        });
+        },this.effects?.signal);
     },
     
 
     async openEditModal(templateId: number, forceIsClosedState?: boolean) {
+        const signal=this.effects?.signal;
         if (!this.templates || this.templates.length === 0 || !this.allTransactions || this.allTransactions.length === 0) {
             try {
                 this.templates = await API.get<Series[]>('/api/recurrences/?include_closed=true');
@@ -102,7 +103,7 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
             series:tpl, initiallyClosed:initialIsClosed, accounts, categories:this.categories,
             description:`${tpl.description} (${formatCurrency(tpl.displayAmount || tpl.amount)})`,
             t:key => window.i18n.t(key), save:update => this.saveEditModal(templateId, update),
-        });
+        },signal);
     },
 
     async saveEditModal(templateId: number, payload: SeriesUpdate) {
@@ -144,6 +145,7 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
     },
 
     async openAutomationsModal() {
+        const signal=this.effects?.signal;
 
         let cfg: Record<string,string> = {};
         try {
@@ -158,7 +160,7 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
             d.setDate(d.getDate() - 45);
             promoteSince = d.toISOString().split('T')[0];
         }
-        showSeriesAutomations({config:cfg, since:promoteSince, t:key=>window.i18n.t(key), save:update=>this.saveAutomationsConfig(update)});
+        showSeriesAutomations({config:cfg, since:promoteSince, t:key=>window.i18n.t(key), save:update=>this.saveAutomationsConfig(update)},signal);
     },
 
     async saveAutomationsConfig(update:Record<string,string>) {

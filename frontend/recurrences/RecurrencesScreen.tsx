@@ -1,3 +1,5 @@
+import {useEffect, useRef, useState} from 'react';
+import {floatingHeaders} from '../layout/floatingHeaders';
 import {SegmentPopover} from './SegmentPopover';
 import { RecurrenceTable, type TableProps } from './RecurrenceTable';
 import { RecurrenceTimeline, type TimelineProps } from './RecurrenceTimeline';
@@ -16,12 +18,21 @@ export interface RecurrencesProps {
     stats?: { annual: string; monthly: string; count: number; percent: number; reconciled: number; instances: number };
     actions: {
         goBack(): void; openAutomationsModal(): void; changeYear(delta: number): void;
-        applyFilter(): void; resetAllFilters(): void; setDurationFilter(value: string): void;
+        applyFilter(query: string): void; resetAllFilters(): void; setDurationFilter(value: string): void;
         setPeriodFilter(value: string): void; setViewMode(value: string): void;
     };
 }
 
 export function RecurrencesScreen({ t, back, year, duration, period, mode, frequencies, actions, stats, table, timeline }: RecurrencesProps) {
+    const [query,setQuery] = useState('');
+    const container = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const card = container.current;
+        if (!card || (!timeline && !table)) return;
+        const box = card.querySelector<HTMLElement>(timeline ? '.gantt-scroll-wrapper' : '.table-responsive');
+        const head = card.querySelector<HTMLElement>(timeline ? '.gantt-header' : 'thead');
+        if (box && head) return floatingHeaders.attach([{card,box,head}]);
+    },[table,timeline]);
     return <>
         <style>{styles}</style>
         <SegmentPopover/>
@@ -40,7 +51,7 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
                 {frequencies.map(value => <button key={value} data-filter-period={value} className={'btn-filter btn-filter-period' + (period === value ? ' active' : '')} onClick={() => actions.setPeriodFilter(value)}>{t('rec_' + value) || value}</button>)}
             </div>
             <div className="rec-search-wrapper" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <input id="recurrenceSearch" className="inline-input" placeholder={t('ph_search_recurrence')} onInput={() => actions.applyFilter()} style={{ minWidth: 140, flex: 1, margin: 0 }} />
+                <input id="recurrenceSearch" className="inline-input" placeholder={t('ph_search_recurrence')} value={query} onChange={event => { setQuery(event.currentTarget.value); actions.applyFilter(event.currentTarget.value); }} style={{ minWidth: 140, flex: 1, margin: 0 }} />
                 <div style={{ display: 'flex', background: 'var(--bg-base)', padding: 3, borderRadius: 8, border: '1px solid var(--border-color)' }}>
                     {(['table','timeline'] as const).map(value => <button key={value} id={value === 'table' ? 'viewModeTable' : 'viewModeTimeline'} className={'btn-view-toggle' + (mode === value ? ' active' : '')} onClick={() => actions.setViewMode(value)}>
                         <span>{value === 'table' ? '📋' : '📅'}</span> <span>{t('rec_view_' + value)}</span>
@@ -62,7 +73,7 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
                     <span className="stat-label">{t(String(label))}</span><strong className={i < 2 ? 'privacy-blur' : undefined}>{value}</strong>
                 </div>)}
             </div>
-            <div id="recurrencesTableContainer" style={{ marginTop: 20, position: 'relative' }}>{timeline ? <RecurrenceTimeline {...timeline} /> : table ? <RecurrenceTable {...table} /> : stats && <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontSize: 16 }}>{t('msg_no_recurrences_configured_year').replace('{year}', String(year))}</div>}</div>
+            <div ref={container} id="recurrencesTableContainer" style={{ marginTop: 20, position: 'relative' }}>{timeline ? <RecurrenceTimeline {...timeline} /> : table ? <RecurrenceTable {...table} /> : stats && <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontSize: 16 }}>{t('msg_no_recurrences_configured_year').replace('{year}', String(year))}</div>}</div>
         </div>
     </>;
 }

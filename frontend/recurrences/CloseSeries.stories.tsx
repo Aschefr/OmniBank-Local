@@ -19,6 +19,11 @@ export const RetryWithCustomDate: StoryObj<typeof CloseSeries> = {
         await expect(args.close).not.toHaveBeenCalled();
         await userEvent.click(canvas.getByRole('radio',{name:args.t('rec_close_option_custom')}));
         await expect(canvas.getByLabelText(args.t('rec_close_option_custom'),{selector:'input[type=date]'})).toBeVisible();
+        const custom=canvas.getByLabelText(args.t('rec_close_option_custom'),{selector:'input[type=date]'});
+        await userEvent.clear(custom);
+        await userEvent.type(custom,'2028-02-19');
+        await userEvent.click(save);
+        await expect(args.save).toHaveBeenLastCalledWith('2028-02-19');
         await userEvent.keyboard('{Escape}');
         await expect(args.close).toHaveBeenCalledOnce();
     },

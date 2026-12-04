@@ -492,41 +492,41 @@ analytics	Change a report font size	frontend/analytics/ReportChoices.tsx	verifie
 analytics	Import a report logo	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	ReportLetterhead owns the file picker and cancels its FileReader/image job on replacement, removal and unmount. exportController converts decoded pixels using a detached canvas. ReportLetterhead#ChangeLogo and #ReplacePendingUpload.
 analytics	Remove the report logo	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	
 analytics	Set where the report logo appears	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	
-recurrences	Return to the recurrence drilldown source	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:30 at 2635380a.
-recurrences	Open recurrence automation settings	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:32 at 2635380a.
-recurrences	Reset recurrence filters	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:36 at 2635380a.
-recurrences	Filter by recurrence duration	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:38 at 2635380a.
-recurrences	Filter by recurrence frequency	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:40 at 2635380a.
-recurrences	Search recurring series	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:43 at 2635380a.
-recurrences	Switch between list and timeline	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:45 at 2635380a.
-recurrences	Step to the previous or next recurrence year	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:53 at 2635380a.
-recurrences	Swipe or scroll the timeline horizontally	frontend/recurrences/RecurrenceTimeline.tsx	review		Source frontend/recurrences/RecurrenceTimeline.tsx:68 at 2635380a. recurrences/controller.ts:227 attaches floatingHeaders.ts. It clones the header with pointer-events:none. Cleanup removes the clone and scroll/resize listeners.
-recurrences	Undo an occurrence amount change	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:47 at 2635380a.
-recurrences	Propagate an occurrence amount forward	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:48 at 2635380a.
-recurrences	Save annual occurrence edits	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:57 at 2635380a.
-recurrences	Delete a series from annual details	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:62 at 2635380a.
-recurrences	Edit the series amount	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:68 at 2635380a.
-recurrences	Set the series day	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:83 at 2635380a.
-recurrences	Set the series month	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:86 at 2635380a.
-recurrences	Set the maximum occurrence count	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:88 at 2635380a.
-recurrences	Change series closure in the editor	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:97 at 2635380a.
-recurrences	Save changes to a recurring series	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:53 at 2635380a.
-recurrences	Choose a series closing rule	frontend/recurrences/CloseSeries.tsx	review		Source frontend/recurrences/CloseSeries.tsx:42 at 2635380a.
-recurrences	Enter a custom series end date	frontend/recurrences/CloseSeries.tsx	review		Source frontend/recurrences/CloseSeries.tsx:45 at 2635380a.
-recurrences	Confirm closing a series	frontend/recurrences/CloseSeries.tsx	review		Source frontend/recurrences/CloseSeries.tsx:27 at 2635380a.
-recurrences	Include or exclude a series from renewal	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:111 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Edit a renewal description	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:113 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Set the renewal frequency	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:114 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Assign a renewal category	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:116 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Enter the renewal amount	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:119 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Set the renewal day	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:120 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Change the target renewal year	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:127 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Choose the reference year	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Source frontend/recurrences/RenewalWizard.tsx:133 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Reset the renewal draft	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Source frontend/recurrences/RenewalWizard.tsx:137 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Select or clear all renewals	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:144 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Add a series to the renewal draft	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Source frontend/recurrences/RenewalWizard.tsx:159 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Save the renewal draft and close	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:163 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-recurrences	Validate the annual renewal	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:164 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
+recurrences	Return to the recurrence drilldown source	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#RouteControls	
+recurrences	Open recurrence automation settings	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#RouteControls	
+recurrences	Reset recurrence filters	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#RouteControls	
+recurrences	Filter by recurrence duration	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#AnnualSummary	
+recurrences	Filter by recurrence frequency	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#AnnualSummary	
+recurrences	Search recurring series	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#RouteControls	
+recurrences	Switch between list and timeline	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#AnnualSummary	
+recurrences	Step to the previous or next recurrence year	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#AnnualSummary	
+recurrences	Swipe or scroll the timeline horizontally	frontend/recurrences/RecurrenceTimeline.tsx	verified	frontend/recurrences/RecurrenceTimeline.stories.tsx#HorizontalScroll	Native horizontal scrolling. RecurrencesScreen effect attaches the shared floating header and returns its cleanup on table, timeline or route changes.
+recurrences	Undo an occurrence amount change	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#DateUndoAndDelete	
+recurrences	Propagate an occurrence amount forward	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditAnnualOccurrences	
+recurrences	Save annual occurrence edits	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditAnnualOccurrences	
+recurrences	Delete a series from annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#DateUndoAndDelete	
+recurrences	Edit the series amount	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#EditPayment	
+recurrences	Set the series day	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#EditPayment	
+recurrences	Set the series month	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#ChangeFrequency	
+recurrences	Set the maximum occurrence count	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#ChangeFrequency	
+recurrences	Change series closure in the editor	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#EditPayment	
+recurrences	Save changes to a recurring series	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#ChangeFrequency	
+recurrences	Choose a series closing rule	frontend/recurrences/CloseSeries.tsx	verified	frontend/recurrences/CloseSeries.stories.tsx#RetryWithCustomDate	
+recurrences	Enter a custom series end date	frontend/recurrences/CloseSeries.tsx	verified	frontend/recurrences/CloseSeries.stories.tsx#RetryWithCustomDate	
+recurrences	Confirm closing a series	frontend/recurrences/CloseSeries.tsx	verified	frontend/recurrences/CloseSeries.stories.tsx#RetryWithCustomDate	
+recurrences	Include or exclude a series from renewal	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Edit a renewal description	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Set the renewal frequency	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Assign a renewal category	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Enter the renewal amount	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Set the renewal day	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Change the target renewal year	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Choose the reference year	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Reset the renewal draft	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Select or clear all renewals	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Add a series to the renewal draft	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Save the renewal draft and close	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#DraftSelections	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
+recurrences	Validate the annual renewal	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Dormant in production UI at 390f60e1 and b077853d. Direct component play passed. RouteExitCleanup verifies dialog removal on route exit and refusal of a late mount after disposal.
 budgets	Return to the envelope drilldown source	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#DrilldownTools	
 budgets	Open budget automation settings	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#DrilldownTools	
 budgets	Open envelope suggestions	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#DrilldownTools	
@@ -826,12 +826,12 @@ shared	Choose the bank or local amount for a link	frontend/banking/pendingAction
 shared	Choose the bank or local category for a link	frontend/banking/pendingActions.ts	controller		Source frontend/banking/pendingActions.ts:829 at 2635380a. setLinkFieldSource writes directly to the form field.
 chat	Edit a saved assistant memory fact	frontend/chat/MemoryFacts.tsx	verified	frontend/chat/MemoryFacts.stories.tsx#EditAndForget	
 chat	Delete a saved assistant memory fact	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MemoryPanel	
-recurrences	Edit an occurrence date in annual details	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:39 at 2635380a.
-recurrences	Edit an occurrence amount in annual details	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:41 at 2635380a.
-recurrences	Sort series by description or category	frontend/recurrences/RecurrenceTable.tsx	review		Source frontend/recurrences/RecurrenceTable.tsx:18 at 2635380a.
-recurrences	Sort series by frequency, status or day	frontend/recurrences/RecurrenceTable.tsx	review		Source frontend/recurrences/RecurrenceTable.tsx:19 at 2635380a.
-recurrences	Sort series by progress or amount	frontend/recurrences/RecurrenceTable.tsx	review		Source frontend/recurrences/RecurrenceTable.tsx:20 at 2635380a.
-recurrences	Confirm or cancel reopening the series	frontend/recurrences/ReopenSeries.tsx	review		Source frontend/recurrences/ReopenSeries.tsx:26 at 2635380a.
+recurrences	Edit an occurrence date in annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#DateUndoAndDelete	
+recurrences	Edit an occurrence amount in annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditAnnualOccurrences	
+recurrences	Sort series by description or category	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
+recurrences	Sort series by frequency, status or day	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
+recurrences	Sort series by progress or amount	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
+recurrences	Confirm or cancel reopening the series	frontend/recurrences/ReopenSeries.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#CancelCloseAndReopen	
 dashboard,all_operations	Apply an operation edit to future occurrences	frontend/transactions/SeriesActions.tsx	verified	frontend/transactions/SeriesActions.stories.tsx#Choices	Source frontend/transactions/SeriesActions.tsx:12 at 2635380a.
 dashboard,all_operations	Apply an operation edit to this occurrence only	frontend/transactions/SeriesActions.tsx	verified	frontend/transactions/SeriesActions.stories.tsx#Choices	Source frontend/transactions/SeriesActions.tsx:13 at 2635380a.
 dashboard,all_operations	Start a new series from the edited occurrence	frontend/transactions/SeriesActions.tsx	verified	frontend/transactions/SeriesActions.stories.tsx#Choices	Source frontend/transactions/SeriesActions.tsx:14 at 2635380a.
@@ -881,13 +881,13 @@ budgets	Close envelope suggestions with Escape	frontend/budgets/SuggestionPanel.
 budgets	Rename a suggested envelope	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
 budgets	Override the suggested envelope amount	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	
 budgets	Rename budget display labels	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Preferences	
-recurrences	Change the series description	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:67 at 2635380a.
-recurrences	Change the transaction type of a series	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:71 at 2635380a.
-recurrences	Change the series frequency	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:80 at 2635380a.
-recurrences	Set the source and destination accounts of a series	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:91 at 2635380a.
-recurrences	Toggle a series automation rule	frontend/recurrences/SeriesAutomations.tsx	review		Source frontend/recurrences/SeriesAutomations.tsx:30 at 2635380a.
-recurrences	Set the start date for automatic recurrence promotion	frontend/recurrences/SeriesAutomations.tsx	review		Source frontend/recurrences/SeriesAutomations.tsx:72 at 2635380a.
-recurrences	Save recurrence automation preferences	frontend/recurrences/SeriesAutomations.tsx	review		Source frontend/recurrences/SeriesAutomations.tsx:61 at 2635380a.
+recurrences	Change the series description	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#EditPayment	
+recurrences	Change the transaction type of a series	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#ChangeFrequency	
+recurrences	Change the series frequency	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#ChangeFrequency	
+recurrences	Set the source and destination accounts of a series	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#EditPayment	
+recurrences	Toggle a series automation rule	frontend/recurrences/SeriesAutomations.tsx	verified	frontend/recurrences/SeriesAutomations.stories.tsx#DependentOptions	
+recurrences	Set the start date for automatic recurrence promotion	frontend/recurrences/SeriesAutomations.tsx	verified	frontend/recurrences/SeriesAutomations.stories.tsx#DependentOptions	
+recurrences	Save recurrence automation preferences	frontend/recurrences/SeriesAutomations.tsx	verified	frontend/recurrences/SeriesAutomations.stories.tsx#DependentOptions	
 shared	Edit the amount of a statement row	frontend/banking/ReviewRow.tsx	review		Source frontend/banking/ReviewRow.tsx:84 at 2635380a.
 config	Set the recurrence forecast horizon	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:79 at 2635380a.
 shared	Change the first or second quick payday	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:123 at 2635380a.

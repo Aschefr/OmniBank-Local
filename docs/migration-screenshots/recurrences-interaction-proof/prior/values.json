@@ -1,0 +1,762 @@
+{
+  "recurrences-en-1440-values": {
+    "before": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "Active",
+        "1",
+        "50% (1/2)",
+        "-€100.05",
+        "-€200.10"
+      ]
+    },
+    "after": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "Active",
+        "1",
+        "50% (1/2)",
+        "-€100.05",
+        "-€200.10"
+      ]
+    },
+    "baselineCold": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "Active",
+        "1",
+        "50% (1/2)",
+        "-€100.05",
+        "-€200.10"
+      ]
+    },
+    "candidateCold": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "Active",
+        "1",
+        "50% (1/2)",
+        "-€100.05",
+        "-€200.10"
+      ]
+    }
+  },
+  "recurrences-en-390-values": {
+    "before": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "ActiveActive",
+        "day 1",
+        "1/2",
+        "-€100.05",
+        "-€200.10"
+      ]
+    },
+    "after": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "ActiveActive",
+        "day 1",
+        "1/2",
+        "-€100.05",
+        "-€200.10"
+      ]
+    },
+    "baselineCold": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "ActiveActive",
+        "day 1",
+        "1/2",
+        "-€100.05",
+        "-€200.10"
+      ]
+    },
+    "candidateCold": {
+      "year": "2026",
+      "summary": [
+        "-€200.10",
+        "-€16.68",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "All",
+          true
+        ],
+        [
+          "Unlimited",
+          false
+        ],
+        [
+          "Limited",
+          false
+        ],
+        [
+          "Monthly",
+          false
+        ],
+        [
+          "📋 Table",
+          true
+        ],
+        [
+          "📅 Timeline",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Monthly",
+        "ActiveActive",
+        "day 1",
+        "1/2",
+        "-€100.05",
+        "-€200.10"
+      ]
+    }
+  },
+  "recurrences-fr-1440-values": {
+    "before": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En cours",
+        "1",
+        "50% (1/2)",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    },
+    "after": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En cours",
+        "1",
+        "50% (1/2)",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    },
+    "baselineCold": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En cours",
+        "1",
+        "50% (1/2)",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    },
+    "candidateCold": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En cours",
+        "1",
+        "50% (1/2)",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    }
+  },
+  "recurrences-fr-390-values": {
+    "before": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En coursEn cours",
+        "le 1",
+        "1/2",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    },
+    "after": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En coursEn cours",
+        "le 1",
+        "1/2",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    },
+    "baselineCold": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En coursEn cours",
+        "le 1",
+        "1/2",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    },
+    "candidateCold": {
+      "year": "2026",
+      "summary": [
+        "-200,10 €",
+        "-16,68 €",
+        "1",
+        "50% (1/2)"
+      ],
+      "buttons": [
+        [
+          "Toutes",
+          true
+        ],
+        [
+          "Sans limite",
+          false
+        ],
+        [
+          "Limitées",
+          false
+        ],
+        [
+          "Mensuelle",
+          false
+        ],
+        [
+          "📋 Tableau",
+          true
+        ],
+        [
+          "📅 Chronogramme",
+          false
+        ]
+      ],
+      "row": [
+        "",
+        "❯",
+        "Abonnement",
+        "",
+        "Mensuelle",
+        "En coursEn cours",
+        "le 1",
+        "1/2",
+        "-100,05 €",
+        "-200,10 €"
+      ]
+    }
+  }
+}

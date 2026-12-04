@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {InlineDialog} from '../common/InlineDialog';
-import {mountDialog} from '../mountDialog';
+import {mountSeriesDialog} from './recurrenceEffects';
 
 interface Props {
     t(key:string):string;
@@ -41,11 +41,8 @@ export function ReopenSeries({t, save, close}:Props) {
     }}/>;
 }
 
-export function showReopenSeries(props:Omit<Props,'close'>) {
+export function showReopenSeries(props:Omit<Props,'close'>,signal?:AbortSignal) {
     return new Promise<void>(resolve=>{
-        const unmount=mountDialog(()=><ReopenSeries {...props} close={()=>{
-            unmount();
-            resolve();
-        }}/>);
+        mountSeriesDialog(close=><ReopenSeries {...props} close={close}/>,signal,resolve);
     });
 }
