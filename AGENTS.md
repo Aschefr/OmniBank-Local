@@ -12,32 +12,30 @@ Target: Privacy-conscious individuals; French associations/CSE needing lightweig
 
 - **Privacy**: No external API calls beyond user-configured Ollama endpoint — zero telemetry, zero tracking
 - **Language**: French primary language throughout; English translation mandatory for every new i18n key
-- **Tech stack**: Python FastAPI backend, vanilla JS frontend, SQLite (SQLAlchemy), Tauri (Rust) desktop wrapper, Chart.js visualisation
 - **Accounting precision**: Round-trip CSV benchmark must pass exactly against reference image — decimal accuracy is non-negotiable
-- **Debug logs**: Backend/frontend debug output written in French per rule G-04 Construction Plan.yaml
+- **Debug logs**: Write backend and frontend debug output in French.
 - **LLM prompts**: System prompts for Ollama must be English for function calling stability; response language injected dynamically by backend
 - **UI Reactivity (Zero F5)**: L'application doit être 100% réactive. Aucun rechargement manuel de page (F5) ne doit jamais être nécessaire lors de l'utilisation de l'application (les vues doivent s'actualiser automatiquement via événements DOM `CustomEvent`, hooks d'actions ou `visibilitychange`).
 - **Parité de rendu (Navigation vs F5)**: Toute vue ou calcul modifié doit impérativement respecter la parité stricte : après avoir navigué sur différentes pages de l'application, noter les valeurs affichées (KPIs, soldes, reste à vivre, jauges), recharger la page avec F5 (cold start) et vérifier que les valeurs restent 100% identiques (zéro divergence entre cache/mémoire en session et recalcul à froid).
 
 ## Technology Stack
 
-## Current Stack (Production)
-
 | Layer | Technology | Notes |
 |-------|-----------|-------|
 | Backend | Python FastAPI + Uvicorn | uvloop/httptools under Docker |
 | ORM | SQLAlchemy + SQLite | 30s busy timeout, PRAGMAs tuned |
 | Data | Pandas | CSV parsing only |
-| Frontend | Vanilla HTML5/CSS3/JS | Chart.js, VirtualTable for large data |
+| Frontend | React + TypeScript + Vite | Storybook for component development and interaction tests |
 | Desktop | Tauri 2.x (Rust) | PyInstaller --onedir bundle |
 | AI | Ollama local API | Auto-detect via /api/tags |
 | Container | Docker + Nginx | SSE streaming via X-Accel-Buffering: no |
 | I18n | JSON (fr.json, en.json) | UTF-8-sig BOM, Python-side writes only |
 
-## What NOT to introduce next phase
+## Development and planning
 
-- Migrate the frontend incrementally with React, TypeScript and Vite. Use Storybook for component development and keep existing vanilla JS views working during the transition.
-- No Postgres migration — SQLite sufficient for local-first
+- Preserve existing frontend behavior when changing React views. Use Storybook for component development and interaction checks.
+- Keep SQLite as the local-first database.
+- See the [Auto-Pilot roadmap](docs/AUTO_PILOT_ROADMAP.md) and [frontend migration progress](MIGRATION_PROGRESS.md) for project planning and implementation history.
 
 ## Conventions
 

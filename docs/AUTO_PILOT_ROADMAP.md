@@ -632,7 +632,7 @@ Pour que l'ajout du mode Auto-Pilote ne casse aucune fonctionnalité existante, 
 
 ## 5. Rappel des Règles Projets & Contraintes d'Ingénierie
 
-Tout développement lié au mode Auto-Pilote doit se conformer strictement à [CLAUDE.md](file:///d:/Code%20Projects/OmniBank-Local/CLAUDE.md) et [Construction Plan.yaml](file:///d:/Code%20Projects/OmniBank-Local/Construction%20Plan.yaml) :
+Les conventions du projet s’appliquent à tout développement du mode Auto-Pilote. [Consulter AGENTS.md](../AGENTS.md).
 
 * **Règle 1 : Réfléchir avant de coder** : Expliciter les compromis (tradeoffs), ne rien supposer.
 * **Règle 2 : Simplicité d'abord** : Pas de frameworks ou d'abstractions spéculatives inutiles.
