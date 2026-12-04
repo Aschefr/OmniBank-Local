@@ -95,7 +95,16 @@ export const AccountSelection:StoryObj<typeof OverviewScreen>={
         item.focus();
         await userEvent.keyboard('{Enter}');
         await expect(args.actions.selectAccount).toHaveBeenCalledWith('11');
+        await expect(trigger).toHaveTextContent('Club <local> (-12.45 €)');
         await expect(trigger).toHaveFocus();
         await expect(trigger).toHaveAttribute('aria-expanded','false');
+        await userEvent.click(trigger);
+        await userEvent.keyboard('{Escape}');
+        await expect(trigger).toHaveFocus();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.click(trigger);
+        await userEvent.click(canvas.getByTitle(fr.btn_add_operation));
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await expect(args.actions.showAddModal).toHaveBeenCalledOnce();
     },
 };

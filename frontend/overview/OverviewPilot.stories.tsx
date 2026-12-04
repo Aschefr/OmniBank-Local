@@ -13,7 +13,9 @@ export const ReviewDecisions:StoryObj<typeof OverviewPilot> = {
         overviewPilot.current?.update({is_enabled:true,unseen_review_count:101,threshold:88},[
             {id:4,decision_type:'budget_recurrence_sync',action:'',label:'Budget <local>',amount:10.01,details:{old_amount:10.01,new_amount:14.95}},
         ]);
-        overviewPilot.current?.open();
+        const trigger=await canvas.findByTitle(fr.overview_autopilot_btn_active);
+        trigger.focus();
+        await userEvent.keyboard('{Enter}');
         await waitFor(()=>expect(canvas.getByRole('dialog')).toBeVisible());
         await expect(canvas.getByText('99+')).toBeVisible();
         await expect(canvas.getByText('Budget <local>')).toBeVisible();
@@ -23,5 +25,24 @@ export const ReviewDecisions:StoryObj<typeof OverviewPilot> = {
         await userEvent.click(canvas.getByRole('button',{name:/Centre de Contrôle/i}));
         await expect(args.navigate).toHaveBeenCalledOnce();
         await expect(canvas.queryByRole('dialog')).toBeNull();
+        await userEvent.click(trigger);
+        await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible());
+        await userEvent.click(canvas.getByTitle(fr.btn_close));
+        await expect(canvas.queryByRole('dialog')).toBeNull();
+    },
+};
+
+export const DesktopHover:StoryObj<typeof OverviewPilot> = {
+    beforeEach: () => {
+        const previous = Object.getOwnPropertyDescriptor(window, 'innerWidth')!;
+        Object.defineProperty(window, 'innerWidth', {configurable:true, value:1440});
+        return () => { Object.defineProperty(window, 'innerWidth', previous); };
+    },
+    play:async ({canvas,userEvent}) => {
+        const trigger = canvas.getByTitle(fr.overview_autopilot_btn);
+        await userEvent.hover(trigger);
+        await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible());
+        await userEvent.unhover(trigger);
+        await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull(), {timeout:3000});
     },
 };

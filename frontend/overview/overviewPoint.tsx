@@ -1,181 +1,89 @@
-import {startReportChat} from '../chat/reportDraft';
-import {interpolate} from '../locale/I18nManager';
-import { flushSync } from 'react-dom';
-import { containerRoot } from '../containerRoot';
-import { PointSummary, type PointLine, type PointLink } from './PointSummary';
-interface PointData {
-    available: boolean; health?: string; summary: string; markdown: string; freshness?: string;
-    ai?: {text?: string; state?: string; at?: string; enabled?: boolean; writing?: boolean};
-    details?: PointLine[]; period?: {start?: string; end?: string; days_elapsed?: number; days_total?: number};
+import {createRef, useCallback, useEffect, useImperativeHandle, useRef, useState} from 'react';
+import {PointSummary} from './PointSummary';
+import {pointService, type PointData} from './pointService';
+
+interface PointHandle {
+    load(): Promise<void>;
+    destroy(): void;
 }
-/**
- * Le point du Cockpit (mode personnel) : deux ou trois phrases sur la période, dépliables en détail.
- * Le serveur calcule les faits et les phrases (sans IA) ; si l'IA est réglée, il réécrit en tâche de fond un court
- * paragraphe qui remplace les phrases, et ce module le récupère quand il est prêt.
- */
+const activePanel = createRef<PointHandle>();
+
 export const overviewPoint = {
-    _data: null as PointData | null,
-    _pollTimer: undefined as number | undefined,
-    _polls: 0,
-    MAX_POLLS: 8,
-    POLL_MS: 15000,
+    load: () => activePanel.current?.load(),
+    destroy: () => activePanel.current?.destroy(),
+};
 
-    _t(key: string, fallback: string, vars?: Record<string,string | number | undefined>) {
-        const translated = window.i18n.t(key);
-        return interpolate(translated && translated !== key ? translated : fallback, vars);
-    },
+export function OverviewPointPanel({service = pointService, pollInterval = 15000}: {
+    service?: typeof pointService;
+    pollInterval?: number;
+}) {
+    const [data, setData] = useState<PointData>();
+    const [loading, setLoading] = useState(false);
+    const [open, setOpen] = useState(() => service._open());
+    const timer = useRef<number | undefined>(undefined);
+    const revision = useRef(0);
+    const stop = useCallback(() => {
+        revision.current++;
+        window.clearTimeout(timer.current);
+    }, []);
+    useEffect(() => stop, [stop]);
+    useImperativeHandle(activePanel, () => ({
+        destroy: stop,
+        async load() {
+            stop();
+            const request = revision.current;
+            setLoading(true);
+            let polls = 0;
+            async function refresh(initial: boolean) {
+                try {
+                    const result = await service.fetch();
+                    if (request !== revision.current) return;
+                    setData(result);
+                    setLoading(false);
+                    if (!result.ai?.writing) return;
+                } catch (error) {
+                    if (request !== revision.current) return;
+                    if (initial) {
+                        console.warn('[OverviewPoint] Point indisponible :', error);
+                        setLoading(false);
+                        setData(undefined);
+                        return;
+                    }
+                }
+                if (polls < 8) {
+                    polls++;
+                    timer.current = window.setTimeout(() => void refresh(false), pollInterval);
+                }
+            }
+            await refresh(true);
+        },
+    }), [service, pollInterval, stop]);
 
-
-    _lang() {
-        return (window.i18n && window.i18n.lang) === 'en' ? 'en' : 'fr';
-    },
-
-    _open() {
-        try { return window.ProfileStorage ? String(window.ProfileStorage.get('home_point_open')) === 'true' : false; } catch (e) { return false; }
-    },
-
-    _day(iso?: string) {
-        if (!iso) return '';
-        const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
-        return d.toLocaleDateString(this._lang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' });
-    },
-
-    _since(iso: string) {
-        const at = new Date(/Z|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
-        const min = Math.max(0, Math.round((Date.now() - at.getTime()) / 60000));
-        if (min < 1) return this._t('point_ai_now', "à l'instant");
-        if (min < 60) return this._t('point_ai_minutes', 'il y a {n} min', { n: min });
-        const h = Math.round(min / 60);
-        if (h < 24) return this._t('point_ai_hours', 'il y a {n} h', { n: h });
-        return this._t('point_ai_days', 'il y a {n} j', { n: Math.round(h / 24) });
-    },
-
-    async load() {
-        const box = document.getElementById('ovPoint');
-        if (!box) return;
-        clearTimeout(this._pollTimer);
-        this._polls = 0;
-        this._placeholder(box);
-        try {
-            const data = await API.get<PointData>(`/api/point?lang=${this._lang()}`);
-            this._data = data;
-            this.render();
-            this._schedulePoll();
-        } catch (e) {
-            console.warn('[OverviewPoint] Point indisponible :', e);
-            box.hidden = true;
-        }
-    },
-
-    // Pendant le calcul, la place du point est déjà prise : les tuiles en dessous ne sautent plus à son arrivée.
-    // Rien en mode organisation, où le point ne s'affiche pas.
-    _placeholder(box: HTMLElement) {
-        const cfg = (window.app && window.app.config) || {};
-        if (cfg.enable_org_mode === 'true' || cfg.enable_org_mode === true || !box.hidden) return;
-        box.hidden = false;
-        box.className = 'ov-point is-loading';
-        box.setAttribute('aria-busy', 'true');
-        flushSync(() => containerRoot(box).render(<>
-            <div className="ov-point-head"><h3 className="ov-point-title"><span className="ov-point-dot" aria-hidden="true"/>{this._t('point_title', 'Le point')}</h3></div>
+    const t = service._t.bind(service);
+    const org = window.app?.config?.enable_org_mode;
+    const skeleton = loading && !data?.available && String(org) !== 'true';
+    const period = data?.period;
+    const details = data?.details ?? [];
+    const title = t('point_title', 'Le point');
+    const content = data?.available ? service._text(data) : undefined;
+    return <section id="ovPoint" className={'ov-point' + (skeleton ? ' is-loading' : content ? ' is-' + (data?.health || 'ok') : '')}
+        aria-live="polite" aria-busy={skeleton || undefined} hidden={!skeleton && !content}>
+        {skeleton && <>
+            <div className="ov-point-head"><h3 className="ov-point-title"><span className="ov-point-dot" aria-hidden="true"/>{title}</h3></div>
             <div className="ov-point-skeleton" aria-hidden="true"><span/><span/><span/><span className="is-meta"/></div>
             <div className="ov-point-actions"><span className="ov-point-skeleton-btn" aria-hidden="true"/></div>
-        </>));
-    },
-
-    // Le paragraphe de l'IA s'écrit en tâche de fond : on repasse le chercher, quelques fois au plus
-    _schedulePoll() {
-        const ai = this._data && this._data.ai;
-        if (!ai || !ai.writing || this._polls >= this.MAX_POLLS) return;
-        this._pollTimer = window.setTimeout(async () => {
-            this._polls += 1;
-            if (!document.getElementById('ovPoint')) return;
-            try {
-                const data = await API.get<PointData>(`/api/point?lang=${this._lang()}`);
-                this._data = data;
-                this.render();
-            } catch (e) { /* on garde ce qui est affiché */ }
-            this._schedulePoll();
-        }, this.POLL_MS);
-    },
-
-    _text(d: PointData) {
-        const ai = d.ai || {};
-        if (ai.text && (ai.state === 'ok' || ai.state === 'stale')) return { text: ai.text, byAi: true };
-        return { text: d.summary, byAi: false };
-    },
-
-    _meta(d: PointData, byAi: boolean) {
-        const ai = d.ai || {};
-        const parts = [];
-        if (byAi && ai.at) {
-            let s = this._t('point_ai_written', "Rédigé par l'IA {when}", { when: this._since(ai.at) });
-            if (ai.state === 'stale') s += ` · ${this._t('point_ai_rewriting', 'la situation a changé, réécriture à venir')}`;
-            parts.push(s);
-        } else if (ai.enabled && ai.writing) {
-            parts.push(this._t('point_ai_writing', "L'IA rédige le point…"));
-        }
-        if (d.freshness) parts.push(d.freshness);
-        return parts.join(' · ');
-    },
-
-    render() {
-        const box = document.getElementById('ovPoint');
-        const d = this._data;
-        if (!box) return;
-        box.removeAttribute('aria-busy');
-        if (!d || !d.available) { box.hidden = true; return; }
-        const { text, byAi } = this._text(d);
-        const open = this._open();
-        const p = d.period || {};
-        const period = this._t('point_period', 'Du {start} au {end} · jour {day} sur {total}', {
-            start: this._day(p.start), end: this._day(p.end), day: p.days_elapsed, total: p.days_total });
-        const details = d.details || [];
-        const meta = this._meta(d, byAi);
-        const canDeepen = !!(d.ai && d.ai.enabled);
-        box.hidden = false;
-        box.className = `ov-point is-${d.health || 'ok'}`;
-        flushSync(() => containerRoot(box).render(<PointSummary title={this._t('point_title', 'Le point')}
-            period={period} text={text} meta={meta} open={open} details={details}
-            detailsLabel={open ? this._t('point_less', 'Masquer le détail') : this._t('point_more', 'Voir le détail ({n})', {n:details.length})}
-            deepenLabel={canDeepen ? this._t('point_deepen', "Approfondir avec l'IA") : undefined}
-            toggle={() => this.toggle()} deepen={() => this.deepen()} follow={link => this.follow(link)}/>));
-    },
-
-    toggle() {
-        const open = !this._open();
-        try { if (window.ProfileStorage) window.ProfileStorage.set('home_point_open', open); } catch (e) { /* préférence seulement */ }
-        this.render();
-    },
-
-    // Chaque ligne ouvre la page qui la montre ; Récurrences et Historique gardent un bouton Retour vers le Cockpit
-    follow(link?: PointLink) {
-        if (!link || !window.app) return;
-        if (link.view === 'recurrences' && link.focus && window.RecurrenceView) {
-            window.RecurrenceView._pendingFocus = {
-                year: link.focus.year, templateIds: link.focus.template_ids || [], txIds: link.focus.tx_ids || [],
-                backToView: 'overview' };
-        } else if (link.view === 'all_operations' && window.AllOperationsView) {
-            window.AllOperationsView.pendingFilter = { backToView: 'overview' };
-        }
-        window.app.loadView(link.view);
-    },
-
-    // Une conversation qui commence par le point, la question pré-remplie : on l'envoie ou on la reformule
-    async deepen() {
-        const d = this._data;
-        if (!d) return;
-        try {
-            const title = this._t('point_chat_title', 'Le point du {date}', { date: this._day(new Date().toISOString()) });
-            await startReportChat(title,`## ${this._t('point_title', 'Le point')}\n\n${d.markdown}`,
-                this._t('point_deepen_prompt','Peux-tu détailler ce point : ce qui change cette période, et ce qui mérite d’être surveillé ?'),
-                () => window.app.loadView('chat'));
-        } catch (e) {
-            console.error('[OverviewPoint] Conversation non créée :', e);
-            if (typeof showToast === 'function') showToast(this._t('point_deepen_error', 'La conversation n’a pas pu être ouverte.'), 'error', 3000);
-        }
-    },
-
-    destroy() {
-        clearTimeout(this._pollTimer);
-    },
-};
+        </>}
+        {data && content && <PointSummary title={title}
+            period={t('point_period', 'Du {start} au {end} · jour {day} sur {total}', {
+                start:service._day(period?.start), end:service._day(period?.end), day:period?.days_elapsed, total:period?.days_total,
+            })}
+            text={content.text} meta={service._meta(data, content.byAi)} open={open} details={details}
+            detailsLabel={open ? t('point_less', 'Masquer le détail') : t('point_more', 'Voir le détail ({n})', {n:details.length})}
+            deepenLabel={data.ai?.enabled ? t('point_deepen', "Approfondir avec l'IA") : undefined}
+            toggle={() => {
+                setOpen(!open);
+                try { window.ProfileStorage?.set('home_point_open', !open); } catch { /* Disponible en mémoire. */ }
+            }}
+            deepen={() => void service.deepen(data)} follow={link => service.follow(link)} />}
+    </section>;
+}

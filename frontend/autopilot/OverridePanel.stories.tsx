@@ -42,6 +42,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const DismissalAndFocus:Story = {
+    decorators:[Story => <div className="override-focus-story">
+        <style>{'.override-focus-story .ap-override-modal { animation: none; }'}</style>
+        <Story/>
+    </div>],
     play:async ({canvas,userEvent}) => {
         const open = canvas.getByRole('button',{name:'Open correction'});
         await userEvent.click(open);

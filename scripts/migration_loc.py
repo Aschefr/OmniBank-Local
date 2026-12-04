@@ -1,4 +1,5 @@
 """Measure nonblank production frontend source lines and refresh the published totals."""
+from migration_dashboard import dashboard
 from interaction_inventory import SIGNALS, ownership_chart
 import argparse
 from html import escape
@@ -251,6 +252,12 @@ def main():
             if len(CHART.findall(new)) != 1:
                 parser.error("Expected one codebase size chart in the HTML report")
             new = CHART.sub(lambda m: m[1] + size_chart(ts, js) + m[2], new)
+            dashboard_block = re.compile(r"(<!-- migration-dashboard:start -->).*?(<!-- migration-dashboard:end -->)", re.S)
+            if len(dashboard_block.findall(new)) != 1:
+                parser.error("Expected one dashboard at the start of the HTML report")
+            overview = dashboard(ROOT, new, ts, js, sum(n for _, _, n in handlers), HANDLER_BASELINE,
+                                 sum(count for (_, event), count in listeners.items() if event in UI_EVENTS), BASELINE_UI_LISTENERS)
+            new = dashboard_block.sub(lambda m: m[1] + overview + m[2], new)
         if new != old:
             if args.check:
                 parser.exit(1, f"Stale frontend measurements in {path.name}. Run python scripts/migration_loc.py --update.\n")

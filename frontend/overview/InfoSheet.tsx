@@ -1,24 +1,38 @@
-import {ChartPeriods, type ChartPeriodProps} from './ChartPeriods';
-import {createRef, useEffect, useImperativeHandle, useLayoutEffect, useState} from 'react';
+import {ChartPeriods} from './ChartPeriods';
+import {createRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import type {Tile} from './cockpitTiles';
 
-interface Sheet {tile:Tile; renderChart():void; destroyChart():void}
-export const infoSheet=createRef<{show(sheet:Sheet):void;close():void;periods(model:ChartPeriodProps|null):void}>();
+import type {Chart as ChartInstance} from 'chart.js';
+import type {SheetChart} from './sheetCharts';
+declare const Chart: typeof ChartInstance;
+interface Sheet {tile:Tile; chart(period:string, context:CanvasRenderingContext2D):SheetChart | undefined}
+export const infoSheet=createRef<{show(sheet:Sheet):void;close():void}>();
 
 export function InfoSheet({t}:{t(key:string):string}) {
-    const [periods,setPeriods]=useState<ChartPeriodProps|null>(null);
+    const [period,setPeriod]=useState('current');
+    const [model,setModel]=useState<SheetChart>();
+    const canvas=useRef<HTMLCanvasElement>(null);
     const [sheet,setSheet]=useState<Sheet>();
     const [shown,setShown]=useState(false);
     const [active,setActive]=useState(false);
     const close=()=>{setShown(false);setActive(false);};
-    useImperativeHandle(infoSheet,()=>({show(next){setPeriods(null);setSheet(next);setShown(true);},close,periods:setPeriods}),[]);
+    useImperativeHandle(infoSheet,()=>({show(next){setPeriod("current");setSheet(next);setShown(true);},close}),[]);
     useLayoutEffect(()=>{
         if (!sheet || !shown) return;
-        sheet.renderChart();
+
         const frame=requestAnimationFrame(()=>setActive(true));
-        return ()=>{cancelAnimationFrame(frame);sheet.destroyChart();};
+        return ()=>cancelAnimationFrame(frame);
     },[sheet,shown]);
+    useLayoutEffect(() => {
+        const context = canvas.current?.getContext('2d');
+        setModel(shown && sheet && context ? sheet.chart(period,context) : undefined);
+    },[sheet,shown,period]);
+    useLayoutEffect(() => {
+        if (!shown || !model || !canvas.current || typeof Chart === 'undefined') return;
+        const chart = new Chart(canvas.current,model.config);
+        return () => chart.destroy();
+    },[shown,model]);
     useEffect(()=>{
         if (!shown) return;
         const escape=(e:KeyboardEvent)=>{if(e.key==='Escape') close();};
@@ -39,10 +53,10 @@ export function InfoSheet({t}:{t(key:string):string}) {
                 <div className={'cockpit-info-sheet-value privacy-blur '+(tile.valueClass || '')} id="ovSheetValue">{tile.value || '—'}</div>
                 <div className="cockpit-gauge-detail privacy-blur" id="ovSheetSubtitle" style={{marginTop:4,display:tile.subtitle?'block':'none'}}>{tile.subtitle}</div></div>
                 <span id="ovSheetBadge" className={'cockpit-card-badge '+(tile.badgeClass || '')} style={{display:tile.badge?'inline-flex':'none'}}>{tile.badge}</span></div>
-            <div className="cockpit-info-sheet-chart-section" id="ovSheetChartSection" style={{display:'none'}}>
-                <div className="cockpit-sheet-chart-header"><span className="cockpit-sheet-chart-title" id="ovSheetChartTitle">📈 Tendance</span>
-                    <div className="cockpit-sheet-period-segmented" id="ovSheetPeriodGroup">{periods && <ChartPeriods {...periods}/>}</div></div>
-                <div className="cockpit-sheet-chart-canvas-wrapper"><canvas id="ovSheetChartCanvas"/></div></div>
+            <div className="cockpit-info-sheet-chart-section" id="ovSheetChartSection" style={{display:model?'flex':'none'}}>
+                <div className="cockpit-sheet-chart-header"><span className="cockpit-sheet-chart-title" id="ovSheetChartTitle">{model?.title}</span>
+                    <div className="cockpit-sheet-period-segmented" id="ovSheetPeriodGroup">{model?.periods && <ChartPeriods periods={model.periods} selected={period} select={setPeriod}/>}</div></div>
+                <div className="cockpit-sheet-chart-canvas-wrapper"><canvas ref={canvas} id="ovSheetChartCanvas"/></div></div>
             <div className="cockpit-info-sheet-rows" id="ovSheetRows" style={{display:tile.rows?.length?'flex':'none'}}>
                 {tile.rows?.map((row,i)=><div className="cockpit-info-sheet-row" key={i}>
                     <span className="cockpit-info-sheet-row-label">{row.label}</span>

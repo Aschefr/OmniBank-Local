@@ -29,6 +29,9 @@ export const LockedBadge: StoryObj<typeof CompactCards> = {
         projection.focus();
         await userEvent.keyboard('{Enter}');
         await expect(openCard).toHaveBeenCalledTimes(1);
+        await userEvent.keyboard(' ');
+        await userEvent.click(projection);
+        await expect(openCard).toHaveBeenCalledTimes(3);
     },
 };
 export const AccountBalance: StoryObj<typeof CompactCards> = {

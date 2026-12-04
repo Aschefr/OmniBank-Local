@@ -23,9 +23,11 @@ function Option({ account, label, selected, choose, money }: { account?: Account
 }
 export function OverviewAccountSelect({ model, t, money, choose }: { model?: OverviewAccounts; t(key: string): string; money(n: number): string; choose(id: string): void }) {
     const [open, setOpen] = useState(false);
+    const [selectedId, setSelectedId] = useState(model?.selected ?? '');
+    useEffect(() => { setSelectedId(model?.selected ?? ''); }, [model?.selected]);
     const root = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null);
     const accounts = (model?.accounts || []).filter(a => !a.is_closed);
-    const selected = accounts.find(a => String(a.id) === model?.selected);
+    const selected = accounts.find(a => String(a.id) === selectedId);
     const all = t('overview_filter_all_accounts');
     useEffect(() => {
         if (!open) return;
@@ -33,7 +35,7 @@ export function OverviewAccountSelect({ model, t, money, choose }: { model?: Ove
         document.addEventListener('click', outside);
         return () => document.removeEventListener('click', outside);
     }, [open]);
-    function select(id: string) { setOpen(false); trigger.current?.focus(); choose(id); }
+    function select(id: string) { setSelectedId(id); setOpen(false); trigger.current?.focus(); choose(id); }
     return <div id="ovAccountSelect" ref={root} className={'overview-acc-dropdown' + (open ? ' open' : '')}
         onKeyDown={e => { if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false); trigger.current?.focus(); } }}>
         <button type="button" ref={trigger} className="overview-acc-trigger" onClick={() => setOpen(value => !value)}
@@ -42,7 +44,7 @@ export function OverviewAccountSelect({ model, t, money, choose }: { model?: Ove
             <span className="overview-acc-label" id="ovAccountTriggerLabel">{selected ? <>{selected.name} (<span className="privacy-blur">{money(selected.balance)}</span>)</> : all}</span>
             <span className="overview-acc-chevron">▼</span></button>
         <div className="overview-acc-menu" id="ovAccountMenu" role="listbox" style={{ display: open ? 'block' : 'none' }}>
-            <Option label={all} selected={!model?.selected} choose={() => select('')} money={money} /><div className="overview-acc-divider" />
+            <Option label={all} selected={!selectedId} choose={() => select('')} money={money} /><div className="overview-acc-divider" />
             {sections.map(group => {
                 const members = accounts.filter(a => section(a.type || '') === group.id);
                 return members.length > 0 && <div key={group.id} className="overview-acc-group"><div className="overview-acc-group-header">

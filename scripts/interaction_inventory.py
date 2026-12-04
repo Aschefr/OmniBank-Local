@@ -1,5 +1,6 @@
 """Render the manually reviewed interaction register and surface additional source review candidates."""
-from collections import Counter
+from collections import Counter, defaultdict
+from migration_dashboard import SURFACES
 import csv
 from html import escape
 from pathlib import Path
@@ -22,7 +23,7 @@ def ownership_chart(root, candidates):
     routes = set(re.findall(r"'([a-z_]+)'", (root / 'frontend/router.ts').read_text(encoding='utf8').split('const views = [')[1].split('] as const')[0])) | {'shared'}
     covered = set()
     seen = set()
-    details = []
+    details = defaultdict(list)
     statuses = {'verified': 'React verified', 'native': 'Native verified',
                 'controller': 'Controller', 'review': 'Review pending'}
     for row in rows:
@@ -45,9 +46,11 @@ def ownership_chart(root, candidates):
             proof = f'<a href="../{escape(source)}">{escape(Path(source).name)} · {escape(symbol)}</a>'
         else:
             proof = 'Verification pending'
-        details.append(f'<tr><td>{escape(route.replace(",", ", "))}</td><td>{escape(action)}</td>'
+        html_row = (f'<tr><td>{escape(route.replace(",", ", "))}</td><td>{escape(action)}</td>'
                        f'<td><a href="../{escape(owner)}">{escape(owner)}</a></td><td>{statuses[status]}</td>'
                        f'<td>{proof}</td><td>{escape(lifecycle)}</td></tr>')
+        for surface in route.split(','):
+            details[surface].append(html_row)
     if covered != routes:
         raise ValueError(f'Interaction inventory and router differ by {covered ^ routes}')
     counts = Counter(row['status'] for row in rows)
@@ -65,10 +68,12 @@ def ownership_chart(root, candidates):
             f'{counts["controller"]} actions have controller owners and {counts["review"]} await ownership and evidence review.</p>'
             '<figcaption>Inventory in progress across all 14 routes and shared UI. Each row represents a user action. Shared actions count once. '
             'The numerator requires a reviewed React owner and a passing interaction test. Newly discovered actions can change the denominator.</figcaption>'
-            '<details><summary>Inspect actions, owners, evidence and native listener lifetimes</summary><div class="scroll"><table><thead><tr>'
-            '<th>Route or surface</th><th>User action</th><th>Owner or entry point</th><th>Status</th><th>Test evidence</th><th>Native integration</th>'
-            '</tr></thead><tbody>' + ''.join(details) + '</tbody></table></div></details>'
-            f'<details><summary>Source discovery across {len(candidates)} production modules with review signals</summary>'
+            + ''.join(f'<details><summary>{escape(SURFACES.get(route,route))} · {len(records)} interactions</summary>'
+                      f'<div class="scroll" id="route-evidence-{route}" tabindex="-1"><table><caption>{escape(SURFACES.get(route,route))} interaction owners and verification evidence</caption><thead><tr>'
+                      '<th>Route or surface</th><th>User action</th><th>Owner or entry point</th><th>Status</th><th>Test evidence</th><th>Native integration</th>'
+                      '</tr></thead><tbody>' + ''.join(records) + '</tbody></table></div></details>'
+                      for route,records in sorted(details.items()))
+            + f'<details><summary>Source discovery across {len(candidates)} production modules with review signals</summary>'
             '<p>Text matches in TS and TSX flag places to inspect, including delegated listeners and DOM updates. '
             'Several matches can implement one action, and a single handler can dispatch many actions. File counts are excluded from the ownership bar.</p>'
             '<div class="scroll"><table><thead><tr><th>Module</th>' + ''.join(f'<th>{key}</th>' for key in SIGNALS)

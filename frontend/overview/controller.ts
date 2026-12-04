@@ -341,11 +341,7 @@ export const overview = controllerMethods<{}>()({
         this._currentSheetTileKey = tileKey;
         infoSheet.current?.show({
             tile:data,
-            renderChart:()=>this._renderSheetChart(tileKey,'current'),
-            destroyChart:()=>{
-                this._infoSheetChart?.destroy();
-                this._infoSheetChart=null;
-            },
+            chart:(period, context) => this.sheetChart(tileKey, period, context),
         });
     },
 

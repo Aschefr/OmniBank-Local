@@ -1,4 +1,5 @@
 import {BackgroundSyncButton} from '../banking/BackgroundSyncButton';
+import {OverviewPointPanel} from './overviewPoint';
 import {InfoSheet} from './InfoSheet';
 import {OverviewPilot} from './OverviewPilot';
 import {OverviewAccountSelect,type OverviewAccounts} from './OverviewAccountSelect';
@@ -44,7 +45,7 @@ export function OverviewScreen({ actions, t, sync, tracking, accounts, money }: 
         <InfoSheet t={t}/>
         <div className="cockpit-container" id="ovCockpitContainer">
             <div className="cockpit-gauges-row" id="ovCockpitGauges"></div>
-            <section className="ov-point" id="ovPoint" aria-live="polite" hidden></section>
+            <OverviewPointPanel/>
             <div className="cockpit-cards-row" id="ovCockpitCards"></div>
             <div className="cockpit-tracking-container" id="ovCockpitTracking" style={{ display: tracking ? 'block' : 'none' }}>{tracking && <ForecastTracking model={tracking} t={t} />}</div>
             <div className="cockpit-forecast-container" id="ovCockpitForecast"></div>

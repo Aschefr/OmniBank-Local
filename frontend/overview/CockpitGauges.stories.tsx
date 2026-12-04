@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
+import {GaugeCards} from './GaugeCards';
 import { AnalogGauge, DonutGauge } from './GaugeGraphics';
 
 function SpendingGauge({ spent, planned }: { spent: number; planned: number }) {
@@ -28,5 +29,31 @@ export const OrganizationRunway: StoryObj = {
         const needle = canvasElement.querySelector<SVGGElement>('#cockpitNeedle_cadence');
         await expect(needle?.style.transform).toBe('rotate(45deg)');
         await expect(canvasElement.querySelector('#cockpitRunwayGrad stop')).toHaveAttribute('stop-color', '#ef4444');
+    },
+};
+
+const openGauge = fn(), openInstallments = fn();
+export const InspectGauge: StoryObj = {
+    render: () => {
+        const ring = {color:'',label:'Dépenses',tooltip:'Ouvrir',amount:'20,17 €',detail:'Prélevées',percent:25,
+            planned:50,variant:'planned-purple',plannedTitle:'Prévues',privateDetail:true};
+        const cadence = {...ring,label:'Cadence',angle:45,labels:{avg:'6m',zero:'0m',max:'12m'},unit:' €',center:'Jour',status:'OK',
+            statusClass:'',cycle:'Décembre',privateCycle:true};
+        return <GaugeCards rav={{...ring,label:'Disponible'}} expenses={{...ring,links:[{group:'late',text:'En retard',title:'Voir les échéances'}]}}
+            cadence={cadence} open={openGauge} installments={openInstallments}/>;
+    },
+    play: async ({canvas,userEvent}) => {
+        const ring=canvas.getByRole('button',{name:'Dépenses'});
+        await userEvent.click(ring);
+        ring.focus();
+        await userEvent.keyboard('{Enter}');
+        await userEvent.keyboard(' ');
+        await expect(openGauge).toHaveBeenCalledTimes(3);
+        await expect(openGauge).toHaveBeenLastCalledWith('expenses');
+        const link=canvas.getByRole('link',{name:/En retard/});
+        link.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(openInstallments).toHaveBeenCalledWith('late');
+        await expect(openGauge).toHaveBeenCalledTimes(3);
     },
 };

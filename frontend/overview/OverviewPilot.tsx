@@ -197,7 +197,7 @@ export function OverviewPilot({t,money,toggle,expire,refresh,navigate}:Props) {
                 <div className="ov-ap-toggle-switch-wrapper"><span className={'ov-ap-status-pill '+(enabled?'is-active':'is-inactive')}>{t(enabled?'autopilot_status_active':'autopilot_status_inactive')}</span>
                     <label className="ov-ap-switch" title={enabled?'Désactiver':'Activer'}><input type="checkbox" id="ovApQuickToggle" checked={enabled} disabled={saving}
                         onChange={async()=>{setSaving(true);try{await toggle();}finally{setSaving(false);}}}/><span className="ov-ap-slider"/></label>
-                    <button type="button" className="ov-ap-close-btn" onClick={close} title={t('close')}>✕</button>
+                    <button type="button" className="ov-ap-close-btn" onClick={close} title={t('btn_close')} aria-label={t('btn_close')}>✕</button>
                 </div></div>
                 <div className="ov-ap-timing-grid"><div className="ov-ap-timing-card">
                     <div className="ov-ap-timing-label"><span>⏱️</span><span>{t('overview_autopilot_last_exec')}</span></div>

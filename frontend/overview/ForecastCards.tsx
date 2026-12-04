@@ -33,8 +33,8 @@ export function mountForecastLoading(host:HTMLElement) {
         style={{textAlign:'center',padding:16,color:'var(--text-muted)'}}>⏳ Chargement des prévisions...</div>));
 }
 
-export function mountForecastCards(host:HTMLElement, header:Header, cards:Card[], select:Props['select']) {
-    flushSync(() => containerRoot(host).render(<>
+export function ForecastPanel({header,cards,select}: Props & {header:Header}) {
+    return <>
         <div className="cockpit-forecast-header">
             <div className="cockpit-forecast-title-group">
                 <h3 className="cockpit-forecast-main-title">🔮 <span data-i18n={header.titleKey}>{header.title}</span></h3>
@@ -45,5 +45,9 @@ export function mountForecastCards(host:HTMLElement, header:Header, cards:Card[]
                 onClick={header.openSimulator} title={header.simulatorLabel}><span>{header.simulatorLabel}</span>{' '}<span>→</span></button>
         </div>
         <div className="cockpit-forecast-kpi-grid"><ForecastCards cards={cards} select={select}/></div>
-    </>));
+    </>;
+}
+
+export function mountForecastCards(host:HTMLElement, header:Header, cards:Card[], select:Props['select']) {
+    flushSync(() => containerRoot(host).render(<ForecastPanel header={header} cards={cards} select={select}/>));
 }

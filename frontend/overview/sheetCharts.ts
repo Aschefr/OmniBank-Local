@@ -1,11 +1,11 @@
-import {infoSheet} from './InfoSheet';
-import type {Chart as ChartInstance, ChartDataset, ChartOptions} from 'chart.js';
+import type {ChartPeriodProps} from './ChartPeriods';
+import type {ChartConfiguration, ChartDataset, ChartOptions} from 'chart.js';
 import {controllerMethods} from '../controllerMethods';
 import type {LedgerTransaction} from '../transactions/TransactionRow';
 import type {CockpitStats, cockpitFinances} from './cockpitFinances';
 import type {ForecastMonth} from './cockpitTiles';
 
-declare const Chart: typeof ChartInstance;
+export interface SheetChart { title: string; periods: ChartPeriodProps['periods'] | null; config: ChartConfiguration }
 interface CurvePoint {date: string; with_income: number; without_income: number}
 export interface ChartStats extends CockpitStats {
     pay_history?: {date:string}[]; next_pay_amount?:number; daily_ref?:number; budget_target?:number;
@@ -79,18 +79,7 @@ function sheetOptions(isPrivate: boolean, zero: boolean, legend: boolean, monthl
 }
 
 export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
-    _infoSheetChart: null as {destroy():void} | null,
-    _renderSheetChart(tileKey: string, period = 'current') {
-        const chartSection = document.getElementById('ovSheetChartSection');
-        const canvas = document.querySelector<HTMLCanvasElement>('#ovSheetChartCanvas');
-        const title = document.getElementById('ovSheetChartTitle');
-        if (!title || !chartSection || !canvas || typeof Chart === 'undefined') return;
-
-        if (this._infoSheetChart) {
-            this._infoSheetChart.destroy();
-            this._infoSheetChart = null;
-        }
-
+    sheetChart(tileKey: string, period: string, ctx: CanvasRenderingContext2D): SheetChart | undefined {
         const t = (k: string, fb: string) => (window.i18n ? window.i18n.t(k) : null) || fb;
         const isOrgMode = window.app?.config?.enable_org_mode === 'true' || window.app?.config?.enable_org_mode === true;
         const isPrivate = document.body.classList.contains('privacy-mode');
@@ -98,7 +87,6 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
 
         // ── CAS PARTICULIER : CAP SUR LE MOIS PROCHAIN (next_month_*) ──────────
         if (isForecastNextMonth) {
-            infoSheet.current?.periods(null);
 
             const today = new Date();
             const curY = today.getFullYear();
@@ -234,10 +222,7 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
                 borderColors = metricData.map(v => v >= 0 ? '#10b981' : '#ef4444');
             }
 
-            title.textContent = chartTitle;
-            chartSection.style.display = 'flex';
-
-            this._infoSheetChart = new Chart(canvas, {
+            return {title:chartTitle, periods:null, config:{
                 type: 'bar',
                 data: {
                     labels: monthList.map(m => m.label),
@@ -251,8 +236,7 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
                     }]
                 },
                 options: sheetOptions(isPrivate, true, false, true),
-            });
-            return;
+            }};
         }
 
         // Périodes configurables selon le mode
@@ -272,9 +256,7 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
         const projection = isCycleProjection && this._stats ? this._calculateProjection(this._stats) : null;
         const overdraftCurve = tileKey === 'hero_overdraft' ? (this._stats?.overdraft_warning?.curve || []) : null;
 
-        infoSheet.current?.periods(isCycleProjection || overdraftCurve ? null : {
-            periods,selected:period,select:value=>this._renderSheetChart(tileKey,value),
-        });
+        const choices = isCycleProjection || overdraftCurve ? null : periods;
 
         // Calcul des dates début et fin
         const today = new Date();
@@ -345,7 +327,6 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
         }
 
         if (dateList.length === 0) {
-            chartSection.style.display = 'none';
             return;
         }
 
@@ -417,8 +398,6 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
         let datasets: ChartDataset<'line' | 'bar'>[] = [];
         let chartType: 'line' | 'bar' = 'line';
 
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
         const primaryGradient = ctx.createLinearGradient(0, 0, 0, 150);
         primaryGradient.addColorStop(0, 'rgba(99, 102, 241, 0.35)');
         primaryGradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
@@ -687,19 +666,13 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
             ];
         }
 
-        // Affichage du titre et de la section
-        title.textContent = chartTitle;
-        chartSection.style.display = 'flex';
-
-        // Création de l'instance Chart.js
-        this._infoSheetChart = new Chart(canvas, {
+        return {title:chartTitle, periods:choices, config:{
             type: chartType,
             data: {
                 labels: dateList.map(item => item.label),
                 datasets: datasets
             },
             options: sheetOptions(isPrivate, tileKey === 'cadence', datasets.length > 1),
-        });
+        }};
     },
-
 });

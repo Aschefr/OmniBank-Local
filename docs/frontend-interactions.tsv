@@ -109,7 +109,7 @@ shared	Guard modal backdrop dismissal during a drag	frontend/layout/ModalBackdro
 accounts	Set an account as the main account from its menu	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	
 overview	Show forecast tracking help	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#Forecast	React owns the help disclosure state for the rendered cockpit.
 overview	Expand forecast tracking	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#CollapsedExerciseTracking	Chart canvas mounts with expansion. Chart.destroy releases its listeners and resize observation on collapse, dataset change, or route unmount.
-overview	Open the operation editor from the cockpit	frontend/overview/OverviewScreen.tsx	review		
+overview	Open the operation editor from the cockpit	frontend/overview/OverviewScreen.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	
 overview,dashboard,all_operations,bank_sync	Start a background sync from the route toolbar	frontend/banking/BackgroundSyncButton.tsx	verified	scripts/compare_frontends.cjs#compareBackgroundSync	All four route toolbars share one React subscriber. Unmount releases the subscription. The clock and bank polling are held by the sync service. Progress verifies disabled state, pointer styling, and exact progress.
 dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AutopilotMode	
 dashboard,all_operations	Close the mobile editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileClose	
@@ -416,24 +416,24 @@ all_operations	Filter operations by month	frontend/transactions/TransactionsScre
 all_operations	Step to an adjacent ledger month	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:30 at 2635380a.
 all_operations	Filter operations by account	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:54 at 2635380a.
 all_operations	Return from an operations drilldown	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:106 at 2635380a.
-overview	Open the cockpit account selector	frontend/overview/OverviewAccountSelect.tsx	review		Source frontend/overview/OverviewAccountSelect.tsx:39 at 2635380a.
-overview	Choose the cockpit account	frontend/overview/OverviewAccountSelect.tsx	review		Source frontend/overview/OverviewAccountSelect.tsx:17 at 2635380a.
-overview	Dismiss the account selector with Escape	frontend/overview/OverviewAccountSelect.tsx	review		Source frontend/overview/OverviewAccountSelect.tsx:38 at 2635380a.
-overview	Open a compact cockpit card with click, Enter or Space	frontend/overview/CompactCards.tsx	review		Source frontend/overview/CompactCards.tsx:34 at 2635380a.
-overview	Activate the vault status badge inside a compact card	frontend/overview/CompactCards.tsx	review		Source frontend/overview/CompactCards.tsx:26 at 2635380a.
-overview	Open gauge details with click, Enter or Space	frontend/overview/GaugeCards.tsx	review		Source frontend/overview/GaugeCards.tsx:22 at 2635380a.
-overview	Inspect an installment group from a gauge	frontend/overview/GaugeCards.tsx	review		Source frontend/overview/GaugeCards.tsx:42 at 2635380a.
-overview	Select a forecast card with pointer or keyboard	frontend/overview/ForecastCards.tsx	review		Source frontend/overview/ForecastCards.tsx:13 at 2635380a.
-overview	Open the simulator from the forecast header	frontend/overview/ForecastCards.tsx	review		Source frontend/overview/ForecastCards.tsx:45 at 2635380a.
-overview	Dismiss cockpit details using the backdrop	frontend/overview/InfoSheet.tsx	review		Source frontend/overview/InfoSheet.tsx:31 at 2635380a.
-overview	Follow the action from a cockpit detail sheet	frontend/overview/InfoSheet.tsx	review		Source frontend/overview/InfoSheet.tsx:53 at 2635380a.
-overview	Close the cockpit detail sheet	frontend/overview/InfoSheet.tsx	review		Source frontend/overview/InfoSheet.tsx:54 at 2635380a.
-overview	Expand the cockpit point summary	frontend/overview/PointSummary.tsx	review		Source frontend/overview/PointSummary.tsx:18 at 2635380a.
-overview	Follow a linked summary item	frontend/overview/PointSummary.tsx	review		Source frontend/overview/PointSummary.tsx:25 at 2635380a.
-overview	Inspect cockpit Auto-Pilot status by click or hover	frontend/overview/OverviewPilot.tsx	review		Source frontend/overview/OverviewPilot.tsx:182 at 2635380a.
-overview	Toggle Auto-Pilot in the cockpit panel	frontend/overview/OverviewPilot.tsx	review		Source frontend/overview/OverviewPilot.tsx:199 at 2635380a.
-overview	Navigate to Auto-Pilot from the cockpit panel	frontend/overview/OverviewPilot.tsx	review		Source frontend/overview/OverviewPilot.tsx:219 at 2635380a.
-overview	Close the cockpit Auto-Pilot panel	frontend/overview/OverviewPilot.tsx	review		Source frontend/overview/OverviewPilot.tsx:192 at 2635380a.
+overview	Open the cockpit account selector	frontend/overview/OverviewAccountSelect.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	
+overview	Choose the cockpit account	frontend/overview/OverviewAccountSelect.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	
+overview	Dismiss the account selector with Escape	frontend/overview/OverviewAccountSelect.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	
+overview	Open a compact cockpit card with click, Enter or Space	frontend/overview/CompactCards.tsx	verified	frontend/overview/CompactCards.stories.tsx#LockedBadge	
+overview	Activate the vault status badge inside a compact card	frontend/overview/CompactCards.tsx	verified	frontend/overview/CompactCards.stories.tsx#LockedBadge	
+overview	Open gauge details with click, Enter or Space	frontend/overview/GaugeCards.tsx	verified	frontend/overview/CockpitGauges.stories.tsx#InspectGauge	
+overview	Inspect an installment group from a gauge	frontend/overview/GaugeCards.tsx	verified	frontend/overview/CockpitGauges.stories.tsx#InspectGauge	
+overview	Select a forecast card with pointer or keyboard	frontend/overview/ForecastCards.tsx	verified	frontend/overview/ForecastCards.stories.tsx#NegativeMargin	
+overview	Open the simulator from the forecast header	frontend/overview/ForecastCards.tsx	verified	frontend/overview/ForecastCards.stories.tsx#SimulatorShortcut	
+overview	Dismiss cockpit details using the backdrop	frontend/overview/InfoSheet.tsx	verified	frontend/overview/InfoSheet.stories.tsx#NavigationAndDismissal	The sheet removes the Escape listener, cancels its animation frame and destroys its Chart.js instance on close or unmount. Changing chart periods disposes the previous instance.
+overview	Follow the action from a cockpit detail sheet	frontend/overview/InfoSheet.tsx	verified	frontend/overview/InfoSheet.stories.tsx#NavigationAndDismissal	The sheet removes the Escape listener, cancels its animation frame and destroys its Chart.js instance on close or unmount. Changing chart periods disposes the previous instance.
+overview	Close the cockpit detail sheet	frontend/overview/InfoSheet.tsx	verified	frontend/overview/InfoSheet.stories.tsx#NavigationAndDismissal	The sheet removes the Escape listener, cancels its animation frame and destroys its Chart.js instance on close or unmount. Changing chart periods disposes the previous instance.
+overview	Expand the cockpit point summary	frontend/overview/overviewPoint.tsx	verified	frontend/overview/OverviewPointPanel.stories.tsx#ExpandAndFollow	The panel cancels its polling timer and invalidates pending fetches on refresh and unmount. OverviewPointPanel.stories.tsx#IgnoreLateSummary tests late responses.
+overview	Follow a linked summary item	frontend/overview/overviewPoint.tsx	verified	frontend/overview/OverviewPointPanel.stories.tsx#ExpandAndFollow	The panel cancels its polling timer and invalidates pending fetches on refresh and unmount. OverviewPointPanel.stories.tsx#IgnoreLateSummary tests late responses.
+overview	Inspect cockpit Auto-Pilot status by click or hover	frontend/overview/OverviewPilot.tsx	verified	frontend/overview/OverviewPilot.stories.tsx#DesktopHover	
+overview	Toggle Auto-Pilot in the cockpit panel	frontend/overview/OverviewPilot.tsx	verified	frontend/overview/OverviewPilot.stories.tsx#ReviewDecisions	
+overview	Navigate to Auto-Pilot from the cockpit panel	frontend/overview/OverviewPilot.tsx	verified	frontend/overview/OverviewPilot.stories.tsx#ReviewDecisions	
+overview	Close the cockpit Auto-Pilot panel	frontend/overview/OverviewPilot.tsx	verified	frontend/overview/OverviewPilot.stories.tsx#ReviewDecisions	
 history	Request a history purge	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
 history	Undo a specific history entry	frontend/history/HistoryPage.tsx	verified	frontend/history/HistoryPage.stories.tsx#BrowseAndPurge	
 history	Open a history row action sheet on mobile	frontend/history/HistoryPage.tsx	verified	scripts/compare_frontends.cjs#compareHistoryActions	usePhoneSheet registers Escape only while open and removes its listener on close or unmount. The mobile comparison opens the sheet and dismisses it with Escape.
@@ -875,8 +875,8 @@ chat	Close the memory panel using its backdrop	frontend/chat/ChatScreen.tsx	veri
 bank_sync	Include a remote account in the bulk mapping operation	frontend/banking/AccountMappingRows.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	Source frontend/banking/AccountMappingRows.tsx:20 at 2635380a.
 dashboard,all_operations	Enter an operation date directly	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
 dashboard,all_operations	Enter a reconciliation date directly	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
-overview	Dismiss cockpit details with Escape	frontend/overview/InfoSheet.tsx	review		Source frontend/overview/InfoSheet.tsx:24 at 2635380a.
-overview	Dismiss the cockpit account selector by clicking outside	frontend/overview/OverviewAccountSelect.tsx	review		Source frontend/overview/OverviewAccountSelect.tsx:32 at 2635380a.
+overview	Dismiss cockpit details with Escape	frontend/overview/InfoSheet.tsx	verified	frontend/overview/InfoSheet.stories.tsx#NavigationAndDismissal	The sheet removes the Escape listener, cancels its animation frame and destroys its Chart.js instance on close or unmount. Changing chart periods disposes the previous instance.
+overview	Dismiss the cockpit account selector by clicking outside	frontend/overview/OverviewAccountSelect.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#AccountSelection	The selector subscribes to document clicks while open and removes the listener when it closes or unmounts.
 budgets	Close envelope suggestions with Escape	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	SuggestionPanel removes its Escape listener and cancels its focus frame on unmount. SuggestionPanel.stories.tsx#RouteExit exercises teardown and focus restoration.
 budgets	Rename a suggested envelope	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
 budgets	Override the suggested envelope amount	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	

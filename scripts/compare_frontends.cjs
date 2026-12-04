@@ -4556,13 +4556,13 @@ async function main() {
                                 }));
                                 assert.deepEqual(snapshots[1],snapshots[0], id + '-' + mode);
                                 const chartValues = await Promise.all(pages.map(page => page.evaluate(() => {
-                                    const chart = window.OverviewView._infoSheetChart;
+                                    const chart = window.Chart.getChart(document.getElementById('ovSheetChartCanvas'));
                                     return { labels: chart.data.labels, series: chart.data.datasets.map(ds => ds.data) };
                                 })));
                                 assert.deepEqual(chartValues[1], chartValues[0]);
                                 assert.equal(chartValues[1].series[0].at(-1), -49.73);
                                 const canvases = await Promise.all(pages.map(page => page.evaluate(() => {
-                                    const chart = window.OverviewView._infoSheetChart;
+                                    const chart = window.Chart.getChart(document.getElementById('ovSheetChartCanvas'));
                                     chart.stop();
                                     chart.update('none');
                                     return chart.canvas.toDataURL();
@@ -4627,7 +4627,7 @@ async function main() {
                                         await page.locator('#ovSheetPeriodGroup [data-period="30d"]').click();
                                         await expect(page.locator('#ovSheetPeriodGroup [data-period="30d"]')).toHaveClass(/active/);
                                         return page.evaluate(()=>{
-                                            const c=window.OverviewView._infoSheetChart;
+                                            const c=window.Chart.getChart(document.getElementById('ovSheetChartCanvas'));
                                             return {labels:c.data.labels,series:c.data.datasets.map(dataset=>dataset.data)};
                                         });
                                     }));
