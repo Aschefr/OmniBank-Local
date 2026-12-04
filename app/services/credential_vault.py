@@ -272,3 +272,9 @@ class VaultSessionManager:
                     cls._sessions.pop(t, None)
         logger.info(f"[VaultSession] Session coffre-fort verrouillée et purgée pour le profil '{pid}'")
 
+    @classmethod
+    def lock_all(cls):
+        """Verrouiller le coffre de tous les profils (restauration globale : leurs identifiants ont changé)."""
+        with cls._lock:
+            cls._sessions.clear()
+        logger.info("[VaultSession] Coffre-fort verrouillé pour tous les profils")

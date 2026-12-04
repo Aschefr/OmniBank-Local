@@ -131,6 +131,10 @@ async def upload_backup(file: UploadFile = File(...)):
         sync_profile_metadata_from_db()
         stats_cache.invalidate()
         _PENDING_SYNC_DATA.pop(active["id"], None)
+        # Les identifiants bancaires restaurés sont chiffrés avec le mot de passe maître de la sauvegarde : le coffre
+        # resté ouvert gardait celui d'avant, s'affichait déverrouillé et faisait échouer le relevé suivant
+        from app.services.credential_vault import VaultSessionManager
+        VaultSessionManager.lock_session(profile_id=active["id"])
 
         return {"ok": True, "message": f"Backup restauré avec succès dans le profil '{active['name']}'."}
     except HTTPException:
@@ -226,6 +230,8 @@ async def upload_all_profiles_backup(request: Request, file: UploadFile = File(.
         init_db()
         stats_cache.invalidate()
         _PENDING_SYNC_DATA.clear()
+        from app.services.credential_vault import VaultSessionManager
+        VaultSessionManager.lock_all()  # identifiants restaurés : chaque coffre se rouvre avec le mot de passe de la sauvegarde
 
         message = "Restauration globale effectuée avec succès. Rechargement nécessaire."
         if result["skipped"]:

@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Restoring a backup now locks the bank vault, which opens again with the master password of the restored data. The vault no longer appears unlocked with the previous password.
 - A payment already filed by mistake in a recurring expense (such as a PayPal purchase in the internet box subscription of the same amount) no longer pulls the next payment with the same name into it.
 - Auto-Pilot no longer records a one-off bank line as a fixed expense. A line in a fixed-expense category (such as Subscriptions for an Apple purchase) that matches no recurrence is recorded as a variable expense to check, so the editor no longer opens without its category.
 - Choosing a language during setup now updates both language menus. Escape closes the desktop language menu and returns focus to its button.

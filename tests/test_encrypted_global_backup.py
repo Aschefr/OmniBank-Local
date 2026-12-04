@@ -177,3 +177,30 @@ def test_legacy_pin_without_key_is_skipped_until_unlocked(isolated_data):
     pm.set_active_profile("default")
     with zipfile.ZipFile(io.BytesIO(_download(TestClient(app)))) as z:
         assert f"encrypted/{legacy['id']}.omnienc" in z.namelist()
+
+
+def test_global_restore_locks_every_vault(setup):
+    """Les identifiants bancaires restaurés sont chiffrés avec le mot de passe maître de la sauvegarde : un coffre
+    resté ouvert gardait l'ancien, s'affichait déverrouillé et faisait échouer le relevé suivant."""
+    from app.services.credential_vault import VaultSessionManager
+    client = TestClient(app)
+    archive = _download(client)
+    VaultSessionManager.create_session("mot-de-passe-invente", profile_id="default")
+    VaultSessionManager.create_session("autre-mot-de-passe", profile_id=setup["secret_id"])
+    assert _restore(client, archive, {setup["secret_id"]: {"secret": "4321"}}).status_code == 200
+    assert not VaultSessionManager.is_unlocked(profile_id="default")
+    assert not VaultSessionManager.is_unlocked(profile_id=setup["secret_id"])
+
+
+def test_profile_restore_locks_its_vault_only(setup):
+    from app.services.credential_vault import VaultSessionManager
+    client = TestClient(app)
+    archive = client.get("/api/backup/download")
+    assert archive.status_code == 200, archive.text
+    VaultSessionManager.create_session("mot-de-passe-invente", profile_id="default")
+    VaultSessionManager.create_session("autre-mot-de-passe", profile_id=setup["secret_id"])
+    res = client.post("/api/backup/upload", files={"file": ("p.zip", archive.content, "application/zip")})
+    assert res.status_code == 200, res.text
+    assert not VaultSessionManager.is_unlocked(profile_id="default")
+    assert VaultSessionManager.is_unlocked(profile_id=setup["secret_id"])
+    VaultSessionManager.lock_all()
