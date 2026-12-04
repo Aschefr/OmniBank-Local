@@ -1,5 +1,5 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
-import {expect,fn,within} from 'storybook/test';
+import {expect,fn,waitFor,within} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import {ChatTimeline} from './ChatTimeline';
 import type {HistoryHost} from './history';
@@ -13,9 +13,9 @@ const chat:HistoryHost={
     autoScrollEnabled:true,userHasScrolledUp:false,_isProgrammaticScroll:false,
     prepareReply:msg=>({text:msg.content,html:'',cards:[],prompts:[]}),
     recoverActionsForMessage:fn(),openActionModal:fn(),actionDifferences:async()=>[],
-    loadEntityPopover:fn(),navigateToHistory:fn(),sendQuickSuggestion:fn(),renderHistory:fn(),starterQuestions:()=>[],
+    loadEntityPopover:fn(),navigateToHistory:fn(),sendQuickSuggestion:fn(),renderHistory:fn(),
     _formatToolFallback:tool=>tool,saveContextEdit:fn(),deleteCompressedContext:fn(),regenerateContext:fn(),
-    switchMessageVariant:fn(),deleteMessageVariant:fn(),saveEditedMessage:fn(),executeDeleteMessage:remove,regenerateAiResponse:fn(),
+    switchMessageVariant:fn(),deleteMessageVariant:fn(),saveEditedMessage:fn(),executeDeleteMessage:remove,regenerateAiResponse:fn(async()=>{}),
     _suppressScrollDetect:fn(),updateTokenUsageIndicator:fn(),renderMath:fn(),scrollToBottom:fn(),
 };
 export default {
@@ -63,5 +63,31 @@ export const DeleteAndCancel:StoryObj<typeof ChatTimeline>={
         await userEvent.click(submit);
         await expect(canvas.queryByRole('button',{name:fr.btn_confirm})).toBeNull();
         await expect(chat.executeDeleteMessage).toHaveBeenCalledWith(41);
+    },
+};
+
+let finishReply: (() => void) | undefined;
+const regenerate = fn(() => new Promise<void>(resolve => {finishReply = resolve;}));
+export const RegenerateReply:StoryObj<typeof ChatTimeline> = {
+    args:{chat:{...chat,messages:[...chat.messages,{id:43,role:'assistant',content:'Budget confirmé'}],regenerateAiResponse:regenerate}},
+    play:async ({canvas,userEvent}) => {
+        const trigger=canvas.getByTitle(fr.chat_regenerate);
+        trigger.focus();
+        await userEvent.keyboard('{Enter}');
+        try {
+            await expect(regenerate).toHaveBeenCalledWith(43);
+            await expect(trigger).toBeDisabled();
+        } finally {finishReply?.();}
+        await waitFor(() => expect(trigger).toBeEnabled());
+    },
+};
+
+export const RoleStarters:StoryObj<typeof ChatTimeline> = {
+    args:{chat:{...chat,messages:[],activeSessionId:72,sessions:[{id:72,title:'Budget',role:'alerts'}]}},
+    play:async ({canvas,userEvent,args}) => {
+        const starter=canvas.getByRole('button',{name:fr.chat_starter_alerts_1});
+        starter.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.chat.sendQuickSuggestion).toHaveBeenCalledWith(fr.chat_starter_alerts_1);
     },
 };

@@ -1,4 +1,5 @@
 import {chatActivity,type TokenUsage} from './activity';
+import {memoryUpdatedEvent} from './memory';
 import {submitChatDraft} from './reportDraft';
 import {refreshStreamingReply} from './FormattedReply';
 import {controllerMethods} from '../controllerMethods';
@@ -20,7 +21,7 @@ interface Host {
     tokenUsage:TokenUsage; bubbleAfterMsgId:number | null;
     compressedContext:string | null; compressionStack:string | null; lastCompressedMessageId:number | null;
     _compressionPollTimer:number | null;
-    loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>; fetchFacts():void;
+    loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>;
     renderHistory():void; renderMath():void;
     scrollToBottom():void;
 }
@@ -79,8 +80,11 @@ export const chatStream = controllerMethods<Host>()({
         chatActivity.finish(true);
     },
 
-    async regenerateAiResponse() {
-        if (!this.activeSessionId) return;
+    async regenerateAiResponse(messageId: number) {
+        const sessionId = this.activeSessionId;
+        const message = this.messages.at(-1);
+        if (!sessionId || this.isStreaming || this._activeAbortController ||
+            message?.role !== 'assistant' || Number(message.id) !== messageId) return;
         this.userHasScrolledUp = false; // Reset scroll lock on user action
 
         // Set last AI message bubble to typing indicator while preserving previous versions
@@ -113,7 +117,7 @@ export const chatStream = controllerMethods<Host>()({
             this.isStreaming = true;
             this._activeAbortController = new AbortController();
             this._streamDetached = false;
-            const response = await fetch(`/api/chat/sessions/${this.activeSessionId}/regenerate`, {
+            const response = await fetch(`/api/chat/sessions/${sessionId}/regenerate`, {
                 method: 'POST',
                 signal: this._activeAbortController.signal
             });
@@ -406,20 +410,8 @@ export const chatStream = controllerMethods<Host>()({
                             } else if (data.token_usage) {
                                 this.tokenUsage = data.token_usage;
                             } else if (data.fact_update) {
-                                const brainBtn = document.getElementById('chatMemoryBtn');
-                                if (brainBtn) {
-                                    brainBtn.classList.remove('brain-pulse-active');
-                                    void brainBtn.offsetWidth; // Trigger reflow
-                                    brainBtn.classList.add('brain-pulse-active');
-                                    setTimeout(() => {
-                                        brainBtn.classList.remove('brain-pulse-active');
-                                    }, 3600);
-                                }
+                                window.dispatchEvent(new Event(memoryUpdatedEvent));
                                 showToast(`🧠 IA : Information mémorisée (${data.fact_update.key}) !`, "success", 3000);
-                                const panel = document.getElementById('chatMemoryPanel');
-                                if (panel && panel.classList.contains('open')) {
-                                    this.fetchFacts();
-                                }
                             } else if (data.entity_snapshots) {
                                 if (!this._streamDetached && this.messages[aiMsgIndex]) {
                                     this.messages[aiMsgIndex].entity_snapshots = data.entity_snapshots;

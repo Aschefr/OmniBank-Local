@@ -1,19 +1,20 @@
+import {chatActivity} from './activity';
 import {EntityInteractionProvider} from './EntityInteractions';
 import {RegenerateContext} from './RegenerateContext';
 import {FormattedReply} from './FormattedReply';
-import {useRef,useState,type ReactNode} from 'react';
+import {useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import {containerRoot,renderContainer} from '../containerRoot';
 import type {HistoryHost,HistoryMessage} from './history';
 
 type Translate=(key:string)=>string;
 interface VersionsProps {
-    msg:HistoryMessage;t:Translate;switchLabel(version:number):string;
+    msg:HistoryMessage;t:Translate;switchLabel(version:number):string;disabled?:boolean;
     select(index:number):Promise<void>;remove(index:number):Promise<void>;
 }
-export function ReplyVersions({msg,t,switchLabel,select,remove}:VersionsProps) {
+export function ReplyVersions({msg,t,switchLabel,select,remove,disabled=false}:VersionsProps) {
     const [busy,setBusy]=useState(false);
     async function change(index:number,deleting=false) {
-        if (busy || (!deleting && index===(msg.active_variant_index ?? 0))) return;
+        if (disabled || busy || (!deleting && index===(msg.active_variant_index ?? 0))) return;
         if (deleting && !window.confirm(t('chat_variant_delete_confirm'))) return;
         setBusy(true);
         try {await (deleting ? remove(index) : select(index));}
@@ -28,16 +29,16 @@ export function ReplyVersions({msg,t,switchLabel,select,remove}:VersionsProps) {
             <div className="chat-variant-tabs" role="tablist">{msg.variants.map((v,i)=>{
                 const auto=v.origin==='auto_correction';
                 return <button key={i} type="button" role="tab" aria-selected={i===active} className={'chat-variant-tab '+(i===active ? 'active' : '')}
-                    disabled={busy} onClick={()=>change(i)} title={v.summary || t(auto ? 'chat_variant_tab_tooltip_optimized' : 'chat_variant_tab_tooltip_initial')}>
+                    disabled={disabled || busy} onClick={()=>change(i)} title={v.summary || t(auto ? 'chat_variant_tab_tooltip_optimized' : 'chat_variant_tab_tooltip_initial')}>
                     <span>v{i+1} · {t(auto ? 'chat_variant_badge_optimized' : 'chat_variant_badge_initial')}</span>{auto && <> <span className="variant-sparkle">✨</span></>}</button>;
             })}</div></div>
         <div className="chat-variant-bar-right">{current.summary && <span className="chat-variant-active-summary" title={current.summary}>{current.summary}</span>}
-            <button type="button" className="chat-variant-delete-btn" disabled={busy} onClick={()=>change(active,true)} title={t('chat_variant_delete_tooltip')}>✕</button></div></div>
+            <button type="button" className="chat-variant-delete-btn" disabled={disabled || busy} onClick={()=>change(active,true)} title={t('chat_variant_delete_tooltip')}>✕</button></div></div>
         {current.origin==='auto_correction' ? <div className="chat-variant-callout-banner"><span className="callout-icon">✨</span>
             <span className="callout-text"><strong>{t('chat_variant_badge_optimized')} :</strong> {current.critique || t('chat_variant_auto_critique_default')}</span></div> :
         optimized>=0 && active===0 && <div className="chat-variant-callout-banner callout-info"><span className="callout-icon">💡</span>
             <span className="callout-text">{t('chat_variant_notice_initial')}</span>
-            <button type="button" className="btn btn-primary" style={{padding:'3px 10px',fontSize:11,marginLeft:6}} disabled={busy} onClick={()=>change(optimized)}>{switchLabel(optimized+1)}</button></div>}</>;
+            <button type="button" className="btn btn-primary" style={{padding:'3px 10px',fontSize:11,marginLeft:6}} disabled={disabled || busy} onClick={()=>change(optimized)}>{switchLabel(optimized+1)}</button></div>}</>;
 }
 
 function Editor({id,value,context=false,save,cancel,t,busy=false}:{id:string;value:string;context?:boolean;save(value:string):void;cancel():void;t:Translate;busy?:boolean}) {
@@ -112,6 +113,13 @@ function MessageRow({msg,index,chat,t,mode}:{msg:HistoryMessage;index:number;cha
     const user=msg.role==='user',id=Number(msg.id),editing=msg.id!=null && mode.editingId===id;
     const bubble=useRef<HTMLDivElement>(null);
     const [editWidth,setEditWidth]=useState<number>();
+    const {generating} = useSyncExternalStore(chatActivity.subscribe,chatActivity.snapshot);
+    const [regenerating,setRegenerating] = useState(false);
+    async function regenerate() {
+        setRegenerating(true);
+        try {await chat.regenerateAiResponse(id);}
+        finally {setRegenerating(false);}
+    }
     const [deleting,setDeleting]=useState(false);
     async function removeMessage() {
         setDeleting(true);
@@ -125,7 +133,7 @@ function MessageRow({msg,index,chat,t,mode}:{msg:HistoryMessage;index:number;cha
             <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}><span>{user ? t('chat_label_you') : 'Ollama OmniBank'}</span>
                 {!user && <ToolsUsed chat={chat} msg={msg} t={t}/>}</div><span style={{fontSize:9,opacity:0.7}}>{time}</span></div>
         <div ref={bubble} style={{width:editing ? editWidth : undefined}} className={'chat-bubble '+(user ? 'user' : 'ai')+(msg._pending ? ' pending' : '')} id={'msg-'+index}>
-            <ReplyVersions msg={msg} t={t} switchLabel={num=>window.i18n.tp('chat_variant_btn_switch_v2',{num})}
+            <ReplyVersions msg={msg} t={t} disabled={regenerating} switchLabel={num=>window.i18n.tp('chat_variant_btn_switch_v2',{num})}
                 select={i=>chat.switchMessageVariant(id,i)} remove={i=>chat.deleteMessageVariant(id,i)}/>
             {msg._pending ? <div style={{display:'flex',alignItems:'center',gap:6}}><span style={{flex:1,opacity:0.5}}>{msg.content}</span>
                 <span className="pending-badge" data-i18n="chat_message_pending">{t('chat_message_pending')}</span></div> :
@@ -137,7 +145,7 @@ function MessageRow({msg,index,chat,t,mode}:{msg:HistoryMessage;index:number;cha
                 <button className="chat-message-action-btn chat-delete-confirm-btn" disabled={deleting} onClick={removeMessage}>{t('btn_confirm')}</button>
                 <button className="chat-message-action-btn" disabled={deleting} onClick={()=>mode.confirm(null)}>{t('btn_cancel')}</button></> :
                 <>{user && <button className="chat-message-action-btn" title={t('chat_edit_msg')} onClick={()=>{setEditWidth(bubble.current?.offsetWidth);mode.edit(id);}}>✏️</button>}
-                {!user && index===chat.messages.length-1 && <button className="chat-message-action-btn" title={t('chat_regenerate')} onClick={()=>chat.regenerateAiResponse()}>🔄</button>}
+                {!user && index===chat.messages.length-1 && <button className="chat-message-action-btn" title={t('chat_regenerate')} disabled={generating || regenerating || id <= 0 || !Number.isFinite(id)} onClick={regenerate}>🔄</button>}
                 <button className="chat-message-action-btn" title={t('chat_delete_msg')} onClick={()=>mode.confirm(id)}>🗑️</button></>}</div></div>;
 }
 
@@ -153,6 +161,13 @@ export function ChatTimeline({chat,t}:{chat:HistoryHost;t:Translate}) {
     const [confirmingId,confirm]=useState<number|null>(null);
     const mode={editingId,confirmingId,edit,confirm,deleted:(id:number)=>confirm(current=>current===id ? null : current)};
 
+    const {generating} = useSyncExternalStore(chatActivity.subscribe,chatActivity.snapshot);
+    const role = chat.sessions?.find(session => session.id === chat.activeSessionId)?.role ?? 'advisor';
+    const starters = [1,2,3,4].flatMap(index => {
+        const key = `chat_starter_${role}_${index}`;
+        const prompt = t(key);
+        return prompt && prompt !== key ? [prompt] : [];
+    });
     const insertions=new Map<number,ReactNode[]>();
     const lastUser=chat.messages.map(msg=>msg.role).lastIndexOf('user');
     function insert(context:string,after?:number,index?:number) {
@@ -173,8 +188,8 @@ export function ChatTimeline({chat,t}:{chat:HistoryHost;t:Translate}) {
     rows.push(...(insertions.get(chat.messages.length) || []));
     return <EntityInteractionProvider actions={chat} t={t}>{rows}
         {!chat.messages.length && !insertions.size && <div className="chat-starters"><p className="chat-starters-title">{t('chat_starters_title')}</p>
-            <p className="chat-starters-hint">{t('chat_starters_hint')}</p><div className="chat-starters-list">{chat.starterQuestions().map(prompt=>
-                <button key={prompt} type="button" className="chat-suggestion-chip chat-starter-chip" data-prompt={prompt}
+            <p className="chat-starters-hint">{t('chat_starters_hint')}</p><div className="chat-starters-list">{starters.map(prompt=>
+                <button key={prompt} type="button" disabled={generating} className="chat-suggestion-chip chat-starter-chip" data-prompt={prompt}
                     onClick={e=>{e.stopPropagation();chat.sendQuickSuggestion(prompt);}}><span className="chat-suggestion-chip-text">{prompt}</span></button>)}</div></div>}
     </EntityInteractionProvider>;
 }

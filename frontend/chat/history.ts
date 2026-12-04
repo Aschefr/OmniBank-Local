@@ -1,3 +1,4 @@
+import type {Session} from './ChatSidebar';
 import type {EntityPopoverActions} from './EntityInteractions';
 import type {ReplyActions} from './FormattedReply';
 import {renderTimeline} from './ChatTimeline';
@@ -25,12 +26,12 @@ export interface HistoryHost extends ReplyActions, EntityPopoverActions {
     _programmaticScrollTimer?: number;
     _toolEmojiMap?: Record<string,string>;
     _formatToolFallback(tool: string): string;
-    starterQuestions(): string[];
+    sessions?: Session[];
     sendQuickSuggestion(prompt:string):void;
     renderHistory():void; saveContextEdit(value:string):Promise<boolean>; deleteCompressedContext():Promise<boolean>; regenerateContext(instruction:string):Promise<boolean>;
     switchMessageVariant(id:number,index:number):Promise<void>; deleteMessageVariant(id:number,index:number):Promise<void>;
     saveEditedMessage(id:number,value:string):void;
-    regenerateAiResponse():void; executeDeleteMessage(id:number):Promise<boolean>;
+    regenerateAiResponse(messageId:number):Promise<void>; executeDeleteMessage(id:number):Promise<boolean>;
     _suppressScrollDetect(): void;
     updateTokenUsageIndicator(): void;
     renderMath(): void;

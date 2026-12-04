@@ -6,15 +6,12 @@ export interface SidebarState {
     groups: { key: string; title: string; items: Session[] }[];
     activeSessionId: number | null;
     deletingSessionId: number | null;
-    renamingSessionId: number | null;
     deletingGroupKey: string | null;
 }
 export interface SessionActions {
     selectSession(id: number): void;
-    startRenameSession(id: number): void;
-    saveSessionRename(id: number): void;
-    cancelRenameSession(): void;
-    regenerateSessionTitle(id:number):void;
+    saveSessionRename(id: number, title: string): Promise<boolean>;
+    regenerateSessionTitle(id:number):Promise<void>;
     deleteSession(id:number):void;
     confirmDeleteSession(id: number): void;
     cancelDeleteSession(): void;
@@ -22,16 +19,25 @@ export interface SessionActions {
     confirmDeleteGroup(key: string): void;
     cancelDeleteGroup(): void;
 }
-type SidebarProps = { selectSession(id:number):void; actions: SessionActions; state: SidebarState; t: (key: string) => string };
+type SidebarProps = { rename(id:number|null):void; renamingId:number|null; regenerating:ReadonlySet<number>; regenerate(id:number):void; selectSession(id:number):void; actions: SessionActions; state: SidebarState; t: (key: string) => string };
 
 interface MenuProps {
     menuOpen:boolean; toggleMenu():void; closeMenu():void;
     wrapper:RefObject<HTMLDivElement|null>; trigger:RefObject<HTMLButtonElement|null>;
 }
-function SessionRow({actions,state,t,selectSession,session,menuOpen,toggleMenu,closeMenu,wrapper,trigger}:SidebarProps & MenuProps & {session:Session}) {
+function SessionRow({actions,state,t,selectSession,session,rename,renamingId,regenerating,regenerate,menuOpen,toggleMenu,closeMenu,wrapper,trigger}:SidebarProps & MenuProps & {session:Session}) {
     const { id, title, role } = session;
-    const editing = state.renamingSessionId === id;
+    const editing = renamingId === id;
     const deleting = state.deletingSessionId === id;
+    const [saving,setSaving] = useState(false);
+    async function save() {
+        const title = input.current?.value.trim();
+        if (!title) {rename(null); return;}
+        setSaving(true);
+        try {
+            if (await actions.saveSessionRename(id,title)) rename(null);
+        } finally {setSaving(false);}
+    }
     const [dropup,setDropup] = useState(false);
     const input = useRef<HTMLInputElement>(null);
     const menu = useRef<HTMLDivElement>(null);
@@ -46,28 +52,29 @@ function SessionRow({actions,state,t,selectSession,session,menuOpen,toggleMenu,c
     }, [menuOpen]);
     const emoji = <span style={{ fontSize: 14, flexShrink: 0, lineHeight: 1.2 }}>{role === 'simulator' ? '📐' : role === 'alerts' ? '⚠️' : '💬'}</span>;
     if (editing) return <div className="chat-session-item editing active">{emoji}<div className="chat-session-rename-form">
-        <input ref={input} id={'rename-input-' + id} className="chat-session-rename-input" defaultValue={title} maxLength={60}
+        <input ref={input} id={'rename-input-' + id} className="chat-session-rename-input" defaultValue={title} maxLength={60} readOnly={saving}
             onKeyDown={event => {
-                if (event.key === 'Enter') { event.preventDefault(); actions.saveSessionRename(id); }
-                if (event.key === 'Escape') { event.preventDefault(); actions.cancelRenameSession(); }
+                if (event.nativeEvent.isComposing || saving) return;
+                if (event.key === 'Enter') { event.preventDefault(); void save(); }
+                if (event.key === 'Escape') { event.preventDefault(); rename(null); }
             }} />
         <div className="chat-session-rename-actions">
-            <button className="chat-session-btn chat-session-btn-save" title={t('chat_rename_save')} onClick={() => actions.saveSessionRename(id)}>✔️</button>
-            <button className="chat-session-btn chat-session-btn-cancel" title={t('chat_rename_cancel')} onClick={() => actions.cancelRenameSession()}>✕</button>
+            <button className="chat-session-btn chat-session-btn-save" title={t('chat_rename_save')} disabled={saving} onClick={save}>✔️</button>
+            <button className="chat-session-btn chat-session-btn-cancel" title={t('chat_rename_cancel')} disabled={saving} onClick={() => rename(null)}>✕</button>
         </div>
     </div></div>;
     return <div ref={menuOpen ? wrapper : undefined} className={['chat-session-item', state.activeSessionId === id && 'active', deleting && 'deleting'].filter(Boolean).join(' ')}
-        title={title} onClick={() => {closeMenu();selectSession(id);}} onDoubleClick={() => actions.startRenameSession(id)}>
+        title={title} onClick={() => {closeMenu();selectSession(id);}} onDoubleClick={() => rename(id)}>
         {emoji}<span className="chat-session-title" id={'session-title-container-' + id}><span className="chat-session-title-inner" id={'session-title-text-' + id}>{title}</span></span>
         {deleting ? <div className="chat-session-inline-confirm" onClick={e => e.stopPropagation()}>
             <button className="chat-session-btn" title={t('chat_confirm_delete')} style={{ color: '#ef4444', fontWeight: 'bold' }} onClick={() => actions.confirmDeleteSession(id)}>✔️</button>
             <button className="chat-session-btn" title={t('chat_cancel')} onClick={() => actions.cancelDeleteSession()}>❌</button>
         </div> : <button className={'chat-session-more-btn' + (menuOpen ? ' active' : '')} id={'session-more-btn-' + id}
-            ref={menuOpen ? trigger : undefined} aria-expanded={menuOpen} onClick={event => {event.preventDefault();event.stopPropagation();toggleMenu();}} title={t('chat_session_menu_title')} aria-label={t('chat_session_menu_title')}>⋮</button>}
+            ref={menuOpen ? trigger : undefined} disabled={regenerating.has(id)} aria-expanded={menuOpen} onClick={event => {event.preventDefault();event.stopPropagation();toggleMenu();}} title={t('chat_session_menu_title')} aria-label={t('chat_session_menu_title')}>{regenerating.has(id) ? '⏳' : '⋮'}</button>}
         {menuOpen && !deleting && <div ref={menu} className={'chat-session-dropdown'+(dropup ? ' dropup' : '')} id={'session-dropdown-' + id} onClick={e => e.stopPropagation()}>
-            {(['regenerateSessionTitle', 'startRenameSession', 'deleteSession'] as const).map((action, index) =>
-                <Fragment key={action}>{index === 2 && <div className="chat-session-dropdown-divider" />}
-                    <button className={'chat-session-dropdown-item' + (index === 2 ? ' danger' : '')} onClick={() => {closeMenu();actions[action](id);}}>
+            {([regenerate, rename, actions.deleteSession.bind(actions)] as const).map((action, index) =>
+                <Fragment key={index}>{index === 2 && <div className="chat-session-dropdown-divider" />}
+                    <button className={'chat-session-dropdown-item' + (index === 2 ? ' danger' : '')} onClick={() => {closeMenu();action(id);}}>
                         <span className="chat-session-dropdown-icon">{['🪄', '✏️', '🗑️'][index]}</span>
                         <span className="chat-session-dropdown-label">{t(['chat_session_regen_title', 'chat_session_rename', 'chat_session_delete'][index])}</span>
                     </button>

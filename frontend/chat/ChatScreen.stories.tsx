@@ -12,17 +12,16 @@ import fr from '../../static/i18n/fr.json';
 import { ChatScreen, type ChatActions } from './ChatScreen';
 
 const actions: ChatActions = {
-    addFactManual: fn(), askDefaultQuestion: fn(), changeSessionRole: fn(),
-    createNewSession: fn(), regenerateActiveSessionTitle: fn(), sendMessage: fn(),
-    startRenameActiveSession: fn(), stopGeneration: fn(), toggleAutoScroll: fn(),
-    toggleInfoPanel: fn(), toggleMemoryModal: fn(), selectSession: fn(),
-    startRenameSession: fn(), saveSessionRename: fn(), cancelRenameSession: fn(),
-    regenerateSessionTitle: fn(), deleteSession: fn(), confirmDeleteSession: fn(),
+    changeSessionRole: fn(async()=>{}),
+    createNewSession: fn(async()=>{}), sendMessage: fn(),
+    stopGeneration: fn(), toggleAutoScroll: fn(),
+    selectSession: fn(), saveSessionRename: fn(async()=>true),
+    regenerateSessionTitle: fn(async()=>{}), deleteSession: fn(), confirmDeleteSession: fn(),
     cancelDeleteSession: fn(), startDeleteGroup: fn(), confirmDeleteGroup: fn(), cancelDeleteGroup: fn(),
 };
 const sidebar = {
     groups: [{ key: 'today', title: fr.chat_section_today, items: [{ id: 1, title: 'Budget familial', role: 'advisor' }] }],
-    activeSessionId: 1, deletingSessionId: null, deletingGroupKey: null, renamingSessionId: null,
+    activeSessionId: 1, deletingSessionId: null, deletingGroupKey: null,
 };
 export default { title: 'Écrans/Assistant', component: ChatScreen,
     args: { actions, sidebar, t: key => (fr as Record<string, string>)[key] ?? key } } satisfies Meta<typeof ChatScreen>;
@@ -43,15 +42,87 @@ export const Composer: Story = {
     },
 };
 export const RenameSession: Story = {
-    args: { sidebar: { ...sidebar, renamingSessionId: 1 } },
     play: async ({ canvas, userEvent, args }) => {
+        const edit = canvas.getByTitle(fr.chat_edit_msg);
+        await userEvent.click(edit);
         const input = canvas.getByDisplayValue('Budget familial');
         await expect(input).toHaveFocus();
         await userEvent.keyboard('Épargne{Enter}');
-        await expect(input).toHaveValue('Épargne');
-        await expect(args.actions.saveSessionRename).toHaveBeenCalledWith(1);
+        await expect(args.actions.saveSessionRename).toHaveBeenCalledWith(1,'Épargne');
+        await waitFor(() => expect(input).not.toBeInTheDocument());
+        await userEvent.click(edit);
         await userEvent.keyboard('{Escape}');
-        await expect(args.actions.cancelRenameSession).toHaveBeenCalledOnce();
+        await expect(canvas.queryByDisplayValue('Budget familial')).not.toBeInTheDocument();
+    },
+};
+
+let finishTitle: (() => void) | undefined;
+const regenerateTitle = fn(() => new Promise<void>(resolve => {finishTitle = resolve;}));
+export const SessionHeader: Story = {
+    args:{actions:{...actions,regenerateSessionTitle:regenerateTitle}},
+    play:async ({canvas,canvasElement,userEvent,args}) => {
+        await expect(canvas.getByRole('heading',{name:'Budget familial'})).toBeVisible();
+        const create=canvasElement.querySelector<HTMLButtonElement>('.chat-sidebar-header button')!;
+        create.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.actions.createNewSession).toHaveBeenCalledWith('advisor');
+        const regenerate=canvas.getByTitle(fr.chat_regenerate_title);
+        regenerate.focus();
+        await userEvent.keyboard('{Enter}');
+        try {
+            await expect(regenerateTitle).toHaveBeenCalledWith(1);
+            await expect(regenerate).toBeDisabled();
+            await expect(regenerate).toHaveTextContent('⏳');
+        } finally {finishTitle?.();}
+        await waitFor(() => expect(regenerate).toBeEnabled());
+        await userEvent.click(canvas.getByTitle(fr.tooltip_auto_report));
+        await expect(args.actions.sendMessage).toHaveBeenCalledWith(fr.chat_report_advisor,expect.any(Function));
+    },
+};
+
+export const InformationPanel: Story = {
+    play:async ({canvas,userEvent}) => {
+        const trigger=canvas.getByTitle(fr.chat_info_title);
+        trigger.focus();
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(canvas.getByRole('dialog',{name:fr.chat_info_title})).toBeVisible());
+        await expect(canvas.getByRole('button',{name:fr.btn_close})).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+        await expect(trigger).toHaveFocus();
+    },
+};
+
+export const MemoryPanel: Story = {
+    play:async ({canvas,userEvent}) => {
+        const original=Object.getOwnPropertyDescriptor(window,'API');
+        let resolveFacts: ((facts:unknown[]) => void) | undefined;
+        const get=fn().mockImplementationOnce(() => new Promise(resolve => {resolveFacts=resolve;}))
+            .mockResolvedValue([{id:7,session_id:1,fact_key:'Métro',fact_value:'12,75 €'}]);
+        const post=fn(async () => ({ok:true}));
+        Object.defineProperty(window,'API',{configurable:true,value:{get,post}});
+        try {
+            const trigger=canvas.getByTitle(fr.chat_btn_memory);
+            trigger.focus();
+            await userEvent.keyboard('{Enter}');
+            await waitFor(() => expect(get).toHaveBeenCalledOnce());
+            await expect(canvas.getByRole('checkbox',{name:fr.config_ai_memory_scope_session})).toBeChecked();
+            resolveFacts?.([]);
+            const key=canvas.getByPlaceholderText(fr.config_ai_memory_ph_key);
+            const value=canvas.getByPlaceholderText(fr.config_ai_memory_ph_value);
+            await userEvent.type(key,'Métro');
+            await userEvent.type(value,'12,75 €{Enter}');
+            await expect(post).toHaveBeenCalledWith('/api/chat/facts',expect.objectContaining({
+                fact_key:'Métro',fact_value:'12,75 €',session_id:1,private_to_session:true,
+            }));
+            await expect(await canvas.findByRole('textbox',{name:'Métro'})).toHaveValue('12,75 €');
+            await userEvent.keyboard('{Escape}');
+            await expect(trigger).toHaveFocus();
+        } finally {
+            resolveFacts?.([]);
+            if (original) Object.defineProperty(window,'API',original);
+            else Reflect.deleteProperty(window,'API');
+        }
     },
 };
 
@@ -198,7 +269,7 @@ export const FragmentedReply: StoryObj = {
 };
 
 export const SessionMenu:Story = {
-    play:async ({canvas,userEvent,args}) => {
+    play:async ({canvas,userEvent}) => {
         const more = canvas.getByTitle(fr.chat_session_menu_title);
         await userEvent.click(more);
         await expect(more).toHaveAttribute('aria-expanded','true');
@@ -210,13 +281,13 @@ export const SessionMenu:Story = {
         await expect(more).toHaveAttribute('aria-expanded','false');
         await userEvent.click(more);
         await userEvent.click(canvas.getByRole('button',{name:new RegExp(fr.chat_session_rename)}));
-        await expect(args.actions.startRenameSession).toHaveBeenCalledWith(1);
-        await expect(more).toHaveAttribute('aria-expanded','false');
+        await expect(canvas.getByDisplayValue('Budget familial')).toHaveFocus();
+        await expect(canvas.queryByRole('button',{name:new RegExp(fr.chat_session_rename)})).not.toBeInTheDocument();
     },
 };
 
 export const MobileDrawer:Story = {
-    play:async ({canvasElement,canvas,userEvent,args}) => {
+    play:async ({canvasElement,userEvent,args}) => {
         const trigger = canvasElement.querySelector<HTMLButtonElement>('#chatMenuBtn')!;
         const backdrop = canvasElement.querySelector<HTMLElement>('#chatSidebarBackdrop')!;
         trigger.click();
@@ -226,7 +297,7 @@ export const MobileDrawer:Story = {
         await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded','false'));
         trigger.click();
         await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded','true'));
-        await userEvent.click(canvas.getByText('Budget familial'));
+        await userEvent.click(canvasElement.querySelector<HTMLElement>('#session-title-text-1')!);
         await expect(trigger).toHaveAttribute('aria-expanded','false');
         await expect(args.actions.selectSession).toHaveBeenCalledWith(1);
     },

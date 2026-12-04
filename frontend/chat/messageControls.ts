@@ -2,14 +2,12 @@ import {chatActivity} from './activity';
 import {submitChatDraft} from './reportDraft';
 import {persistStoppedReply} from './stream';
 import {controllerMethods} from '../controllerMethods';
-import type {Session} from './ChatSidebar';
 import type {HistoryMessage} from './history';
 import type {Snapshot} from './entities';
 import {errorMessage} from '../banking/vault';
 
 interface Host {
     messages: HistoryMessage[];
-    sessions: Session[];
     activeSessionId: number | null;
     _activeAbortController: AbortController | null;
     _stopRequested: boolean;
@@ -25,8 +23,6 @@ interface Host {
     loadMessages(): Promise<void>;
     handleStreamingResponse(response: Response, index: number): Promise<void>;
 }
-const roles = ['advisor','simulator','alerts','optimizer','budget_planner','forecaster','auditor'];
-
 async function updateReplyVariant(chat:Host, messageId:number, index:number, operation:'select'|'delete') {
     const sessionId=chat.activeSessionId;
     const message=chat.messages.find(item=>Number(item.id)===messageId);
@@ -184,12 +180,6 @@ export const chatMessageControls = controllerMethods<Host>()({
         }
     },
 
-    askDefaultQuestion() {
-        const session = this.sessions.find(s => s.id === this.activeSessionId);
-        const role = session ? session.role : 'advisor';
-        submitChatDraft(roles.includes(role) ? window.i18n.t(`chat_report_${role}`) : undefined);
-    },
-
     navigateToRecurrences(recId: number, recName: string) {
         if (window.app) {
             if (window.RecurrenceView) {
@@ -296,17 +286,6 @@ export const chatMessageControls = controllerMethods<Host>()({
             }
             window.app.loadView('all_operations');
         }
-    },
-
-    // Starter questions shown on an empty conversation, adapted to its role (click = send)
-    starterQuestions() {
-        const session = this.sessions.find(s => s.id === this.activeSessionId);
-        const role = session && roles.includes(session.role) ? session.role : 'advisor';
-        return [1,2,3,4].flatMap(n=>{
-            const key=`chat_starter_${role}_${n}`;
-            const prompt=window.i18n.t(key);
-            return prompt && prompt!==key ? [prompt] : [];
-        });
     },
 
     _formatToolFallback(t: string) {

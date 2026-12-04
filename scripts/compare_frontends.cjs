@@ -5314,7 +5314,7 @@ async function main() {
                                 }, buildIndex === 1);
                             }));
                             assert.equal(streamedReplies[1],streamedReplies[0]);
-                            assert.match(streamedReplies[1],/Épargne : 12,75 €/);
+                            assert.match(streamedReplies[1].replace(/\s+/g,' '),/Épargne : 12,75 €/);
                             await capturePair(pages,pairs,id + '-streamed-reply','#msg-row-904');
                             await Promise.all(pages.map(page => page.evaluate(() => {
                                 window.ChatView.messages.pop();
@@ -5463,15 +5463,15 @@ async function main() {
                                 await page.locator('#fact-row-18 button').click();
                                 await expect(page.locator('#fact-row-18')).toHaveCount(0);
                                 await expect(page.locator('#fact-input-17')).toHaveValue('205.75 EUR');
-                                await page.evaluate(()=>window.ChatView.toggleMemoryModal());
+                                await page.locator('#chatMemoryPanel .chat-session-btn').first().click();
                                 await page.unroute('**/api/chat/facts*');
                                 await page.unroute('**/api/chat/facts/18');
-                                await page.evaluate(()=>window.ChatView.toggleInfoPanel());
+                                await page.getByTitle(await page.evaluate(() => window.i18n.t('chat_info_title')), {exact:true}).click();
                                 await expect(page.locator('#chatInfoToolsList .chat-info-group-card')).toHaveCount(6);
                             }));
                             await capturePair(pages,pairs,id+'-tool-catalog','#chatInfoToolsList .chat-info-group-card:first-child');
                             await Promise.all(pages.map(async page=>{
-                                await page.evaluate(()=>window.ChatView.toggleInfoPanel());
+                                await page.locator('#chatInfoPanel .chat-session-btn').first().click();
                             }));
                         }
                         if (view === 'analytics') {

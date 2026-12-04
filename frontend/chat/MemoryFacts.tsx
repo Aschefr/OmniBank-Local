@@ -1,5 +1,4 @@
 import {CommittedInput} from '../CommittedInput';
-import {renderContainer} from '../containerRoot';
 
 export interface Fact {id:number;session_id:number|null;fact_key:string;fact_value:string}
 interface Props {facts:Fact[];t(key:string):string;save(fact:Fact,value:string):void;remove(id:number):void}
@@ -20,8 +19,4 @@ export function MemoryFacts({facts,t,save,remove}:Props) {
             <td className="ai-memory-cell-action"><button type="button" className="btn btn-secondary ai-memory-del-btn" onClick={()=>remove(fact.id)}>🗑️ {t('config_ai_memory_btn_delete')}</button></td>
         </tr>;
     });
-}
-
-export function renderMemoryFacts(container:HTMLElement,props:Props) {
-    renderContainer(container,<MemoryFacts {...props}/>);
 }

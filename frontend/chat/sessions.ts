@@ -1,5 +1,4 @@
 import {chatActivity} from './activity';
-import {renderMemoryFacts,type Fact} from './MemoryFacts';
 import {controllerMethods} from '../controllerMethods';
 import type {Session, SidebarState} from './ChatSidebar';
 
@@ -15,120 +14,7 @@ interface SessionHost extends Omit<SidebarState, 'groups'> {
     renderHistory(restore?: boolean): void; scrollToBottom(): void;
     loadEntityCache?(): Promise<void>; _checkCompressionStatus(): void;
 }
-let factRequest=0;
-function currentUser() {
-    return (window.ProfileSessionStorage ?? sessionStorage).getItem('omni_current_user') || '';
-}
-function profileFacts(user: string) {
-    return API.get<Fact[]>('/api/chat/facts' + (user ? '?user_name=' + encodeURIComponent(user) : ''));
-}
-function setFactPrivacy(sessionId: number | null) {
-    const container = document.getElementById('new_fact_private_container');
-    const input = document.querySelector<HTMLInputElement>('#new_fact_private');
-    if (container && input) {
-        container.style.display = sessionId ? 'flex' : 'none';
-        input.checked = Boolean(sessionId);
-    }
-}
-
 export const chatSessions = controllerMethods<SessionHost>()({
-    toggleInfoPanel() {
-        const panel = document.getElementById('chatInfoPanel');
-        if (panel) panel.classList.toggle('open');
-    },
-
-    toggleMemoryModal() {
-        const panel = document.getElementById('chatMemoryPanel');
-        if (panel) {
-            const isOpen = panel.classList.toggle('open');
-            if (isOpen) {
-                // Ensure correct default checkbox state and visibility
-                setFactPrivacy(this.activeSessionId);
-                this.fetchFacts();
-            }
-        }
-    },
-
-    async fetchFacts() {
-        const container = document.getElementById('aiMemoryListContainer');
-        if (!container) return;
-
-        const request=++factRequest;
-        try {
-            const activeUser = currentUser();
-            const facts = await profileFacts(activeUser);
-            if (request !== factRequest || activeUser !== currentUser() || !container.isConnected) return;
-            renderMemoryFacts(container,{facts:facts || [],t:key=>window.i18n.t(key),
-                save:(fact,value)=>this.saveFactInline(fact,value,activeUser),remove:id=>this.deleteFact(id)});
-        } catch (e) {
-            console.error("[Assistant] Lecture des faits impossible", e);
-        }
-    },
-
-    async saveFactInline(fact:Fact,value:string,activeUser:string) {
-        if (activeUser !== currentUser()) return;
-        try {
-            await API.post('/api/chat/facts', {
-                fact_key: fact.fact_key,
-                fact_value: value,
-                session_id: fact.session_id,
-                private_to_session: !!fact.session_id,
-                user_name: activeUser
-            });
-            showToast("Mémoire mise à jour !", "success", 2000);
-            this.fetchFacts();
-        } catch (e) {
-            console.error("[Assistant] Enregistrement du fait impossible", e);
-            showToast("Erreur de sauvegarde", "error", 2000);
-        }
-    },
-
-    async deleteFact(id: number) {
-        if (!confirm("Voulez-vous vraiment oublier cette information ?")) return;
-        try {
-            await API.del(`/api/chat/facts/${id}`);
-            showToast("Information oubliée !", "success", 2000);
-            this.fetchFacts();
-        } catch (e) {
-            console.error("[Assistant] Suppression du fait impossible", e);
-            showToast("Erreur de suppression", "error", 2000);
-        }
-    },
-
-    async addFactManual() {
-        const keyInput = document.getElementById('new_fact_key') as HTMLInputElement | null;
-        const valInput = document.getElementById('new_fact_value') as HTMLInputElement | null;
-        const privateCheckbox = document.getElementById('new_fact_private') as HTMLInputElement | null;
-        if (!keyInput || !valInput) return;
-
-        const key = keyInput.value.trim();
-        const val = valInput.value.trim();
-        if (!key || !val) {
-            showToast("Veuillez remplir la clé et la valeur.", "error", 2000);
-            return;
-        }
-
-        try {
-            const activeUser = currentUser();
-            const privateToSession = privateCheckbox ? privateCheckbox.checked : false;
-
-            await API.post('/api/chat/facts', {
-                fact_key: key,
-                fact_value: val,
-                session_id: privateToSession ? this.activeSessionId : null,
-                private_to_session: privateToSession,
-                user_name: activeUser
-            });
-            keyInput.value = '';
-            valInput.value = '';
-            showToast("Fait ajouté !", "success", 2000);
-            this.fetchFacts();
-        } catch (e) {
-            console.error("[Assistant] Ajout du fait impossible", e);
-            showToast("Erreur d'ajout", "error", 2000);
-        }
-    },
-
     async loadSessions(preventSelectSession = false) {
         try {
             const resp = await fetch('/api/chat/sessions');
@@ -167,22 +53,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
         if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
         else sessionStorage.setItem('chatActiveSessionId', String(sessionId));
 
-        const session = this.sessions.find(s => s.id === sessionId);
-        if (session) {
-            const titleHeader = document.getElementById('chatSessionActiveTitle');
-            if (titleHeader) titleHeader.textContent = session.title;
-
-            const roleSelect = document.getElementById('chatRoleSelect') as HTMLSelectElement | null;
-            if (roleSelect) roleSelect.value = session.role;
-        }
-
-        // Refresh facts modal if open
-        const panel = document.getElementById('chatMemoryPanel');
-        if (panel && panel.classList.contains('open')) {
-            setFactPrivacy(this.activeSessionId);
-            this.fetchFacts();
-        }
-
         if (this.autoScrollEnabled) {
             this.userHasScrolledUp = false;
         }
@@ -193,9 +63,9 @@ export const chatSessions = controllerMethods<SessionHost>()({
         }
     },
 
-    async createNewSession() {
-        const roleSelect = document.getElementById('chatRoleSelect') as HTMLSelectElement | null;
-        const selectedRole = roleSelect ? roleSelect.value : 'advisor';
+    async createNewSession(selectedRole = 'advisor') {
+        if (this._creatingSession) return;
+        this._creatingSession = true;
 
         try {
             const resp = await fetch('/api/chat/sessions', {
@@ -205,14 +75,13 @@ export const chatSessions = controllerMethods<SessionHost>()({
             });
             if (resp.ok) {
                 const newSession = await resp.json();
-                this.activeSessionId = newSession.id;
-                this._creatingSession = true;
-                await this.loadSessions();
+                await this.loadSessions(true);
+                if (!this.sessions.some(s => s.id === newSession.id)) this.sessions.unshift(newSession);
                 await this.selectSession(newSession.id);
-                this._creatingSession = false;
             }
         } catch (e) {
             console.error("[Assistant] Création de la conversation impossible", e);
+        } finally {
             this._creatingSession = false;
         }
     },
@@ -257,7 +126,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
             groups: this._groupSessionsByDate(this.sessions),
             activeSessionId: this.activeSessionId,
             deletingSessionId: this.deletingSessionId,
-            renamingSessionId: this.renamingSessionId,
             deletingGroupKey: this.deletingGroupKey,
         });
     },
@@ -304,34 +172,7 @@ export const chatSessions = controllerMethods<SessionHost>()({
         }
     },
 
-    startRenameSession(sessionId: number) {
-        this.renamingSessionId = sessionId;
-        this.renderSidebarList();
-    },
-
-    cancelRenameSession() {
-        this.renamingSessionId = null;
-        this.renderSidebarList();
-    },
-
-    handleRenameKey(event: KeyboardEvent, sessionId: number) {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            this.saveSessionRename(sessionId);
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            this.cancelRenameSession();
-        }
-    },
-
-    async saveSessionRename(sessionId: number) {
-        const input = document.getElementById(`rename-input-${sessionId}`) as HTMLInputElement | null;
-        const title = input ? input.value.trim() : '';
-        if (!title) {
-            this.cancelRenameSession();
-            return;
-        }
-
+    async saveSessionRename(sessionId: number, title: string) {
         try {
             const resp = await fetch(`/api/chat/sessions/${sessionId}`, {
                 method: 'PUT',
@@ -342,38 +183,23 @@ export const chatSessions = controllerMethods<SessionHost>()({
                 const session = this.sessions.find(s => s.id === sessionId);
                 if (session) session.title = title;
 
-                if (sessionId === this.activeSessionId) {
-                    const titleHeader = document.getElementById('chatSessionActiveTitle');
-                    if (titleHeader) titleHeader.textContent = title;
-                }
-                this.renamingSessionId = null;
                 this.renderSidebarList();
-            } else {
-                this.cancelRenameSession();
+                return true;
             }
         } catch (e) {
-            console.error("[Assistant] Renommage de la conversation impossible", e);
-            this.cancelRenameSession();
+            console.error("[Assistant] Échec du renommage", e);
         }
+        return false;
     },
 
     async regenerateSessionTitle(sessionId: number) {
         if (!sessionId) return;
-        const btn = document.getElementById(`session-more-btn-${sessionId}`);
-        const headerBtn = document.getElementById('chatHeaderRegenBtn');
-        if (btn) btn.textContent = '⏳';
-        if (headerBtn && sessionId === this.activeSessionId) headerBtn.textContent = '⏳';
-
         try {
             const resp = await fetch(`/api/chat/sessions/${sessionId}/regenerate-title`, { method: 'POST' });
             if (resp.ok) {
                 const data = await resp.json();
                 const session = this.sessions.find(s => s.id === sessionId);
                 if (session) session.title = data.title;
-                if (sessionId === this.activeSessionId) {
-                    const titleHeader = document.getElementById('chatSessionActiveTitle');
-                    if (titleHeader) titleHeader.textContent = data.title;
-                }
                 this.renderSidebarList();
                 if (window.showToast) {
                     window.showToast(window.i18n ? window.i18n.t('chat_title_regenerated') : "Titre actualisé !", "info", 2000);
@@ -382,37 +208,23 @@ export const chatSessions = controllerMethods<SessionHost>()({
         } catch (e) {
             console.error("[Assistant] Régénération du titre impossible", e);
             this.renderSidebarList();
-        } finally {
-            if (btn) btn.textContent = '⋮';
-            if (headerBtn) headerBtn.textContent = '🪄';
-        }
-    },
-
-    regenerateActiveSessionTitle() {
-        if (this.activeSessionId) {
-            this.regenerateSessionTitle(this.activeSessionId);
-        }
-    },
-
-    startRenameActiveSession() {
-        if (this.activeSessionId) {
-            this.startRenameSession(this.activeSessionId);
         }
     },
 
     async changeSessionRole(newRole: string) {
-        if (!this.activeSessionId) return;
+        const sessionId = this.activeSessionId;
+        if (!sessionId) return;
         try {
-            const resp = await fetch(`/api/chat/sessions/${this.activeSessionId}`, {
+            const resp = await fetch(`/api/chat/sessions/${sessionId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ role: newRole })
             });
             if (resp.ok) {
-                const session = this.sessions.find(s => s.id === this.activeSessionId);
+                const session = this.sessions.find(s => s.id === sessionId);
                 if (session) session.role = newRole;
                 this.renderSidebarList();
-                if (!this.messages || !this.messages.length) this.renderHistory();
+                if (sessionId === this.activeSessionId && !this.messages.length) this.renderHistory();
             }
         } catch (e) {
             console.error("[Assistant] Modification du rôle impossible", e);
