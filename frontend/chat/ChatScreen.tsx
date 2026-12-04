@@ -6,20 +6,21 @@ import {MemoryFacts,type Fact} from './MemoryFacts';
 import {currentMemoryUser,forgetFact,loadFacts,memoryUpdatedEvent,saveFact} from './memory';
 import {submitChatDraft} from './reportDraft';
 import {ChatToolsList} from './ChatToolsList';
+import {useChatPageEvents, type ChatPageActions} from './useChatPageEvents';
 import { ChatSidebar, type SidebarState, type SessionActions } from './ChatSidebar';
 import chatStyles from './chat.css?inline';
 
 const roles = ['advisor', 'simulator', 'alerts', 'optimizer', 'budget_planner', 'forecaster', 'auditor'];
-export interface ChatActions extends SessionActions {
+export interface ChatActions extends SessionActions, ChatPageActions {
     changeSessionRole(value: string): Promise<void>;
     createNewSession(role: string): Promise<void>;
     activeSessionId?:number|null;
-    _isProgrammaticScroll?:boolean;
     sendMessage(text:string, accepted:() => void): void;
     stopGeneration(): void;
     toggleAutoScroll(checked: boolean): void;
 }
 export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; actions: ChatActions; t: (key: string) => string }) {
+    useChatPageEvents(actions);
     const [drawerOpen,setDrawerOpen] = useState(false);
     const [renamingId,rename] = useState<number|null>(null);
     const [regenerating,setRegenerating] = useState<ReadonlySet<number>>(new Set());
@@ -115,7 +116,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                     </div>
                 </div>
 
-                <ChatMessages session={() => actions.activeSessionId} programmatic={() => !!actions._isProgrammaticScroll}/>
+                <ChatMessages owner={actions} t={t}/>
 
                 <CompressionBanner t={t}/>
 

@@ -1,7 +1,7 @@
 import {EntityMarkup} from './EntityInteractions';
 import {ChatSpinner} from './ChatSpinner';
 import type {SyncState} from './actionControls';
-import {useEffect,useLayoutEffect,useReducer,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useReducer,useState} from 'react';
 import {flushSync} from 'react-dom';
 import type {Difference} from './actionPreviews';
 import type {Action,ActionCard,Message,ReplyContent} from './messageContent';
@@ -76,17 +76,39 @@ function Recovery({id,actions,t}:{id:number;actions:ReplyActions;t:T}) {
             {' '}<span>{t(busy ? 'budget_loading' : 'chat_btn_recover_action')}</span></button></div>;
 }
 
+const streamSubscribers = new WeakMap<Message, Set<() => void>>();
+
+export function refreshStreamingReply(message?: Message) {
+    if (!message) return;
+    const listeners = streamSubscribers.get(message);
+    if (listeners) flushSync(() => listeners.forEach(notify => notify()));
+}
+
 export function FormattedReply({msg,actions,t}:{msg:Message;actions:ReplyActions;t:T}) {
-    const ref=useRef<HTMLDivElement>(null);
+    const [thinkingOpen, setThinkingOpen] = useState(false);
     const [,refresh]=useReducer(n=>n+1,0);
-    useLayoutEffect(()=>{
-        const host=ref.current!;
-        host.addEventListener('chat:stream-content',refresh);
-        return ()=>host.removeEventListener('chat:stream-content',refresh);
-    },[]);
+    useLayoutEffect(() => {
+        const listeners = streamSubscribers.get(msg) ?? new Set<() => void>();
+        listeners.add(refresh);
+        streamSubscribers.set(msg,listeners);
+        return () => {
+            listeners.delete(refresh);
+            if (!listeners.size) streamSubscribers.delete(msg);
+        };
+    }, [msg]);
+    if (msg.awaitingFirstToken && !msg.content && !msg.status) {
+        return <div className="typing-indicator"><span/><span/><span/></div>;
+    }
     const reply=actions.prepareReply(msg);
-    const content=<>{reply.think && <details className="ai-think-details" open={!!msg._thinkOpen} onToggle={e=>{msg._thinkOpen=e.currentTarget.open;}}>
-        <summary className="ai-think-summary"><span>{reply.think.title}</span></summary><div className="ai-think-content" dangerouslySetInnerHTML={{__html:reply.think.html}}/></details>}
+    const content=<>{reply.think && <details className="ai-think-details" open={thinkingOpen}>
+        <summary className="ai-think-summary" aria-expanded={thinkingOpen}
+            onClick={event => { event.preventDefault(); setThinkingOpen(open => !open); }}
+            onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setThinkingOpen(open => !open);
+                }
+            }}><span>{reply.think.title}</span></summary><div className="ai-think-content" dangerouslySetInnerHTML={{__html:reply.think.html}}/></details>}
         {reply.error!==undefined ? <div className="ai-error-box" style={{padding:'12px 16px',background:'rgba(239,68,68,0.08)',border:'1px solid rgba(239,68,68,0.3)',borderRadius:8,color:'#ef4444',display:'flex',alignItems:'start',gap:10}}>
             <span style={{fontSize:18,lineHeight:1}}>⚠️</span><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13,marginBottom:4}} data-i18n="chat_request_failed">{t('chat_request_failed')}</div>
             <div style={{fontSize:12,opacity:0.9}}>{reply.error}</div></div></div> : reply.text!==undefined ? reply.text : <EntityMarkup html={reply.html} badges={reply.badges}/>}
@@ -96,13 +118,8 @@ export function FormattedReply({msg,actions,t}:{msg:Message;actions:ReplyActions
             <span className="chat-suggestions-title" data-i18n="chat_suggestions_title">{t('chat_suggestions_title')}</span></div>
             <div className="chat-suggestions-list">{reply.prompts.map(({label,prompt},i)=><button key={i} type="button" className="chat-suggestion-chip" data-prompt={prompt}
                 onClick={()=>actions.sendQuickSuggestion(prompt)}><span className="chat-suggestion-chip-icon">👉</span>{' '}<span className="chat-suggestion-chip-text">{label}</span></button>)}</div></div>}</>;
-    return <div ref={ref} data-message-content="" style={{display:'contents'}}>{msg.role!=='user' && msg.status ?
+    return <div data-message-content="" style={{display:'contents'}}>{msg.role!=='user' && msg.status ?
         <><div className="ai-status-indicator" style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:12,color:'var(--accent)',padding:'4px 8px',background:'rgba(51,102,255,0.1)',borderRadius:12,marginBottom:8}}>
             <ChatSpinner size={10} style={{boxSizing:'border-box'}}/>{' '}<span>{msg.status}</span></div>
             <div style={{marginTop:4}}>{content}</div></> : content}</div>;
-}
-
-export function refreshStreamingReply(index:number) {
-    const host=document.querySelector(`#msg-${index} [data-message-content]`);
-    if(host) flushSync(()=>host.dispatchEvent(new Event('chat:stream-content')));
 }

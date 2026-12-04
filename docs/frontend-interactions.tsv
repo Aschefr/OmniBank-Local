@@ -59,9 +59,9 @@ accounts	Dismiss account actions with Escape	frontend/accounts/AccountMenu.tsx	v
 accounts	Dismiss account actions by clicking outside	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
 accounts	Dismiss account actions on outer scroll	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
 accounts	Dismiss account actions on resize	frontend/accounts/AccountMenu.tsx	verified	frontend/accounts/AccountsScreen.stories.tsx#MenuDismissal	AccountMenu registers while open and removes document click, captured scroll, keydown and window resize listeners on dismissal or unmount.
-chat	Scroll back through chat history	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	React binds scroll, wheel, touch and keyboard events to the history element. Unmount clears the delayed keyboard check. ScrollState stores the preference and exposes pause state to the streaming service.
-chat	Scroll chat history by touch	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	React binds scroll, wheel, touch and keyboard events to the history element. Unmount clears the delayed keyboard check. ScrollState stores the preference and exposes pause state to the streaming service.
-chat	Scroll chat history with the keyboard	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	React binds scroll, wheel, touch and keyboard events to the history element. Unmount clears the delayed keyboard check. ScrollState stores the preference and exposes pause state to the streaming service.
+chat	Scroll back through chat history	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	ChatScroll owns wheel, touch and keyboard input, history scroll position, visualViewport resize/scroll and its pending scroll timer. Effect cleanup removes viewport listeners and clears timers. ChatScreen.stories.tsx#KeyboardViewport and ChatTimeline.stories.tsx#RestoreTimeline.
+chat	Scroll chat history by touch	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	ChatScroll owns wheel, touch and keyboard input, history scroll position, visualViewport resize/scroll and its pending scroll timer. Effect cleanup removes viewport listeners and clears timers. ChatScreen.stories.tsx#KeyboardViewport and ChatTimeline.stories.tsx#RestoreTimeline.
+chat	Scroll chat history with the keyboard	frontend/chat/ChatScroll.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ScrollGestures	ChatScroll owns wheel, touch and keyboard input, history scroll position, visualViewport resize/scroll and its pending scroll timer. Effect cleanup removes viewport listeners and clears timers. ChatScreen.stories.tsx#KeyboardViewport and ChatTimeline.stories.tsx#RestoreTimeline.
 chat	Dismiss the session menu with Escape	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionMenu	The menu hook removes document click and keydown on close or unmount. Escape restores focus to the active trigger.
 chat	Open a session action menu	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionMenu	The menu hook removes document click and keydown on close or unmount. Escape restores focus to the active trigger.
 chat	Dismiss a session action menu by clicking outside	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionMenu	The menu hook removes document click and keydown on close or unmount. Escape restores focus to the active trigger.
@@ -92,7 +92,7 @@ shared	Expand or collapse a notification group	frontend/notifications/Notificati
 shared	Mark all notifications as read	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#BulkActions	
 shared	Archive all notifications	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#BulkActions	
 shared	Clear archived notifications	frontend/notifications/NotificationCenter.tsx	verified	frontend/notifications/NotificationCenter.stories.tsx#BulkActions	The React effect cancels the 3.5-second confirmation timeout on reset and unmount. ArchiveConfirmationExpires checks expiry.
-shared	Open a notificationâ€™s linked action	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	""
+shared	Open a notificationâ€™s linked action	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	
 shared	Mark an individual notification as read	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	
 shared	Archive one notification	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#ReadAndReview	A React button sends the selected notice ID to the archive service.
 shared	Restore one archived notification	frontend/notifications/NoticeList.tsx	verified	frontend/notifications/NoticeList.stories.tsx#Archived	A React button sends the selected notice ID to the restore service.
@@ -145,13 +145,13 @@ simulator	Expand the monthly figures table	frontend/simulator/SimulatorScreen.ts
 chat	Open the mobile session drawer	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
 chat	Close the session drawer using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
 chat	Create a session	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionHeader	
-chat	Regenerate the active session title	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionHeader	
+chat	Regenerate the active session title	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionHeader	The chat lifecycle cancels the generated-title refresh timer on replacement and route exit. SessionNavigation.stories.tsx#GeneratedTitleCleanup.
 chat	Rename the active session	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#RenameSession	
 chat	Change the session role	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	
 chat	Ask the default question	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionHeader	
 chat	Open chat memory	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MemoryPanel	
 chat	Open the information panel	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#InformationPanel	
-chat	Submit a message	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	React passes the draft to the streaming service. The service acknowledges before the draft is cleared.
+chat	Submit a message	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	useChatPageEvents owns the window and document listeners for reply variants, visibilitychange, beforeunload and pagehide. React effect cleanup removes them. ChatScreen.stories.tsx#RouteListenerCleanup. FormattedReply removes the per-message stream subscription on change/unmount.
 chat	Insert a newline in a chat draft with Shift+Enter	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#Composer	
 chat	Show the pending message during compression	frontend/chat/ChatTimeline.tsx	verified	scripts/compare_frontends.cjs#compareStreamControls	The streaming service marks the last user message pending. React renders its text and badge in the timeline.
 chat	Stop generation	frontend/chat/ChatComposer.tsx	verified	frontend/chat/ChatScreen.stories.tsx#StreamControls	React subscribes to generation state, switches the button action and restores focus when the stream requests it. Unmount releases the subscription.
@@ -465,33 +465,33 @@ accounts	Edit loan parameters	frontend/accounts/AccountDialog.tsx	review		Source
 accounts	Edit the amount of annual interest to post	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:90 at 2635380a.
 accounts	Set the annual interest posting date	frontend/accounts/AccountDialog.tsx	review		Source frontend/accounts/AccountDialog.tsx:91 at 2635380a.
 analytics	Open the comparison year selector	frontend/analytics/AnalyticsScreen.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	useDismissibleMenu subscribes to document click and keydown only while open; cleanup removes both listeners and Escape restores focus. AnalyticsScreen#Filters.
-analytics	Include or exclude an analytics year	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
-analytics	Change the analytics display mode	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
-analytics	Change the analytics reporting period	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
-analytics	Filter analytics by reconciliation state	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
-analytics	Open the PDF export dialog	frontend/analytics/AnalyticsScreen.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#OpenPdfExport	""
-analytics	Enable a custom analytics date range	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#CustomDateRange	""
-analytics	Edit analytics range endpoints	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#CustomDateRange	""
-analytics	Include or exclude an account from analytics	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	""
-analytics	Reset the table gradient by click or keyboard	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
-analytics	Show or hide inactive table categories	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
-analytics	Choose a table gradient	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
-analytics	Choose a table color	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
+analytics	Include or exclude an analytics year	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	
+analytics	Change the analytics display mode	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	
+analytics	Change the analytics reporting period	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	
+analytics	Filter analytics by reconciliation state	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	
+analytics	Open the PDF export dialog	frontend/analytics/AnalyticsScreen.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#OpenPdfExport	
+analytics	Enable a custom analytics date range	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#CustomDateRange	
+analytics	Edit analytics range endpoints	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#CustomDateRange	
+analytics	Include or exclude an account from analytics	frontend/analytics/useAnalyticsFilters.tsx	verified	frontend/analytics/AnalyticsScreen.stories.tsx#Filters	
+analytics	Reset the table gradient by click or keyboard	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
+analytics	Show or hide inactive table categories	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
+analytics	Choose a table gradient	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
+analytics	Choose a table color	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
 analytics	Drag a report section to reorder it	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	React drag handlers on the card read DataTransfer; dragend clears the active item and persists order. ExportDialog#SectionOrderAndAssemblyDate.
-analytics	Move a section with an ordering button	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
-analytics	Remove a manual page break	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
-analytics	Expand section options	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
-analytics	Set custom report start and end dates	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#CustomPeriod	""
+analytics	Move a section with an ordering button	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	
+analytics	Remove a manual page break	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	
+analytics	Expand section options	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	
+analytics	Set custom report start and end dates	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#CustomPeriod	
 analytics	Insert a manual page break	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#Organization	The strict P6_ordre_et_saut PDF case in e2e/14_pdf_export_intent.spec.js adds a real page break and verifies the printed pages.
 analytics	Print the configured report	frontend/analytics/ReportPaper.tsx	verified	frontend/analytics/ReportPaper.stories.tsx#NativePrintLifecycle	ReportPaper owns the print portal, window.print and afterprint, timer fallback and body class. Completion/unmount clears timers and the listener, removes the portal and restores the body class. Its ResizeObserver disconnects on unmount. ReportPaper#NativePrintLifecycle; strict printed PDF benchmark.
-analytics	Close the report dialog using its backdrop	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
-analytics	Select a report category group	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	""
-analytics	Insert a page break for a category group	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	""
-analytics	Select individual report categories	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	""
-analytics	Change a report font size	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#TableTypography	""
+analytics	Close the report dialog using its backdrop	frontend/analytics/ExportDialog.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	
+analytics	Select a report category group	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	
+analytics	Insert a page break for a category group	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	
+analytics	Select individual report categories	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#EditSelection	
+analytics	Change a report font size	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportControls.stories.tsx#TableTypography	
 analytics	Import a report logo	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	ReportLetterhead owns the file picker and cancels its FileReader/image job on replacement, removal and unmount. exportController converts decoded pixels using a detached canvas. ReportLetterhead#ChangeLogo and #ReplacePendingUpload.
-analytics	Remove the report logo	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	""
-analytics	Set where the report logo appears	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	""
+analytics	Remove the report logo	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	
+analytics	Set where the report logo appears	frontend/analytics/ReportLetterhead.tsx	verified	frontend/analytics/ReportLetterhead.stories.tsx#ChangeLogo	
 recurrences	Return to the recurrence drilldown source	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:30 at 2635380a.
 recurrences	Open recurrence automation settings	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:32 at 2635380a.
 recurrences	Reset recurrence filters	frontend/recurrences/RecurrencesScreen.tsx	review		Source frontend/recurrences/RecurrencesScreen.tsx:36 at 2635380a.
@@ -756,15 +756,15 @@ shared	Reset the demo from the banner	frontend/onboarding/SetupSummary.tsx	revie
 shared	Keep the demo data	frontend/onboarding/SetupSummary.tsx	review		Source frontend/onboarding/SetupSummary.tsx:63 at 2635380a.
 shared	Expand the model selection study	frontend/ai/ModelCatalog.tsx	review		Source frontend/ai/ModelCatalog.tsx:55 at 2635380a.
 shared	Download a suggested assistant model	frontend/ai/ModelCatalog.tsx	review		Source frontend/ai/ModelCatalog.tsx:121 at 2635380a.
-chat	Switch to another conversation	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:60 at 2635380a.
-chat	Begin renaming a session by double-clicking its title	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:60 at 2635380a.
-chat	Commit or cancel the session rename using the keyboard	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:50 at 2635380a.
-chat	Confirm session deletion	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:63 at 2635380a.
-chat	Cancel session deletion	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:64 at 2635380a.
-chat	Start deleting a session group	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:95 at 2635380a.
-chat	Confirm deleting a session group	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:91 at 2635380a.
-chat	Cancel deleting a session group	frontend/chat/ChatSidebar.tsx	review		Source frontend/chat/ChatSidebar.tsx:92 at 2635380a.
-chat	Expand or collapse assistant reasoning	frontend/chat/FormattedReply.tsx	review		Source frontend/chat/FormattedReply.tsx:88 at 2635380a.
+chat	Switch to another conversation	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionSelectionAndDeletion	The session request sequence and route revision discard superseded history responses. SessionNavigation.stories.tsx#LateHistory.
+chat	Begin renaming a session by double-clicking its title	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionSelectionAndDeletion	
+chat	Commit or cancel the session rename using the keyboard	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#RenameSession	
+chat	Confirm session deletion	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionSelectionAndDeletion	
+chat	Cancel session deletion	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionSelectionAndDeletion	
+chat	Start deleting a session group	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ConfirmGroupDeletion	
+chat	Confirm deleting a session group	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ConfirmGroupDeletion	
+chat	Cancel deleting a session group	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#ConfirmGroupDeletion	
+chat	Expand or collapse assistant reasoning	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#ReasoningDisclosure	
 config	Open a mapping by double-clicking its label	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#SearchAndEdit	
 config	Promote or demote a manual smart-label rule	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#CreateAndActOnRules	
 config	Toggle multi-category mapping	frontend/settings/SmartLabelRows.tsx	verified	frontend/settings/SmartLabelsPanel.stories.tsx#CreateAndActOnRules	
@@ -796,12 +796,12 @@ dashboard,all_operations	Mark the operation as salary	frontend/transactions/Oper
 dashboard,all_operations	Enter a cheque deposit slip number	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:190 at 2635380a.
 dashboard,all_operations	Change an operation automation rule	frontend/transactions/OperationAutomations.tsx	review		Source frontend/transactions/OperationAutomations.tsx:86 at 2635380a.
 dashboard,all_operations	Save operation automation rules	frontend/transactions/OperationAutomations.tsx	review		Source frontend/transactions/OperationAutomations.tsx:71 at 2635380a.
-analytics	Open operations for a category and month from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
-analytics	Open operations for a category and year from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
-analytics	Restore the default analytics table color	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	""
-analytics	Include a specific account balance in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	""
-analytics	Select annual totals to print	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	""
-analytics	Include inactive categories in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	""
+analytics	Open operations for a category and month from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
+analytics	Open operations for a category and year from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
+analytics	Restore the default analytics table color	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
+analytics	Include a specific account balance in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	
+analytics	Select annual totals to print	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	
+analytics	Include inactive categories in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	
 shared	Open the header profile chooser	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:35 at 2635380a.
 shared	Switch active profiles	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:45 at 2635380a.
 shared	Edit the active profile from the chooser	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:56 at 2635380a.
@@ -824,8 +824,8 @@ shared	Categorise all new statement rows with AI	frontend/banking/review.ts	cont
 shared	Choose the bank or local description for a link	frontend/banking/pendingActions.ts	controller		Source frontend/banking/pendingActions.ts:793 at 2635380a. setLinkFieldSource writes directly to the form field.
 shared	Choose the bank or local amount for a link	frontend/banking/pendingActions.ts	controller		Source frontend/banking/pendingActions.ts:816 at 2635380a. setLinkFieldSource writes directly to the form field.
 shared	Choose the bank or local category for a link	frontend/banking/pendingActions.ts	controller		Source frontend/banking/pendingActions.ts:829 at 2635380a. setLinkFieldSource writes directly to the form field.
-chat	Edit a saved assistant memory fact	frontend/chat/MemoryFacts.tsx	review		Source frontend/chat/MemoryFacts.tsx:15 at 2635380a.
-chat	Delete a saved assistant memory fact	frontend/chat/MemoryFacts.tsx	review		Source frontend/chat/MemoryFacts.tsx:20 at 2635380a.
+chat	Edit a saved assistant memory fact	frontend/chat/MemoryFacts.tsx	verified	frontend/chat/MemoryFacts.stories.tsx#EditAndForget	
+chat	Delete a saved assistant memory fact	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MemoryPanel	
 recurrences	Edit an occurrence date in annual details	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:39 at 2635380a.
 recurrences	Edit an occurrence amount in annual details	frontend/recurrences/OccurrenceDetails.tsx	review		Source frontend/recurrences/OccurrenceDetails.tsx:41 at 2635380a.
 recurrences	Sort series by description or category	frontend/recurrences/RecurrenceTable.tsx	review		Source frontend/recurrences/RecurrenceTable.tsx:18 at 2635380a.
@@ -836,7 +836,7 @@ dashboard,all_operations	Apply an operation edit to future occurrences	frontend/
 dashboard,all_operations	Apply an operation edit to this occurrence only	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:13 at 2635380a.
 dashboard,all_operations	Start a new series from the edited occurrence	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:14 at 2635380a.
 dashboard,all_operations	Cancel the occurrence propagation prompt	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:15 at 2635380a.
-analytics	Set the general assembly date in an organisation report	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	""
+analytics	Set the general assembly date in an organisation report	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#SectionOrderAndAssemblyDate	
 budgets	Enable suggestions for new envelopes	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
 budgets	Enable automatic envelope creation	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
 budgets	Enable recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
@@ -867,11 +867,11 @@ config	Toggle synchronising affected transactions	frontend/settings/MisplacedDet
 shared	Open the organisation user switcher	frontend/settings/OrganizationUsers.tsx	review		Source frontend/settings/OrganizationUsers.tsx:32 at 2635380a.
 shared	Switch the active organisation user	frontend/settings/OrganizationUsers.tsx	review		Source frontend/settings/OrganizationUsers.tsx:40 at 2635380a.
 shared	Choose a locked profile with the keyboard	frontend/settings/LockProfiles.tsx	review		Source frontend/settings/LockProfiles.tsx:12 at 2635380a.
-chat	Start or retry bank sync from a recommendation	frontend/chat/FormattedReply.tsx	review		Source frontend/chat/FormattedReply.tsx:43 at 2635380a.
-chat	Recover missing actions for an assistant reply	frontend/chat/FormattedReply.tsx	review		Source frontend/chat/FormattedReply.tsx:74 at 2635380a.
-chat	Send a suggested follow-up question	frontend/chat/FormattedReply.tsx	review		Source frontend/chat/FormattedReply.tsx:98 at 2635380a.
-chat	Close the information panel using its backdrop	frontend/chat/ChatScreen.tsx	review		Source frontend/chat/ChatScreen.tsx:89 at 2635380a.
-chat	Close the memory panel using its backdrop	frontend/chat/ChatScreen.tsx	review		Source frontend/chat/ChatScreen.tsx:119 at 2635380a.
+chat	Start or retry bank sync from a recommendation	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#BankSyncRetry	
+chat	Recover missing actions for an assistant reply	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#RecoverAction	
+chat	Send a suggested follow-up question	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#ReviewAndFollowUp	
+chat	Close the information panel using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#InformationPanel	
+chat	Close the memory panel using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MemoryPanel	
 bank_sync	Include a remote account in the bulk mapping operation	frontend/banking/AccountMappingRows.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	Source frontend/banking/AccountMappingRows.tsx:20 at 2635380a.
 dashboard,all_operations	Enter an operation date directly	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:166 at 2635380a.
 dashboard,all_operations	Enter a reconciliation date directly	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:176 at 2635380a.

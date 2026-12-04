@@ -2,6 +2,8 @@
 
 <!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (49,418 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 49,418 nonblank lines.<!-- migration-loc:end -->
 
+The chat route has verified React owners for all 63 inventoried interactions. The 16 newly verified actions cover session and group deletion, switching and renaming conversations, assistant reasoning, memory, recommendations, and panel dismissal. The overall register now records 476 of 897 verified React-owned interactions. All 389 Storybook cases and 1,355 backend tests passed. The production TypeScript and Vite build, static Storybook build and analytics regression also passed. Both branch workflows on 390f60e1 failed the standalone Node financial test because its service imported a React hook. Moving stored filter preferences into plain TypeScript restored that test. French and English desktop and mobile analytics comparisons passed against both references, including balance values of 287.25, 187.25 and 87.25. Both builds passed navigation, reload and input comparisons in French and English on desktop and mobile. [Screenshots and native integration tests](docs/frontend-migration-report.html#chat-session-lifecycle).
+
 ## Analytics filters and report export
 
 React now owns 35 additional analytics interactions, including account, period and year selection, chart and table controls, and report assembly, preview and printing. The register identifies a component or hook and specific verification evidence for each action. This batch brings coverage to 460 of 897 inventoried interactions (51.3%).

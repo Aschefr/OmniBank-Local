@@ -1,6 +1,6 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn} from 'storybook/test';
-import {FormattedReply,type ReplyActions} from './FormattedReply';
+import {FormattedReply,refreshStreamingReply,type ReplyActions} from './FormattedReply';
 
 const actions:ReplyActions={
     prepareReply:()=>({html:'<p>Transport</p>',cards:[{action:{id:42,updates:{amount:12.75}},id:'act_msg_903_0',applied:false,
@@ -18,6 +18,21 @@ export const ReviewAndFollowUp:StoryObj<typeof FormattedReply>={
         await userEvent.click(canvas.getByRole('button',{name:/Voir le budget/}));
         await expect(actions.sendQuickSuggestion).toHaveBeenCalledOnce();
         await expect(actions.sendQuickSuggestion).toHaveBeenCalledWith('Budget <A>');
+    },
+};
+export const ReasoningDisclosure: StoryObj<typeof FormattedReply> = {
+    args: {actions: {...actions, prepareReply: () => ({
+        html: '', cards: [], prompts: [], think: {title: 'Raisonnement', html: '<p>Calcul de 12,75 €</p>'},
+    })}},
+    play: async ({canvas, userEvent}) => {
+        const toggle = canvas.getByText('Raisonnement').closest('summary')!;
+        const details = toggle.parentElement!;
+        toggle.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(details).toHaveAttribute('open');
+        await expect(canvas.getByText('Calcul de 12,75 €')).toBeVisible();
+        await userEvent.click(toggle);
+        await expect(details).not.toHaveAttribute('open');
     },
 };
 export const RecoverAction:StoryObj<typeof FormattedReply>={
@@ -48,5 +63,32 @@ export const BankSyncRetry:StoryObj<typeof FormattedReply>={
         finish();
         await expect(await canvas.findByRole('button',{name:/chat_sync_success_btn/})).toBeDisabled();
         await expect(request).toHaveBeenCalledTimes(2);
+    },
+};
+
+export const StreamSubscription: StoryObj<typeof FormattedReply> = {
+    render: args => {
+        const one = {role:'assistant', content:'', awaitingFirstToken:true};
+        const two = {role:'assistant', content:'Second message'};
+        const streamed: ReplyActions = {...actions, prepareReply:msg=>({html:'',text:msg.content,cards:[],prompts:[]})};
+        return <>
+            <FormattedReply {...args} msg={one} actions={streamed}/>
+            <FormattedReply {...args} msg={two} actions={streamed}/>
+            <button onClick={() => {
+                one.content = 'Solde 1250,75 €';
+                two.content = 'En attente de mise à jour';
+                refreshStreamingReply(one);
+            }}>Premier fragment</button>
+            <button onClick={() => refreshStreamingReply(two)}>Second fragment</button>
+        </>;
+    },
+    play: async ({canvas,canvasElement,userEvent}) => {
+        await expect(canvasElement.querySelector('.typing-indicator')).toBeVisible();
+        await userEvent.click(canvas.getByText('Premier fragment'));
+        await expect(canvas.getByText('Solde 1250,75 €')).toBeVisible();
+        await expect(canvas.getByText('Second message')).toBeVisible();
+        await expect(canvasElement.querySelector('.typing-indicator')).toBeNull();
+        await userEvent.click(canvas.getByText('Second fragment'));
+        await expect(canvas.getByText('En attente de mise à jour')).toBeVisible();
     },
 };

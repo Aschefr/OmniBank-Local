@@ -306,6 +306,13 @@ body.in-chat-view .app-main {
     color: #fff;
 }
 .chat-session-title {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
     flex: 1;
     min-width: 0;
     overflow: hidden;

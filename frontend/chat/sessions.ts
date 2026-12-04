@@ -3,23 +3,31 @@ import {controllerMethods} from '../controllerMethods';
 import type {Session, SidebarState} from './ChatSidebar';
 
 interface ChatSession extends Session {last_activity_at?: string; created_at?: string}
-interface Message {role: string; content: string}
+type Message = Pick<import('./messageContent').Message,'role'|'content'|'awaitingFirstToken'>;
 interface SessionHost extends Omit<SidebarState, 'groups'> {
     sessions: ChatSession[]; messages: Message[];
     _creatingSession: boolean; _activeAbortController: AbortController | null; _streamDetached: boolean;
     autoScrollEnabled: boolean; userHasScrolledUp: boolean; isCompressing: boolean;
     compressedContext: string | null; lastCompressedMessageId: number | null; bubbleAfterMsgId: number | null;
     compressionStack: unknown; tokenUsage: {used: number; limit: number}; _entityCache?: unknown;
-    _generationPollTimer: number | null;
+    _generationPollTimer: number | null; _routeRevision: number; _routeMounted: boolean;
+    _stopCompressionPolling(): void;
     renderHistory(restore?: boolean): void; scrollToBottom(): void;
     loadEntityCache?(): Promise<void>; _checkCompressionStatus(): void;
 }
 export const chatSessions = controllerMethods<SessionHost>()({
+    _sessionsRequest: 0,
+    _messagesRequest: 0,
     async loadSessions(preventSelectSession = false) {
+        if (!this._routeMounted) return;
+        const route = this._routeRevision;
+        const request = ++this._sessionsRequest;
         try {
             const resp = await fetch('/api/chat/sessions');
             if (resp.ok) {
-                this.sessions = await resp.json();
+                const sessions = await resp.json();
+                if (route !== this._routeRevision || request !== this._sessionsRequest) return;
+                this.sessions = sessions;
                 this.renderSidebarList();
 
                 if (this.sessions.length > 0 && !preventSelectSession) {
@@ -48,7 +56,11 @@ export const chatSessions = controllerMethods<SessionHost>()({
             this._activeAbortController = null;
         }
 
-        if (this.activeSessionId !== sessionId) chatActivity.reset();
+        const route = this._routeRevision;
+        if (this.activeSessionId !== sessionId) {
+            chatActivity.reset();
+            this._stopCompressionPolling();
+        }
         this.activeSessionId = sessionId;
         if (window.ProfileSessionStorage) window.ProfileSessionStorage.setItem('chatActiveSessionId', String(sessionId));
         else sessionStorage.setItem('chatActiveSessionId', String(sessionId));
@@ -58,7 +70,7 @@ export const chatSessions = controllerMethods<SessionHost>()({
         }
         this.renderSidebarList();
         await this.loadMessages(isRestore);
-        if (this.autoScrollEnabled && !isRestore) {
+        if (this.activeSessionId === sessionId && route === this._routeRevision && this.autoScrollEnabled && !isRestore) {
             this.scrollToBottom();
         }
     },
@@ -66,6 +78,7 @@ export const chatSessions = controllerMethods<SessionHost>()({
     async createNewSession(selectedRole = 'advisor') {
         if (this._creatingSession) return;
         this._creatingSession = true;
+        const route = this._routeRevision;
 
         try {
             const resp = await fetch('/api/chat/sessions', {
@@ -75,14 +88,16 @@ export const chatSessions = controllerMethods<SessionHost>()({
             });
             if (resp.ok) {
                 const newSession = await resp.json();
+                if (route !== this._routeRevision) return;
                 await this.loadSessions(true);
+                if (route !== this._routeRevision) return;
                 if (!this.sessions.some(s => s.id === newSession.id)) this.sessions.unshift(newSession);
                 await this.selectSession(newSession.id);
             }
         } catch (e) {
             console.error("[Assistant] Création de la conversation impossible", e);
         } finally {
-            this._creatingSession = false;
+            if (route === this._routeRevision) this._creatingSession = false;
         }
     },
 
@@ -125,31 +140,17 @@ export const chatSessions = controllerMethods<SessionHost>()({
         window.app.mountedScreen?.updateSidebar?.({
             groups: this._groupSessionsByDate(this.sessions),
             activeSessionId: this.activeSessionId,
-            deletingSessionId: this.deletingSessionId,
-            deletingGroupKey: this.deletingGroupKey,
         });
-    },
-
-    startDeleteGroup(groupKey: string) {
-        this.deletingGroupKey = groupKey;
-        this.renderSidebarList();
-    },
-
-    cancelDeleteGroup() {
-        this.deletingGroupKey = null;
-        this.renderSidebarList();
     },
 
     async confirmDeleteGroup(groupKey: string) {
         const groups = this._groupSessionsByDate(this.sessions);
         const targetGroup = groups.find(g => g.key === groupKey);
         if (!targetGroup || targetGroup.items.length === 0) {
-            this.cancelDeleteGroup();
-            return;
+            return true;
         }
         const sessionIds = targetGroup.items.map(s => s.id);
         const isActiveInGroup = this.activeSessionId !== null && sessionIds.includes(this.activeSessionId);
-        this.deletingGroupKey = null;
 
         try {
             const resp = await fetch('/api/chat/sessions/bulk-delete', {
@@ -165,11 +166,13 @@ export const chatSessions = controllerMethods<SessionHost>()({
                 if (window.showToast) {
                     window.showToast(window.i18n ? window.i18n.t('chat_group_delete_success') : "Conversations supprimées !", "success", 2000);
                 }
+                return true;
             }
         } catch (e) {
             console.error("[Assistant] Suppression du groupe impossible", e);
             await this.loadSessions();
         }
+        return false;
     },
 
     async saveSessionRename(sessionId: number, title: string) {
@@ -231,11 +234,6 @@ export const chatSessions = controllerMethods<SessionHost>()({
         }
     },
 
-    async deleteSession(sessionId: number) {
-        this.deletingSessionId = sessionId;
-        this.renderSidebarList();
-    },
-
     async confirmDeleteSession(sessionId: number) {
         try {
             const resp = await fetch(`/api/chat/sessions/${sessionId}`, {
@@ -245,27 +243,28 @@ export const chatSessions = controllerMethods<SessionHost>()({
                 if (this.activeSessionId === sessionId) {
                     this.activeSessionId = null;
                 }
-                this.deletingSessionId = null;
                 await this.loadSessions();
+                return true;
             }
         } catch (e) {
             console.error("[Assistant] Suppression de la conversation impossible", e);
         }
-    },
-
-    cancelDeleteSession() {
-        this.deletingSessionId = null;
-        this.renderSidebarList();
+        return false;
     },
 
     async loadMessages(isRestore = false) {
         const sessionId = this.activeSessionId;
-        if (!sessionId) return;
+        if (!sessionId || !this._routeMounted) return;
+        const route = this._routeRevision;
+        const request = ++this._messagesRequest;
+        const current = () => this.activeSessionId === sessionId && this._routeRevision === route && this._messagesRequest === request;
+        clearInterval(this._generationPollTimer ?? undefined);
+        this._generationPollTimer = null;
         try {
             const resp = await fetch(`/api/chat/sessions/${sessionId}/messages?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`);
             if (resp.ok) {
                 const data = await resp.json();
-                if (this.activeSessionId !== sessionId) return;
+                if (!current()) return;
                 this.messages = data.messages;
                 this.compressedContext = data.compressed_context;
                 this.lastCompressedMessageId = data.last_compressed_message_id;
@@ -277,6 +276,7 @@ export const chatSessions = controllerMethods<SessionHost>()({
                 }
                 if (!this._entityCache && this.loadEntityCache) {
                     await this.loadEntityCache();
+                    if (!current()) return;
                 }
                 this.renderHistory(isRestore);
 
@@ -284,47 +284,38 @@ export const chatSessions = controllerMethods<SessionHost>()({
                 this._checkCompressionStatus();
 
                 // Check if the server is still generating a response for this session
-                await this._checkAndPollGeneration();
+                await this._checkAndPollGeneration(sessionId, current);
             }
         } catch (e) {
             console.error("[Assistant] Chargement des messages impossible", e);
         }
     },
 
-    async _checkAndPollGeneration() {
-        if (!this.activeSessionId) return;
+    async _checkAndPollGeneration(sessionId: number, current: () => boolean) {
+        const path = `/api/chat/sessions/${sessionId}/generating`;
         try {
-            const statusResp = await API.get<{generating: boolean}>(`/api/chat/sessions/${this.activeSessionId}/generating`);
-            if (statusResp && statusResp.generating) {
-                // Show typing indicator as a placeholder AI message if not already present
-                if (!this.messages.some(m => m.role === 'assistant' && m.content && m.content.includes('typing-indicator'))) {
-                    this.messages.push({
-                        role: 'assistant',
-                        content: '<div class="typing-indicator"><span></span><span></span><span></span></div>'
-                    });
-                    this.renderHistory();
-                }
-
-                if (this._generationPollTimer) {
-                    clearInterval(this._generationPollTimer ?? undefined);
-                }
-                // Start polling until generation completes
-                this._generationPollTimer = window.setInterval(async () => {
-                    try {
-                        const check = await API.get<{generating: boolean}>(`/api/chat/sessions/${this.activeSessionId}/generating`);
-                        if (!check || !check.generating) {
-                            clearInterval(this._generationPollTimer ?? undefined);
-                            this._generationPollTimer = null;
-                            await this.loadMessages();
-                        }
-                    } catch (e) {
-                        clearInterval(this._generationPollTimer ?? undefined);
-                        this._generationPollTimer = null;
-                    }
-                }, 1500);
+            const status = await API.get<{generating: boolean}>(path);
+            if (!current() || !status?.generating) return;
+            if (!this.messages.some(m => m.role === 'assistant' && (m.awaitingFirstToken || m.content?.includes('typing-indicator')))) {
+                this.messages.push({role: 'assistant', content: '', awaitingFirstToken: true});
+                this.renderHistory();
             }
-        } catch (e) {
-            console.error("[Assistant] Vérification de la génération impossible", e);
+            const timer = window.setInterval(async () => {
+                try {
+                    const check = await API.get<{generating: boolean}>(path);
+                    if (current() && !check?.generating) {
+                        clearInterval(timer);
+                        this._generationPollTimer = null;
+                        await this.loadMessages();
+                    }
+                } catch {
+                    clearInterval(timer);
+                    if (this._generationPollTimer === timer) this._generationPollTimer = null;
+                }
+            }, 1500);
+            this._generationPollTimer = timer;
+        } catch (error) {
+            console.error("[Assistant] Vérification de la génération impossible", error);
         }
     },
 

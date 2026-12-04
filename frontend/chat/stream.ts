@@ -20,7 +20,7 @@ interface Host {
     userHasScrolledUp:boolean; autoScrollEnabled:boolean; isCompressing:boolean;
     tokenUsage:TokenUsage; bubbleAfterMsgId:number | null;
     compressedContext:string | null; compressionStack:string | null; lastCompressedMessageId:number | null;
-    _compressionPollTimer:number | null;
+    _compressionPollTimer:number | null; _routeRevision:number; refreshGeneratedTitle(route:number):void;
     loadMessages():Promise<void>; loadSessions(restore:boolean):Promise<void>;
     renderHistory():void; renderMath():void;
     scrollToBottom():void;
@@ -99,12 +99,13 @@ export const chatStream = controllerMethods<Host>()({
                 }];
             }
             aiMsg.variants.push({
-                content: '<div class="typing-indicator"><span></span><span></span><span></span></div>',
+                content: '',
                 timestamp: new Date().toISOString(),
                 origin: 'regenerated'
             });
             aiMsg.active_variant_index = aiMsg.variants.length - 1;
-            aiMsg.content = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            aiMsg.content = '';
+            aiMsg.awaitingFirstToken = true;
             aiMsg._streaming = true;
             this.renderHistory();
         }
@@ -216,11 +217,13 @@ export const chatStream = controllerMethods<Host>()({
 
     _startCompressionPolling() {
         if (this._compressionPollTimer) return;
-        this._compressionPollTimer = window.setInterval(async () => {
+        const sessionId = this.activeSessionId;
+        const timer = window.setInterval(async () => {
             try {
-                const resp = await fetch(`/api/chat/sessions/${this.activeSessionId}/compression-status`);
+                const resp = await fetch(`/api/chat/sessions/${sessionId}/compression-status`);
                 if (resp.ok) {
                     const data = await resp.json();
+                    if (this.activeSessionId !== sessionId || this._compressionPollTimer !== timer) return;
                     if (!data.compressing) {
                         this.isCompressing = false;
                         this._stopCompressionPolling();
@@ -231,6 +234,7 @@ export const chatStream = controllerMethods<Host>()({
                 console.error("Échec de la lecture de la compression:", e);
             }
         }, 2000);
+        this._compressionPollTimer = timer;
     },
 
     _stopCompressionPolling() {
@@ -273,8 +277,9 @@ export const chatStream = controllerMethods<Host>()({
 
         this.messages.push({ role: 'user', content: text });
         accepted?.();
-        this.messages.push({ role: 'assistant', content: '<div class="typing-indicator"><span></span><span></span><span></span></div>', _streaming: true });
+        this.messages.push({ role: 'assistant', content: '', awaitingFirstToken: true, _streaming: true });
         const aiMsgIndex = this.messages.length - 1;
+        const route = this._routeRevision;
         const isFirstExchange = (this.messages.length <= 2);
         this.renderHistory();
 
@@ -337,7 +342,7 @@ export const chatStream = controllerMethods<Host>()({
 
                         if (isFirstExchange) {
                             await this.loadSessions(false);
-                            setTimeout(() => this.loadSessions(true), 6000);
+                            this.refreshGeneratedTitle(route);
                         } else {
                             await this.loadMessages();
                         }
@@ -347,7 +352,7 @@ export const chatStream = controllerMethods<Host>()({
                     const hasError = this.messages && this.messages[aiMsgIndex] && !!this.messages[aiMsgIndex]._isError;
                     if (isFirstExchange) {
                         await this.loadSessions(hasError);
-                        setTimeout(() => this.loadSessions(true), 6000);
+                        this.refreshGeneratedTitle(route);
                     } else {
                         await this.loadMessages();
                     }
@@ -462,11 +467,12 @@ export const chatStream = controllerMethods<Host>()({
                 }
 
                 if (this.messages[aiMsgIndex]) {
+                    this.messages[aiMsgIndex].awaitingFirstToken = false;
                     this.messages[aiMsgIndex].content = aiText;
                     this.messages[aiMsgIndex]._streaming = true;
                 }
 
-                refreshStreamingReply(aiMsgIndex);
+                refreshStreamingReply(this.messages[aiMsgIndex]);
                 this.renderMath();
 
                 if (!this.userHasScrolledUp && this.autoScrollEnabled) {
@@ -509,7 +515,7 @@ export const chatStream = controllerMethods<Host>()({
             this.isStreaming = false;
             if (this.messages && this.messages[aiMsgIndex]) {
                 delete this.messages[aiMsgIndex]._streaming;
-                refreshStreamingReply(aiMsgIndex);
+                refreshStreamingReply(this.messages[aiMsgIndex]);
                 this.renderMath();
             }
         }

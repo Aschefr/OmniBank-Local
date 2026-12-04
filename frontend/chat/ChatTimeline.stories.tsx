@@ -2,7 +2,9 @@ import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn,waitFor,within} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import {ChatTimeline} from './ChatTimeline';
-import type {HistoryHost} from './history';
+import {ChatMessages} from './ChatScroll';
+import {historyViewFor, renderHistory, type HistoryHost} from './history';
+import {useState} from 'react';
 
 const remove=fn<(id:number)=>Promise<boolean>>();
 const chat:HistoryHost={
@@ -10,19 +12,53 @@ const chat:HistoryHost={
         {id:41,role:'user',content:'Transport 12,75 €'},
         {id:42,role:'user',content:'Budget 30,25 €'},
     ],
-    autoScrollEnabled:true,userHasScrolledUp:false,_isProgrammaticScroll:false,
+    autoScrollEnabled:true,userHasScrolledUp:false,
     prepareReply:msg=>({text:msg.content,html:'',cards:[],prompts:[]}),
     recoverActionsForMessage:fn(),openActionModal:fn(),actionDifferences:async()=>[],
     loadEntityPopover:fn(),navigateToHistory:fn(),sendQuickSuggestion:fn(),renderHistory:fn(),
     _formatToolFallback:tool=>tool,saveContextEdit:fn(),deleteCompressedContext:fn(),regenerateContext:fn(),
     switchMessageVariant:fn(),deleteMessageVariant:fn(),saveEditedMessage:fn(),executeDeleteMessage:remove,regenerateAiResponse:fn(async()=>{}),
-    _suppressScrollDetect:fn(),updateTokenUsageIndicator:fn(),renderMath:fn(),scrollToBottom:fn(),
+    updateTokenUsageIndicator:fn(),renderMath:fn(),scrollToBottom:fn(),
 };
 export default {
     title:'Assistant/Historique des messages',component:ChatTimeline,
     args:{chat,t:key=>(fr as Record<string,string>)[key] ?? key},
     decorators:[Story=><div className="chat-wrapper"><Story/></div>],
 } satisfies Meta<typeof ChatTimeline>;
+
+export const RestoreTimeline:StoryObj<typeof ChatTimeline> = {
+    render: function RestoreHarness({chat, t}) {
+        const [mounted, setMounted] = useState(true);
+        return <>
+            <button onClick={() => renderHistory.call(chat, true)}>Restaurer</button>
+            <button onClick={() => setMounted(!mounted)}>Changer de vue</button>
+            {mounted && <ChatMessages owner={chat} t={t}/>}
+        </>;
+    },
+    args: {chat: {...chat, activeSessionId: 31}},
+    play: async ({canvas, userEvent, args}) => {
+        const storage = window.ProfileSessionStorage ?? sessionStorage;
+        const previous = storage.getItem('chatScrollPos_31');
+        try {
+            storage.setItem('chatScrollPos_31', '173');
+            const messages = canvas.getByRole('button', {name: 'Restaurer'}).parentElement!.querySelector<HTMLElement>('#chatMessages')!;
+            messages.style.height = '20px';
+            messages.style.overflow = 'auto';
+            const scroll = fn();
+            Object.defineProperty(messages, 'scrollTop', {configurable: true, get: () => 0, set: scroll});
+            await userEvent.click(canvas.getByRole('button', {name: 'Restaurer'}));
+            await expect(canvas.getByText('Transport 12,75 €')).toBeVisible();
+            await expect(scroll).toHaveBeenCalledWith(173);
+            await userEvent.click(canvas.getByRole('button', {name: 'Changer de vue'}));
+            await expect(historyViewFor(args.chat)).toBeUndefined();
+            await userEvent.click(canvas.getByRole('button', {name: 'Restaurer'}));
+            await expect(canvas.queryByText('Transport 12,75 €')).not.toBeInTheDocument();
+        } finally {
+            if (previous == null) storage.removeItem('chatScrollPos_31');
+            else storage.setItem('chatScrollPos_31', previous);
+        }
+    },
+};
 
 export const EditAndCancel:StoryObj<typeof ChatTimeline>={
     play:async({canvas,userEvent})=>{

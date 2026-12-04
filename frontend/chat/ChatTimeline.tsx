@@ -3,7 +3,6 @@ import {EntityInteractionProvider} from './EntityInteractions';
 import {RegenerateContext} from './RegenerateContext';
 import {FormattedReply} from './FormattedReply';
 import {useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
-import {containerRoot,renderContainer} from '../containerRoot';
 import type {HistoryHost,HistoryMessage} from './history';
 
 type Translate=(key:string)=>string;
@@ -192,18 +191,4 @@ export function ChatTimeline({chat,t}:{chat:HistoryHost;t:Translate}) {
                 <button key={prompt} type="button" disabled={generating} className="chat-suggestion-chip chat-starter-chip" data-prompt={prompt}
                     onClick={e=>{e.stopPropagation();chat.sendQuickSuggestion(prompt);}}><span className="chat-suggestion-chip-text">{prompt}</span></button>)}</div></div>}
     </EntityInteractionProvider>;
-}
-
-const mountedTimelines = new WeakSet<HTMLElement>();
-
-export function disposeDetachedTimeline(host:HTMLElement) {
-    // The timeline has its own root inside the chat screen root. Let the screen finish unmounting first.
-    queueMicrotask(()=>{
-        if (!host.isConnected && mountedTimelines.delete(host)) containerRoot(host).unmount();
-    });
-}
-
-export function renderTimeline(host:HTMLElement,chat:HistoryHost) {
-    mountedTimelines.add(host);
-    renderContainer(host,<ChatTimeline key={chat.activeSessionId} chat={chat} t={key=>window.i18n.t(key)}/>);
 }

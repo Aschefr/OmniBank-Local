@@ -2,7 +2,7 @@ import {chatActivity} from './activity';
 import {submitChatDraft} from './reportDraft';
 import {persistStoppedReply} from './stream';
 import {controllerMethods} from '../controllerMethods';
-import type {HistoryMessage} from './history';
+import {historyViewFor,type HistoryMessage} from './history';
 import type {Snapshot} from './entities';
 import {errorMessage} from '../banking/vault';
 
@@ -15,9 +15,6 @@ interface Host {
     isStreaming?: boolean;
     autoScrollEnabled: boolean;
     userHasScrolledUp: boolean;
-    _ignoreScrollUntil?: number;
-    _isProgrammaticScroll: boolean;
-    _programmaticScrollTimer?: number;
     _entityCache?: {budgets?: {name:string}[]};
     renderHistory(): void;
     loadMessages(): Promise<void>;
@@ -65,7 +62,7 @@ export const chatMessageControls = controllerMethods<Host>()({
         }
 
         this.messages.push({ role: 'user', content: newContent });
-        this.messages.push({ role: 'assistant', content: '<div class="typing-indicator"><span></span><span></span><span></span></div>' });
+        this.messages.push({ role: 'assistant', content: '', awaitingFirstToken: true });
         const aiMsgIndex = this.messages.length - 1;
         this.renderHistory();
 
@@ -143,16 +140,7 @@ export const chatMessageControls = controllerMethods<Host>()({
     },
 
     renderMath() {
-        if (window.renderMathInElement) {
-            window.renderMathInElement(document.getElementById('chatMessages'), {
-                delimiters: [
-                    {left: "$$", right: "$$", display: true},
-                    {left: "\\[", right: "\\]", display: true},
-                    {left: "$", right: "$", display: false},
-                    {left: "\\(", right: "\\)", display: false}
-                ]
-            });
-        }
+        historyViewFor(this)?.renderMath();
     },
 
     toggleAutoScroll(enabled:boolean) {
@@ -163,21 +151,8 @@ export const chatMessageControls = controllerMethods<Host>()({
         }
     },
 
-    _suppressScrollDetect(ms = 80) {
-        this._ignoreScrollUntil = Date.now() + ms;
-    },
-
     scrollToBottom(force = false) {
-        if (!force && (!this.autoScrollEnabled || this.userHasScrolledUp)) return;
-        const container = document.getElementById('chatMessages');
-        if (container) {
-            this._isProgrammaticScroll = true;
-            container.scrollTop = container.scrollHeight;
-            clearTimeout(this._programmaticScrollTimer);
-            this._programmaticScrollTimer = window.setTimeout(() => {
-                this._isProgrammaticScroll = false;
-            }, 60);
-        }
+        if (force || (this.autoScrollEnabled && !this.userHasScrolledUp)) historyViewFor(this)?.scrollToBottom();
     },
 
     navigateToRecurrences(recId: number, recName: string) {
@@ -237,7 +212,7 @@ export const chatMessageControls = controllerMethods<Host>()({
         }
     },
 
-    navigateToBudget(budgetId: number, budgetName: string, year?: number, month?: number) {
+    async navigateToBudget(budgetId: number, budgetName: string, year?: number, month?: number) {
         if (window.app) {
             if (window.BudgetsView) {
                 window.BudgetsView.backToView = 'chat';
@@ -249,17 +224,8 @@ export const chatMessageControls = controllerMethods<Host>()({
                     }
                 }
             }
-            window.app.loadView('budgets');
-            setTimeout(() => {
-                const backBtn = document.getElementById('btnBudgetsBackToSource');
-                if (backBtn) {
-                    backBtn.classList.add('visible');
-                    backBtn.style.display = 'inline-flex';
-                }
-                if (window.BudgetsView && typeof window.BudgetsView.showDetail === 'function') {
-                    window.BudgetsView.showDetail(budgetId, budgetName, year, month);
-                }
-            }, 250);
+            await window.app.loadView('budgets');
+            if (window.app.currentView === 'budgets') window.BudgetsView?.showDetail?.(budgetId, budgetName, year, month);
         }
     },
 

@@ -5,19 +5,13 @@ export interface Session { id: number; title: string; role: string }
 export interface SidebarState {
     groups: { key: string; title: string; items: Session[] }[];
     activeSessionId: number | null;
-    deletingSessionId: number | null;
-    deletingGroupKey: string | null;
 }
 export interface SessionActions {
     selectSession(id: number): void;
     saveSessionRename(id: number, title: string): Promise<boolean>;
     regenerateSessionTitle(id:number):Promise<void>;
-    deleteSession(id:number):void;
-    confirmDeleteSession(id: number): void;
-    cancelDeleteSession(): void;
-    startDeleteGroup(key: string): void;
-    confirmDeleteGroup(key: string): void;
-    cancelDeleteGroup(): void;
+    confirmDeleteSession(id: number): Promise<boolean>;
+    confirmDeleteGroup(key: string): Promise<boolean>;
 }
 type SidebarProps = { rename(id:number|null):void; renamingId:number|null; regenerating:ReadonlySet<number>; regenerate(id:number):void; selectSession(id:number):void; actions: SessionActions; state: SidebarState; t: (key: string) => string };
 
@@ -25,10 +19,35 @@ interface MenuProps {
     menuOpen:boolean; toggleMenu():void; closeMenu():void;
     wrapper:RefObject<HTMLDivElement|null>; trigger:RefObject<HTMLButtonElement|null>;
 }
-function SessionRow({actions,state,t,selectSession,session,rename,renamingId,regenerating,regenerate,menuOpen,toggleMenu,closeMenu,wrapper,trigger}:SidebarProps & MenuProps & {session:Session}) {
+function DeleteConfirmation({group = false, confirm, close, t}: {
+    group?: boolean;
+    confirm(): Promise<boolean>;
+    close(): void;
+    t(key: string): string;
+}) {
+    const [pending, setPending] = useState(false);
+    async function submit() {
+        setPending(true);
+        try {
+            if (await confirm()) close();
+        } finally {
+            setPending(false);
+        }
+    }
+    return <div className={group ? 'chat-group-confirm-actions' : 'chat-session-inline-confirm'}
+        onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}
+        onKeyDown={event => { if (event.key === 'Escape' && !pending) close(); }}>
+        <button type="button" autoFocus disabled={pending} className={group ? 'chat-group-btn-confirm' : 'chat-session-btn'}
+            style={group ? undefined : {color: '#ef4444', fontWeight: 'bold'}}
+            title={t('chat_confirm_delete')} onClick={submit}>✔️</button>
+        <button type="button" disabled={pending} className={group ? 'chat-group-btn-cancel' : 'chat-session-btn'}
+            title={t('chat_cancel')} onClick={close}>❌</button>
+    </div>;
+}
+
+function SessionRow({actions,state,t,selectSession,session,rename,renamingId,regenerating,regenerate,deleting,askDelete,closeDelete,menuOpen,toggleMenu,closeMenu,wrapper,trigger}:SidebarProps & MenuProps & {session:Session; deleting:boolean; askDelete(id:number):void; closeDelete():void}) {
     const { id, title, role } = session;
     const editing = renamingId === id;
-    const deleting = state.deletingSessionId === id;
     const [saving,setSaving] = useState(false);
     async function save() {
         const title = input.current?.value.trim();
@@ -65,14 +84,11 @@ function SessionRow({actions,state,t,selectSession,session,rename,renamingId,reg
     </div></div>;
     return <div ref={menuOpen ? wrapper : undefined} className={['chat-session-item', state.activeSessionId === id && 'active', deleting && 'deleting'].filter(Boolean).join(' ')}
         title={title} onClick={() => {closeMenu();selectSession(id);}} onDoubleClick={() => rename(id)}>
-        {emoji}<span className="chat-session-title" id={'session-title-container-' + id}><span className="chat-session-title-inner" id={'session-title-text-' + id}>{title}</span></span>
-        {deleting ? <div className="chat-session-inline-confirm" onClick={e => e.stopPropagation()}>
-            <button className="chat-session-btn" title={t('chat_confirm_delete')} style={{ color: '#ef4444', fontWeight: 'bold' }} onClick={() => actions.confirmDeleteSession(id)}>✔️</button>
-            <button className="chat-session-btn" title={t('chat_cancel')} onClick={() => actions.cancelDeleteSession()}>❌</button>
-        </div> : <button className={'chat-session-more-btn' + (menuOpen ? ' active' : '')} id={'session-more-btn-' + id}
+        {emoji}<button type="button" className="chat-session-title" id={'session-title-container-' + id}><span className="chat-session-title-inner" id={'session-title-text-' + id}>{title}</span></button>
+        {deleting ? <DeleteConfirmation confirm={() => actions.confirmDeleteSession(id)} close={closeDelete} t={t}/> : <button className={'chat-session-more-btn' + (menuOpen ? ' active' : '')} id={'session-more-btn-' + id}
             ref={menuOpen ? trigger : undefined} disabled={regenerating.has(id)} aria-expanded={menuOpen} onClick={event => {event.preventDefault();event.stopPropagation();toggleMenu();}} title={t('chat_session_menu_title')} aria-label={t('chat_session_menu_title')}>{regenerating.has(id) ? '⏳' : '⋮'}</button>}
         {menuOpen && !deleting && <div ref={menu} className={'chat-session-dropdown'+(dropup ? ' dropup' : '')} id={'session-dropdown-' + id} onClick={e => e.stopPropagation()}>
-            {([regenerate, rename, actions.deleteSession.bind(actions)] as const).map((action, index) =>
+            {([regenerate, rename, askDelete] as const).map((action, index) =>
                 <Fragment key={index}>{index === 2 && <div className="chat-session-dropdown-divider" />}
                     <button className={'chat-session-dropdown-item' + (index === 2 ? ' danger' : '')} onClick={() => {closeMenu();action(id);}}>
                         <span className="chat-session-dropdown-icon">{['🪄', '✏️', '🗑️'][index]}</span>
@@ -85,6 +101,10 @@ function SessionRow({actions,state,t,selectSession,session,rename,renamingId,reg
 
 export function ChatSidebar(props: SidebarProps) {
     const { state, actions, t } = props;
+    const [deleting, setDeleting] = useState<number | string | null>(null);
+    function closeDelete(target: number | string) {
+        setDeleting(current => current === target ? null : current);
+    }
     const {open,setOpen,wrapper,trigger} = useDismissibleMenu<number>();
     useEffect(() => {setOpen(false);},[state.activeSessionId,setOpen]);
     useEffect(() => {
@@ -92,16 +112,14 @@ export function ChatSidebar(props: SidebarProps) {
     },[state.groups,open,setOpen]);
     if (!state.groups.length) return <div className="chat-sidebar-loading">{t('chat_no_sessions')}</div>;
     return state.groups.map(group => <Fragment key={group.key}>
-        {state.deletingGroupKey === group.key ? <div className="chat-sidebar-group-header confirming">
+        {deleting === group.key ? <div className="chat-sidebar-group-header confirming">
             <span className="chat-group-confirm-label">{t('chat_group_delete_confirm')} ({group.items.length}) ?</span>
-            <div className="chat-group-confirm-actions">
-                <button className="chat-group-btn-confirm" title={t('chat_confirm_delete')} onClick={() => actions.confirmDeleteGroup(group.key)}>✔️</button>
-                <button className="chat-group-btn-cancel" title={t('chat_cancel')} onClick={() => actions.cancelDeleteGroup()}>❌</button>
-            </div>
+            <DeleteConfirmation group confirm={() => actions.confirmDeleteGroup(group.key)} close={() => closeDelete(group.key)} t={t}/>
         </div> : <div className="chat-sidebar-group-header"><span>{group.title}</span>
-            <button className="chat-group-delete-btn" title={t('chat_group_delete_tooltip')} onClick={() => actions.startDeleteGroup(group.key)}>🗑️</button>
+            <button className="chat-group-delete-btn" title={t('chat_group_delete_tooltip')} onClick={() => setDeleting(group.key)}>🗑️</button>
         </div>}
-        {group.items.map(session => <SessionRow key={session.id} {...props} session={session}
+        {group.items.map(session => <SessionRow key={session.id} {...props} session={session} deleting={deleting === session.id}
+            askDelete={setDeleting} closeDelete={() => closeDelete(session.id)}
             menuOpen={open === session.id} toggleMenu={() => setOpen(open === session.id ? false : session.id)}
             closeMenu={() => setOpen(false)} wrapper={wrapper} trigger={trigger}/>)}
     </Fragment>);

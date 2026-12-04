@@ -12,8 +12,8 @@ export interface Message {
     role: string;
     content: string;
     id?: string | number;
-    _thinkOpen?: boolean;
     _streaming?: boolean;
+    awaitingFirstToken?: boolean;
     status?: string;
     entity_snapshots?: Record<string, Snapshot>;
     applied_actions?: string[];

@@ -1,4 +1,4 @@
-import {analyticsQuery} from './useAnalyticsFilters';
+import {analyticsQuery} from './filterPreferences.ts';
 import type {ExportPeriod} from './ExportDialog';
 import {clearToasts} from '../common/toastState.ts';
 import type {exportControls} from './ExportControls';

@@ -1,7 +1,6 @@
 import type {Session} from './ChatSidebar';
 import type {EntityPopoverActions} from './EntityInteractions';
 import type {ReplyActions} from './FormattedReply';
-import {renderTimeline} from './ChatTimeline';
 import type { Message } from './messageContent';
 
 interface Variant { content?:string; timestamp?:string; origin?: string; summary?: string; critique?: string }
@@ -22,8 +21,6 @@ export interface HistoryHost extends ReplyActions, EntityPopoverActions {
     isStreaming?: boolean;
     autoScrollEnabled: boolean;
     userHasScrolledUp: boolean;
-    _isProgrammaticScroll: boolean;
-    _programmaticScrollTimer?: number;
     _toolEmojiMap?: Record<string,string>;
     _formatToolFallback(tool: string): string;
     sessions?: Session[];
@@ -32,45 +29,32 @@ export interface HistoryHost extends ReplyActions, EntityPopoverActions {
     switchMessageVariant(id:number,index:number):Promise<void>; deleteMessageVariant(id:number,index:number):Promise<void>;
     saveEditedMessage(id:number,value:string):void;
     regenerateAiResponse(messageId:number):Promise<void>; executeDeleteMessage(id:number):Promise<boolean>;
-    _suppressScrollDetect(): void;
     updateTokenUsageIndicator(): void;
     renderMath(): void;
     scrollToBottom(): void;
 }
 
 
+interface HistoryView {
+    show(chat: HistoryHost, restore: boolean): void;
+    renderMath(): void;
+    scrollToBottom(): void;
+}
+
+const mountedViews = new WeakMap<object, HistoryView>();
+
+export function bindHistoryView(owner: object, view: HistoryView) {
+    mountedViews.set(owner, view);
+    return () => {
+        if (mountedViews.get(owner) === view) mountedViews.delete(owner);
+    };
+}
+
+export function historyViewFor(owner: object) { return mountedViews.get(owner); }
+
 export function renderHistory(this: HistoryHost, isRestore = false) {
-    const container = document.getElementById('chatMessages');
-    if (!container) return;
-    // Snapshot scroll position before re-rendering
-    const savedScrollTop = container.scrollTop;
-    const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight <= 80;
-
-    this._suppressScrollDetect();
-    renderTimeline(container,this);
+    const view = historyViewFor(this);
+    if (!view) return;
+    view.show(this, isRestore);
     this.updateTokenUsageIndicator();
-    this.renderMath();
-
-    this._isProgrammaticScroll = true;
-    if (isRestore) {
-        const savedScroll = (window.ProfileSessionStorage ?? sessionStorage).getItem(`chatScrollPos_${this.activeSessionId}`);
-        if (savedScroll !== null) {
-            container.scrollTop = parseInt(savedScroll);
-        } else if (this.autoScrollEnabled && !this.userHasScrolledUp) {
-            this.scrollToBottom();
-        }
-    } else {
-        // Only auto-scroll if user hasn't manually scrolled up AND auto-scroll is enabled
-        if (!this.userHasScrolledUp && this.autoScrollEnabled && (wasAtBottom || this.isStreaming)) {
-            this.scrollToBottom();
-        } else {
-            // Strictly preserve manual scroll position when user scrolled up or auto-scroll is off
-            container.scrollTop = savedScrollTop;
-        }
-    }
-    clearTimeout(this._programmaticScrollTimer);
-    this._programmaticScrollTimer = window.setTimeout(() => {
-        this._isProgrammaticScroll = false;
-    }, 60);
-
 }

@@ -1,6 +1,6 @@
 import type {TableProps} from './AnalyticsTable';
-import type {analyticsQuery} from './useAnalyticsFilters';
-import {persistAnalyticsFilters,type AnalyticsFilters} from './filterPreferences';
+import type {analyticsQuery} from './filterPreferences.ts';
+import {persistAnalyticsFilters,type AnalyticsFilters} from './filterPreferences.ts';
 import {controllerMethods} from '../controllerMethods.ts';
 import type {AnalyticsProps, AnalyticsContent} from './AnalyticsScreen';
 import type {Amounts, ReportData, TypeData} from './report';

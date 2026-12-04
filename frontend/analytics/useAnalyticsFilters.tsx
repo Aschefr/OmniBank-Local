@@ -1,22 +1,7 @@
-import {createRef,useImperativeHandle,useRef,useState} from 'react';
+import {useImperativeHandle,useRef,useState} from 'react';
 import {toggleAccountSelection} from './accountSelection';
-import {storedAnalyticsFilters,type AnalyticsFilters} from './filterPreferences';
+import {activeAnalyticsFilters,type AnalyticsFilters} from './filterPreferences';
 import type {AnalyticsProps} from './AnalyticsScreen';
-
-const mounted = createRef<{read():AnalyticsFilters;setDisplayMode(mode:string):void}>();
-const read = () => mounted.current?.read() ?? storedAnalyticsFilters();
-
-// Le moteur de rapport et les graphiques lisent la sélection courante sans dépendre du DOM.
-export const analyticsQuery = {
-    get selectedYears() {return read().selectedYears;},
-    get selectedAccountIds() {return read().selectedAccounts;},
-    get displayMode() {return read().mode;},
-    get reconciled() {return read().reconciled;},
-    get customRange() {return read().custom;},
-    get selectedYear() {const period=read().period;return period.startsWith('y') ? Number(period.slice(1)) : null;},
-    get months() {const period=read().period;return period.startsWith('m') ? Number(period.slice(1)) : null;},
-    setDisplayMode(mode:string) {mounted.current?.setDisplayMode(mode);},
-};
 
 export function useAnalyticsFilters(props:AnalyticsProps) {
     const [filters,setFilters] = useState<AnalyticsFilters>(() => ({
@@ -31,7 +16,7 @@ export function useAnalyticsFilters(props:AnalyticsProps) {
         props.actions.applyFilters(previous,next);
     }
     function setDisplayMode(mode:string) {change({mode:mode === 'charts' ? 'charts' : 'tables'});}
-    useImperativeHandle(mounted,() => ({read:() => latest.current,setDisplayMode}));
+    useImperativeHandle(activeAnalyticsFilters,() => ({read:() => latest.current,setDisplayMode}));
     const actions = {
         showExportModal:() => props.actions.showExportModal(),
         setDisplayMode,

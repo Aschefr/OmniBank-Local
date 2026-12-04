@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {chatActivity} from './activity';
 import {reportDraft, submitChatDraft} from './reportDraft';
 import {streamLines} from './stream';
@@ -12,20 +13,92 @@ import fr from '../../static/i18n/fr.json';
 import { ChatScreen, type ChatActions } from './ChatScreen';
 
 const actions: ChatActions = {
+    loadMessages: fn(async()=>{}), pageLeaving: fn(), pageVisibilityChanged: fn(),
     changeSessionRole: fn(async()=>{}),
     createNewSession: fn(async()=>{}), sendMessage: fn(),
     stopGeneration: fn(), toggleAutoScroll: fn(),
     selectSession: fn(), saveSessionRename: fn(async()=>true),
-    regenerateSessionTitle: fn(async()=>{}), deleteSession: fn(), confirmDeleteSession: fn(),
-    cancelDeleteSession: fn(), startDeleteGroup: fn(), confirmDeleteGroup: fn(), cancelDeleteGroup: fn(),
+    regenerateSessionTitle: fn(async()=>{}), confirmDeleteSession: fn(async()=>true),
+    confirmDeleteGroup: fn(async()=>true),
 };
 const sidebar = {
     groups: [{ key: 'today', title: fr.chat_section_today, items: [{ id: 1, title: 'Budget familial', role: 'advisor' }] }],
-    activeSessionId: 1, deletingSessionId: null, deletingGroupKey: null,
+    activeSessionId: 1,
 };
 export default { title: 'Écrans/Assistant', component: ChatScreen,
     args: { actions, sidebar, t: key => (fr as Record<string, string>)[key] ?? key } } satisfies Meta<typeof ChatScreen>;
 type Story = StoryObj<typeof ChatScreen>;
+
+export const RouteListenerCleanup: Story = {
+    args: {actions: {...actions, activeSessionId: 1}},
+    render: function RouteHarness(args) {
+        const [mounted, setMounted] = useState(true);
+        return <><button onClick={() => setMounted(!mounted)}>Changer de vue</button>
+            {mounted && <ChatScreen {...args}/>}</>;
+    },
+    play: async ({canvas, userEvent, args}) => {
+        const notify = (id: number) => window.dispatchEvent(new CustomEvent('chat:variant_ready', {detail: {session_id: id}}));
+        function dispatchPageEvents() {
+            document.dispatchEvent(new Event('visibilitychange'));
+            window.dispatchEvent(new Event('pagehide'));
+            window.dispatchEvent(new Event('beforeunload'));
+        }
+        notify(8);
+        await expect(args.actions.loadMessages).not.toHaveBeenCalled();
+        notify(1);
+        dispatchPageEvents();
+        await expect(args.actions.loadMessages).toHaveBeenCalledOnce();
+        await expect(args.actions.pageVisibilityChanged).toHaveBeenCalledOnce();
+        await expect(args.actions.pageLeaving).toHaveBeenCalledTimes(2);
+        await userEvent.click(canvas.getByRole('button', {name: 'Changer de vue'}));
+        notify(1);
+        dispatchPageEvents();
+        await expect(args.actions.loadMessages).toHaveBeenCalledOnce();
+        await expect(args.actions.pageVisibilityChanged).toHaveBeenCalledOnce();
+        await expect(args.actions.pageLeaving).toHaveBeenCalledTimes(2);
+        await userEvent.click(canvas.getByRole('button', {name: 'Changer de vue'}));
+        notify(1);
+        await expect(args.actions.loadMessages).toHaveBeenCalledTimes(2);
+    },
+};
+
+export const KeyboardViewport: Story = {
+    render: function ViewportHarness(args) {
+        const [mounted, setMounted] = useState(true);
+        return <><button onClick={() => setMounted(!mounted)}>Changer de vue</button>
+            {mounted && <ChatScreen {...args}/>}</>;
+    },
+    play: async ({canvas, canvasElement, userEvent}) => {
+        const viewport = window.visualViewport!;
+        const width = Object.getOwnPropertyDescriptor(window, 'innerWidth')!;
+        const originalEnabled = chatScroll.enabled;
+        const originalPaused = chatScroll.paused;
+        const messages = canvasElement.querySelector<HTMLElement>('#chatMessages')!;
+        const writeScroll = fn();
+        Object.defineProperty(messages, 'scrollHeight', {configurable: true, value: 450});
+        Object.defineProperty(messages, 'scrollTop', {configurable: true, get: () => 0, set: writeScroll});
+        try {
+            Object.defineProperty(window, 'innerWidth', {configurable: true, value: 390});
+            chatScroll.enabled = true;
+            chatScroll.paused = false;
+            viewport.dispatchEvent(new Event('resize'));
+            await expect(writeScroll).toHaveBeenCalledWith(450);
+            writeScroll.mockClear();
+            chatScroll.paused = true;
+            viewport.dispatchEvent(new Event('scroll'));
+            await expect(writeScroll).not.toHaveBeenCalled();
+            chatScroll.paused = false;
+            await userEvent.click(canvas.getByRole('button', {name: 'Changer de vue'}));
+            viewport.dispatchEvent(new Event('resize'));
+            viewport.dispatchEvent(new Event('scroll'));
+            await expect(writeScroll).not.toHaveBeenCalled();
+        } finally {
+            Object.defineProperty(window, 'innerWidth', width);
+            chatScroll.enabled = originalEnabled;
+            chatScroll.paused = originalPaused;
+        }
+    },
+};
 
 export const Composer: Story = {
     play: async ({ canvas, userEvent, args }) => {
@@ -90,6 +163,12 @@ export const InformationPanel: Story = {
         await userEvent.keyboard('{Escape}');
         await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
         await expect(trigger).toHaveFocus();
+        await userEvent.click(trigger);
+        await userEvent.click(canvas.getByRole('dialog', {name: fr.chat_info_title}));
+        await expect(trigger).toHaveFocus();
+        await userEvent.click(trigger);
+        await userEvent.click(canvas.getByRole('button', {name: fr.btn_close}));
+        await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
     },
 };
 
@@ -97,10 +176,13 @@ export const MemoryPanel: Story = {
     play:async ({canvas,userEvent}) => {
         const original=Object.getOwnPropertyDescriptor(window,'API');
         let resolveFacts: ((facts:unknown[]) => void) | undefined;
+        const facts = [{id:7,session_id:1,fact_key:'Métro',fact_value:'12,75 €'}];
         const get=fn().mockImplementationOnce(() => new Promise(resolve => {resolveFacts=resolve;}))
-            .mockResolvedValue([{id:7,session_id:1,fact_key:'Métro',fact_value:'12,75 €'}]);
+            .mockImplementation(async () => [...facts]);
         const post=fn(async () => ({ok:true}));
-        Object.defineProperty(window,'API',{configurable:true,value:{get,post}});
+        const del=fn(async () => { facts.length = 0; });
+        const confirm=spyOn(window, 'confirm');
+        Object.defineProperty(window,'API',{configurable:true,value:{get,post,del}});
         try {
             const trigger=canvas.getByTitle(fr.chat_btn_memory);
             trigger.focus();
@@ -116,9 +198,29 @@ export const MemoryPanel: Story = {
                 fact_key:'Métro',fact_value:'12,75 €',session_id:1,private_to_session:true,
             }));
             await expect(await canvas.findByRole('textbox',{name:'Métro'})).toHaveValue('12,75 €');
+            await userEvent.click(canvas.getByRole('checkbox', {name: fr.config_ai_memory_scope_session}));
+            await userEvent.type(key, 'Loyer');
+            await userEvent.type(value, '500 €{Enter}');
+            await expect(post).toHaveBeenCalledWith('/api/chat/facts', expect.objectContaining({
+                fact_key:'Loyer', fact_value:'500 €', session_id:null, private_to_session:false,
+            }));
+            const forget = canvas.getByRole('button', {name:new RegExp(fr.config_ai_memory_btn_delete)});
+            confirm.mockReturnValueOnce(false).mockReturnValueOnce(true);
+            await userEvent.click(forget);
+            await expect(del).not.toHaveBeenCalled();
+            await userEvent.click(forget);
+            await expect(del).toHaveBeenCalledWith('/api/chat/facts/7');
+            await waitFor(() => expect(canvas.queryByRole('textbox', {name:'Métro'})).not.toBeInTheDocument());
+            await userEvent.click(canvas.getByRole('dialog', {name: fr.config_ai_memory_title}));
+            await expect(trigger).toHaveFocus();
+            await userEvent.click(trigger);
+            await userEvent.click(canvas.getByRole('button', {name: fr.btn_close}));
+            await expect(trigger).toHaveFocus();
+            await userEvent.click(trigger);
             await userEvent.keyboard('{Escape}');
             await expect(trigger).toHaveFocus();
         } finally {
+            confirm.mockRestore();
             resolveFacts?.([]);
             if (original) Object.defineProperty(window,'API',original);
             else Reflect.deleteProperty(window,'API');
@@ -127,11 +229,38 @@ export const MemoryPanel: Story = {
 };
 
 export const ConfirmGroupDeletion: Story = {
-    args: { sidebar: { ...sidebar, deletingGroupKey: 'today' } },
     play: async ({canvas, userEvent, args}) => {
+        const group = canvas.getByTitle(fr.chat_group_delete_tooltip);
+        await userEvent.click(group);
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByTitle(fr.chat_confirm_delete)).not.toBeInTheDocument();
+        await userEvent.click(canvas.getByTitle(fr.chat_group_delete_tooltip));
         const confirm = canvas.getByTitle(fr.chat_confirm_delete);
         await userEvent.click(confirm);
         await expect(args.actions.confirmDeleteGroup).toHaveBeenCalledWith('today');
+    },
+};
+
+export const SessionSelectionAndDeletion: Story = {
+    play: async ({canvas, userEvent, args}) => {
+        const session = canvas.getByRole('button', {name: 'Budget familial'});
+        session.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.actions.selectSession).toHaveBeenCalledWith(1);
+        await userEvent.dblClick(session);
+        await expect(canvas.getByDisplayValue('Budget familial')).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        async function openDelete() {
+            await userEvent.click(canvas.getByTitle(fr.chat_session_menu_title));
+            await userEvent.click(canvas.getByRole('button', {name: new RegExp(fr.chat_session_delete)}));
+        }
+        await openDelete();
+        await userEvent.click(canvas.getByTitle(fr.chat_cancel));
+        await expect(args.actions.confirmDeleteSession).not.toHaveBeenCalled();
+        await openDelete();
+        await userEvent.keyboard('{Enter}');
+        await expect(args.actions.confirmDeleteSession).toHaveBeenCalledWith(1);
+        await expect(canvas.queryByTitle(fr.chat_confirm_delete)).not.toBeInTheDocument();
     },
 };
 

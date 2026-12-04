@@ -26,3 +26,18 @@ export function persistAnalyticsFilters(previous:AnalyticsFilters,next:Analytics
     if (next.custom.start !== previous.custom.start) write('custom_range_start',next.custom.start);
     if (next.custom.end !== previous.custom.end) write('custom_range_end',next.custom.end);
 }
+
+export const activeAnalyticsFilters: {current:{read():AnalyticsFilters;setDisplayMode(mode:string):void} | null} = {current:null};
+const read = () => activeAnalyticsFilters.current?.read() ?? storedAnalyticsFilters();
+
+// Le moteur de rapport et les graphiques lisent la sélection courante sans dépendre du DOM.
+export const analyticsQuery = {
+    get selectedYears() {return read().selectedYears;},
+    get selectedAccountIds() {return read().selectedAccounts;},
+    get displayMode() {return read().mode;},
+    get reconciled() {return read().reconciled;},
+    get customRange() {return read().custom;},
+    get selectedYear() {const period=read().period;return period.startsWith('y') ? Number(period.slice(1)) : null;},
+    get months() {const period=read().period;return period.startsWith('m') ? Number(period.slice(1)) : null;},
+    setDisplayMode(mode:string) {activeAnalyticsFilters.current?.setDisplayMode(mode);},
+};
