@@ -1,5 +1,8 @@
 import {useSyncExternalStore} from 'react';
 
+import type {ExchangeRate} from './exchangeRates';
+import type {BackupStatus} from './BackupStatusPanel';
+
 export const settingDefaults = {
     enable_bimonthly: 'false',
     enable_attachments: 'false',
@@ -12,6 +15,14 @@ export const settingDefaults = {
     ollama_temperature: '0.3',
     ollama_context: '32768',
     ollama_think: 'true',
+    base_currency: 'EUR',
+    auto_backup_enabled: 'true',
+    auto_backup_frequency: 'daily',
+    auto_backup_max_count: '5',
+    home_point_ai: 'true',
+    ai_reports_enabled: 'false',
+    ai_reports_frequency: 'daily',
+    recurrence_generation_months: '12',
 };
 
 export type SettingValues = typeof settingDefaults;
@@ -22,9 +33,13 @@ interface SettingsSnapshot {
     models: LocalModel[];
     connection?: Connection;
     ready: boolean;
+    query: string;
+    backup?: BackupStatus;
+    rates?: ExchangeRate[];
+    ratesFailed?: boolean;
 }
 
-let snapshot: SettingsSnapshot = {values: settingDefaults, models: [], ready: false};
+let snapshot: SettingsSnapshot = {values: settingDefaults, models: [], ready: false, query:''};
 const listeners = new Set<() => void>();
 function publish(next: SettingsSnapshot) {
     snapshot = next;
@@ -45,11 +60,14 @@ export const settingsState = {
             values[key] = data[key] || settingDefaults[key];
         }
         values.ollama_context = String(Math.max(16384, parseInt(values.ollama_context, 10) || 32768));
-        publish({values, models: [], ready: true});
+        publish({values, models: [], ready: true, query:snapshot.query});
     },
     update(values: Partial<SettingValues>) {
         publish({...snapshot, values: {...snapshot.values, ...values}});
     },
+    search(query: string) { if (query !== snapshot.query) publish({...snapshot,query}); },
+    rates(rates: ExchangeRate[], ratesFailed = false) { publish({...snapshot, rates, ratesFailed}); },
+    backup(backup?: BackupStatus) { publish({...snapshot, backup}); },
     connection(connection: Connection, models: LocalModel[] = []) {
         publish({...snapshot, models, connection});
     },

@@ -9,7 +9,7 @@ export function settingsTab(value?: string): Tab {
 }
 interface Theme { id: string; icon: string; nameKey: string; descKey: string; type: string }
 export interface SettingsProps {
-    active: Tab; t(key: string): string; select(tab: Tab): void; search(value: string): void;
+    query?: string; active: Tab; t(key: string): string; select(tab: Tab): void; search(value: string): void;
     themes: Theme[]; currentTheme: string; applyTheme(id: string): void; themeContainer?: HTMLElement;
 }
 
@@ -49,7 +49,7 @@ export function SettingsHeader(props: SettingsProps) {
     return <>
         <div className="view-header-bar config-header-bar" style={{ position: 'relative', top: 0, marginTop: 0, paddingTop: 0, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div className="view-header-title-group"><h2 className="view-header-title"><span className="config-h-icon"><Icon name="settings" size={22} /></span> <span>{t('nav_configuration')}</span></h2></div>
-            <div className="config-search-box"><span className="config-search-icon"><Icon name="search" size={15} /></span><input type="text" id="configSearchInput" className="config-search-input" placeholder={t('config_search_placeholder')} onInput={e => search(e.currentTarget.value)} /></div>
+            <div className="config-search-box"><span className="config-search-icon"><Icon name="search" size={15} /></span><input type="text" id="configSearchInput" className="config-search-input" placeholder={t('config_search_placeholder')} value={props.query} onChange={e => search(e.currentTarget.value)} /></div>
         </div>
         <div className="config-tabs-bar" id="configTabsBar" role="tablist">{settingsTabs.map(tab => <button key={tab} type="button" role="tab" aria-selected={active === tab} className={'config-tab-btn' + (active === tab ? ' active' : '')} data-tab={tab} onClick={() => select(tab)}>
             <span className="config-tab-icon"><Icon name={tab} size={16} /></span><span>{t('config_tab_' + tab)}</span>

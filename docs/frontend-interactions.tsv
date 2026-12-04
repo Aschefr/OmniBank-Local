@@ -305,47 +305,47 @@ config	Enter a custom context length	frontend/settings/SettingsPage.tsx	review
 config	Choose a context length preset	frontend/settings/SettingsPage.tsx	review		
 config	Toggle reasoning for the local assistant	frontend/settings/SettingsPage.tsx	review		
 config	Enable the cockpit AI summary	frontend/settings/SettingsPage.tsx	review		
-config	Enable scheduled AI reports	frontend/settings/SettingsPage.tsx	review		
-config	Select the AI report frequency	frontend/settings/SettingsPage.tsx	review		
-config	Generate a report immediately	frontend/settings/SettingsPage.tsx	review		
-config	Download the current profile backup	frontend/settings/SettingsPage.tsx	review		
-config	Download a backup of all profiles	frontend/settings/SettingsPage.tsx	review		
+config	Enable scheduled AI reports	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#ReportSchedule	
+config	Select the AI report frequency	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#ReportSchedule	
+config	Generate a report immediately	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#ReportSchedule	
+config	Download the current profile backup	frontend/settings/backupDownloads.ts	native	frontend/settings/BackupDownloads.stories.tsx#BrowserArchiveCleanup	SettingsPage initiates profile download. BrowserArchiveCleanup checks object URL revocation and temporary anchor removal after both success and a thrown click. NativeArchiveHandoff checks the shell endpoint.
+config	Download a backup of all profiles	frontend/settings/backupDownloads.ts	native	frontend/settings/BackupDownloads.stories.tsx#BrowserArchiveCleanup	SettingsPage initiates global download. BrowserArchiveCleanup checks object URL revocation and temporary anchor removal after both success and a thrown click. NativeArchiveHandoff checks the shell endpoint.
 config	Export raw database CSV	frontend/settings/SettingsPage.tsx	review		
-config	Choose a raw database CSV to import	frontend/settings/SettingsPage.tsx	review		
-config	Enable automatic backups	frontend/settings/SettingsPage.tsx	review		
-config	Select automatic backup frequency	frontend/settings/SettingsPage.tsx	review		
-config	Set how many backups to retain	frontend/settings/SettingsPage.tsx	review		
-config	Run an automatic backup now	frontend/settings/SettingsPage.tsx	review		
-config	Choose a backup to restore the current profile	frontend/settings/SettingsPage.tsx	review		
-config	Choose a backup to restore all profiles	frontend/settings/SettingsPage.tsx	review		
+config	Choose a raw database CSV to import	frontend/settings/SettingsFilePicker.tsx	verified	frontend/settings/SettingsFilePicker.stories.tsx#RepeatedFileSelection	The React button opens its referenced file input. Resetting its value as soon as React takes the File permits choosing the same file twice. Component unmount releases the reference.
+config	Enable automatic backups	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#BackupSchedule	
+config	Select automatic backup frequency	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#BackupSchedule	
+config	Set how many backups to retain	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#BackupSchedule	
+config	Run an automatic backup now	frontend/settings/ScheduledPreferences.tsx	verified	frontend/settings/ScheduledPreferences.stories.tsx#BackupSchedule	
+config	Choose a backup to restore the current profile	frontend/settings/SettingsFilePicker.tsx	verified	frontend/settings/SettingsFilePicker.stories.tsx#RestoreArchive	A referenced input restricts the picker to ZIP archives. The React component clears it after taking the selected File.
+config	Choose a backup to restore all profiles	frontend/settings/SettingsFilePicker.tsx	verified	frontend/settings/SettingsFilePicker.stories.tsx#RestoreArchive	A referenced input restricts the picker to ZIP archives. The React component clears it after taking the selected File.
 config	Request a database reset	frontend/settings/SettingsPage.tsx	review		
-config	Change the accounting base currency in settings	frontend/settings/SettingsPage.tsx	review		
-config	Refresh configured exchange rates	frontend/settings/SettingsPage.tsx	review		
-config	Add an exchange rate	frontend/settings/SettingsPage.tsx	review		
+config	Change the accounting base currency in settings	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
+config	Refresh configured exchange rates	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
+config	Add an exchange rate	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Open the setup wizard from settings	frontend/settings/SettingsPage.tsx	review		
 config	Open the data cleanup dialog	frontend/settings/SettingsPage.tsx	review		
-config	Edit the assistant personality	frontend/settings/AiPromptEditor.tsx	review		
-config	Save the assistant personality	frontend/settings/AiPromptEditor.tsx	review		
-config	Restore the default assistant personality	frontend/settings/AiPromptEditor.tsx	review		
-config	Edit the application guide	frontend/settings/AiPromptEditor.tsx	review		
-config	Save the application guide	frontend/settings/AiPromptEditor.tsx	review		
-config	Restore the default application guide	frontend/settings/AiPromptEditor.tsx	review		
-config	Select the prompt preview role	frontend/settings/AiPromptEditor.tsx	review		
-config	Load the assembled prompt preview	frontend/settings/AiPromptEditor.tsx	review		
-config	Enter the local server host	frontend/settings/ServerDialog.tsx	review		
-config	Enter the local server port	frontend/settings/ServerDialog.tsx	review		
-config	Save the tested local server connection	frontend/settings/ServerDialog.tsx	review		
-config	Discover servers on the local network	frontend/settings/ServerDialog.tsx	review		ServerConfig.getLocalIPSubnets owns an RTCPeerConnection with no ICE servers. It closes the connection at end of gathering or timeout. Direct teardown coverage is pending.
-config	Choose a discovered server	frontend/settings/ServerDialog.tsx	review		
-config	Start demo mode from server settings	frontend/settings/ServerDialog.tsx	review		ServerConfig persists demo mode and reloads once. Its demo banner still creates a host outside React. Lifecycle verification is pending.
-config	Forget the configured server	frontend/settings/ServerDialog.tsx	review		
-config	Close server configuration	frontend/settings/ServerDialog.tsx	review		
-config	Reactivate an organisation member	frontend/settings/MemberManagement.tsx	review		
-config	Cancel renaming an organisation member	frontend/settings/MemberManagement.tsx	review		
-config	Cancel creating a profile	frontend/settings/CreateProfileDialog.tsx	review		
-config	Toggle PIN protection for a new profile	frontend/settings/CreateProfileDialog.tsx	review		
-config	Choose the date format for a new profile	frontend/settings/CreateProfileDialog.tsx	review		
-config	Set the pay-cycle day for a new profile	frontend/settings/CreateProfileDialog.tsx	review		
+config	Edit the assistant personality	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestorePersonality	
+config	Save the assistant personality	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestorePersonality	
+config	Restore the default assistant personality	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestorePersonality	
+config	Edit the application guide	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestoreEnglishGuide	
+config	Save the application guide	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestoreEnglishGuide	
+config	Restore the default application guide	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#EditAndRestoreEnglishGuide	
+config	Select the prompt preview role	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#RolePreview	The component invalidates pending preview results on role change and unmount. The story resolves an obsolete role request.
+config	Load the assembled prompt preview	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#RolePreview	The component invalidates pending preview results on role change and unmount. The story resolves an obsolete role request.
+config	Enter the local server host	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#EnglishDiscovery	
+config	Enter the local server port	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#EnglishDiscovery	
+config	Save the tested local server connection	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#EnglishDiscovery	
+config	Discover servers on the local network	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#EnglishDiscovery	
+config	Choose a discovered server	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#EnglishDiscovery	
+config	Start demo mode from server settings	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#EnglishDiscovery	
+config	Forget the configured server	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#EnglishDiscovery	
+config	Close server configuration	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#IgnoreResultsAfterClosing	A scoped ref owns the abort controller. Closing cancels pending requests and restores focus. Late completions cannot save a server.
+config	Reactivate an organisation member	frontend/settings/MemberManagement.tsx	verified	frontend/settings/MemberManagement.stories.tsx#ReactivateAndCancelRename	
+config	Cancel renaming an organisation member	frontend/settings/MemberManagement.tsx	verified	frontend/settings/MemberManagement.stories.tsx#ReactivateAndCancelRename	
+config	Cancel creating a profile	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#DateCycleAndCancel	
+config	Toggle PIN protection for a new profile	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#DateCycleAndCancel	
+config	Choose the date format for a new profile	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#DateCycleAndCancel	
+config	Set the pay-cycle day for a new profile	frontend/settings/CreateProfileDialog.tsx	verified	frontend/settings/CreateProfileDialog.stories.tsx#DateCycleAndCancel	
 dashboard,all_operations	Search ledger entries	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:34 at 2635380a.
 dashboard,all_operations	Expand mobile ledger filters	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:35 at 2635380a.
 dashboard,all_operations	Filter entries by transaction type	frontend/transactions/TransactionsScreen.tsx	review		Source frontend/transactions/TransactionsScreen.tsx:50 at 2635380a.
@@ -780,8 +780,8 @@ config	Save a mapping by double-clicking its category	frontend/settings/SmartLab
 config	Unassign the mapping category	frontend/settings/SmartLabelsPanel.tsx	review		Source frontend/settings/SmartLabelsPanel.tsx:168 at 2635380a.
 config	Expand advanced assistant settings	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:173 at 2635380a.
 config	Expand danger-zone settings	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:329 at 2635380a.
-config	Expand exchange-rate details	frontend/settings/SettingsPage.tsx	review		Source frontend/settings/SettingsPage.tsx:375 at 2635380a.
-config	Expand an assembled prompt layer	frontend/settings/AiPromptEditor.tsx	review		Source frontend/settings/AiPromptEditor.tsx:97 at 2635380a.
+config	Expand exchange-rate details	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
+config	Expand an assembled prompt layer	frontend/settings/AiPromptEditor.tsx	verified	frontend/settings/AiPromptEditor.stories.tsx#RolePreview	The component invalidates pending preview results on role change and unmount. The story resolves an obsolete role request.
 config	Copy the application diagnostic report	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:22 at 2635380a.
 config	Open a diagnostic issue	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:25 at 2635380a.
 config	Toggle the diagnostic log preview	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:28 at 2635380a.
@@ -849,15 +849,15 @@ config	Choose a custom shared storage location	frontend/settings/OrganizationPan
 config	Submit the license activation form	frontend/settings/LicenseDialogs.tsx	review		Source frontend/settings/LicenseDialogs.tsx:39 at 2635380a.
 config	Inspect the license contract	frontend/settings/LicenseDialogs.tsx	review		Source frontend/settings/LicenseDialogs.tsx:58 at 2635380a.
 config	Close the license contract	frontend/settings/LicenseDialogs.tsx	review		Source frontend/settings/LicenseDialogs.tsx:88 at 2635380a.
-config	Copy the automatic backup directory	frontend/settings/BackupStatusPanel.tsx	review		Source frontend/settings/BackupStatusPanel.tsx:23 at 2635380a.
-config	Download an individual automatic backup	frontend/settings/BackupStatusPanel.tsx	review		Source frontend/settings/BackupStatusPanel.tsx:32 at 2635380a.
+config	Copy the automatic backup directory	frontend/settings/BackupStatusPanel.tsx	verified	frontend/settings/BackupStatusPanel.stories.tsx#CopyAndDownload	
+config	Download an individual automatic backup	frontend/settings/BackupStatusPanel.tsx	verified	frontend/settings/BackupStatusPanel.stories.tsx#CopyAndDownload	
 config	Manage a profile PIN	frontend/settings/ProfileCards.tsx	review		Source frontend/settings/ProfileCards.tsx:43 at 2635380a.
 config	Generate a profile recovery code	frontend/settings/ProfileCards.tsx	review		Source frontend/settings/ProfileCards.tsx:44 at 2635380a.
 config	Start profile deletion	frontend/settings/ProfileCards.tsx	review		Source frontend/settings/ProfileCards.tsx:45 at 2635380a.
 config	Remove profile PIN protection	frontend/settings/ProfileDialogs.tsx	review		Source frontend/settings/ProfileDialogs.tsx:103 at 2635380a.
 config	Save a changed profile PIN	frontend/settings/ProfileDialogs.tsx	review		Source frontend/settings/ProfileDialogs.tsx:106 at 2635380a.
 config	Confirm profile deletion	frontend/settings/ProfileDialogs.tsx	review		Source frontend/settings/ProfileDialogs.tsx:118 at 2635380a.
-config	Delete an exchange rate	frontend/settings/ExchangeRateRows.tsx	review		Source frontend/settings/ExchangeRateRows.tsx:17 at 2635380a.
+config	Delete an exchange rate	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Open a cleanup tool using pointer or keyboard	frontend/settings/CleanupTools.tsx	review		Source frontend/settings/CleanupTools.tsx:19 at 2635380a.
 config	Rescan for data cleanup candidates	frontend/settings/CleanupTools.tsx	review		Source frontend/settings/CleanupTools.tsx:55 at 2635380a.
 config	Choose the suggested category type	frontend/settings/MisplacedDetail.tsx	review		Source frontend/settings/MisplacedDetail.tsx:31 at 2635380a.
@@ -893,3 +893,6 @@ config	Set the recurrence forecast horizon	frontend/settings/SettingsPage.tsx	re
 shared	Change the first or second quick payday	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:123 at 2635380a.
 shared	Change the quick pay threshold	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:136 at 2635380a.
 bank_sync	Choose a type for the local account being created	frontend/banking/AccountMappingRows.tsx	review		Source frontend/banking/AccountMappingRows.tsx:72 at 2635380a.
+config	Filter the saved exchange rates	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
+config	Leave offline demo mode from the banner	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#DemoBanner	
+config	Filter settings across tabs	frontend/settings/SettingsPane.tsx	verified	frontend/settings/SettingsPane.stories.tsx#CrossTabSearch	The mounted pane observes translated and asynchronously loaded card text only during search. Its layout effect disconnects on query changes and unmount.

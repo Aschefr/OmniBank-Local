@@ -1,7 +1,12 @@
+import {CurrencySettings} from './CurrencySettings';
 import {AiPromptEditor} from './AiPromptEditor';
 import {CommittedInput} from '../common/CommittedInput';
 import {useState} from 'react';
 import {useSettingsState, type SettingValues} from './settingsState';
+import {SettingsPane} from './SettingsPane';
+import {SettingsFilePicker} from './SettingsFilePicker';
+import {ScheduledPreferences} from './ScheduledPreferences';
+import {BackupStatusPanel} from './BackupStatusPanel';
 import {SettingSwitch} from './SettingSwitch';
 import {MemberManagement} from './MemberManagement';
 import {LockTimeout} from './LockTimeout';
@@ -22,7 +27,8 @@ export interface SettingsCallbacks {
 }
 export function SettingsPage({props, actions, saveLockTimeout, openServer, openWizard}: SettingsCallbacks & {props: SettingsProps}) {
     const active = props.active;
-    const {values, models, connection, ready} = useSettingsState();
+    const {values, models, connection, ready, query, backup, rates, ratesFailed} = useSettingsState();
+    const [monthsDraft, setMonthsDraft] = useState<string | null>(null);
     const [urlDraft, setUrlDraft] = useState<string | null>(null);
     const [temperatureDraft, setTemperatureDraft] = useState<string | null>(null);
     const [contextDraft, setContextDraft] = useState<string | null>(null);
@@ -32,8 +38,8 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
     const toggle = (key: keyof SettingValues) => <SettingSwitch name={key} checked={values[key] === 'true'}
         disabled={!ready} onChange={checked => save(key, String(checked))} />;
     return <>
-        <div id="settingsControls" style={{display:"contents"}}><SettingsHeader {...props}/></div>
-            <div className="config-tab-pane" id="configPane_general" style={{display: active === 'general' ? undefined : 'none'}}>
+        <div id="settingsControls" style={{display:"contents"}}><SettingsHeader {...props} query={query}/></div>
+            <SettingsPane tab="general" active={active} query={query}>
                 <div id="settingsThemes" style={{display:"contents"}}><SettingsThemes {...props}/></div>
                 <div className="config-card" id="configFeaturesCard">
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="7" /><circle cx="16" cy="12" r="3" /></svg></span> <span data-i18n="config_opt_title">{window.i18n.t('config_opt_title')}</span></h3>
@@ -76,12 +82,13 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         {window.i18n.t('config_gen_settings_desc')}
                     </p>
                     <div style={{display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', fontWeight: '500'}}>
-                        <CommittedInput type="number" id="conf_recurrence_months" className="inline-input" min="1" max="36" defaultValue="12" style={{width: '70px', textAlign: 'center', borderRadius: '6px', padding: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)', fontSize: '13px'}} onCommit={() => actions.save()} />
+                        <CommittedInput type="number" id="conf_recurrence_months" className="inline-input" min="1" max="36" disabled={!ready} aria-label={props.t('config_recurrence_months')} value={monthsDraft ?? values.recurrence_generation_months}
+                            onChange={event => setMonthsDraft(event.currentTarget.value)} style={{width: '70px', textAlign: 'center', borderRadius: '6px', padding: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)', fontSize: '13px'}} onCommit={async input => { await save('recurrence_generation_months', input.value || '12'); setMonthsDraft(null); }} />
                         <span data-i18n="config_recurrence_months">Nombre de mois de récurrences à générer à l'avance</span>
                     </div>
                 </div>
-            </div>
-            <div className="config-tab-pane" id="configPane_profiles" style={{display: active === 'profiles' ? undefined : 'none'}}>
+            </SettingsPane>
+            <SettingsPane tab="profiles" active={active} query={query}>
                 <div className="config-card" id="configProfilesCard">
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '15px'}}>
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></span> <span data-i18n="profiles_title">Profils Maîtres</span></h3>
@@ -126,11 +133,11 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         </button>
                     </div>
                 </div>
-            </div>
-            <div className="config-tab-pane" id="configPane_categorization" style={{display: active === 'categorization' ? undefined : 'none'}}>
+            </SettingsPane>
+            <SettingsPane tab="categorization" active={active} query={query}>
                 <SmartLabelsPanel actions={smartLabels}/>
-            </div>
-            <div className="config-tab-pane" id="configPane_ai" style={{display: active === 'ai' ? undefined : 'none'}}>
+            </SettingsPane>
+            <SettingsPane tab="ai" active={active} query={query}>
                 <div className="config-card config-ai-card" id="configAiCard">
                     <div className="config-card-header">
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2" /><circle cx="12" cy="5" r="2" /><path d="M12 7v4" /><line x1="8" y1="16" x2="8.01" y2="16" /><line x1="16" y1="16" x2="16.01" y2="16" /></svg></span> <span data-i18n="config_ai_title">{window.i18n.t('config_ai_title')}</span></h3>
@@ -219,50 +226,23 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <div className="config-card-header">
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg></span> <span data-i18n="config_ai_behavior_title">{window.i18n.t('config_ai_behavior_title')}</span></h3>
                     </div>
-                    {ready && <AiPromptEditor t={props.t} lang={window.i18n.lang === 'en' ? 'en' : 'fr'} config={actions.configData} />}
+                    {ready && <AiPromptEditor key={window.i18n.lang} onSaved={(key, value) => { actions.configData = {...actions.configData, [key]: value}; }} t={props.t} lang={window.i18n.lang === 'en' ? 'en' : 'fr'} config={actions.configData} />}
                 </div>
                 <div className="config-card" id="configPointCard" style={{display: isOrg ? 'none' : undefined}}>
                     <div className="config-card-header">
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg></span> <span data-i18n="settings_point_title">{window.i18n.t('settings_point_title')}</span></h3>
                         <label id="configPointAiToggle" style={{display: aiEnabled ? undefined : 'none'}}>
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_home_point_ai" onChange={() => actions.save()} />
-                                <span className="slider"></span>
-                            </span>
+                            {toggle('home_point_ai')}
                             <span data-i18n="settings_point_ai">{window.i18n.t('settings_point_ai')}</span>
                         </label>
                     </div>
                     <p id="configPointDescAi" style={{display: aiEnabled ? undefined : 'none'}} data-i18n="settings_point_ai_desc">{window.i18n.t('settings_point_ai_desc')}</p>
                     <p id="configPointDescNoAi" data-i18n="settings_point_no_ai_desc" style={{display: aiEnabled ? 'none' : undefined}}>{window.i18n.t('settings_point_no_ai_desc')}</p>
                 </div>
-                <div className="config-card" id="configAiReportsCard" style={{display: isOrg && aiEnabled ? undefined : 'none'}}>
-                    <div className="config-card-header">
-                        <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg></span> <span data-i18n="settings_ai_reports_title">Bilans périodiques</span></h3>
-                        <label>
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_ai_reports_enabled" onChange={event => { actions.toggleAIReports(event.currentTarget.checked); actions.save(); }} />
-                                <span className="slider"></span>
-                            </span>
-                            <span data-i18n="settings_ai_reports_enable">Activer les bilans</span>
-                        </label>
-                    </div>
-                    <p data-i18n="settings_ai_reports_enable_desc">Génère périodiquement une courte notification analytique résumant votre état de santé financière.</p>
-                    <div id="aiReportsSubSettings" style={{display: 'none'}}>
-                        <div className="flex-row-mobile-col config-field-row">
-                            <div className="config-field">
-                                <label className="config-label" htmlFor="conf_ai_reports_frequency" data-i18n="settings_ai_reports_freq">Fréquence des rapports</label>
-                                <select id="conf_ai_reports_frequency" className="inline-input" onChange={() => actions.save()}>
-                                    <option value="daily" data-i18n="settings_ai_reports_freq_daily">Quotidien</option>
-                                    <option value="weekly" data-i18n="settings_ai_reports_freq_weekly">Hebdomadaire (Recommandé)</option>
-                                    <option value="monthly" data-i18n="settings_ai_reports_freq_monthly">Mensuel</option>
-                                </select>
-                            </div>
-                            <button className="btn btn-secondary config-field-action" id="btnTriggerAIReport" onClick={() => actions.triggerAIReportGeneration()} data-i18n="settings_ai_btn_generate_report">Générer un bilan maintenant</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div className="config-tab-pane" id="configPane_data" style={{display: active === 'data' ? undefined : 'none'}}>
+                <ScheduledPreferences kind="report" icon={<svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>} t={props.t}
+                    values={values} ready={ready} save={save} visible={isOrg && aiEnabled} run={() => actions.triggerAIReportGeneration()} />
+            </SettingsPane>
+            <SettingsPane tab="data" active={active} query={query}>
                 <div className="config-card" id="configDataMgmtCard">
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg></span> <span data-i18n="config_data_mgmt">{window.i18n.t('config_data_mgmt')}</span></h3>
                     <p data-i18n="config_data_desc">{window.i18n.t('config_data_desc')}</p>
@@ -281,50 +261,18 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <p data-i18n="backup_global_info_html" className="config-help" dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(props.t("backup_global_info_html"))}}/>
                     <h4 className="config-group-title" data-i18n="config_group_import">{window.i18n ? window.i18n.t('config_group_import') : 'Importer'}</h4>
                     <div className="config-btn-row">
-                        <input type="file" id="rawDbCsvInput" accept=".csv" style={{display: 'none'}} onChange={event => actions.importRawCSV(event.nativeEvent)} />
-                        <button className="btn btn-secondary" onClick={() => document.getElementById('rawDbCsvInput')?.click()}>
-                            <span data-i18n="btn_import_csv_db">Import CSV vers DB</span>
-                        </button>
+                        <SettingsFilePicker id="rawDbCsvInput" accept=".csv" labelKey="btn_import_csv_db" label={props.t('btn_import_csv_db')} className="btn btn-secondary"
+                            onFile={file => actions.importRawCSV(file)} />
                     </div>
                 </div>
-                <div className="config-card" id="configAutoBackupCard">
-                    <div className="config-card-header">
-                        <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg></span> <span data-i18n="config_auto_backup_title">{window.i18n.t('config_auto_backup_title')}</span></h3>
-                        <label>
-                            <span className="toggle-switch">
-                                <input type="checkbox" id="conf_auto_backup_enabled" onChange={event => { actions.toggleAutoBackup(event.currentTarget.checked); actions.save(); }} />
-                                <span className="slider"></span>
-                            </span>
-                            <span data-i18n="config_auto_backup_enable">{window.i18n.t('config_auto_backup_enable')}</span>
-                        </label>
-                    </div>
-                    <p data-i18n="config_auto_backup_desc">{window.i18n.t('config_auto_backup_desc')}</p>
-                    <div id="autoBackupSettings">
-                        <div className="flex-row-mobile-col config-field-row">
-                            <div className="config-field">
-                                <label className="config-label" htmlFor="conf_auto_backup_frequency" data-i18n="config_auto_backup_frequency">{window.i18n.t('config_auto_backup_frequency')}</label>
-                                <select id="conf_auto_backup_frequency" className="inline-input" onChange={() => actions.save()}>
-                                    <option value="daily" data-i18n="config_auto_backup_freq_daily">{window.i18n.t('config_auto_backup_freq_daily')}</option>
-                                    <option value="weekly" data-i18n="config_auto_backup_freq_weekly">{window.i18n.t('config_auto_backup_freq_weekly')}</option>
-                                    <option value="monthly" data-i18n="config_auto_backup_freq_monthly">{window.i18n.t('config_auto_backup_freq_monthly')}</option>
-                                </select>
-                            </div>
-                            <div className="config-field">
-                                <label className="config-label" htmlFor="conf_auto_backup_max_count" data-i18n="config_auto_backup_max_count">{window.i18n.t('config_auto_backup_max_count')}</label>
-                                <select id="conf_auto_backup_max_count" className="inline-input" onChange={() => actions.save()}>
-                                    <option value="3">3</option>
-                                    <option value="5" selected>5</option>
-                                    <option value="10">10</option>
-                                    <option value="20">20</option>
-                                </select>
-                            </div>
-                            <button className="btn btn-secondary config-field-action" id="btnTriggerAutoBackup" onClick={() => actions.triggerAutoBackup()}>
-                                <span data-i18n="config_auto_backup_trigger">{window.i18n.t('config_auto_backup_trigger')}</span>
-                            </button>
-                        </div>
-                        <div id="autoBackupStatusPanel"></div>
-                    </div>
-                </div>
+                <ScheduledPreferences kind="backup" icon={<svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>} t={props.t}
+                    values={values} ready={ready} save={save} run={() => actions.triggerAutoBackup()}>
+                    <div id="autoBackupStatusPanel">{backup && <BackupStatusPanel data={backup} t={props.t}
+                        download={actions.downloadAutoBackup} copy={async path => {
+                            await navigator.clipboard.writeText(path);
+                            showToast(props.t('config_auto_backup_copied'), 'success', 2000);
+                        }} />}</div>
+                </ScheduledPreferences>
                 <details className="config-card config-danger" id="configDangerCard">
                     <summary>
                         <span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg></span>
@@ -336,16 +284,16 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                             <strong data-i18n="btn_restore_backup">Restaurer Sauvegarde (ZIP)</strong>
                             <p data-i18n="config_danger_restore_desc">{window.i18n ? window.i18n.t('config_danger_restore_desc') : 'Remplace les données du profil actif par celles de l\'archive.'}</p>
                         </div>
-                        <input type="file" id="restoreBackupInput" accept=".zip" style={{display: 'none'}} onChange={event => actions.restoreBackup(event.nativeEvent)} />
-                        <button className="btn btn-danger-outline" onClick={() => document.getElementById('restoreBackupInput')?.click()} data-i18n="config_danger_restore_btn">{window.i18n ? window.i18n.t('config_danger_restore_btn') : 'Restaurer'}</button>
+                        <SettingsFilePicker id="restoreBackupInput" accept=".zip" labelKey="config_danger_restore_btn" label={props.t('config_danger_restore_btn')} className="btn btn-danger-outline"
+                            onFile={file => actions.restoreBackup(file)} />
                     </div>
                     <div className="config-danger-row">
                         <div>
                             <strong data-i18n="profiles_restore_all">Restaurer tous les profils (ZIP)</strong>
                             <p data-i18n="config_danger_restore_all_desc">{window.i18n ? window.i18n.t('config_danger_restore_all_desc') : 'Remplace tous les profils par ceux de l\'archive globale.'}</p>
                         </div>
-                        <input type="file" id="restoreAllProfilesBackupInput" accept=".zip" style={{display: 'none'}} onChange={event => actions.restoreAllProfilesBackup(event.nativeEvent)} />
-                        <button className="btn btn-danger-outline" onClick={() => document.getElementById('restoreAllProfilesBackupInput')?.click()} title={window.i18n ? window.i18n.t('profiles_restore_all_tooltip') : 'Restaurer tous les profils maîtres depuis une archive globale'} data-i18n="config_danger_restore_btn">{window.i18n ? window.i18n.t('config_danger_restore_btn') : 'Restaurer'}</button>
+                        <SettingsFilePicker id="restoreAllProfilesBackupInput" accept=".zip" labelKey="config_danger_restore_btn" label={props.t('config_danger_restore_btn')} className="btn btn-danger-outline" title={props.t('profiles_restore_all_tooltip')}
+                            onFile={file => actions.restoreAllProfilesBackup(file)} />
                     </div>
                     <div className="config-danger-row">
                         <div>
@@ -355,60 +303,10 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         <button className="btn btn-danger" onClick={() => actions.clearDB()} data-i18n="btn_clear_db">Vider la base de données</button>
                     </div>
                 </details>
-            </div>
-            <div className="config-tab-pane" id="configPane_advanced" style={{display: active === 'advanced' ? undefined : 'none'}}>
-                <div className="config-card" id="configCurrenciesCard">
-                    <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M18.09 10.37A6 6 0 1 1 10.34 18" /><path d="M7 6h1v4" /></svg></span> <span data-i18n="config_currency_title">Devises & Taux de Change</span></h3>
-                    <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_currency_desc">Configurez la devise principale de l'application et les taux de conversion hors-ligne pour la valeur nette globale.</p>
-                    <div style={{marginBottom: '18px', maxWidth: '320px'}}>
-                        <label style={{display: 'block', fontSize: '11.5px', fontWeight: '600', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '6px'}} data-i18n="config_base_currency_label">Devise Principale Globale</label>
-                        <select id="conf_base_currency" className="inline-input" style={{border: '1px solid var(--border-color)', padding: '8px 12px', width: '100%', fontSize: '13.5px'}} onChange={() => actions.saveBaseCurrency()}>
-                            <option value="EUR">EUR (€) - Euro</option>
-                            <option value="USD">USD ($) - Dollar US</option>
-                            <option value="GBP">GBP (£) - Livre Sterling</option>
-                            <option value="CHF">CHF (CHF) - Franc Suisse</option>
-                            <option value="CAD">CAD (CA$) - Dollar Canadien</option>
-                            <option value="JPY">JPY (¥) - Yen Japonais</option>
-                        </select>
-                    </div>
-                    <details className="config-collapse" id="configRatesDetails">
-                        <summary data-i18n="config_rates_summary">{window.i18n.t('config_rates_summary')}</summary>
-                    <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', margin: '18px 0 10px 0'}}>
-                        <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-                            <h4 style={{margin: '0', fontSize: '13.5px', fontWeight: '600'}} data-i18n="config_exchange_rates_title">Grille des Taux de Change (Hors-Ligne)</h4>
-                            <span id="rateCountBadge" className="badge" style={{background: 'rgba(99,102,241,0.1)', color: 'var(--primary)', fontSize: '11.5px', fontWeight: '600', padding: '2px 8px', borderRadius: '12px'}}>0 devises</span>
-                        </div>
-                        <button className="btn btn-secondary btn-sm" id="btnFetchOnlineRates" onClick={() => actions.fetchOnlineRates()} style={{fontSize: '12px', padding: '4px 10px', display: 'inline-flex', alignItems: 'center', gap: '5px'}} data-i18n="config_btn_fetch_online">🌐 Actualiser en ligne</button>
-                    </div>
-                    <div className="rate-add-container" style={{background: 'var(--bg-base)', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '8px'}}>
-                        <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                            <input type="text" id="rate_from" className="inline-input" placeholder={window.i18n ? window.i18n.t('config_rate_from_placeholder') : 'De (ex: USD)'} style={{flex: '1', minWidth: '80px', textTransform: 'uppercase', fontSize: '13px', textAlign: 'center', fontWeight: '600'}} />
-                            <span style={{fontWeight: '700', color: 'var(--text-muted)', fontSize: '13px'}}>➔</span>
-                            <input type="text" id="rate_to" className="inline-input" placeholder={window.i18n ? window.i18n.t('config_rate_to_placeholder') : 'Vers (ex: EUR)'} style={{flex: '1', minWidth: '80px', textTransform: 'uppercase', fontSize: '13px', textAlign: 'center', fontWeight: '600'}} />
-                        </div>
-                        <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                            <input type="number" id="rate_value" className="inline-input" placeholder={window.i18n ? window.i18n.t('config_rate_val_placeholder') : 'Taux (ex: 0.92)'} step="0.0001" style={{flex: '1', minWidth: '100px', fontSize: '13px'}} />
-                            <button className="btn btn-primary btn-sm" onClick={() => actions.addExchangeRate()} style={{padding: '6px 14px', fontSize: '13px', whiteSpace: 'nowrap', fontWeight: '600'}} data-i18n="config_btn_add_rate">➕ Ajouter</button>
-                        </div>
-                    </div>
-                    <div style={{marginBottom: '8px'}}>
-                        <input type="text" id="rateSearchInput" className="inline-input" placeholder={window.i18n ? window.i18n.t('config_rate_search_placeholder') : '🔍 Rechercher une devise (USD, GBP, CHF...)'} style={{width: '100%', fontSize: '13px', padding: '6px 10px', border: '1px solid var(--border-color)', borderRadius: '6px'}} onInput={() => actions.filterExchangeRates()} />
-                    </div>
-                    <div style={{maxHeight: '220px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '8px', background: 'var(--bg-surface)'}}>
-                        <table className="data-table rates-table" style={{width: '100%', margin: '0', fontSize: '13px', borderCollapse: 'collapse'}}>
-                            <thead style={{position: 'sticky', top: '0', background: 'var(--bg-surface)', zIndex: '2', borderBottom: '1px solid var(--border-color)'}}>
-                                <tr>
-                                    <th style={{padding: '8px 10px', textAlign: 'left', fontSize: '11.5px'}} data-i18n="config_th_pair">Paire</th>
-                                    <th style={{padding: '8px 10px', textAlign: 'left', fontSize: '11.5px'}} data-i18n="config_th_rate">Taux</th>
-                                    <th style={{width: '36px', textAlign: 'center', padding: '8px 4px'}}></th>
-                                </tr>
-                            </thead>
-                            <tbody id="exchangeRatesBody">
-                            </tbody>
-                        </table>
-                    </div>
-                    </details>
-                </div>
+            </SettingsPane>
+            <SettingsPane tab="advanced" active={active} query={query}>
+                <CurrencySettings base={values.base_currency} ready={ready} rates={rates ?? []} failed={ratesFailed ?? false}
+                    t={props.t} service={actions} />
                 <div className="config-card" id="configMaintenanceCard">
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg></span> <span data-i18n="config_maintenance_title">{window.i18n ? window.i18n.t('config_maintenance_title') : 'Maintenance'}</span></h3>
                     <p data-i18n="config_maintenance_desc">{window.i18n ? window.i18n.t('config_maintenance_desc') : ''}</p>
@@ -423,6 +321,6 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </div>
                 </div>
                 <DiagnosticsPanel actions={diagnosticsPanel}/>
-            </div>
+            </SettingsPane>
     </>;
 }

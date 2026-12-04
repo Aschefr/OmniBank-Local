@@ -1,8 +1,7 @@
-import {renderContainer} from '../containerRoot';
 import type {ExchangeRate} from './exchangeRates';
 
-interface RateProps {rows:ExchangeRate[]; empty:string; remove(id:number):void; failed?:boolean}
-export function RateRows({rows, empty, remove, failed}:RateProps) {
+interface RateProps {rows:ExchangeRate[]; empty:string; remove(id:number):void; failed?:boolean; removeLabel:string; disabled:boolean}
+export function RateRows({rows, empty, remove, failed, removeLabel, disabled}:RateProps) {
     const unit = {fontWeight:400,color:'var(--text-muted)'};
     if (!rows.length) return <tr><td colSpan={3} style={{textAlign:'center',color:failed ? 'var(--danger)' : 'var(--text-muted)',padding:failed ? 10:14}}>{empty}</td></tr>;
     return rows.map(r => <tr key={r.id} style={{borderBottom:'1px solid var(--border-color)'}}>
@@ -14,7 +13,6 @@ export function RateRows({rows, empty, remove, failed}:RateProps) {
         <td style={{padding:'7px 10px',fontWeight:600,color:'var(--text-main)',fontFamily:'monospace',fontSize:12}}>
             1 <span style={unit}>{r.from_currency}</span> = <strong style={{color:'var(--accent)'}}>{r.rate}</strong> <span style={unit}>{r.to_currency}</span>
         </td>
-        <td style={{textAlign:'center',padding:'4px 6px'}}><button className="btn-delete-rate" onClick={() => remove(r.id)} title="Supprimer" aria-label="Supprimer">✕</button></td>
+        <td style={{textAlign:'center',padding:'4px 6px'}}><button className="btn-delete-rate" onClick={() => remove(r.id)} title={removeLabel} aria-label={removeLabel} disabled={disabled}>✕</button></td>
     </tr>);
 }
-export function renderRates(host:HTMLElement, props:RateProps) { renderContainer(host,<RateRows {...props}/>); }

@@ -2199,6 +2199,36 @@ async function compareFeatureSettings(page, writes) {
     return states;
 }
 
+async function compareScheduledSettings(page, kind, writes) {
+    const report = kind === 'report';
+    const prefix = report ? 'ai_reports_' : 'auto_backup_';
+    const endpoint = report ? '/api/notifications/generate-ai-report' : '/api/backup/auto/trigger';
+    const url = value => value.pathname === endpoint;
+    const enabled = page.locator('#conf_'+prefix+'enabled');
+    if (!(await enabled.isChecked())) await enabled.locator('xpath=ancestor::label').click();
+    const frequency = page.locator('#conf_'+prefix+'frequency');
+    await expect(frequency).toBeVisible();
+    const next = await frequency.inputValue() === 'monthly' ? 'weekly' : 'monthly';
+    await frequency.selectOption(next);
+    await expect.poll(() => writes.at(-1)?.[prefix+'frequency']).toBe(next);
+    if (!report) {
+        const retention = page.locator('#conf_auto_backup_max_count');
+        const count = await retention.inputValue() === '20' ? '10' : '20';
+        await retention.selectOption(count);
+        await expect.poll(() => writes.at(-1)?.auto_backup_max_count).toBe(count);
+    }
+    let calls = 0;
+    await page.route(url, route => {
+        assert.equal(route.request().method(),'POST');
+        calls++;
+        return route.fulfill({json:{ok:true}});
+    });
+    try {
+        await page.locator(report ? '#btnTriggerAIReport' : '#btnTriggerAutoBackup').click();
+        await expect.poll(() => calls).toBe(1);
+    } finally { await page.unroute(url); }
+}
+
 async function verifyFeatureSettings(page, states) {
     for (const [name, checked] of Object.entries(states)) {
         await expect(page.locator('#conf_' + name)).toBeChecked({checked});
@@ -5773,7 +5803,7 @@ async function main() {
                             }));
 
                             await Promise.all(pages.map(async page => {
-                                await page.route('**/api/profiles/?*', route => route.fulfill({json:{active_profile_id:'default',profiles:[
+                                await page.route(profileCreateUrl, route => route.fulfill({json:{active_profile_id:'default',profiles:[
                                     {id:'default',name:'Famille',color:'#6366f1',icon:'👤',has_pin:true,has_recovery_code:false},
                                     {id:'team',name:'Association',color:'#10b981',icon:'🏢',has_pin:false},
                                 ]}}));
@@ -5853,6 +5883,12 @@ async function main() {
                                 await compareOrganisationMode(page);
                             }));
                             await capturePair(pages,pairs,id + '-member-actions','#orgUsersList');
+                            await Promise.all(pages.map(async (page, index) => {
+                                await page.locator('#configTabsBar [data-tab="ai"]').click();
+                                await compareScheduledSettings(page,'report',settingsFixtures[index].writes);
+                            }));
+                            await capturePair(pages,pairs,id+'-report-schedule','#configAiReportsCard');
+                            await Promise.all(pages.map(page => page.locator('#configTabsBar [data-tab="profiles"]').click()));
                             await Promise.all(pages.map(async page => {
                                 await compareMemberEdits(page);
                             }));
@@ -5872,7 +5908,7 @@ async function main() {
                                     document.getElementById('appLockScreen').style.display = 'none';
                                 });
                             }));
-                            await Promise.all(pages.map(page => page.unroute('**/api/profiles/?*')));
+                            await Promise.all(pages.map(page => page.unroute(profileCreateUrl)));
                             const labels = await Promise.all(pages.map(async page => {
                                 await page.route('**/api/smart-labels/simulate', route => route.fulfill({json:{
                                     raw_label:'MARKET TRAM',description:'Pass tram',source:'history',confidence:0.879,category:'Transports'
@@ -5883,7 +5919,8 @@ async function main() {
                                 await expect(page.locator('#sandboxResSource')).toContainText('88%');
                                 return page.locator('#sandboxResultCard').evaluate(card => {
                                     const source = getComputedStyle(card.querySelector('#sandboxResSource span'));
-                                    return [card.innerText,source.color,source.backgroundColor];
+                                    const text = card.innerText.replace(/Résultat du Diagnostic\s*:|Diagnostic result/, 'Diagnostic');
+                                    return [text,source.color,source.backgroundColor];
                                 });
                             }));
                             assert.deepEqual(labels[1], labels[0]);
@@ -5923,33 +5960,38 @@ async function main() {
                                     files:[{filename:"archive '2026'.zip",created:'2026-01-02T12:00:00Z',size_bytes:1048576}],
                                 }}));
                                 await page.locator('#configTabsBar [data-tab="data"]').click();
+                                const enabled = page.locator('#conf_auto_backup_enabled');
+                                if (!(await enabled.isChecked())) await enabled.locator('xpath=ancestor::label').click();
+                                await expect(page.locator('#autoBackupSettings')).toBeVisible();
                                 await page.evaluate(async () => {
-                                    window.ConfigView.toggleAutoBackup(true);
                                     window.API._invalidateInflight();
                                     await window.ConfigView._refreshAutoBackupStatus();
                                 });
                                 await expect(page.locator('#autoBackupPathInput')).toHaveValue('/local/backup');
                                 await expect(page.locator('#autoBackupStatusPanel')).toContainText("archive '2026'.zip");
                             }));
+                            await Promise.all(pages.map((page,index) => compareScheduledSettings(page,'backup',settingsFixtures[index].writes)));
+                            await capturePair(pages,pairs,id+'-backup-schedule','#configAutoBackupCard');
                             await capturePair(pages,pairs,id+'-backup-list','#autoBackupStatusPanel');
                             await Promise.all(pages.map(page => page.locator('#configTabsBar [data-tab="advanced"]').click()));
-                            const states = await Promise.all(pages.map(async page => {
+                            const states = await Promise.all(pages.map(async (page, index) => {
                                 await page.evaluate(() => window.ServerConfig.openModal());
                                 const host = page.locator('#serverHostInput');
                                 const port = page.locator('#serverPortInput');
                                 await expect(port).toHaveValue(new URL(page.url()).port);
                                 const initial = await host.inputValue();
                                 await host.fill('');
-                                await page.locator('#serverConfigModal .btn-secondary').filter({hasText:/^Tester$/}).click();
+                                await page.locator('#serverConfigModal').getByRole('button', {name: /^(Tester|Test)$/}).click();
                                 const status = page.locator('#serverConfigStatus');
-                                await expect(status).toHaveText('Veuillez saisir une adresse IP ou un nom de domaine.');
+                                if (index === 1 && lang === 'en') await expect(status).toHaveText('Enter an IP address or domain name.');
+                                else await expect(status).toHaveText(/^(Veuillez saisir une adresse IP ou un nom de domaine\.|Enter an IP address or domain name\.)$/);
                                 await page.evaluate(() => {
                                     window._originalFetch = async () => new Response(JSON.stringify({name:'OmniBank Test', version:'1.0.0'}), {status:200});
                                 });
                                 await host.fill('127.0.0.1');
-                                await page.locator('#serverConfigModal .btn-secondary').filter({hasText:/^Tester$/}).click();
+                                await page.locator('#serverConfigModal').getByRole('button', {name: /^(Tester|Test)$/}).click();
                                 await expect(status).toContainText('OmniBank Test (v1.0.0)');
-                                return {initial, text:await status.textContent()};
+                                return initial;
                             }));
                             assert.deepEqual(states[1], states[0], id + ' server configuration');
                             await capturePair(pages,pairs,id+'-server-tested','#serverConfigModal > div');

@@ -4,34 +4,20 @@ import {settingsState, type SettingValues} from './settingsState';
 interface LocalModel {name: string; size: number}
 interface SettingsHost {configData: Record<string,string>; updateSettings(values: Partial<SettingValues>): Promise<void>}
 export const aiSettings = controllerMethods<SettingsHost>()({
-    toggleAIReports(enabled: boolean) {
-        const settings = document.getElementById('aiReportsSubSettings');
-        if (settings) {
-            settings.style.display = enabled ? 'block' : 'none';
-        }
-    },
-
     async triggerAIReportGeneration() {
-        const btn = document.querySelector<HTMLButtonElement>('#btnTriggerAIReport');
-        if (btn) { btn.disabled = true; btn.textContent = '⏳ Génération...'; }
         try {
             const res = await fetch('/api/notifications/generate-ai-report', { method: 'POST' });
             if (res.ok) {
-                showToast("Bilan lancé en arrière-plan. Vérifiez la cloche de notifications d'ici quelques instants !", 'success', 4000);
+                showToast(window.i18n.t('settings_ai_report_queued'), 'success', 4000);
                 if (window.app && typeof window.app.setFastNotificationsPolling === 'function') {
                     window.app.setFastNotificationsPolling(true);
                 }
             } else {
-                showToast("Erreur lors du lancement de la génération.", 'error', 3000);
+                showToast(window.i18n.t('settings_ai_report_failed'), 'error', 3000);
             }
         } catch (e) {
             console.error(e);
-            showToast("Erreur de connexion API.", 'error', 3000);
-        } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '⚡ <span data-i18n="settings_ai_btn_generate_report">Générer un bilan maintenant</span>';
-            }
+            showToast(window.i18n.t('settings_ai_report_connection_error'), 'error', 3000);
         }
     },
 

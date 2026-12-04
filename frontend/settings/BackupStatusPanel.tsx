@@ -1,5 +1,3 @@
-import {renderContainer} from '../containerRoot';
-
 export interface BackupStatus {
     status?:{last_date?:string;last_size_bytes?:number;success:boolean;error?:string};
     files?:{created:string;filename:string;size_bytes:number}[];
@@ -34,4 +32,3 @@ export function BackupStatusPanel({data,t,copy,download}:Props) {
         </>}
     </>;
 }
-export function renderBackupStatus(host:HTMLElement,props:Props | null) {renderContainer(host,props && <BackupStatusPanel {...props}/>);}

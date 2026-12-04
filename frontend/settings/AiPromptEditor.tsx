@@ -1,9 +1,14 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {aiPromptSettings, type PromptKind, type PromptPreview} from './aiPromptSettings';
+
+import {interpolate} from '../locale/I18nManager';
 
 const roles = ['advisor', 'simulator', 'alerts', 'optimizer', 'budget_planner', 'forecaster', 'auditor'];
 
-export function AiPromptEditor({t, lang, config}: {
+export function AiPromptEditor({t, lang, config, onSaved, service = aiPromptSettings, notify = showToast}: {
+    onSaved(key: string, value: string): void;
+    service?: typeof aiPromptSettings;
+    notify?: (message: string, kind: 'success' | 'error') => void;
     t(key: string): string;
     lang: string;
     config: Record<string, string>;
@@ -13,13 +18,16 @@ export function AiPromptEditor({t, lang, config}: {
     const [role, setRole] = useState('advisor');
     const [preview, setPreview] = useState<PromptPreview | 'loading' | 'error'>();
     const [pending, setPending] = useState<PromptKind | null>(null);
+    const previewRequest = useRef(0);
+    const mounted = useRef(true);
     useEffect(() => {
+        mounted.current = true;
         let current = true;
-        aiPromptSettings.defaults(lang).then(data => {
+        service.defaults(lang).then(data => {
             if (current) setDefaults(data);
         }).catch(error => console.error("Échec du chargement des consignes IA", error));
-        return () => { current = false; };
-    }, [lang]);
+        return () => { current = false; mounted.current = false; previewRequest.current++; };
+    }, [lang, service]);
 
     function text(kind: PromptKind) {
         return drafts[kind] ?? (config[aiPromptSettings.key(kind, lang)]?.trim() || defaults[kind]);
@@ -27,27 +35,33 @@ export function AiPromptEditor({t, lang, config}: {
     async function save(kind: PromptKind, restore = false) {
         setPending(kind);
         try {
-            const defaultText = defaults[kind] || (await aiPromptSettings.defaults(lang))[kind];
+            const defaultText = defaults[kind] || (await service.defaults(lang))[kind];
             const value = restore ? defaultText : text(kind).trim();
             const stored = value === defaultText.trim() ? '' : value;
-            await aiPromptSettings.save(kind, lang, stored);
-            config[aiPromptSettings.key(kind, lang)] = stored;
+            await service.save(kind, lang, stored);
+            onSaved(service.key(kind, lang), stored);
+            if (!mounted.current) return;
             setDrafts(previous => ({...previous, [kind]: value || defaultText}));
-            showToast(t(kind === 'guide' ? 'config_ai_guide_saved' : 'config_ai_personality_saved'), 'success');
+            notify(t(kind === 'guide' ? 'config_ai_guide_saved' : 'config_ai_personality_saved'), 'success');
         } catch (error) {
             console.error("Échec de l’enregistrement des consignes IA", error);
-            showToast(t('config_ai_personality_error'), 'error');
+            if (mounted.current) notify(t('config_ai_personality_error'), 'error');
         } finally {
-            setPending(null);
+            if (mounted.current) setPending(null);
         }
     }
     async function loadPreview() {
+        const request = ++previewRequest.current;
         setPreview('loading');
-        try { setPreview(await aiPromptSettings.preview(role, lang)); }
-        catch { setPreview('error'); }
+        try {
+            const result = await service.preview(role, lang);
+            if (request === previewRequest.current) setPreview(result);
+        } catch {
+            if (request === previewRequest.current) setPreview('error');
+        }
     }
     const editor = (kind: PromptKind, rows: number) => <textarea id={'conf_ai_' + kind}
-        className="inline-input config-prompt-textarea" rows={rows} spellCheck={false} aria-label={t('config_ai_' + kind + '_label')}
+        className="inline-input config-prompt-textarea" rows={rows} disabled={pending === kind} spellCheck={false} aria-label={t('config_ai_' + kind + '_label')}
         value={text(kind)} onChange={event => {
             const value = event.currentTarget.value;
             setDrafts(previous => ({...previous, [kind]: value}));
@@ -78,7 +92,11 @@ export function AiPromptEditor({t, lang, config}: {
         <div className="flex-row-mobile-col config-field-row">
             <div className="config-field">
                 <label className="config-label" htmlFor="conf_ai_preview_role">{t('config_ai_preview_role')}</label>
-                <select id="conf_ai_preview_role" className="inline-input" value={role} onChange={event => setRole(event.currentTarget.value)}>
+                <select id="conf_ai_preview_role" className="inline-input" value={role} onChange={event => {
+                    previewRequest.current++;
+                    setRole(event.currentTarget.value);
+                    setPreview(undefined);
+                }}>
                     {roles.map(value => <option key={value} value={value}>{t('config_ai_role_' + value)}</option>)}
                 </select>
             </div>
@@ -91,7 +109,7 @@ export function AiPromptEditor({t, lang, config}: {
             {preview === 'error' && <p className="config-status is-error">{t('config_ai_preview_error')}</p>}
             {typeof preview === 'object' && <>
                 <p className={'config-status ' + (total > preview.num_ctx * 0.6 ? 'is-error' : 'is-ok')}>
-                    {window.i18n.tp('config_ai_preview_tokens', {prompt: preview.prompt_tokens, tools: preview.tools_tokens, total, ctx: preview.num_ctx})}
+                    {interpolate(t('config_ai_preview_tokens'), {prompt: preview.prompt_tokens, tools: preview.tools_tokens, total, ctx: preview.num_ctx})}
                 </p>
                 {preview.layers.map(layer => <details key={layer.id} className="config-collapse">
                     <summary>{t('config_ai_layer_' + layer.id)} · {layer.tokens} tokens</summary>

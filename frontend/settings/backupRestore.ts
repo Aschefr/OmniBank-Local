@@ -1,5 +1,5 @@
-import {renderBackupStatus,type BackupStatus} from './BackupStatusPanel';
-import {backupDownloads} from './backupDownloads';
+import type {BackupStatus} from './BackupStatusPanel';
+import {settingsState} from './settingsState';
 import {openAttachmentFolderPrompt} from '../import/AttachmentFolder';
 import {uploadAttachments} from '../import/attachments';
 import {errorMessage} from '../banking/vault';
@@ -13,11 +13,19 @@ interface RestoreResponse {
     recovery_codes?: Record<string, string>;
 }
 
+// Older callers pass the native change event. React callers already own the picker reset.
+function selectedFile(source: File | Event) {
+    if (source instanceof File) return source;
+    const input = source.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    const file = input.files?.[0];
+    input.value = '';
+    return file;
+}
+
 export const backupRestore = {
-    async importRawCSV(event: Event) {
-        const picker = event.target;
-        if (!(picker instanceof HTMLInputElement)) return;
-        const file = picker.files?.[0];
+    async importRawCSV(source: File | Event) {
+        const file = selectedFile(source);
         if (!file) return;
 
         const formData = new FormData();
@@ -69,8 +77,6 @@ export const backupRestore = {
         } catch (e) {
             console.error(e);
             showInlineMessage(window.i18n.t('title_error'), window.i18n.tp('msg_import_failed', {error: errorMessage(e)}));
-        } finally {
-            picker.value = '';
         }
     },
 
@@ -93,15 +99,12 @@ export const backupRestore = {
         }
     },
 
-    async restoreBackup(event: Event) {
-        const picker = event.target;
-        if (!(picker instanceof HTMLInputElement)) return;
-        const file = picker.files?.[0];
+    async restoreBackup(source: File | Event) {
+        const file = selectedFile(source);
         if (!file) return;
 
         const confirmMsg = window.i18n.t('alert_restore_backup');
         if (!await showInlineConfirm(window.i18n.t('title_restore_critical'), confirmMsg)) {
-            picker.value = '';
             return;
         }
 
@@ -124,8 +127,6 @@ export const backupRestore = {
         } catch (e) {
             console.error(e);
             showInlineMessage(window.i18n.t('title_error'), window.i18n.tp('msg_restore_failed', {error: errorMessage(e)}));
-        } finally {
-            picker.value = '';
         }
     },
 
@@ -136,28 +137,19 @@ export const backupRestore = {
     },
 
     async _refreshAutoBackupStatus() {
-        const panel = document.getElementById('autoBackupStatusPanel');
-        if (!panel) return;
-
+        const revision = ++this.backupRequest;
         try {
             const data = await API.get<BackupStatus>('/api/backup/auto/status');
-            renderBackupStatus(panel,{
-                data,t:key => window.i18n.t(key),download:backupDownloads.downloadAutoBackup,
-                copy:async path => {
-                    await navigator.clipboard.writeText(path);
-                    showToast(window.i18n.t('config_auto_backup_copied'),'success',2000);
-                },
-            });
-        } catch (e) {
-            console.error('[AutoBackup] Erreur chargement statut', e);
-            renderBackupStatus(panel,null);
+            if (revision === this.backupRequest) settingsState.backup(data);
+        } catch (error) {
+            if (revision === this.backupRequest) settingsState.backup();
+            console.error('[AutoBackup] Erreur chargement statut', error);
         }
     },
 
-    async triggerAutoBackup() {
-        const btn = document.querySelector<HTMLButtonElement>('#btnTriggerAutoBackup');
-        if (btn) { btn.disabled = true; btn.textContent = '⏳ ' + window.i18n.t('config_auto_backup_triggered'); }
+    backupRequest: 0,
 
+    async triggerAutoBackup() {
         try {
             const res = await fetch('/api/backup/auto/trigger', { method: 'POST' });
             if (!res.ok) {
@@ -169,24 +161,16 @@ export const backupRestore = {
         } catch (e) {
             console.error('[AutoBackup] Échec du déclenchement', e);
             showToast(window.i18n.t('config_auto_backup_trigger_fail').replace('{error}', errorMessage(e)), 'error', 4000);
-        } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '▶️ <span data-i18n="config_auto_backup_trigger">' + window.i18n.t('config_auto_backup_trigger') + '</span>';
-            }
         }
     },
 
     _askRestoreSecrets: askRestoreSecrets,
 
-    async restoreAllProfilesBackup(event: Event) {
-        const picker = event.target;
-        if (!(picker instanceof HTMLInputElement)) return;
-        const file = picker.files?.[0];
+    async restoreAllProfilesBackup(source: File | Event) {
+        const file = selectedFile(source);
         if (!file) return;
 
         if (!await showInlineConfirm(window.i18n.t('title_restore_critical'), window.i18n.t('alert_restore_all_profiles'))) {
-            picker.value = '';
             return;
         }
 
@@ -233,8 +217,6 @@ export const backupRestore = {
         } catch (err) {
             console.error(err);
             showToast(window.i18n.t('msg_restore_all_failed').replace('{error}', errorMessage(err) || ''), "error");
-        } finally {
-            picker.value = '';
         }
     }
 };

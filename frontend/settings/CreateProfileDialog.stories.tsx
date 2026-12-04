@@ -29,3 +29,19 @@ export const ProtectedProfile: StoryObj<typeof CreateProfileForm> = {
         });
     },
 };
+export const DateCycleAndCancel: StoryObj<typeof CreateProfileForm> = {
+    play:async ({canvas,userEvent,args}) => {
+        await userEvent.type(canvas.getByLabelText(fr.profiles_name_label),'Compte');
+        await userEvent.selectOptions(canvas.getByLabelText(fr.profiles_date_format_label),'YYYY-MM-DD');
+        const day = canvas.getByLabelText(fr.profiles_pay_cycle_day_label);
+        await userEvent.clear(day);
+        await userEvent.type(day,'12');
+        await userEvent.click(canvas.getByRole('checkbox'));
+        await userEvent.click(canvas.getByRole('checkbox'));
+        await userEvent.click(canvas.getByRole('button',{name:fr.profiles_btn_create}));
+        await expect(args.create).toHaveBeenCalledWith(expect.objectContaining({date_format:'YYYY-MM-DD',pay_cycle_day:12}));
+        await expect(args.create).not.toHaveBeenCalledWith(expect.objectContaining({pin:expect.any(String)}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_cancel}));
+        await expect(args.dismiss).toHaveBeenCalledOnce();
+    },
+};

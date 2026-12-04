@@ -1,4 +1,4 @@
-import {renderOfflineDemo,type FoundServer} from './ServerResults';
+export interface FoundServer {ip: string; port: string; name: string; version: string}
 // server_config.js - Remote Server, Local Network Auto-Discovery & Offline Store Demo Mode
 
 import {demoResponse, initialDemoState} from './offlineDemo';
@@ -36,22 +36,11 @@ export const ServerConfig = {
         this.openModal({ autoScan: true });
     },
 
-    _ensureDemoBanner() {
-        if (!this.isDemoMode() || typeof document === 'undefined') return;
-        if (document.getElementById('omniDemoModeBanner')) return;
-        const banner = document.createElement('div');
-        banner.id = 'omniDemoModeBanner';
-        banner.style.cssText = 'background:linear-gradient(90deg,#4f46e5,#0ea5e9);color:#fff;font-size:12px;font-weight:600;padding:6px 14px;display:flex;align-items:center;justify-content:center;gap:12px;z-index:9999;position:relative;';
-        renderOfflineDemo(banner,key => window.i18n.t(key),() => this.disableDemoMode());
-        document.body.prepend(banner);
-    },
-
     _getDemoState() {
         return this._demoState ??= initialDemoState();
     },
 
     handleDemoRequest(url: string, config: RequestInit = {}) {
-        setTimeout(() => this._ensureDemoBanner(), 100);
         return demoResponse(url, config, this._getDemoState());
     },
 
@@ -74,12 +63,15 @@ export const ServerConfig = {
         setSession(null);
     },
 
-    async testConnection(host: string, port: string) {
+    async testConnection(host: string, port: string, signal?: AbortSignal) {
         const cleanHost = host.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
         const protocol = host.startsWith('https://') || port === '443' ? 'https' : 'http';
         const url = cleanHost.includes(':') ? `${protocol}://${cleanHost}` : `${protocol}://${cleanHost}:${port}`;
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
+        const cancel = () => controller.abort();
+        if (signal?.aborted) cancel();
+        else signal?.addEventListener('abort', cancel, {once:true});
+        const timeout = setTimeout(cancel, 4000);
         const fetchFn = window._originalFetch || window.fetch;
         const options = {signal: controller.signal, headers: {Accept: 'application/json'}};
         try {
@@ -90,35 +82,38 @@ export const ServerConfig = {
             return {url, version, name};
         } finally {
             clearTimeout(timeout);
+            signal?.removeEventListener('abort', cancel);
         }
     },
 
     saveConnection(url: string) {
         localStorage.removeItem('omnibank_demo_mode');
         API.setBaseUrl(url);
-        if (typeof showToast === 'function') showToast(`Serveur configuré : ${url}`, 'success');
+        if (typeof showToast === 'function') showToast(window.i18n.tp('server_connection_saved', {url}), 'success');
         this.closeModal();
         setTimeout(() => window.location.reload(), 500);
     },
 
-    async getLocalIPSubnets() {
+    async getLocalIPSubnets(signal?: AbortSignal) {
         const subnets = new Set(['192.168.1', '192.168.0']);
         return new Promise<string[]>((resolve) => {
             try {
                 const pc = new RTCPeerConnection({ iceServers: [] });
-                pc.createDataChannel('omnibank_discovery');
-                pc.createOffer().then(offer => pc.setLocalDescription(offer)).catch(() => {});
-
+                let finished = false;
                 const finish = () => {
-                    try { pc.close(); } catch(e) {}
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    signal?.removeEventListener('abort', finish);
+                    pc.onicecandidate = null;
+                    pc.close();
                     resolve(Array.from(subnets));
                 };
-
                 const timer = setTimeout(finish, 800);
-
+                if (signal?.aborted) { finish(); return; }
+                signal?.addEventListener('abort', finish, {once:true});
                 pc.onicecandidate = (event) => {
-                    if (!event || !event.candidate || !event.candidate.candidate) {
-                        clearTimeout(timer);
+                    if (!event.candidate?.candidate) {
                         finish();
                         return;
                     }
@@ -132,13 +127,17 @@ export const ServerConfig = {
                         }
                     }
                 };
+                try {
+                    pc.createDataChannel('omnibank_discovery');
+                    pc.createOffer().then(offer => finished ? undefined : pc.setLocalDescription(offer)).catch(finish);
+                } catch { finish(); }
             } catch(e) {
                 resolve(Array.from(subnets));
             }
         });
     },
 
-    async discoverServers(inputHost: string, port: string) {
+    async discoverServers(inputHost: string, port: string, signal?: AbortSignal) {
         const found:FoundServer[] = [];
         const fetchFn = window._originalFetch || window.fetch;
 
@@ -170,7 +169,8 @@ export const ServerConfig = {
         addHostAndSubnet(inputHost);
         addHostAndSubnet(currentHost);
 
-        const detectedSubnets = await this.getLocalIPSubnets();
+        const detectedSubnets = await this.getLocalIPSubnets(signal);
+        if (signal?.aborted) return [];
         detectedSubnets.forEach(prefix => {
             for (let i = 1; i <= 254; i++) {
                 const ip = `${prefix}.${i}`;
@@ -179,14 +179,16 @@ export const ServerConfig = {
         });
 
         const checkServer = async (ip:string) => {
+            const controller = new AbortController();
+            const cancel = () => controller.abort();
+            if (signal?.aborted) return null;
+            signal?.addEventListener('abort', cancel, {once:true});
+            const tid = setTimeout(cancel, 1100);
             try {
-                const controller = new AbortController();
-                const tid = setTimeout(() => controller.abort(), 1100);
                 let res = await fetchFn(`http://${ip}:${port}/api/system/discovery`, { signal: controller.signal }).catch(() => null);
                 if (!res || !res.ok) {
                     res = await fetchFn(`http://${ip}:${port}/api/version`, { signal: controller.signal });
                 }
-                clearTimeout(tid);
                 if (res && res.ok) {
                     const json = await res.json();
                     return {
@@ -196,12 +198,15 @@ export const ServerConfig = {
                         version: json.version || '?'
                     };
                 }
-            } catch (e) {}
+            } catch {} finally {
+                clearTimeout(tid);
+                signal?.removeEventListener('abort', cancel);
+            }
             return null;
         };
 
         const chunkSize = 30;
-        for (let i = 0; i < candidates.length; i += chunkSize) {
+        for (let i = 0; !signal?.aborted && i < candidates.length; i += chunkSize) {
             const batch = candidates.slice(i, i + chunkSize);
             const results = await Promise.all(batch.map(ip => checkServer(ip)));
             results.forEach(r => {
@@ -231,14 +236,18 @@ export const ServerConfig = {
         try {
             const cap = window.Capacitor;
             const plugins = cap.Plugins || {};
+            let splashTimer: ReturnType<typeof setTimeout> | undefined;
+            let removeBack: (() => void) | undefined;
+            let active = true;
             if (plugins.SplashScreen && typeof plugins.SplashScreen.hide === 'function') {
-                setTimeout(() => plugins.SplashScreen?.hide().catch(() => {}), 300);
+                splashTimer = setTimeout(() => plugins.SplashScreen?.hide().catch(() => {}), 300);
             }
             if (plugins.StatusBar && typeof plugins.StatusBar.setBackgroundColor === 'function') {
                 plugins.StatusBar.setBackgroundColor({ color: '#0b1120' }).catch(() => {});
             }
             if (plugins.App && typeof plugins.App.addListener === 'function') {
-                plugins.App.addListener('backButton', () => {
+                const handle: unknown = plugins.App.addListener('backButton', () => {
+                    if (!active) return;
                     if (serverDialogSession.get()) {
                         this.closeModal();
                         return;
@@ -258,12 +267,19 @@ export const ServerConfig = {
                         plugins.App.minimizeApp().catch(() => {});
                     }
                 });
+                void Promise.resolve(handle).then(subscription => {
+                    if (!subscription || typeof subscription !== 'object' || !('remove' in subscription) || typeof subscription.remove !== 'function') return;
+                    const unsubscribe = subscription.remove.bind(subscription);
+                    const remove = () => { void Promise.resolve(unsubscribe()).catch(() => {}); };
+                    if (active) removeBack = remove;
+                    else remove();
+                }).catch(() => {});
             }
+            return () => {
+                active = false;
+                clearTimeout(splashTimer);
+                removeBack?.();
+            };
         } catch (e) {}
     }
 };
-
-
-if (typeof document !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => ServerConfig.initNativeBridge());
-}
