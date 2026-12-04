@@ -339,6 +339,27 @@ async function compareChangelog(pages,pairs,id,lang,width) {
     }
 }
 
+async function inspectBalancePoint(page,spot,dataset,width) {
+    await spot.scrollIntoViewIfNeeded();
+    const box = await spot.boundingBox();
+    const point = await spot.evaluate((node, dataset)=> {
+        const chart = Chart.getChart(node);
+        const actual = chart.getDatasetMeta(dataset).data[0];
+        return {x:actual.x,y:actual.y};
+    },dataset);
+    if (width>768) {
+        await page.mouse.move(box.x+point.x,box.y+point.y);
+    } else {
+        const cdp = await page.context().newCDPSession(page);
+        try {
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+point.x,y:box.y+point.y}]});
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        } finally {
+            await cdp.detach();
+        }
+    }
+}
+
 async function compareForecastTracking(pages,pairs,id,width) {
     const endpoint = url => url.pathname === '/api/simulator/forecast-tracking';
     const draft = {
@@ -380,27 +401,14 @@ async function compareForecastTracking(pages,pairs,id,width) {
         await capturePair(pages,pairs,id,panel);
         await Promise.all(pages.map(async (page,index) => {
             const spot = page.locator(canvas);
-            await spot.scrollIntoViewIfNeeded();
-            const box = await spot.boundingBox();
-            const point = await spot.evaluate(node=> {
-                const chart = Chart.getChart(node);
-                const actual = chart.getDatasetMeta(3).data[0];
-                return {x:actual.x,y:actual.y};
-            });
-            if (width>768) {
-                await page.mouse.move(box.x+point.x,box.y+point.y);
-            } else {
-                const cdp = await page.context().newCDPSession(page);
-                try {
-                    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+point.x,y:box.y+point.y}]});
-                    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-                } finally {
-                    await cdp.detach();
-                }
-            }
+            await inspectBalancePoint(page,spot,3,width);
             await expect.poll(() => spot.evaluate(node => Chart.getChart(node).tooltip.dataPoints?.map(item => item.parsed.y)))
                 .toEqual(expect.arrayContaining([151,125.75]));
 
+        }));
+        await capturePair(pages,pairs,id+'-inspected-balance',canvas);
+        await Promise.all(pages.map(async (page,index) => {
+            const spot=page.locator(canvas);
             const element = await spot.elementHandle();
             await page.evaluate(() => window.app.loadView('accounts'));
             await expect(spot).toHaveCount(0);
@@ -2696,7 +2704,7 @@ async function compareOrganizationUsers(pages, pairs, id) {
 
 async function capturePair(pages, pairs, id, selector) {
     const files = [id + '-before.png', id + '-after.png'];
-    await Promise.all(pages.map(page => page.mouse.move(0, 0)));
+    if (!id.endsWith('-inspected-balance')) await Promise.all(pages.map(page => page.mouse.move(0, 0)));
     if (selector) await Promise.all(pages.map(page => page.locator(selector).evaluate(async node => {
         await document.fonts.ready;
         const transitions = node.getAnimations({subtree:true}).filter(animation => animation instanceof CSSTransition);
@@ -5976,6 +5984,14 @@ async function main() {
                             await capturePair(pages, pairs, id + '-events', '.sim-events-card');
                             await capturePair(pages, pairs, id + '-monthly', '#simMonthlyTableContainer');
                             await capturePair(pages, pairs, id + '-trajectory', '.sim-chart-card');
+                            const tooltips = await Promise.all(pages.map(async page => {
+                                const spot = page.locator('#simChartCanvas');
+                                await inspectBalancePoint(page,spot,0,width);
+                                await expect.poll(() => spot.evaluate(node => Chart.getChart(node).tooltip.dataPoints?.[0]?.dataIndex)).toBe(0);
+                                return spot.evaluate(node => Chart.getChart(node).tooltip.dataPoints.map(item => item.parsed.y));
+                            }));
+                            assert.deepEqual(tooltips[1],tooltips[0]);
+                            await capturePair(pages,pairs,id+'-inspected-balance','#simChartCanvas');
                             const revisited = await Promise.all(pages.map(async page => {
                                 const previousCanvas = await page.locator('#simChartCanvas').elementHandle();
                                 await page.evaluate(() => window.app.loadView('dashboard'));

@@ -12,6 +12,7 @@ export function trajectoryOptions(data: ReturnType<typeof trajectoryData>, isDar
         type: 'line',
         data,
         options: {
+            events: [],
             responsive: true,
             maintainAspectRatio: false,
             animation: {

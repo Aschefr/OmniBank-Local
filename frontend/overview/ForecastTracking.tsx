@@ -1,5 +1,6 @@
 import {useLayoutEffect, useRef, useState} from 'react';
 import type {Chart as ChartInstance} from 'chart.js';
+import {useChartInspection} from '../common/useChartInspection';
 import type {Tracking} from './tracking';
 
 declare const Chart: typeof ChartInstance;
@@ -16,6 +17,8 @@ export interface TrackingProps {
 
 function TrackingCanvas({model,label,t}: {model:TrackingChart; label:string; t(key:string):string}) {
     const canvas = useRef<HTMLCanvasElement>(null);
+    const chartRef = useRef<ChartInstance<'line'> | null>(null);
+    const inspection = useChartInspection(chartRef);
     useLayoutEffect(() => {
         const element = canvas.current;
         if (!element || typeof Chart === 'undefined') return;
@@ -45,6 +48,7 @@ function TrackingCanvas({model,label,t}: {model:TrackingChart; label:string; t(k
                 ],
             },
             options: {
+                events: [],
                 responsive: true,
                 maintainAspectRatio: false,
                 animation: false,
@@ -72,9 +76,13 @@ function TrackingCanvas({model,label,t}: {model:TrackingChart; label:string; t(k
                 },
             },
         });
-        return () => chart.destroy();
+        chartRef.current = chart;
+        return () => {
+            chartRef.current = null;
+            chart.destroy();
+        };
     }, [model,t]);
-    return <canvas ref={canvas} id="ovTrackingCanvas" role="img" aria-label={label}/>;
+    return <canvas {...inspection} ref={canvas} id="ovTrackingCanvas" role="img" aria-label={label}/>;
 }
 
 export function ForecastTracking({model,t}: {model:TrackingProps; t(key:string):string}) {

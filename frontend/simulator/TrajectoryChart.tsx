@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Chart } from 'chart.js';
 import { trajectoryData, type BalancePoint } from './trajectoryData';
+import { useChartInspection } from '../common/useChartInspection';
 import { trajectoryOptions } from './trajectoryOptions';
 
 export interface TrajectoryChartProps {
@@ -18,6 +19,8 @@ export interface TrajectoryChartProps {
 export function TrajectoryChart({ Chart, months, confidence, horizon, lang, monthLabel, t, revision, onChart }: TrajectoryChartProps) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const chart = useRef<Chart<'line'> | null>(null);
+
+    const inspection = useChartInspection(chart);
 
     useEffect(() => () => {
         chart.current?.destroy();
@@ -49,5 +52,5 @@ export function TrajectoryChart({ Chart, months, confidence, horizon, lang, mont
         }
     }, [Chart, months, confidence, horizon, lang, monthLabel, t, revision, onChart]);
 
-    return <canvas id="simChartCanvas" ref={canvas} />;
+    return <canvas {...inspection} id="simChartCanvas" ref={canvas} />;
 }
