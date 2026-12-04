@@ -1,98 +1,82 @@
 import {startupState} from '../layout/startupState';
-export const GlobalProgress = {
-    _element: null as HTMLElement | null,
-    _activeCount: 0,
-    _startTimer: undefined as number | undefined,
-    _doneTimer: undefined as number | undefined,
-    _resetTimer: undefined as number | undefined,
-    _progress: 0,
-    _progressInterval: undefined as number | undefined,
 
-    _isAppInitLoaderVisible() {
-        return startupState.started && !startupState.snapshot().revealed;
-    },
+type ProgressPhase = 'unseen' | 'idle' | 'active' | 'done';
 
-    _getOrCreateElement() {
-        if (!this._element || !document.body.contains(this._element)) {
-            this._element = document.getElementById('globalProgressBar');
-            if (!this._element) {
-                this._element = document.createElement('div');
-                this._element.id = 'globalProgressBar';
-                this._element.className = 'global-progress-bar';
-                document.body.appendChild(this._element);
-            }
-        }
-        return this._element;
-    },
+export class RequestProgress {
+    private activeCount = 0;
+    private startTimer?: number;
+    private doneTimer?: number;
+    private resetTimer?: number;
+    private progressInterval?: number;
+    private view: {phase: ProgressPhase; width: number} = {phase: 'unseen', width: 0};
+    private listeners = new Set<() => void>();
+
+    constructor(private readonly startupVisible: () => boolean) {}
+
+    get _activeCount() { return this.activeCount; }
+
+    snapshot = () => this.view;
+
+    subscribe = (listener: () => void) => {
+        this.listeners.add(listener);
+        return () => { this.listeners.delete(listener); };
+    };
+
+    private publish(phase: ProgressPhase, width: number) {
+        this.view = {phase, width};
+        this.listeners.forEach(listener => listener());
+    }
 
     start() {
-        this._activeCount++;
-        clearTimeout(this._doneTimer);
-        clearTimeout(this._resetTimer);
+        this.activeCount++;
+        clearTimeout(this.doneTimer);
+        clearTimeout(this.resetTimer);
 
-        // Ne pas afficher la micro-barre si l'écran de chargement initial plein écran est actif
-        if (this._isAppInitLoaderVisible()) return;
+        // Le chargement plein écran rend la barre de requêtes superflue au démarrage.
+        if (this.startupVisible() || this.activeCount !== 1) return;
 
-        if (this._activeCount === 1) {
-            clearTimeout(this._startTimer);
-            // Seuil de 120ms : évite les micro-flashs sur les requêtes locales instantanées
-            this._startTimer = window.setTimeout(() => {
-                if (this._activeCount > 0 && !this._isAppInitLoaderVisible()) {
-                    const el = this._getOrCreateElement();
-                    el.classList.remove('is-done');
-                    el.classList.add('is-active');
-                    if (this._progress < 15) {
-                        this._progress = 18;
-                    }
-                    el.style.width = `${this._progress}%`;
+        clearTimeout(this.startTimer);
+        this.startTimer = window.setTimeout(() => {
+            if (!this.activeCount || this.startupVisible()) return;
 
-                    clearInterval(this._progressInterval);
-                    this._progressInterval = window.setInterval(() => {
-                        if (this._progress < 85) {
-                            const step = (85 - this._progress) * 0.12;
-                            this._progress += Math.max(step, 0.3);
-                            el.style.width = `${Math.min(this._progress, 88)}%`;
-                        }
-                    }, 180);
-                }
-            }, 120);
-        }
-    },
-
-    done() {
-        this._activeCount = Math.max(0, this._activeCount - 1);
-        if (this._activeCount === 0) {
-            clearTimeout(this._startTimer);
-            clearInterval(this._progressInterval);
-
-            // Fenêtre d'hystérésis (180ms) : évite le clignotement / retour à zéro si une autre requête s'enchaîne
-            clearTimeout(this._doneTimer);
-            this._doneTimer = window.setTimeout(() => {
-                if (this._activeCount > 0) return;
-
-                const el = this._element || document.getElementById('globalProgressBar');
-                if (el && el.classList.contains('is-active')) {
-                    this._progress = 100;
-                    el.style.width = '100%';
-
-                    this._resetTimer = window.setTimeout(() => {
-                        if (this._activeCount > 0) return;
-                        el.classList.add('is-done');
-                        el.classList.remove('is-active');
-
-                        setTimeout(() => {
-                            if (this._activeCount === 0) {
-                                this._progress = 0;
-                                el.style.width = '0%';
-                                el.classList.remove('is-done');
-                            }
-                        }, 400);
-                    }, 180);
+            this.publish('active', this.view.width < 15 ? 18 : this.view.width);
+            clearInterval(this.progressInterval);
+            this.progressInterval = window.setInterval(() => {
+                const width = this.view.width;
+                if (width < 85) {
+                    const step = Math.max((85 - width) * 0.12, 0.3);
+                    this.publish('active', Math.min(width + step, 88));
                 }
             }, 180);
-        }
+        }, 120);
     }
-};
+
+    done() {
+        this.activeCount = Math.max(0, this.activeCount - 1);
+        if (this.activeCount) return;
+
+        clearTimeout(this.startTimer);
+        clearInterval(this.progressInterval);
+
+        // Laisser une requête consécutive reprendre la barre avant de la terminer.
+        clearTimeout(this.doneTimer);
+        this.doneTimer = window.setTimeout(() => {
+            if (this.activeCount || this.view.phase !== 'active') return;
+
+            this.publish('active', 100);
+            this.resetTimer = window.setTimeout(() => {
+                if (this.activeCount) return;
+
+                this.publish('done', 100);
+                window.setTimeout(() => {
+                    if (!this.activeCount) this.publish(this.view.phase === 'done' ? 'idle' : this.view.phase, 0);
+                }, 400);
+            }, 180);
+        }, 180);
+    }
+}
+
+export const GlobalProgress = new RequestProgress(() => startupState.started && !startupState.snapshot().revealed);
 window.GlobalProgress = GlobalProgress;
 
 /**

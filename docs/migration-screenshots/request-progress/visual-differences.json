@@ -1,0 +1,194 @@
+[
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 390,
+    "state": "active",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 390,
+    "state": "completed",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 390,
+    "state": "reset",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 1440,
+    "state": "active",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 1440,
+    "state": "completed",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "fr",
+    "width": 1440,
+    "state": "reset",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 390,
+    "state": "active",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 390,
+    "state": "completed",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 390,
+    "state": "reset",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 1440,
+    "state": "active",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 1440,
+    "state": "completed",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "prior",
+    "locale": "en",
+    "width": 1440,
+    "state": "reset",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 390,
+    "state": "active",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 390,
+    "state": "completed",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 390,
+    "state": "reset",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 1440,
+    "state": "active",
+    "cropMatches": false,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 1440,
+    "state": "completed",
+    "cropMatches": false,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "fr",
+    "width": 1440,
+    "state": "reset",
+    "cropMatches": false,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 390,
+    "state": "active",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 390,
+    "state": "completed",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 390,
+    "state": "reset",
+    "cropMatches": true,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 1440,
+    "state": "active",
+    "cropMatches": false,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 1440,
+    "state": "completed",
+    "cropMatches": false,
+    "top3PixelsMatch": true
+  },
+  {
+    "baseline": "upstream",
+    "locale": "en",
+    "width": 1440,
+    "state": "reset",
+    "cropMatches": false,
+    "top3PixelsMatch": true
+  }
+]

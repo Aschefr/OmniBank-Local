@@ -1,0 +1,470 @@
+[
+  {
+    "name": "prior",
+    "language": "fr",
+    "width": 1440,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "e9eac030ff7abbcaa6ecb24fe9352cc91b370c5cd309465ae4c991288ef3bdac"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "prior",
+    "language": "fr",
+    "width": 390,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "e9eac030ff7abbcaa6ecb24fe9352cc91b370c5cd309465ae4c991288ef3bdac"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "prior",
+    "language": "en",
+    "width": 1440,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "e9eac030ff7abbcaa6ecb24fe9352cc91b370c5cd309465ae4c991288ef3bdac"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "prior",
+    "language": "en",
+    "width": 390,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "e9eac030ff7abbcaa6ecb24fe9352cc91b370c5cd309465ae4c991288ef3bdac"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "candidate",
+    "language": "fr",
+    "width": 1440,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "candidate",
+    "language": "fr",
+    "width": 390,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "candidate",
+    "language": "en",
+    "width": 1440,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "candidate",
+    "language": "en",
+    "width": 390,
+    "hashes": {
+      "html": "27ccab198c2877faea766b0fd9d240485e6cb016c4c9a6b6003de4614d966f5d",
+      "javascript": "4cb1e3d9a762bbd571d67772570d32b4228b2e1510b59e4faf1ad24a5fa3730f"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "upstream",
+    "language": "fr",
+    "width": 1440,
+    "hashes": {
+      "html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "javascript": "b08752acb69451d5e80b230b68c56afd3adcd8512c098bf0858d45d7b62c2e5c"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "upstream",
+    "language": "fr",
+    "width": 390,
+    "hashes": {
+      "html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "javascript": "b08752acb69451d5e80b230b68c56afd3adcd8512c098bf0858d45d7b62c2e5c"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "upstream",
+    "language": "en",
+    "width": 1440,
+    "hashes": {
+      "html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "javascript": "b08752acb69451d5e80b230b68c56afd3adcd8512c098bf0858d45d7b62c2e5c"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  },
+  {
+    "name": "upstream",
+    "language": "en",
+    "width": 390,
+    "hashes": {
+      "html": "2ea7949b256ca9cfde813f01be5a2fd57efe1abf6f8a5cca6d7f918df4a392a6",
+      "javascript": "b08752acb69451d5e80b230b68c56afd3adcd8512c098bf0858d45d7b62c2e5c"
+    },
+    "states": [
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 18
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 26.04
+      },
+      {
+        "phase": "global-progress-bar is-active",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar is-done",
+        "width": 100
+      },
+      {
+        "phase": "global-progress-bar",
+        "width": 0
+      }
+    ]
+  }
+]

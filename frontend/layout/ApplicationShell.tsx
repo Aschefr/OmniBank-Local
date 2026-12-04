@@ -4,6 +4,7 @@ import {CleanupWorkspace} from '../settings/CleanupWorkspace';
 import {RestoreNotice} from '../autopilot/RestoreNotice';
 import {NavigationProvider} from './NavigationPresentation';
 import {ToastStack} from '../common/ToastStack';
+import {RequestProgressBar} from '../common/RequestProgressBar';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 import type {ShellActions} from './shellActions';
@@ -27,6 +28,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <ApplicationActivity app={actions.app}/>
         <RestoreNotice/>
         <ToastStack/>
+        <RequestProgressBar/>
         <ModalBackdropGuard/>
         <OfflineDemoBanner server={actions.server}/>
         <NavigationProvider><ApplicationChrome {...actions}/></NavigationProvider>

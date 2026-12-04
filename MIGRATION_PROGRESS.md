@@ -1,6 +1,17 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,890 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,890 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,882 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,882 nonblank lines.<!-- migration-loc:end -->
+
+## Global request progress
+
+React renders the fixed request indicator through the application shell. The request service retains boot suppression, the 120 ms activation threshold, 180 ms progress ticks, the two 180 ms completion steps, and the 400 ms reset.
+
+Edge compared the previous CSV publication, the candidate, and upstream b077853d in French and English on desktop and mobile. All twelve cases observed the same phases and inline widths. Fast, silent and startup-suppressed requests stayed inactive. A synthetic overlapping request kept the indicator active until the final request finished.
+
+The three-pixel screenshot band matched in 24 of 24 comparisons. The wider crops preserve surrounding page context and can differ across upstream UI versions.
+
+[Evidence gallery](docs/migration-screenshots/request-progress/index.html)
+
 
 React owns remote-account selections, the account creation draft, bulk selection, error recovery and the model study disclosure. Mapping tests exercise a signed CHF opening balance of -7.13, keyboard submission, reload parity and a stream retry. The model test intercepts the local-model download request for a synthetic recommendation. The register shows 936 of 974 verified React-owned interactions. All 485 Storybook cases and 1,355 backend tests passed, along with strict TypeScript, Vite and static Storybook. [Before-and-after evidence](docs/frontend-migration-report.html#bank-mapping-and-model-catalog).
 
