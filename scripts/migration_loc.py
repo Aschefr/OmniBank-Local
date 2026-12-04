@@ -137,7 +137,7 @@ def listener_chart(listeners):
             + row("Interaction and scroll events", BASELINE_UI_LISTENERS, UI_EVENTS)
             + row("Click, change, input, submit and keydown (subset)", 90, CORE_EVENTS)
             + '<figcaption>A source registration can serve many controls. These percentages measure changes in '
-              'listener counts. The share of interactions owned by React still requires a screen-by-screen audit.</figcaption>'
+              'listener counts. React hooks in .ts can own interactions. The interaction register measures ownership.</figcaption>'
               '<details><summary>Counting rules and current files</summary><p>Both revisions use the same literal '
               'addEventListener scan in handwritten non-JSX production modules under frontend and static/js. '
               'It excludes generated bundles, vendors, stories and tests. Comments can match. Dynamic event names, '

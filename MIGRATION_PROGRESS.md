@@ -4,6 +4,8 @@
 
 ### Final migration verification
 
+The two native UI registrations outside TSX belong to the shared React menu hook. It attaches document click and keydown listeners only while a menu is open and removes both on close or unmount. The theme menu Storybook case tests outside click, Escape and focus recovery.
+
 The final register records 953 reachable React-owned interactions and 28 directly tested controls without a production entry. No entries await owner or evidence review. Before-and-after comparisons cover French and English at 390 and 1440 px. The CSV round trip was byte-identical and retained balances of 1032.45 and 200.05. The verified application build passed 494 Storybook cases, 1,355 backend tests, the standalone analytics tests, strict TypeScript, the production Vite build, the static Storybook build, and both dashboard layout and interaction checks.
 
 The application build passed GitHub Actions on [main](https://github.com/holblin/OmniBank-Local/actions/runs/47279748817) and the [migration branch](https://github.com/holblin/OmniBank-Local/actions/runs/47279748700). [Final dashboard evidence](docs/frontend-migration-report.html#final-migration-verification).

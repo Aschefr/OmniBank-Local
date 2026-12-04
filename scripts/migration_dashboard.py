@@ -45,7 +45,7 @@ def dashboard(root, report, ts, js, quoted, handler_baseline, listeners, listene
     cards = (metric('Production TypeScript', f'{ts/(ts+js):.1%}', ts/(ts+js), f'{ts:,} of {ts+js:,} source lines', 'size-title')
              + metric('Quoted event handlers', f'{quoted:,} remaining', (handler_baseline-quoted)/handler_baseline,
                       f'{handler_baseline:,} at baseline', 'handler-chart-title')
-             + metric('Native UI listeners in controllers', f'{listeners:,} remaining',
+             + metric('Native UI listeners outside TSX', f'{listeners:,} registrations',
                       (listener_baseline-listeners)/listener_baseline, f'{listener_baseline} registrations at baseline', 'ui-progress-title'))
     route_bars = []
     for route,data in surface_counts.items():
