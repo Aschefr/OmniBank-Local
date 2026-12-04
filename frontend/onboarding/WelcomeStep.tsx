@@ -1,5 +1,4 @@
 import {useState} from 'react';
-import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import {WizardIcon} from './WizardSteps';
 
 const themes = [
@@ -77,8 +76,4 @@ export function WelcomeStep(props: Props) {
         </div>
         <button className="wizard-btn-primary" disabled={busy} onClick={start}>{t('wizard_btn_start')} →</button>
     </div>;
-}
-
-export function mountWelcome(body:HTMLElement, props:Props) {
-    return mountUpdatingScreen(body, props, current => <WelcomeStep {...current}/>).unmount;
 }

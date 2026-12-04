@@ -1,5 +1,4 @@
 import {useEffect,useState} from 'react';
-import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import {WizardIcon} from './WizardSteps';
 
 interface Scene {icon:string;tag:string;title:string;desc:string;tagLabel:string}
@@ -26,8 +25,4 @@ export function AutomationWalkthrough({scenes,t,nav}:WalkthroughProps) {
             <button className="wizard-btn-primary" onClick={() => nav(1)}>{t('wizard_btn_next')} →</button>
         </div>
     </div>;
-}
-
-export function mountWalkthrough(body:HTMLElement,props:WalkthroughProps) {
-    return mountUpdatingScreen(body,props,value => <AutomationWalkthrough {...value}/>).unmount;
 }

@@ -1,5 +1,4 @@
 import type {ReactNode} from 'react';
-import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import {WizardIcon} from './WizardSteps';
 
 interface SummaryProps {
@@ -50,9 +49,6 @@ export function SetupSummary(props:SummaryProps) {
         </div>
     </div>;
 }
-export function mountSetupSummary(body:HTMLElement,props:SummaryProps) {
-    return mountUpdatingScreen(body,props,value => <SetupSummary {...value}/>).unmount;
-}
 
 interface DemoProps {t(key:string):string;reset():void;keep():void}
 export function DemoBanner({t,reset,keep}:DemoProps) {
@@ -63,7 +59,4 @@ export function DemoBanner({t,reset,keep}:DemoProps) {
             <button id="demoBannerKeep" className="demo-banner-btn" onClick={keep}>{t('demo_banner_keep')}</button>
         </span>
     </>;
-}
-export function mountDemoBanner(host:HTMLElement,props:DemoProps) {
-    return mountUpdatingScreen(host,props,value => <DemoBanner {...value}/>).unmount;
 }

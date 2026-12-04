@@ -1,49 +1,50 @@
 import {Icon as WizardIcon} from '../autopilot/AutomationSettings';
 export {WizardIcon};
 import {useState} from 'react';
-import {mountUpdatingScreen} from '../mountUpdatingScreen';
 
+export interface SecurityDraft {name:string; pinEnabled:boolean; pin:string; pinConfirm:string; autoBackup:boolean}
+export interface PayDraft {day:string; amount:string; isBimonthly:boolean; day2:string}
 interface StepActions {
     _nav(direction:number):void;
-    _saveProfileSecurity():void;
-    _savePayDay():void;
+    _saveProfileSecurity(draft:SecurityDraft):void;
+    _savePayDay(draft:PayDraft):void;
 }
 interface Common {actions:StepActions; t(key:string):string}
 export function ProfileSecurity({actions, t, profileName}: Common & {profileName:string}) {
-    const [pin, setPin] = useState(false);
+    const [draft, setDraft] = useState<SecurityDraft>({name:profileName || 'Finances Personnelles', pinEnabled:false, pin:'', pinConfirm:'', autoBackup:true});
     return (
         <div className="wizard-step-content">
                 <h2 className="wizard-step-title"><WizardIcon name="lock-simple" size={22}/> {t('wizard_profile_title') || 'Profil Maître & Sécurité'}</h2>
                 <p className="wizard-step-desc">{t('wizard_profile_desc') || 'Nommez votre espace et protégez vos données financières locales.'}</p>
                 <div className="wizard-profile-card">
                     <div className="wizard-form-field">
-                        <label style={{fontSize: '11.5px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase'}}>
+                        <label htmlFor="wizProfileName" style={{fontSize: '11.5px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase'}}>
                             {t('wizard_profile_name_label') || 'Nom du profil maître'}
                         </label>
-                        <input type="text" id="wizProfileName" className="wizard-input" defaultValue={profileName || 'Finances Personnelles'} placeholder={t('wizard_profile_name_ph') || 'ex: Finances Personnelles, Foyer...'} />
+                        <input type="text" id="wizProfileName" className="wizard-input" value={draft.name} onChange={e => setDraft({...draft,name:e.currentTarget.value})} placeholder={t('wizard_profile_name_ph') || 'ex: Finances Personnelles, Foyer...'} />
                     </div>
                 </div>
                 <div className="wizard-profile-card">
                     <label className="wizard-ai-toggle-row">
                         <span style={{fontWeight: '600', fontSize: '13.5px'}}><WizardIcon name="key" size={15}/> {t('wizard_profile_pin_enable') || 'Protéger ce profil par un code PIN'}</span>
                         <div className="wizard-toggle">
-                            <input type="checkbox" id="wizPinToggle" onChange={event => setPin(event.currentTarget.checked)} />
+                            <input type="checkbox" id="wizPinToggle" checked={draft.pinEnabled} onChange={e => setDraft({...draft,pinEnabled:e.currentTarget.checked})} />
                             <span className="wizard-toggle-slider"></span>
                         </div>
                     </label>
-                    <div id="wizPinContainer" style={{display: pin ? 'block' : 'none', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--border-color)'}}>
+                    <div id="wizPinContainer" style={{display: draft.pinEnabled ? 'block' : 'none', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--border-color)'}}>
                         <div className="wizard-pin-inputs">
                             <div className="wizard-pin-field">
-                                <label>{t('wizard_profile_pin_label') || 'Code PIN (4 à 6 chiffres)'}</label>
-                                <input type="password" id="wizPinInput" className="wizard-input" maxLength={6} placeholder="••••" style={{textAlign: 'center', letterSpacing: '4px', fontSize: '16px'}} />
+                                <label htmlFor="wizPinInput">{t('wizard_profile_pin_label') || 'Code PIN (4 à 6 chiffres)'}</label>
+                                <input type="password" id="wizPinInput" value={draft.pin} onChange={e => setDraft({...draft,pin:e.currentTarget.value})} className="wizard-input" maxLength={6} placeholder="••••" style={{textAlign: 'center', letterSpacing: '4px', fontSize: '16px'}} />
                             </div>
                             <div className="wizard-pin-field">
-                                <label>{t('wizard_profile_pin_confirm_label') || 'Confirmer le code PIN'}</label>
-                                <input type="password" id="wizPinConfirmInput" className="wizard-input" maxLength={6} placeholder="••••" style={{textAlign: 'center', letterSpacing: '4px', fontSize: '16px'}} />
+                                <label htmlFor="wizPinConfirmInput">{t('wizard_profile_pin_confirm_label') || 'Confirmer le code PIN'}</label>
+                                <input type="password" id="wizPinConfirmInput" value={draft.pinConfirm} onChange={e => setDraft({...draft,pinConfirm:e.currentTarget.value})} className="wizard-input" maxLength={6} placeholder="••••" style={{textAlign: 'center', letterSpacing: '4px', fontSize: '16px'}} />
                             </div>
                         </div>
                         <p className="wizard-hint" style={{marginTop: '8px'}}>
-                            <WizardIcon name="lightbulb" size={15}/> En cas d'inactivité de plus de 5 minutes, OmniBank verrouillera l'écran pour protéger vos données.
+                            <WizardIcon name="lightbulb" size={15}/> {t('wizard_profile_pin_timeout_help')}
                         </p>
                     </div>
                 </div>
@@ -54,14 +55,14 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
                             <p style={{fontSize: '11.5px', color: 'var(--text-muted)', margin: '3px 0 0 0'}}>{t('wizard_autobackup_hint') || 'Crée des sauvegardes ZIP horodatées chaque semaine sur votre disque.'}</p>
                         </div>
                         <div className="wizard-toggle">
-                            <input type="checkbox" id="wizAutoBackupToggle" defaultChecked />
+                            <input type="checkbox" id="wizAutoBackupToggle" checked={draft.autoBackup} onChange={e => setDraft({...draft,autoBackup:e.currentTarget.checked})} />
                             <span className="wizard-toggle-slider"></span>
                         </div>
                     </label>
                 </div>
                 <div className="wizard-nav">
                     <button className="wizard-btn-ghost" onClick={() => actions._nav(-1)}>← {t('wizard_btn_back')}</button>
-                    <button className="wizard-btn-primary" onClick={() => actions._saveProfileSecurity()}>
+                    <button className="wizard-btn-primary" onClick={() => actions._saveProfileSecurity(draft)}>
                         {t('wizard_btn_next')} →
                     </button>
                 </div>
@@ -70,37 +71,37 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
 }
 
 export function PayCycle({actions, t, config}: Common & {config: Record<string, unknown>}) {
-    const [twice, setTwice] = useState(config.base_pay_type === 'bimonthly' && String(config.enable_bimonthly) === 'true');
+    const [draft,setDraft] = useState<PayDraft>({day:String(config.base_pay_day || 28), amount:String(config.base_pay_amount || ''), day2:String(config.base_pay_day_2 || ''), isBimonthly:config.base_pay_type === 'bimonthly' && String(config.enable_bimonthly) === 'true'});
     return (
         <div className="wizard-step-content wizard-center">
                 <h2 className="wizard-step-title"><WizardIcon name="coins" size={22}/> {t('wizard_pay_title')}</h2>
                 <p className="wizard-step-desc" data-i18n="wizard_pay_desc">{t('wizard_pay_desc')}</p>
                 <div className="wizard-pay-input-group">
                     <label data-i18n="wizard_pay_day_label">{t('wizard_pay_day_label')}</label>
-                    <input type="number" id="wizPayDay" className="wizard-input wizard-pay-input" min="1" max="31" placeholder="ex: 28" defaultValue={String(config.base_pay_day || 28)} />
+                    <input type="number" id="wizPayDay" className="wizard-input wizard-pay-input" min="1" max="31" placeholder="ex: 28" value={draft.day} onChange={e => setDraft({...draft,day:e.currentTarget.value})} />
                 </div>
                 <div className="wizard-pay-input-group" style={{marginTop: '14px'}}>
                     <label>{t('wizard_pay_amount_label') || 'Montant net mensuel estimé'}</label>
-                    <input type="number" id="wizPayAmount" defaultValue={String(config.base_pay_amount || '')} className="wizard-input wizard-pay-input" step="0.01" placeholder={t('wizard_pay_amount_ph') || 'ex: 2500.00'} />
+                    <input type="number" id="wizPayAmount" value={draft.amount} onChange={e => setDraft({...draft,amount:e.currentTarget.value})} className="wizard-input wizard-pay-input" step="0.01" placeholder={t('wizard_pay_amount_ph') || 'ex: 2500.00'} />
                     <p className="wizard-hint" style={{marginTop: '5px', fontSize: '11.5px'}}>
                         {t('wizard_pay_amount_hint') || 'Sert à reconnaître votre salaire dans les opérations de la banque. Aucune opération n\'est créée.'}
                     </p>
                 </div>
                 <label className="wizard-bimonthly-toggle" style={{display: 'flex', alignItems: 'center', gap: '10px', margin: '16px 0', cursor: 'pointer', fontSize: '13px', fontWeight: '600'}}>
                     <div className="wizard-toggle">
-                        <input type="checkbox" id="wizBimonthlyToggle" checked={twice} onChange={event => setTwice(event.currentTarget.checked)} />
+                        <input type="checkbox" id="wizBimonthlyToggle" checked={draft.isBimonthly} onChange={e => setDraft({...draft,isBimonthly:e.currentTarget.checked})} />
                         <span className="wizard-toggle-slider"></span>
                     </div>
                     <span data-i18n="wizard_pay_bimonthly">{t('wizard_pay_bimonthly')}</span>
                 </label>
-                <div id="wizPayDay2Group" className="wizard-pay-input-group" style={{display: twice ? 'flex' : 'none'}}>
+                <div id="wizPayDay2Group" className="wizard-pay-input-group" style={{display: draft.isBimonthly ? 'flex' : 'none'}}>
                     <label data-i18n="wizard_pay_day2_label">{t('wizard_pay_day2_label')}</label>
-                    <input type="number" id="wizPayDay2" defaultValue={String(config.base_pay_day_2 || '')} className="wizard-input wizard-pay-input" min="1" max="31" placeholder="ex: 10" />
+                    <input type="number" id="wizPayDay2" value={draft.day2} onChange={e => setDraft({...draft,day2:e.currentTarget.value})} className="wizard-input wizard-pay-input" min="1" max="31" placeholder="ex: 10" />
                 </div>
                 <div className="wizard-nav">
                     <button className="wizard-btn-ghost" onClick={() => actions._nav(-1)}>← {t('wizard_btn_back')}</button>
                     <button className="wizard-btn-ghost" onClick={() => actions._nav(1)} data-i18n="wizard_btn_skip_step">{t('wizard_btn_skip_step')}</button>
-                    <button className="wizard-btn-primary" onClick={() => actions._savePayDay()}>
+                    <button className="wizard-btn-primary" onClick={() => actions._savePayDay(draft)}>
                         {t('wizard_btn_next')} →
                     </button>
                 </div>
@@ -190,14 +191,4 @@ export function OperationGuide({actions, t}: Common) {
                 </div>
             </div>
     );
-}
-
-export function mountWizardStep(body: HTMLElement, step:'profile' | 'pay' | 'guide', actions:StepActions & {_activeProfileName:string}) {
-    const props = {actions, t:(key:string) => window.i18n.t(key)};
-    const screen = mountUpdatingScreen(body, step, current => {
-        if (current === 'profile') return <ProfileSecurity {...props} profileName={actions._activeProfileName}/>;
-        if (current === 'pay') return <PayCycle {...props} config={window.app?.config || {}}/>;
-        return <OperationGuide {...props}/>;
-    });
-    return screen.unmount;
 }

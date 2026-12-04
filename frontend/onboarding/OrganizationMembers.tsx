@@ -1,5 +1,4 @@
 import {useEffect, useRef, useState} from 'react';
-import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import {WizardIcon} from './WizardSteps';
 import {organizationMembers, type OrganizationMember} from '../settings/members';
 
@@ -83,9 +82,4 @@ export function OrganizationMembers({members, t, notify, navigate}: Props) {
             <button className="wizard-btn-primary" onClick={() => navigate(1)}>{t('wizard_btn_next')} →</button>
         </div>
     </div>;
-}
-
-export function mountOrganizationMembers(body: HTMLElement, navigate: Props['navigate']) {
-    return mountUpdatingScreen(body, navigate, nav => <OrganizationMembers members={organizationMembers}
-        t={key => window.i18n.t(key)} notify={showToast} navigate={nav}/>).unmount;
 }

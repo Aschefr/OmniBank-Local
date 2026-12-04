@@ -1,7 +1,7 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
-import {SetupSummary} from './SetupSummary';
+import {SetupSummary,DemoBanner} from './SetupSummary';
 
 export default {
     title:'Assistant/Récapitulatif',component:SetupSummary,
@@ -17,5 +17,23 @@ export const LaunchWithStatement:StoryObj<typeof SetupSummary> = {
         await expect(canvas.getByText('12,34 $')).toBeVisible();
         await userEvent.click(canvas.getByRole('button',{name:fr.wizard_btn_launch_sync}));
         await expect(args.launch).toHaveBeenCalledOnce();
+    },
+};
+
+export const SeedDemo:StoryObj<typeof SetupSummary> = {
+    args:{demo:false},
+    play:async ({canvas,args,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button',{name:fr.wizard_btn_demo}));
+        await expect(args.seedDemo).toHaveBeenCalledOnce();
+    },
+};
+export const DemoActions:StoryObj<typeof DemoBanner> = {
+    render:args => <DemoBanner {...args}/>,
+    args:{t:key => (fr as Record<string,string>)[key] ?? key,reset:fn(),keep:fn()},
+    play:async ({canvas,args,userEvent}) => {
+        await userEvent.click(canvas.getByRole('button',{name:new RegExp(fr.demo_banner_reset)}));
+        await expect(args.reset).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button',{name:fr.demo_banner_keep}));
+        await expect(args.keep).toHaveBeenCalledOnce();
     },
 };

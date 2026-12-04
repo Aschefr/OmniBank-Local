@@ -1,5 +1,4 @@
 import {useRef,useState} from 'react';
-import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import {WizardIcon} from './WizardSteps';
 
 export type EntryMode = 'manual' | 'sync' | 'import' | 'demo';
@@ -49,16 +48,17 @@ function EntryNotice({mode,bankLoaded,banks,linked,t,connect,map}:Props) {
 export function AccountsStep(props:Props) {
     const {mode,t} = props;
     const name = useRef<HTMLInputElement>(null);
+    const [accountName,setAccountName] = useState('');
     const [busy,setBusy] = useState(false);
     const [balance,setBalance] = useState('');
     const [accountType,setAccountType] = useState('Compte courant');
     const [currency,setCurrency] = useState(props.currency in currencies ? props.currency : 'EUR');
     async function add() {
-        if (busy || !name.current) return;
+        if (busy) return;
         setBusy(true);
         try {
-            const saved = await props.add({name:name.current.value.trim(),type:accountType,currency,initial_balance:parseFloat(balance) || 0});
-            if (saved && name.current) {name.current.value = ''; setBalance(''); name.current.focus();}
+            const saved = await props.add({name:accountName.trim(),type:accountType,currency,initial_balance:parseFloat(balance) || 0});
+            if (saved) {setAccountName(''); setBalance(''); name.current?.focus();}
         } finally {setBusy(false);}
     }
     return <div className="wizard-step-content">
@@ -77,7 +77,7 @@ export function AccountsStep(props:Props) {
             <div className="wizard-account-form"><div className="wizard-form-row">
                 <div className="wizard-form-field" style={{flex:2}}>
                     <label htmlFor="wizAccName">{t('wizard_acc_name')}</label>
-                    <input ref={name} type="text" id="wizAccName" className="wizard-input" placeholder={t('wizard_acc_name_ph')}/>
+                    <input ref={name} type="text" value={accountName} onChange={e => setAccountName(e.currentTarget.value)} id="wizAccName" className="wizard-input" placeholder={t('wizard_acc_name_ph')}/>
                 </div>
                 <div className="wizard-form-field" style={{flex:1}}>
                     <label htmlFor="wizAccType">{t('wizard_acc_type')}</label>
@@ -112,8 +112,4 @@ export function AccountsStep(props:Props) {
             <button className="wizard-btn-primary" onClick={props.next}>{t('wizard_btn_next')} →</button>
         </div>
     </div>;
-}
-
-export function mountAccountsStep(body:HTMLElement,props:Props) {
-    return mountUpdatingScreen(body,props,next => <AccountsStep {...next}/>);
 }

@@ -1,17 +1,19 @@
 import {automationCount,automationGroups} from '../autopilot/AutomationSettings';
-import {mountUpdatingScreen} from '../mountUpdatingScreen';
 import {WizardIcon} from './WizardSteps';
 import {OllamaSetup} from './OllamaSetup';
-import type {ComponentProps} from 'react';
+import {useCallback,useRef,type ComponentProps} from 'react';
+import type {OllamaDraft} from './OllamaSetup';
 
 interface Props {
     enabled:boolean;preset:string;threshold:number;open:boolean;toggles:Record<string,boolean>;balancedCount:number;
     t(key:string):string;ollama:ComponentProps<typeof OllamaSetup>;
     enable(value:boolean):void;choose(preset:string):void;changeThreshold(value:number):void;
-    expand():void;toggle(key:string,value:boolean):void;back():void;skip():void;save():void;
+    expand():void;toggle(key:string,value:boolean):void;back():void;skip():void;save(draft:OllamaDraft):void;
 }
 export function AutomationSetup(p:Props) {
     const {t} = p;
+    const draft = useRef<OllamaDraft>({enabled:p.ollama.initialEnabled,url:p.ollama.initialUrl,model:p.ollama.configuredModel,reports:true});
+    const change = useCallback((value:OllamaDraft) => {draft.current = value;},[]);
     const count = Object.values(p.toggles).filter(Boolean).length;
     return <div className="wizard-step-content wizard-center">
         <h2 className="wizard-step-title"><WizardIcon name="robot" size={22}/> {t('wizard_ai_title')}</h2>
@@ -66,16 +68,12 @@ export function AutomationSetup(p:Props) {
                 </div>
             </div>
         </div>
-        <OllamaSetup {...p.ollama}/>
+        <OllamaSetup {...p.ollama} change={change}/>
         <p className="wizard-hint">{t('wizard_ai_optional')}</p>
         <div className="wizard-nav">
             <button className="wizard-btn-ghost" onClick={p.back}>← {t('wizard_btn_back')}</button>
             <button className="wizard-btn-ghost" onClick={p.skip}>{t('wizard_btn_skip_ai')}</button>
-            <button className="wizard-btn-primary" onClick={p.save}>{t('wizard_btn_next')} →</button>
+            <button className="wizard-btn-primary" onClick={() => p.save(draft.current)}>{t('wizard_btn_next')} →</button>
         </div>
     </div>;
-}
-
-export function mountAutomationSetup(body:HTMLElement,props:Props) {
-    return mountUpdatingScreen(body,props,value => <AutomationSetup {...value}/>);
 }

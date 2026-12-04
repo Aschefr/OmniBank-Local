@@ -1,0 +1,314 @@
+{
+  "fr": {
+    "upstream": [
+      [
+        "wizSub_auto_reconcile_transactions",
+        "Rapprocher les opérations de la banque avec les prévisions",
+        "Pointe et réconcilie automatiquement les écritures bancaires avec vos prévisions lorsque le score de confiance atteint le seuil."
+      ],
+      [
+        "wizSub_auto_commit_incoming_transactions",
+        "Enregistrer les nouvelles opérations sans passer par le sas",
+        "Intègre immédiatement les opérations confirmées en base pour garantir l'alignement strict du solde bancaire."
+      ],
+      [
+        "wizSub_auto_assign_chameleon_fallback",
+        "Classer les achats des enseignes qui vendent de tout",
+        "Assigne une catégorie de repli temporaire sécurisée pour les marchands inconnus afin de ne bloquer aucun flux."
+      ],
+      [
+        "wizSub_auto_close_empty_import_sas",
+        "Fermer le sas quand tout est traité",
+        "Clôture automatiquement le sas d'import dès que l'ensemble des écritures du lot ont été traitées."
+      ],
+      [
+        "wizSub_auto_create_missing_categories",
+        "Créer les catégories qui manquent",
+        "Crée automatiquement les catégories détectées lors de l'enrichissement des flux bancaires."
+      ],
+      [
+        "wizSub_auto_promote_recurrences",
+        "Créer les récurrences des prélèvements réguliers",
+        "Crée les récurrences des charges fixes (prêt, assurance, box, énergie) dès leur premier prélèvement, et celles des abonnements après 3 échéances consécutives."
+      ],
+      [
+        "wizSub_auto_link_deviant_recurrences",
+        "Rattacher à sa récurrence un prélèvement au montant différent",
+        "Rapproche les prélèvements récurrents dont le montant fluctue dans une fourchette tolérée de ±15%."
+      ],
+      [
+        "wizSub_auto_propagate_recurrence_hikes",
+        "Suivre une hausse de prix durable",
+        "Ajuste le montant prévisionnel d'un abonnement lorsqu'une hausse tarifaire est constatée sur 3 échéances consécutives."
+      ],
+      [
+        "wizSub_auto_skip_unreconciled_recurrences",
+        "Sauter une échéance jamais prélevée",
+        "Marque comme passée toute échéance récurrente non constatée à la fin du mois sans altérer le template."
+      ],
+      [
+        "wizSub_auto_close_unreconciled_recurrences",
+        "Clôturer une récurrence après trois échéances sautées",
+        "Désactive automatiquement un abonnement récurrent après N échéances consécutives jamais prélevées."
+      ],
+      [
+        "wizSub_auto_create_budget_envelopes",
+        "Créer les enveloppes des nouvelles catégories",
+        "Valide et crée immédiatement les enveloppes suggérées sans attendre votre approbation manuelle."
+      ],
+      [
+        "wizSub_auto_apply_budget_suggestions",
+        "Ajuster les plafonds qui suivent les récurrences",
+        "Quand le montant d'une charge récurrente change, ajuste le plafond de l'enveloppe qui la suit."
+      ],
+      [
+        "wizSub_bank_auto_sync_enabled",
+        "Relever les comptes en arrière-plan",
+        "Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé."
+      ],
+      [
+        "wizSub_enable_budget_creation_suggestions",
+        "Proposer de nouvelles enveloppes",
+        "Analyse vos dépenses réelles pour proposer la création d'enveloppes sur vos postes récurrents."
+      ],
+      [
+        "wizSub_enable_budget_recalibration_suggestions",
+        "Proposer des plafonds à revoir",
+        "Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider."
+      ]
+    ],
+    "previous": [
+      [
+        "wizSub_auto_reconcile_transactions",
+        "Auto-Rapprochement haute certitude",
+        "Pointe et réconcilie automatiquement les écritures bancaires avec vos prévisions lorsque le score de confiance atteint le seuil."
+      ],
+      [
+        "wizSub_auto_commit_incoming_transactions",
+        "Enregistrement direct des écritures",
+        "Intègre immédiatement les opérations confirmées en base pour garantir l'alignement strict du solde bancaire."
+      ],
+      [
+        "wizSub_auto_assign_chameleon_fallback",
+        "Catégorisation repli / caméléon",
+        "Assigne une catégorie de repli temporaire sécurisée pour les marchands inconnus afin de ne bloquer aucun flux."
+      ],
+      [
+        "wizSub_auto_close_empty_import_sas",
+        "Fermeture automatique du Sas d'attente",
+        "Clôture automatiquement le sas d'import dès que l'ensemble des écritures du lot ont été traitées."
+      ],
+      [
+        "wizSub_bank_auto_sync_enabled",
+        "Synchronisation bancaire en arrière-plan",
+        "Effectue le relevé bancaire périodique autonome (3h à 48h) lorsque le coffre-fort est déverrouillé."
+      ],
+      [
+        "wizSub_auto_create_missing_categories",
+        "Création autonome des catégories",
+        "Crée automatiquement les catégories détectées lors de l'enrichissement des flux bancaires."
+      ],
+      [
+        "wizSub_auto_promote_recurrences",
+        "Création automatique des récurrences",
+        "Crée les récurrences des charges fixes (prêt, assurance, box, énergie) dès leur premier prélèvement, et celles des abonnements après 3 échéances consécutives."
+      ],
+      [
+        "wizSub_auto_link_deviant_recurrences",
+        "Rapprochement déviant tolérant",
+        "Rapproche les prélèvements récurrents dont le montant fluctue dans une fourchette tolérée de ±15%."
+      ],
+      [
+        "wizSub_auto_propagate_recurrence_hikes",
+        "Propagation automatique des hausses",
+        "Ajuste le montant prévisionnel d'un abonnement lorsqu'une hausse tarifaire est constatée sur 3 échéances consécutives."
+      ],
+      [
+        "wizSub_auto_skip_unreconciled_recurrences",
+        "Saut d'échéance automatique",
+        "Marque comme passée toute échéance récurrente non constatée à la fin du mois sans altérer le template."
+      ],
+      [
+        "wizSub_auto_close_unreconciled_recurrences",
+        "Clôture après échéances manquées",
+        "Désactive automatiquement un abonnement récurrent après N échéances consécutives jamais prélevées."
+      ],
+      [
+        "wizSub_enable_budget_creation_suggestions",
+        "Suggestions de nouvelles enveloppes",
+        "Analyse vos dépenses réelles pour proposer la création d'enveloppes sur vos postes récurrents."
+      ],
+      [
+        "wizSub_enable_budget_recalibration_suggestions",
+        "Suggestions de plafonds à revoir",
+        "Signale les enveloppes mensuelles dépassées, ou utilisées à moins de 60 %, trois périodes de suite, et propose un nouveau plafond à valider."
+      ],
+      [
+        "wizSub_auto_create_budget_envelopes",
+        "Création 100% autonome des enveloppes",
+        "Valide et crée immédiatement les enveloppes suggérées sans attendre votre approbation manuelle."
+      ],
+      [
+        "wizSub_auto_apply_budget_suggestions",
+        "Plafonds qui suivent les récurrences",
+        "Quand le montant d'une charge récurrente change, ajuste le plafond de l'enveloppe qui la suit."
+      ]
+    ]
+  },
+  "en": {
+    "upstream": [
+      [
+        "wizSub_auto_reconcile_transactions",
+        "Reconcile bank operations with planned payments",
+        "Automatically points and reconciles bank transactions with forecasts when confidence reaches threshold."
+      ],
+      [
+        "wizSub_auto_commit_incoming_transactions",
+        "Record new operations without the waiting area",
+        "Immediately commits confirmed operations into database to guarantee strict bank balance alignment."
+      ],
+      [
+        "wizSub_auto_assign_chameleon_fallback",
+        "File purchases from stores that sell everything",
+        "Assigns a secure temporary fallback category for unknown merchants so no feed is blocked."
+      ],
+      [
+        "wizSub_auto_close_empty_import_sas",
+        "Close the waiting area once everything is handled",
+        "Automatically closes the import staging area once all transactions in a batch have been processed."
+      ],
+      [
+        "wizSub_auto_create_missing_categories",
+        "Create missing categories",
+        "Automatically creates categories detected during bank feed enrichment."
+      ],
+      [
+        "wizSub_auto_promote_recurrences",
+        "Create recurrences for regular debits",
+        "Creates recurrences for fixed charges (loan, insurance, internet box, energy) from their first debit, and for subscriptions after 3 consecutive payments."
+      ],
+      [
+        "wizSub_auto_link_deviant_recurrences",
+        "Link a debit of a different amount to its recurrence",
+        "Reconciles recurring debits whose amounts fluctuate within a tolerated range of ±15%."
+      ],
+      [
+        "wizSub_auto_propagate_recurrence_hikes",
+        "Follow a lasting price rise",
+        "Adjusts projected subscription amounts when a price increase is observed across 3 consecutive terms."
+      ],
+      [
+        "wizSub_auto_skip_unreconciled_recurrences",
+        "Skip a payment never debited",
+        "Marks any recurring due date unobserved at month-end as passed without altering the template."
+      ],
+      [
+        "wizSub_auto_close_unreconciled_recurrences",
+        "Close a recurrence after three skipped payments",
+        "Automatically deactivates a recurring subscription after N consecutive uncollected due dates."
+      ],
+      [
+        "wizSub_auto_create_budget_envelopes",
+        "Create envelopes for new categories",
+        "Immediately validates and creates suggested envelopes without waiting for manual approval."
+      ],
+      [
+        "wizSub_auto_apply_budget_suggestions",
+        "Adjust limits that follow recurrences",
+        "When the amount of a recurring charge changes, adjusts the limit of the envelope that tracks it."
+      ],
+      [
+        "wizSub_bank_auto_sync_enabled",
+        "Fetch statements in the background",
+        "Executes periodic autonomous bank sync (3h to 48h) when vault is unlocked."
+      ],
+      [
+        "wizSub_enable_budget_creation_suggestions",
+        "Suggest new envelopes",
+        "Analyzes actual expenses to propose envelope creations for recurrent spending."
+      ],
+      [
+        "wizSub_enable_budget_recalibration_suggestions",
+        "Suggest limits to review",
+        "Flags monthly envelopes that were exceeded, or less than 60% used, three periods in a row, and suggests a new limit to approve."
+      ]
+    ],
+    "previous": [
+      [
+        "wizSub_auto_reconcile_transactions",
+        "High-Confidence Auto-Reconciliation",
+        "Automatically points and reconciles bank transactions with forecasts when confidence reaches threshold."
+      ],
+      [
+        "wizSub_auto_commit_incoming_transactions",
+        "Direct Transaction Commit",
+        "Immediately commits confirmed operations into database to guarantee strict bank balance alignment."
+      ],
+      [
+        "wizSub_auto_assign_chameleon_fallback",
+        "Chameleon / Fallback Categorization",
+        "Assigns a secure temporary fallback category for unknown merchants so no feed is blocked."
+      ],
+      [
+        "wizSub_auto_close_empty_import_sas",
+        "Automatic Empty Sas Closure",
+        "Automatically closes the import staging area once all transactions in a batch have been processed."
+      ],
+      [
+        "wizSub_bank_auto_sync_enabled",
+        "Background Bank Synchronization",
+        "Executes periodic autonomous bank sync (3h to 48h) when vault is unlocked."
+      ],
+      [
+        "wizSub_auto_create_missing_categories",
+        "Autonomous Category Creation",
+        "Automatically creates categories detected during bank feed enrichment."
+      ],
+      [
+        "wizSub_auto_promote_recurrences",
+        "Automatic recurrence creation",
+        "Creates recurrences for fixed charges (loan, insurance, internet box, energy) from their first debit, and for subscriptions after 3 consecutive payments."
+      ],
+      [
+        "wizSub_auto_link_deviant_recurrences",
+        "Tolerant Deviant Reconciliation",
+        "Reconciles recurring debits whose amounts fluctuate within a tolerated range of ±15%."
+      ],
+      [
+        "wizSub_auto_propagate_recurrence_hikes",
+        "Automatic Price Hike Propagation",
+        "Adjusts projected subscription amounts when a price increase is observed across 3 consecutive terms."
+      ],
+      [
+        "wizSub_auto_skip_unreconciled_recurrences",
+        "Automatic Due Date Skip",
+        "Marks any recurring due date unobserved at month-end as passed without altering the template."
+      ],
+      [
+        "wizSub_auto_close_unreconciled_recurrences",
+        "Close After Missed Due Dates",
+        "Automatically deactivates a recurring subscription after N consecutive uncollected due dates."
+      ],
+      [
+        "wizSub_enable_budget_creation_suggestions",
+        "New Envelope Suggestions",
+        "Analyzes actual expenses to propose envelope creations for recurrent spending."
+      ],
+      [
+        "wizSub_enable_budget_recalibration_suggestions",
+        "Limits to Review Suggestions",
+        "Flags monthly envelopes that were exceeded, or less than 60% used, three periods in a row, and suggests a new limit to approve."
+      ],
+      [
+        "wizSub_auto_create_budget_envelopes",
+        "100% Autonomous Envelope Creation",
+        "Immediately validates and creates suggested envelopes without waiting for manual approval."
+      ],
+      [
+        "wizSub_auto_apply_budget_suggestions",
+        "Limits that follow recurring charges",
+        "When the amount of a recurring charge changes, adjusts the limit of the envelope that tracks it."
+      ]
+    ]
+  }
+}

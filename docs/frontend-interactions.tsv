@@ -722,38 +722,38 @@ shared	Remove an import preview row	frontend/import/ImportPreviewRows.tsx	review
 shared	Retry a failed import analysis	frontend/import/ImportFeedback.tsx	review		Source frontend/import/ImportFeedback.tsx:20 at 2635380a.
 shared	Select an attachment folder	frontend/import/AttachmentFolder.tsx	review		Source frontend/import/AttachmentFolder.tsx:20 at 2635380a.
 shared	Continue without the requested attachment folder	frontend/import/AttachmentFolder.tsx	review		Source frontend/import/AttachmentFolder.tsx:54 at 2635380a.
-shared	Enable profile PIN protection during setup	frontend/onboarding/WizardSteps.tsx	review		Source frontend/onboarding/WizardSteps.tsx:30 at 2635380a.
-shared	Save setup profile security	frontend/onboarding/WizardSteps.tsx	review		Source frontend/onboarding/WizardSteps.tsx:64 at 2635380a.
-shared	Enable a second payday during setup	frontend/onboarding/WizardSteps.tsx	review		Source frontend/onboarding/WizardSteps.tsx:91 at 2635380a.
-shared	Save the setup pay schedule	frontend/onboarding/WizardSteps.tsx	review		Source frontend/onboarding/WizardSteps.tsx:103 at 2635380a.
-shared	Skip an optional setup step	frontend/onboarding/WizardSteps.tsx	review		Source frontend/onboarding/WizardSteps.tsx:102 at 2635380a.
-shared	Go back one setup step	frontend/onboarding/WizardSteps.tsx	review		Source frontend/onboarding/WizardSteps.tsx:63 at 2635380a.
-shared	Add an organisation member during setup	frontend/onboarding/OrganizationMembers.tsx	review		Source frontend/onboarding/OrganizationMembers.tsx:63 at 2635380a.
-shared	Remove a setup member	frontend/onboarding/OrganizationMembers.tsx	review		Source frontend/onboarding/OrganizationMembers.tsx:78 at 2635380a.
-shared	Map bank accounts during setup	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:40 at 2635380a.
-shared	Connect a bank during setup	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:42 at 2635380a.
-shared	Switch bank or manual account setup by click or keyboard	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:69 at 2635380a.
-shared	Set the type of a setup account	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:84 at 2635380a.
-shared	Choose the setup account currency	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:90 at 2635380a.
-shared	Enter an opening balance during setup	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:96 at 2635380a.
-shared	Add a manual setup account	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:98 at 2635380a.
-shared	Choose the main setup account	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:102 at 2635380a.
-shared	Remove a setup account	frontend/onboarding/AccountsStep.tsx	review		Source frontend/onboarding/AccountsStep.tsx:105 at 2635380a.
-shared	Enable the assistant during setup	frontend/onboarding/OllamaSetup.tsx	review		Source frontend/onboarding/OllamaSetup.tsx:51 at 2635380a.
-shared	Edit the setup Ollama URL	frontend/onboarding/OllamaSetup.tsx	review		Source frontend/onboarding/OllamaSetup.tsx:59 at 2635380a.
-shared	Test the setup assistant connection	frontend/onboarding/OllamaSetup.tsx	review		Source frontend/onboarding/OllamaSetup.tsx:60 at 2635380a.
-shared	Choose the setup assistant model	frontend/onboarding/OllamaSetup.tsx	review		Source frontend/onboarding/OllamaSetup.tsx:77 at 2635380a.
-shared	Replay the automation walkthrough	frontend/onboarding/AutomationWalkthrough.tsx	review		Source frontend/onboarding/AutomationWalkthrough.tsx:25 at 2635380a.
-shared	Enable Auto-Pilot during setup	frontend/onboarding/AutomationSetup.tsx	review		Source frontend/onboarding/AutomationSetup.tsx:24 at 2635380a.
-shared	Choose an automation setup preset	frontend/onboarding/AutomationSetup.tsx	review		Source frontend/onboarding/AutomationSetup.tsx:34 at 2635380a.
-shared	Set the setup confidence threshold	frontend/onboarding/AutomationSetup.tsx	review		Source frontend/onboarding/AutomationSetup.tsx:47 at 2635380a.
-shared	Expand individual setup automations	frontend/onboarding/AutomationSetup.tsx	review		Source frontend/onboarding/AutomationSetup.tsx:51 at 2635380a.
-shared	Toggle an individual setup automation	frontend/onboarding/AutomationSetup.tsx	review		Source frontend/onboarding/AutomationSetup.tsx:62 at 2635380a.
-shared	Save the setup automation choices	frontend/onboarding/AutomationSetup.tsx	review		Source frontend/onboarding/AutomationSetup.tsx:74 at 2635380a.
-shared	Launch the configured profile	frontend/onboarding/SetupSummary.tsx	review		Source frontend/onboarding/SetupSummary.tsx:48 at 2635380a.
-shared	Load demonstration data during setup	frontend/onboarding/SetupSummary.tsx	review		Source frontend/onboarding/SetupSummary.tsx:49 at 2635380a.
-shared	Reset the demo from the banner	frontend/onboarding/SetupSummary.tsx	review		Source frontend/onboarding/SetupSummary.tsx:62 at 2635380a.
-shared	Keep the demo data	frontend/onboarding/SetupSummary.tsx	review		Source frontend/onboarding/SetupSummary.tsx:63 at 2635380a.
+shared	Enable profile PIN protection during setup	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#Security	
+shared	Save setup profile security	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#Security	
+shared	Enable a second payday during setup	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#TwiceMonthly	
+shared	Save the setup pay schedule	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#TwiceMonthly	
+shared	Skip an optional setup step	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#TwiceMonthly	
+shared	Go back one setup step	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#TwiceMonthly	
+shared	Add an organisation member during setup	frontend/onboarding/OrganizationMembers.tsx	verified	frontend/onboarding/OrganizationMembers.stories.tsx#ManageMembers	
+shared	Remove a setup member	frontend/onboarding/OrganizationMembers.tsx	verified	frontend/onboarding/OrganizationMembers.stories.tsx#ManageMembers	
+shared	Map bank accounts during setup	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Connect a bank during setup	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Switch bank or manual account setup by click or keyboard	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Set the type of a setup account	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Choose the setup account currency	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Enter an opening balance during setup	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Add a manual setup account	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Choose the main setup account	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManageAccounts	
+shared	Remove a setup account	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManageAccounts	
+shared	Enable the assistant during setup	frontend/onboarding/OllamaSetup.tsx	verified	frontend/onboarding/OllamaSetup.stories.tsx#RetryConnection	
+shared	Edit the setup Ollama URL	frontend/onboarding/OllamaSetup.tsx	verified	frontend/onboarding/OllamaSetup.stories.tsx#RetryConnection	
+shared	Test the setup assistant connection	frontend/onboarding/OllamaSetup.tsx	verified	frontend/onboarding/OllamaSetup.stories.tsx#RetryConnection	
+shared	Choose the setup assistant model	frontend/onboarding/OllamaSetup.tsx	verified	frontend/onboarding/OllamaSetup.stories.tsx#ChooseModel	
+shared	Replay the automation walkthrough	frontend/onboarding/AutomationWalkthrough.tsx	verified	scripts/compare_frontends.cjs#replaySetupWalkthrough	The walkthrough effect cancels every pending scene timer on replay or unmount. The bilingual setup matrix replays all four scenes.
+shared	Enable Auto-Pilot during setup	frontend/onboarding/AutomationSetup.tsx	verified	frontend/onboarding/AutomationSetup.stories.tsx#Configure	
+shared	Choose an automation setup preset	frontend/onboarding/AutomationSetup.tsx	verified	frontend/onboarding/AutomationSetup.stories.tsx#Configure	
+shared	Set the setup confidence threshold	frontend/onboarding/AutomationSetup.tsx	verified	frontend/onboarding/AutomationSetup.stories.tsx#Configure	
+shared	Expand individual setup automations	frontend/onboarding/AutomationSetup.tsx	verified	frontend/onboarding/AutomationSetup.stories.tsx#Configure	
+shared	Toggle an individual setup automation	frontend/onboarding/AutomationSetup.tsx	verified	frontend/onboarding/AutomationSetup.stories.tsx#Configure	
+shared	Save the setup automation choices	frontend/onboarding/AutomationSetup.tsx	verified	frontend/onboarding/AutomationSetup.stories.tsx#Configure	
+shared	Launch the configured profile	frontend/onboarding/SetupSummary.tsx	verified	frontend/onboarding/SetupSummary.stories.tsx#LaunchWithStatement	
+shared	Load demonstration data during setup	frontend/onboarding/SetupSummary.tsx	verified	frontend/onboarding/SetupSummary.stories.tsx#SeedDemo	
+shared	Reset the demo from the banner	frontend/onboarding/SetupSummary.tsx	verified	frontend/onboarding/SetupSummary.stories.tsx#DemoActions	
+shared	Keep the demo data	frontend/onboarding/SetupSummary.tsx	verified	frontend/onboarding/SetupSummary.stories.tsx#DemoActions	
 shared	Expand the model selection study	frontend/ai/ModelCatalog.tsx	review		Source frontend/ai/ModelCatalog.tsx:55 at 2635380a.
 shared	Download a suggested assistant model	frontend/ai/ModelCatalog.tsx	review		Source frontend/ai/ModelCatalog.tsx:121 at 2635380a.
 chat	Switch to another conversation	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionSelectionAndDeletion	The session request sequence and route revision discard superseded history responses. SessionNavigation.stories.tsx#LateHistory.
@@ -812,7 +812,7 @@ shared	Start profile recovery	frontend/settings/LockScreen.tsx	review		Source fr
 shared	Submit a replacement PIN or remove it with a recovery code	frontend/settings/LockScreen.tsx	review		Source frontend/settings/LockScreen.tsx:25 at 2635380a.
 shared	Cancel profile recovery	frontend/settings/LockScreen.tsx	review		Source frontend/settings/LockScreen.tsx:27 at 2635380a.
 shared	Choose a mobile drawer language	frontend/LanguagePicker.tsx	review		Source frontend/LanguagePicker.tsx:25 at 2635380a.
-shared	Dismiss the setup wizard early	frontend/onboarding/WizardProgress.tsx	review		Source frontend/onboarding/WizardProgress.tsx:18 at 2635380a.
+shared	Dismiss the setup wizard early	frontend/onboarding/SetupWizardWorkspace.tsx	verified	scripts/compare_frontends.cjs#dismissSetupWizard	The workspace cancels the entry animation frame and dismissal timer. RemoveBrowserListeners verifies disposal of the visibility and data mutation listeners.
 shared	Set a pay override date	frontend/accounts/PayDialogs.tsx	review		Source frontend/accounts/PayDialogs.tsx:33 at 2635380a.
 shared	Set a pay override amount	frontend/accounts/PayDialogs.tsx	review		Source frontend/accounts/PayDialogs.tsx:37 at 2635380a.
 shared	Edit the import posting date	frontend/import/ImportPreviewRows.tsx	review		Source frontend/import/ImportPreviewRows.tsx:33 at 2635380a.
@@ -912,3 +912,14 @@ accounts	Open the annual interest dialog for a savings account	frontend/accounts
 accounts	Edit the annual interest description	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#Interest	
 accounts	Dismiss the account editor via the overlay	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	
 accounts	Close the account editor via its header button	frontend/accounts/AccountDialog.tsx	verified	frontend/accounts/AccountDialog.stories.tsx#DismissEditor	
+shared	Edit the setup profile name	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#Security	
+shared	Enter the setup profile PIN	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#Security	
+shared	Confirm the setup profile PIN	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#Security	
+shared	Toggle weekly backups during setup	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#Security	
+shared	Edit the first setup payday	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#TwiceMonthly	
+shared	Edit the second setup payday	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#TwiceMonthly	
+shared	Enter an estimated monthly pay amount during setup	frontend/onboarding/WizardSteps.tsx	verified	frontend/onboarding/WizardSteps.stories.tsx#TwiceMonthly	
+shared	Enter a manual setup account name	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Select statement import during setup	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Select demonstration data as the setup entry mode	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
+shared	Toggle AI-generated reports during setup	frontend/onboarding/OllamaSetup.tsx	verified	frontend/onboarding/OllamaSetup.stories.tsx#ChooseModel	

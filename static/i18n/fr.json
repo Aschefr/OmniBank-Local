@@ -3952,6 +3952,8 @@
   "wizard_profile_pin_confirm_label": "Confirmer le code PIN",
   "wizard_profile_pin_enable": "Protéger ce profil par un code PIN",
   "wizard_profile_pin_label": "Code PIN (4 à 6 chiffres)",
+  "wizard_profile_pin_timeout_help": "En cas d'inactivité de plus de 5 minutes, OmniBank verrouillera l'écran pour protéger vos données.",
+  "wizard_profile_pin_saved": "Code PIN configuré avec succès",
   "wizard_profile_pin_len_error": "Le code PIN doit comporter entre 4 et 6 chiffres.",
   "wizard_profile_pin_mismatch": "Les deux codes PIN saisis ne correspondent pas.",
   "wizard_profile_pin_ph": "••••",

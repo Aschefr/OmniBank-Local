@@ -1,3 +1,4 @@
+import {SetupWizardWorkspace} from '../onboarding/SetupWizardWorkspace';
 import {NotificationCenter} from '../notifications/NotificationCenter';
 import {DesktopThemeMenu,ThemePicker} from './ThemePicker';
 import {DesktopLanguageMenu} from '../locale/DesktopLanguageMenu';
@@ -45,6 +46,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                 <DesktopLanguageMenu {...picker} flag={flag}/>
             </div>
         </header>
+        <SetupWizardWorkspace/>
         <div id="sidebarOverlay" className={'sidebar-overlay' + (sidebarOpen ? ' active' : '')} onClick={() => setSidebarOpen(false)}></div>
         <div className="app-body">
             <aside className={'app-sidebar' + (sidebarOpen ? ' mobile-open' : '')} id="sidebar">

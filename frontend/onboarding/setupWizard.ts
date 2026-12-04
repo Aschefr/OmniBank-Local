@@ -1,11 +1,8 @@
-import {mountAutomationSetup} from './AutomationSetup';
-import {mountDemoBanner,mountSetupSummary} from './SetupSummary';
-import {mountWalkthrough} from './AutomationWalkthrough';
-import {mountAccountsStep,type AccountDraft,type EntryMode} from './AccountsStep';
-import {mountWelcome} from './WelcomeStep';
-import {mountOrganizationMembers} from './OrganizationMembers';
-import {mountWizardStep} from './WizardSteps';
-import {mountWizardShell} from './WizardProgress';
+import type {OllamaDraft} from './OllamaSetup';
+import {defaultAutomation,balancedKeys,type AutomationDraft} from './wizardAutomation';
+import {wizardSurface} from './wizardSurface';
+import type {AccountDraft,EntryMode} from './AccountsStep';
+import type {SecurityDraft,PayDraft} from './WizardSteps';
 import {wizardBank} from './wizardBank';
 import {accountColors} from '../accounts/AccountDialog';
 import {automationKeys} from '../autopilot/AutomationSettings';
@@ -24,42 +21,22 @@ async function loadOllamaModels(url:string) {
 
 export const setupWizard = {
     ...wizardBank,
-    currentStep: 0,
+    get currentStep() {return wizardSurface.current?.step ?? 0;},
+    set currentStep(step:number) {wizardSurface.current?.go(step);},
     totalSteps: 8,
     _demoSeeded: false,
     _recapAI:false,
-    _disposeBanner:null as (() => void) | null,
     createdAccounts: [] as Account[],
     _mainAccountId: null as number | null,
     _orgMode: false,
-    entryMode:'manual' as EntryMode,
-    _accountsStep:null as ReturnType<typeof mountAccountsStep> | null,
+    get entryMode():EntryMode {return wizardSurface.current?.mode ?? 'manual';},
     preferredHome: 'overview', // the app opens on the Cockpit
     _selectedTheme: 'dark',
     _activeProfileId: 'default',
     _activeProfileName: '',
-    overlay: null as HTMLElement | null,
-    _shell: null as ReturnType<typeof mountWizardShell> | null,
-    _disposeStep: null as null | (() => void),
+    get overlay() {return wizardSurface.current?.open ?? false;},
 
-    _automationStep:null as ReturnType<typeof mountAutomationSetup> | null,
-    _autopilotEnabled: true,
-    _autopilotPreset: 'balanced',
-    _autopilotThreshold: 85,
-    _autopilotSubtoggles: {} as Record<string,boolean>,
-    _autopilotAccordionOpen: false,
-
-    _balancedKeys: [
-        'auto_reconcile_transactions',
-        'auto_commit_incoming_transactions',
-        'auto_assign_chameleon_fallback',
-        'auto_close_empty_import_sas',
-        'auto_create_missing_categories',
-        'enable_budget_creation_suggestions',
-        'enable_budget_recalibration_suggestions'
-    ],
-
-    get _fullKeys() { return automationKeys; },
+    get automation() {return wizardSurface.current?.automation ?? defaultAutomation();},
 
     async checkAndShow() {
         try {
@@ -75,9 +52,7 @@ export const setupWizard = {
     },
 
     async show() {
-        this.currentStep = 0;
         this._recapAI = false;
-        this.entryMode = 'manual';
         this.preferredHome = 'overview';
 
         // 1. Charger les comptes existants pour ne pas écraser si re-lancement
@@ -116,138 +91,52 @@ export const setupWizard = {
         this._selectedTheme = themeManager.currentThemeId || 'dark';
 
         // 6. Charger l'état actuel de l'Auto-Pilote
+        let automation = defaultAutomation();
         try {
-            const apStatus = await API.get<{enabled:boolean; preset:string; threshold:number; subtoggles:Record<string,boolean>}>('/api/autopilot/status');
-            this._autopilotEnabled = apStatus.enabled !== false;
-            this._autopilotPreset = apStatus.preset || 'balanced';
-            this._autopilotThreshold = apStatus.threshold || 85;
-            this._autopilotSubtoggles = { ...(apStatus.subtoggles || {}) };
-        } catch (e) {
-            this._autopilotEnabled = true;
-            this._autopilotPreset = 'balanced';
-            this._autopilotThreshold = 85;
-            this._autopilotSubtoggles = {};
-            this._balancedKeys.forEach(k => { this._autopilotSubtoggles[k] = true; });
-            this._fullKeys.forEach(k => {
-                if (this._autopilotSubtoggles[k] === undefined) this._autopilotSubtoggles[k] = false;
-            });
-        }
+            const status = await API.get<{enabled:boolean;preset:string;threshold:number;subtoggles:Record<string,boolean>}>('/api/autopilot/status');
+            automation = {...automation,enabled:status.enabled !== false,preset:status.preset || 'balanced',
+                threshold:status.threshold || 85,toggles:{...status.subtoggles}};
+        } catch { /* utiliser le profil équilibré */ }
 
-        this._buildOverlay();
-        this._renderStep();
+        wizardSurface.current?.show(automation);
     },
 
     dismiss() {
-        if (this.overlay) {
-            const closing = this.overlay;
-            closing.classList.add('wizard-fade-out');
-            setTimeout(() => {
-                if (this.overlay !== closing) return;
-                this._disposeStep?.();
-                this._disposeStep = null;
-                this._shell?.unmount();
-                this._shell = null;
-                closing.remove();
-                this.overlay = null;
-                this.refreshDemoBanner();
+        wizardSurface.current?.dismiss();
+    },
 
-                // Rediriger selon le mode d'entrée choisi lors du wizard
-                const route = () => {
-                    if (this.entryMode === 'import' && window.BankSyncView && typeof window.BankSyncView.openReviewModal === 'function') {
-                        window.app.loadView(this.preferredHome);
-                        setTimeout(() => {
-                            const btnImport = document.getElementById('btnImportStatement') || document.querySelector('button[onclick*="import"]');
-                            if (btnImport) btnImport.click();
-                        }, 250);
-                    } else if (this.entryMode === 'sync') {
-                        this._afterSyncDismiss();
-                    } else {
-                        window.app.loadView(this.preferredHome);
-                    }
-                };
-                if (window.app && typeof window.app._initUI === 'function' && !window.app._uiInitialized) {
-                    // Premier lancement : l'interface s'initialise d'abord, puis l'import ou la banque prennent le relais
-                    Promise.resolve(window.app._initUI()).then(() => {
-                        if (this.entryMode === 'import' || this.entryMode === 'sync') route();
-                    });
-                } else if (window.app) {
-                    window.app.refreshSidebar();
-                    route();
-                }
-            }, 350);
+    afterDismiss() {
+        // Rediriger selon le mode d'entrée choisi lors du wizard
+        const route = () => {
+            if (this.entryMode === 'import' && window.ImportWizard) {
+                Promise.resolve(window.app.loadView(this.preferredHome)).then(() => window.ImportWizard?.open());
+            } else if (this.entryMode === 'sync') {
+                this._afterSyncDismiss();
+            } else {
+                window.app.loadView(this.preferredHome);
+            }
+        };
+        if (window.app && typeof window.app._initUI === 'function' && !window.app._uiInitialized) {
+            // Premier lancement : l'interface s'initialise d'abord, puis l'import ou la banque prennent le relais
+            Promise.resolve(window.app._initUI()).then(() => {
+                if (this.entryMode === 'import' || this.entryMode === 'sync') route();
+            });
+        } else if (window.app) {
+            window.app.refreshSidebar();
+            route();
         }
     },
 
-    _buildOverlay() {
-        this._disposeStep?.();
-        this._disposeStep = null;
-        this._shell?.unmount();
-        if (this.overlay) this.overlay.remove();
+    _renderStep() {wizardSurface.current?.refresh();},
 
-        const el = document.createElement('div');
-        el.id = 'setupWizardOverlay';
-        el.className = 'wizard-overlay';
-        document.body.appendChild(el);
-        this.overlay = el;
-        this._shell = mountWizardShell(el, this._shellProps());
+    _nav(direction:number) {wizardSurface.current?.go(this.currentStep + direction);},
 
-        requestAnimationFrame(() => el.classList.add('wizard-visible'));
-    },
-
-    _shellProps() {
-        return {step:this.currentStep, organisation:this._orgMode,
-            skipLabel:window.i18n.t('wizard_skip'), dismiss:() => this.dismiss()};
-    },
-
-    _renderStep() {
-        this._disposeStep?.();
-        this._disposeStep = null;
-        this._shell?.update(this._shellProps());
-        const body = document.getElementById('wizardBody');
-        if (!body) return;
-
-        body.classList.remove('wizard-step-enter');
-        void body.offsetWidth; // Force reflow
-        body.classList.add('wizard-step-enter');
-
-        switch (this.currentStep) {
-            case 0:
-                this._disposeStep = mountWelcome(body, {
-                    initialTheme:this._selectedTheme, initialOrg:this._orgMode, initialCurrency:window.appBaseCurrency || 'EUR',
-                    language:window.i18n.lang, t:key => window.i18n.t(key),
-                    setLanguage:lang => this._setLang(lang),
-                    applyTheme:id => { this._selectedTheme = id; themeManager.applyTheme(id); },
-                    start:(currency, org) => this._saveStepWelcome(currency, org),
-                });
-                break;
-            case 1: this._disposeStep = mountWizardStep(body, 'profile', this); break;
-            case 2: this._stepAccounts(body); break;
-            case 3:
-                if (this._orgMode) {
-                    this._disposeStep = mountOrganizationMembers(body, direction => this._nav(direction));
-                } else {
-                    this._disposeStep = mountWizardStep(body, 'pay', this);
-                }
-                break;
-            case 4: this._disposeStep = mountWizardStep(body, 'guide', this); break;
-            case 5: this._stepAutomations(body); break;
-            case 6: this._stepAI(body); break;
-            case 7: this._stepConfirm(body); break;
-        }
-
-        window.i18n.translateDOM(body);
-    },
-
-    _nav(direction: number) {
-        const maxStep = this.totalSteps - 1;
-        this.currentStep = Math.max(0, Math.min(maxStep, this.currentStep + direction));
-        this._renderStep();
-    },
+    _applyTheme(id:string) {this._selectedTheme = id; themeManager.applyTheme(id);},
 
     // ── Étape 0 : Bienvenue, Langue & Thème ────────────────────────
     async _setLang(lang: string) {
         await window.i18n.setLang(lang);
-        this._shell?.update(this._shellProps());
+        this._renderStep();
     },
 
     async _saveStepWelcome(baseCurr: string, org: boolean) {
@@ -284,12 +173,11 @@ export const setupWizard = {
     // ── Étape 1 : Profil Maître & Sécurité ─────────────────────────
 
 
-    async _saveProfileSecurity() {
-        const name = document.querySelector<HTMLInputElement>('#wizProfileName')?.value.trim();
-        const pinEnabled = document.querySelector<HTMLInputElement>('#wizPinToggle')?.checked;
-        const pin = document.querySelector<HTMLInputElement>('#wizPinInput')?.value.trim();
-        const pinConfirm = document.querySelector<HTMLInputElement>('#wizPinConfirmInput')?.value.trim();
-        const autoBackup = document.querySelector<HTMLInputElement>('#wizAutoBackupToggle')?.checked;
+    async _saveProfileSecurity(draft:SecurityDraft) {
+        const name = draft.name.trim();
+        const pin = draft.pin.trim();
+        const pinConfirm = draft.pinConfirm.trim();
+        const {pinEnabled,autoBackup} = draft;
 
         // Validation PIN si activé
         if (pinEnabled) {
@@ -321,7 +209,7 @@ export const setupWizard = {
                 if (pinRes && pinRes.recovery_code && window.app && window.app.showRecoveryCode) {
                     await window.app.showRecoveryCode(pinRes.recovery_code);
                 }
-                showToast('Code PIN configuré avec succès', 'success');
+                showToast(window.i18n.t('wizard_profile_pin_saved'), 'success');
             } catch (e) {
                 console.warn('[SetupWizard] Erreur enregistrement PIN', e);
             }
@@ -342,21 +230,13 @@ export const setupWizard = {
     },
 
     // ── Étape 2 : Mode d'entrée & Comptes ──────────────────────────
-    _stepAccounts(body: HTMLElement) {
-        const step = mountAccountsStep(body,this._accountStepProps());
-        this._accountsStep = step;
-        this._disposeStep = () => { this._accountsStep = null; step.unmount(); };
-        if (this.entryMode === 'sync') void this._refreshBankPanel();
-    },
-
-    _accountStepProps() {
+    _accountStepProps(mode:EntryMode) {
         return {
-            mode:this.entryMode, accounts:this.createdAccounts, main:this._mainAccountId, currency:window.appBaseCurrency || 'EUR',
+            mode, accounts:this.createdAccounts, main:this._mainAccountId, currency:window.appBaseCurrency || 'EUR',
             banks:this._bankConns.map(b => ({id:b.id,name:b.label || b.backend,count:this._linkedCount(b)})),
             bankLoaded:this._bankLoaded, linked:this._hasLinkedBank(), t:(key:string) => window.i18n.t(key), money:formatCurrency,
             changeMode:(mode:EntryMode) => {
-                this.entryMode = mode;
-                this._refreshAccountStep();
+                wizardSurface.current?.changeMode(mode);
                 if (mode === 'sync') void this._refreshBankPanel();
             },
             connect:() => this._openBankConnect(), map:(id:number) => this._openBankMapping(id),
@@ -366,7 +246,7 @@ export const setupWizard = {
     },
 
     _refreshAccountStep() {
-        this._accountsStep?.update(this._accountStepProps());
+        this._renderStep();
     },
 
     _t(key: string, fallback: string) {
@@ -454,12 +334,7 @@ export const setupWizard = {
         this._nav(1);
     },
 
-    async _savePayDay() {
-        const day = document.querySelector<HTMLInputElement>('#wizPayDay')?.value;
-        const amount = document.querySelector<HTMLInputElement>('#wizPayAmount')?.value;
-        const isBimonthly = document.querySelector<HTMLInputElement>('#wizBimonthlyToggle')?.checked;
-        const day2 = document.querySelector<HTMLInputElement>('#wizPayDay2')?.value;
-
+    async _savePayDay({day,amount,isBimonthly,day2}:PayDraft) {
         const configData: Record<string,string> = {
             base_pay_day: (day || '28').toString(),
             base_pay_type: isBimonthly ? 'bimonthly' : 'monthly',
@@ -487,93 +362,51 @@ export const setupWizard = {
 
 
     // ── Étape 5 : Assistant IA & Auto-Pilote ─────────────────────
-    _stepAI(body: HTMLElement) {
-        const step = mountAutomationSetup(body,this._automationProps());
-        this._automationStep = step;
-        this._disposeStep = () => {this._automationStep = null; step.unmount();};
-    },
-
-    _automationProps() {
+    _automationProps(automation:AutomationDraft) {
         const cfg = window.app?.config || {};
         const t = (key:string) => window.i18n.t(key);
         return {
-            enabled:this._autopilotEnabled,preset:this._autopilotPreset,threshold:this._autopilotThreshold,
-            open:this._autopilotAccordionOpen,toggles:this._autopilotSubtoggles,balancedCount:this._balancedKeys.length,t,
+            ...automation,balancedCount:balancedKeys.length,t,
             ollama:{initialUrl:String(cfg.ollama_url || 'http://127.0.0.1:11434'),initialEnabled:cfg.enable_ai === 'true',
                 configuredModel:String(cfg.ollama_model || ''),t,found:(count:number) => window.i18n.tp('wizard_ai_found_models',{count}),
                 load:loadOllamaModels},
-            enable:(value:boolean) => {this._autopilotEnabled = value; this._refreshAutomationStep();},
+            enable:(value:boolean) => wizardSurface.current?.updateAutomation({enabled:value}),
             choose:(name:string) => this._selectAutopilotPreset(name),
-            changeThreshold:(value:number) => {this._autopilotThreshold = value; this._refreshAutomationStep();},
-            expand:() => {this._autopilotAccordionOpen = !this._autopilotAccordionOpen; this._refreshAutomationStep();},
+            changeThreshold:(value:number) => wizardSurface.current?.updateAutomation({threshold:value}),
+            expand:() => wizardSurface.current?.updateAutomation({open:!this.automation.open}),
             toggle:(key:string,value:boolean) => this._toggleSubtoggle(key,value),
-            back:() => this._nav(-1),skip:() => this._skipAI(),save:() => this._saveAI(),
+            back:() => this._nav(-1),skip:() => this._skipAI(),save:(draft:OllamaDraft) => this._saveAI(draft),
         };
     },
 
-    _refreshAutomationStep() {
-        this._automationStep?.update(this._automationProps());
-    },
-
-    _selectAutopilotPreset(preset: string) {
-        this._autopilotPreset = preset;
-        if (preset === 'balanced') {
-            this._fullKeys.forEach(k => {
-                this._autopilotSubtoggles[k] = this._balancedKeys.includes(k);
-            });
-        } else if (preset === 'full') {
-            this._fullKeys.forEach(k => {
-                this._autopilotSubtoggles[k] = true;
-            });
-        } else if (preset === 'custom') {
-            this._autopilotAccordionOpen = true;
-        }
-        this._refreshAutomationStep();
-    },
-
-    _toggleSubtoggle(key: string, checked: boolean) {
-        this._autopilotSubtoggles[key] = checked;
-        const isAllFull = this._fullKeys.every(k => Boolean(this._autopilotSubtoggles[k]));
-        const isBalanced = this._balancedKeys.every(k => Boolean(this._autopilotSubtoggles[k])) &&
-                           this._fullKeys.filter(k => !this._balancedKeys.includes(k)).every(k => !this._autopilotSubtoggles[k]);
-
-        if (isAllFull) {
-            this._autopilotPreset = 'full';
-        } else if (isBalanced) {
-            this._autopilotPreset = 'balanced';
-        } else {
-            this._autopilotPreset = 'custom';
-        }
-        this._refreshAutomationStep();
-    },
+    _selectAutopilotPreset(preset:string) {wizardSurface.current?.choose(preset);},
+    _toggleSubtoggle(key:string,checked:boolean) {wizardSurface.current?.toggle(key,checked);},
 
     async _saveAutopilot(apEnabled?: boolean) {
         if (apEnabled) {
-            await API.post('/api/autopilot/toggle', { enabled: true, preset: this._autopilotPreset });
-            await API.put('/api/autopilot/threshold', { threshold: this._autopilotThreshold });
-            if (this._autopilotPreset === 'custom') {
-                for (const [k, v] of Object.entries(this._autopilotSubtoggles)) {
+            await API.post('/api/autopilot/toggle', { enabled: true, preset: this.automation.preset });
+            await API.put('/api/autopilot/threshold', { threshold: this.automation.threshold });
+            if (this.automation.preset === 'custom') {
+                for (const [k, v] of Object.entries(this.automation.toggles)) {
                     await API.post('/api/autopilot/subtoggle', { key: k, enabled: Boolean(v) });
                 }
             } else {
-                await API.post('/api/autopilot/preset', { preset: this._autopilotPreset });
+                await API.post('/api/autopilot/preset', { preset: this.automation.preset });
             }
         } else {
             await API.post('/api/autopilot/toggle', { enabled: false });
         }
     },
 
-    async _saveAI() {
-        const enabled = document.querySelector<HTMLInputElement>('#wizAIToggle')?.checked;
-        const apEnabled = document.querySelector<HTMLInputElement>('#wizAutopilotToggle')?.checked;
-        const configToSave: Record<string,string | undefined> = {};
-
+    async _saveAI(draft?:OllamaDraft) {
+        const cfg = window.app?.config || {};
+        const {enabled,url,model,reports} = draft ?? {
+            enabled:cfg.enable_ai === 'true',url:String(cfg.ollama_url || ''),model:String(cfg.ollama_model || ''),reports:true,
+        };
+        const configToSave: Record<string,string> = {};
         if (enabled) {
-            const url = document.querySelector<HTMLInputElement>('#wizAIUrl')?.value.trim();
-            const model = document.querySelector<HTMLSelectElement>('#wizAIModel')?.value || '';
-            const reports = document.querySelector<HTMLInputElement>('#wizAIReportsToggle')?.checked || false;
             configToSave.enable_ai = 'true';
-            configToSave.ollama_url = url;
+            configToSave.ollama_url = url.trim();
             configToSave.ollama_model = model;
             configToSave.home_point_ai = reports ? 'true' : 'false';
             // Un modèle recommandé part avec la température et le contexte mesurés pour lui
@@ -599,7 +432,7 @@ export const setupWizard = {
 
         // Sauvegarde Auto-Pilote
         try {
-            await this._saveAutopilot(apEnabled);
+            await this._saveAutopilot(this.automation.enabled);
         } catch (e) {
             console.error('[SetupWizard] Erreur configuration Auto-Pilote', e);
         }
@@ -608,29 +441,28 @@ export const setupWizard = {
     },
 
     async _skipAI() {
-        const apEnabled = document.querySelector<HTMLInputElement>('#wizAutopilotToggle')?.checked;
         // « Passer, je n'ai pas Ollama » : l'IA d'une configuration précédente ne doit pas rester active
         try { await API.post('/api/config/', { enable_ai: 'false' }); this._recapAI = false; } catch (e) {}
         try {
-            await this._saveAutopilot(apEnabled);
+            await this._saveAutopilot(this.automation.enabled);
         } catch (e) {}
         this._nav(1);
     },
 
     // ── Étape 6 : Confirmation & Lancement ─────────────────────────
-    _stepConfirm(body: HTMLElement) {
-        const sync = this.entryMode === 'sync';
+    _summaryProps(automation:AutomationDraft,mode:EntryMode) {
+        const sync = mode === 'sync';
         const linked = this._hasLinkedBank();
-        this._disposeStep = mountSetupSummary(body,{
+        return {
             accounts:this.createdAccounts.map(account => ({...account,balance:formatCurrency(account.initial_balance, account.currency)})),
             theme:this._t('wizard_theme_'+this._selectedTheme.replace('-','_'),this._selectedTheme),
-            home:window.i18n.t('nav_cockpit'), enabled:this._autopilotEnabled,
-            preset:this._t('autopilot_wizard_preset_'+this._autopilotPreset,this._autopilotPreset),
-            active:Object.values(this._autopilotSubtoggles).filter(Boolean).length,total:automationKeys.length,
-            threshold:this._autopilotThreshold, ai:this._recapAI, sync, linked, demo:this._demoSeeded,
-            t:key => window.i18n.t(key), launch:() => sync && linked ? this._launchWithFirstStatement() : this.dismiss(),
+            home:window.i18n.t('nav_cockpit'), enabled:automation.enabled,
+            preset:this._t('autopilot_wizard_preset_'+automation.preset,automation.preset),
+            active:Object.values(automation.toggles).filter(Boolean).length,total:automationKeys.length,
+            threshold:automation.threshold, ai:this._recapAI, sync, linked, demo:this._demoSeeded,
+            t:(key:string) => window.i18n.t(key), launch:() => sync && linked ? this._launchWithFirstStatement() : this.dismiss(),
             seedDemo:() => this._seedDemoAndLaunch(),
-        });
+        };
     },
 
     async _seedDemo() {
@@ -665,39 +497,6 @@ export const setupWizard = {
     },
 
     // ── Étape 5 : Les automatismes en action (mise en scène) ───────────────
-    _ensureStyles() {
-        if (document.getElementById('wizardExtraStyles')) return;
-        const st = document.createElement('style');
-        st.id = 'wizardExtraStyles';
-        st.textContent = `
-            .wiz-scene { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; margin-bottom:10px;
-                background:var(--bg-base); border:1px solid var(--border-color); border-radius:12px; text-align:left;
-                opacity:0; transform:translateY(10px); transition:opacity .45s ease, transform .45s ease; }
-            .wiz-scene.visible { opacity:1; transform:none; }
-            .wiz-scene-icon { font-size:24px; line-height:1; }
-            .wiz-scene-title { font-weight:700; font-size:13px; color:var(--text-main); }
-            .wiz-scene-desc { font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45; }
-            .wiz-scene-tag { display:inline-block; margin-top:6px; font-size:10.5px; font-weight:700; padding:2px 8px;
-                border-radius:999px; background:rgba(99,102,241,.14); color:var(--accent); }
-            /* In-flow strip under the header: pushes content down instead of covering it. */
-            .demo-banner { flex-shrink:0; display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap;
-                justify-content:center; padding:6px 16px; background:var(--accent-subtle, rgba(99,102,241,.14));
-                border-bottom:1px solid var(--accent-border, rgba(99,102,241,.35)); color:var(--text-main); font-size:13px; }
-            .demo-banner-text { line-height:1.3; }
-            .demo-banner-actions { display:flex; gap:8px; }
-            .demo-banner-btn { border:1px solid var(--border-color); background:var(--bg-surface, transparent); color:var(--text-main);
-                border-radius:8px; padding:4px 12px; min-height:30px; cursor:pointer; font-size:12px; font-weight:600; }
-            .demo-banner-btn:hover { border-color:var(--accent); }
-            .demo-banner-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-            .demo-banner-btn.danger { color:var(--danger, #ff5630); border-color:var(--danger, #ff5630); }
-            @media (max-width: 768px) {
-                .demo-banner { justify-content:space-between; padding:8px 12px; }
-                .demo-banner-btn { min-height:40px; font-size:13px; }
-            }
-        `;
-        document.head.appendChild(st);
-    },
-
     _automationScenes() {
         return [
             { icon: 'tray', tag: 'auto_commit_incoming_transactions',
@@ -719,43 +518,9 @@ export const setupWizard = {
         ];
     },
 
-    _stepAutomations(body: HTMLElement) {
-        this._ensureStyles();
-        this._disposeStep = mountWalkthrough(body,{
-            scenes:this._automationScenes(), t:key => window.i18n.t(key), nav:direction => this._nav(direction),
-        });
-    },
-
-    // ── Bandeau « Mode démo » + retour à zéro ────────────────────────────────
-    async refreshDemoBanner() {
-        let active = false;
-        try { active = (await API.get<SetupStatus>('/api/setup/status')).demo_active === true; } catch (e) { /* silencieux */ }
-        const existing = document.getElementById('demoModeBanner');
-        if (!active || sessionStorage.getItem('omni_demo_banner_hidden') === '1') {
-            if (existing) this._removeDemoBanner();
-            return;
-        }
-        if (existing || this.overlay) return;
-        this._ensureStyles();
-        const el = document.createElement('div');
-        el.id = 'demoModeBanner';
-        el.className = 'demo-banner';
-        this._disposeBanner = mountDemoBanner(el,{
-            t:key => window.i18n.t(key), reset:() => this.resetDemo(), keep:() => this.hideDemoBanner(),
-        });
-        const header = document.querySelector('.app-header');
-        if (header) header.after(el); else document.body.appendChild(el);
-    },
-
-    _removeDemoBanner() {
-        this._disposeBanner?.();
-        this._disposeBanner = null;
-        document.getElementById('demoModeBanner')?.remove();
-    },
-
-    hideDemoBanner() {
-        sessionStorage.setItem('omni_demo_banner_hidden', '1');
-        this._removeDemoBanner();
+    async demoActive() {
+        try {return (await API.get<SetupStatus>('/api/setup/status')).demo_active === true;}
+        catch {return false;}
     },
 
     async resetDemo() {
@@ -769,11 +534,10 @@ export const setupWizard = {
             const res = await API.post<SetupStatus>('/api/setup/reset-demo', undefined, { headers });
             this._demoSeeded = false;
             sessionStorage.removeItem('omni_demo_banner_hidden');
-            this._removeDemoBanner();
+            wizardSurface.current?.hideBanner();
             showToast(this._t('demo_banner_reset_done', 'Données de démonstration supprimées.'), 'success');
             if (res.needs_setup) {
-                this.entryMode = 'manual';
-                await this.show();
+                        await this.show();
             } else if (window.app) {
                 window.app.refreshSidebar();
                 window.app.loadView(window.app.currentView || this.preferredHome);
@@ -787,10 +551,4 @@ export const setupWizard = {
 
 export function startSetupWizard() {
     Object.assign(window, {SetupWizard:setupWizard});
-    const refresh = () => setupWizard.refreshDemoBanner();
-    window.setTimeout(refresh, 2000);
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) refresh();
-    });
-    window.addEventListener('omnibank:data:mutated', refresh);
 }

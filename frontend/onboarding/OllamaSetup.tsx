@@ -1,20 +1,25 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useLayoutEffect,useState} from 'react';
 import {modelPicker} from '../ai/modelPicker';
 import {WizardIcon} from './WizardSteps';
 
 interface LocalModel {name:string;size:number}
+export interface OllamaDraft {enabled:boolean;url:string;model:string;reports:boolean}
 interface Props {
+    change?(draft:OllamaDraft):void;
+    picker?:Pick<typeof modelPicker,'bestInstalled'|'markCurrent'|'render'>;
     initialUrl:string;initialEnabled:boolean;configuredModel:string;
     t(key:string):string;found(count:number):string;
     load(url:string):Promise<LocalModel[]>;
 }
-export function OllamaSetup({initialUrl,initialEnabled,configuredModel,t,found,load}:Props) {
+export function OllamaSetup({initialUrl,initialEnabled,configuredModel,t,found,load,change,picker=modelPicker}:Props) {
     const [enabled,setEnabled] = useState(initialEnabled);
     const [url,setUrl] = useState(initialUrl);
     const [test,setTest] = useState<{url:string} | null>(initialEnabled ? {url:initialUrl} : null);
     const [status,setStatus] = useState<'idle'|'empty'|'loading'|'ready'|'failed'>('idle');
     const [models,setModels] = useState<LocalModel[]>([]);
     const [selected,setSelected] = useState('');
+    const [reports,setReports] = useState(true);
+    useLayoutEffect(() => {change?.({enabled,url,model:selected,reports});},[change,enabled,url,selected,reports]);
     useEffect(() => {
         if (!test || !enabled) return;
         let current = true;
@@ -29,22 +34,22 @@ export function OllamaSetup({initialUrl,initialEnabled,configuredModel,t,found,l
                 const choose = (name:string) => {if (current && available.some(model => model.name === name)) setSelected(name);};
                 setSelected(available[0]?.name || '');
                 setStatus('ready');
-                await modelPicker.render('wizAIModelPicker',{
+                await picker.render('wizAIModelPicker',{
                     url:endpoint,current:configuredModel || undefined,onPick:model => choose(model.name),
                     onDownloaded:() => {if (current) setTest({url:endpoint});},
                 });
                 if (!current) return;
-                const preferred = [configuredModel,modelPicker.bestInstalled('wizAIModelPicker')].find(name => available.some(model => model.name === name));
+                const preferred = [configuredModel,picker.bestInstalled('wizAIModelPicker')].find(name => available.some(model => model.name === name));
                 const value = preferred || available[0]?.name || '';
                 setSelected(value);
-                modelPicker.markCurrent('wizAIModelPicker',value);
+                picker.markCurrent('wizAIModelPicker',value);
             } catch {
                 if (current) {setModels([]); setSelected(''); setStatus('failed');}
             }
         }
         void check();
         return () => {current = false;};
-    },[test,enabled,configuredModel,load]);
+    },[test,enabled,configuredModel,load,picker]);
     const hasModels = models.length > 0 && status !== 'failed';
     return <div className="wizard-ai-setup" style={{marginTop:8}}>
         <label className="wizard-ai-toggle-row"><span>{t('wizard_ai_enable')}</span>
@@ -74,13 +79,13 @@ export function OllamaSetup({initialUrl,initialEnabled,configuredModel,t,found,l
             <div id="wizAIModelPicker" hidden={status === 'failed'}/>
             <div id="wizAIModelContainer" className="wizard-form-field" style={{display:hasModels ? 'block' : 'none'}}>
                 <label htmlFor="wizAIModel">{t('wizard_ai_model')}</label>
-                <select id="wizAIModel" className="wizard-input" value={selected} onChange={e => {setSelected(e.currentTarget.value); modelPicker.markCurrent('wizAIModelPicker',e.currentTarget.value);}}>
+                <select id="wizAIModel" className="wizard-input" value={selected} onChange={e => {setSelected(e.currentTarget.value); picker.markCurrent('wizAIModelPicker',e.currentTarget.value);}}>
                     {models.map(model => <option key={model.name} value={model.name}>{model.name} ({(model.size/1024**3).toFixed(1)} GB)</option>)}
                 </select>
             </div>
             <div id="wizAIReportsRow" style={{display:hasModels ? 'block' : 'none',marginTop:10,paddingTop:10,borderTop:'1px dashed var(--border-color)'}}>
                 <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',fontSize:12.5}}>
-                    <input type="checkbox" id="wizAIReportsToggle" defaultChecked style={{accentColor:'var(--accent)'}}/><span>{t('wizard_ai_reports_enable')}</span>
+                    <input type="checkbox" id="wizAIReportsToggle" checked={reports} onChange={e => setReports(e.currentTarget.checked)} style={{accentColor:'var(--accent)'}}/><span>{t('wizard_ai_reports_enable')}</span>
                 </label>
             </div>
         </div>

@@ -3952,6 +3952,8 @@
   "wizard_profile_pin_confirm_label": "Confirm PIN Code",
   "wizard_profile_pin_enable": "Protect this profile with a PIN code",
   "wizard_profile_pin_label": "PIN Code (4 to 6 digits)",
+  "wizard_profile_pin_timeout_help": "After five minutes of inactivity, OmniBank locks the screen to protect your data.",
+  "wizard_profile_pin_saved": "PIN set successfully",
   "wizard_profile_pin_len_error": "PIN code must be between 4 and 6 digits.",
   "wizard_profile_pin_mismatch": "The two entered PIN codes do not match.",
   "wizard_profile_pin_ph": "••••",

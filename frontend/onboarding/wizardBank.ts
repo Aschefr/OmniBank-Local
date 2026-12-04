@@ -3,7 +3,7 @@ import {controllerMethods} from '../controllerMethods';
 interface Account {id: number; type: string; is_closed?: boolean}
 interface Connection {id: number; label?: string; backend: string; is_active?: boolean; account_mapping?: Record<string,number | string> | string}
 interface WizardHost {
-    entryMode: string; overlay: HTMLElement | null; createdAccounts: Account[]; _mainAccountId: number | null;
+    entryMode: string; overlay: boolean; createdAccounts: Account[]; _mainAccountId: number | null;
     _refreshAccountStep():void;
     _t(key: string, fallback: string): string; dismiss(): void;
 }
@@ -49,9 +49,6 @@ export const wizardBank = controllerMethods<WizardHost>()({
         const bs = window.BankSyncView;
         if (!bs) return null;
         bs.ensureModalsExist();
-        // Les fenêtres de la synchronisation ont le même z-index que l'assistant : placées après lui, elles passent devant
-        const modals = document.getElementById('bankSyncGlobalModalsContainer');
-        if (modals) document.body.appendChild(modals);
         await Promise.all([bs.loadBackends(), bs.loadConnections(), bs.loadLocalAccounts(), bs.loadVaultStatus()]);
         return bs;
     },
@@ -94,13 +91,13 @@ export const wizardBank = controllerMethods<WizardHost>()({
 
     // Après la fermeture : la page Comptes, puis le relevé s'il a été demandé
     _afterSyncDismiss() {
-        window.app.loadView('accounts');
+        const navigation = window.app.loadView('accounts');
         if (!this._runFirstStatement) return;
         this._runFirstStatement = false;
-        setTimeout(() => {
+        Promise.resolve(navigation).then(() => {
             if (window.BankSyncView && typeof window.BankSyncView.triggerBackgroundSyncNow === 'function') {
                 window.BankSyncView.triggerBackgroundSyncNow();
             }
-        }, 600);
+        });
     }
 });

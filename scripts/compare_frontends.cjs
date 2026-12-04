@@ -1550,19 +1550,10 @@ async function inspect(page, view, cold = false) {
         const missionCopy = await mission.locator('#apHudStatusBadge, #apHudDesc, .ap-hud-pill').allTextContents();
         await mission.locator('.ap-hud-close-btn').click();
         await expect(mission).toBeHidden();
-        const wizard = await page.evaluate(() => {
-            const body = document.createElement('div');
-            window.SetupWizard._stepAI(body);
-            return Array.from(body.querySelectorAll('.wizard-subtoggle-item'), item => [
-                item.querySelector('input').id, item.querySelector('.wizard-subtoggle-item-label').textContent,
-                item.querySelector('.wizard-subtoggle-item-desc').textContent,
-            ]);
-        });
-        assert.equal(wizard.length, 15);
         return {
             // The archived first pill hardcodes French even in English.
             missionCopy: missionCopy.filter((_, i) => i !== 2).map(label => label.trim()),
-            options, wizard, filterLabels, batchData, unpointMessage, reviewData:reviewData.map(label => label.trim().replace(/\s+/g, ' ')), decisionDetail: decisionDetail.replace(/\s+/g, ' ').trim(), restoreLabels: restoreLabels.map(label => label.trim()),
+            options, filterLabels, batchData, unpointMessage, reviewData:reviewData.map(label => label.trim().replace(/\s+/g, ' ')), decisionDetail: decisionDetail.replace(/\s+/g, ' ').trim(), restoreLabels: restoreLabels.map(label => label.trim()),
             metrics: await page.locator('.ap-hero-kpi-card, .ap-sec-kpi-item').evaluateAll(nodes =>
                 nodes.map(node => node.innerText.replace(/\s+/g, ' ').trim())),
             count: await page.locator('#apWorkshopSummaryPill').innerText(),
@@ -1693,7 +1684,7 @@ async function inspect(page, view, cold = false) {
 
 function comparePilotBaselines(actual, archived, lang, id) {
     const reference = require('../e2e/fixtures/autopilot_upstream.json')[lang];
-    for (const key of Object.keys(reference)) {
+    for (const key of ['missionCopy','options']) {
         assert.deepEqual(archived[key], reference[key].upstream, id + ' upstream ' + key);
         assert.deepEqual(actual[key], reference[key].previous, id + ' previous release ' + key);
     }
@@ -3350,6 +3341,15 @@ async function compareBudgetPeriods(pages,pairs,id) {
     }));
 }
 
+async function replaySetupWalkthrough(page) {
+    await page.locator('#wizardBody .wizard-nav button').nth(1).click();
+    await expect(page.locator('#wizScenes .visible')).toHaveCount(4);
+}
+async function dismissSetupWizard(page) {
+    await page.locator('#wizardSkipBtn').click();
+    await expect(page.locator('#setupWizardOverlay')).toHaveCount(0);
+}
+
 async function main() {
     const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
     const pairs = [];
@@ -3656,8 +3656,22 @@ async function main() {
                                     // The release printed /14 on first render although it exposes fifteen switches.
                                     const counts = await Promise.all(pages.map(page => page.locator('#wizSubtogglesContainer input').count()));
                                     assert.deepEqual(counts,[15,15]);
+                                    const labels = require('../e2e/fixtures/setup_automation_labels.json')[lang];
+                                    for (const [index,page] of pages.entries()) {
+                                        const actual = await page.locator('#wizSubtogglesContainer .wizard-subtoggle-item').evaluateAll(items => items.map(item => [
+                                            item.querySelector('input').id, item.querySelector('.wizard-subtoggle-item-label').textContent,
+                                            item.querySelector('.wizard-subtoggle-item-desc').textContent,
+                                        ]));
+                                        const archived = index === 0 && !process.env.COMPARE_BASELINE_BUNDLE;
+                                        assert.deepEqual(actual,archived ? labels.upstream : labels.previous);
+                                    }
                                     assert.match(values[1][1][0],/\/15 /);
                                     if (!process.env.COMPARE_BASELINE_BUNDLE) {
+                                        const oldLabel = lang === 'fr' ? 'Personnaliser les 12 automatismes' : 'Customize the 12 automations';
+                                        const correctedLabel = lang === 'fr' ? 'Personnaliser les 15 automatismes' : 'Customize the 15 automations';
+                                        assert.ok(values[0][1][0].startsWith(oldLabel));
+                                        assert.ok(values[1][1][0].startsWith(correctedLabel));
+                                        values[0][1][0] = values[0][1][0].replace(oldLabel,correctedLabel);
                                         assert.match(values[0][1][0],/\/14 /);
                                         values[0][1][0] = values[0][1][0].replace('/14 ','/15 ');
                                     }
@@ -3684,20 +3698,28 @@ async function main() {
                                 if (step === 0 || step === 1 || step === 3) await capturePair(pages, pairs, id + '-react-step-' + step, '.wizard-container');
                                 if (step === 2 || step === 6) await capturePair(pages, pairs, id + '-step-' + step, '.wizard-container');
                                 if (step === 5) {
-                                    await Promise.all(pages.map(async page => {
-                                        await page.locator('#wizardBody .wizard-nav button').nth(1).click();
-                                        await expect(page.locator('#wizScenes .visible')).toHaveCount(4);
-                                    }));
+                                    await Promise.all(pages.map(replaySetupWalkthrough));
                                     await capturePair(pages,pairs,id+'-automation-scenes','#wizScenes');
                                 }
                                 if (step === 7) await capturePair(pages,pairs,id+'-summary','.wizard-recap');
                                 if (step === 6) {
                                     await Promise.all(pages.map(async page => {
+                                        const threshold = page.locator('#wizardBody input[type=range]');
+                                        const initialThreshold = Number(await threshold.inputValue());
+                                        const direction = initialThreshold < 99 ? 1 : -1;
+                                        await threshold.press(direction === 1 ? 'ArrowRight' : 'ArrowLeft');
+                                        await expect(page.locator('#wizThresholdVal')).toHaveText((initialThreshold + direction) + '%');
+                                        await threshold.press(direction === 1 ? 'ArrowLeft' : 'ArrowRight');
+                                        await expect(threshold).toHaveValue(String(initialThreshold));
                                         await page.locator('#wizPresetFull').click();
-                                        await expect(page.locator('#wizSubtoggleCountBadge')).toHaveText('15/15');
+                                        const upstream = page === pages[0] && !process.env.COMPARE_BASELINE_BUNDLE;
+                                        const switched = page.locator('#wizSubtogglesContainer input:checked');
+                                        await expect(switched).toHaveCount(15);
+                                        await expect(page.locator('#wizSubtoggleCountBadge')).toHaveText(upstream ? '12/15' : '15/15');
                                         await page.locator('#wizPresetCustom').click();
                                         await page.locator('#wizSub_auto_reconcile_transactions').uncheck();
-                                        await expect(page.locator('#wizSubtoggleCountBadge')).toHaveText('14/15');
+                                        await expect(switched).toHaveCount(14);
+                                        await expect(page.locator('#wizSubtoggleCountBadge')).toHaveText(upstream ? '11/15' : '14/15');
                                         const models = '**/api/config/ollama/models?*';
                                         const catalog = '**/api/config/ollama/catalog?*';
                                         await page.route(models,route => route.fulfill({json:{reachable:true,models:[{name:'fixture-local',size:1073741824}]}}));
@@ -3762,8 +3784,7 @@ async function main() {
                             assert.deepEqual(members[0], members[1]);
                             await capturePair(pages, pairs, id + '-org-members', '.wizard-container');
                             await Promise.all(pages.map(async page => {
-                                await page.locator('#wizardSkipBtn').click();
-                                await expect(page.locator('#setupWizardOverlay')).toHaveCount(0);
+                                await dismissSetupWizard(page);
                                 await page.unroute(ensureDefault);
                                 await page.unroute(listUsers);
                             }));

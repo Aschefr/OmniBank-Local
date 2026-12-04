@@ -21,3 +21,17 @@ export const RetryConnection:StoryObj<typeof OllamaSetup> = {
         await expect(args.load).toHaveBeenCalledOnce();
     },
 };
+
+export const ChooseModel:StoryObj<typeof OllamaSetup> = {
+    args:{
+        initialEnabled:true,change:fn(),load:fn(async () => [{name:'local-a',size:1024},{name:'local-b',size:2048}]),
+        picker:{render:fn(async()=>{}),markCurrent:fn(),bestInstalled:fn(()=>null)},
+    },
+    play:async ({canvas,args,userEvent}) => {
+        const models = await canvas.findByRole('combobox');
+        await userEvent.selectOptions(models,'local-b');
+        await userEvent.click(canvas.getByRole('checkbox',{name:fr.wizard_ai_reports_enable}));
+        await expect(args.change).toHaveBeenLastCalledWith({enabled:true,url:args.initialUrl,model:'local-b',reports:false});
+        await expect(args.picker?.markCurrent).toHaveBeenCalledWith('wizAIModelPicker','local-b');
+    },
+};
