@@ -104,11 +104,11 @@ export function renderOperationList(host:HTMLElement,items:OperationRow[]) {
     renderEditorOutlet(host,items.length ? <><h4 className="bv-ops-title">{labels.t('budget_operations_count',{count:items.length})}</h4>
         <Operations {...labels} lang={window.i18n.currentLang==='en' ? 'en-US' : 'fr-FR'} items={items}/></> : <p className="bv-detail-empty">{labels.t('budget_no_operations')}</p>);
 }
-interface Preview {title:string;period?:string;error?:string;empty?:string;help?:string;items?:OperationRow[];count?:string;total?:number;more?:string;legend?:boolean}
-export function renderEnvelopePreview(host:HTMLElement,p:Preview) {
-    renderEditorOutlet(host,<><div className="bv-preview-head"><h4 className="bv-ops-title">{p.title}</h4>{p.period && <span className="bv-preview-period">{p.period}</span>}</div>
+export interface Preview {title:string;period?:string;error?:string;empty?:string;help?:string;items?:OperationRow[];count?:string;total?:number;more?:string;legend?:boolean}
+export function EnvelopePreview(p:Preview) {
+    return <><div className="bv-preview-head"><h4 className="bv-ops-title">{p.title}</h4>{p.period && <span className="bv-preview-period">{p.period}</span>}</div>
         {p.error && <p className="bv-detail-error">{p.error}</p>}{p.empty && <p className="bv-detail-empty">{p.empty}</p>}{p.help && <p className="bv-detail-empty">{p.help}</p>}
         {p.count && <p className="bv-preview-sum"><span>{p.count}</span><strong className="privacy-blur">{labels.money(p.total ?? 0)}</strong></p>}
         {!!p.items?.length && <Operations {...labels} lang={window.i18n.currentLang==='en' ? 'en-US' : 'fr-FR'} items={p.items}/>}
-        {p.more && <p className="bv-detail-empty">{p.more}</p>}{p.legend && <p className="bv-preview-legend"><span className="bv-preview-swatch" aria-hidden="true"/>{labels.t('bv_form_preview_added')}</p>}</>);
+        {p.more && <p className="bv-detail-empty">{p.more}</p>}{p.legend && <p className="bv-preview-legend"><span className="bv-preview-swatch" aria-hidden="true"/>{labels.t('bv_form_preview_added')}</p>}</>;
 }

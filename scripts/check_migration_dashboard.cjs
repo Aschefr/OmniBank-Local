@@ -2,7 +2,7 @@ const {chromium, expect} = require('@playwright/test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {pathToFileURL} = require('node:url');
+const {fileURLToPath, pathToFileURL} = require('node:url');
 
 async function checkDashboard() {
     const root = path.resolve(__dirname, '..');
@@ -22,6 +22,17 @@ async function checkDashboard() {
                 await page.screenshot({path:path.join(output,'dashboard-'+width+'-before.png')});
             }
             await page.goto(report,{waitUntil:'domcontentloaded'});
+            if (width === 1440) {
+                const files = await page.locator('img[src], a[href]').evaluateAll(nodes => Array.from(new Set(nodes.flatMap(node => {
+                    const url = new URL(node.getAttribute(node.tagName === 'IMG' ? 'src' : 'href'), document.baseURI);
+                    if (url.protocol !== 'file:' || !url.pathname.includes('/migration-screenshots/')) return [];
+                    url.hash = '';
+                    url.search = '';
+                    return [url.href];
+                }))));
+                for (const file of files) assert.ok(fs.existsSync(fileURLToPath(file)), 'Missing report evidence ' + file);
+                console.log('PASS ' + files.length + ' local evidence files');
+            }
             const dashboard=page.locator('.migration-dashboard');
             await expect(dashboard).toBeVisible();
             assert.ok(await dashboard.evaluate(node=>node.previousElementSibling.tagName==='H1'));

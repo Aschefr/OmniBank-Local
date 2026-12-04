@@ -1,3 +1,4 @@
+import {requestDiagnosticsFocus} from './diagnostics/DiagnosticsPanel';
 import {startupState} from './layout/startupState';
 import {navigationDisplay} from './layout/NavigationPresentation';
 import {ApplicationActivityState} from './layout/applicationActivityState';
@@ -862,27 +863,10 @@ export class App {
         }
     }
 
-    async navigateToDiagnostics() {
-        if (this.currentView !== 'config') {
-            this.loadView('config');
-        }
-        const startTime = Date.now();
-        const poll = () => {
-            const el = document.getElementById('configDiagSection') || document.querySelector('[data-i18n="config_diag_title"]')?.closest('div');
-            if (el) {
-                window.ConfigView.switchTab('advanced');
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                el.classList.remove('section-highlight-flash');
-                void el.offsetWidth; // force DOM reflow
-                el.classList.add('section-highlight-flash');
-                setTimeout(() => {
-                    el.classList.remove('section-highlight-flash');
-                }, 3500);
-            } else if (Date.now() - startTime < 3500) {
-                setTimeout(poll, 80);
-            }
-        };
-        setTimeout(poll, 120);
+    navigateToDiagnostics() {
+        window.ConfigView.switchTab('advanced');
+        requestDiagnosticsFocus();
+        if (this.currentView !== 'config') this.loadView('config');
     }
 
     async updateHeaderHistoryState() {

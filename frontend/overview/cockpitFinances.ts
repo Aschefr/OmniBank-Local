@@ -45,44 +45,10 @@ export const cockpitFinances = controllerMethods<CockpitHost>()({
     },
 
     _renderHealthBadge(stats: CockpitStats) {
-        const badge = document.getElementById('ovHealthBadge');
-        if (!badge) return;
-
-        const isOrgMode = window.app?.config?.enable_org_mode === 'true';
-
-        if (stats.overdraft_warning) {
-            const od = stats.overdraft_warning;
-            if (od.covered_by_income) {
-                badge.className = 'overview-health-badge warning badge-warning';
-                badge.textContent = window.i18n.t('overview_health_contingent_cashflow') || '⏳ Vigilance trésorerie';
-                const incAmt = od.planned_income_before_risk || od.planned_income_total || 0;
-                badge.title = window.i18n.tp
-                    ? window.i18n.tp('overview_health_contingent_tooltip', {
-                        date: window.formatDate(od.date),
-                        amount: formatCurrency(od.projected_balance),
-                        income: formatCurrency(incAmt)
-                    })
-                    : `Creux de trésorerie temporaire (${formatCurrency(od.projected_balance)} au ${window.formatDate(od.date)}) absorbé par les rentrées prévues (+${formatCurrency(incAmt)}).`;
-            } else {
-                badge.className = 'overview-health-badge danger badge-danger';
-                badge.textContent = window.i18n.t('overview_health_danger') || '⚠️ Risque Découvert';
-                badge.title = '';
-            }
-        } else if (stats.rest_to_live < 0) {
-            badge.className = 'overview-health-badge warning badge-warning';
-            badge.textContent = window.i18n.t('overview_health_warning') || '⚡ Reste à vivre négatif';
-            badge.title = '';
-        } else if (this._provisionalTip(stats)) {
-            badge.className = 'overview-health-badge warning badge-warning';
-            badge.textContent = window.i18n.t('overview_health_provisional');
-            badge.title = this._provisionalTip(stats);
-        } else {
-            badge.className = 'overview-health-badge success badge-success';
-            badge.textContent = isOrgMode
-                ? (window.i18n.t('overview_org_health_ok') || '✨ Trésorerie Saine')
-                : (window.i18n.t('overview_health_ok') || '✨ Budget Équilibré');
-            badge.title = '';
-        }
+        window.app.mountedScreen?.updateHealth?.({
+            stats, provisionalTip:this._provisionalTip(stats),
+            organization:window.app.config.enable_org_mode === 'true',
+        });
     },
 
     _getRestToLiveInfo(stats: CockpitStats) {

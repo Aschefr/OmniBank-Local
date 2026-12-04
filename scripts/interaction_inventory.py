@@ -70,7 +70,7 @@ def ownership_chart(root, candidates):
             f'<p>{counts["verified-component"]} dormant React controls have passing direct component tests and no production entry. '
             f'{counts["native"]} tested native actions are documented in the register. '
             f'{counts["controller"]} actions have controller owners and {counts["review"]} await ownership and evidence review.</p>'
-            '<figcaption>Inventory in progress across all 14 routes and shared UI. Each row represents a user action. Shared actions count once. '
+            '<figcaption>The register covers all 14 routes and shared UI. Each row records an interaction or a directly tested component control. Shared controls count once. '
             'The numerator counts reachable React actions with a reviewed owner and a passing test. The denominator includes dormant controls.</figcaption>'
             + ''.join(f'<details><summary>{escape(SURFACES.get(route,route))} · {len(records)} interactions</summary>'
                       f'<div class="scroll" id="route-evidence-{route}" tabindex="-1"><table><caption>{escape(SURFACES.get(route,route))} interaction owners and verification evidence</caption><thead><tr>'

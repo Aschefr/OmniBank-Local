@@ -751,6 +751,21 @@ async function compareBudgetEditorPersistence(pages,pairs,id) {
             assert.equal(await totals(page),saved);
             return saved;
         }));
+        if (id.startsWith('budget_focus-')) {
+            const card='.bv-env[data-budget-id="73"]';
+            await Promise.all(pages.map(async page=>{
+                await page.evaluate(()=>window.app.scrollToBudget(73));
+                await expect.poll(()=>page.locator(card).evaluate(node=>getComputedStyle(node).boxShadow)).toMatch(/0px 0px (?:2[0-9]|[0-9]+\.[0-9]+)px/);
+            }));
+            await capturePair(pages,pairs,id+'-envelope',card);
+            const total='[data-budget-period-sub="monthly-__global__"]';
+            await Promise.all(pages.map(async page=>{
+                await page.evaluate(()=>window.app.scrollToBudgetSection('monthly'));
+                await expect(page.locator(total).first()).toBeVisible();
+                await expect.poll(()=>page.locator(total).first().evaluate(node=>getComputedStyle(node).boxShadow)).not.toBe('none');
+            }));
+            await capturePair(pages,pairs,id+'-total',total);
+        }
         assert.equal(summaries[1],summaries[0]);
         assert.deepEqual(writes[1],writes[0]);
         assert.equal(writes[1].length,1);
@@ -3878,6 +3893,45 @@ async function compareSidebar(pages, pairs, id) {
     console.log('PASS', id);
 }
 
+async function compareCockpitHealth(pages,pairs,id) {
+    const endpoint=url=>url.pathname==='/api/stats/dashboard';
+    const selector='#ovHealthBadge';
+    try {
+        const observed=await Promise.all(pages.map(async page=>{
+            const response=await page.request.get('/api/stats/dashboard');
+            assert.ok(response.ok());
+            const stats=await response.json();
+            await page.route(endpoint,route=>route.fulfill({json:{...stats,rest_to_live:1032.45,overdraft_warning:{
+                date:'2026-12-03',covered_by_income:true,planned_income_before_risk:200.05,projected_balance:-12.55}}}));
+            await page.evaluate(()=>window.app.loadView('overview'));
+            await page.reload();
+            await dismissOverlays(page);
+            async function inspect() {
+                const badge=page.locator(selector);
+                await expect(badge).toHaveClass(/badge-warning/);
+                await expect(badge).toHaveAttribute('title',/200[,.]05/);
+                const title=await badge.getAttribute('title');
+                assert.match(title,/12[,.]55/);
+                return {label:await badge.innerText(),title};
+            }
+            const original=await inspect();
+            await page.evaluate(()=>window.app.loadView('dashboard'));
+            await page.evaluate(()=>window.app.loadView('overview'));
+            assert.deepEqual(await inspect(),original);
+            await page.reload();
+            await dismissOverlays(page);
+            assert.deepEqual(await inspect(),original);
+            await page.locator(selector).hover();
+            return original;
+        }));
+        assert.deepEqual(observed[0],observed[1]);
+        await capturePair(pages,pairs,id+'-covered',selector);
+        console.log('PASS',id);
+    } finally {
+        await Promise.all(pages.map(page=>page.unroute(endpoint)));
+    }
+}
+
 async function compareOverviewAccounts(pages,pairs,id) {
     const config=url=>url.pathname==='/api/config/';
     await Promise.all(pages.map(async page=>{
@@ -5178,6 +5232,39 @@ async function main() {
                             })));
                             assert.deepEqual(samples[1], samples[0]);
                             console.log('PASS', view + '-' + lang + '-' + width);
+                            continue;
+                        }
+                        if (view === 'diagnostic_focus') {
+                            await Promise.all(pages.map(async (page,index)=>{
+                                await page.evaluate(()=>window.app.loadView('bank_sync'));
+                                await expect(page.locator('#bankConnectionsList')).toBeAttached();
+                                await page.evaluate(()=>window.app.navigateToDiagnostics());
+                                if (index===0 && !process.env.COMPARE_BASELINE_BUNDLE) {
+                                    // This upstream revision scrolls without selecting the Settings tab.
+                                    await expect(page.locator('.config-tab-btn[data-tab=advanced]')).toBeAttached();
+                                    const tab=page.locator('.config-tab-btn[data-tab=advanced]');
+                                    if (!(await tab.evaluate(node=>node.classList.contains('active')))) await tab.click();
+                                }
+                                await expect(page.locator('.config-tab-btn[data-tab=advanced]')).toHaveClass(/active/);
+                                await expect(page.locator('#configDiagSection')).toBeInViewport();
+                                await page.reload();
+                                await dismissOverlays(page);
+                                await expect(page.locator('.config-tab-btn[data-tab=advanced]')).toHaveClass(/active/);
+                                await expect(page.locator('#configDiagSection')).toBeVisible();
+                            }));
+                            const id=view+'-'+lang+'-'+width;
+                            await capturePair(pages,pairs,id,'#configDiagSection');
+                            console.log('PASS',id);
+                            continue;
+                        }
+                        if (view === 'cockpit_health') {
+                            await compareCockpitHealth(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'budget_focus') {
+                            const id=view+'-'+lang+'-'+width;
+                            await compareBudgetEditorPersistence(pages,pairs,id);
+                            console.log('PASS',id);
                             continue;
                         }
                         if (view === 'picker_creation') {

@@ -1,3 +1,4 @@
+import {EnvelopePreview,type Preview} from './EnvelopeDetail';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { containerRoot, renderContainer } from '../containerRoot';
@@ -36,7 +37,11 @@ export type EditorView =
     | { mode: 'form'; initial: EnvelopeDraft; returnTo?: Detail };
 
 // Cards and other existing controller entry points open the mounted React editor.
-interface EditorHandle {
+export interface PreviewActions {
+    setPreview(value:Preview|null):void;
+    setLoading(loading:boolean):void;
+}
+interface EditorHandle extends PreviewActions {
     show(view: EditorView): void;
     view(): EditorView;
     draft(): EnvelopeDraft | null;
@@ -57,6 +62,8 @@ interface EditorProps {
     org: boolean;
 }
 interface FormProps extends EditorProps {
+    preview:Preview|null;
+    loading:boolean;
     draft: EnvelopeDraft | null;
     detailId?: number;
     change(changes: Partial<EnvelopeDraft>, refreshPreview?: boolean): void;
@@ -74,7 +81,7 @@ const typeHints = {
     savings: 'bv_form_type_savings_hint',
 };
 
-function BudgetForm({ t, actions, org, draft, detailId, change, cancel, archive }: FormProps) {
+function BudgetForm({ t, actions, org, draft, detailId, change, cancel, archive, preview, loading }: FormProps) {
     const [saving,setSaving]=useState(false);
     async function save() {
         if (saving) return;
@@ -102,7 +109,7 @@ function BudgetForm({ t, actions, org, draft, detailId, change, cancel, archive 
             <div id="budgetCatSection" style={{ display: draft && draft.type !== 'category' ? 'none' : undefined }} className="bv-field"><span className="bv-field-label">{t('bv_form_cats')}</span><div id="budgetCatSelected" className="bv-cat-selected" />
                 <input key={draft ? draft.id ?? "new" : "closed"} type="search" id="budgetCatSearch" className="inline-input" placeholder={t('bv_form_cat_search')} onInput={event => actions.renderCatCheckboxes(actions.selectedCategories,event.currentTarget.value)} /><div id="budgetCatCheckboxes" className="bv-cat-list" /></div>
             <label id="budgetLockSection" style={{ display: savings ? 'none' : undefined }} className="bv-switch bv-form-lock"><input type="checkbox" id="budgetIsLocked" checked={draft?.locked ?? false} onChange={e => change({ locked: e.target.checked })} /><span>{t('bv_detail_lock')}<span className="bv-field-hint"> · {t('bv_form_lock_hint')}</span></span></label>
-        </div><aside id="budgetFormPreview" className="bv-form-preview" aria-live="polite" hidden={!draft} /></div>
+        </div><aside id="budgetFormPreview" className={'bv-form-preview'+(loading ? ' is-loading' : '')} aria-live="polite" hidden={!draft}>{preview && <EnvelopePreview {...preview}/>}</aside></div>
         <div className="bv-form-foot"><div id="budgetArchiveSection" style={{ display: draft?.id ? undefined : 'none' }}>
             <button type="button" id="budgetToggleCloseBtn" className="btn btn-secondary bv-btn-compact" onClick={archive}><span id="budgetToggleCloseText">{t(draft?.closed ? 'bv_form_reopen' : 'bv_form_archive')}</span></button></div>
             <div className="bv-form-actions"><button type="button" className="btn btn-secondary" onClick={cancel}>{t('budget_btn_cancel')}</button>
@@ -112,6 +119,8 @@ function BudgetForm({ t, actions, org, draft, detailId, change, cancel, archive 
 }
 
 export function BudgetEditor({ actions, t, org }: EditorProps) {
+    const [preview,setPreview]=useState<Preview|null>(null);
+    const [loading,setLoading]=useState(false);
     const [view, setView] = useState<EditorView>({ mode: 'closed' });
     const [draft, setDraft] = useState<EnvelopeDraft | null>(null);
     const modal = useRef<HTMLDivElement>(null);
@@ -122,6 +131,8 @@ export function BudgetEditor({ actions, t, org }: EditorProps) {
         if (next.mode === 'closed') actions.cancelEditorRequests();
         else actions.invalidateEditorPreview();
         flushSync(() => {
+            setPreview(null);
+            setLoading(false);
             setView(next);
             setDraft(next.mode === 'form' ? next.initial : null);
         });
@@ -134,7 +145,7 @@ export function BudgetEditor({ actions, t, org }: EditorProps) {
     useLayoutEffect(() => {
         const dialog = modal.current;
         mountedBudgetEditors.set(actions, {
-            show,
+            show, setPreview, setLoading,
             view: () => current.current.view,
             draft: () => current.current.draft,
             changeAmount: amount => {
@@ -145,7 +156,7 @@ export function BudgetEditor({ actions, t, org }: EditorProps) {
         return () => {
             mountedBudgetEditors.delete(actions);
             actions.cancelEditorRequests();
-            // The controller's detail and preview roots are nested inside the dialog.
+            // The controller's nested detail roots are nested inside the dialog.
             queueMicrotask(() => {
                 if (!dialog || dialog.isConnected) return;
                 for (const element of dialog.querySelectorAll<HTMLElement>('[id]')) {
@@ -211,7 +222,7 @@ export function BudgetEditor({ actions, t, org }: EditorProps) {
             <div id="budgetDetailSection" style={{ display: view.mode === 'detail' ? 'block' : 'none' }}>
                 <div id="budgetDetailGraph" /><div id="budgetDetailList" />
             </div>
-            <BudgetForm actions={actions} t={t} org={org} draft={draft} detailId={view.mode === 'detail' ? view.detail.id : undefined} change={change} cancel={cancel} archive={archive} />
+            <BudgetForm preview={preview} loading={loading} actions={actions} t={t} org={org} draft={draft} detailId={view.mode === 'detail' ? view.detail.id : undefined} change={change} cancel={cancel} archive={archive} />
         </div>
     </div>;
 }

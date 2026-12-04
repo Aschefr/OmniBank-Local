@@ -1,3 +1,4 @@
+import {HealthBadge,type HealthSnapshot} from './HealthBadge';
 import {BackgroundSyncButton} from '../banking/BackgroundSyncButton';
 import {OverviewPointPanel} from './overviewPoint';
 import {InfoSheet} from './InfoSheet';
@@ -8,9 +9,9 @@ export interface OverviewActions {
     selectAccount(id:string):void; showAddModal(): void;
     toggleAutopilotState():Promise<void>; _renderAutopilotWidget():Promise<void>;
 }
-export interface OverviewProps { actions: OverviewActions; t(key: string): string; sync(): void; money(value:number):string; accounts?:OverviewAccounts; tracking?: TrackingProps }
+export interface OverviewProps { actions: OverviewActions; t(key: string): string; sync(): void; money(value:number):string; accounts?:OverviewAccounts; tracking?: TrackingProps; health?:HealthSnapshot }
 
-export function OverviewScreen({ actions, t, sync, tracking, accounts, money }: OverviewProps) {
+export function OverviewScreen({ actions, t, sync, tracking, accounts, money, health }: OverviewProps) {
     return <div id="overviewRoot" className="overview-root cockpit-active">
 
         <div className="overview-top-bar">
@@ -18,7 +19,7 @@ export function OverviewScreen({ actions, t, sync, tracking, accounts, money }: 
                 <div className="overview-title-group">
                     <h2 className="overview-main-title">🎛️ <span data-i18n="nav_cockpit">{t('nav_cockpit')}</span></h2>
                     <div id="ovOrgTag" className="overview-org-tag" style={{ display: 'none' }}>🏢 <span data-i18n="overview_org_badge">{t('overview_org_badge')}</span></div>
-                    <div id="ovHealthBadge" className="overview-health-badge">—</div>
+                    <HealthBadge model={health} t={t} money={money}/>
                 </div>
             </div>
             <div className="overview-controls-bar">

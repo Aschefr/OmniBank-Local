@@ -1,7 +1,37 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {diagnosticsPanel} from './panel';
 
+let pendingFocus=0;
+let handledFocus=0;
+const focusListeners=new Set<()=>void>();
+function subscribeFocus(listener:()=>void) {
+    focusListeners.add(listener);
+    return ()=>{focusListeners.delete(listener);};
+}
+export function requestDiagnosticsFocus() {
+    pendingFocus=Date.now()+3500;
+    focusListeners.forEach(listener=>listener());
+}
+
 export function DiagnosticsPanel({actions}: {actions: typeof diagnosticsPanel}) {
+    const host=useRef<HTMLDivElement>(null);
+    const focusRequest=useSyncExternalStore(subscribeFocus,()=>pendingFocus);
+    useLayoutEffect(()=>{
+        if (!focusRequest || focusRequest<=Date.now() || !host.current) return;
+        const panel=host.current;
+        let animation:Animation|undefined;
+        const frame=requestAnimationFrame(()=>{
+            if (pendingFocus!==focusRequest || handledFocus===focusRequest || !panel.offsetParent) return;
+            handledFocus=focusRequest;
+            const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+            panel.scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'});
+            if (!reduced) animation=panel.animate([{},
+                {boxShadow:'0 0 0 3px var(--accent),0 0 25px var(--accent-glow,rgba(99,102,241,.5))',borderColor:'var(--accent)',offset:.15},
+                {boxShadow:'0 0 0 3px var(--accent),0 0 20px var(--accent-glow,rgba(99,102,241,.4))',borderColor:'var(--accent)',offset:.45},{}],
+                {duration:3000,easing:'ease-out'});
+        });
+        return ()=>{cancelAnimationFrame(frame); animation?.cancel();};
+    },[focusRequest]);
     const [note,setNote] = useState('');
     const [preview,setPreview] = useState<string | null>(null);
     const request = useRef(0);
@@ -28,7 +58,7 @@ export function DiagnosticsPanel({actions}: {actions: typeof diagnosticsPanel}) 
         if (open.current) await refresh();
     }
     return <>
-        <div id="configDiagSection" className="config-card config-diag-section" style={{marginBottom: '20px', background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)', transition: 'border-color 0.3s ease'}}>
+        <div ref={host} id="configDiagSection" className="config-card config-diag-section" style={{marginBottom: '20px', background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)', transition: 'border-color 0.3s ease'}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px'}}>
                     <h3 style={{margin: '0'}}><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg></span> <span data-i18n="config_diag_title">{window.i18n?.t('config_diag_title') || 'Diagnostics & Rapport d\'Incident'}</span></h3>
                     <span style={{fontSize: '12px', background: 'rgba(99, 102, 241, 0.15)', color: 'var(--accent)', padding: '3px 8px', borderRadius: '6px', fontWeight: '600'}}>

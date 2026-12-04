@@ -1,6 +1,6 @@
-import { envelopeDraftPeriod, mountedBudgetEditors, type EditorView, type EnvelopeDraft } from './BudgetEditor';
+import { envelopeDraftPeriod, mountedBudgetEditors, type PreviewActions, type EditorView, type EnvelopeDraft } from './BudgetEditor';
 import {openBulkDialog} from './BudgetDialogs';
-import {renderDetailMessage,renderSavings,renderSpending,renderOperationList,renderEnvelopePreview,type OperationRow,type AllocationInput} from './EnvelopeDetail';
+import {renderDetailMessage,renderSavings,renderSpending,renderOperationList,type OperationRow,type AllocationInput} from './EnvelopeDetail';
 import {renderAccountChoices,renderCategoryChoices,renderSelectedCategories,type OptionGroup} from './EnvelopeChoices';
 import {categoryConflicts} from './conflicts';
 import {controllerMethods} from '../controllerMethods';
@@ -169,7 +169,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     invalidateEditorPreview() {
         clearTimeout(this._previewTimer);
         this._previewRequest = undefined;
-        document.getElementById('budgetFormPreview')?.classList.remove('is-loading');
+        mountedBudgetEditors.get(this)?.setLoading(false);
     },
 
     cancelEditorRequests() {
@@ -186,7 +186,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     },
 
     // Projet et tirelire : opérations rattachées à la main (et dépôts / retraits), ou comment les rattacher
-    async _renderLinkedPreview(box:HTMLElement, draft:EnvelopeDraft) {
+    async _renderLinkedPreview(editor:PreviewActions, draft:EnvelopeDraft) {
         const isSavings = draft.type === 'savings';
         const editId = draft.id;
         const key = `linked:${isSavings ? 'savings' : 'project'}:${editId}`;
@@ -195,11 +195,11 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         const title = t(isSavings ? 'bv_form_preview_savings_title' : 'bv_form_preview_project_title');
         const help = t(isSavings ? 'bv_form_preview_savings_how' : 'bv_form_preview_project_how');
         if (!editId) {
-            box.classList.remove('is-loading');
-            renderEnvelopePreview(box,{title,help,empty:t(isSavings ? 'bv_form_preview_savings_new' : 'bv_form_preview_project_new')});
+            editor.setLoading(false);
+            editor.setPreview({title,help,empty:t(isSavings ? 'bv_form_preview_savings_new' : 'bv_form_preview_project_new')});
             return;
         }
-        box.classList.add('is-loading');
+        editor.setLoading(true);
         let txs:Operation[] = [], allocs:Allocation[] = [];
         try {
             [txs, allocs] = await Promise.all([
@@ -207,10 +207,10 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 isSavings ? API.get<Allocation[]>(`/api/budgets/${editId}/allocations`).catch(() => []) : Promise.resolve([]),
             ]);
         } catch (e) {
-            if (request === this._previewRequest) renderEnvelopePreview(box,{title,error:t('title_error')+' : '+errorMessage(e)});
+            if (request === this._previewRequest) editor.setPreview({title,error:t('title_error')+' : '+errorMessage(e)});
             return;
         } finally {
-            if (request === this._previewRequest) box.classList.remove('is-loading');
+            if (request === this._previewRequest) editor.setLoading(false);
         }
         if (request !== this._previewRequest) return;
         const items:OperationRow[] = txs.map(operationRow);
@@ -220,21 +220,21 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         }
         items.sort((a, b) => b.date.localeCompare(a.date));
         if (!items.length) {
-            renderEnvelopePreview(box,{title,help,empty:t('bv_form_preview_none_linked')});
+            editor.setPreview({title,help,empty:t('bv_form_preview_none_linked')});
             return;
         }
         // Projet : ce qui a été dépensé ; tirelire : ce qui y est mis de côté
         const net = items.reduce((sum, it) => sum + (it.isIncome ? 1 : -1) * Math.abs(it.amount), 0);
         const total = isSavings ? net : -net;
         const count = t(items.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', items.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(String(items.length));
-        renderEnvelopePreview(box,{title,total,count,items:items.slice(0,150)});
+        editor.setPreview({title,total,count,items:items.slice(0,150)});
     },
 
     async _renderFormPreview() {
-        const box = document.getElementById('budgetFormPreview');
-        const draft = mountedBudgetEditors.get(this)?.draft();
-        if (!box || !draft) return;
-        if (draft.type !== 'category') return this._renderLinkedPreview(box, draft);
+        const editor = mountedBudgetEditors.get(this);
+        const draft = editor?.draft();
+        if (!editor || !draft) return;
+        if (draft.type !== 'category') return this._renderLinkedPreview(editor, draft);
         const cats = [...(this.selectedCategories || [])];
         const { period, startDate, endDate } = draft;
         const isOrg = window.app?.config?.enable_org_mode === 'true';
@@ -259,19 +259,19 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
 
         const heading = {title:t('bv_form_preview_title'),period:this._envPeriodLabel(period,{startDate,endDate,year})};
         if (!cats.length || (period === 'custom' && !(startDate && endDate))) {
-            box.classList.remove('is-loading');
-            renderEnvelopePreview(box,{...heading,empty:t(!cats.length ? 'bv_form_preview_empty' : 'bv_form_preview_dates')});
+            editor.setLoading(false);
+            editor.setPreview({...heading,empty:t(!cats.length ? 'bv_form_preview_empty' : 'bv_form_preview_dates')});
             return;
         }
-        box.classList.add('is-loading');
+        editor.setLoading(true);
         let txs;
         try {
             txs = await API.get<Operation[]>(`/api/budgets/preview_transactions?${key}`);
         } catch (e) {
-            if (request === this._previewRequest) renderEnvelopePreview(box,{...heading,error:t('title_error')+' : '+errorMessage(e)});
+            if (request === this._previewRequest) editor.setPreview({...heading,error:t('title_error')+' : '+errorMessage(e)});
             return;
         } finally {
-            if (request === this._previewRequest) box.classList.remove('is-loading');
+            if (request === this._previewRequest) editor.setLoading(false);
         }
         if (request !== this._previewRequest) return;
 
@@ -285,7 +285,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             added: !!saved && !saved.includes(tx.category),
         }));
         const count = t(txs.length > 1 ? 'bv_form_preview_count_many' : 'bv_form_preview_count_one', txs.length > 1 ? '{count} opérations' : '{count} opération').split('{count}').join(String(txs.length));
-        renderEnvelopePreview(box,{...heading,items,total,count:txs.length ? count : undefined,
+        editor.setPreview({...heading,items,total,count:txs.length ? count : undefined,
             empty:txs.length ? undefined : t('bv_form_preview_none'),legend:items.some(it=>it.added),
             more:txs.length > MAX ? tp('bv_form_preview_more',{count:txs.length-MAX}) : undefined});
     },

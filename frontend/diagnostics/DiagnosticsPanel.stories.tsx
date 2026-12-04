@@ -1,7 +1,8 @@
+import {useState} from 'react';
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn,waitFor,spyOn} from 'storybook/test';
 import en from '../../static/i18n/en.json';
-import {DiagnosticsPanel} from './DiagnosticsPanel';
+import {DiagnosticsPanel,requestDiagnosticsFocus} from './DiagnosticsPanel';
 import {errorReporter} from './errorReporter';
 
 const t=(key:string) => (en as Record<string,string>)[key] ?? key;
@@ -64,5 +65,24 @@ export const BrowserCaptureLifecycle:StoryObj<typeof DiagnosticsPanel> = {
             await expect(output.warn).toBe(original);
             await expect(signals.every(signal => signal?.aborted)).toBe(true);
         } finally {reporter.dispose?.();attach.mockRestore();}
+    },
+};
+
+export const NavigationHighlight:StoryObj<typeof DiagnosticsPanel>={
+    render:args=>{
+        const [mounted,setMounted]=useState(true);
+        return <><button onClick={requestDiagnosticsFocus}>Find diagnostics</button>
+            <button onClick={()=>setMounted(false)}>Leave settings</button>{mounted && <DiagnosticsPanel {...args}/>}</>;
+    },
+    play:async({canvas,canvasElement,userEvent})=>{
+        const panel=canvasElement.querySelector<HTMLElement>('#configDiagSection')!;
+        const scroll=spyOn(panel,'scrollIntoView');
+        try {
+            await userEvent.click(canvas.getByRole('button',{name:'Find diagnostics'}));
+            await waitFor(()=>expect(scroll).toHaveBeenCalledOnce());
+            const active=panel.getAnimations()[0];
+            await userEvent.click(canvas.getByRole('button',{name:'Leave settings'}));
+            if (active) await expect(active.playState).toBe('idle');
+        } finally {scroll.mockRestore();}
     },
 };

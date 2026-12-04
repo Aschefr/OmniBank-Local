@@ -1,3 +1,4 @@
+import {highlightBudget,highlightBudgetPeriod} from './BudgetHighlight';
 import {renderBudgetStatus,type BudgetSection,type TotalGroup} from './BudgetStatus';
 import type {EnvelopeActions,EnvelopeCardModel} from './EnvelopeCards';
 import type {MonthlyPeriodProps} from './BudgetPeriod';
@@ -301,47 +302,8 @@ export const budgetRender = controllerMethods<Host>()({
         this._highlightBudget(null, budgetName);
     },
 
-    _highlightBudget(budgetId:number | null, budgetName:string | null) {
-        const cards = document.querySelectorAll<HTMLElement>('[data-budget-id]');
-        for (const card of cards) {
-            const bId = card.getAttribute('data-budget-id');
-            const nameEl = card.querySelector('strong');
-            const matchesId = budgetId && String(bId) === String(budgetId);
-            const matchesName = budgetName && nameEl && nameEl.textContent.trim().toLowerCase().startsWith(budgetName.toLowerCase());
-            if (matchesId || matchesName) {
-                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                card.style.transition = 'box-shadow 0.4s ease, border-color 0.4s ease, transform 0.4s ease';
-                card.style.setProperty('box-shadow', '0 0 0 2px var(--accent), 0 0 24px rgba(99,102,241,0.5)', 'important');
-                card.style.setProperty('border-color', 'var(--accent)', 'important');
-                card.style.setProperty('transform', 'scale(1.02)', 'important');
-                setTimeout(() => {
-                    card.style.removeProperty('box-shadow');
-                    card.style.removeProperty('border-color');
-                    card.style.removeProperty('transform');
-                    setTimeout(() => { card.style.removeProperty('transition'); }, 500);
-                }, 3500);
-                break;
-            }
-        }
-    },
-
-    _highlightSection(period:string | null, subKey:string | null) {
-        let target = subKey ? document.querySelector<HTMLElement>(`[data-budget-period-sub="${subKey}"]`) : null;
-        if (!target && period) {
-            target = document.querySelector<HTMLElement>(`[data-budget-period="${period}"]`);
-        }
-        if (target) {
-            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            target.style.transition = 'box-shadow 0.4s ease, border-color 0.4s ease';
-            target.style.setProperty('box-shadow', '0 0 0 3px var(--accent), 0 0 25px rgba(99,102,241,0.45)', 'important');
-            target.style.setProperty('border-color', 'var(--accent)', 'important');
-            setTimeout(() => {
-                target.style.removeProperty('box-shadow');
-                target.style.removeProperty('border-color');
-                setTimeout(() => { target.style.removeProperty('transition'); }, 500);
-            }, 3500);
-        }
-    },
+    _highlightBudget: highlightBudget,
+    _highlightSection: highlightBudgetPeriod,
 
     setGridFilter(filter:string) {
         this.currentGridFilter = filter;

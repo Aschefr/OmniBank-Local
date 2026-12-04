@@ -378,14 +378,7 @@ export const overview = controllerMethods<{}>()({
             await this.saveConfig({ enable_simulator: 'true' });
             if (window.app) {
                 window.app.config = { ...window.app.config, enable_simulator: 'true' };
-                if (window.app.updateNavToggles) {
-                    window.app.updateNavToggles();
-                } else {
-                    document.querySelectorAll<HTMLElement>('.nav-btn[data-view="simulator"]').forEach(btn => {
-                        btn.style.display = '';
-                        btn.classList.remove('is-hidden');
-                    });
-                }
+                window.app.updateNavToggles?.();
                 if (window.app.refreshSidebar) window.app.refreshSidebar();
             }
             if (typeof showToast === 'function') {

@@ -1,3 +1,4 @@
+import {BudgetHighlight} from './BudgetHighlight';
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import {BudgetOutlet,renderBudgetOutlet} from './BudgetOutlet';
 import { BudgetIcon } from './BudgetIcon';
@@ -105,7 +106,7 @@ export function BudgetStatus(props: Props) {
             {cards(s.list.map(props.card), props.actions)}</section>;
     };
     const empty = props.empty;
-    return <AllocationProvider>{!empty && props.notice && <BudgetNotice isOrg={props.org} dismiss={props.dismiss} />}
+    return <BudgetHighlight><AllocationProvider>{!empty && props.notice && <BudgetNotice isOrg={props.org} dismiss={props.dismiss} />}
         <BudgetOutlet id="budgetRecommendations" style={{ display: 'contents' }} />
         {month && <MonthlyPeriod key={[month.custom.enabled, month.custom.start, month.custom.end].join('/')} {...month} />}
         {!!orphans.length && <section className="bv-totals" aria-label={t('bv_totals_label', 'Totaux des enveloppes')}>{orphans.map(g => <Total key={g.period + '-' + g.key} group={g} props={props} />)}</section>}
@@ -116,7 +117,7 @@ export function BudgetStatus(props: Props) {
         {!!props.fixed.length && <FixedCharges props={props} yearNav={yearNav} />}
         {sections.filter(s => s.period === 'indefinite' || s.period === 'projects').map(section)}
         {!!props.savings.length && <section className="bv-section" data-budget-period="savings"><header className="bv-section-head"><h3>{t('budget_savings_section', 'Tirelires')}</h3></header>{cards(props.savings, props.actions, true)}</section>}
-        {empty && <p className="bv-empty">{props.hasProposals ? t('bv_empty_review', "Aucune enveloppe active pour l'instant. Examinez les propositions ci-dessus ou créez-en une.") : t('budget_no_active', 'Aucune enveloppe budgétaire active.')}</p>}</AllocationProvider>;
+        {empty && <p className="bv-empty">{props.hasProposals ? t('bv_empty_review', "Aucune enveloppe active pour l'instant. Examinez les propositions ci-dessus ou créez-en une.") : t('budget_no_active', 'Aucune enveloppe budgétaire active.')}</p>}</AllocationProvider></BudgetHighlight>;
 }
 export function renderBudgetFeedback(host:HTMLElement,error?:string) {
     renderBudgetOutlet(host,error!==undefined

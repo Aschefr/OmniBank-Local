@@ -7,7 +7,7 @@ import {suggestionImpact} from './autopilot';
 import {envelopeBarFill} from './envelopeTotals';
 import { calendarMonth, budgetStatusUrl } from './periods';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fireEvent, fn } from 'storybook/test';
+import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { BudgetsScreen, type BudgetActions } from './BudgetsScreen';
 
@@ -151,6 +151,14 @@ export const EditEnvelope: StoryObj<typeof BudgetsScreen> = {
         await expect(canvas.queryByRole('dialog')).toBeNull();
 
         await userEvent.click(canvas.getByRole('button', { name: 'Édition directe' }));
+        const editor=mountedBudgetEditors.get(args.actions)!;
+        editor.setLoading(true);
+        const preview=canvas.getByRole('dialog').querySelector('#budgetFormPreview')!;
+        await waitFor(()=>expect(preview).toHaveClass('is-loading'));
+        editor.setPreview({title:'Aperçu',help:'Transport 125.75 €'});
+        editor.setLoading(false);
+        await waitFor(()=>expect(preview).toHaveTextContent('Transport 125.75 €'));
+        await expect(preview).not.toHaveClass('is-loading');
         await userEvent.keyboard('{Escape}');
         await expect(canvas.queryByRole('dialog')).toBeNull();
 
