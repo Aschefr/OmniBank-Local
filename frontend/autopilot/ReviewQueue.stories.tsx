@@ -45,6 +45,8 @@ export const AvecPrevision: StoryObj<typeof ReviewQueue> = {
         await userEvent.click(link());
         await userEvent.click(canvas.getByRole('button', { name: fr.autopilot_review_btn_link_confirm }));
         await expect(args.link).toHaveBeenCalledWith(5, 23);
+        await userEvent.click(canvas.getAllByTitle(fr.autopilot_review_btn_edit)[0]);
+        await expect(args.edit).toHaveBeenCalledWith(5);
         await userEvent.click(canvas.getByRole('button', { name: fr.autopilot_review_btn_confirm }));
         await expect(args.validate).toHaveBeenCalledWith(5);
     },

@@ -393,6 +393,7 @@
   "autopilot_master_toggle": "Auto-Pilote",
   "autopilot_master_toggle_title": "Activer / Mettre en veille le mode Auto-Pilote",
   "autopilot_mission_label": "ARBITRAGE",
+  "autopilot_sync_inspect_title": "Forcer ou inspecter le relevé bancaire",
   "autopilot_next_sync_label": "PROCHAIN RELEVÉ",
   "autopilot_no_decisions": "Aucune décision enregistrée dans ce filtre.",
   "autopilot_override_amount_hint": "Montant absolu",

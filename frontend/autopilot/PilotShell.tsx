@@ -1,18 +1,45 @@
 import {SyncCountdown} from './SyncCountdown';
+import {RestorePromptHost} from './RestoreOptions';
 import {OverridePanelHost} from './OverridePanel';
-import {useImperativeHandle, useRef, useState, type MouseEvent, type Ref} from 'react';
-import {Icon} from './AutomationSettings';
+import {useEffect, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref} from 'react';
+import {automationCount, Icon} from './AutomationSettings';
+import type {Status} from './status';
+import {LastCycle, MasterSwitch, pilotPresentation} from './PilotStatusControls';
 
 export interface PilotShellProps {
     actions: {
-        showEngagementHud():void; openSettingsDrawer():void; onHeroSwitchClick(event:MouseEvent):void;
-        onCylonScannerClick(event:MouseEvent):void; toggleMasterSwitch(enabled:boolean):void;
+        showEngagementHud():void; openSettingsDrawer():void; refresh():Promise<void> | void;
+        onCylonScannerClick(event:MouseEvent):void; toggleMasterSwitch(enabled:boolean):Promise<void> | void;
     };
+    panels?: Partial<Record<"mission" | "metrics" | "review" | "feed" | "rules" | "drawer", ReactNode>>;
     reviewRef?:Ref<{reveal():void}>;
     statement():void;
     t(key:string):string;
 }
-export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
+export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProps) {
+    const [status, setStatus] = useState<Status | null>(null);
+    const [reviewCount, setReviewCount] = useState<number | null>(null);
+    const [syncing, setSyncing] = useState(false);
+    const [retryReview, setRetryReview] = useState<(() => void) | null>(null);
+    const [engaged, setEngaged] = useState(false);
+    const enabled = !!status?.is_enabled;
+    const active = Object.values(status?.managed_subtoggles ?? {}).filter(Boolean).length;
+    useImperativeHandle(pilotPresentation, () => ({
+        setStatus(next) { setStatus(next); setSyncing(!!next.is_syncing); },
+        retryReview: retry => setRetryReview(() => retry),
+        setReviewCount, setSyncing, engage: () => setEngaged(true),
+    }), []);
+    useEffect(() => {
+        if (!retryReview) return;
+        const timer = window.setTimeout(retryReview, 4000);
+        return () => window.clearTimeout(timer);
+    }, [retryReview]);
+    useEffect(() => {
+        const refresh = () => { void actions.refresh(); };
+        const events = ['bank_sync_completed', 'autopilot_updated', 'transactions_updated'];
+        events.forEach(name => window.addEventListener(name, refresh));
+        return () => events.forEach(name => window.removeEventListener(name, refresh));
+    }, [actions]);
     const section = useRef<HTMLDivElement>(null);
     const [collapsed,setCollapsed] = useState(() => {
         try { return localStorage.getItem('autopilot_collapse_review') === '1'; }
@@ -32,18 +59,22 @@ export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
     return (
         <div className="autopilot-container" style={{maxWidth: "1440px", width: "100%", margin: "0 auto", paddingBottom: "40px", position: "relative"}}>
             {/* Cockpit Take Control / Engagement HUD Overlay */}
-            <div id="apMissionMount"></div>
+            <div id="apMissionMount">{panels?.mission}</div>
 
             {/* Header / Cockpit Bar (Contrôles ancrés de manière stable sous le titre) */}
             <div className="view-header-bar ap-header-bar" style={{position: "relative", top: "0", marginTop: "0", paddingTop: "6px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "14px", marginBottom: "20px"}}>
                 <div className="view-header-title-group" style={{display: "flex", alignItems: "center", gap: "12px", width: "100%"}}>
                     <div style={{width: "100%"}}>
                         <h2 className="view-header-title" style={{margin: "0", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap"}}>
-                            <span className="ap-header-title-icon" style={{cursor: "pointer", display: "inline-flex", alignItems: "center"}} onClick={() => actions.showEngagementHud()} title={t('autopilot_hud_tooltip')}>
+                            <button type="button" className="ap-header-title-icon" style={{background:'none', border:0, padding:0, cursor:'pointer', display:'inline-flex', alignItems:'center'}} onClick={() => actions.showEngagementHud()} title={t('autopilot_hud_tooltip')}>
                                 <Icon name="steering-wheel" size={24} className="ico-accent" />
-                            </span>
+                            </button>
                             <span data-i18n="autopilot_control_center_title">{t('autopilot_control_center_title')}</span>
-                            <span id="apStatusBadge" className="badge" onClick={() => actions.showEngagementHud()} title={t('autopilot_status_badge_tooltip')} style={{fontSize: "12px", padding: "3px 10px", borderRadius: "12px", verticalAlign: "middle", cursor: "pointer", transition: "transform 0.15s ease"}}></span>
+                            <button type="button" id="apStatusBadge" className="badge" onClick={() => actions.showEngagementHud()}
+                                title={t(enabled ? 'autopilot_status_active_tooltip' : 'autopilot_status_badge_tooltip')}
+                                style={{fontFamily:'inherit',fontSize:12,padding:'3px 10px',borderRadius:12,verticalAlign:'middle',cursor:'pointer',transition:'transform 0.15s ease',
+                                    background:enabled ? 'rgba(16,185,129,0.15)' : 'rgba(107,114,128,0.15)',color:enabled ? '#10b981' : '#9ca3af',
+                                    border:'1px solid '+(enabled ? '#10b981' : '#6b7280')}}>{status && t(enabled ? 'autopilot_status_active' : 'autopilot_status_inactive')}</button>
                         </h2>
                         <p style={{margin: "4px 0 0 0", color: "var(--text-muted)", fontSize: "13px"}} data-i18n="autopilot_control_center_desc">
                             {t('autopilot_control_center_desc')}
@@ -65,34 +96,19 @@ export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
                             <span className="ap-btn-icon"><Icon name="gear-six" size={14} /></span>
                             <span className="ap-btn-label ap-btn-label-full" data-i18n="autopilot_settings_and_bricks">{t('autopilot_settings_and_bricks')}</span>
                             <span className="ap-btn-label ap-btn-label-short" data-i18n="autopilot_settings_short" style={{display: "none"}}>{t('autopilot_settings_short')}</span>
-                            <span id="apActiveBriquesBadge" className="badge ap-briques-badge" style={{fontSize: "12px", background: "rgba(99,102,241,0.15)", color: "var(--accent)", border: "1px solid var(--accent)", padding: "1px 6px", borderRadius: "6px"}}>--/14</span>
+                            <span id="apActiveBriquesBadge" title={status ? t('autopilot_header_briques_badge_tooltip').replace('{active}', String(active)).replace('{total}', String(automationCount)) : undefined} className="badge ap-briques-badge" style={{fontSize: "12px", background: "rgba(99,102,241,0.15)", color: "var(--accent)", border: "1px solid var(--accent)", padding: "1px 6px", borderRadius: "6px"}}>{status ? active : '--'}/{automationCount}</span>
                         </button>
                     </div>
 
                     {/* Hero Master Cockpit Switch (Bouton d'activation Grand Format & Tactile) */}
-                    <div id="apHeroMasterSwitch" className="ap-hero-master-switch is-inactive" onClick={event => actions.onHeroSwitchClick(event)} title={t('autopilot_master_toggle_title')}>
-                        <div className="ap-hero-switch-knob">
-                            <span className="ap-hero-switch-icon-inactive"><Icon name="power" size={16} /></span>
-                            <span className="ap-hero-switch-icon-active"><Icon name="steering-wheel" size={18} /></span>
-                        </div>
-                        <div className="ap-hero-switch-content">
-                            <div className="ap-hero-switch-header">
-                                <span className="ap-hero-switch-title" data-i18n="autopilot_master_toggle">{t('autopilot_master_toggle')}</span>
-                                <span className="ap-hero-switch-dot"></span>
-                            </div>
-                            <div id="apHeroSwitchStateText" className="ap-hero-switch-state" data-i18n="autopilot_state_standby">{t('autopilot_state_standby')}</div>
-                        </div>
-
-                        {/* Slot Compte à Rebours Cylon Scanner (Battlestar Galactica) */}
+                    <MasterSwitch status={status} t={t} change={enabled => actions.toggleMasterSwitch(enabled)}>
                         <SyncCountdown t={t} inspect={event => actions.onCylonScannerClick(event)} unlock={() => window.BankSyncView?.unlockVaultManually()}/>
-
-                        <input type="checkbox" id="apMasterSwitch" style={{display: "none"}} onChange={event => actions.toggleMasterSwitch(event.currentTarget.checked)} />
-                    </div>
+                    </MasterSwitch>
                 </div>
             </div>
 
             {/* Active Sync Banner if syncing */}
-            <div id="apSyncingBanner" style={{display: "none", background: "rgba(99,102,241,0.12)", border: "1px solid var(--accent)", padding: "12px 18px", borderRadius: "10px", marginBottom: "20px", alignItems: "center", gap: "12px"}}>
+            <div id="apSyncingBanner" style={{display: syncing ? "flex" : "none", background: "rgba(99,102,241,0.12)", border: "1px solid var(--accent)", padding: "12px 18px", borderRadius: "10px", marginBottom: "20px", alignItems: "center", gap: "12px"}}>
                 <span className="ap-pulse-dot" style={{width: "10px", height: "10px", background: "var(--accent)", borderRadius: "50%", display: "inline-block"}}></span>
                 <span style={{fontSize: "13px", fontWeight: "500", color: "var(--text-main)"}} data-i18n="autopilot_sync_in_progress">
                     {t('autopilot_sync_in_progress')}
@@ -100,10 +116,11 @@ export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
             </div>
 
             {/* Split Cockpit Layout : 2 Colonnes (Grisé quand inactif) */}
-            <div id="apCockpitLayout" className="ap-cockpit-layout" style={{display: "grid", gridTemplateColumns: "290px 1fr", gap: "24px", alignItems: "start"}}>
+            <div id="apCockpitLayout" className={'ap-cockpit-layout' + (status ? enabled ? ' is-ap-active' : ' is-ap-inactive' : '')} style={{display: "grid", gridTemplateColumns: "290px 1fr", gap: "24px", alignItems: "start"}}>
                 {/* COLONNE GAUCHE (290px) : KPIs & Performance + Rôle & Philosophie */}
                 <div className="ap-left-column" style={{display: "flex", flexDirection: "column", gap: "18px"}}>
-                    <div className="ap-kpi-panel">
+                    <div className={'ap-kpi-panel' + (engaged ? ' ap-panel-engaged' : '')}
+                        onAnimationEnd={event => { if (event.target === event.currentTarget) setEngaged(false); }}>
                         <div className="ap-kpi-panel-header">
                             <span className="ap-kpi-panel-icon"><Icon name="gauge" size={16} /></span>
                             <div>
@@ -112,7 +129,7 @@ export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
                             </div>
                         </div>
 
-                        <div id="apPerformanceCounters" style={{display: "contents"}}></div>
+                        <div id="apPerformanceCounters" style={{display: "contents"}}>{panels?.metrics}</div>
 
                         {/* System & Sync Info Footer */}
                         <div className="ap-kpi-status-list">
@@ -122,7 +139,7 @@ export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
                             </div>
                             <div className="ap-kpi-status-row">
                                 <span className="ap-kpi-status-label" data-i18n="autopilot_kpi_last_sync_label">{t('autopilot_kpi_last_sync_label')}</span>
-                                <span id="apLastExecTime" className="ap-kpi-status-val">--</span>
+                                <LastCycle status={status} t={t} />
                             </div>
                         </div>
                     </div>
@@ -148,22 +165,26 @@ export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
                                 </div>
                             </div>
                             <div className="ap-collapsible-actions">
-                                <span id="apReviewSummaryPill" className="ap-summary-pill" style={{background: "rgba(245, 158, 11, 0.15)", color: "#f59e0b", border: "1px solid rgba(245, 158, 11, 0.3)"}} data-i18n="autopilot_review_pill_initial">{t('autopilot_review_pill_initial')}</span>
+                                <span id="apReviewSummaryPill" className="ap-summary-pill" style={{
+                                    background:reviewCount === 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.15)',
+                                    color:reviewCount === 0 ? '#10b981' : '#f59e0b', border:'1px solid '+(reviewCount === 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)')}}>
+                                    {reviewCount === null ? t('autopilot_review_pill_initial') : t('autopilot_review_count_badge').replace('{count}', String(reviewCount))}
+                                </span>
                                 <span id="apReviewChevron" className="ap-chevron">▾</span>
                             </div>
                         </div>
                         <div id="apReviewContent" className="ap-collapsible-content" style={{padding: "12px 14px"}}>
                             <div id="apReviewListContainer" style={{padding: "0"}}>
-                                {/* Injected dynamically */}
+                                {panels?.review}
                             </div>
                         </div>
                     </div>
 
                     {/* Section 3 : Decision Feed Section (Main Volet) */}
-                    <div id="apDecisionCard" className="ap-collapsible-card"></div>
+                    <div id="apDecisionCard" className="ap-collapsible-card">{panels?.feed}</div>
 
                     {/* Section 4 : Atelier des Règles & Apprentissages - Rétractable */}
-                    <div id="apWorkshopMount" style={{display: "contents"}}></div>
+                    <div id="apWorkshopMount" style={{display: "contents"}}>{panels?.rules}</div>
 
             {/* Volet Rôle & Philosophie de l'Auto-Pilote (Bas de page) */}
             <div className="ap-role-card ap-role-card-bottom" style={{marginTop: "24px"}}>
@@ -225,8 +246,9 @@ export function PilotShell({actions,statement,t,reviewRef}:PilotShellProps) {
             </div>
         </div>
 
-        <div id="apDrawerMount"></div>
+        <div id="apDrawerMount">{panels?.drawer}</div>
 
+        <RestorePromptHost/>
         <OverridePanelHost t={t}/>
         </div>
     );

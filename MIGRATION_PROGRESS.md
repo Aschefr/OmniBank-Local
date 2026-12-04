@@ -1,6 +1,22 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,986 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,986 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,967 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,967 nonblank lines.<!-- migration-loc:end -->
+
+## Auto-Pilot decisions, review and restore
+
+React owns all 49 actions inventoried exclusively on Auto-Pilot. This batch verifies 37 additional owners and brings the project to 574 of 903 verified interactions (63.6%).
+
+The master switch serializes writes and refreshes the active state. The route owns review, mission, drawer and decision feed state. The mobile action sheets restore focus on Escape. Storybook checks keyboard and pointer input, review edits, batch actions, restore selection and replay cancellation.
+
+PilotShell unregisters its three refresh events and cancels pending review retries on exit. SyncCountdown clears the display interval on expiry, replacement or unmount. EngagementSummary pauses its progress timer on hover. RestoreNotice consumes the success message from session storage after the restore reload and cancels its toast timer when the shell unmounts. The Auto-Pilot bank polling service continues to monitor an accepted sync and stops its timer when tracking ends.
+
+Returning from the overview and reloading Auto-Pilot preserved the three signed decisions (−18.25, +10.15 and −3.55), 97.4% accuracy, 1.5 hours saved, 12 reconciliations, 4 transactions, 2 recurrences and 3 budgets. The correction dialog showed 14.95. The forecast-link request targeted ID 74 and the second restore point submitted replay as false.
+
+The previous build (785bfc4575a3ae5de8acfd8b91ec40d685790cfb) and upstream (b077853de2ee5b186322ffbd6833b9752c3b201c) were checked in French and English at 1440 and 390 pixels. Each comparison passed eight route and review runs and captured 44 before-and-after pairs. Independently running both original builds reproduced three differences in the mission summary, automation labels and setup choices. The gate checks each against its recorded values and compares the rest directly. The candidate and previous build displayed “Balanced Mode (8)” and two active automations. Upstream displayed “Balanced Mode (5)” and zero active automations.
+
+Strict TypeScript, Vite, static Storybook, all 407 Storybook tests across 184 files and 1,355 backend tests passed. The backend suite reported 27 warnings.
+
+[Previous correction dialog](docs/migration-screenshots/autopilot-ownership/prior/autopilot-en-1440-correction-panel-before.png) · [React correction dialog](docs/migration-screenshots/autopilot-ownership/prior/autopilot-en-1440-correction-panel-after.png) · [Both comparison galleries](docs/frontend-migration-report.html#autopilot-ownership)
 
 License activation, shared storage, profile editing, PIN changes and profile deletion now have React owners. The register verifies 537 of 903 inventoried interactions, including 14 verified in this batch. French and English checks at 390 and 1440 px passed eight settings comparisons and 24 focused license and profile runs across the candidate, previous build a32a8ecb and upstream b077853d. The profile retained CHF, the 16th pay-cycle day, the date format and the selected appearance after reload. Isolated gates passed 399 Storybook tests, 1,355 backend tests including the exact CSV fixture round trip, strict TypeScript, production Vite, static Storybook and the Node financial assertions. [Comparison screenshots](docs/frontend-migration-report.html#settings-license-storage-profiles).
 

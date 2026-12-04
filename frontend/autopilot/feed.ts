@@ -1,12 +1,13 @@
 import {controllerMethods} from '../controllerMethods';
-import {automationCount,type AutomationStatus} from './AutomationSettings';
+import type {AutomationStatus} from './AutomationSettings';
+import {pilotPresentation} from './PilotStatusControls';
 import {decisionBatches} from './BatchCard';
 import {decisionRow} from './decisionRowModel';
-import {decisionParams,type DecisionFeedProps} from './DecisionFeed';
+import {activeFeedQuery,decisionParams,type DecisionFeedProps} from './DecisionFeed';
 import type {RestorePoint} from './RestoreOptions';
 import type {ReviewItem} from './ReviewQueue';
 import type {LearnedRule} from './RulesWorkshop';
-import {mountRestoreOptions} from './RestoreOptions';
+import {restorePrompt} from './RestoreOptions';
 
 export type Decision = Parameters<typeof decisionRow>[0] & {
     entity_id?:number;batch_id?:string;
@@ -30,36 +31,31 @@ export function notifyDecisionChanges() {
 }
 export const pilotFeed = controllerMethods<Host>()({
     _reviewQueue:[] as ReviewItem[],
-    _aiPendingTimer:undefined as number | undefined,
     _restorePoints:[] as RestorePoint[],
     _decisions: [] as Decision[],
     _totalDecisions: null as number | null,
     _batches: null as DecisionFeedProps['batches'],
-    _feedQuery: { page: 0, filter: '', showUndone: true },
+    _lastDecisionQuery: { page: 0, filter: '', showUndone: true },
     _pageSize: 25,
     _feedRequest: 0,
     _reviewRequest: 0,
-    _autoRefreshTimer: null,
 
     async loadReviewQueue() {
-        const container = document.getElementById('apReviewListContainer');
-        if (!container) return;
+        const screen = window.app.mountedScreen;
+        if (!screen?.updateReview) return;
 
         const request = ++this._reviewRequest;
         try {
             const res = await API.get<ReviewItem[] | {items:ReviewItem[]}>('/api/autopilot/review-queue');
-            if (!container.isConnected || request !== this._reviewRequest) return;
+            if (screen !== window.app.mountedScreen || request !== this._reviewRequest) return;
             this._reviewQueue = Array.isArray(res) ? res : (res && res.items ? res.items : []);
-            window.app.mountedScreen?.updateReview?.(this._reviewQueue);
+            screen.updateReview(this._reviewQueue);
+            pilotPresentation.current?.retryReview(this._reviewQueue.some(item => item.ai_pending)
+                ? () => this.loadReviewQueue() : null);
             this.updateSummaryPills();
-            // L'IA complète des opérations en arrière-plan : la liste se met à jour d'elle-même pendant ce temps
-            clearTimeout(this._aiPendingTimer);
-            if (this._reviewQueue.some(i => i.ai_pending)) {
-                this._aiPendingTimer = window.setTimeout(() => this.loadReviewQueue(), 4000);
-            }
         } catch (e) {
             console.warn('[AutopilotView] Erreur chargement file de revue:', e);
-            if (container.isConnected && request === this._reviewRequest) window.app.mountedScreen?.updateReview?.([], true);
+            if (screen === window.app.mountedScreen && request === this._reviewRequest) screen.updateReview([], true);
         }
     },
 
@@ -95,18 +91,20 @@ export const pilotFeed = controllerMethods<Host>()({
         }
     },
 
-    async loadDecisions() {
-        const feed = document.getElementById('apDecisionsFeed');
-        if (!feed) return;
+    async loadDecisions(next?:DecisionFeedProps["query"]) {
+        const query = next ?? activeFeedQuery.current ?? this._lastDecisionQuery;
+        const screen = window.app.mountedScreen;
+        if (!screen?.updateFeed) return;
 
         const request = ++this._feedRequest;
         try {
-            const params = decisionParams(this._feedQuery, this._pageSize);
+            const params = decisionParams(query, this._pageSize);
             const [res, points] = await Promise.all([
                 API.get<{items:Decision[];total:number}>(`/api/autopilot/decisions?${params.toString()}`),
                 API.get<RestorePoint[]>('/api/autopilot/restore-points').catch(() => [])
             ]);
-            if (!feed.isConnected || request !== this._feedRequest) return;
+            if (screen !== window.app.mountedScreen || request !== this._feedRequest) return;
+            this._lastDecisionQuery = query;
             this._restorePoints = points || [];
             this._decisions = res.items || [];
             this._totalDecisions = res.total || 0;
@@ -114,7 +112,7 @@ export const pilotFeed = controllerMethods<Host>()({
                 item => decisionRow(item, window.i18n.currentLang, key => window.i18n.t(key), formatCurrency));
             this.updateFeedControls();
         } catch (e) {
-            if (!feed.isConnected || request !== this._feedRequest) return;
+            if (screen !== window.app.mountedScreen || request !== this._feedRequest) return;
             this._batches = 'failed';
             this.updateFeedControls();
         }
@@ -157,11 +155,6 @@ export const pilotFeed = controllerMethods<Host>()({
             }
             if (window.app && typeof window.app.loadView === 'function') {
                 window.app.loadView('recurrences');
-                setTimeout(() => {
-                    if (window.RecurrenceView && typeof window.RecurrenceView.scrollToAndHighlightTemplate === 'function') {
-                        window.RecurrenceView.scrollToAndHighlightTemplate(templateId);
-                    }
-                }, 250);
             }
         } else {
             showToast(window.i18n.t('autopilot_inspect_unknown') || 'Type d\'élément non navigable directement.', 'info');
@@ -170,7 +163,7 @@ export const pilotFeed = controllerMethods<Host>()({
 
     feedProps():DecisionFeedProps {
         return {
-            query: this._feedQuery, pageSize: this._pageSize, total: this._totalDecisions,
+            query: this._lastDecisionQuery, pageSize: this._pageSize, total: this._totalDecisions,
             batches: this._batches, lang: window.i18n.currentLang, t: key => window.i18n.t(key),
             restore: id => this.openRestoreDialog(id),
             rollback: (id, button) => this.rollbackCycle(id, button),
@@ -179,11 +172,7 @@ export const pilotFeed = controllerMethods<Host>()({
                 if (window.AllOperationsView) window.AllOperationsView._pendingHighlightTxId = id;
                 window.app.loadView('all_operations');
             },
-            change: query => {
-                this._feedQuery = query;
-                this.updateFeedControls();
-                this.loadDecisions();
-            },
+            change: query => {void this.loadDecisions(query);},
         };
     },
 
@@ -273,18 +262,11 @@ export const pilotFeed = controllerMethods<Host>()({
             await showInlineMessage(title, window.i18n.t('autopilot_restore_none'));
             return;
         }
-        const container = document.createElement('div');
-        const selected = { pointId: preselectId || points[0].id, replay: true };
-        let choice = selected;
-        const screen = mountRestoreOptions(container, {
-            points, selected, change: next => { choice = next; },
+        const choice = await restorePrompt.current?.choose({
+            points, selected: {pointId: preselectId || points[0].id, replay: true}, title,
             t: key => window.i18n.t(key), tp: (key, params) => window.i18n.tp(key, params),
         });
-        try {
-            if (!(await showInlineConfirm(title, container))) return;
-        } finally {
-            screen.unmount();
-        }
+        if (!choice || window.app.mountedScreen !== screenAtOpen) return;
         const { pointId, replay } = choice;
         try {
             const res = await API.post<{restored_at?:string;replayed?:{lines:number}}>(`/api/autopilot/restore-points/${encodeURIComponent(pointId)}/restore`, { replay });
@@ -311,26 +293,6 @@ export const pilotFeed = controllerMethods<Host>()({
     },
 
     updateSummaryPills() {
-        // Header Automatismes Badge
-        const briquesBadge = document.getElementById('apActiveBriquesBadge');
-        if (briquesBadge && this._status) {
-            const subtoggles = this._status.managed_subtoggles || {};
-            const vals = Object.values(subtoggles);
-            const active = vals.filter(Boolean).length;
-            const total = automationCount;
-            briquesBadge.textContent = `${active}/${total}`;
-            briquesBadge.title = window.i18n ? window.i18n.t('autopilot_header_briques_badge_tooltip').replace('{active}', String(active)).replace('{total}', String(total)) : `${active} sur ${total} automatismes actifs`;
-        }
-
-        // Review pill
-        const revPill = document.getElementById('apReviewSummaryPill');
-        if (revPill) {
-            const count = (this._reviewQueue || []).length;
-            revPill.textContent = window.i18n ? window.i18n.t('autopilot_review_count_badge').replace('{count}', String(count)) : `${count} à vérifier`;
-            revPill.style.background = count > 0 ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.12)';
-            revPill.style.color = count > 0 ? '#f59e0b' : '#10b981';
-            revPill.style.borderColor = count > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)';
-        }
-
+        pilotPresentation.current?.setReviewCount((this._reviewQueue || []).length);
     },
 });

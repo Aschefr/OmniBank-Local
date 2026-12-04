@@ -393,6 +393,7 @@
   "autopilot_master_toggle": "Auto-Pilot",
   "autopilot_master_toggle_title": "Enable / Standby Auto-Pilot mode",
   "autopilot_mission_label": "ARBITRATION",
+  "autopilot_sync_inspect_title": "Force or inspect the bank sync",
   "autopilot_next_sync_label": "NEXT SYNC",
   "autopilot_no_decisions": "No decisions recorded in this filter.",
   "autopilot_override_amount_hint": "Absolute amount",

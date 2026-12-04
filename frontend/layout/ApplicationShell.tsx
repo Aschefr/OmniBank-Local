@@ -1,3 +1,4 @@
+import {RestoreNotice} from '../autopilot/RestoreNotice';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 import type {ShellActions} from './shellActions';
@@ -16,6 +17,7 @@ import {ModalBackdropGuard} from './ModalBackdropGuard';
 
 export function mountApplicationShell(element: HTMLElement, actions: ShellActions) {
     flushSync(() => containerRoot(element).render(<>
+        <RestoreNotice/>
         <ModalBackdropGuard/>
         <OfflineDemoBanner server={actions.server}/>
         <ApplicationChrome {...actions}/>

@@ -16,3 +16,18 @@ export const Mission: StoryObj<typeof EngagementSummary> = {
         await waitFor(() => expect(args.close).toHaveBeenCalledTimes(1));
     },
 };
+
+export const HoverAndTimeout: StoryObj<typeof EngagementSummary> = {
+    play: async ({canvasElement, args, userEvent}) => {
+        const banner = canvasElement.querySelector<HTMLElement>('.ap-hud-banner')!;
+        const progress = canvasElement.querySelector<HTMLElement>('#apHudProgressBar')!;
+        await waitFor(() => expect(parseFloat(progress.style.width)).toBeLessThan(100));
+        await userEvent.hover(banner);
+        const pausedAt = progress.style.width;
+        await new Promise(resolve => setTimeout(resolve, 140));
+        await expect(progress.style.width).toBe(pausedAt);
+        await userEvent.unhover(banner);
+        await waitFor(() => expect(parseFloat(progress.style.width)).toBeLessThan(parseFloat(pausedAt)));
+        await waitFor(() => expect(args.close).toHaveBeenCalledOnce(), {timeout: 4500});
+    },
+};

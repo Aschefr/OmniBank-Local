@@ -208,14 +208,3 @@ export const pilotOverrides = controllerMethods<Host>()({
         overridePanel.current?.selectForecast(id,description,category);
     },
 });
-
-// Message laissé par une restauration avant le rechargement de la page
-window.addEventListener('load', () => {
-    try {
-        const notice = sessionStorage.getItem('omnibank_restore_notice');
-        if (notice) {
-            sessionStorage.removeItem('omnibank_restore_notice');
-            setTimeout(() => showToast(notice, 'success'), 1200);
-        }
-    } catch (e) { /* stockage indisponible : pas de message */ }
-});

@@ -47,3 +47,9 @@ export const Annulee: StoryObj<typeof DecisionActions> = {
         await expect(canvas.getByText(fr.autopilot_feed_badge_undone)).toBeVisible();
     },
 };
+
+export const ReopenSeries = mutation(
+    {action:'AUTO_CLOSED_SKIPPED',decision_type:'recurrence_close'},
+    fr.autopilot_feed_btn_reopen_recurrence_title,
+    'rollbackDecision',
+);

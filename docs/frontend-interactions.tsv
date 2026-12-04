@@ -127,10 +127,10 @@ bank_sync	Open the diagnostics page	frontend/banking/BankSyncScreen.tsx	verified
 bank_sync	Open a connection statement	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
 bank_sync	Start synchronization for one bank connection	frontend/banking/BankSyncScreen.tsx	review		
 bank_sync	Edit account mapping	frontend/banking/BankSyncScreen.tsx	review		
-autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	review		
-autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	review		
-autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	review		
-autopilot	Change the master switch	frontend/autopilot/status.ts	controller		The status controller updates the master checkbox and state presentation. Migration remains pending.
+autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	PilotPage resets the mission on each open. EngagementSummary clears its animation timer on close or unmount.
+autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	""
+autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	""
+autopilot	Change the master switch	frontend/autopilot/PilotStatusControls.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#MasterSwitchAndRefresh	MasterSwitch owns focus, pending writes and keyboard activation. PilotShell removes refresh listeners and clears the review retry timeout on unmount.
 autopilot	Expand the review section	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	The shell reads and writes the existing localStorage preference. An explicit review request can reveal the section for the current visit.
 autopilot	Close the override panel using its backdrop	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#DismissalAndFocus	The active panel owns its capture-phase Escape handler, unregisters it on unmount and restores focus to the opener.
 budgets	Open the tools menu	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#Tools	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
@@ -642,39 +642,39 @@ shared	Search matching ledger operations	frontend/banking/AdjustmentDialogs.tsx	
 shared	Cancel the pending bank link	frontend/banking/AdjustmentDialogs.tsx	review		Source frontend/banking/AdjustmentDialogs.tsx:156 at 2635380a.
 shared	Apply the pending bank link	frontend/banking/AdjustmentDialogs.tsx	review		Source frontend/banking/AdjustmentDialogs.tsx:159 at 2635380a.
 shared	Select a ledger target for the bank link	frontend/banking/LinkTargets.tsx	review		Source frontend/banking/LinkTargets.tsx:25 at 2635380a.
-autopilot	Filter the decision feed	frontend/autopilot/DecisionFeed.tsx	review	frontend/autopilot/DecisionFeed.stories.tsx#Filtrage	Source frontend/autopilot/DecisionFeed.tsx:88 at 2635380a.
-autopilot	Include undone decisions	frontend/autopilot/DecisionFeed.tsx	review	frontend/autopilot/DecisionFeed.stories.tsx#Filtrage	Source frontend/autopilot/DecisionFeed.tsx:101 at 2635380a.
-autopilot	Open restore point selection	frontend/autopilot/DecisionFeed.tsx	review		Source frontend/autopilot/DecisionFeed.tsx:105 at 2635380a.
-autopilot	Expand or collapse all decision batches	frontend/autopilot/DecisionFeed.tsx	review		Source frontend/autopilot/DecisionFeed.tsx:111 at 2635380a.
-autopilot	Page through decisions	frontend/autopilot/DecisionFeed.tsx	review	frontend/autopilot/DecisionFeed.stories.tsx#Filtrage	Source frontend/autopilot/DecisionFeed.tsx:174 at 2635380a.
-autopilot	Open mobile decision actions	frontend/autopilot/DecisionRow.tsx	review		Source frontend/autopilot/DecisionRow.tsx:141 at 2635380a.
-autopilot	Expand decision details by click or keyboard	frontend/autopilot/DecisionRow.tsx	review		Source frontend/autopilot/DecisionRow.tsx:178 at 2635380a.
-autopilot	Inspect the affected decision entity	frontend/autopilot/DecisionActions.tsx	review		Source frontend/autopilot/DecisionActions.tsx:101 at 2635380a.
-autopilot	Roll back an individual decision	frontend/autopilot/DecisionActions.tsx	review		Source frontend/autopilot/DecisionActions.tsx:35 at 2635380a.
-autopilot	Unlink a manually linked forecast	frontend/autopilot/DecisionActions.tsx	review		Source frontend/autopilot/DecisionActions.tsx:37 at 2635380a.
-autopilot	Remove a decision reconciliation	frontend/autopilot/DecisionActions.tsx	review		Source frontend/autopilot/DecisionActions.tsx:41 at 2635380a.
-autopilot	Restore a skipped series decision	frontend/autopilot/DecisionActions.tsx	review		Source frontend/autopilot/DecisionActions.tsx:43 at 2635380a.
-autopilot	Reopen a series closed by a decision	frontend/autopilot/DecisionActions.tsx	review		Source frontend/autopilot/DecisionActions.tsx:44 at 2635380a.
-autopilot	Open an individual decision for correction	frontend/autopilot/DecisionActions.tsx	review		Source frontend/autopilot/DecisionActions.tsx:123 at 2635380a.
-autopilot	Expand a single decision batch	frontend/autopilot/BatchCard.tsx	review		Source frontend/autopilot/BatchCard.tsx:145 at 2635380a.
-autopilot	Select a batch restore point	frontend/autopilot/BatchCard.tsx	review		Source frontend/autopilot/BatchCard.tsx:164 at 2635380a.
-autopilot	Roll back a decision batch	frontend/autopilot/BatchCard.tsx	review		Source frontend/autopilot/BatchCard.tsx:175 at 2635380a.
-autopilot	Open mobile batch actions	frontend/autopilot/BatchCard.tsx	review		Source frontend/autopilot/BatchCard.tsx:197 at 2635380a.
-autopilot	Select a restore point	frontend/autopilot/RestoreOptions.tsx	review		Source frontend/autopilot/RestoreOptions.tsx:71 at 2635380a.
-autopilot	Toggle replay after restoration	frontend/autopilot/RestoreOptions.tsx	review		Source frontend/autopilot/RestoreOptions.tsx:84 at 2635380a.
-autopilot	Expand the rules workshop using pointer or keyboard	frontend/autopilot/RulesWorkshop.tsx	review		Source frontend/autopilot/RulesWorkshop.tsx:13 at 2635380a.
-autopilot	Pause the engagement display by hovering	frontend/autopilot/EngagementSummary.tsx	review		Source frontend/autopilot/EngagementSummary.tsx:43 at 2635380a.
-autopilot	Dismiss the engagement display	frontend/autopilot/EngagementSummary.tsx	review		Source frontend/autopilot/EngagementSummary.tsx:53 at 2635380a.
-autopilot	Set the automation threshold	frontend/autopilot/AutonomyDrawer.tsx	review		Source frontend/autopilot/AutonomyDrawer.tsx:67 at 2635380a.
-autopilot	Apply the threshold to existing items	frontend/autopilot/AutonomyDrawer.tsx	review		Source frontend/autopilot/AutonomyDrawer.tsx:78 at 2635380a.
-autopilot	Dismiss the autonomy drawer	frontend/autopilot/AutonomyDrawer.tsx	review		Source frontend/autopilot/AutonomyDrawer.tsx:104 at 2635380a.
-autopilot	Select an autonomy preset	frontend/autopilot/AutonomyDrawer.tsx	review		Source frontend/autopilot/AutonomyDrawer.tsx:115 at 2635380a.
-autopilot	Restore the balanced preset	frontend/autopilot/AutonomyDrawer.tsx	review		Source frontend/autopilot/AutonomyDrawer.tsx:124 at 2635380a.
-autopilot	Toggle an individual automation rule	frontend/autopilot/AutomationSettings.tsx	review		Source frontend/autopilot/AutomationSettings.tsx:35 at 2635380a.
-autopilot	Learn a rule from the corrected decision	frontend/autopilot/OverridePanel.tsx	review		Source frontend/autopilot/OverridePanel.tsx:260 at 2635380a.
-autopilot	Inspect sync from its countdown	frontend/autopilot/SyncCountdown.tsx	review		Source frontend/autopilot/SyncCountdown.tsx:14 at 2635380a.
-autopilot	Unlock the vault from its countdown	frontend/autopilot/SyncCountdown.tsx	review		Source frontend/autopilot/SyncCountdown.tsx:20 at 2635380a.
-autopilot	Edit a queued review item	frontend/autopilot/ReviewQueue.tsx	review		Source frontend/autopilot/ReviewQueue.tsx:156 at 2635380a.
+autopilot	Filter the decision feed	frontend/autopilot/DecisionFeed.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Filtrage	""
+autopilot	Include undone decisions	frontend/autopilot/DecisionFeed.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Filtrage	""
+autopilot	Open restore point selection	frontend/autopilot/DecisionFeed.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Expand or collapse all decision batches	frontend/autopilot/DecisionFeed.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Page through decisions	frontend/autopilot/DecisionFeed.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Filtrage	""
+autopilot	Open mobile decision actions	frontend/autopilot/DecisionRow.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#MobileActions	usePhoneSheet removes its document keydown listener and restores focus to the connected trigger on Escape.
+autopilot	Expand decision details by click or keyboard	frontend/autopilot/DecisionRow.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Inspect the affected decision entity	frontend/autopilot/DecisionActions.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Roll back an individual decision	frontend/autopilot/DecisionActions.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Unlink a manually linked forecast	frontend/autopilot/DecisionActions.tsx	verified	frontend/autopilot/DecisionActions.stories.tsx#Delier	""
+autopilot	Remove a decision reconciliation	frontend/autopilot/DecisionActions.tsx	verified	frontend/autopilot/DecisionActions.stories.tsx#Depointer	""
+autopilot	Restore a skipped series decision	frontend/autopilot/DecisionActions.tsx	verified	frontend/autopilot/DecisionActions.stories.tsx#Retablir	""
+autopilot	Reopen a series closed by a decision	frontend/autopilot/DecisionActions.tsx	verified	frontend/autopilot/DecisionActions.stories.tsx#ReopenSeries	""
+autopilot	Open an individual decision for correction	frontend/autopilot/DecisionActions.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Expand a single decision batch	frontend/autopilot/BatchCard.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Select a batch restore point	frontend/autopilot/BatchCard.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Roll back a decision batch	frontend/autopilot/BatchCard.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#Lot	""
+autopilot	Open mobile batch actions	frontend/autopilot/BatchCard.tsx	verified	frontend/autopilot/DecisionFeed.stories.tsx#MobileActions	usePhoneSheet removes its document keydown listener when the portaled menu closes.
+autopilot	Select a restore point	frontend/autopilot/RestoreOptions.tsx	verified	frontend/autopilot/RestoreOptions.stories.tsx#ConfirmOrLeave	RestorePromptHost cancels on route teardown. RestoreNotice consumes the session message after a successful restore reload and clears its timer on unmount; RestoreNotice.stories.tsx#ReloadNotice.
+autopilot	Toggle replay after restoration	frontend/autopilot/RestoreOptions.tsx	verified	frontend/autopilot/RestoreOptions.stories.tsx#ChoixDuPoint	""
+autopilot	Expand the rules workshop using pointer or keyboard	frontend/autopilot/RulesWorkshop.tsx	verified	frontend/autopilot/RulesWorkshop.stories.tsx#Atelier	""
+autopilot	Pause the engagement display by hovering	frontend/autopilot/EngagementSummary.tsx	verified	frontend/autopilot/EngagementSummary.stories.tsx#HoverAndTimeout	EngagementSummary stops its progress timer on hover and clears it on unmount.
+autopilot	Dismiss the engagement display	frontend/autopilot/EngagementSummary.tsx	verified	frontend/autopilot/EngagementSummary.stories.tsx#Mission	""
+autopilot	Set the automation threshold	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Confidence	""
+autopilot	Apply the threshold to existing items	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Confidence	""
+autopilot	Dismiss the autonomy drawer	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Profiles	""
+autopilot	Select an autonomy preset	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Profiles	""
+autopilot	Restore the balanced preset	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Profiles	""
+autopilot	Toggle an individual automation rule	frontend/autopilot/AutomationSettings.tsx	verified	frontend/autopilot/AutomationSettings.stories.tsx#Automatismes	""
+autopilot	Learn a rule from the corrected decision	frontend/autopilot/OverridePanel.tsx	verified	frontend/autopilot/OverridePanel.stories.tsx#ClassifyAndSave	""
+autopilot	Inspect sync from its countdown	frontend/autopilot/SyncCountdown.tsx	verified	frontend/autopilot/SyncCountdown.stories.tsx#Inspect	SyncCountdown owns the native interval and clears it on reschedule, expiry and route exit; SyncCountdown.stories.tsx#TimerLifecycle.
+autopilot	Unlock the vault from its countdown	frontend/autopilot/SyncCountdown.tsx	verified	frontend/autopilot/SyncCountdown.stories.tsx#Locked	""
+autopilot	Edit a queued review item	frontend/autopilot/ReviewQueue.tsx	verified	frontend/autopilot/ReviewQueue.stories.tsx#AvecPrevision	""
 shared	Open the mobile navigation drawer	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:34 at 2635380a.
 shared	Dismiss the navigation drawer using the backdrop	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:48 at 2635380a.
 shared	Close the navigation drawer with its close button	frontend/layout/ApplicationChrome.tsx	review		Source frontend/layout/ApplicationChrome.tsx:56 at 2635380a.

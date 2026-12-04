@@ -1,6 +1,6 @@
 import { decisionButtons } from './DecisionActions';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { DecisionFeed, decisionParams } from './DecisionFeed';
 
@@ -44,7 +44,8 @@ export const Filtrage: StoryObj<typeof DecisionFeed> = {
             await expect(decisionParams(query, 25).get(param)).toEqual(filter.split(':')[1]);
         }
         await userEvent.click(canvas.getByRole('checkbox'));
-        await expect(args.change).toHaveBeenLastCalledWith({ ...args.query, page: 0, showUndone: false });
+        await expect(args.change).toHaveBeenLastCalledWith({ page: 0, filter:'action:AUTO_COMMIT', showUndone: false });
+        await expect(canvas.getByRole('checkbox')).not.toBeChecked();
     },
 };
 export const Vide: StoryObj<typeof DecisionFeed> = {
@@ -97,6 +98,8 @@ export const Lot: StoryObj<typeof DecisionFeed> = {
         ],
     },
     play: async ({ canvas, userEvent, args }) => {
+        await userEvent.click(canvas.getByRole('button',{name:fr.autopilot_restore_points_btn}));
+        await expect(args.restore).toHaveBeenCalledWith();
         const row = canvas.getByRole('button', { name: /Marchand/ });
         row.focus();
         await userEvent.keyboard('{Enter}');
@@ -114,5 +117,31 @@ export const Lot: StoryObj<typeof DecisionFeed> = {
         await expect(card).not.toHaveClass('collapsed');
         await userEvent.click(canvas.getByRole('button', { name: fr.autopilot_restore_btn }));
         await expect(args.restore).toHaveBeenCalledWith('avant');
+        await userEvent.click(canvas.getByTitle(fr.autopilot_inspect_item));
+        await expect(args.runDecision).toHaveBeenCalledWith('inspectDecisionEntity',71);
+        await userEvent.click(canvas.getByTitle(fr.autopilot_feed_btn_override_title));
+        await expect(args.runDecision).toHaveBeenCalledWith('editDecision',71);
+        await userEvent.click(canvas.getByRole('button',{name:fr.autopilot_feed_batch_rollback}));
+        await expect(args.rollback).toHaveBeenCalledWith('123456789',expect.any(HTMLButtonElement));
+
+    },
+};
+
+export const MobileActions:StoryObj<typeof DecisionFeed> = {
+    args:Lot.args,
+    decorators:[Story => <div className="pilot-phone-story"><style>{".pilot-phone-story .ap-mrow,.pilot-phone-story .ap-mbatch-head{display:flex}"}</style><Story/></div>],
+    play:async ({canvasElement,userEvent,args}) => {
+        const body=within(canvasElement.ownerDocument.body);
+        const batch=canvasElement.querySelector<HTMLButtonElement>('.ap-mbatch-head .ap-mbtn-more')!;
+        const row=canvasElement.querySelector<HTMLButtonElement>('.ap-mrow .ap-mbtn-more')!;
+        await userEvent.click(batch);
+        await expect(body.getByRole('menuitem',{name:fr.autopilot_feed_batch_rollback})).toBeInTheDocument();
+        await userEvent.click(body.getByRole('menuitem',{name:fr.autopilot_restore_btn}));
+        await expect(args.restore).toHaveBeenCalledWith('avant');
+        await userEvent.click(row);
+        await expect(body.getByRole('menu')).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await expect(body.queryByRole('menu')).not.toBeInTheDocument();
+        await expect(row).toHaveFocus();
     },
 };

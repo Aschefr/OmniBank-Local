@@ -12,7 +12,6 @@ import * as commonFormat from './common/format';
 import {pilotOverrides} from './autopilot/overrides';
 import {pilotFeed} from './autopilot/feed';
 import {pilotStatus} from './autopilot/status';
-import {PilotShell,type PilotShellProps} from './autopilot/PilotShell';
 import {budgetSuggestions} from './budgets/suggestions';
 import {budgetAutopilot} from './budgets/autopilot';
 import {chatStream} from './chat/stream';
@@ -93,21 +92,14 @@ import { VirtualTable } from './transactions/VirtualTable';
 import { TransactionRow, type LedgerTransaction, type RowServices } from './transactions/TransactionRow';
 export { filterTransactions } from './transactions/filterTransactions';
 export { payPeriodData } from './transactions/PayPeriod';
-import { EngagementSummary } from './autopilot/EngagementSummary';
-import { ReviewQueue, type ReviewProps } from './autopilot/ReviewQueue';
 export { decisionRow } from './autopilot/decisionRowModel';
 export { decisionBatches } from './autopilot/BatchCard';
 export {mountRestoreOptions} from './autopilot/RestoreOptions';
-import { DecisionFeed, type DecisionFeedProps } from './autopilot/DecisionFeed';
 export { decisionParams } from './autopilot/DecisionFeed';
-import { AutonomyDrawer, type DrawerActions } from './autopilot/AutonomyDrawer';
-import { type AutomationProps } from './autopilot/AutomationSettings';
 export { automationCount, automationGroups, automationKeys } from './autopilot/AutomationSettings';
-import { RulesWorkshop, type WorkshopProps } from './autopilot/RulesWorkshop';
 import { mountUpdatingScreen } from './mountUpdatingScreen';
 export { SimulatorController } from './simulator/SimulatorController';
 export { envelopeTotals, envelopeBarFill } from './budgets/envelopeTotals';
-import { PerformanceCounters, type PilotMetrics } from './autopilot/PerformanceCounters';
 import { SettingsControls, type SettingsProps } from './settings/SettingsControls';
 export { settingsTab } from './settings/SettingsControls';
 import { BudgetsScreen, type BudgetProps } from './budgets/BudgetsScreen';
@@ -215,57 +207,7 @@ function mountScreen(container: HTMLElement, screen: (ref: Ref<{ refresh: () => 
     };
 }
 
-interface AutopilotContainers {
-    mission: HTMLElement;
-    counters: HTMLElement;
-    workshop: HTMLElement;
-    settings: HTMLElement;
-    feed: HTMLElement;
-    review: HTMLElement;
-}
-
-export function mountAutopilot(containers: AutopilotContainers, props: WorkshopProps & Pick<AutomationProps, 'change'> & {
-    drawer: DrawerActions;
-    feed: DecisionFeedProps;
-    review: Omit<ReviewProps, 't' | 'items'>;
-}) {
-    const reviewProps: ReviewProps = { ...props.review, items: null, t: props.t };
-    const review = mountUpdatingScreen(containers.review, reviewProps, state => <ReviewQueue {...state} />);
-    const feed = mountUpdatingScreen(containers.feed, props.feed, state => <DecisionFeed {...state} />);
-    const metrics = mountUpdatingScreen<PilotMetrics | null>(containers.counters, null, data => <PerformanceCounters data={data} t={props.t} />);
-    let drawerState: { status: AutomationProps['status']; open: boolean } = { status: null, open: false };
-    const setDrawer = (next: Partial<typeof drawerState>) => {
-        drawerState = { ...drawerState, ...next };
-        automations.update(drawerState);
-    };
-    const close = () => setDrawer({ open: false });
-    const automations = mountUpdatingScreen(containers.settings, drawerState, state =>
-        <AutonomyDrawer {...state} {...props.drawer} t={props.t} change={props.change} close={close} />);
-    let missionNumber = 0;
-    const dismissMission = () => mission.update(null);
-    const mission = mountUpdatingScreen<AutomationProps['status']>(containers.mission, null, status =>
-        status && <EngagementSummary key={missionNumber} status={status} t={props.t} close={dismissMission} />);
-    const rules = mountUpdatingScreen<WorkshopProps>(containers.workshop, props, state => <RulesWorkshop {...state} />);
-    return {
-        updateReview: (items: ReviewProps['items'], failed = false) => review.update({ ...reviewProps, items, failed }),
-        showMission: (status: AutomationProps['status']) => { missionNumber++; mission.update(status ?? {}); },
-        updateFeed: feed.update, updateCounters: metrics.update, updateAutomations: (status: AutomationProps['status']) => setDrawer({ status }), openSettings: () => setDrawer({ open: true }),
-        updateRules: (items: WorkshopProps['rules'], failed = false) => rules.update({ ...props, rules: items, failed }),
-        unmount: () => { review.unmount(); feed.unmount(); rules.unmount(); metrics.unmount(); automations.unmount(); mission.unmount(); },
-    };
-}
-
-export function mountAutopilotPage(container:HTMLElement, actions:PilotShellProps['actions'], props:Parameters<typeof mountAutopilot>[1]) {
-    const root = createRoot(container);
-    const reviewRef = createRef<{reveal():void}>();
-    flushSync(() => root.render(<PilotShell reviewRef={reviewRef} actions={actions} statement={props.review.statement} t={props.t}/>));
-    const panels = mountAutopilot({
-        mission:container.querySelector('#apMissionMount')!, counters:container.querySelector('#apPerformanceCounters')!,
-        workshop:container.querySelector('#apWorkshopMount')!, settings:container.querySelector('#apDrawerMount')!,
-        feed:container.querySelector('#apDecisionCard')!, review:container.querySelector('#apReviewListContainer')!,
-    },props);
-    return {...panels,revealReview() {reviewRef.current?.reveal();},unmount() {panels.unmount();root.unmount();}};
-}
+export {mountAutopilotPage} from './autopilot/PilotPage';
 
 export {mountSidebarAccounts} from './accounts/mountSidebarAccounts';
 

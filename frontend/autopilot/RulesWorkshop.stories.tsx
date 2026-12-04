@@ -18,5 +18,10 @@ export const Atelier: StoryObj<typeof RulesWorkshop> = {
         await expect(canvas.queryByText('Marchand 16')).toBeNull();
         await expect(canvas.getByText(fr.autopilot_rule_manual)).toBeVisible();
         await expect(section).toHaveTextContent('16');
+        section.focus();
+        await userEvent.keyboard('[Space]');
+        await expect(section).toHaveAttribute('aria-expanded','false');
+        await userEvent.keyboard('{Enter}');
+        await expect(section).toHaveAttribute('aria-expanded','true');
     },
 };

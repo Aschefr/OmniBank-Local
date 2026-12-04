@@ -1,5 +1,6 @@
+import {presentDialog} from '../common/InlineDialog';
 import {mountUpdatingScreen} from '../mountUpdatingScreen';
-import { useState } from 'react';
+import {createRef, useEffect, useImperativeHandle, useRef, useState} from 'react';
 
 export interface RestorePoint {
     id: string;
@@ -91,4 +92,33 @@ export function RestoreOptions({ points, selected, t, tp, change }: RestoreOptio
 
 export function mountRestoreOptions(container: HTMLElement, props: RestoreOptionsProps) {
     return mountUpdatingScreen(container, props, state => <RestoreOptions {...state} />);
+}
+
+type RestoreRequest = Omit<RestoreOptionsProps, 'change'> & {title: string};
+export const restorePrompt = createRef<{choose(request: RestoreRequest): Promise<RestoreChoice | null>}>();
+
+export function RestorePromptHost() {
+    const cancel = useRef<(() => void) | null>(null);
+    useImperativeHandle(restorePrompt, () => ({
+        choose(request) {
+            cancel.current?.();
+            return new Promise<RestoreChoice | null>(resolve => {
+                let selection = request.selected;
+                function finish(accepted: boolean) {
+                    cancel.current = null;
+                    close();
+                    resolve(accepted ? selection : null);
+                }
+                const close = presentDialog({
+                    kind: 'confirm', title: request.title,
+                    okLabel: request.t('btn_confirm'), cancelLabel: request.t('btn_cancel'),
+                    message: <RestoreOptions {...request} change={next => { selection = next; }}/>,
+                    finish,
+                });
+                cancel.current = () => finish(false);
+            });
+        },
+    }), []);
+    useEffect(() => () => { cancel.current?.(); }, []);
+    return null;
 }

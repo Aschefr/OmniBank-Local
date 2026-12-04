@@ -1,10 +1,10 @@
 import {syncCountdown} from './SyncCountdown';
 import {controllerMethods} from '../controllerMethods';
-import {automationCount} from './AutomationSettings';
+import {pilotPresentation} from './PilotStatusControls';
 import type {WidgetStatus} from '../overview/cockpitAutopilot';
 import type {PilotMetrics} from './PerformanceCounters';
 
-interface Status extends WidgetStatus {
+export interface Status extends WidgetStatus {
     is_syncing?:boolean;last_bank_sync_at?:string|null;last_execution?:string;
     subtoggles?:{enabled?:boolean}[] | Record<string,boolean>;
 }
@@ -14,14 +14,7 @@ interface Host {
     loadDecisions():Promise<void>;loadLearnedRules():Promise<void>;updateSummaryPills():void;
 }
 
-export function countdownLabel(seconds:number, showZeroMinutes=false) {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor(seconds % 3600 / 60);
-    const remainder = String(Math.floor(seconds % 60));
-    if (hours) return `${hours}h ${String(minutes).padStart(2,'0')}m ${remainder.padStart(2,'0')}s`;
-    if (minutes || showZeroMinutes) return `${minutes}m ${remainder.padStart(2,'0')}s`;
-    return remainder + 's';
-}
+export {countdownLabel} from './countdown';
 
 export const pilotStatus = controllerMethods<Host>()({
     _status:null as Status | null,
@@ -58,26 +51,7 @@ export const pilotStatus = controllerMethods<Host>()({
             }
         }
 
-        // Reactive events are handled globally and debounced by App.refreshActiveView
-        this._bindEvents();
     },
-
-    _eventsBound: false,
-    _bindEvents() {
-        if (this._eventsBound) return;
-        this._eventsBound = true;
-        const onSyncOrDataChanged = () => {
-            if (window.app && window.app.currentView === 'autopilot') {
-                this.refresh();
-            }
-        };
-        window.addEventListener('bank_sync_completed', onSyncOrDataChanged);
-        window.addEventListener('autopilot_updated', onSyncOrDataChanged);
-        window.addEventListener('transactions_updated', onSyncOrDataChanged);
-    },
-
-    _nextExecTimer: null as number | null,
-    _targetNextExecEnd: null as number | null,
 
     async refresh() {
         const tasks = [
@@ -101,9 +75,12 @@ export const pilotStatus = controllerMethods<Host>()({
         await Promise.all(tasks);
     },
 
+    _statusRequest: 0,
     async loadStatus() {
+        const request = ++this._statusRequest;
         try {
             const status = await API.get<Status>('/api/autopilot/status');
+            if (request !== this._statusRequest) return;
             this._status = status;
             this.renderStatus(status);
         } catch (e) {
@@ -154,8 +131,7 @@ export const pilotStatus = controllerMethods<Host>()({
                     this._lastKnownExecutionAt = newLastExec ?? null;
 
                     // Masquer immédiatement le bandeau de synchronisation en cours
-                    const syncBanner = document.getElementById('apSyncingBanner');
-                    if (syncBanner) syncBanner.style.display = 'none';
+                    pilotPresentation.current?.setSyncing(false);
 
                     // Réarmer l'affichage du compte à rebours / statut
                     if (status) {
@@ -183,8 +159,7 @@ export const pilotStatus = controllerMethods<Host>()({
                 } else {
                     // Toujours en cours d'exécution : maintenir l'affichage live
                     this._status = status;
-                    const syncBanner = document.getElementById('apSyncingBanner');
-                    if (syncBanner) syncBanner.style.display = 'flex';
+                    pilotPresentation.current?.setSyncing(true);
                     syncCountdown.current?.show({kind:'running'});
                 }
             } catch (e) {
@@ -225,23 +200,16 @@ export const pilotStatus = controllerMethods<Host>()({
             }
             if (!launched) return;
             syncCountdown.current?.show({kind:'running'});
-            const syncBanner = document.getElementById('apSyncingBanner');
-            if (syncBanner) syncBanner.style.display = 'flex';
+            pilotPresentation.current?.setSyncing(true);
             this._startActiveSyncTracker();
         } catch (e) {
             console.warn('[AutopilotView] Erreur déclenchement sync manuel:', e);
             this._stopActiveSyncTracker();
-            const syncBanner = document.getElementById('apSyncingBanner');
-            if (syncBanner) syncBanner.style.display = 'none';
+            pilotPresentation.current?.setSyncing(false);
         }
     },
 
     startNextExecCountdown(status:Status) {
-        if (this._nextExecTimer) {
-            clearInterval(this._nextExecTimer);
-            this._nextExecTimer = null;
-        }
-
         if (!syncCountdown.current) return;
 
         const isEnabled = !!status?.is_enabled;
@@ -284,152 +252,14 @@ export const pilotStatus = controllerMethods<Host>()({
             return;
         }
 
-        this._targetNextExecEnd = targetEnd;
-
-        const scheduledTitle = window.i18n ? window.i18n.t('autopilot_sync_next_scheduled').replace('{datetime}', new Date(targetEnd).toLocaleString()) : `Prochain relevé prévu le ${new Date(targetEnd).toLocaleString()}`;
-        const updateTick = () => {
-            if (!syncCountdown.current) {
-                if (this._nextExecTimer) {
-                    clearInterval(this._nextExecTimer);
-                    this._nextExecTimer = null;
-                }
-                return;
-            }
-            const diffMs = targetEnd - Date.now();
-            const remSec = Math.max(0, Math.floor(diffMs / 1000));
-            if (remSec > 0) {
-                syncCountdown.current.show({kind:'scheduled',label:countdownLabel(remSec),title:scheduledTitle});
-                return;
-            }
-            if (remSec <= 0) {
-                if (this._nextExecTimer) {
-                    clearInterval(this._nextExecTimer);
-                    this._nextExecTimer = null;
-                }
-                syncCountdown.current.show({kind:'running'});
-                // Déclencher proactivement la synchronisation planifiée et démarrer le tracker réactif
-                API.post('/api/bank-sync/trigger-auto-sync', { force: false, trigger_source: 'scheduled' }).catch(() => {});
-                this._startActiveSyncTracker();
-            }
-        };
-
-        this._nextExecTimer = window.setInterval(updateTick, 1000);
-        updateTick();
+        syncCountdown.current.schedule(targetEnd, () => {
+            API.post('/api/bank-sync/trigger-auto-sync', {force:false, trigger_source:'scheduled'}).catch(() => {});
+            this._startActiveSyncTracker();
+        });
     },
 
     renderStatus(status:Status) {
-        const isEnabled = !!status.is_enabled;
-
-        const masterSwitch = document.querySelector<HTMLInputElement>('#apMasterSwitch');
-        if (masterSwitch) {
-            masterSwitch.checked = isEnabled;
-        }
-
-        const heroSwitch = document.getElementById('apHeroMasterSwitch');
-        const heroStateText = document.getElementById('apHeroSwitchStateText');
-        if (heroSwitch) {
-            heroSwitch.classList.toggle('is-active', isEnabled);
-            heroSwitch.classList.toggle('is-inactive', !isEnabled);
-            heroSwitch.classList.remove('preset-balanced', 'preset-full', 'preset-custom');
-            if (isEnabled) {
-                const preset = status.preset || 'balanced';
-                heroSwitch.classList.add(`preset-${preset}`);
-            }
-        }
-        if (heroStateText) {
-            if (!isEnabled) {
-                heroStateText.textContent = window.i18n ? (window.i18n.t('autopilot_state_standby') || 'En veille') : 'En veille';
-            } else {
-                let activeCount = 0;
-                if (status.managed_subtoggles && typeof status.managed_subtoggles === 'object') {
-                    activeCount = Object.values(status.managed_subtoggles).filter(Boolean).length;
-                } else if (Array.isArray(status.subtoggles)) {
-                    activeCount = status.subtoggles.filter(s => s && s.enabled).length;
-                } else if (status.subtoggles && typeof status.subtoggles === 'object') {
-                    activeCount = Object.values(status.subtoggles).filter(Boolean).length;
-                }
-                const totalBriques = automationCount;
-                if (activeCount === 0) {
-                    activeCount = status.preset === 'full' ? totalBriques : (status.preset === 'balanced' ? 7 : 0);
-                }
-
-                let fullStateText = '';
-                let shortStateText = '';
-                if (status.preset === 'full') {
-                    fullStateText = window.i18n ? (window.i18n.tp ? window.i18n.tp('autopilot_state_full', { count: totalBriques, total: totalBriques }) : window.i18n.t('autopilot_state_full')) || `Autonomie Totale (${totalBriques}/${totalBriques})` : `Autonomie Totale (${totalBriques}/${totalBriques})`;
-                    shortStateText = window.i18n ? (window.i18n.tp ? window.i18n.tp('autopilot_state_full_short', { count: totalBriques, total: totalBriques }) : window.i18n.t('autopilot_state_full_short')) || `Totale (${totalBriques}/${totalBriques})` : `Totale (${totalBriques}/${totalBriques})`;
-                } else if (status.preset === 'balanced') {
-                    fullStateText = window.i18n ? (window.i18n.tp('autopilot_state_balanced', { count: activeCount, total: totalBriques }) || `Mode Équilibré (${activeCount}/${totalBriques})`) : `Mode Équilibré (${activeCount}/${totalBriques})`;
-                    shortStateText = window.i18n ? (window.i18n.tp('autopilot_state_balanced_short', { count: activeCount, total: totalBriques }) || `Équilibré (${activeCount}/${totalBriques})`) : `Équilibré (${activeCount}/${totalBriques})`;
-                } else {
-                    fullStateText = window.i18n ? (window.i18n.tp('autopilot_state_custom', { count: activeCount, total: totalBriques }) || `Personnalisé (${activeCount}/${totalBriques})`) : `Personnalisé (${activeCount}/${totalBriques})`;
-                    shortStateText = window.i18n ? (window.i18n.tp('autopilot_state_custom_short', { count: activeCount, total: totalBriques }) || `Perso (${activeCount}/${totalBriques})`) : `Perso (${activeCount}/${totalBriques})`;
-                }
-                heroStateText.innerHTML = `<span class="ap-state-full">${fullStateText}</span><span class="ap-state-short">${shortStateText}</span>`;
-            }
-        }
-
-        // Point 2 : Griser / Dégriser la page en mode désactivé
-        const cockpit = document.getElementById('apCockpitLayout');
-        if (cockpit) {
-            cockpit.classList.toggle('is-ap-inactive', !isEnabled);
-            cockpit.classList.toggle('is-ap-active', isEnabled);
-        }
-
-        const badge = document.getElementById('apStatusBadge');
-        if (badge) {
-            badge.style.cursor = 'pointer';
-            if (isEnabled) {
-                badge.textContent = window.i18n ? (window.i18n.t('autopilot_status_active') || 'ACTIF') : 'ACTIF';
-                badge.style.background = 'rgba(16,185,129,0.15)';
-                badge.style.color = '#10b981';
-                badge.style.border = '1px solid #10b981';
-                badge.title = window.i18n ? window.i18n.t('autopilot_status_active_tooltip') : 'Auto-Pilote actif — Cliquez pour revoir le résumé de mission';
-            } else {
-                badge.textContent = window.i18n ? (window.i18n.t('autopilot_status_inactive') || 'INACTIF') : 'INACTIF';
-                badge.style.background = 'rgba(107,114,128,0.15)';
-                badge.style.color = '#9ca3af';
-                badge.style.border = '1px solid #6b7280';
-                badge.title = window.i18n ? window.i18n.t('autopilot_status_badge_tooltip') : 'Auto-Pilote en veille — Cliquez pour afficher le briefing';
-            }
-        }
-
-        const syncBanner = document.getElementById('apSyncingBanner');
-        if (syncBanner) {
-            syncBanner.style.display = status.is_syncing ? 'flex' : 'none';
-        }
-
-        // Format du dernier relevé / cycle
-        const lastExecEl = document.getElementById('apLastExecTime');
-        if (lastExecEl) {
-            const lastIso = status.last_bank_sync_at || status.last_execution_at || status.last_execution || status.last_run_at;
-            if (lastIso) {
-                try {
-                    const dt = new Date(lastIso);
-                    const now = new Date();
-                    const isToday = dt.toDateString() === now.toDateString();
-                    const yesterday = new Date(now);
-                    yesterday.setDate(yesterday.getDate() - 1);
-                    const isYesterday = dt.toDateString() === yesterday.toDateString();
-
-                    const timeStr = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    if (isToday) {
-                        lastExecEl.textContent = window.i18n ? window.i18n.t('autopilot_kpi_today_at').replace('{time}', timeStr) : `Aujourd'hui à ${timeStr}`;
-                    } else if (isYesterday) {
-                        lastExecEl.textContent = window.i18n ? window.i18n.t('autopilot_kpi_yesterday_at').replace('{time}', timeStr) : `Hier à ${timeStr}`;
-                    } else {
-                        const dateStr = dt.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
-                        lastExecEl.textContent = window.i18n ? window.i18n.t('autopilot_kpi_date_at').replace('{date}', dateStr).replace('{time}', timeStr) : `${dateStr} à ${timeStr}`;
-                    }
-                    lastExecEl.title = dt.toLocaleString();
-                } catch (e) {
-                    lastExecEl.textContent = window.i18n ? window.i18n.t('autopilot_kpi_recently') : 'Récemment';
-                }
-            } else {
-                lastExecEl.textContent = window.i18n ? window.i18n.t('autopilot_kpi_no_sync') : 'Aucun relevé';
-            }
-        }
-
+        pilotPresentation.current?.setStatus(status);
         // Lancement du compte à rebours dynamique live
         this.startNextExecCountdown(status);
 
@@ -498,7 +328,9 @@ export const pilotStatus = controllerMethods<Host>()({
     async toggleSubtoggle(key:string, enabled:boolean) {
         try {
             const res = await API.post<Status>('/api/autopilot/subtoggle', { key, enabled });
+            this._statusRequest++;
             this._status = res;
+            pilotPresentation.current?.setStatus(res);
             this.renderSubtogglesInDrawer();
             this.updateSummaryPills();
             window.dispatchEvent(new CustomEvent('autopilot_updated'));
@@ -512,7 +344,9 @@ export const pilotStatus = controllerMethods<Host>()({
     async applyPreset(presetName:string) {
         try {
             const res = await API.post<Status>('/api/autopilot/preset', { preset: presetName });
+            this._statusRequest++;
             this._status = res;
+            pilotPresentation.current?.setStatus(res);
             this.renderSubtogglesInDrawer();
             this.updateSummaryPills();
             const label = presetName === 'full'
@@ -529,29 +363,15 @@ export const pilotStatus = controllerMethods<Host>()({
         }
     },
 
-    onHeroSwitchClick(event?:Pick<Event,"preventDefault">) {
-        if (event) event.preventDefault();
-        const checkbox = document.querySelector<HTMLInputElement>('#apMasterSwitch');
-        const nextState = !this._status?.is_enabled;
-        if (checkbox) checkbox.checked = nextState;
-        this.toggleMasterSwitch(nextState);
-    },
-
     showEngagementHud() {
         window.app.mountedScreen?.showMission?.(this._status);
-        // Trigger pulse on left performance panel
-        const kpiPanel = document.querySelector<HTMLElement>('.ap-kpi-panel');
-        if (kpiPanel) {
-            kpiPanel.classList.remove('ap-panel-engaged');
-            void kpiPanel.offsetWidth; // force DOM reflow
-            kpiPanel.classList.add('ap-panel-engaged');
-        }
-
+        pilotPresentation.current?.engage();
     },
 
     async toggleMasterSwitch(enabled:boolean) {
         try {
             const status = await API.post<Status>('/api/autopilot/toggle', { enabled });
+            this._statusRequest++;
             this._status = status;
             this.renderStatus(status);
             if (enabled) {

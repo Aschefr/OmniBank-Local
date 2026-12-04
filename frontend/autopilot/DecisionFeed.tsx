@@ -1,5 +1,5 @@
 import type { RowActions } from './DecisionRow';
-import { useState } from 'react';
+import { createRef, useImperativeHandle, useState } from 'react';
 import { BatchCard, type DecisionBatch } from './BatchCard';
 
 const filters = [
@@ -39,19 +39,27 @@ export function decisionParams({ filter, showUndone, page }: FeedQuery, pageSize
     return params;
 }
 
+export const activeFeedQuery = createRef<FeedQuery>();
+
 export function DecisionFeed({
-    query,
+    query: initialQuery,
     total,
     pageSize,
     batches,
     lang,
     t,
-    change,
+    change: loadQuery,
     restore,
     rollback,
     openTransaction,
     runDecision,
 }: DecisionFeedProps) {
+    const [query, setQuery] = useState(initialQuery);
+    useImperativeHandle(activeFeedQuery, () => query, [query]);
+    function change(next: FeedQuery) {
+        setQuery(next);
+        loadQuery(next);
+    }
     const [allCollapsed, setAllCollapsed] = useState(false);
     const [overrides, setOverrides] = useState<Record<string, boolean>>({});
     const pages = Math.max(1, Math.ceil((total ?? 0) / pageSize));

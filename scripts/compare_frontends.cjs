@@ -1691,6 +1691,37 @@ async function inspect(page, view, cold = false) {
     return { history, menu };
 }
 
+function comparePilotBaselines(actual, archived, lang, id) {
+    const reference = require('../e2e/fixtures/autopilot_upstream.json')[lang];
+    for (const key of Object.keys(reference)) {
+        assert.deepEqual(archived[key], reference[key].upstream, id + ' upstream ' + key);
+        assert.deepEqual(actual[key], reference[key].previous, id + ' previous release ' + key);
+    }
+    const common = snapshot => Object.fromEntries(Object.entries(snapshot).filter(([key]) => !(key in reference)));
+    assert.deepEqual(common(actual), common(archived), id);
+}
+
+async function checkPilotReturnAndReload(page) {
+    async function readings() {
+        await expect(page.locator('#kpiAccuracy')).toHaveText('97.4%');
+        await expect(page.locator('#apDecisionsFeed .apl-row')).toHaveCount(3);
+        return page.evaluate(() => ({
+            metrics: ['kpiAccuracy','kpiHoursSaved','kpiReconciled','kpiCommitted','kpiRecurrences','kpiBudgets']
+                .map(id => document.getElementById(id).textContent.trim()),
+            amounts: Array.from(document.querySelectorAll('#apDecisionsFeed .apl-row .apl-amt'),cell => cell.textContent.trim()),
+        }));
+    }
+    const original = await readings();
+    assert.deepEqual(original.metrics,['97.4%','1.5 h','12','4','2','3']);
+    assert.equal(original.amounts.length,3);
+    await page.evaluate(() => window.app.loadView('overview'));
+    await expect(page.locator('#apDecisionsFeed')).toHaveCount(0);
+    await page.evaluate(() => window.app.loadView('autopilot'));
+    assert.deepEqual(await readings(),original,'Auto-Pilot return');
+    await page.reload();
+    assert.deepEqual(await readings(),original,'Auto-Pilot cold reload');
+}
+
 async function checkReviewWrites(page) {
     await page.reload();
     await dismissOverlays(page);
@@ -5424,7 +5455,9 @@ async function main() {
                             }));
                             revisited.forEach((snapshot, index) => assert.deepEqual(snapshot, data[index], id + ' navigation'));
                         }
-                        assert.deepEqual(data[1], data[0], id);
+                        if (view === 'autopilot' && process.env.COMPARE_AUTOPILOT_UPSTREAM === '1') {
+                            comparePilotBaselines(data[1], data[0], lang, id);
+                        } else assert.deepEqual(data[1], data[0], id);
                         if (view === 'recurrences') {
                             await compareRecurrenceMenus(pages,pairs,id);
                             await Promise.all(pages.map(async page => {
@@ -6135,6 +6168,7 @@ async function main() {
                         if (view === 'autopilot') {
                             await Promise.all(pages.map(checkReviewWrites));
                             await Promise.all(pages.map(checkRestoreWrite));
+                            await Promise.all(pages.map(checkPilotReturnAndReload));
                         }
                         if (view === 'chat') await Promise.all(pages.map(leaveChatDuringGeneration));
                         console.log('PASS', id);
