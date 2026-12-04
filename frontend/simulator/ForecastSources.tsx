@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import { decimals } from './amounts';
 
 export interface SourceData {
@@ -29,12 +30,13 @@ function Profile({ data: d, t, scenarioLabel }: Labels & { data: SourceData }) {
         .replace('{income}', blend(income, d.predicted_salary)).replace('{fixed}', blend(d.historical_real_fixed_avg, d.monthly_data?.[0]?.baseline_expense))}</strong></span>;
 }
 
-export function ForecastSources({ data, open, toggle, t, scenarioLabel }: Labels & { data: SourceData | null; open: boolean; toggle(): void }) {
+export function ForecastSources({ data, open: initialOpen, toggle, t, scenarioLabel }: Labels & { data: SourceData | null; open: boolean; toggle(open: boolean): void }) {
+    const [open, setOpen] = useState(initialOpen);
     if (!data) return null;
     const d = data;
     const intensity = Math.round((d.seasonality_intensity || 1) * 100);
     return <div style={{ marginBottom: 14 }}>
-        <button className="sim-sources-toggle" onClick={toggle} aria-expanded={open}>
+        <button className="sim-sources-toggle" onClick={() => { setOpen(!open); toggle(!open); }} aria-expanded={open}>
             <span id="simSourcesChevron" className={'sim-collapsible-chevron' + (open ? ' open' : '')} style={{ fontSize: 10 }}>▸</span>
             <span>ℹ️</span><span>{t(open ? 'sim_hide_details' : 'sim_show_details')}</span>
         </button>

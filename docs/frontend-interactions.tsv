@@ -140,7 +140,7 @@ budgets	Change the envelope period	frontend/budgets/BudgetEditor.tsx	verified	fr
 budgets	Change custom start and end dates	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 budgets	Close or reopen an envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorPersistence	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 budgets	Cancel envelope editing	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
-simulator	Switch to advanced simulation	frontend/simulator/SimulatorScreen.tsx	review		
+simulator	Switch to advanced simulation	frontend/simulator/SimulatorScreen.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
 simulator	Expand the monthly figures table	frontend/simulator/SimulatorScreen.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ProjectionAndPersistence	
 chat	Open the mobile session drawer	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
 chat	Close the session drawer using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
@@ -250,37 +250,37 @@ simulator	Cancel scenario editing	frontend/simulator/SimulatorDialog.tsx	verifie
 simulator	Browse templates from the empty simulation	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/ScenarioEvents.stories.tsx#SansScenario	
 simulator	Toggle an event in the projection	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/ScenarioEvents.stories.tsx#Depense	
 simulator	Open event editing	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/ScenarioEvents.stories.tsx#Depense	
-simulator	Dismiss scenario actions with Escape	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Dismiss scenario actions with an outside press	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Change the selected scenario	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Edit the selected scenario	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Delete the selected scenario	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Open the scenario creation dialog	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Open the scenario template dialog	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Switch to recommended simulation	frontend/simulator/SimulatorHeader.tsx	review		
-simulator	Edit the scenario name	frontend/simulator/SimulatorDialog.tsx	review		
-simulator	Edit the scenario description	frontend/simulator/SimulatorDialog.tsx	review		
-simulator	Select the scenario color	frontend/simulator/SimulatorDialog.tsx	review		
-simulator	Save the scenario form	frontend/simulator/SimulatorDialog.tsx	review		
-simulator	Edit the event amount	frontend/simulator/SimulatorDialog.tsx	review		
-simulator	Change the event start date	frontend/simulator/SimulatorDialog.tsx	review		
-simulator	Edit event notes	frontend/simulator/SimulatorDialog.tsx	review		
-simulator	Open event creation	frontend/simulator/ScenarioEvents.tsx	review		
-simulator	Delete a scenario event	frontend/simulator/ScenarioEvents.tsx	review		
-simulator	Create a scenario from the empty simulation	frontend/simulator/ScenarioEvents.tsx	review		
-simulator	Apply the break-even spending adjustment	frontend/simulator/BreakEvenAdvice.tsx	review		
-simulator	Reset the break-even spending adjustment	frontend/simulator/BreakEvenAdvice.tsx	review		
-simulator	Expand or collapse the projection sources	frontend/simulator/ForecastSources.tsx	review		
-simulator	Adjust the scenario level slider	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Choose a scenario level endpoint	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Adjust the variable spending slider	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Expand advanced parameters	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Choose outlier sensitivity	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Change the income mode	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Enter a custom income amount	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Adjust inflation	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Change the seasonal rhythm	frontend/simulator/AdvancedPanel.tsx	review		
-simulator	Reset advanced parameters	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Dismiss scenario actions with Escape	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorHeader.stories.tsx#Controls	useDismissibleMenu removes the document click and keydown listeners on close or unmount. Escape returns focus to the trigger.
+simulator	Dismiss scenario actions with an outside press	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorHeader.stories.tsx#Controls	useDismissibleMenu removes the document click and keydown listeners on close or unmount. Escape returns focus to the trigger.
+simulator	Change the selected scenario	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Edit the selected scenario	frontend/simulator/useSimulatorScreen.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Delete the selected scenario	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Open the scenario creation dialog	frontend/simulator/useSimulatorScreen.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Open the scenario template dialog	frontend/simulator/useSimulatorScreen.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Switch to recommended simulation	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ProjectionAndPersistence	
+simulator	Edit the scenario name	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Edit the scenario description	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Select the scenario color	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Save the scenario form	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Edit the event amount	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Change the event start date	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Edit event notes	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Open event creation	frontend/simulator/useSimulatorScreen.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Delete a scenario event	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Create a scenario from the empty simulation	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Apply the break-even spending adjustment	frontend/simulator/BreakEvenAdvice.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Reset the break-even spending adjustment	frontend/simulator/BreakEvenAdvice.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Expand or collapse the projection sources	frontend/simulator/ForecastSources.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Adjust the scenario level slider	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Choose a scenario level endpoint	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Adjust the variable spending slider	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ProjectionAndPersistence	
+simulator	Expand advanced parameters	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Choose outlier sensitivity	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Change the income mode	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Enter a custom income amount	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Adjust inflation	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Change the seasonal rhythm	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
+simulator	Reset advanced parameters	frontend/simulator/AdvancedPanel.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#AdvancedPreferences	
 simulator	Inspect a projected monthly balance by hover or touch	frontend/simulator/TrajectoryChart.tsx	native	scripts/compare_frontends.cjs#inspect	Chart.js owns hit testing and tooltip listeners. The React canvas effect destroys its instance on unmount or chart replacement. The route comparison checks the tooltip and chart registry after navigation.
 dashboard,all_operations	Edit the original currency amount	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
 dashboard,all_operations	Select the transfer recipient profile	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
@@ -787,8 +787,8 @@ config	Open a diagnostic issue	frontend/diagnostics/DiagnosticsPanel.tsx	review	
 config	Toggle the diagnostic log preview	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:28 at 2635380a.
 config	Clear diagnostic logs	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:31 at 2635380a.
 config	Refresh the diagnostic preview	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:38 at 2635380a.
-simulator	Close the template chooser without applying a template	frontend/simulator/SimulatorDialog.tsx	review		Source frontend/simulator/SimulatorDialog.tsx:100 at 2635380a.
-simulator	Cancel event editing without submitting	frontend/simulator/SimulatorDialog.tsx	review		Source frontend/simulator/SimulatorDialog.tsx:100 at 2635380a.
+simulator	Close the template chooser without applying a template	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
+simulator	Cancel event editing without submitting	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ProjectionAndPersistence	
 dashboard,all_operations	Restore the original bank description	frontend/transactions/OperationDescription.tsx	review		Source frontend/transactions/OperationDescription.tsx:55 at 2635380a.
 dashboard,all_operations	Assign a project or savings envelope to the operation	frontend/transactions/OperationEnvelope.tsx	review		Source frontend/transactions/OperationEnvelope.tsx:16 at 2635380a.
 dashboard,all_operations	Choose an operation category	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:145 at 2635380a.

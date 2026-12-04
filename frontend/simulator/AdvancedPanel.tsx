@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import {useState} from 'react';
+import {CommittedInput} from '../common/CommittedInput';
 
 export interface AdvancedData {
     simulated_final_balance: number; other_income_avg?: number; excluded_outliers_count: number; excluded_outliers_total: number;
@@ -17,19 +18,15 @@ export interface AdvancedProps {
 // Number fields commit on the native change event, after the user finishes editing.
 function NumberSetting({ id, value, step, max, label, commit }: { id: string; value: string | number; step: number; max?: number;
     label?: string; commit(value: string): void }) {
-    const ref = useRef<HTMLInputElement>(null);
-    useEffect(() => {
-        const input = ref.current;
-        if (!input) return;
-        const change = () => commit(input.value);
-        input.addEventListener('change', change);
-        return () => input.removeEventListener('change', change);
-    }, [commit]);
-    return <input ref={ref} type="number" id={id} aria-label={label} defaultValue={value} min={0} max={max} step={step} />;
+    const [draft, setDraft] = useState<string | null>(null);
+    return <CommittedInput type="number" id={id} aria-label={label} value={draft ?? value} min={0} max={max} step={step}
+        onChange={event => setDraft(event.currentTarget.value)} onBlur={() => setDraft(null)}
+        onCommit={input => commit(input.value)} />;
 }
 
 export function AdvancedPanel(p: AdvancedProps) {
     const { data, t } = p;
+    const [detailsOpen, setDetailsOpen] = useState(p.detailsOpen);
     const s = data?.scenario;
     const org = s?.uncertain_income_year != null;
     const euro = (n = 0) => Math.round(n).toLocaleString(p.lang === 'en' ? 'en-US' : 'fr-FR') + ' €';
@@ -75,7 +72,10 @@ export function AdvancedPanel(p: AdvancedProps) {
                     <span className={'sim-adv-result-value' + (result < 0 ? ' is-negative' : '')} id="simAdvResultValue">{euro(result)}</span><span id="simAdvResultNote">{note}</span></div>
             </div>
         </div>
-        <div className="sim-adv-bottom"><details className="sim-adv-details" open={p.detailsOpen} onToggle={e => p.setDetails(e.currentTarget.open)}>
+        <div className="sim-adv-bottom"><details className="sim-adv-details" open={detailsOpen} onToggle={e => {
+            const open = e.currentTarget.open;
+            if (open !== detailsOpen) { setDetailsOpen(open); p.setDetails(open); }
+        }}>
             <summary>{t('sim_adv_more_settings')}</summary>
             <div className="sim-adv-fields">
                 {!org && <label className="sim-adv-field">{t('sim_adv_purchases_label')}

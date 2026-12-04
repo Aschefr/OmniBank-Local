@@ -10,7 +10,7 @@ import { ConnectedSimulatorScreen } from './SimulatorScreen';
 
 type Host = ConstructorParameters<typeof SimulatorController>[0];
 type Settings = Record<string, string>;
-type Run = { account_id: number | null; scenario_level: number; variable_expense_adjustment_pct: number; horizon_months: number };
+type Run = { scenario_id: number | null; account_id: number | null; scenario_level: number; variable_expense_adjustment_pct: number; horizon_months: number };
 const t = tableStory.args.t;
 const cents = (amount: number) => Math.round(amount * 100) / 100;
 
@@ -20,16 +20,18 @@ function fixture() {
         id: 9, label: 'Réparation', event_type: 'one_off_expense', is_active: true,
         amount: 120.26, start_date: '2026-01-12', duration_months: 1, account_id: 2,
     }] };
+    const scenarios = [scenario];
+    let nextId = 100;
     const runs: Run[] = [];
     return {
-        state: { config, runs },
+        state: { config, runs, scenarios },
         connect() {
             const storage = new Map<string, string>();
             const app = { config: {}, accounts: [{ id: 2, name: 'Livret' }], currentView: 'simulator' };
             const API: Host['API'] = {
                 async get<T>(url: string): Promise<T> {
                     if (url === '/api/config/') return { ...config } as T;
-                    if (url === '/api/simulator/scenarios') return [structuredClone(scenario)] as T;
+                    if (url === '/api/simulator/scenarios') return structuredClone(scenarios) as T;
                     return [] as T;
                 },
                 async post<T>(url: string, body: unknown): Promise<T> {
@@ -37,9 +39,21 @@ function fixture() {
                         Object.assign(config, body);
                         return undefined as T;
                     }
+                    if (url === '/api/simulator/scenarios') {
+                        const created = {...body as typeof scenario, id: nextId++};
+                        scenarios.push(created);
+                        return {id: created.id} as T;
+                    }
+                    if (url.endsWith('/events')) {
+                        const parent = scenarios.find(item => item.id === Number(url.split('/').at(-2)))!;
+                        const event = {...body as typeof scenario.events[number], id: nextId++};
+                        parent.events.push(event);
+                        return {id: event.id} as T;
+                    }
                     const run = body as Run;
                     runs.push(run);
-                    const impact = scenario.events[0].is_active ? -120.26 : 0;
+                    const selected = scenarios.find(item => item.id === run.scenario_id);
+                    const impact = -cents((selected?.events ?? []).reduce((sum, event) => sum + (event.is_active ? event.amount : 0), 0));
                     const baseline = run.account_id === 2 ? 100 : 500;
                     const adjustment = cents(-100 * run.variable_expense_adjustment_pct);
                     const balance = cents(baseline + impact + adjustment);
@@ -50,8 +64,19 @@ function fixture() {
                         total_difference: month.difference, min_simulated_balance: balance, is_overdraft_risk: balance < 0,
                         monthly_data: [month], variable_expense_stddev: run.account_id === 2 ? 3.5 : 0 } as T;
                 },
-                async put(_url, body) { Object.assign(scenario.events[0], body); },
-                async del() {},
+                async put(url, body) {
+                    const id = Number(url.split('/').at(-1));
+                    const records = url.includes('/events/') ? scenarios.flatMap(item => item.events) : scenarios;
+                    Object.assign(records.find(item => item.id === id)!, body);
+                },
+                async del(url) {
+                    const id = Number(url.split('/').at(-1));
+                    if (url.includes('/events/')) {
+                        for (const item of scenarios) item.events = item.events.filter(event => event.id !== id);
+                    } else {
+                        scenarios.splice(scenarios.findIndex(item => item.id === id), 1);
+                    }
+                },
             };
             return new SimulatorController({
                 app, API, Chart, i18n: { t, tp: tableStory.args.tp, lang: 'fr' },
@@ -136,5 +161,109 @@ export const ProjectionAndPersistence: StoryObj<typeof ConnectedStory> = {
         await waitFor(() => expect(balance()).toHaveTextContent('150,00 €'));
         await waitFor(() => expect(monthlyBalance()).toHaveTextContent('150,00 €'));
         await waitFor(() => expect(chart()?.data.datasets[1].data).toEqual([150]));
+    },
+};
+
+export const ScenarioLifecycle: StoryObj<typeof ConnectedStory> = {
+    play: async ({canvas, canvasElement, userEvent}) => {
+        await canvas.findByRole('checkbox', {name: 'Réparation'});
+        const picker = canvas.getByRole('combobox', {name: fr.sim_title});
+        const balance = () => canvasElement.querySelector('#simKpiGridContainer .sim-card-val');
+        const dialog = () => within(canvas.getByRole('dialog'));
+        async function menuAction(name: string) {
+            await userEvent.click(canvas.getByTitle(fr.sim_scenario_actions));
+            await userEvent.click(canvas.getByRole('button', {name: new RegExp(name)}));
+        }
+        await userEvent.click(canvas.getByRole('button', {name: new RegExp(fr.sim_btn_presets)}));
+        await expect(canvas.getByRole('dialog')).toHaveAccessibleName(fr.sim_modal_presets_title);
+        await userEvent.click(dialog().getAllByRole('button', {name: fr.btn_close})[0]);
+        await userEvent.click(canvas.getByRole('button', {name: new RegExp(fr.sim_btn_new_scenario)}));
+        await userEvent.type(dialog().getByLabelText(new RegExp(fr.sim_field_name)), 'Vacances');
+        await userEvent.type(dialog().getByLabelText(fr.sim_field_description), 'Juillet');
+        fireEvent.input(dialog().getByLabelText(fr.sim_field_color), {target:{value:'#2358aa'}});
+        await userEvent.click(dialog().getByRole('button', {name: fr.btn_save}));
+        await waitFor(() => expect(picker).toHaveValue('100'));
+        await expect(scenario.state.scenarios.at(-1)).toMatchObject({name:'Vacances', description:'Juillet', color:'#2358aa'});
+        await menuAction(fr.sim_btn_edit);
+        await expect(dialog().getByLabelText(fr.sim_field_description)).toHaveValue('Juillet');
+        const name = dialog().getByLabelText(new RegExp(fr.sim_field_name));
+        await userEvent.clear(name);
+        await userEvent.type(name, 'Voyage{Enter}');
+        await waitFor(() => expect(canvas.getByRole('option', {name:/Voyage/})).toBeInTheDocument());
+        await userEvent.click(canvas.getAllByRole('button', {name:new RegExp(fr.sim_btn_add_event)})[0]);
+        await userEvent.type(dialog().getByLabelText(new RegExp(fr.sim_field_label)), 'Billet');
+        const amount = dialog().getByLabelText(fr.sim_field_amount + ' *');
+        await userEvent.clear(amount);
+        await userEvent.type(amount, '16.42');
+        fireEvent.change(dialog().getByLabelText(new RegExp(fr.sim_field_start_date)), {target:{value:'2026-12-15'}});
+        await userEvent.type(dialog().getByLabelText(fr.sim_field_description), 'Retour');
+        await userEvent.click(dialog().getByRole('button', {name:fr.btn_save}));
+        await waitFor(() => expect(balance()).toHaveTextContent('483,58 €'));
+        await expect(scenario.state.scenarios.at(-1)?.events[0]).toMatchObject({amount:16.42, start_date:'2026-12-15', notes:'Retour'});
+        await userEvent.selectOptions(picker, '1');
+        await waitFor(() => expect(balance()).toHaveTextContent('379,74 €'));
+        await userEvent.selectOptions(picker, '100');
+        await waitFor(() => expect(balance()).toHaveTextContent('483,58 €'));
+        await userEvent.click(canvas.getByTitle(fr.sim_btn_delete));
+        await waitFor(() => expect(balance()).toHaveTextContent('500,00 €'));
+        await expect(canvas.queryByRole('checkbox', {name:'Billet'})).not.toBeInTheDocument();
+        await menuAction(fr.sim_btn_delete);
+        await waitFor(() => expect(picker).toHaveValue('1'));
+        await menuAction(fr.sim_btn_delete);
+        await userEvent.click(await within(canvasElement.querySelector<HTMLElement>('#simEventsContainer')!).findByRole('button', {name:new RegExp(fr.sim_empty_btn_new_scenario)}));
+        await expect(canvas.getByRole('dialog')).toHaveAccessibleName(fr.sim_modal_scenario_title);
+        await userEvent.click(dialog().getByRole('button', {name:fr.btn_cancel}));
+        await expect(canvas.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+};
+
+export const AdvancedPreferences: StoryObj<typeof ConnectedStory> = {
+    play: async ({canvas, canvasElement, userEvent}) => {
+        await canvas.findByRole('checkbox', {name:'Réparation'});
+        const balance = () => canvasElement.querySelector('#simKpiGridContainer .sim-card-val');
+        await userEvent.click(canvas.getByRole('button', {name:new RegExp(fr.sim_btn_switch_advanced)}));
+        const level = canvas.getByRole('slider', {name:fr.sim_adv_scenario_title});
+        await userEvent.click(canvas.getByRole('button', {name:fr.sim_adv_level_hard}));
+        await waitFor(() => expect(level).toHaveValue('100'));
+        fireEvent.input(level, {target:{value:'45'}});
+        await waitFor(() => expect(scenario.state.runs.at(-1)?.scenario_level).toBe(0.45));
+        const sources = canvas.getByRole('button', {name:new RegExp(fr.sim_show_details)});
+        sources.focus();
+        await userEvent.keyboard(' ');
+        await expect(sources).toHaveAttribute('aria-expanded','true');
+        const details = canvas.getByText(fr.sim_adv_more_settings);
+        await userEvent.click(details);
+        const outliers = canvas.getByRole('combobox', {name:new RegExp(fr.sim_adv_purchases_label)});
+        await userEvent.selectOptions(outliers,'5');
+        await userEvent.selectOptions(canvas.getByRole('combobox', {name:new RegExp(fr.sim_adv_income_label)}),'custom');
+        const income = canvas.getByRole('spinbutton', {name:fr.sim_adv_income_custom});
+        await userEvent.clear(income);
+        await userEvent.type(income,'2150');
+        await userEvent.tab();
+        const inflation = canvas.getByRole('spinbutton', {name:fr.sim_adv_extra_inflation});
+        await userEvent.clear(inflation);
+        await userEvent.type(inflation,'3.5');
+        await userEvent.tab();
+        await userEvent.selectOptions(canvas.getByRole('combobox', {name:fr.sim_adv_rhythm_label}),'historical');
+        await waitFor(() => expect(scenario.state.runs.at(-1)).toMatchObject({
+            income_mode:'custom', custom_income_amount:2150, inflation_rate:0.035,
+            outlier_sensitivity:5, scenario_level:0.45, seasonality_mode:'historical',
+        }));
+        await waitFor(() => expect(scenario.state.config).toMatchObject({
+            sim_sources_open:'true', sim_adv_details_open:'true', sim_custom_income:'2150', sim_seasonality_mode:'historical',
+        }));
+        await userEvent.click(canvas.getByRole('button', {name:'Recharger la simulation'}));
+        await waitFor(() => expect(canvas.getByRole('spinbutton', {name:fr.sim_adv_income_custom})).toHaveValue(2150));
+        await expect(canvas.getByRole('button', {name:new RegExp(fr.sim_hide_details)})).toHaveAttribute('aria-expanded','true');
+        await userEvent.click(canvas.getByRole('button', {name:fr.sim_adv_back_to_recommended}));
+        await waitFor(() => expect(scenario.state.runs.at(-1)).toMatchObject({scenario_level:0, income_mode:'auto', inflation_rate:0}));
+        await userEvent.selectOptions(canvas.getByLabelText(new RegExp(fr.sim_account_label)), '2');
+        await userEvent.click(await canvas.findByRole('button', {name:/16%/}));
+        await waitFor(() => expect(balance()).toHaveTextContent('-4,26 €'));
+        await userEvent.click(canvas.getByRole('checkbox',{name:'Réparation'}));
+        await waitFor(() => expect(balance()).toHaveTextContent('116,00 €'));
+        await userEvent.click(canvas.getByRole('button',{name:'↺ ' + fr.sim_btn_reset_effort}));
+        await waitFor(() => expect(balance()).toHaveTextContent('100,00 €'));
+        await expect(scenario.state.runs.at(-1)?.variable_expense_adjustment_pct).toBe(0);
     },
 };

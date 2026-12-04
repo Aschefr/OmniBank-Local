@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import {useDismissibleMenu} from '../layout/useDismissibleMenu';
 
 interface Account { id: number; name: string }
 interface Scenario extends Account { color: string; events?: { is_active: boolean }[] }
@@ -14,18 +14,9 @@ export interface SimulatorHeaderProps {
 const horizons = [6, 12, 18, 24, 36, 60, 120, 180, 240, 300];
 
 function ScenarioMenu({ scenario, controls }: { scenario: Scenario; controls: SimulatorHeaderProps }) {
-    const [open, setOpen] = useState(false);
-    const menu = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (!open) return;
-        const outside = (event: MouseEvent) => {
-            if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false);
-        };
-        document.addEventListener('click', outside);
-        return () => document.removeEventListener('click', outside);
-    }, [open]);
-    return <div ref={menu} className="sim-scenario-menu" onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
-        <button className="btn btn-ghost btn-xs" style={{ fontSize: 16, padding: '2px 6px', lineHeight: 1 }}
+    const {open, setOpen, wrapper, trigger} = useDismissibleMenu();
+    return <div ref={wrapper} className="sim-scenario-menu">
+        <button ref={trigger} className="btn btn-ghost btn-xs" style={{ fontSize: 16, padding: '2px 6px', lineHeight: 1 }}
             title={controls.t('sim_scenario_actions')} aria-expanded={open} onClick={() => setOpen(!open)}>⋮</button>
         <div className={'sim-scenario-dropdown' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
             <button onClick={() => controls.duplicateScenario(scenario.id)}>📋 {controls.t('sim_btn_duplicate')}</button>

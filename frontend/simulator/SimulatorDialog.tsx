@@ -9,9 +9,9 @@ export interface ScenarioInput { name: string; description: string; color: strin
 export interface EventInput { label: string; event_type: string; amount: number; account_id: number | null; start_date: string;
     duration_months: number; notes: string; is_active: true }
 export type Dialog =
-    | { kind: 'scenario'; scenario: { name: string; description?: string; color?: string } | null; save(input: ScenarioInput): void }
-    | { kind: 'event'; event: (SimulationEvent & { notes?: string }) | null; accounts: { id: number; name: string }[]; today: string; save(input: EventInput): void }
-    | { kind: 'presets'; presets: Preset[]; org: boolean; lang: string; apply(id: string): void };
+    | { kind: 'scenario'; scenario: { name: string; description?: string; color?: string } | null; save(input: ScenarioInput): void | Promise<void> }
+    | { kind: 'event'; event: (SimulationEvent & { notes?: string }) | null; accounts: { id: number; name: string }[]; today: string; save(input: EventInput): void | Promise<void> }
+    | { kind: 'presets'; presets: Preset[]; org: boolean; lang: string; apply(id: string): void | Promise<void> };
 export type SimulatorDialogProps = Dialog & { t(key: string): string; close(): void };
 
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
@@ -79,12 +79,12 @@ function submit(form: HTMLFormElement, props: Exclude<SimulatorDialogProps, { ki
     const value = (key: string) => String(data.get(key) ?? '').trim();
     if (props.kind === 'scenario') {
         const name = value('name');
-        if (name) props.save({ name, description: value('description'), color: value('color') });
+        if (name) return props.save({ name, description: value('description'), color: value('color') });
         return;
     }
     const label = value('label');
     const start_date = value('start_date');
-    if (label && start_date) props.save({
+    if (label && start_date) return props.save({
         label, start_date, event_type: value('event_type'), amount: Number(value('amount')) || 0,
         duration_months: Number.parseInt(value('duration_months'), 10) || 1,
         account_id: value('account_id') ? Number(value('account_id')) : null, notes: value('notes'), is_active: true,
@@ -92,23 +92,31 @@ function submit(form: HTMLFormElement, props: Exclude<SimulatorDialogProps, { ki
 }
 
 export function SimulatorDialog(props: SimulatorDialogProps) {
-    const { t, kind, close } = props;
+    const {t, kind} = props;
+    const [pending, setPending] = useState(false);
+    const close = () => { if (!pending) props.close(); };
+    async function write(action: () => void | Promise<void>) {
+        if (pending) return;
+        setPending(true);
+        try { await action(); }
+        finally { setPending(false); }
+    }
     const editing = props.kind === 'event' && props.event || props.kind === 'scenario' && props.scenario;
     const [id, icon, width] = settings[kind];
     const title = 'sim_modal_' + kind + (editing ? '_edit_title' : '_title');
     const footer = <div className="modal-footer-pinned">
         <button type="button" className="btn btn-secondary" onClick={close}>{t(kind === 'presets' ? 'btn_close' : 'btn_cancel')}</button>
-        {kind !== 'presets' && <button type="submit" className="btn btn-primary">{t('btn_save')}</button>}
+        {kind !== 'presets' && <button type="submit" disabled={pending} className="btn btn-primary">{t('btn_save')}</button>}
     </div>;
-    return <div className="modal-overlay" id={id} style={{ display: 'flex' }} role="dialog" aria-labelledby={id + 'Title'}>
+    return <div className="modal-overlay" id={id} style={{ display: 'flex' }} role="dialog" aria-busy={pending} aria-modal="true" aria-labelledby={id + 'Title'}>
         <div className="modal sim-dialog" style={{ width: 'min(' + width + 'px, calc(100vw - 24px))' }}>
             <div className="modal-header">
                 <div className="sim-dialog-heading"><div className="modal-header-icon-badge">{icon}</div>
                     <div className="modal-header-info"><h3 id={id + 'Title'} className="modal-header-title">{t(title)}</h3>
                         <div className="modal-header-desc">{t('sim_modal_' + kind + '_desc')}</div></div></div>
-                <button type="button" className="modal-close-btn" onClick={close} title={t('btn_close')} aria-label={t('btn_close')}>✕</button>
+                <button type="button" className="modal-close-btn" disabled={pending} onClick={close} title={t('btn_close')} aria-label={t('btn_close')}>✕</button>
             </div>
-            {props.kind === 'presets' ? <><Presets {...props} />{footer}</> : <form onSubmit={e => { e.preventDefault(); submit(e.currentTarget, props); }}>
+            {props.kind === 'presets' ? <><Presets {...props} apply={id => write(() => props.apply(id))} />{footer}</> : <form onSubmit={e => { e.preventDefault(); const form = e.currentTarget; void write(() => submit(form, props)); }}>
                 <div className="sim-dialog-body">{props.kind === 'scenario' ? <ScenarioFields {...props} /> : <EventFields {...props} />}</div>{footer}
             </form>}
         </div>

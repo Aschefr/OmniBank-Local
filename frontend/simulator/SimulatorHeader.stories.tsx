@@ -23,6 +23,14 @@ export const Controls: StoryObj<typeof SimulatorHeader> = {
         await expect(menu).toHaveAttribute('aria-expanded', 'true');
         await userEvent.click(canvas.getByRole('button', { name: new RegExp(fr.sim_btn_duplicate) }));
         await expect(args.duplicateScenario).toHaveBeenCalledWith(7);
+        await userEvent.click(menu);
+        canvas.getByRole('button', {name: new RegExp(fr.sim_btn_edit)}).focus();
+        await userEvent.keyboard('{Escape}');
+        await expect(menu).toHaveFocus();
+        await expect(menu).toHaveAttribute('aria-expanded', 'false');
+        await userEvent.keyboard(' ');
+        await expect(menu).toHaveAttribute('aria-expanded', 'true');
+        await userEvent.click(canvas.getByRole('heading'));
         await expect(menu).toHaveAttribute('aria-expanded', 'false');
     },
 };

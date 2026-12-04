@@ -1,4 +1,6 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
+import {useSimulatorScreen} from './useSimulatorScreen';
+import type {SimulatorController} from './SimulatorController';
 import { AdvancedPanel, type AdvancedProps, type AdvancedData } from './AdvancedPanel';
 import { ForecastSources, type SourceData } from './ForecastSources';
 import { BreakEvenAdvice, type BreakEvenData, type BreakEvenProps } from './BreakEvenAdvice';
@@ -11,7 +13,7 @@ import { TrajectoryChart, type TrajectoryChartProps } from './TrajectoryChart';
 
 export interface SimulatorScreenProps {
     header: SimulatorHeaderProps; events: ScenarioEventsProps; data: (Projection & BreakEvenData & SourceData & AdvancedData) | null;
-    sources: { open: boolean; toggle(): void; scenarioLabel(level: number): string };
+    sources: { open: boolean; toggle(open: boolean): void; scenarioLabel(level: number): string };
     advanced: Omit<AdvancedProps, 'data' | 't'>;
     advice: Pick<BreakEvenProps, 'adjustment' | 'apply' | 'reset'>;
     preferencesRevision?: number; tableOpen: boolean; table: MonthlyTableProps; saveTableOpen(open: boolean): void;
@@ -19,13 +21,8 @@ export interface SimulatorScreenProps {
     chart?: TrajectoryChartProps;
 }
 
-interface SimulatorStore {
-    subscribe(listener: () => void): () => void;
-    getSnapshot(): SimulatorScreenProps;
-}
-
-export function ConnectedSimulatorScreen({ store }: { store: SimulatorStore }) {
-    return <SimulatorScreen {...useSyncExternalStore(store.subscribe, store.getSnapshot)} />;
+export function ConnectedSimulatorScreen({ store }: { store: SimulatorController }) {
+    return <SimulatorScreen {...useSimulatorScreen(store)} />;
 }
 
 export function SimulatorScreen({ header, events, data, advice, advanced, sources, preferencesRevision, tableOpen, table, saveTableOpen, dialog, dialogKey, chart }: SimulatorScreenProps) {
@@ -41,7 +38,7 @@ export function SimulatorScreen({ header, events, data, advice, advanced, source
                 <span>⚙️</span> <span>{t('sim_btn_switch_advanced')}</span></button>
         </div>
         <div className="sim-card" id="simAdvancedCard" style={{ marginBottom: 16, padding: 0, overflow: 'hidden', display: simMode === 'advanced' ? 'block' : 'none' }}>
-            <div id="simAdvancedPanelContainer"><AdvancedPanel {...advanced} data={data} t={t} /></div>
+            <div id="simAdvancedPanelContainer"><AdvancedPanel key={preferencesRevision} {...advanced} data={data} t={t} /></div>
         </div>
         <div id="simKpiGridContainer"><ProjectionCards data={data} t={t} /></div>
         <div id="simBreakEvenBannerContainer"><BreakEvenAdvice {...advice} data={data} t={t} /></div>
@@ -57,7 +54,7 @@ export function SimulatorScreen({ header, events, data, advice, advanced, source
             </div>
             <div className="sim-card sim-events-card"><ScenarioEvents {...events} /></div>
         </div>
-        <div id="simTransparencyContainer"><ForecastSources {...sources} data={data} t={t} /></div>
+        <div id="simTransparencyContainer"><ForecastSources key={preferencesRevision} {...sources} data={data} t={t} /></div>
         <MonthlyFigures key={preferencesRevision} initialOpen={tableOpen} table={table}
             monthCount={data?.monthly_data?.length} saveOpen={saveTableOpen} />
         <div id="simModalsContainer">{dialog && <SimulatorDialog key={dialogKey} {...dialog} />}</div>
