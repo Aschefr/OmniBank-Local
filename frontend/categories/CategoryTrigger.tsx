@@ -8,7 +8,7 @@ export interface TriggerOptions {
     id:string; value?:string; placeholder?:string; inputClass?:string;
     allowedTypes?:string[]; direction?:string; disabled?:boolean; onChange?(name:string):void;
 }
-type Picker = Pick<typeof categoryPicker, 'open' | '_findCategory' | 'bind' | 'close' | 'select' | 'promptCreateCategory'>;
+type Picker = Pick<typeof categoryPicker, 'open' | '_findCategory' | 'bind' | 'close' | 'select'>;
 const setValues = new WeakMap<HTMLInputElement, (value:string) => void>();
 
 export function updateTriggerValue(input:HTMLInputElement, value:string) {
@@ -49,7 +49,7 @@ export function CategoryTrigger({picker, options}: {picker:Picker; options:Trigg
         <input ref={node => {if (node) setValues.set(node,setValue);}} type="hidden" id={id}
             className={options.inputClass || 'cat-picker-input'} data-cat-name={value} value={value}/>
         {expanded && createPortal(<CategoryPopover session={session} select={name => picker.select(name)}
-            close={() => picker.close()} create={tab => picker.promptCreateCategory(tab)} t={key => window.i18n?.t(key) || ''}/>,document.body)}
+            close={() => picker.close()} t={key => window.i18n?.t(key) || ''}/>,document.body)}
     </>;
 }
 export function mountCategoryTrigger(host:HTMLElement,picker:Picker,options:TriggerOptions) {

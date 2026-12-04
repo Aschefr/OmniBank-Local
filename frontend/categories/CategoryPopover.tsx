@@ -1,5 +1,7 @@
 import {createRoot} from 'react-dom/client';
-import {useEffect,useEffectEvent,useLayoutEffect,useRef,useState} from 'react';
+import {createRef,useImperativeHandle,useEffect,useEffectEvent,useLayoutEffect,useRef,useState} from 'react';
+import {createPickerCategory} from './createPickerCategory';
+import {showInlinePrompt,showInlineMessage} from '../common/dialogs';
 import {PickerResults} from './PickerResults';
 import type {PickerSession} from './categoryPicker';
 
@@ -8,7 +10,7 @@ interface Props {
     t(key:string):string;
     select(name:string):void;
     close():void;
-    create(tab:string):void;
+
 }
 
 const tabs = [
@@ -31,7 +33,9 @@ function position(trigger:HTMLElement) {
     return {width,left,top};
 }
 
-export function CategoryPopover({session,t,select,close,create}:Props) {
+export const createCategoryRequest=createRef<{open(tab:string):Promise<void>}>();
+
+export function CategoryPopover({session,t,select,close}:Props) {
     const {categories,allowedTypes,direction,currentVal,triggerEl} = session;
     const [activeTab,changeTab] = useState('all');
     const [searchQuery,search] = useState('');
@@ -39,6 +43,31 @@ export function CategoryPopover({session,t,select,close,create}:Props) {
     const [placement,setPlacement] = useState(() => position(triggerEl));
     const root = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
+    const creating=useRef(false);
+    const mounted=useRef(false);
+    useLayoutEffect(()=>{
+        mounted.current=true;
+        return ()=>{mounted.current=false;};
+    },[]);
+    async function create(tab:string) {
+        if (creating.current) return;
+        creating.current=true;
+        try {
+            const name=await showInlinePrompt(t('cat_picker_prompt_name'));
+            if (!name?.trim() || !mounted.current) return;
+            const category=await createPickerCategory(name,session,tab);
+            if (mounted.current) {
+                showToast(t('cat_picker_created_success'),'success');
+                select(category.name);
+            }
+        } catch(error) {
+            if (mounted.current) await showInlineMessage(t('title_error'),error instanceof Error?error.message:t('msg_save_error'));
+        } finally {
+            creating.current=false;
+            if (mounted.current) input.current?.focus();
+        }
+    }
+    useImperativeHandle(createCategoryRequest,()=>({open:create}));
     const visibleItems = categories.filter(category => (activeTab === 'all' || category.type === activeTab) &&
         (!searchQuery.trim() || (window.permissiveMatch ? window.permissiveMatch(category.name,searchQuery) :
             category.name.toLowerCase().includes(searchQuery.toLowerCase()))));
@@ -60,9 +89,10 @@ export function CategoryPopover({session,t,select,close,create}:Props) {
         if (highlightIndex >= 0) root.current?.querySelector('.is-highlighted')?.scrollIntoView({block:'nearest'});
     },[highlightIndex]);
     const outside = useEffectEvent((event:MouseEvent) => {
-        if (event.target instanceof Node && !root.current?.contains(event.target) && !triggerEl.contains(event.target)) close();
+        if (!creating.current && event.target instanceof Node && !root.current?.contains(event.target) && !triggerEl.contains(event.target)) close();
     });
     const navigate = useEffectEvent((event:KeyboardEvent) => {
+        if (creating.current) return;
         const count = visibleItems.length;
         if (event.key === 'Escape') {
             event.preventDefault();

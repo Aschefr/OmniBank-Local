@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef, type ReactElement} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactElement} from 'react';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 
@@ -36,7 +36,7 @@ function Message({value}: {value: string | HTMLElement | ReactElement}) {
 }
 
 export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
-    const input = useRef<HTMLInputElement>(null);
+    const [value, setValue] = useState(dialog.kind === 'prompt' ? dialog.initialValue : '');
     const cancel = useRef<HTMLButtonElement>(null);
     const focusOnOpen = dialog.kind !== 'prompt' && dialog.focusOnOpen;
     useLayoutEffect(() => {
@@ -48,7 +48,7 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
     const prompt = dialog.kind === 'prompt';
     const prefix = prompt ? 'prompt' : 'confirm';
     const accept = () => {
-        if (dialog.kind === 'prompt') dialog.finish(input.current?.value ?? '');
+        if (dialog.kind === 'prompt') dialog.finish(value);
         else dialog.finish(true);
     };
     return <div id={prompt ? 'inlinePrompt' : 'inlineConfirm'} className="modal-overlay"
@@ -64,8 +64,8 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
             <h3 id={prefix + 'Title'}>{dialog.title}</h3>
             {dialog.kind === 'prompt'
                 ? <div style={{margin: '15px 0'}}>
-                    <input ref={input} id="promptInput" className="inline-input" type={dialog.inputType}
-                        autoFocus aria-labelledby="promptTitle" defaultValue={dialog.initialValue}
+                    <input id="promptInput" className="inline-input" type={dialog.inputType}
+                        autoFocus aria-labelledby="promptTitle" value={value} onChange={event => setValue(event.currentTarget.value)}
                         style={{border:'1px solid var(--border-color)', padding:8, width:'100%', boxSizing:'border-box'}}
                         onKeyDown={event => { if (event.key === 'Enter') accept(); }}/>
                 </div>

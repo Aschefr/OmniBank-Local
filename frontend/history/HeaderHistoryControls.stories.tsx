@@ -19,3 +19,14 @@ export const AvailableUndo: StoryObj<typeof HeaderHistoryControls> = {
         await expect(args.apply).toHaveBeenCalledWith('undo');
     },
 };
+
+export const AvailableRedo: StoryObj<typeof HeaderHistoryControls> = {
+    args:{state:new HeaderHistoryState(),apply:fn(async () => {})},
+    play:async ({canvas,args,userEvent}) => {
+        args.state.update({can_undo:false,can_redo:true,redo:{}}, key =>
+            key === 'history_redo_prefix' ? 'Rétablir' : 'Aucune annulation', () => 'Transport');
+        const redo = await canvas.findByRole('button',{name:'Rétablir : Transport'});
+        await userEvent.click(redo);
+        await expect(args.apply).toHaveBeenCalledWith('redo');
+    },
+};

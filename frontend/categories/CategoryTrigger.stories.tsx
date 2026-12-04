@@ -72,3 +72,35 @@ export const ExternalAnchor:StoryObj<typeof CategoryTrigger> = {
         }
     },
 };
+
+export const CreateFromPicker:StoryObj<typeof CategoryTrigger> = {
+    args:{picker:categoryPicker,options:{id:'create-picker',allowedTypes:['expense_fixed'],onChange:fn()}},
+    render:args=><><CategoryTrigger {...args}/><div id="promptMount"/><div id="confirmMount"/></>,
+    play:async ({canvas,canvasElement,userEvent,args})=>{
+        const previous=window.app;
+        const category={id:23,name:'Loyer local',type:'expense_fixed',is_closed:false};
+        const endpoint=Object.getOwnPropertyDescriptor(window,'API');
+        const toast=Object.getOwnPropertyDescriptor(window,'showToast');
+        const api={post:fn(async()=>category),get:fn(async()=>[category])};
+        window.app={...previous,categoriesList:[]};
+        Object.defineProperty(window,'API',{configurable:true,value:api});
+        Object.defineProperty(window,'showToast',{configurable:true,value:fn()});
+        const body=within(canvasElement.ownerDocument.body);
+        try {
+            await userEvent.click(canvas.getByRole('combobox'));
+            const create=body.getByRole('button',{name:/Nouvelle cat|New categ|cat_picker_new_category/i});
+            await userEvent.click(create);
+            const input=within(body.getByRole('dialog')).getByRole('textbox');
+            await userEvent.type(input,'Loyer local');
+            await userEvent.click(body.getByRole('dialog').querySelector<HTMLButtonElement>('#promptOk')!);
+            await waitFor(()=>expect(api.post).toHaveBeenCalledWith('/api/categories/',{name:'Loyer local',type:'expense_fixed'}));
+            await waitFor(()=>expect(args.options.onChange).toHaveBeenCalledWith('Loyer local',category));
+            await expect(canvas.getByRole('combobox')).toHaveTextContent('Loyer local');
+        } finally {
+            categoryPicker.close();
+            window.app=previous;
+            if(endpoint) Object.defineProperty(window,'API',endpoint); else Reflect.deleteProperty(window,'API');
+            if(toast) Object.defineProperty(window,'showToast',toast); else Reflect.deleteProperty(window,'showToast');
+        }
+    },
+};

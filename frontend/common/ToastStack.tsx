@@ -1,6 +1,5 @@
 import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
-import {createRoot} from 'react-dom/client';
-import {addToast, removeToast, subscribeToasts, toastSnapshot, type ToastNotice} from './toastState';
+import {removeToast, subscribeToasts, toastSnapshot, type ToastNotice} from './toastState';
 
 const palette = {
     success: ['rgba(16,185,129,0.15)', '#10b981', '✅'],
@@ -56,17 +55,8 @@ export function ToastItem({notice, bottom, remove}: {notice: ToastNotice & {id: 
     </div>;
 }
 
-function ToastStack() {
+export function ToastStack() {
     const notices = useSyncExternalStore(subscribeToasts, toastSnapshot);
     return notices.map((notice, i) => <ToastItem key={notice.id} notice={notice}
         bottom={20 + 65 * (notices.length - 1 - i)} remove={removeToast} />);
-}
-
-let host: HTMLElement | undefined;
-export function presentToast(notice: ToastNotice) {
-    if (!host?.isConnected) {
-        host = document.body.appendChild(document.createElement('div'));
-        createRoot(host).render(<ToastStack />);
-    }
-    addToast(notice);
 }

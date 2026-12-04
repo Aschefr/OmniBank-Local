@@ -1,6 +1,7 @@
 import {CleanupWorkspace} from '../settings/CleanupWorkspace';
 import {RestoreNotice} from '../autopilot/RestoreNotice';
 import {NavigationProvider} from './NavigationPresentation';
+import {ToastStack} from '../common/ToastStack';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 import type {ShellActions} from './shellActions';
@@ -21,6 +22,7 @@ import {ModalBackdropGuard} from './ModalBackdropGuard';
 export function mountApplicationShell(element: HTMLElement, actions: ShellActions) {
     flushSync(() => containerRoot(element).render(<>
         <RestoreNotice/>
+        <ToastStack/>
         <ModalBackdropGuard/>
         <OfflineDemoBanner server={actions.server}/>
         <NavigationProvider><ApplicationChrome {...actions}/></NavigationProvider>

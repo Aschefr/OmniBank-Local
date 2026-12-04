@@ -31,3 +31,11 @@ export const RetryUndo: Story = {
         await expect(args.notice.undo!.apply).toHaveBeenCalledTimes(2);
     },
 };
+
+export const PointerDismiss: Story = {
+    args:{notice:{id:9,type:'info',duration:60000,message:'Solde actualisé'}},
+    play:async ({canvas,userEvent,args}) => {
+        await userEvent.click(canvas.getByRole('status'));
+        await waitFor(() => expect(args.remove).toHaveBeenCalledWith(9));
+    },
+};

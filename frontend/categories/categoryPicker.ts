@@ -1,5 +1,5 @@
 import {mountCategoryTrigger, updateTriggerValue, type TriggerOptions} from './CategoryTrigger';
-import {mountAnchoredPopover} from './CategoryPopover';
+import {createCategoryRequest,mountAnchoredPopover} from './CategoryPopover';
 import {flushSync} from 'react-dom';
 import type {Category} from './types';
 interface PickerOptions {
@@ -88,7 +88,7 @@ export const categoryPicker = {
             if (show) show(session);
             else this._unmountAnchor = mountAnchoredPopover({
                 session, t:key => window.i18n?.t(key) || '', close:() => this.close(),
-                select:name => this.select(name), create:tab => this.promptCreateCategory(tab),
+                select:name => this.select(name),
             });
         });
     },
@@ -165,54 +165,8 @@ export const categoryPicker = {
     /**
      * Quick category creation within popover
      */
-    async promptCreateCategory(activeTab = 'all') {
-        if (!this._current) return;
-        const session = this._current;
-        const { allowedTypes, direction } = session;
-        
-        let targetType = 'expense_var';
-        if (allowedTypes && allowedTypes.length === 1) {
-            targetType = allowedTypes[0];
-        } else if (allowedTypes && allowedTypes.includes('expense_fixed') && !allowedTypes.includes('expense_var')) {
-            targetType = 'expense_fixed';
-        } else if (allowedTypes && allowedTypes.includes('income')) {
-            targetType = 'income';
-        } else if (direction === 'credit') {
-            targetType = 'income';
-        } else if (activeTab === 'expense_fixed') {
-            targetType = 'expense_fixed';
-        }
-
-        const promptTitle = window.i18n ? window.i18n.t('cat_picker_prompt_name') || 'Nom de la nouvelle catégorie :' : 'Nom de la nouvelle catégorie :';
-        let name = null;
-        if (typeof showInlinePrompt === 'function') {
-            name = await showInlinePrompt(promptTitle);
-        } else {
-            name = prompt(promptTitle);
-        }
-
-        if (name && name.trim()) {
-            try {
-                const newCat = await API.post<Category>('/api/categories/', { name: name.trim(), type: targetType });
-                // Refresh categories in app
-                const categories = await API.get<Category[]>('/api/categories/');
-                window.app.categoriesList = categories;
-
-                if (typeof showToast === 'function') {
-                    showToast(window.i18n ? window.i18n.t('cat_picker_created_success') || 'Catégorie créée avec succès' : 'Catégorie créée avec succès', 'success');
-                }
-
-                // Select the newly created category
-                if (this._current === session) this.select(newCat.name);
-            } catch (e) {
-                console.error("Erreur création catégorie", e);
-                if (typeof showInlineMessage === 'function') {
-                    showInlineMessage('Erreur', e instanceof Error ? e.message : 'Impossible de créer la catégorie');
-                } else {
-                    alert(e instanceof Error ? e.message : 'Impossible de créer la catégorie');
-                }
-            }
-        }
+    promptCreateCategory(activeTab='all') {
+        return createCategoryRequest.current?.open(activeTab);
     },
 
 };

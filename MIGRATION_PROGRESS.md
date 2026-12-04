@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,213 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,213 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,212 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,212 nonblank lines.<!-- migration-loc:end -->
+
+The application shell owns toast rendering, while React controls prompt values, keyboard submission and category creation from the picker. Previous-build and upstream comparisons used a transaction of -12.75 and checked that creating and selecting a category preserved its amount. Pointer and keyboard tests covered cancellation, confirmation and toast actions. The register now records 877 of 955 verified React-owned interactions. All 470 Storybook interaction cases and 1,355 backend tests passed, along with strict TypeScript, the Vite production build, the static Storybook build and the standalone financial tests. [Before-and-after screenshots](docs/frontend-migration-report.html#shared-prompts-toasts-and-category-creation).
 
 React controls route selection, visible desktop and mobile destinations, the Auto-Pilot badge and drawer dismissal. Route selection and badge counts survived navigation and reload in eight previous-build and eight upstream scenarios. The native device Back request closes an open drawer and releases its listeners on close or unmount. The two new badge descriptions use the selected language. The register now records 868 of 955 verified React-owned interactions. All 467 Storybook interaction cases and 1,355 backend tests passed, along with strict TypeScript, the Vite production build, the static Storybook build and the standalone financial tests. [Before-and-after screenshots](docs/frontend-migration-report.html#shell-route-navigation).
 

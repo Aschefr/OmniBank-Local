@@ -64,6 +64,93 @@ async function compareRouteAppearance(pages,pairs,id,width,lang) {
     console.log('PASS',id);
 }
 
+async function comparePickerCreation(pages,pairs,id) {
+    const endpoint=url=>url.pathname==='/api/categories/';
+    const writes=[[],[]];
+    await Promise.all(pages.map(async(page,index)=>{
+        const response=await page.request.get('/api/categories/');
+        assert.ok(response.ok());
+        const categories=await response.json();
+        await page.route(endpoint,route=>{
+            if(route.request().method()==='POST'){
+                const payload=route.request().postDataJSON();
+                writes[index].push(payload);
+                const category={...payload,id:623188,is_closed:false};
+                categories.push(category);
+                return route.fulfill({json:category});
+            }
+            return route.fulfill({json:categories});
+        });
+        await page.evaluate(()=>window.app.loadView('autopilot'));
+        await expect.poll(()=>page.evaluate(()=>window.app.currentView)).toBe('autopilot');
+        await page.evaluate(()=>window.AutopilotView.openOverrideModal(7,'Transport test','',-12.75));
+        await page.locator('#overrideCategory_trigger').click();
+        await page.locator('#categoryPickerPopover .cat-picker-new-btn').click();
+        await expect(page.locator('#promptInput')).toBeFocused();
+        await page.locator('#promptInput').fill('Local 12.75');
+    }));
+    await capturePair(pages,pairs,id+'-prompt','#inlinePrompt .modal');
+    await Promise.all(pages.map(async(page,index)=>{
+        await page.locator('#promptInput').press('Enter');
+        await expect.poll(()=>writes[index].length).toBe(1);
+        assert.equal(writes[index][0].name,'Local 12.75');
+        await expect(page.locator('#overrideCategory')).toHaveValue('Local 12.75');
+        await expect(page.locator('#overrideAmount')).toHaveValue('12.75');
+    }));
+    assert.deepEqual(writes[0],writes[1]);
+    await capturePair(pages,pairs,id+'-selected','#overrideCategoryContainer');
+    await Promise.all(pages.map(async page=>{
+        await page.keyboard.press('Escape');
+        await page.unroute(endpoint);
+        await page.reload();
+        await dismissOverlays(page);
+    }));
+    console.log('PASS',id);
+}
+
+async function compareCommonOverlays(pages, pairs, id) {
+    const financialText = await Promise.all(pages.map(page => page.evaluate(() => formatCurrency(12.75))));
+    assert.equal(financialText[0], financialText[1]);
+    await Promise.all(pages.map(async (page,index) => {
+        await page.evaluate(value => { window.overlayAnswer = showInlinePrompt('Local',value); }, financialText[index]);
+        await expect(page.locator('#promptInput')).toBeFocused();
+        await expect(page.locator('#promptInput')).toHaveValue(financialText[index]);
+        await page.locator('#promptInput').fill('1250.75');
+    }));
+    await capturePair(pages,pairs,id+'-prompt','#inlinePrompt .modal');
+    await Promise.all(pages.map(async page => {
+        await page.locator('#promptInput').press('Enter');
+        assert.equal(await page.evaluate(() => window.overlayAnswer),'1250.75');
+        await page.evaluate(() => { window.overlayAnswer = showInlinePrompt('Local',''); });
+        await page.locator('#promptCancel').click();
+        assert.equal(await page.evaluate(() => window.overlayAnswer),null);
+        await page.evaluate(() => { window.overlayAnswer = showInlineConfirm('Local','1250.75'); });
+        await expect(page.locator('#confirmMessage')).toHaveText('1250.75');
+    }));
+    await capturePair(pages,pairs,id+'-confirm','#inlineConfirm .modal');
+    await Promise.all(pages.map(async page => {
+        await page.locator('#confirmOk').press('Enter');
+        assert.equal(await page.evaluate(() => window.overlayAnswer),true);
+        await page.evaluate(() => {
+            window.overlayClicks=0;
+            showToast('Local 1250.75','info',60000,{action:{text:'OK',callback:()=>window.overlayClicks++}});
+        });
+        await expect(page.locator('.app-toast').filter({hasText:'Local 1250.75'})).toBeVisible();
+    }));
+    await capturePair(pages,pairs,id+'-toast','.app-toast:has-text("Local 1250.75")');
+    await Promise.all(pages.map(async page => {
+        const notice=page.locator('.app-toast').filter({hasText:'Local 1250.75'});
+        await notice.getByRole('button',{name:'OK'}).press('Enter');
+        await expect(notice).toHaveCount(0);
+        assert.equal(await page.evaluate(()=>window.overlayClicks),1);
+        await page.evaluate(()=>showToast('Local 34.58','info',60000));
+        const dismissal=page.locator('.app-toast').filter({hasText:'Local 34.58'});
+        await dismissal.click();
+        await expect(dismissal).toHaveCount(0);
+    }));
+    console.log('PASS',id);
+}
+
 async function compareCategoryDialogs(pages, pairs, id, width) {
     const collection = url => url.pathname === '/api/categories/';
     const deletion = url => url.pathname === '/api/categories/91';
@@ -4835,6 +4922,14 @@ async function main() {
                             })));
                             assert.deepEqual(samples[1], samples[0]);
                             console.log('PASS', view + '-' + lang + '-' + width);
+                            continue;
+                        }
+                        if (view === 'picker_creation') {
+                            await comparePickerCreation(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'common_overlays') {
+                            await compareCommonOverlays(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'shell_dialogs') {

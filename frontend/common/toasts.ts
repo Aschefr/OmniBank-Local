@@ -1,7 +1,7 @@
-import {presentToast} from './ToastStack';
+import {addToast} from './toastState';
 
 export function showToast(message: string, type = 'success', duration = 3000, options: {action: {text:string; callback():void} | null} | null = null) {
-    presentToast({message, type, duration, action: options?.action, report: type === 'error' ? {
+    addToast({message, type, duration, action: options?.action, report: type === 'error' ? {
         label: window.i18n?.t('diag_toast_copy_report') || '📋 Rapport',
         title: window.i18n?.t('diag_toast_copy_report_tooltip') || 'Copier un rapport de bug anonymisé pour GitHub',
         copy: () => window.ErrorReporter?.copyReportToClipboard?.(message),
@@ -58,5 +58,5 @@ export function showUndoToast(message: string, actionId?: number | null, onUndoS
             return false;
         }
     }
-    presentToast({message, type:'success', duration:8000, undo:{label:undoText, apply}});
+    addToast({message, type:'success', duration:8000, undo:{label:undoText, apply}});
 }
