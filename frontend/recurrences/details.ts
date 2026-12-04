@@ -8,7 +8,7 @@ interface DetailsHost {
     saveStates: Map<number, 'saving' | 'saved'>;
     openEditModal(id:number):void; reopenTemplate(id:number):void; showCloseModal(id:number):void;
     deleteTemplate(id:number):void; showSegmentPopover(id:number,template:number,anchor:HTMLElement):void;
-    restoreForecastAmount(id:number):void; loadData(): Promise<void>;
+    loadData(): Promise<void>;
     getAutoSkipStatus(tx: Occurrence, template?: Series): {detailedTip: string; shortBadgeText: string} | null;
     lastPropagate?: {txId: number; templateId: number; oldDate: string; oldAmount: number} | null;
 }
@@ -71,6 +71,17 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
         } catch (e) {
             console.error(e);
             showToast("Erreur lors de la modification", "error");
+        }
+    },
+
+    async restoreForecastAmount(txId: number) {
+        try {
+            await API.post(`/api/recurrences/transactions/${txId}/restore-amount`);
+            showToast(window.i18n.t('rec_toast_restored') || 'Montant prévu initial rétabli avec succès', 'success');
+            await this.loadData();
+        } catch (error) {
+            console.error('Erreur lors du rétablissement du montant prévu:', error);
+            showToast(error instanceof Error ? error.message : 'Erreur lors du rétablissement', 'error');
         }
     },
     

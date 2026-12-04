@@ -43,7 +43,7 @@ export const LateAccountsResponse: StoryObj<typeof meta> = {
         await userEvent.selectOptions(canvas.getByLabelText(fr.cross_profile_target), 'two');
         await canvas.findByRole('option', {name:'Cotisations (Courant)'});
         await userEvent.click(canvas.getByRole('button'));
-        await expect(account).toHaveValue('2');
+        await expect(canvas.getByLabelText(fr.cross_profile_account)).toHaveValue('2');
         await expect(canvas.queryByRole('option', {name:'Ancien (Courant)'})).toBeNull();
     },
 };

@@ -1,17 +1,26 @@
+import {useLayoutEffect} from 'react';
+import {OperationOptions, accountOptions} from './OperationOptions';
+import {TransferDestination} from './TransferDestination';
+import {useOperationEditorFields, type EditorFields, type EditorServices} from './useOperationEditorFields';
 import {OperationMenu} from './OperationMenu';
+import {originalCurrencies} from './operationCurrency';
 import type {operationForm} from './formController';
 import type {mobileOpForm} from '../layout/mobileHeader';
+
+const typeColors: Record<string, string> = {
+    income: '#10b981', transfer: '#3b82f6', expense_var: '#f59e0b', expense_fixed: '#ef4444',
+};
 
 interface Props {
     form: Pick<typeof operationForm,
         'adjustDate' | 'autoCategorizeCurrent' | 'close' |
-        'convertForeignAmount' | 'createNewCategory' | 'duplicateCurrent' | 'fetchRateOnline' |
-        'handleUndoDeleteBtn' | 'hideNewCatInput' | 'onClearAfterSaveToggle' | 'onCustomRateInput' |
+        'createNewCategory' | 'duplicateCurrent' |
+        'handleUndoDeleteBtn' | 'hideNewCatInput' | 'onClearAfterSaveToggle' |
         'onKeepOpenToggle' | 'renderCategories' | 'save' |
         'showNewCatInput' | 'toggleAutopilotMode' |
-        'toggleCrossProfile' | 'toggleForeignCurrency' | 'toggleSkipState' |
-        'updateInferredType'>;
-    mobile: Pick<typeof mobileOpForm, 'toggleAdvanced'>;
+        'toggleSkipState' |
+        'updateInferredType'> & {editorServices?: EditorServices; bindEditorFields?(fields: EditorFields | null): void};
+    mobile: Pick<typeof mobileOpForm, 'toggleAdvanced'> & Partial<Pick<typeof mobileOpForm, 'isMobile'>>;
     open?: boolean;
 }
 
@@ -20,10 +29,18 @@ function setField(id: string, value: string) {
     if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = value;
 }
 
-export function OperationDialog({form, mobile, open = false}: Props) {
+export function OperationDialog({form, mobile, open}: Props) {
+    const {fields, adapter, services} = useOperationEditorFields(form.editorServices, () => form.updateInferredType());
+    const bind = form.bindEditorFields;
+    useLayoutEffect(() => {
+        bind?.(adapter);
+        return () => bind?.(null);
+    }, [adapter, bind]);
+    const isMobile = mobile.isMobile?.() ?? false;
+    const accountRows = (selected: string) => accountOptions(fields.accounts, selected, false, fields.closedSuffix);
     return (
-        <div id="operationModal" className="modal-overlay" style={{display: open ? 'flex' : 'none'}}>
-        <div className="modal" style={{width: 'min(660px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', borderRadius: '14px', boxShadow: '0 25px 60px -12px rgba(0,0,0,0.6)', padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
+        <div id="operationModal" className="modal-overlay" style={{display: (open ?? fields.open) ? 'flex' : 'none'}}>
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="op_modal_title" style={{width: 'min(660px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', borderRadius: '14px', boxShadow: '0 25px 60px -12px rgba(0,0,0,0.6)', padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 22px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface)', flexShrink: '0', gap: '12px'}}>
                 <div style={{display: 'flex', alignItems: 'center', gap: '10px', minWidth: '0', flex: '1', paddingRight: '8px'}}>
                     <div id="op_autopilot_icon" style={{display: 'none', width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(99,102,241,0.15)', color: 'var(--accent)', alignItems: 'center', justifyContent: 'center', fontSize: '14px', flexShrink: '0'}}>⚡</div>
@@ -33,11 +50,11 @@ export function OperationDialog({form, mobile, open = false}: Props) {
                     </div>
                 </div>
                 <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0', whiteSpace: 'nowrap'}}>
-                    <button type="button" id="op_autopilot_toggle_btn" className="btn btn-secondary btn-sm" onClick={() => form.toggleAutopilotMode()} style={{display: 'none', fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '6px', whiteSpace: 'nowrap', gap: '4px', alignItems: 'center'}} title="Basculer le mode Auto-Pilote pour lier cette opération ou apprendre une règle">🤖 <span id="op_autopilot_toggle_btn_text">Mode Auto-Pilote</span></button>
+                    <button type="button" id="op_autopilot_toggle_btn" className="btn btn-secondary btn-sm" aria-controls="op_link_container" aria-pressed="false" onClick={() => form.toggleAutopilotMode()} style={{display: 'none', fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '6px', whiteSpace: 'nowrap', gap: '4px', alignItems: 'center'}} title="Basculer le mode Auto-Pilote pour lier cette opération ou apprendre une règle">🤖 <span id="op_autopilot_toggle_btn_text">Mode Auto-Pilote</span></button>
                     <div id="op_autopilot_badge" className="badge" style={{display: 'none', background: 'rgba(99,102,241,0.2)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.4)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap', flexShrink: '0'}}>🤖 Auto-Pilote</div>
-                    <div id="op_inferred_type_display" className="op-inferred-type-badge" style={{backgroundColor: 'var(--accent)', color: 'white', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: '0'}}>neutral</div>
+                    <div id="op_inferred_type_display" className="op-inferred-type-badge" style={{backgroundColor: typeColors[fields.type] ?? 'var(--text-muted)', color: 'white', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: '0'}}>{fields.typeLabel}</div>
                     <OperationMenu form={form} />
-                    <button type="button" id="op_m_close" className="btn btn-secondary op-m-only" onClick={() => form.close()} data-i18n-title="btn_close" title="Fermer">✕</button>
+                    <button type="button" id="op_m_close" className="btn btn-secondary op-m-only" onClick={() => form.close()} data-i18n-title="btn_close" title="Fermer"><span aria-hidden="true">✕</span></button>
                 </div>
             </div>
             <div style={{padding: '20px 24px', overflowY: 'auto', flex: '1'}}>
@@ -48,69 +65,70 @@ export function OperationDialog({form, mobile, open = false}: Props) {
                         <div id="operationDescriptionMount"></div>
                     </div>
                     <div>
-                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_amount">Montant*</label>
+                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_amount" data-i18n="label_amount">Montant*</label>
                         <div style={{display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--bg-input)', padding: '0 10px 0 0', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
-                            <input type="number" id="op_amount" className="inline-input" step="0.01" inputMode="decimal" style={{flex: '1', fontSize: '15px', fontWeight: '700', border: 'none', background: 'transparent', padding: '8px 10px'}} placeholder="0.00" />
-                            <span id="op_amount_curr_symbol" style={{fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)'}}>€</span>
+                            <input type="number" id="op_amount" className="inline-input" step="0.01" inputMode="decimal" value={fields.amount} onChange={event => adapter.updateAmount(event.target.value)} style={{flex: '1', fontSize: '15px', fontWeight: '700', border: 'none', background: 'transparent', padding: '8px 10px'}} placeholder="0.00" />
+                            <span id="op_amount_curr_symbol" style={{fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)'}}>{fields.symbol}</span>
                         </div>
                         <div style={{marginTop: '4px', textAlign: 'right'}}>
-                            <a href="#" onClick={event => { form.toggleForeignCurrency(); event.preventDefault(); }} style={{fontSize: '12px', color: 'var(--primary)', textDecoration: 'none'}} data-i18n="op_link_foreign_currency">🌐 Devise étrangère</a>
+                            <button type="button" id="op_foreign_currency_toggle" aria-controls="op_foreign_currency_box" aria-expanded={fields.foreign} onClick={adapter.toggleCurrency} style={{fontSize: '12px', color: 'var(--primary)', border: 0, background: 'none', padding: 0, cursor: 'pointer'}} data-i18n="op_link_foreign_currency">🌐 Devise étrangère</button>
                         </div>
                     </div>
                 </div>
-                <div id="op_foreign_currency_box" style={{display: 'none', background: 'var(--bg-input)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', marginTop: '-6px'}}>
+                <div id="op_foreign_currency_box" style={{display: fields.foreign ? 'block' : 'none', background: 'var(--bg-input)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', marginTop: '-6px'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', fontSize: '12px', color: 'var(--text-muted)'}}>
-                        <span style={{fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px'}} data-i18n="op_foreign_currency_title">Saisie en Devise Étrangère</span>
-                        <span id="op_rate_info_text"></span>
+                        <label htmlFor="op_original_currency" style={{fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px'}} data-i18n="op_foreign_currency_title">Saisie en Devise Étrangère</label>
+                        <span id="op_rate_info_text" role="status">{fields.rateError ? services.t('error_loading') : ''}</span>
                     </div>
-                    <div style={{display: 'flex', gap: '8px', alignItems: 'center'}}>
-                        <input type="number" id="op_original_amount" className="inline-input" step="0.01" placeholder="Montant orig." style={{flex: '1.2', fontSize: '12px', padding: '6px 8px'}} onInput={() => form.convertForeignAmount()} />
-                        <select id="op_original_currency" className="inline-input" style={{width: '85px', fontSize: '12px', padding: '6px 4px'}} onChange={() => form.convertForeignAmount(true)}>
-                            <option value="USD">USD ($)</option>
-                            <option value="EUR">EUR (€)</option>
-                            <option value="GBP">GBP (£)</option>
-                            <option value="CHF">CHF</option>
-                            <option value="CAD">CAD</option>
-                            <option value="JPY">JPY</option>
+                    <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
+                        <input type="number" id="op_original_amount" className="inline-input" step="any" inputMode="decimal" data-i18n-placeholder="field_label_amount" placeholder="Montant orig." style={{flex: '1.2', fontSize: '12px', padding: '6px 8px'}} value={fields.originalAmount} onChange={event => adapter.setOriginalAmount(event.target.value)} />
+                        <select id="op_original_currency" className="inline-input" style={{width: '85px', fontSize: '12px', padding: '6px 4px'}} value={fields.originalCurrency} onChange={event => void adapter.setCurrency(event.target.value)}>
+                            {Object.entries(originalCurrencies).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                            {!Object.hasOwn(originalCurrencies, fields.originalCurrency) && <option value={fields.originalCurrency}>{fields.originalCurrency}</option>}
                         </select>
                         <div style={{display: 'flex', alignItems: 'center', gap: '4px', background: 'var(--bg-surface)', padding: '3px 8px', borderRadius: '6px', border: '1px solid var(--border-color)', whiteSpace: 'nowrap'}}>
-                            <span style={{fontSize: '12px', color: 'var(--text-muted)'}} id="op_rate_custom_label">1 USD =</span>
-                            <input type="number" id="op_custom_rate" className="inline-input" step="0.0001" placeholder="Taux" style={{width: '75px', fontSize: '12px', fontWeight: '600', padding: '3px 4px', textAlign: 'center', border: '1px solid var(--border-color)'}} onInput={() => form.onCustomRateInput()} />
-                            <span style={{fontSize: '12px', color: 'var(--text-muted)'}} id="op_rate_target_label">EUR</span>
+                            <label htmlFor="op_custom_rate" style={{fontSize: '12px', color: 'var(--text-muted)'}} id="op_rate_custom_label">1 {fields.originalCurrency} =</label>
+                            <input type="number" id="op_custom_rate" className="inline-input" step="any" placeholder="Taux" style={{width: '75px', fontSize: '12px', fontWeight: '600', padding: '3px 4px', textAlign: 'center', border: '1px solid var(--border-color)'}} value={fields.rateInput} onChange={event => adapter.setRateInput(event.target.value)} />
+                            <span style={{fontSize: '12px', color: 'var(--text-muted)'}} id="op_rate_target_label">{fields.rateTarget}</span>
                         </div>
-                        <button type="button" className="btn btn-secondary" id="op_rate_refresh_btn" onClick={() => form.fetchRateOnline()} style={{padding: '5px 8px', fontSize: '12px', borderRadius: '6px', flexShrink: '0'}} data-i18n="op_btn_refresh_rate">🔄 Actualiser le taux</button>
+                        <button type="button" className="btn btn-secondary" id="op_rate_refresh_btn" aria-busy={fields.busy || undefined} onClick={() => void adapter.refreshRate()} style={{padding: '5px 8px', fontSize: '12px', borderRadius: '6px', flexShrink: '0'}} data-i18n="op_btn_refresh_rate">🔄 Actualiser le taux</button>
                     </div>
                 </div>
                 <div className="op-form-grid-2 op-m-accounts" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px'}}>
                     <div>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_from">Depuis</label>
-                            <button className="btn btn-secondary" style={{padding: '1px 6px', fontSize: '12px', borderRadius: '10px', lineHeight: '1.4'}} onClick={() => { setField('op_from_account', ''); form.updateInferredType(); }} data-i18n="btn_deselect">Désélectionner</button>
+                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_from_account" data-i18n="label_from">Depuis</label>
+                            <button type="button" className="btn btn-secondary" style={{padding: '1px 6px', fontSize: '12px', borderRadius: '10px', lineHeight: '1.4'}} onClick={() => adapter.selectAccount('from', '')} data-i18n="btn_deselect">Désélectionner</button>
                         </div>
-                        <select id="op_from_account" className="inline-input" size={4} style={{width: '100%', height: '110px', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}} onChange={() => form.updateInferredType()}>
+                        <select id="op_from_account" className="inline-input" size={isMobile ? undefined : 4} style={{width: '100%', height: '110px', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}} value={fields.from} onChange={event => adapter.selectAccount('from', event.target.value)}>
+                            <option value="" hidden={!isMobile}>—</option>
+                            <OperationOptions options={accountRows(fields.from)} />
                         </select>
                     </div>
                     <div>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_to">Vers</label>
+                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_to_account" data-i18n="label_to">Vers</label>
                             <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
-                                <label id="op_cross_profile_toggle_wrapper" style={{display: 'none', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', padding: '1px 8px', borderRadius: '10px', lineHeight: '1.4', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', color: 'var(--text-muted)', transition: 'all 0.2s ease', userSelect: 'none', margin: '0'}}>
-                                    <input type="checkbox" id="op_cross_profile_toggle" onChange={() => form.toggleCrossProfile()} style={{display: 'none'}} />
+                                <label id="op_cross_profile_toggle_wrapper" style={{display: fields.profiles.length ? 'inline-flex' : 'none', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', padding: '1px 8px', borderRadius: '10px', lineHeight: '1.4', border: '1px solid var(--border-color)', borderColor: fields.cross ? 'rgba(99, 102, 241, 0.4)' : undefined, background: fields.cross ? 'rgba(99, 102, 241, 0.2)' : 'var(--bg-surface)', color: fields.cross ? '#818cf8' : 'var(--text-muted)', transition: 'all 0.2s ease', userSelect: 'none', margin: '0'}}>
+                                    <input type="checkbox" id="op_cross_profile_toggle" aria-controls="op_cross_profile_container" checked={fields.cross} onChange={event => adapter.setCross(event.target.checked)} style={{margin: 0, accentColor: 'var(--accent)'}} />
                                     <span data-i18n="cross_profile_toggle_btn">↔ Autre profil</span>
                                 </label>
-                                <button className="btn btn-secondary" style={{padding: '1px 6px', fontSize: '12px', borderRadius: '10px', lineHeight: '1.4'}} onClick={() => { setField('op_to_account', ''); form.updateInferredType(); }} data-i18n="btn_deselect">Désélectionner</button>
+                                <button type="button" id="op_deselect_to" className="btn btn-secondary" style={{padding: '1px 6px', fontSize: '12px', borderRadius: '10px', lineHeight: '1.4'}} disabled={fields.cross} onClick={() => adapter.selectAccount('to', '')} data-i18n="btn_deselect">Désélectionner</button>
                             </div>
                         </div>
-                        <div id="op_standard_to_container">
-                            <select id="op_to_account" className="inline-input" size={4} style={{width: '100%', height: '110px', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}} onChange={() => form.updateInferredType()}>
+                        <div id="op_standard_to_container" hidden={fields.cross}>
+                            <select id="op_to_account" className="inline-input" size={isMobile ? undefined : 4} style={{width: '100%', height: '110px', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}} value={fields.to} onChange={event => adapter.selectAccount('to', event.target.value)}>
+                                <option value="" hidden={!isMobile}>—</option>
+                                <OperationOptions options={accountRows(fields.to)} />
                             </select>
                         </div>
-                        <div id="op_cross_profile_container" style={{display: 'none', flexDirection: 'column', gap: '4px'}}>
+                        <div id="op_cross_profile_container" style={{display: fields.cross ? 'flex' : 'none', flexDirection: 'column', gap: '4px'}}>
+                            {fields.cross && <TransferDestination profiles={fields.profiles} accounts={services.recipientAccounts} t={services.t} changed={adapter.setRecipient} />}
                         </div>
                     </div>
                 </div>
-                <div id="op_cross_profile_warning" style={{display: 'none', fontSize: '12px', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', padding: '6px 10px', borderRadius: '6px', marginTop: '6px'}} data-i18n="cross_profile_pending_warning_generic">
-                    Ce virement sera en attente de validation sur le profil destinataire.
+                <div id="op_cross_profile_warning" style={{display: fields.cross ? 'block' : 'none', fontSize: '12px', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', padding: '6px 10px', borderRadius: '6px', marginTop: '6px'}}>
+                    {services.pendingWarning(fields.recipient?.name ?? '')}
                 </div>
                 <div id="opScheduleMount" className="op-m-adv" style={{background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}></div>
                 <div id="op_rec_edit_hint" className="op-m-adv" style={{display: 'flex', alignItems: 'center', gap: '8px', margin: '-8px 0 0 0', padding: '6px 14px'}}></div>
@@ -127,7 +145,7 @@ export function OperationDialog({form, mobile, open = false}: Props) {
                     <select id="op_category" className="inline-input" size={5} style={{width: '100%', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}}>
                         <option value="" data-i18n="opt_no_category">-- Sans catégorie --</option>
                     </select>
-                    <input type="hidden" id="op_tx_type" defaultValue="neutral" />
+                    <input type="hidden" id="op_tx_type" value={fields.type} />
                 </div>
                 <div id="newCatForm" style={{display: 'none', gap: '8px', background: 'var(--bg-body)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--border-color)'}}>
                     <input type="text" id="new_cat_name" className="inline-input" data-i18n-placeholder="ph_category_name" placeholder="Nom de la catégorie..." style={{flex: '1', borderRadius: '6px', fontSize: '13px'}} />

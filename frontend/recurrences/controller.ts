@@ -316,17 +316,6 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
         }
     },
     
-    async restoreForecastAmount(txId: number) {
-        try {
-            const res = await API.post(`/api/recurrences/transactions/${txId}/restore-amount`);
-            showToast(window.i18n.t('rec_toast_restored') || 'Montant prévu initial rétabli avec succès', 'success');
-            await this.loadData();
-        } catch (err) {
-            console.error('Erreur lors du rétablissement du montant prévu:', err);
-            showToast(err instanceof Error ? err.message : 'Erreur lors du rétablissement', 'error');
-        }
-    },
-
     getAutoSkipLimitDate(dateOperationStr: string, frequency: string) {
         if (!dateOperationStr) return null;
         const parts = dateOperationStr.split('T')[0].split('-');

@@ -8,7 +8,7 @@ import tableStory from './MonthlyTable.stories';
 
 const t = headerStory.args.t;
 export default { title: 'Écrans/Simulateur', component: SimulatorScreen, args: {
-    header: { ...headerStory.args, simMode: 'advanced' }, events: eventStory.args, table: tableStory.args, tableOpen: true, toggleTable: fn(),
+    header: { ...headerStory.args, simMode: 'advanced' }, events: eventStory.args, table: tableStory.args, tableOpen: true, saveTableOpen: fn(),
     data: { simulated_final_balance: -20.26, baseline_final_balance: 0, total_difference: -20.26, percentage_difference: 0,
         is_overdraft_risk: true, first_overdraft_date: '2026-01-12', min_simulated_balance: -20.26, min_simulated_date: '2026-01-12',
         max_overdraft_amount: 20.26, avg_simulated_net: -15.03, avg_baseline_net: 0,

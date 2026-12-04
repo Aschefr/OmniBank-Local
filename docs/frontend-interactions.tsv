@@ -24,7 +24,7 @@ analytics	Expand the spending ranking	frontend/analytics/ExpenseBreakdown.tsx	ve
 analytics	Open category transactions with Enter	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	
 analytics	Switch between ranking and ring	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	
 analytics	Toggle grouped categories with the keyboard	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	
-analytics	Focus a ring legend category	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	The focused ring installs a capture-phase document pointerdown listener and removes it when focus clears or the ring unmounts. Outside-pointer dismissal needs its own test.
+analytics	Focus a ring legend category	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#RankedCategoriesAndRing	The focused ring installs a capture-phase document pointerdown listener and removes it when focus clears or the ring unmounts. The outside-press story also checks the restored total.
 analytics	Select the daily rhythm unit	frontend/analytics/TrendCards.tsx	verified	frontend/analytics/TrendCards.stories.tsx#DailyAmounts	
 budgets	Step to the previous budget month	frontend/budgets/BudgetPeriod.tsx	verified	frontend/budgets/BudgetPeriod.stories.tsx#CycleAndDates	
 budgets	Select a custom budget date range	frontend/budgets/BudgetPeriod.tsx	verified	frontend/budgets/BudgetPeriod.stories.tsx#CycleAndDates	
@@ -111,14 +111,14 @@ overview	Show forecast tracking help	frontend/overview/ForecastTracking.tsx	veri
 overview	Expand forecast tracking	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#CollapsedExerciseTracking	Chart canvas mounts with expansion. Chart.destroy releases its listeners and resize observation on collapse, dataset change, or route unmount.
 overview	Open the operation editor from the cockpit	frontend/overview/OverviewScreen.tsx	review		
 overview	Start background bank synchronization from the cockpit	frontend/banking/sync.ts	controller		The synchronization controller creates button progress HTML and updates visibility. Migration remains pending.
-dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/formController.ts	controller		The form controller updates the editor controls and draft UI. Migration remains pending.
-dashboard,all_operations	Close the mobile editor	frontend/transactions/OperationDialog.tsx	review		
-dashboard,all_operations	Show foreign currency fields	frontend/transactions/formController.ts	controller		The form controller writes the currency panel display property. Migration remains pending.
-dashboard,all_operations	Select an original currency	frontend/transactions/OperationDialog.tsx	review		
-dashboard,all_operations	Refresh the exchange rate	frontend/transactions/formController.ts	controller		The form controller disables the refresh button and writes its progress label. Migration remains pending.
-dashboard,all_operations	Change the source account	frontend/transactions/OperationDialog.tsx	review		
-dashboard,all_operations	Change the destination account	frontend/transactions/OperationDialog.tsx	review		
-dashboard,all_operations	Switch to a cross-profile transfer	frontend/transactions/formController.ts	controller		The form controller updates transfer fields and destination controls. Migration remains pending.
+dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/formController.ts	controller		The form controller still renders the mode and schedules a scroll.
+dashboard,all_operations	Close the mobile editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileClose	
+dashboard,all_operations	Show foreign currency fields	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
+dashboard,all_operations	Select an original currency	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
+dashboard,all_operations	Refresh the exchange rate	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
+dashboard,all_operations	Change the source account	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
+dashboard,all_operations	Change the destination account	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
+dashboard,all_operations	Switch to a cross-profile transfer	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
 bank_sync	Add a bank connection	frontend/banking/BankSyncScreen.tsx	review		
 bank_sync	Import a bank statement	frontend/banking/BankSyncScreen.tsx	review		
 bank_sync	Validate two-factor authentication	frontend/banking/BankSyncScreen.tsx	review		
@@ -141,7 +141,7 @@ budgets	Change custom start and end dates	frontend/budgets/BudgetEditor.tsx	veri
 budgets	Close or reopen an envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorPersistence	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 budgets	Cancel envelope editing	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditEnvelope	The menu and editor clean up outside-click and Escape listeners on dismissal or unmount. The editor cancels pending preview work when closed.
 simulator	Switch to advanced simulation	frontend/simulator/SimulatorScreen.tsx	review		
-simulator	Expand the monthly figures table	frontend/simulator/SimulatorScreen.tsx	review		
+simulator	Expand the monthly figures table	frontend/simulator/SimulatorScreen.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ProjectionAndPersistence	
 chat	Open the mobile session drawer	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
 chat	Close the session drawer using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MobileDrawer	The screen owns drawer visibility and closes it on session selection.
 chat	Create a session	frontend/chat/ChatScreen.tsx	review		
@@ -209,15 +209,15 @@ analytics	Compare balance history with earlier years	frontend/analytics/TrendCar
 recurrences	Open occurrence actions from the recurrence timeline	frontend/recurrences/RecurrenceTimeline.tsx	verified	scripts/compare_frontends.cjs#compareRecurrenceMenus	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
 recurrences	Open occurrence actions from annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	scripts/compare_frontends.cjs#compareRecurrenceMenus	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
 recurrences	Dismiss occurrence actions with Escape and restore focus	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/SegmentMenu.stories.tsx#OpenAndDismiss	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
-recurrences	Skip an occurrence from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Restore a skipped occurrence from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Reconcile an occurrence from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Undo occurrence reconciliation from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Confirm a suggested reconciliation from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Restore the forecast amount from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Edit the selected operation from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Close the selected series from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
-recurrences	Reopen the selected series from occurrence actions	frontend/recurrences/SegmentMenu.tsx	review		The menu dispatches the action. End-to-end ownership and verification of the resulting workflow remain under review.
+recurrences	Skip an occurrence from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#SkipRestoreReconcileAndUndo	
+recurrences	Restore a skipped occurrence from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#SkipRestoreReconcileAndUndo	
+recurrences	Reconcile an occurrence from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#SkipRestoreReconcileAndUndo	
+recurrences	Undo occurrence reconciliation from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#SkipRestoreReconcileAndUndo	
+recurrences	Confirm a suggested reconciliation from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#ConfirmRestoreAmountAndEdit	
+recurrences	Restore the forecast amount from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#ConfirmRestoreAmountAndEdit	
+recurrences	Edit the selected operation from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#ConfirmRestoreAmountAndEdit	
+recurrences	Close the selected series from occurrence actions	frontend/recurrences/CloseSeries.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#CancelCloseAndReopen	
+recurrences	Reopen the selected series from occurrence actions	frontend/recurrences/ReopenSeries.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#CancelCloseAndReopen	The dialog removes its Escape listener on unmount.
 analytics	Edit the report letterhead title	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ApplyLedgerThenAssembly	React controls the field and sends preference changes to the profile service.
 analytics	Select individual ledger columns	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ApplyLedgerThenAssembly	React controls the field and sends preference changes to the profile service.
 analytics	Enable or disable an individual report section	frontend/analytics/ExportSections.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#PersonalPresets	React controls the field and sends preference changes to the profile service.
@@ -238,4 +238,50 @@ shared	Close release notes with the top close button	frontend/layout/ChangelogDi
 shared	Close release notes with the footer button	frontend/layout/ChangelogDialog.tsx	verified	scripts/compare_frontends.cjs#compareChangelog	React unmounts the dialog content and restores focus to its opener.
 shared	Dismiss release notes with Escape and restore opener focus	frontend/layout/ChangelogDialog.tsx	verified	frontend/layout/ChangelogDialog.stories.tsx#DismissAndRestoreFocus	React handles Escape at the dialog and restores focus during cleanup.
 overview	Inspect an actual or forecast balance with the chart pointer or touch	frontend/overview/ForecastTracking.tsx	native	scripts/compare_frontends.cjs#compareForecastTracking	TrackingCanvas owns the Chart.js instance. Chart.js handles canvas tooltip hit testing and native input. The React layout effect destroys the instance when its model changes or its canvas leaves the DOM. The browser comparison checks pointer and touch values and verifies disposal on route exit.
-analytics	Dismiss a focused spending ring category with an outside press	frontend/analytics/ExpenseBreakdown.tsx	review		The shared useOutsideChartPointer hook removes the capture listener when selection clears or the chart unmounts. A ring-specific pointer regression test is pending.
+analytics	Dismiss a focused spending ring category with an outside press	frontend/analytics/ExpenseBreakdown.tsx	verified	frontend/analytics/ExpenseBreakdown.stories.tsx#OutsidePressRestoresTotal	The shared useOutsideChartPointer hook removes the capture listener when selection clears or the chart unmounts.
+simulator	Open the scenario actions menu	frontend/simulator/SimulatorHeader.tsx	verified	frontend/simulator/SimulatorHeader.stories.tsx#Controls	
+simulator	Change the event type	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorDialog.stories.tsx#Evenement	
+simulator	Edit recurring event duration	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorDialog.stories.tsx#Evenement	
+simulator	Edit the event label	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorDialog.stories.tsx#Evenement	
+simulator	Assign the event to an account	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorDialog.stories.tsx#Evenement	
+simulator	Submit the event form	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorDialog.stories.tsx#Evenement	
+simulator	Apply a scenario template	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorDialog.stories.tsx#ModelesOrganisation	
+simulator	Cancel scenario editing	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorDialog.stories.tsx#ModifierScenario	
+simulator	Browse templates from the empty simulation	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/ScenarioEvents.stories.tsx#SansScenario	
+simulator	Toggle an event in the projection	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/ScenarioEvents.stories.tsx#Depense	
+simulator	Open event editing	frontend/simulator/ScenarioEvents.tsx	verified	frontend/simulator/ScenarioEvents.stories.tsx#Depense	
+simulator	Dismiss scenario actions with Escape	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Dismiss scenario actions with an outside press	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Change the selected scenario	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Edit the selected scenario	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Delete the selected scenario	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Open the scenario creation dialog	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Open the scenario template dialog	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Switch to recommended simulation	frontend/simulator/SimulatorHeader.tsx	review		
+simulator	Edit the scenario name	frontend/simulator/SimulatorDialog.tsx	review		
+simulator	Edit the scenario description	frontend/simulator/SimulatorDialog.tsx	review		
+simulator	Select the scenario color	frontend/simulator/SimulatorDialog.tsx	review		
+simulator	Save the scenario form	frontend/simulator/SimulatorDialog.tsx	review		
+simulator	Edit the event amount	frontend/simulator/SimulatorDialog.tsx	review		
+simulator	Change the event start date	frontend/simulator/SimulatorDialog.tsx	review		
+simulator	Edit event notes	frontend/simulator/SimulatorDialog.tsx	review		
+simulator	Open event creation	frontend/simulator/ScenarioEvents.tsx	review		
+simulator	Delete a scenario event	frontend/simulator/ScenarioEvents.tsx	review		
+simulator	Create a scenario from the empty simulation	frontend/simulator/ScenarioEvents.tsx	review		
+simulator	Apply the break-even spending adjustment	frontend/simulator/BreakEvenAdvice.tsx	review		
+simulator	Reset the break-even spending adjustment	frontend/simulator/BreakEvenAdvice.tsx	review		
+simulator	Expand or collapse the projection sources	frontend/simulator/ForecastSources.tsx	review		
+simulator	Adjust the scenario level slider	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Choose a scenario level endpoint	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Adjust the variable spending slider	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Expand advanced parameters	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Choose outlier sensitivity	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Change the income mode	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Enter a custom income amount	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Adjust inflation	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Change the seasonal rhythm	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Reset advanced parameters	frontend/simulator/AdvancedPanel.tsx	review		
+simulator	Inspect a projected monthly balance by hover or touch	frontend/simulator/TrajectoryChart.tsx	native	scripts/compare_frontends.cjs#inspect	Chart.js owns hit testing and tooltip listeners. The React canvas effect destroys its instance on unmount or chart replacement. The route comparison checks the tooltip and chart registry after navigation.
+dashboard,all_operations	Edit the original currency amount	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
+dashboard,all_operations	Select the transfer recipient profile	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
+dashboard,all_operations	Search for an existing operation to link	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#SuggestionsFollowSearch	

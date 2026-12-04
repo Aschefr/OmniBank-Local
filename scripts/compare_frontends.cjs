@@ -1093,6 +1093,13 @@ async function inspect(page, view, cold = false) {
             await page.locator('#simTableChevron').click();
         }
         await expect(table.locator('tbody tr')).toHaveCount(18);
+        const tableToggle = page.locator('.sim-collapsible-header').filter({ has: page.locator('#simTableChevron') });
+        if (await tableToggle.getAttribute('tabindex') === '0') {
+            await tableToggle.press('Enter');
+            await expect(tableToggle).toHaveAttribute('aria-expanded', 'false');
+            await tableToggle.press('Space');
+            await expect(tableToggle).toHaveAttribute('aria-expanded', 'true');
+        }
         const toolbar = page.locator('#simulatorRoot .view-header-toolbar');
         await toolbar.locator('.toolbar-btn.btn-primary').click();
         await expect(page.locator('#simScName')).toBeVisible();
@@ -1118,8 +1125,29 @@ async function inspect(page, view, cold = false) {
             await page.waitForFunction(() => !window.SimulatorView.isLoading);
             assert.equal(payload.amount, 16.42);
         } finally { await page.unroute(update); }
+        const canvas = page.locator('#simChartCanvas');
+        await page.waitForFunction(() => window.SimulatorView.chart?.getDatasetMeta(0).data[0]?.x > 0);
+        const point = await page.evaluate(() => {
+            const { x, y } = window.SimulatorView.chart.getDatasetMeta(0).data[0];
+            return { x, y };
+        });
+        await canvas.scrollIntoViewIfNeeded();
+        if (page.viewportSize().width < 768) {
+            const bounds = await canvas.boundingBox();
+            const session = await page.context().newCDPSession(page);
+            try {
+                await session.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{
+                    x:bounds.x + point.x, y:bounds.y + point.y,
+                }]});
+                await session.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+            } finally { await session.detach(); }
+        } else {
+            await canvas.hover({ position: point });
+        }
+        await expect.poll(() => page.evaluate(() => window.SimulatorView.chart.tooltip.dataPoints[0]?.dataIndex)).toBe(0);
+        const tooltip = await page.evaluate(() => window.SimulatorView.chart.tooltip.body.flatMap(item => item.lines));
         return {
-            color, event, payload, templates: templates.map(label => label.replace(/\s+/g, ' ').trim()),
+            color, event, payload, tooltip, templates: templates.map(label => label.replace(/\s+/g, ' ').trim()),
             advice: (await page.locator('#simBreakEvenBannerContainer').innerText()).replace(/\s+/g, ' ').trim(),
             sources: await page.locator('#simSourcesBody > div > span').evaluateAll(nodes =>
                 nodes.map(node => node.textContent.replace(/\s+/g, ' ').trim())),
@@ -2148,7 +2176,7 @@ async function compareOperationSchedule(pages, pairs, id) {
 
 async function compareEditorFields(pages, pairs, id) {
     const fixtures = {
-        '**/api/accounts/?*': [{ id:1, name:'Courant' }, { id:2, name:'Archives', is_closed:true }],
+        '**/api/accounts/?*': [{ id:1, name:'Courant', currency:'EUR' }, { id:2, name:'Archives', is_closed:true }, { id:3, name:'Épargne', currency:'CHF' }],
         '**/api/categories/?*': [{ name:'Courses', type:'expense_var' }, { name:'Salaire', type:'income' }],
         '**/api/budgets/?*': [{id:7, name:'Voyage', is_project:true}, {id:8, name:'Réserve', envelope_type:'savings'}, {id:9, name:'Fermé', is_project:true, is_closed:true}],
         '**/api/transactions/descriptions?*': { 'Marché <bio>':{ from_account_id:1, to_account_id:null, category:'Courses' } },
@@ -2251,6 +2279,90 @@ async function compareEditorFields(pages, pairs, id) {
     }));
     for(const writes of posted) assert.deepEqual(writes,[{target_forecast_id:74,adjust_amount:false,learn_rule:true,amount:-10.01}]);
     const phone = pages[0].viewportSize().width <= 768;
+    const rates = url => url.pathname === '/api/config/exchange-rates';
+    const online = url => url.pathname === '/api/config/exchange-rates/fetch-online';
+    const fxToggle = page => page.locator('[data-i18n="op_link_foreign_currency"]');
+    const fxTx = {...tx, amount:1126.34, original_amount:1234.56, original_currency:'USD', from_account_id:1};
+    const openFrom = async (page, view) => {
+        await page.evaluate(async ([view, operation]) => {
+            await window.app.loadView(view);
+            await window.FormView.openEdit(operation);
+        }, [view,fxTx]);
+        await expect(page.locator('#operationModal')).toBeVisible();
+        const state = await Promise.all(['#op_amount','#op_original_amount','#op_original_currency','#op_from_account'].map(
+            selector => page.locator(selector).inputValue()));
+        assert.deepEqual(state, ['1126.34','1234.56','USD','1']);
+        return state;
+    };
+    const snapshots = await Promise.all(pages.map(async (page,index) => {
+        await page.route(rates, route => route.fulfill({json:[
+            {from_currency:'GBP',to_currency:'EUR',rate:1.125678},
+            {from_currency:'CHF',to_currency:'GBP',rate:0.8},
+        ]}));
+        let onlineRefreshes = 0;
+        await page.route(online, route => { onlineRefreshes++; return route.fulfill({json:{updated:1}}); });
+        await page.route('**/api/accounts/?*', route => route.fulfill({json:fixtures['**/api/accounts/?*']}));
+        await page.evaluate(() => API._invalidateInflight());
+        const initial = await openFrom(page, 'dashboard');
+        await fxToggle(page).press('Enter');
+        await expect(page.locator('#op_original_amount')).toBeHidden();
+        await fxToggle(page).click();
+        await page.locator('#op_original_currency').selectOption('GBP');
+        await expect(page.locator('#op_amount')).toHaveValue('1389.72');
+        await page.locator('#op_to_account').selectOption('3');
+        await expect(page.locator('#op_tx_type')).toHaveValue('transfer');
+        await page.locator('#op_from_account').selectOption('3');
+        if (index === 1) await expect(page.locator('#op_amount')).toHaveValue('1543.20');
+        await page.locator('#op_rate_refresh_btn').click();
+        await expect(page.locator('#op_amount')).toHaveValue('1543.20');
+        await expect(page.locator('#op_custom_rate')).toHaveValue('1.2500');
+        if (index === 1) assert.equal(onlineRefreshes,0);
+        return initial;
+    }));
+    assert.deepEqual(snapshots[1],snapshots[0]);
+    await capturePair(pages,pairs,id+'-fx-refreshed','#op_foreign_currency_box');
+    await Promise.all(pages.map(async page => {
+        if (phone) await page.locator('#op_m_close').press('Enter');
+        else await page.evaluate(() => window.FormView.close());
+        await expect(page.locator('#operationModal')).toBeHidden();
+        const navigated = await openFrom(page, 'all_operations');
+        if (!phone) {
+            const toggle = page.locator('#op_autopilot_toggle_btn');
+            await toggle.press('Enter');
+            await expect(page.locator('#op_link_container')).toBeVisible();
+            await toggle.click();
+            await expect(page.locator('#op_link_container')).toBeHidden();
+        }
+        await page.reload();
+        await dismissOverlays(page);
+        await page.evaluate(() => API._invalidateInflight());
+        const cold = await openFrom(page, 'all_operations');
+        assert.deepEqual(cold,navigated);
+    }));
+    await capturePair(pages,pairs,id+'-fx-cold','#operationModal .modal');
+    await Promise.all(pages.map(async page => {
+        if (phone) await page.locator('#op_m_close').click();
+        else await page.evaluate(() => window.FormView.close());
+        await expect(page.locator('#operationModal')).toBeHidden();
+        const endpoint = url => url.pathname === '/api/transactions/1001';
+        const writes = [];
+        await page.route(endpoint, route => {
+            if (route.request().method() !== 'PUT') return route.fallback();
+            const {amount, original_amount, original_currency, from_account_id} = route.request().postDataJSON();
+            writes.push({amount, original_amount, original_currency, from_account_id});
+            return route.fulfill({json:{id:1001, action_id:71}});
+        });
+        await openFrom(page, 'all_operations');
+        await page.locator('#op_save_btn').click();
+        await expect.poll(() => writes).toEqual([{
+            amount:1126.34, original_amount:1234.56, original_currency:'USD', from_account_id:1,
+        }]);
+        await expect(page.locator('#operationModal')).toBeHidden();
+        await page.unroute(endpoint);
+        await page.unroute(rates);
+        await page.unroute(online);
+        await page.unroute('**/api/accounts/?*');
+    }));
     await Promise.all(pages.map(async page => {
         await page.evaluate(tx => window.FormView.openEdit(tx), tx);
         const more = page.locator('#op_m_more');
@@ -4894,9 +5006,25 @@ async function main() {
 
                         }
                         if (view === 'simulator') {
+                            await expect(pages[1].locator('#simTableChevron').locator('..')).toHaveAttribute('tabindex', '0');
                             await capturePair(pages, pairs, id + '-projections', '#simKpiGridContainer');
                             await capturePair(pages, pairs, id + '-events', '.sim-events-card');
                             await capturePair(pages, pairs, id + '-monthly', '#simMonthlyTableContainer');
+                            await capturePair(pages, pairs, id + '-trajectory', '.sim-chart-card');
+                            const revisited = await Promise.all(pages.map(async page => {
+                                const previousCanvas = await page.locator('#simChartCanvas').elementHandle();
+                                await page.evaluate(() => window.app.loadView('dashboard'));
+                                await expect(page.locator('#simulatorRoot')).toHaveCount(0);
+                                if (page === pages[1]) {
+                                    await expect.poll(() => previousCanvas.evaluate(canvas => !!Chart.getChart(canvas))).toBe(false);
+                                }
+                                await previousCanvas.dispose();
+                                const rerun = page.waitForResponse(response => response.url().endsWith('/api/simulator/run'));
+                                await page.evaluate(() => window.app.loadView('simulator'));
+                                await rerun;
+                                return inspect(page, view, true);
+                            }));
+                            revisited.forEach((snapshot, index) => assert.deepEqual(snapshot, data[index], id + ' navigation'));
                         }
                         assert.deepEqual(data[1], data[0], id);
                         if (view === 'recurrences') {
@@ -4913,6 +5041,7 @@ async function main() {
                                 await page.locator('#save_btn_92').click();
                                 assert.equal((await put).postDataJSON().amount, -103.75);
                                 await page.reload();
+                                await dismissOverlays(page);
                                 await page.locator('#rec-row-92 .rec-c-desc').click();
                                 await expect(page.locator('#rec_amount_2')).toHaveValue('-103.75');
                                 await page.locator('#rec_amount_2').fill('-100.05');

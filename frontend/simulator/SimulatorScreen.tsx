@@ -1,3 +1,4 @@
+import { useState, useSyncExternalStore } from 'react';
 import { AdvancedPanel, type AdvancedProps, type AdvancedData } from './AdvancedPanel';
 import { ForecastSources, type SourceData } from './ForecastSources';
 import { BreakEvenAdvice, type BreakEvenData, type BreakEvenProps } from './BreakEvenAdvice';
@@ -5,16 +6,29 @@ import { SimulatorHeader, type SimulatorHeaderProps } from './SimulatorHeader';
 import { ProjectionCards, type Projection } from './ProjectionCards';
 import { ScenarioEvents, type ScenarioEventsProps } from './ScenarioEvents';
 import { MonthlyTable, type MonthlyTableProps } from './MonthlyTable';
+import { SimulatorDialog, type SimulatorDialogProps } from './SimulatorDialog';
+import { TrajectoryChart, type TrajectoryChartProps } from './TrajectoryChart';
 
 export interface SimulatorScreenProps {
     header: SimulatorHeaderProps; events: ScenarioEventsProps; data: (Projection & BreakEvenData & SourceData & AdvancedData) | null;
     sources: { open: boolean; toggle(): void; scenarioLabel(level: number): string };
     advanced: Omit<AdvancedProps, 'data' | 't'>;
     advice: Pick<BreakEvenProps, 'adjustment' | 'apply' | 'reset'>;
-    tableOpen: boolean; table: MonthlyTableProps; toggleTable(): void;
+    preferencesRevision?: number; tableOpen: boolean; table: MonthlyTableProps; saveTableOpen(open: boolean): void;
+    dialog?: SimulatorDialogProps | null; dialogKey?: number;
+    chart?: TrajectoryChartProps;
 }
 
-export function SimulatorScreen({ header, events, data, advice, advanced, sources, tableOpen, table, toggleTable }: SimulatorScreenProps) {
+interface SimulatorStore {
+    subscribe(listener: () => void): () => void;
+    getSnapshot(): SimulatorScreenProps;
+}
+
+export function ConnectedSimulatorScreen({ store }: { store: SimulatorStore }) {
+    return <SimulatorScreen {...useSyncExternalStore(store.subscribe, store.getSnapshot)} />;
+}
+
+export function SimulatorScreen({ header, events, data, advice, advanced, sources, preferencesRevision, tableOpen, table, saveTableOpen, dialog, dialogKey, chart }: SimulatorScreenProps) {
     const { t, simMode } = header;
     return <div id="simulatorRoot" className="view-root" style={{ paddingBottom: 40 }}>
         <link rel="stylesheet" href="/static/css/views/simulator.css" />
@@ -37,23 +51,42 @@ export function SimulatorScreen({ header, events, data, advice, advanced, source
                     <div className="sim-chart-legend">{['simulated', 'baseline', ...(data && data.variable_expense_stddev > 0 ? ['confidence'] : [])].map(key =>
                         <span className="sim-chart-key" key={key}><i className={'sim-swatch-' + key} /> <span>{t('sim_chart_legend_' + key)}</span></span>)}</div>
                 </div>
-                <div style={{ flex: 1, position: 'relative', width: '100%', height: 280 }}><canvas id="simChartCanvas" /></div>
+                <div style={{ flex: 1, position: 'relative', width: '100%', height: 280 }}>
+                    {chart && <TrajectoryChart {...chart} />}
+                </div>
             </div>
             <div className="sim-card sim-events-card"><ScenarioEvents {...events} /></div>
         </div>
         <div id="simTransparencyContainer"><ForecastSources {...sources} data={data} t={t} /></div>
-        <div className="sim-card" style={{ padding: 0, overflow: 'hidden' }}>
+        <MonthlyFigures key={preferencesRevision} initialOpen={tableOpen} table={table}
+            monthCount={data?.monthly_data?.length} saveOpen={saveTableOpen} />
+        <div id="simModalsContainer">{dialog && <SimulatorDialog key={dialogKey} {...dialog} />}</div>
+    </div>;
+}
+
+function MonthlyFigures({ initialOpen, table, monthCount, saveOpen }: {
+    initialOpen: boolean;
+    table: MonthlyTableProps;
+    monthCount?: number;
+    saveOpen(open: boolean): void;
+}) {
+    const [tableOpen, setTableOpen] = useState(initialOpen);
+    const { t } = table;
+    function toggleTable() {
+        const open = !tableOpen;
+        setTableOpen(open);
+        saveOpen(open);
+    }
+    return <div className="sim-card" style={{ padding: 0, overflow: 'hidden' }}>
             <div className="sim-collapsible-header" role="button" tabIndex={0} aria-expanded={tableOpen} onClick={toggleTable}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTable(); } }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ fontSize: 13 }}>📋</span>
                     <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-main)' }}>{t('sim_table_toggle')}</span>
-                    {data?.monthly_data && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>({data.monthly_data.length} {t('sim_months_suffix')})</span>}</div>
+                    {monthCount !== undefined && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>({monthCount} {t('sim_months_suffix')})</span>}</div>
                 <span className={'sim-collapsible-chevron' + (tableOpen ? ' open' : '')} id="simTableChevron">▸</span>
             </div>
             <div id="simTableBody" className={'sim-collapsible-body' + (tableOpen ? ' open' : '')} style={{ paddingInline: 0 }}>
                 <div id="simMonthlyTableContainer" style={{ overflowX: 'auto' }}>{tableOpen && <MonthlyTable {...table} />}</div>
             </div>
-        </div>
-        <div id="simModalsContainer" />
-    </div>;
+        </div>;
 }

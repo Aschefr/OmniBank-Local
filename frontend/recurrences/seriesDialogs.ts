@@ -1,5 +1,6 @@
 import {showSeriesAutomations} from './SeriesAutomations';
 import {showCloseSeries} from './CloseSeries';
+import {showReopenSeries} from './ReopenSeries';
 import {showEditSeries, type SeriesUpdate} from './EditSeries';
 import {controllerMethods} from '../controllerMethods';
 import type {SeriesEditorHost, Series, Occurrence} from './series';
@@ -40,21 +41,22 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
     },
 
     async reopenTemplate(templateId: number) {
-        const confirmed = await showInlineConfirm(
-            window.i18n.t('rec_reopen_confirm_title') || "Rouvrir l'abonnement",
-            window.i18n.t('rec_reopen_confirm_msg') || "Voulez-vous rouvrir cet abonnement ? Les échéances futures récurrentes seront régénérées."
-        );
-        if (!confirmed) return;
-
-        try {
-            const res = await API.post<{action_id?: number; deleted_count?: number}>(`/api/recurrences/${templateId}/reopen`);
-            await window.app.refreshSidebar();
-            await this.loadData();
-            showUndoToast(window.i18n.t('rec_reopened_success') || 'Abonnement rouvert avec succès !', res.action_id, () => this.loadData());
-        } catch (e) {
-            console.error(e);
-            showToast("Erreur lors de la réouverture de l'abonnement", "error");
-        }
+        await showReopenSeries({
+            t:key => window.i18n.t(key),
+            save:async () => {
+                try {
+                    const res = await API.post<{action_id?: number}>(`/api/recurrences/${templateId}/reopen`);
+                    await window.app.refreshSidebar();
+                    await this.loadData();
+                    showUndoToast(window.i18n.t('rec_reopened_success') || 'Abonnement rouvert avec succès !', res.action_id, () => this.loadData());
+                    return true;
+                } catch (e) {
+                    console.error(e);
+                    showToast("Erreur lors de la réouverture de l'abonnement", "error");
+                    return false;
+                }
+            },
+        });
     },
     
 

@@ -1,6 +1,8 @@
+import type {EditorFields, EditorServices} from './useOperationEditorFields';
+import type {TransferDestinationProps} from './TransferDestination';
 import {mountOperationLinks} from './OperationLinkPanel';
 import {offsetDate} from './offsetDate';
-import {inferOperationType, mountOperationAttachments, mountOperationDescription, mountOperationEnvelope, mountOperationSchedule, mountPendingTransfers, mountPropagationDialog, mountSeriesActions, mountTransferDestination, occurrenceLimit, recurrenceFields, renderOperationAccounts, renderOperationCategories} from '../main';
+import {inferOperationType, mountOperationAttachments, mountOperationDescription, mountOperationEnvelope, mountOperationSchedule, mountPendingTransfers, mountPropagationDialog, mountSeriesActions, occurrenceLimit, recurrenceFields, renderOperationCategories} from '../main';
 import {controllerMethods} from '../controllerMethods';
 import {api as API} from '../common/api';
 import {withButtonLoading} from '../common/progress';
@@ -8,7 +10,7 @@ import {errorMessage} from '../banking/vault';
 import type {PendingOperation} from '../banking/pendingSummary';
 import type {LedgerTransaction} from './TransactionRow';
 import type {Category} from '../categories/types';
-type Profile = Parameters<typeof mountTransferDestination>[1]['profiles'][number];
+type Profile = TransferDestinationProps['profiles'][number];
 import type {DescriptionProps} from './OperationDescription';
 
 interface Entry extends LedgerTransaction {planned_amount?:number; holds_bank_line?:boolean; raw_description?:string; is_salary?:boolean}
@@ -18,7 +20,6 @@ interface Context {isManual?:boolean;
 }
 interface Decision {has_decision:boolean; decision_id?:number;batch_id?:string;decision_type?:string;action?:string;confidence_score?:number;inferred_type?:string;is_review?:boolean}
 interface Saved {message?:string; id:number; action_id?:number; status?:string;action?:string; transaction_id?:number;updated?:number;template_description?:string}
-interface Rate {from_currency:string;to_currency:string;rate:number;updated_at?:string}
 interface Draft {
     date_operation:string;description:string;amount:number;type:string;category:string|null;reconciliation_date:string|null;
     from_account_id:number|null;to_account_id:number|null;check_slip_number:string|null;attachments:string|null;budget_id:number|null;
@@ -26,14 +27,13 @@ interface Draft {
     frequency?:string;day_of_month?:number;max_occurrences?:number|null;recurrence_id?:number;
 }
 interface FormState {
-    profilesList:Profile[]; _ghostIsComing:boolean; _isSkipped:boolean; _categoriesListenerBound?:boolean; _recentlyCreatedId?:number | null;
+    _ghostIsComing:boolean; _isSkipped:boolean; _categoriesListenerBound?:boolean; _recentlyCreatedId?:number | null;
     pendingSaveData:Draft; _newRecurrence?:{frequency:string;max_occurrences:number|null;type:string}|null;
     _ghostRawDesc?:string | null; _pendingTransferRequest:symbol | null; _originalDescription?:DescriptionProps['original'];
     _attachments:ReturnType<typeof mountOperationAttachments> | null;
     _schedule:ReturnType<typeof mountOperationSchedule>;
     _seriesActions:ReturnType<typeof mountSeriesActions> | null;
     _propagation:ReturnType<typeof mountPropagationDialog> | null;
-    _destination:ReturnType<typeof mountTransferDestination> | null;
     _pendingTransfers:ReturnType<typeof mountPendingTransfers> | null;
     _envelope:ReturnType<typeof mountOperationEnvelope> | null;
     _description:ReturnType<typeof mountOperationDescription> | null;
@@ -46,6 +46,17 @@ async function refreshAfterDeletion() {
     if (window.app.currentView === 'overview' && window.OverviewView) refreshPromises.push(window.OverviewView.loadData ? window.OverviewView.loadData() : window.OverviewView.init());
     await Promise.all(refreshPromises);
 }
+
+let editorFields: EditorFields | null = null;
+
+const editorServices: EditorServices = {
+    rates: () => API.get('/api/config/exchange-rates'),
+    recipientAccounts: id => API.get('/api/cross-profile/' + encodeURIComponent(id) + '/accounts'),
+    t: key => window.i18n.t(key),
+    pendingWarning: name => name ? window.i18n.tp('cross_profile_pending_warning', {name})
+        : window.i18n.t('cross_profile_pending_warning_generic'),
+    baseCurrency: () => window.appBaseCurrency || 'EUR',
+};
 
 export const operationForm = controllerMethods<FormState>()({
     categories: [] as Category[],
@@ -65,12 +76,15 @@ export const operationForm = controllerMethods<FormState>()({
     autopilotContext: null as Context | null,
     _linkSession: 0,
 
+    editorServices,
+    bindEditorFields: (fields: EditorFields | null) => { editorFields = fields; },
+
     _setupCategoriesListener() {
         if (this._categoriesListenerBound) return;
         this._categoriesListenerBound = true;
         window.addEventListener('categoriesUpdated', () => {
             // Reload categories if the modal is currently open
-            if (document.getElementById('operationModal')?.style.display === 'flex') {
+            if (editorFields?.read().open) {
                 this.loadCategories();
             }
         });
@@ -137,7 +151,7 @@ export const operationForm = controllerMethods<FormState>()({
         this.currentTxBase = null;
 
         document.querySelector<HTMLInputElement>('#op_desc')!.value = '';
-        document.querySelector<HTMLInputElement>('#op_amount')!.value = '';
+        editorFields?.updateAmount('');
         document.querySelector<HTMLInputElement>('#op_date')!.value = new Date().toISOString().split('T')[0];
         document.querySelector<HTMLInputElement>('#op_date_saisie')!.value = new Date().toISOString().split('T')[0];
         document.querySelector<HTMLInputElement>('#op_recon_date')!.value = '';
@@ -157,18 +171,14 @@ export const operationForm = controllerMethods<FormState>()({
         if (dupBtn) dupBtn.style.display = 'none';
 
 
-        document.querySelector<HTMLSelectElement>('#op_from_account')!.value = '';
-        document.querySelector<HTMLSelectElement>('#op_to_account')!.value = '';
+        editorFields?.setAccounts({from: '', to: ''});
 
         document.querySelector<HTMLInputElement>('#op_check_slip')!.value = '';
         this.renderAttachmentsList('');
         const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
         if (budgetSel) budgetSel.value = '';
 
-        const cpToggle = document.querySelector<HTMLInputElement>('#op_cross_profile_toggle');
-        if (cpToggle) cpToggle.checked = false;
         await this.checkCrossProfileVisibility();
-        this.toggleCrossProfile();
 
         this.applyConfigVisibility();
 
@@ -186,7 +196,7 @@ export const operationForm = controllerMethods<FormState>()({
         this.autopilotContext = null;
         this._applyAutopilotContextUI();
 
-        document.getElementById('operationModal')!.style.display = 'flex';
+        editorFields?.setOpen(true);
 
         // Mode création : cacher le bouton undo/delete
         this._deleteMode = false;
@@ -208,8 +218,7 @@ export const operationForm = controllerMethods<FormState>()({
                 else symbol = curr;
             }
         }
-        const currSpan = document.getElementById('op_amount_curr_symbol');
-        if (currSpan) currSpan.textContent = symbol;
+        editorFields?.updateSymbol(symbol);
     },
 
     onKeepOpenToggle() {
@@ -362,7 +371,7 @@ export const operationForm = controllerMethods<FormState>()({
         }
 
         document.querySelector<HTMLInputElement>('#op_desc')!.value = String(tx.description ?? '');
-        document.querySelector<HTMLInputElement>('#op_amount')!.value = String(tx.amount ?? '');
+        editorFields?.updateAmount(String(tx.amount ?? ''));
         this.updateCurrencySymbolUI();
         document.querySelector<HTMLInputElement>('#op_date')!.value = tx.date_operation;
         document.querySelector<HTMLInputElement>('#op_date_saisie')!.value = tx.date_saisie || new Date().toISOString().split('T')[0];
@@ -392,8 +401,6 @@ export const operationForm = controllerMethods<FormState>()({
 
         this.renderAccountsDropdowns(tx.from_account_id, tx.to_account_id);
 
-        document.querySelector<HTMLSelectElement>('#op_from_account')!.value = String(tx.from_account_id ?? '');
-        document.querySelector<HTMLSelectElement>('#op_to_account')!.value = String(tx.to_account_id ?? '');
 
         document.querySelector<HTMLInputElement>('#op_check_slip')!.value = tx.check_slip_number || '';
         this.renderAttachmentsList(tx.attachments);
@@ -416,17 +423,7 @@ export const operationForm = controllerMethods<FormState>()({
         const dupBtn = document.querySelector<HTMLButtonElement>('#op_dup_btn');
         if (dupBtn) dupBtn.style.display = 'inline-flex';
 
-        const foreignBox = document.getElementById('op_foreign_currency_box');
-        if (foreignBox) {
-            if (tx.original_amount) {
-                foreignBox.style.display = 'block';
-                document.querySelector<HTMLInputElement>('#op_original_amount')!.value = String(tx.original_amount ?? '');
-                document.querySelector<HTMLSelectElement>('#op_original_currency')!.value = tx.original_currency || 'USD';
-            } else {
-                foreignBox.style.display = 'none';
-                document.querySelector<HTMLInputElement>('#op_original_amount')!.value = '';
-            }
-        }
+        editorFields?.resetCurrency(tx.original_amount, tx.original_currency);
         this._updateSkipBtnUI();
 
         this.applyConfigVisibility();
@@ -448,7 +445,7 @@ export const operationForm = controllerMethods<FormState>()({
 
         this._applyAutopilotContextUI();
 
-        document.getElementById('operationModal')!.style.display = 'flex';
+        editorFields?.setOpen(true);
         // Mode édition : afficher le bouton "Supprimer l'opération"
         this._deleteMode = true;
         this._pendingDelete = false;
@@ -472,7 +469,7 @@ export const operationForm = controllerMethods<FormState>()({
         this.currentTxBase = null;
 
         document.querySelector<HTMLInputElement>('#op_desc')!.value = String(tx.description ?? '');
-        document.querySelector<HTMLInputElement>('#op_amount')!.value = String(tx.amount ?? '');
+        editorFields?.updateAmount(String(tx.amount ?? ''));
 
         const todayStr = new Date().toISOString().split('T')[0];
         document.querySelector<HTMLInputElement>('#op_date')!.value = todayStr;
@@ -491,8 +488,6 @@ export const operationForm = controllerMethods<FormState>()({
 
         this.renderAccountsDropdowns(tx.from_account_id, tx.to_account_id);
 
-        document.querySelector<HTMLSelectElement>('#op_from_account')!.value = String(tx.from_account_id ?? '');
-        document.querySelector<HTMLSelectElement>('#op_to_account')!.value = String(tx.to_account_id ?? '');
 
         document.querySelector<HTMLInputElement>('#op_check_slip')!.value = '';
         this.renderAttachmentsList('');
@@ -510,7 +505,7 @@ export const operationForm = controllerMethods<FormState>()({
         const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
         if (budgetSel) budgetSel.value = String(tx.budget_id ?? '');
 
-        document.getElementById('operationModal')!.style.display = 'flex';
+        editorFields?.setOpen(true);
     },
 
     async openGhost(ghostTx:PendingOperation) {
@@ -523,7 +518,7 @@ export const operationForm = controllerMethods<FormState>()({
         document.querySelector<HTMLInputElement>('#op_desc')!.value = ghostTx.description || '';
         const rawAmt = typeof ghostTx.raw_amount !== 'undefined' ? parseFloat(String(ghostTx.raw_amount)) : (parseFloat(String(ghostTx.amount)) || 0);
         const absAmt = Math.abs(parseFloat(String(ghostTx.amount)) || rawAmt || 0);
-        document.querySelector<HTMLInputElement>('#op_amount')!.value = absAmt ? absAmt.toFixed(2) : '';
+        editorFields?.updateAmount(absAmt ? absAmt.toFixed(2) : '');
 
         const opDate = ghostTx.date_operation ? String(ghostTx.date_operation).substring(0, 10) : new Date().toISOString().split('T')[0];
         document.querySelector<HTMLInputElement>('#op_date')!.value = opDate;
@@ -537,11 +532,9 @@ export const operationForm = controllerMethods<FormState>()({
 
         const accId = ghostTx.account_id ? String(ghostTx.account_id) : '';
         if (rawAmt < 0) {
-            document.querySelector<HTMLSelectElement>('#op_from_account')!.value = accId;
-            document.querySelector<HTMLSelectElement>('#op_to_account')!.value = '';
+            editorFields?.setAccounts({from: accId, to: ''});
         } else {
-            document.querySelector<HTMLSelectElement>('#op_from_account')!.value = '';
-            document.querySelector<HTMLSelectElement>('#op_to_account')!.value = accId;
+            editorFields?.setAccounts({from: '', to: accId});
         }
 
         this.updateInferredType();
@@ -563,15 +556,11 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     close() {
+        editorFields?.reset();
         this._dismissPropagation();
         this._attachments?.unmount();
         this._attachments = null;
-        const crossProfile = document.querySelector<HTMLInputElement>('#op_cross_profile_toggle');
-        if (crossProfile?.checked) {
-            crossProfile.checked = false;
-            this.toggleCrossProfile();
-        }
-        document.getElementById('operationModal')!.style.display = 'none';
+        editorFields?.setOpen(false);
         this.currentTxId = null;
         this.currentTxBase = null;
         this._ghostMode = false;
@@ -646,11 +635,11 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     renderAccountsDropdowns(currentFrom?:number | string | null, currentTo?:number | string | null) {
-        const mobile = !!window.MobileOpForm?.isMobile();
-        const suffix = window.i18n.t('acc_closed_suffix') || ' (Fermé)';
-        for (const [id, value] of [['op_from_account', currentFrom], ['op_to_account', currentTo]] as const) {
-            renderOperationAccounts(document.getElementById(id) as HTMLSelectElement, this.accounts, String(value ?? ''), mobile, suffix);
-        }
+        editorFields?.setAccounts({
+            accounts: this.accounts,
+            closedSuffix: window.i18n.t('acc_closed_suffix') || ' (Fermé)',
+            from: String(currentFrom ?? ''), to: String(currentTo ?? ''),
+        });
     },
 
     _showBankDescription(tx:Pick<Entry,"description"|"raw_description">, bankAmount?:number | null) {
@@ -672,8 +661,7 @@ export const operationForm = controllerMethods<FormState>()({
             placeholder: window.i18n.t('ph_description'),
             customSuggestions: /Android/i.test(navigator.userAgent) && /Firefox/i.test(navigator.userAgent),
             onMatch: data => {
-                document.querySelector<HTMLSelectElement>('#op_from_account')!.value = String(data.from_account_id ?? '');
-                document.querySelector<HTMLSelectElement>('#op_to_account')!.value = String(data.to_account_id ?? '');
+                editorFields?.setAccounts({from: String(data.from_account_id ?? ''), to: String(data.to_account_id ?? '')});
                 this.updateInferredType();
                 if (data.category) document.querySelector<HTMLSelectElement>('#op_category')!.value = data.category;
             },
@@ -701,32 +689,14 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     updateInferredType() {
-        const fromAcc = document.querySelector<HTMLSelectElement>('#op_from_account')!.value;
-        const toAcc = document.querySelector<HTMLSelectElement>('#op_to_account')!.value;
+        const {from: fromAcc = '', to: toAcc = '', cross: isCrossProfile, recipient} = editorFields?.read() ?? {};
         const isRecurrent = this._schedule.value.enabled;
         const isLimited = occurrenceLimit(this._schedule.value.limit) !== null;
-        const isCrossProfile = document.querySelector<HTMLInputElement>('#op_cross_profile_toggle')?.checked;
-        const targetAcc = document.querySelector<HTMLSelectElement>('#op_target_account')?.value;
+        const targetAcc = recipient?.account;
 
-        const type = inferOperationType(fromAcc, toAcc, isCrossProfile ? targetAcc ?? '' : '', isRecurrent, isLimited);
+        const type = inferOperationType(fromAcc, isCrossProfile ? '' : toAcc, isCrossProfile ? targetAcc ?? '' : '', isRecurrent, isLimited);
 
-        // Update hidden input and display badge
-        document.querySelector<HTMLInputElement>('#op_tx_type')!.value = type;
-        document.getElementById('op_inferred_type_display')!.textContent = window.app.getTypeLabel(type);
-
-        // Change badge color based on type
-        const badge = document.getElementById('op_inferred_type_display')!;
-        if (type === 'income') {
-            badge.style.backgroundColor = '#10b981'; // Green
-        } else if (type === 'transfer') {
-            badge.style.backgroundColor = '#3b82f6'; // Blue
-        } else if (type === 'expense_var') {
-            badge.style.backgroundColor = '#f59e0b'; // Orange
-        } else if (type === 'expense_fixed') {
-            badge.style.backgroundColor = '#ef4444'; // Red
-        } else {
-            badge.style.backgroundColor = 'var(--text-muted)';
-        }
+        editorFields?.setType(type, window.app.getTypeLabel(type));
 
         // Show/hide is_salary checkbox container for income types in edit mode (we have an ID/currentTxId)
         const isSalaryContainer = document.getElementById('op_is_salary_container');
@@ -746,64 +716,13 @@ export const operationForm = controllerMethods<FormState>()({
     async checkCrossProfileVisibility() {
         try {
             const res = await API.get<{active_profile_id:string;profiles:Profile[]}>('/api/profiles/');
-            const wrapper = document.getElementById('op_cross_profile_toggle_wrapper');
-            if (res && res.profiles && res.profiles.length > 1) {
-                if (wrapper) wrapper.style.display = 'inline-flex';
-                this.profilesList = res.profiles.filter(p => p.id !== res.active_profile_id);
-            } else {
-                if (wrapper) wrapper.style.display = 'none';
-                this.profilesList = [];
-            }
+            editorFields?.setProfiles(res?.profiles?.filter(profile => profile.id !== res.active_profile_id) ?? []);
         } catch(e) {
             console.error('Échec chargement profils pour cross-profile', e);
         }
     },
 
-    toggleCrossProfile() {
-        const toggle = document.querySelector<HTMLInputElement>('#op_cross_profile_toggle');
-        const wrapper = document.getElementById('op_cross_profile_toggle_wrapper');
-        const stdTo = document.getElementById('op_standard_to_container');
-        const crossBox = document.getElementById('op_cross_profile_container');
-        const warning = document.getElementById('op_cross_profile_warning');
-        if (!stdTo || !crossBox) return;
-
-        if (toggle && toggle.checked) {
-            stdTo.style.display = 'none';
-            crossBox.style.display = 'flex';
-            if (warning) warning.style.display = 'block';
-
-            if (wrapper) {
-                wrapper.style.background = 'rgba(99, 102, 241, 0.2)';
-                wrapper.style.color = '#818cf8';
-                wrapper.style.borderColor = 'rgba(99, 102, 241, 0.4)';
-            }
-
-            this._destination?.unmount();
-            this._destination = mountTransferDestination(crossBox, {
-                profiles: this.profilesList || [],
-                t: key => window.i18n.t(key),
-                accounts: id => API.get('/api/cross-profile/' + encodeURIComponent(id) + '/accounts'),
-                changed: name => {
-                    if (warning) warning.textContent = name ? window.i18n.tp('cross_profile_pending_warning', { name })
-                        : window.i18n.t('cross_profile_pending_warning_generic');
-                    this.updateInferredType();
-                },
-            });
-        } else {
-            this._destination?.unmount();
-            this._destination = null;
-            stdTo.style.display = '';
-            crossBox.style.display = 'none';
-            if (warning) warning.style.display = 'none';
-
-            if (wrapper) {
-                wrapper.style.background = 'var(--bg-surface)';
-                wrapper.style.color = 'var(--text-muted)';
-                wrapper.style.borderColor = 'var(--border-color)';
-            }
-        }
-        this.updateInferredType();
-    },
+    toggleCrossProfile(enabled = !editorFields?.read().cross) { editorFields?.setCross(enabled); },
 
     async checkPendingCrossTransfers() {
         if (window.app && window.app.loadNotifications) {
@@ -874,6 +793,7 @@ export const operationForm = controllerMethods<FormState>()({
 
     // La recherche de catégorie d'une opération précédente ne doit pas filtrer la suivante
     _prepareEditorFields(tx?:Entry) {
+        editorFields?.reset();
         this._dismissPropagation();
         this._seriesActions?.unmount();
         this._seriesActions = null;
@@ -903,7 +823,7 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     renderCategories(forceCategoryName:string | null = null) {
-        const currentType = document.querySelector<HTMLInputElement>('#op_tx_type')!.value;
+        const currentType = editorFields?.read().type ?? 'neutral';
         const select = document.querySelector<HTMLSelectElement>('#op_category');
         if (!select) return;
 
@@ -929,7 +849,7 @@ export const operationForm = controllerMethods<FormState>()({
 
     async createNewCategory() {
         const name = document.querySelector<HTMLInputElement>('#new_cat_name')!.value;
-        const type = document.querySelector<HTMLInputElement>('#op_tx_type')!.value;
+        const type = editorFields?.read().type ?? 'neutral';
 
         if (!name) return;
         if (!type || type === 'neutral') {
@@ -1004,8 +924,8 @@ export const operationForm = controllerMethods<FormState>()({
 
     async autoCategorizeCurrent() {
         const desc = document.querySelector<HTMLInputElement>('#op_desc')!.value;
-        const amount = document.querySelector<HTMLInputElement>('#op_amount')!.value;
-        const txType = document.querySelector<HTMLInputElement>('#op_tx_type')!.value;
+        const amount = editorFields?.read().amount ?? '';
+        const txType = editorFields?.read().type ?? 'neutral';
         if (!desc) {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_enter_desc_first'));
             return;
@@ -1061,15 +981,15 @@ export const operationForm = controllerMethods<FormState>()({
 
     async save() {
         const desc = document.querySelector<HTMLInputElement>('#op_desc')!.value;
-        const amount = parseFloat(document.querySelector<HTMLInputElement>('#op_amount')!.value) || 0;
+        const amount = parseFloat(editorFields?.read().amount ?? '') || 0;
         const dateOp = document.querySelector<HTMLInputElement>('#op_date')!.value;
         const reconDate = document.querySelector<HTMLInputElement>('#op_recon_date')!.value;
 
-        const type = document.querySelector<HTMLInputElement>('#op_tx_type')!.value;
+        const type = editorFields?.read().type ?? 'neutral';
         const category = document.querySelector<HTMLSelectElement>('#op_category')!.value;
 
-        const fromAcc = document.querySelector<HTMLSelectElement>('#op_from_account')!.value;
-        const toAcc = document.querySelector<HTMLSelectElement>('#op_to_account')!.value;
+        const fromAcc = editorFields?.read().from ?? '';
+        const toAcc = editorFields?.read().to ?? '';
 
         const isRecurrent = this._schedule.value.enabled;
 
@@ -1095,21 +1015,9 @@ export const operationForm = controllerMethods<FormState>()({
                 return null;
             })(),
             is_skipped: this._isSkipped === true,
-            original_amount: (() => {
-                const box = document.getElementById('op_foreign_currency_box');
-                if (box && box.style.display !== 'none') {
-                    const v = parseFloat(document.querySelector<HTMLInputElement>('#op_original_amount')?.value ?? '');
-                    return isNaN(v) ? null : v;
-                }
-                return null;
-            })(),
-            original_currency: (() => {
-                const box = document.getElementById('op_foreign_currency_box');
-                if (box && box.style.display !== 'none') {
-                    return document.querySelector<HTMLSelectElement>('#op_original_currency')?.value || null;
-                }
-                return null;
-            })()
+            original_amount: null,
+            original_currency: null,
+            ...editorFields?.originalValues(),
         };
 
         // Phase 9: Inject org user audit fields
@@ -1304,10 +1212,10 @@ export const operationForm = controllerMethods<FormState>()({
                         }
                     }
                 }
-            } else if (document.querySelector<HTMLInputElement>('#op_cross_profile_toggle')?.checked) {
+            } else if (editorFields?.read().cross) {
                 // CROSS-PROFILE TRANSFER CREATE
-                const targetProfId = document.querySelector<HTMLSelectElement>('#op_target_profile')?.value;
-                const targetAccId = parseInt(document.querySelector<HTMLSelectElement>('#op_target_account')?.value ?? '');
+                const targetProfId = editorFields.read().recipient?.profile;
+                const targetAccId = parseInt(editorFields.read().recipient?.account ?? '');
                 const sourceAccId = this.pendingSaveData.from_account_id;
 
                 if (!sourceAccId) {
@@ -1393,9 +1301,10 @@ export const operationForm = controllerMethods<FormState>()({
                     // Vider les champs si l'option est activée
                     if (this.clearAfterSave) {
                         document.querySelector<HTMLInputElement>('#op_desc')!.value = '';
-                        document.querySelector<HTMLInputElement>('#op_amount')!.value = '';
+                        editorFields?.updateAmount('');
                         document.querySelector<HTMLSelectElement>('#op_category')!.value = '';
                         document.querySelector<HTMLInputElement>('#op_check_slip')!.value = '';
+                        editorFields?.resetCurrency();
                         this.renderAttachmentsList('');
                         const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
                         if (budgetSel) budgetSel.value = '';
@@ -1478,113 +1387,17 @@ export const operationForm = controllerMethods<FormState>()({
         }
     },
 
-    async toggleForeignCurrency() {
-        const box = document.getElementById('op_foreign_currency_box');
-        if (!box) return;
-        const isHidden = box.style.display === 'none';
-        box.style.display = isHidden ? 'block' : 'none';
-        if (isHidden) {
-            await this.convertForeignAmount(true);
-        }
-    },
+    toggleForeignCurrency() { return editorFields?.toggleCurrency(); },
 
-    async fetchRateOnline() {
-        const btn = document.querySelector<HTMLButtonElement>('#op_rate_refresh_btn');
-        if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
-        try {
-            const res = await API.post<Saved>('/api/config/exchange-rates/fetch-online', {});
-            await this.convertForeignAmount(false);
-            showToast(window.i18n.tp('toast_rates_updated', { count: res.updated || 1 }) || 'Taux de change actualisés', 'success');
-        } catch (e) {
-            console.error('Error fetching rate online', e);
-        } finally {
-            if (btn) { btn.disabled = false; btn.textContent = window.i18n.t('op_btn_refresh_rate') || '🔄 Actualiser le taux'; }
-        }
-    },
+    // L'ancien point d'entrée du bouton relit désormais la table locale.
+    fetchRateOnline() { return editorFields?.refreshRate(); },
 
-    onCustomRateInput() {
-        const origAmount = parseFloat(document.querySelector<HTMLInputElement>('#op_original_amount')?.value ?? '');
-        const customRate = parseFloat(document.querySelector<HTMLInputElement>('#op_custom_rate')?.value ?? '');
-        if (isNaN(origAmount) || isNaN(customRate) || customRate <= 0) return;
+    onCustomRateInput(value = editorFields?.read().rateInput ?? '') { editorFields?.setRateInput(value); },
 
-        document.querySelector<HTMLInputElement>('#op_amount')!.value = (origAmount * customRate).toFixed(2);
-    },
-
-    async convertForeignAmount(autoFetch = false) {
-        const origCurr = document.querySelector<HTMLSelectElement>('#op_original_currency')?.value || 'USD';
-
-        // Get target currency
-        let targetCurr = window.appBaseCurrency || 'EUR';
-        const fromAccId = document.querySelector<HTMLSelectElement>('#op_from_account')?.value;
-        if (fromAccId) {
-            const acc = this.accounts.find(a => a.id === Number(fromAccId));
-            if (acc && acc.currency) targetCurr = acc.currency;
-        }
-
-        const labelFrom = document.getElementById('op_rate_custom_label');
-        const labelTo = document.getElementById('op_rate_target_label');
-        if (labelFrom) labelFrom.textContent = `1 ${origCurr} =`;
-        if (labelTo) labelTo.textContent = targetCurr;
-
-        if (origCurr === targetCurr) {
-            document.querySelector<HTMLInputElement>('#op_custom_rate')!.value = '1.0000';
-            const origAmount = parseFloat(document.querySelector<HTMLInputElement>('#op_original_amount')?.value ?? '');
-            if (!isNaN(origAmount)) document.querySelector<HTMLInputElement>('#op_amount')!.value = origAmount.toFixed(2);
-            document.getElementById('op_rate_info_text')!.textContent = 'Même devise';
-            return;
-        }
-
-        try {
-            let rates = await API.get<Rate[]>('/api/config/exchange-rates');
-            let rateObj = rates.find(r => r.from_currency === origCurr && r.to_currency === targetCurr);
-
-            if (!rateObj && autoFetch) {
-                try {
-                    await API.post('/api/config/exchange-rates/fetch-online', {});
-                    rates = await API.get<Rate[]>('/api/config/exchange-rates');
-                    rateObj = rates.find(r => r.from_currency === origCurr && r.to_currency === targetCurr);
-                } catch (err) {}
-            }
-
-            let effectiveRate = null;
-            let updatedAtStr = '';
-
-            if (rateObj) {
-                effectiveRate = rateObj.rate;
-                if (rateObj.updated_at) {
-                    let rawStr = String(rateObj.updated_at);
-                    if (!rawStr.endsWith('Z') && !rawStr.includes('+')) {
-                        rawStr += 'Z';
-                    }
-                    const d = new Date(rawStr);
-                    const pad = (n:number) => n < 10 ? '0'+n : n;
-                    updatedAtStr = `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-                }
-            } else {
-                const revRateObj = rates.find(r => r.from_currency === targetCurr && r.to_currency === origCurr);
-                if (revRateObj && revRateObj.rate) {
-                    effectiveRate = 1.0 / revRateObj.rate;
-                }
-            }
-
-            if (effectiveRate) {
-                const customRateInput = document.querySelector<HTMLInputElement>('#op_custom_rate');
-                // Fill custom rate input if empty or auto-updating
-                if (customRateInput) customRateInput.value = effectiveRate.toFixed(4);
-
-                const infoEl = document.getElementById('op_rate_info_text');
-                if (infoEl) {
-                    infoEl.textContent = updatedAtStr ? `Taux officiel (MàJ : ${updatedAtStr})` : 'Taux local';
-                }
-
-                const origAmount = parseFloat(document.querySelector<HTMLInputElement>('#op_original_amount')?.value ?? '');
-                if (!isNaN(origAmount)) {
-                    document.querySelector<HTMLInputElement>('#op_amount')!.value = (origAmount * effectiveRate).toFixed(2);
-                }
-            }
-        } catch (e) {
-            console.error('Error converting foreign currency amount', e);
-        }
+    convertForeignAmount(updateRate = false) {
+        if (updateRate) return editorFields?.refreshRate();
+        const value = editorFields?.read().originalAmount;
+        if (value !== undefined) editorFields?.setOriginalAmount(value);
     },
 
     // ── GESTION CONTEXTUELLE AUTO-PILOTE & LIAISON D'OPÉRATIONS ────────
@@ -1603,6 +1416,7 @@ export const operationForm = controllerMethods<FormState>()({
         const toggleBtnText = document.getElementById('op_autopilot_toggle_btn_text');
 
         if (toggleBtn) {
+            toggleBtn.setAttribute('aria-pressed', String(Boolean(this.autopilotContext)));
             if (this.currentTxId) {
                 toggleBtn.style.display = 'inline-flex';
                 if (this.autopilotContext) {
@@ -1651,7 +1465,7 @@ export const operationForm = controllerMethods<FormState>()({
                 mountOperationLinks(linkContainer,{
                     t:key=>window.i18n.t(key), search:query=>this.findLinkCandidates(query),
                     current:()=>({description:document.querySelector<HTMLInputElement>('#op_desc')?.value || this.currentTxBase?.description || 'Écriture courante',
-                        amount:document.querySelector<HTMLInputElement>('#op_amount')?.value || this.currentTxBase?.amount || 0}),
+                        amount:editorFields?.read().amount || this.currentTxBase?.amount || 0}),
                     save:(id,amount,adjust)=>this.submitLink(id,amount,adjust),
                 },++this._linkSession);
             }
@@ -1696,7 +1510,7 @@ export const operationForm = controllerMethods<FormState>()({
 
     async findLinkCandidates(query:string) {
         const sourceTxId=this.autopilotContext?.txId || this.currentTxId;
-        const fromAccount=document.querySelector<HTMLSelectElement>('#op_from_account')?.value || this.currentTxBase?.from_account_id;
+        const fromAccount=editorFields?.read().from || this.currentTxBase?.from_account_id;
         const params=new URLSearchParams();
         if(!sourceTxId) {
             params.set('limit','100');params.set('unreconciled_only','true');params.set('order','asc');
@@ -1710,7 +1524,7 @@ export const operationForm = controllerMethods<FormState>()({
 
     async submitLink(targetId:number,forecastAmount:number,adjustAmount:boolean) {
         const learnRule = document.querySelector<HTMLInputElement>('#op_autopilot_learn_rule')?.checked ?? true;
-        const currentAmt = parseFloat(document.querySelector<HTMLInputElement>('#op_amount')?.value ?? '');
+        const currentAmt = parseFloat(editorFields?.read().amount ?? '');
 
         try {
             const decision=this.autopilotContext?.decisionId;

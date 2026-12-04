@@ -7,10 +7,10 @@ export interface SegmentProps {
     automation?: string;
     money(value: number): string;
     t(key: string): string;
-    confirm(): void;
-    skip(): void;
-    reconcile(): void;
-    restore(): void;
+    confirm(): void | Promise<void>;
+    skip(): void | Promise<void>;
+    reconcile(): void | Promise<void>;
+    restore(): void | Promise<void>;
     edit(): void;
     toggleClosed(): void;
 }
@@ -19,7 +19,7 @@ function Action({icon, label, onClick, style}: {icon: string; label: string; onC
     return <button className="gantt-popover-item" style={style} onClick={onClick}>{icon} {label}</button>;
 }
 
-export function SegmentMenu({tx, closed, automation, money, t, ...actions}: SegmentProps) {
+export function SegmentMenu({tx, closed, automation, money, t, busy, ...actions}: SegmentProps & {busy?: boolean}) {
     const {skipped, reconciled, adjusted, autoSkipped} = occurrenceFlags(tx);
     const review = reconciled && tx.needs_review;
     const date = tx.date_operation.split('T')[0].split('-').reverse().join('/');
@@ -42,6 +42,7 @@ export function SegmentMenu({tx, closed, automation, money, t, ...actions}: Segm
                 <strong><span>⚙️</span><span>{t('rec_popover_automation_title')}</span></strong>
                 <div>{automation}</div></div>}
         </div>
+        <fieldset disabled={busy} style={{border:0,margin:0,padding:0,minWidth:0}}>
         <div style={{display:'flex',flexDirection:'column',gap:2}}>
             {review && <Action icon="✅" label={label('confirm_recon')} onClick={actions.confirm} style={{color:'#10b981',fontWeight:700,background:'rgba(16,185,129,.08)'}}/>}
             {!reconciled && <Action icon={skipped ? '↩️' : '⏭️'} label={label(skipped ? 'unskip' : 'skip')} onClick={actions.skip}/>}
@@ -50,5 +51,6 @@ export function SegmentMenu({tx, closed, automation, money, t, ...actions}: Segm
             <Action icon="✏️" label={label('edit')} onClick={actions.edit}/>
             {closed !== undefined && <Action icon={closed ? '🔓' : '🛑'} label={label(closed ? 'reopen_sub' : 'close_sub')} onClick={actions.toggleClosed}/>}
         </div>
+        </fieldset>
     </>;
 }

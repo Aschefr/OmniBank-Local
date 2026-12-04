@@ -70,6 +70,10 @@ function Presets({ presets, org, lang, apply, t }: Extract<SimulatorDialogProps,
 
 const settings = { event: ['simEventModal', '➕', 520], scenario: ['simScenarioModal', '🔮', 500], presets: ['simPresetsModal', '✨', 600] } as const;
 
+export function simulatorDialogId(kind: Dialog['kind']) {
+    return settings[kind][0];
+}
+
 function submit(form: HTMLFormElement, props: Exclude<SimulatorDialogProps, { kind: 'presets' }>) {
     const data = new FormData(form);
     const value = (key: string) => String(data.get(key) ?? '').trim();

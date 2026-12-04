@@ -1,10 +1,10 @@
 import type { Chart } from 'chart.js';
 import { mountUpdatingScreen } from '../mountUpdatingScreen';
-import { SimulatorScreen, type SimulatorScreenProps } from './SimulatorScreen';
-import { SimulatorDialog, type Dialog, type EventInput, type Preset, type ScenarioInput, type SimulatorDialogProps } from './SimulatorDialog';
+import { ConnectedSimulatorScreen, type SimulatorScreenProps } from './SimulatorScreen';
+import { simulatorDialogId, type Dialog, type EventInput, type Preset, type ScenarioInput } from './SimulatorDialog';
 import type { SimulationEvent } from './ScenarioEvents';
 import type { ForecastMonth } from './MonthlyTable';
-import { trajectoryData, type BalancePoint } from './trajectoryData';
+import type { BalancePoint } from './trajectoryData';
 
 type Config = Record<string, string>;
 type Setting = string | number | boolean | null;
@@ -53,14 +53,27 @@ export class SimulatorController {
     outlierSensitivity = 2;
     seasonalityMode = 'disabled';
     private _configSyncTimer?: number;
-    private _tableDebounceTimer?: number;
     private _pendingConfigUpdates: Config = {};
-    private _tableMonths?: ForecastMonth[];
     private _isSimulating = false;
     private _simNeedsRerun = false;
     private _simSeq = 0;
-    private _dialog: { unmount(): void } | null = null;
-    private _screen: ReturnType<typeof mountUpdatingScreen<SimulatorScreenProps>> | null = null;
+    private dialog: Dialog | null = null;
+    private dialogKey = 0;
+    private chartRevision = 0;
+    private preferencesRevision = 0;
+    private readonly onChart = (chart: Chart<'line'> | null) => { this.chart = chart; };
+    private readonly t = (key: string) => this.host.i18n.t(key);
+    private readonly monthLabel = (month: string) => this.formatMonthLabel(month);
+    private _screen: { unmount(): void } | null = null;
+    private snapshot?: SimulatorScreenProps;
+    private readonly listeners = new Set<() => void>();
+
+    readonly subscribe = (listener: () => void) => {
+        this.listeners.add(listener);
+        return () => { this.listeners.delete(listener); };
+    };
+
+    readonly getSnapshot = () => this.snapshot ??= this.screenProps();
 
     _saveParam(key: string, val: Setting) {
         this.host.ProfileStorage.set(key, val);
@@ -142,17 +155,12 @@ export class SimulatorController {
         this.host.ProfileStorage.set('sim_outlier_sensitivity', this.outlierSensitivity);
         this.host.ProfileStorage.set('sim_seasonality_mode', this.seasonalityMode);
         this.host.ProfileStorage.set('sim_scenario_level', this.scenarioLevel);
+        this.preferencesRevision++;
         this.host.ProfileStorage.set('sim_table_open', getSetting('sim_table_open', 'false') === 'true');
         this.host.ProfileStorage.set('sim_sources_open', getSetting('sim_sources_open', 'false') === 'true');
 
         // SWR : Rendu instantané si une simulation est déjà en mémoire de session (0 ms)
-        if (this.scenarios && this.scenarios.length > 0 && this.simulationData) {
-            const root = document.getElementById('simulatorRoot');
-            if (root) {
-                this.refreshScreen();
-                this.updateLiveSimulationView(true);
-            }
-        }
+        if (this.simulationData) this.refreshScreen();
 
         await this.loadData();
     }
@@ -189,25 +197,14 @@ export class SimulatorController {
             this.host.showToast(this.host.i18n.t('error_loading_data') || "Erreur de chargement", "error");
         } finally {
             this.isLoading = false;
-            const root = document.getElementById('simulatorRoot');
-            if (root) {
-                this.refreshScreen();
-                this.updateLiveSimulationView(true);
-            } else {
-                this.render();
-            }
+            this.refreshScreen();
         }
     }
 
     destroy() {
-        this.closeModal();
-        clearTimeout(this._tableDebounceTimer);
+        this.dialog = null;
         this._screen?.unmount();
         this._screen = null;
-        if (this.chart) {
-            this.chart.destroy();
-            this.chart = null;
-        }
     }
 
     headerProps(): SimulatorScreenProps['header'] {
@@ -228,7 +225,8 @@ export class SimulatorController {
     }
 
     refreshScreen() {
-        this._screen?.update(this.screenProps());
+        this.snapshot = this.screenProps();
+        this.listeners.forEach(listener => listener());
     }
 
     eventProps(): SimulatorScreenProps['events'] {
@@ -287,10 +285,16 @@ export class SimulatorController {
             sources: { open: this.host.ProfileStorage.get('sim_sources_open') === 'true', toggle: () => this.toggleSection('sources'),
                 scenarioLabel: level => this.getScenarioLabel(level) },
             advice: { adjustment: this.varExpenseAdjustmentPct, apply: pct => this.applyBreakEvenEffort(pct), reset: () => this.resetEffort() },
+            preferencesRevision: this.preferencesRevision,
             tableOpen: this.host.ProfileStorage.get('sim_table_open') === 'true',
-            table: { months: this._tableMonths || [], monthLabel: month => this.formatMonthLabel(month),
+            chart: { Chart: this.host.Chart, months: this.simulationData?.monthly_data,
+                confidence: (this.simulationData?.variable_expense_stddev ?? 0) > 0, horizon: this.horizonMonths,
+                lang: this.host.i18n.lang, monthLabel: this.monthLabel, t: this.t, revision: this.chartRevision, onChart: this.onChart },
+            dialog: this.dialog && { ...this.dialog, t: this.t, close: () => this.closeModal() },
+            dialogKey: this.dialogKey,
+            table: { months: this.simulationData?.monthly_data ?? [], monthLabel: month => this.formatMonthLabel(month),
                 t: key => this.host.i18n.t(key), tp: (key, params) => this.host.i18n.tp(key, params) },
-            toggleTable: () => this.toggleSection('table'),
+            saveTableOpen: open => this._saveParam('sim_table_open', open),
         };
     }
 
@@ -298,10 +302,8 @@ export class SimulatorController {
         const root = document.getElementById('mainContent');
         if (!root || this.host.app.currentView !== 'simulator') return;
         this.destroy();
-        const data = this.simulationData;
-        this._tableMonths = data?.monthly_data;
-        this._screen = mountUpdatingScreen(root, this.screenProps(), props => <SimulatorScreen {...props} />);
-        this.renderChart();
+        this.refreshScreen();
+        this._screen = mountUpdatingScreen(root, this, controller => <ConnectedSimulatorScreen store={controller} />);
     }
 
     formatMonthLabel(monthStr: string) {
@@ -314,112 +316,9 @@ export class SimulatorController {
         return `${capitalized} ${y}`;
     }
 
-    updateMonthlyTable() {
-        if (this.host.ProfileStorage.get('sim_table_open') !== 'true') return;
-        this._tableMonths = this.simulationData?.monthly_data;
-        this.refreshScreen();
-    }
-
-    chartData(data: Simulation) {
-        return trajectoryData(data.monthly_data, data.variable_expense_stddev > 0,
-            this.horizonMonths, month => this.formatMonthLabel(month), key => this.host.i18n.t(key));
-    }
-
     renderChart() {
-        const canvas = document.getElementById('simChartCanvas');
-        if (!(canvas instanceof HTMLCanvasElement) || !this.simulationData || !this.simulationData.monthly_data) return;
-
-        if (this.chart) {
-            this.chart.destroy();
-            this.chart = null;
-        }
-
-        const isDark = document.body.classList.contains('theme-dark');
-        const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)';
-        const zeroGridColor = isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.22)';
-        const textColor = isDark ? '#94a3b8' : '#64748b';
-
-        const isMobile = window.innerWidth <= 600;
-        const tickFontSize = isMobile ? 10 : 11;
-
-        const ctx = canvas;
-        this.chart = new this.host.Chart(ctx, {
-            type: 'line',
-            data: this.chartData(this.simulationData),
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: {
-                    duration: 250,
-                    easing: 'easeOutQuad'
-                },
-                interaction: {
-                    intersect: false,
-                    mode: 'index'
-                },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-                        titleColor: isDark ? '#fff' : '#0f172a',
-                        bodyColor: isDark ? '#cbd5e1' : '#334155',
-                        borderColor: isDark ? '#334155' : '#e2e8f0',
-                        borderWidth: 1,
-                        padding: 10,
-                        callbacks: {
-                            label: function(context) {
-                                let label = context.dataset.label || '';
-                                if (label) label += ': ';
-                                if (context.parsed.y === null) return label;
-                                label += context.parsed.y.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
-                                return label;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    x: {
-                        grid: {
-                            color: gridColor,
-                        },
-                        ticks: {
-                            color: textColor,
-                            font: { size: tickFontSize },
-                            maxTicksLimit: isMobile ? 6 : 12,
-                            maxRotation: isMobile ? 35 : 0
-                        }
-                    },
-                    y: {
-                        grace: '5%',
-                        grid: {
-                            color: (context) => {
-                                if (context.tick && context.tick.value === 0) {
-                                    return zeroGridColor;
-                                }
-                                return gridColor;
-                            },
-                            lineWidth: (context) => {
-                                if (context.tick && context.tick.value === 0) {
-                                    return 1.5;
-                                }
-                                return 1;
-                            },
-                        },
-                        ticks: {
-                            color: textColor,
-                            font: { size: tickFontSize },
-                            maxTicksLimit: isMobile ? 5 : 8,
-                            callback: function(value) {
-                                if (isMobile && Math.abs(Number(value)) >= 1000) {
-                                    return (Number(value) / 1000).toLocaleString('fr-FR', {maximumFractionDigits: 0}) + ' k€';
-                                }
-                                return value.toLocaleString('fr-FR') + ' €';
-                            }
-                        }
-                    }
-                }
-            }
-        });
+        this.chartRevision++;
+        this.refreshScreen();
     }
 
     // ── Handlers & Live Update ──
@@ -435,18 +334,12 @@ export class SimulatorController {
         return level < 0.5 ? t('sim_adv_level_difficult') : t('sim_adv_level_very_difficult');
     }
 
-    _refreshTableSoon() {
-        clearTimeout(this._tableDebounceTimer);
-        this._tableDebounceTimer = window.setTimeout(() => this.updateMonthlyTable(), 150);
-    }
-
     onScenarioInput(val: string) {
         this.scenarioLevel = (parseInt(val) || 0) / 100;
         this.refreshScreen();
         this._onCustomParamTouch();
         this._saveParam('sim_scenario_level', this.scenarioLevel);
         this._triggerLiveSimulation();
-        this._refreshTableSoon();
     }
 
     async setScenarioLevel(level: number) {
@@ -521,15 +414,16 @@ export class SimulatorController {
         this.simMode = targetMode;
         this._saveParam('sim_mode', targetMode);
 
-        this.restoreParameters(key => this.host.ProfileStorage.get(key));
+        this.restoreParameters(key => this.host.ProfileStorage.get(key) ?? this.host.app.config[key] ?? null);
         this._batchSaveParams({
             sim_scenario_level: String(this.scenarioLevel), sim_income_mode: this.incomeMode,
             sim_custom_income: this.customIncomeAmount === null ? '' : String(this.customIncomeAmount),
             sim_var_expense_adj: String(this.varExpenseAdjustmentPct), sim_inflation_rate: String(this.inflationRate),
             sim_seasonality_mode: this.seasonalityMode, sim_outlier_sensitivity: String(this.outlierSensitivity),
         });
+        this.refreshScreen();
         await this.runSimulation();
-        this.render();
+        this.refreshScreen();
         this.host.showToast(this.host.i18n.t('sim_toast_mode_' + targetMode + '_activated'), 'info');
     }
 
@@ -558,7 +452,7 @@ export class SimulatorController {
         if (section === 'table') {
             const open = this.host.ProfileStorage.get('sim_table_open') !== 'true';
             this._saveParam('sim_table_open', open);
-            if (open) this._tableMonths = this.simulationData?.monthly_data;
+            this.preferencesRevision++;
             this.refreshScreen();
         } else if (section === 'sources') {
             this._saveParam('sim_sources_open', this.host.ProfileStorage.get('sim_sources_open') !== 'true');
@@ -566,41 +460,22 @@ export class SimulatorController {
         }
     }
 
-    updateLiveSimulationView(updateTable = false) {
-        const data = this.simulationData;
-        if (!data) return;
-
-        // 1. Live Chart morphing with exact data keys
-        // Le nombre de courbes dépend des bandes de confiance : s'il change, on reconstruit le graphique
-        const hasConfidence = data.variable_expense_stddev > 0;
-        const chart = this.chart;
-        if (chart && data.monthly_data && chart.data.datasets.length === (hasConfidence ? 4 : 2)) {
-            const next = this.chartData(data);
-            chart.data.labels = next.labels;
-            next.datasets.forEach((dataset, index) => Object.assign(chart.data.datasets[index], dataset));
-            chart.update();
-        } else {
-            this.renderChart();
-        }
-
-        // 2. Update KPI container
-        if (updateTable) this._tableMonths = data.monthly_data;
-
+    updateLiveSimulationView(_updateTable = false) {
         this.refreshScreen();
-
     }
 
     async onIncomeModeChange(val: string) {
         this.incomeMode = val;
-        this._onCustomParamTouch();
         this._saveParam('sim_income_mode', val);
-        if (val === 'custom' && !this.customIncomeAmount) {
+        if (val === 'custom' && this.customIncomeAmount === null) {
             const defaultAmt = (this.simulationData && this.simulationData.predicted_salary) ? this.simulationData.predicted_salary : 2500;
             this.customIncomeAmount = defaultAmt;
             this._saveParam('sim_custom_income', defaultAmt);
         }
+        this._onCustomParamTouch();
+        this.refreshScreen();
         await this.runSimulation();
-        this.render();
+        this.refreshScreen();
     }
 
     async onCustomIncomeChange(val: string) {
@@ -633,14 +508,13 @@ export class SimulatorController {
         this.refreshScreen();
         this._saveParam('sim_var_expense_adj', this.varExpenseAdjustmentPct);
         this._triggerLiveSimulation();
-        this._refreshTableSoon();
     }
 
     async applyBreakEvenEffort(pct: number) {
-        this._onCustomParamTouch();
         // Arrondi au pourcent supérieur (pas de 1%), plafonné à 100%
-        let targetPct = Math.min(100, Math.ceil(pct));
+        const targetPct = Math.min(100, Math.ceil(pct));
         this.varExpenseAdjustmentPct = -(targetPct / 100.0);
+        this._onCustomParamTouch();
         this._saveParam('sim_var_expense_adj', this.varExpenseAdjustmentPct);
         this.refreshScreen();
         await this.runSimulation();
@@ -672,7 +546,6 @@ export class SimulatorController {
         this.refreshScreen();
         this._saveParam('sim_active_scenario', this.activeScenarioId);
         await this.runSimulation();
-        this.refreshScreen();
         this.updateLiveSimulationView(true);
     }
 
@@ -685,7 +558,6 @@ export class SimulatorController {
                 if (ev) ev.is_active = isActive;
             }
             await this.runSimulation();
-            this.refreshScreen();
             this.updateLiveSimulationView(true);
         } catch (err) {
             console.error("[SimulatorView] Erreur toggle event:", err);
@@ -705,11 +577,9 @@ export class SimulatorController {
     }
 
     showDialog(options: Dialog) {
-        this.closeModal();
-        const container = document.getElementById('simModalsContainer');
-        if (container) this._dialog = mountUpdatingScreen<SimulatorDialogProps>(container, {
-            ...options, close: () => this.closeModal(), t: key => this.host.i18n.t(key),
-        }, props => <SimulatorDialog {...props} />);
+        this.dialog = options;
+        this.dialogKey++;
+        this.refreshScreen();
     }
 
     renderScenarioModal() {
@@ -876,8 +746,8 @@ export class SimulatorController {
     }
 
     closeModal(modalId?: string) {
-        if (modalId && !document.getElementById(modalId)) return;
-        this._dialog?.unmount();
-        this._dialog = null;
+        if (!this.dialog || (modalId && simulatorDialogId(this.dialog.kind) !== modalId)) return;
+        this.dialog = null;
+        this.refreshScreen();
     }
 }

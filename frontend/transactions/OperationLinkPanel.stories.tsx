@@ -35,3 +35,25 @@ export const RetrySearch: StoryObj<typeof OperationLinkPanel> = {
         await expect(await canvas.findByRole('button', { name: 'Choisir' })).toBeVisible();
     },
 };
+
+export const SuggestionsFollowSearch: StoryObj<typeof OperationLinkPanel> = {
+    args: { search: async query => query ? [{...row, id: 72, description: 'Bus', planned_amount: -21.05}] : [row] },
+    play: async ({canvas, canvasElement, userEvent, args}) => {
+        const open = canvas.getByRole('button', {name: /Rechercher/});
+        await userEvent.click(open);
+        await expect(open).toHaveAttribute('aria-expanded', 'true');
+        await userEvent.click(await canvas.findByRole('button', {name: 'Choisir'}));
+        const confirm = canvas.getByRole('button', {name: /Confirmer la liaison/});
+        await expect(confirm).toBeVisible();
+        await userEvent.type(canvas.getByPlaceholderText('Filtrer par libellé ou montant...'), 'Bus');
+        await expect(confirm).not.toBeVisible();
+        await canvas.findByText('Bus');
+        await expect(canvas.queryByText(row.description)).toBeNull();
+        await userEvent.click(open);
+        await expect(open).toHaveAttribute('aria-expanded', 'false');
+        await expect(canvasElement.querySelector('#op_link_panel')).not.toBeVisible();
+        await userEvent.click(open);
+        await expect(await canvas.findByText(row.description)).toBeVisible();
+        await expect(args.save).not.toHaveBeenCalled();
+    },
+};

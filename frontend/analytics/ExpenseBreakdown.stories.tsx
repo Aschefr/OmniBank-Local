@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-vite';
-import {expect, fn, waitFor, within} from 'storybook/test';
+import {expect, fireEvent, fn, waitFor, within} from 'storybook/test';
 import {ExpenseBreakdown} from './ExpenseBreakdown';
 import {analyticsCharts} from './charts';
 
@@ -51,5 +51,21 @@ export const RankedCategoriesAndRing: StoryObj<typeof ExpenseBreakdown> = {
         await expect(canvasElement.querySelector('.an-other-list')).not.toBeVisible();
         await userEvent.click(canvas.getByRole('button',{name:'Barres'}));
         await expect(canvas.getAllByRole('link')).toHaveLength(16);
+    },
+};
+
+export const OutsidePressRestoresTotal: StoryObj<typeof ExpenseBreakdown> = {
+    play: async ({canvas, canvasElement, userEvent}) => {
+        await userEvent.click(canvas.getByRole('button', {name:'Anneau'}));
+        const slice = canvasElement.querySelector('.an-slice')!;
+        const center = canvasElement.querySelector('.an-center-value')!;
+        const total = center.textContent;
+        fireEvent.pointerDown(slice, {pointerType:'touch'});
+        await waitFor(() => expect(center.textContent).not.toBe(total));
+        const amount = center.textContent;
+        fireEvent.pointerDown(center, {pointerType:'touch'});
+        await expect(center.textContent).toBe(amount);
+        fireEvent.pointerDown(canvasElement, {pointerType:'touch'});
+        await waitFor(() => expect(center.textContent).toBe(total));
     },
 };

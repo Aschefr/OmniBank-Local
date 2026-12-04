@@ -8,6 +8,8 @@ interface Selection {anchor:HTMLElement;menu:SegmentProps}
 export function SegmentPopover() {
     const [selection,setSelection]=useState<Selection|null>(null);
     const [position,setPosition]=useState({left:0,top:0});
+    const [pending,setPending]=useState<ReadonlySet<number>>(new Set());
+    const inFlight=useRef(new Set<number>());
     const panel=useRef<HTMLDivElement>(null);
     useImperativeHandle(segmentPopover,()=>({
         open:(anchor,menu)=>setSelection({anchor,menu}),
@@ -47,10 +49,28 @@ export function SegmentPopover() {
     },[selection]);
     if(!selection) return null;
     const {menu}=selection;
-    const choose=(action:()=>void)=>()=>{setSelection(null);action();};
-    return createPortal(<div ref={panel} id="ganttPopoverActive" className="gantt-popover" role="dialog"
+    const busy=pending.has(menu.tx.id);
+    const dismiss=(action:()=>void)=>()=>{
+        if(inFlight.current.has(menu.tx.id)) return;
+        setSelection(null);
+        action();
+    };
+    const run=(action:()=>void | Promise<void>)=>async()=>{
+        const id=menu.tx.id;
+        if(inFlight.current.has(id)) return;
+        inFlight.current.add(id);
+        setPending(new Set(inFlight.current));
+        try {
+            await action();
+        } finally {
+            inFlight.current.delete(id);
+            setPending(new Set(inFlight.current));
+            setSelection(current=>current?.menu.tx.id===id ? null : current);
+        }
+    };
+    return createPortal(<div ref={panel} id="ganttPopoverActive" className="gantt-popover" role="dialog" aria-busy={busy}
         aria-label={selection.menu.t('rec_popover_title')} style={{padding:8,width:260,...position}}>
-        <SegmentMenu {...menu} confirm={choose(menu.confirm)} skip={choose(menu.skip)} reconcile={choose(menu.reconcile)}
-            restore={choose(menu.restore)} edit={choose(menu.edit)} toggleClosed={choose(menu.toggleClosed)}/>
+        <SegmentMenu {...menu} busy={busy} confirm={run(menu.confirm)} skip={run(menu.skip)} reconcile={run(menu.reconcile)}
+            restore={run(menu.restore)} edit={dismiss(menu.edit)} toggleClosed={dismiss(menu.toggleClosed)}/>
     </div>,document.body);
 }

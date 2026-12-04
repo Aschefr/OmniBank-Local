@@ -19,7 +19,7 @@ function CandidateRow({ candidate: c, selected, t, choose }: { candidate: LinkCa
                 {c.holds_bank_line && <span title={t('link_candidate_held_tip')} style={{ fontSize: 10.5, fontWeight: 600, color: '#f59e0b', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 4, padding: '1px 5px', marginLeft: 6, whiteSpace: 'nowrap' }}>
                     {t('link_candidate_held').replace('{amount}', Number(c.amount || 0).toFixed(2) + ' €')}</span>}</div></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}><span style={{ fontWeight: 700, fontSize: 12.5, color: 'var(--accent)' }}>{shownAmount(c).toFixed(2)} €</span>
-            <button type="button" className={'btn btn-sm ' + (selected ? 'btn-primary' : 'btn-secondary')} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 4 }}>{selected ? '✓ Choisi' : 'Choisir'}</button></div></div>;
+            <button type="button" aria-pressed={selected} className={'btn btn-sm ' + (selected ? 'btn-primary' : 'btn-secondary')} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 4 }}>{selected ? '✓ Choisi' : 'Choisir'}</button></div></div>;
 }
 export function OperationLinkPanel({ search, save, current, t }: Props) {
     const [open, setOpen] = useState(false), [query, setQuery] = useState(''), [refresh, setRefresh] = useState(0);
@@ -52,14 +52,14 @@ export function OperationLinkPanel({ search, save, current, t }: Props) {
                     <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>{t('op_link_forecast_sub')}</p>
                 </div>
             </div>
-            <button type="button" id="op_link_toggle_btn" className="btn btn-secondary btn-sm" onClick={() => { setOpen(!open); setTarget(null); }} style={{ fontSize: '12px', fontWeight: '600', padding: '4px 10px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <button type="button" id="op_link_toggle_btn" aria-expanded={open} aria-controls="op_link_panel" className="btn btn-secondary btn-sm" onClick={() => { setOpen(!open); setTarget(null); setQuery(''); setState('loading'); }} style={{ fontSize: '12px', fontWeight: '600', padding: '4px 10px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <span id="op_link_toggle_icon">{open ? "✕" : "🔍"}</span> <span id="op_link_toggle_text" >{open ? t('btn_cancel') : t('op_btn_find_existing')}</span>
             </button>
         </div>
         <div id="op_link_panel" ref={panel} style={{ display: open ? "block" : "none", marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                <input type="text" id="op_link_search_input" className="inline-input" placeholder="Filtrer par libellé ou montant..." style={{ flex: '1', fontSize: '12px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)' }} ref={searchInput} value={query} onChange={e => setQuery(e.target.value)} />
-                <button type="button" className="btn btn-secondary btn-sm" style={{ fontSize: '12px', padding: '6px 10px', borderRadius: '6px' }} onClick={() => setRefresh(n => n + 1)}>Actualiser</button>
+                <input type="text" id="op_link_search_input" className="inline-input" placeholder="Filtrer par libellé ou montant..." style={{ flex: '1', fontSize: '12px', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)' }} ref={searchInput} value={query} onChange={e => { setTarget(null); setState('loading'); setQuery(e.target.value); }} />
+                <button type="button" className="btn btn-secondary btn-sm" style={{ fontSize: '12px', padding: '6px 10px', borderRadius: '6px' }} onClick={() => { setTarget(null); setState('loading'); setRefresh(n => n + 1); }}>Actualiser</button>
             </div>
             <div id="op_link_results" style={{ maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {state === 'ready' && candidates.length ? candidates.map(c => <CandidateRow key={c.id} candidate={c} selected={c.id === target?.id} t={t} choose={() => {

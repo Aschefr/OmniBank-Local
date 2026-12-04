@@ -4,13 +4,12 @@ import {controllerMethods} from '../controllerMethods';
 import {reconciliationActions} from '../transactions/reconciliation';
 import type {Occurrence, Series} from './series';
 interface TimelineHost {
-    toggleSkipInDetails(id:number, template:number):void; restoreForecastAmount(id:number):void;
+    toggleSkipInDetails(id:number, template:number):Promise<void>; restoreForecastAmount(id:number):Promise<void>;
     reopenTemplate(id:number):void; showCloseModal(id:number):void;
     templates: Series[]; lastDisplayTemplates?: Series[]; allTransactions: Occurrence[];
     selectedYear: number; sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
     getAutoSkipStatus(tx: Occurrence, template?: Series): {popoverText: string} | null;
     refreshScreen(): void; renderMainContent(): void; loadData(): Promise<void>;
-    renderTemplateDetails(id: number): void; renderTimeline?(): void;
 }
 // static/js/views/recurrences/recurrences_timeline.js — Vues Tableau & Chronogramme Gantt 12 mois
 export const timelineActions = controllerMethods<TimelineHost>()({
@@ -82,9 +81,11 @@ export const timelineActions = controllerMethods<TimelineHost>()({
     },
 
     async toggleReconciliationInDetails(txId: number, templateId: number) {
-        await reconciliationActions.toggle(txId, {
-            refreshView: () => this.loadData()
-        });
+        try {
+            await reconciliationActions.toggle(txId, {refreshView: () => this.loadData()});
+        } catch {
+            // L'action partagée affiche déjà l'erreur.
+        }
     },
 
     setPeriodFilter(freq: string) {
@@ -155,17 +156,7 @@ export const timelineActions = controllerMethods<TimelineHost>()({
             await API.post(`/api/autopilot/review/${txId}/validate?force_keep_current=true`, {});
             showToast(window.i18n ? (window.i18n.t('autopilot_review_validated') || 'Rapprochement confirmé avec succès') : 'Rapprochement confirmé avec succès', 'success');
             
-            // Mise à jour réactive in-situ (Zero F5)
-            const tx = (this.allTransactions || []).find(t => t.id === txId);
-            if (tx) {
-                tx.needs_review = false;
-            }
-            if (typeof this.renderTemplateDetails === 'function' && templateId) {
-                this.renderTemplateDetails(templateId);
-            }
-            if (typeof this.renderTimeline === 'function') {
-                this.renderTimeline();
-            }
+            await this.loadData();
             if (window.app && typeof window.app.updateAutopilotBadge === 'function') {
                 window.app.updateAutopilotBadge();
             }
