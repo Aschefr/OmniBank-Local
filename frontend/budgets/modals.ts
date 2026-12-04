@@ -1,12 +1,10 @@
 import { envelopeDraftPeriod, mountedBudgetEditors, type EditorView, type EnvelopeDraft } from './BudgetEditor';
 import {openBulkDialog} from './BudgetDialogs';
-import {containerRoot} from '../containerRoot';
-import {renderDetailMessage,renderSavings,renderSpending,renderAllocation,renderOperationList,renderEnvelopePreview,type OperationRow} from './EnvelopeDetail';
+import {renderDetailMessage,renderSavings,renderSpending,renderOperationList,renderEnvelopePreview,type OperationRow,type AllocationInput} from './EnvelopeDetail';
 import {renderAccountChoices,renderCategoryChoices,renderSelectedCategories,type OptionGroup} from './EnvelopeChoices';
 import {categoryConflicts} from './conflicts';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
-import {withButtonLoading} from '../common/progress';
 import type {Category} from '../categories/types';
 import type {Envelope,budgetRender} from './render';
 import {t, tp} from './labels';
@@ -27,19 +25,11 @@ function operationRow(tx:Operation):OperationRow {
     return {date:tx.date,label:tx.description,amount:tx.amount,isIncome:tx.is_income,category:tx.category};
 }
 
-let allocationHost:HTMLElement | undefined;
-function closeAllocation() {
-    if (!allocationHost) return;
-    containerRoot(allocationHost).unmount();
-    allocationHost.remove();
-    allocationHost = undefined;
-}
-
 interface Action {id:number; action_id?:number; deleted_count:number}
 interface PeriodOptions {isProject?:boolean; startDate?:string | null; endDate?:string | null; year?:number | null}
 interface Host {
     accounts:NonNullable<Window['app']['accounts']>; budgets:Envelope[]; categories:Category[];
-    selectedCategories:string[]; catAverages:Record<string,{yearly_average:number}>;
+    selectedCategories:string[]; selectedAccountIds:number[]; catAverages:Record<string,{yearly_average:number}>;
     onAccountChange(ids:number[]):void; toggleCategorySelection(name:string,checked:boolean):void;
     getSelectedAccounts():number[]; _showOtherCatTypes?:boolean;
     _currentDetailYear?:number; _currentDetailMonth?:number; _detailArgs?:[number,string,number,number];
@@ -56,11 +46,13 @@ function categoryOwners(names:string[]|undefined) {
 }
 
 export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_envGauge' | 'togglePin'>>()({
-    renderAccountCheckboxes(selected: number[] = []) {
+    categoryQuery:'',
+    renderAccountCheckboxes(selected?:number[]) {
         const container = document.getElementById('budgetAccountCheckboxes');
+        const closed = new Set(this.accounts?.filter(a=>a.is_closed).map(a=>a.id));
+        this.selectedAccountIds = (selected ?? this.selectedAccountIds ?? []).filter(id=>!closed.has(id));
         if (!container || !this.accounts) return;
-
-        renderAccountChoices(container,{accounts:this.accounts,selected,change:ids=>this.onAccountChange(ids)});
+        renderAccountChoices(container,{accounts:this.accounts,selected:this.selectedAccountIds,change:ids=>this.onAccountChange(ids)});
     },
 
     // Catégories qu'une autre enveloppe ouverte suit déjà sur une période (et des comptes) qui recoupent
@@ -81,7 +73,9 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         return categoryConflicts(this.budgets || [], query);
     },
 
-    renderCatCheckboxes(selected: string[] = []) {
+    renderCatCheckboxes(selected: string[] = [],search?:string) {
+        const term = search ?? this.categoryQuery;
+        this.categoryQuery = term;
         const container = document.getElementById('budgetCatCheckboxes');
         if (!container) return;
         const period = envelopeDraftPeriod(mountedBudgetEditors.get(this)?.draft());
@@ -91,7 +85,6 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         // les catégories déjà suivies ailleurs sont rassemblées à part, en fin de liste
         const order = ['expense_var', 'expense_fixed', 'income', 'neutral', 'other'];
         const isSpendType = (type:string) => type === 'expense_var' || type === 'expense_fixed';
-        const term = document.querySelector<HTMLInputElement>('#budgetCatSearch')?.value || '';
         const visible = (this.categories || []).filter(c => !term || window.permissiveMatch(c.name, term));
         const groups:Record<string,Category[]> = {};
         const takenList = [];
@@ -349,7 +342,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
                 const {effective:effectiveBalance} = savingsAfterOverflow(balance, budget?.is_closed ? undefined : this.savingsOverflow);
                 if (this._detailArgs !== request) return;
                 renderSavings(graph,{balance,effective:effectiveBalance,goal,funded,withdrawn,accounts:this.accounts || [],
-                    hosted:hostedTotals(allocs),submit:sign=>this.addAllocationFromDetail(budgetId,sign,budgetName,year,month)});
+                    hosted:hostedTotals(allocs),submit:(sign,input)=>this.addAllocationFromDetail(budgetId,sign,budgetName,year,month,input)});
                 const items = txs.map(operationRow);
                 for (const a of allocs) {
                     const acc = this.accounts?.find(ac => ac.id === a.account_id);
@@ -392,7 +385,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         if (!returnTo) this.cancelEditorRequests();
         editor.show({ mode: 'form', initial, returnTo });
         this.renderAccountCheckboxes(existing?.account_ids || []);
-        document.querySelector<HTMLInputElement>('#budgetCatSearch')!.value = '';
+        this.categoryQuery = '';
         this._showOtherCatTypes = false;
         this.selectedCategories = [...(existing?.categories || [])];
         this.renderCatCheckboxes(this.selectedCategories);
@@ -425,83 +418,80 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         }, budget, returnTo);
     },
 
-    async saveForm(triggerBtn?:HTMLElement) {
+    async saveForm() {
         const editor = mountedBudgetEditors.get(this);
         const view = editor?.view();
         const draft = editor?.draft();
         if (!editor || view?.mode !== 'form' || !draft) return;
-        const btn = triggerBtn || document.getElementById('budgetSaveBtn');
-        return withButtonLoading(btn, async () => {
-            const id = draft.id;
-            const name = draft.name.trim();
-            const amount = parseFloat(draft.amount);
-            const isSavings = draft.type === 'savings';
-            const isProject = draft.type === 'project';
-            const period = envelopeDraftPeriod(draft);
-            const categories = (isProject || isSavings) ? [] : this.selectedCategories;
+        const id = draft.id;
+        const name = draft.name.trim();
+        const amount = parseFloat(draft.amount);
+        const isSavings = draft.type === 'savings';
+        const isProject = draft.type === 'project';
+        const period = envelopeDraftPeriod(draft);
+        const categories = (isProject || isSavings) ? [] : this.selectedCategories;
 
-            if (!name) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_name_required'));
-            // Sans catégorie, une enveloppe de dépenses ne suivrait rien
-            if (!isProject && !isSavings && !categories.length) {
-                return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('bv_form_cat_required') || "Choisissez au moins une catégorie : sans catégorie, l'enveloppe ne suit aucune dépense.");
+        if (!name) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_name_required'));
+        // Sans catégorie, une enveloppe de dépenses ne suivrait rien
+        if (!isProject && !isSavings && !categories.length) {
+            return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('bv_form_cat_required') || "Choisissez au moins une catégorie : sans catégorie, l'enveloppe ne suit aucune dépense.");
+        }
+        if (isNaN(amount) || amount < 0) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_invalid_amount'));
+
+        const startDate = period === 'custom' ? (draft.startDate || null) : null;
+        const endDate = period === 'custom' ? (draft.endDate || null) : null;
+        if (period === 'custom' && (!startDate || !endDate)) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_custom_dates_required') || 'Please select start and end dates.');
+
+        const envelope_type = isSavings ? 'savings' : 'spending';
+        const account_ids = window.app?.config?.enable_org_mode === 'true' ? this.getSelectedAccounts() : null;
+        const isLocked = draft.locked;
+        const payload = { name, monthly_amount: amount, period, is_project: isProject, categories, start_date: startDate, end_date: endDate, account_ids, envelope_type, is_locked: isLocked };
+
+        try {
+            let savedId = id;
+            let actionId = null;
+            if (id) {
+                const res = await API.put<Action>(`/api/budgets/${id}`, payload);
+                actionId = res.action_id;
+            } else {
+                const res = await API.post<Action>('/api/budgets/', payload);
+                savedId = res.id;
+                actionId = res.action_id;
             }
-            if (isNaN(amount) || amount < 0) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_invalid_amount'));
 
-            const startDate = period === 'custom' ? (draft.startDate || null) : null;
-            const endDate = period === 'custom' ? (draft.endDate || null) : null;
-            if (period === 'custom' && (!startDate || !endDate)) return showInlineMessage(window.i18n.t('title_info'), window.i18n.t('budget_custom_dates_required') || 'Please select start and end dates.');
+            if (!id) this._pendingHighlightName = name;
 
-            const envelope_type = isSavings ? 'savings' : 'spending';
-            const account_ids = window.app?.config?.enable_org_mode === 'true' ? this.getSelectedAccounts() : null;
-            const isLocked = draft.locked;
-            const payload = { name, monthly_amount: amount, period, is_project: isProject, categories, start_date: startDate, end_date: endDate, account_ids, envelope_type, is_locked: isLocked };
-
-            try {
-                let savedId = id;
-                let actionId = null;
-                if (id) {
-                    const res = await API.put<Action>(`/api/budgets/${id}`, payload);
-                    actionId = res.action_id;
-                } else {
-                    const res = await API.post<Action>('/api/budgets/', payload);
-                    savedId = res.id;
-                    actionId = res.action_id;
-                }
-
-                if (!id) this._pendingHighlightName = name;
-
-                // Fermer l'éditeur dès la confirmation, sauf pour une édition depuis le détail.
-                const isCurrent = (expected: EditorView) => mountedBudgetEditors.get(this) === editor && editor.view() === expected;
-                let updatedDetail: EditorView | undefined;
-                if (isCurrent(view)) {
-                    if (view.returnTo && savedId) {
-                        updatedDetail = { mode: 'detail', detail: { id: savedId, title: name } };
-                        editor.show(updatedDetail);
-                    } else this.closeUnifiedModal();
-                }
-
-                const toastMsg = id ? window.i18n.t('msg_envelope_updated') : window.i18n.t('msg_envelope_created');
-                showUndoToast(toastMsg, actionId, () => this.loadBudgets().then(() => this.loadStatus()));
-
-                // Parallélisation des rechargements en tâche de fond (Promise.all)
-                const refreshJobs = [
-                    this.loadBudgets(),
-                    this.loadStatus()
-                ];
-                if (window.app && typeof window.app.refreshSidebar === 'function') {
-                    refreshJobs.push(window.app.refreshSidebar());
-                }
-                await Promise.all(refreshJobs);
-
-                if (updatedDetail && savedId && isCurrent(updatedDetail)) {
-                    const y = this._currentDetailYear;
-                    const m = this._currentDetailMonth;
-                    if (y && m) await this.showDetail(savedId, name, y, m);
-                }
-            } catch(e) {
-                showToast(errorMessage(e) || window.i18n.t('budget_ai_create_fail'), 'error', 5000);
+            // Fermer l'éditeur dès la confirmation, sauf pour une édition depuis le détail.
+            const isCurrent = (expected: EditorView) => mountedBudgetEditors.get(this) === editor && editor.view() === expected;
+            let updatedDetail: EditorView | undefined;
+            if (isCurrent(view)) {
+                if (view.returnTo && savedId) {
+                    updatedDetail = { mode: 'detail', detail: { id: savedId, title: name } };
+                    editor.show(updatedDetail);
+                } else this.closeUnifiedModal();
             }
-        });
+
+            const toastMsg = id ? window.i18n.t('msg_envelope_updated') : window.i18n.t('msg_envelope_created');
+            showUndoToast(toastMsg, actionId, () => this.loadBudgets().then(() => this.loadStatus()));
+
+            // Parallélisation des rechargements en tâche de fond (Promise.all)
+            const refreshJobs = [
+                this.loadBudgets(),
+                this.loadStatus()
+            ];
+            if (window.app && typeof window.app.refreshSidebar === 'function') {
+                refreshJobs.push(window.app.refreshSidebar());
+            }
+            await Promise.all(refreshJobs);
+
+            if (updatedDetail && savedId && isCurrent(updatedDetail)) {
+                const y = this._currentDetailYear;
+                const m = this._currentDetailMonth;
+                if (y && m) await this.showDetail(savedId, name, y, m);
+            }
+        } catch(e) {
+            showToast(errorMessage(e) || window.i18n.t('budget_ai_create_fail'), 'error', 5000);
+        }
     },
 
     async updateAmount(id:number, val:string | number) {
@@ -570,42 +560,28 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
     },
 
     async showAllocationForm(budgetId:number) {
-        closeAllocation();
-        const card = document.querySelector(`[data-budget-id="${budgetId}"]`);
-        if (!card) return;
-        const host = document.createElement('div');
-        allocationHost = host;
-        card.appendChild(host);
         let allocations:Allocation[] = [];
         try { allocations = await API.get<Allocation[]>(`/api/budgets/${budgetId}/allocations`); } catch {}
-        if (allocationHost !== host || !host.isConnected) return;
-        renderAllocation(host,{accounts:this.accounts || [],hosted:hostedTotals(allocations),inline:true,
-            submit:sign=>this.addAllocation(budgetId,sign),close:closeAllocation});
-        document.querySelector<HTMLInputElement>('#allocAmount')?.focus();
+        return {accounts:this.accounts || [],hosted:hostedTotals(allocations),t:(key:string)=>t(key),money:formatCurrency,
+            submit:(sign:1|-1,input:AllocationInput)=>this.addAllocation(budgetId,sign,input)};
     },
 
-    async addAllocation(budgetId:number, sign:number) {
-        const amountInput = document.querySelector<HTMLInputElement>('#allocAmount');
-        const noteInput = document.querySelector<HTMLInputElement>('#allocNote');
-        const accSelect = document.querySelector<HTMLSelectElement>('#allocAccountId');
-        const amount = parseFloat(amountInput?.value ?? '');
-        if (isNaN(amount) || amount <= 0) return;
-        const account_id = accSelect && accSelect.value ? parseInt(accSelect.value) : null;
-
+    async addAllocation(budgetId:number, sign:number, {amount,note,account_id}:AllocationInput) {
         try {
             const res = await API.post<Action>(`/api/budgets/${budgetId}/allocations`, {
                 amount: amount * sign,
-                note: noteInput?.value || null,
+                note,
                 date: new Date().toISOString().split('T')[0],
-                account_id: account_id,
+                account_id,
             });
-            if (allocationHost?.contains(amountInput)) closeAllocation();
             await this.loadStatus();
             window.app.refreshSidebar();
             const toastMsg = sign > 0 ? `↑ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_deposit').toLowerCase()}` : `↓ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_withdrawal').toLowerCase()}`;
             showUndoToast(toastMsg, res.action_id, () => this.loadStatus());
+            return true;
         } catch(e) {
             showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
+            return false;
         }
     },
 
@@ -634,30 +610,23 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
         }
     },
 
-    async addAllocationFromDetail(budgetId:number, sign:number, budgetName:string, year:number, month:number) {
-        const amountInput = document.querySelector<HTMLInputElement>('#detailAllocAmount');
-        const noteInput = document.querySelector<HTMLInputElement>('#detailAllocNote');
-        const accSelect = document.querySelector<HTMLSelectElement>('#detailAllocAccountId');
-        const amount = parseFloat(amountInput?.value ?? '');
-        if (isNaN(amount) || amount <= 0) return;
-        const account_id = accSelect && accSelect.value ? parseInt(accSelect.value) : null;
-
+    async addAllocationFromDetail(budgetId:number, sign:number, budgetName:string, year:number, month:number, {amount,note,account_id}:AllocationInput) {
+        const request = this._detailArgs;
         try {
             await API.post(`/api/budgets/${budgetId}/allocations`, {
                 amount: amount * sign,
-                note: noteInput?.value || null,
+                note,
                 date: new Date().toISOString().split('T')[0],
-                account_id: account_id,
+                account_id,
             });
-            if (amountInput) amountInput.value = '';
-            if (noteInput) noteInput.value = '';
-            if (accSelect) accSelect.value = '';
             await this.loadStatus();
             window.app.refreshSidebar();
             showToast(sign > 0 ? `↑ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_deposit').toLowerCase()}` : `↓ ${formatCurrency(amount)} ${window.i18n.t('budget_savings_withdrawal').toLowerCase()}`, 'success');
-            await this.showDetail(budgetId, budgetName, year, month);
+            if (this._detailArgs === request) await this.showDetail(budgetId, budgetName, year, month);
+            return true;
         } catch(e) {
             showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
+            return false;
         }
     },
 
@@ -673,7 +642,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             ['projects', t('bv_section_projects', 'Projets'), g.projects],
             ['savings', t('budget_savings_section', 'Tirelires'), g.savings],
         ] as [string,string,Envelope[]][]).filter(([, , list]) => list && list.length);
-        openBulkDialog(groups,(ids,button,close)=>withButtonLoading(button,async()=>{
+        openBulkDialog(groups,async(ids,close)=>{
             try {
                 const res = await API.post<Action>('/api/budgets/bulk_delete', { budget_ids: ids });
                 close();
@@ -684,7 +653,7 @@ export const budgetModals = controllerMethods<Host & Pick<typeof budgetRender,'_
             } catch (err) {
                 showInlineMessage(t('title_error', 'Erreur'), errorMessage(err));
             }
-        }));
+        });
     },
 
     async _reloadAfterBulkDelete() {

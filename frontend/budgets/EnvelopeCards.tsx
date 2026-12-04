@@ -1,6 +1,7 @@
-import {Fragment,type ReactNode} from 'react';
+import {createContext, Fragment, useContext, useRef, useState, type ReactNode} from 'react';
 import {BudgetIcon} from './BudgetIcon';
 import {gaugeWidths} from './envelopeTotals';
+import {AllocationForm,type InlineAllocationProps} from './EnvelopeDetail';
 import {t,tp} from './labels';
 
 export interface EnvelopeCardModel {
@@ -11,8 +12,27 @@ export interface EnvelopeCardModel {
 }
 export interface EnvelopeActions {
     showDetail(id:number,name:string,year:number,month:number):void;
-    editBudget(id:number):void; deleteBudget(id:number):void; showAllocationForm(id:number):void; openReviewModalForBudget(id:number):void;
+    editBudget(id:number):void; deleteBudget(id:number):void; showAllocationForm(id:number):Promise<InlineAllocationProps>|void; openReviewModalForBudget(id:number):void;
 }
+type AllocationPanel = {id:number;props:InlineAllocationProps};
+const AllocationContext=createContext<{
+    panel:AllocationPanel|null;
+    open(id:number,load:()=>Promise<InlineAllocationProps>|void):void;
+    close():void;
+}|null>(null);
+
+export function AllocationProvider({children}:{children:ReactNode}) {
+    const [panel,setPanel]=useState<AllocationPanel|null>(null);
+    const sequence=useRef(0);
+    async function open(id:number,load:()=>Promise<InlineAllocationProps>|void) {
+        const request=++sequence.current;
+        setPanel(null);
+        const props=await load();
+        if (props && request===sequence.current) setPanel({id,props});
+    }
+    return <AllocationContext.Provider value={{panel,open,close:()=>setPanel(current=>current===panel ? null : current)}}>{children}</AllocationContext.Provider>;
+}
+
 function IconButton({icon,title,label=title,onClick}:{icon:string;title:string;label?:string;onClick():void}) {
     return <button type="button" className={'bv-icon-btn' + (icon === 'trash' ? ' bv-icon-btn--danger' : '')}
         onClick={onClick} aria-label={label} title={title}><BudgetIcon name={icon}/></button>;
@@ -36,11 +56,17 @@ export function EnvelopeGauge({pct,plannedPct,pace,savings}:Pick<EnvelopeCardMod
     </div>;
 }
 export function EnvelopeCard({card,actions}:{card:EnvelopeCardModel;actions:EnvelopeActions}) {
+    const allocation=useContext(AllocationContext);
+    const form=allocation?.panel?.id===card.id ? allocation.panel.props : null;
+    const openAllocation=()=>allocation
+        ? allocation.open(card.id,()=>actions.showAllocationForm(card.id))
+        : actions.showAllocationForm(card.id);
     const open=()=>actions.showDetail(card.id,card.name,card.year,card.month);
     const edit=t('tooltip_edit','Modifier'), remove=t('tooltip_delete','Supprimer');
     const suffix=card.savings ? '' : ' ' + card.name;
     return <article data-budget-id={card.id} tabIndex={0}
         className={'bv-env' + (card.savings?' bv-env--savings':'') + ' bv-tone-' + card.tone + (card.closed?' bv-env--closed':'') + (card.change?' bv-env--changed':'')}
+        onAnimationEnd={event=>{if(event.target===event.currentTarget) event.currentTarget.classList.remove('bv-env--flash');}}
         onClick={open} onKeyDown={event=>{if(event.key==='Enter' && event.currentTarget===event.target) open();}}>
         <div className="bv-env-head">
             <div className="bv-env-name"><strong>{card.name}</strong>
@@ -49,7 +75,7 @@ export function EnvelopeCard({card,actions}:{card:EnvelopeCardModel;actions:Enve
             </div>
             <div className="bv-env-figures privacy-blur"><strong>{card.amount}</strong><span className={card.change?'bv-changed-value':undefined}> / {card.limit}</span></div>
             <div className="bv-env-actions" onClick={event=>event.stopPropagation()}>
-                {card.savings && !card.closed && <IconButton icon="plus" title={t('budget_savings_add_funds','Alimenter')} onClick={()=>actions.showAllocationForm(card.id)}/>}
+                {card.savings && !card.closed && <IconButton icon="plus" title={t('budget_savings_add_funds','Alimenter')} onClick={openAllocation}/>}
                 <IconButton icon="pencil" title={edit} label={edit+suffix} onClick={()=>actions.editBudget(card.id)}/>
                 <IconButton icon="trash" title={remove} label={remove+suffix} onClick={()=>actions.deleteBudget(card.id)}/>
             </div>
@@ -60,5 +86,6 @@ export function EnvelopeCard({card,actions}:{card:EnvelopeCardModel;actions:Enve
         {card.change && <p className="bv-env-change privacy-blur">{card.change}</p>}
         {card.issue && <CardNote issue onClick={()=>actions.editBudget(card.id)}>{card.issue}</CardNote>}
         {card.suggestion && <CardNote onClick={()=>actions.openReviewModalForBudget(card.id)}>{card.suggestion}</CardNote>}
+        {form && allocation && <AllocationForm {...form} inline close={allocation.close}/>}
     </article>;
 }

@@ -4665,7 +4665,8 @@ async function main() {
                                 });
                                 await page.locator('label:has(#budgetTypeSavings)').click();
                                 await expect(page.locator('#newBudgetPeriod')).toHaveValue('indefinite');
-                                await expect(page.locator('#budgetFormPreview .bv-detail-empty').first()).toBeVisible();
+                                const title = await page.evaluate(() => window.i18n.t('bv_form_preview_savings_title'));
+                                await expect(page.locator('#budgetFormPreview .bv-ops-title')).toHaveText(title);
                             }));
                             await capturePair(pages,pairs,id+'-savings-preview','#budgetFormPreview');
                             await Promise.all(pages.map(page => page.evaluate(() => window.BudgetsView.closeUnifiedModal())));

@@ -20,6 +20,12 @@ export const ReviewAndHistory:StoryObj<typeof BudgetRecommendations>={
         await expect(args.history).toHaveBeenCalledWith('executed');
         await userEvent.click(canvas.getByTitle(fr.budget_suggestions_btn_table));
         await expect(args.review).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByTitle(fr.budget_auto_btn_history_dismissed));
+        await expect(args.history).toHaveBeenCalledWith();
+        await userEvent.click(canvas.getByRole('button',{name:fr.bv_notice_ok}));
+        await expect(args.acknowledge).toHaveBeenCalledOnce();
+        await userEvent.click(canvas.getByRole('button',{name:fr.budget_auto_btn_dismiss_all_month}));
+        await expect(args.dismissAll).toHaveBeenCalledOnce();
     },
 };
 export const CollapsedMonitoring:StoryObj<typeof BudgetRecommendations>={
@@ -29,6 +35,13 @@ export const CollapsedMonitoring:StoryObj<typeof BudgetRecommendations>={
         toggle.focus();
         await userEvent.keyboard('{Enter}');
         await expect(args.toggle).toHaveBeenCalledOnce();
+    },
+};
+export const RefreshMonitoring:StoryObj<typeof BudgetRecommendations>={
+    args:{items:[],strip:{kind:'monitor',collapsed:false,descriptionKey:'budget_auto_active_monitoring_creation_only',lastRun:''}},
+    play:async({args,canvas,userEvent})=>{
+        await userEvent.click(canvas.getByTitle(fr.budget_auto_btn_refresh_tt));
+        await expect(args.refresh).toHaveBeenCalledOnce();
     },
 };
 export const AnalysisRunning:StoryObj<typeof BudgetRecommendations>={

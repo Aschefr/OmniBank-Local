@@ -1,6 +1,6 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn} from 'storybook/test';
-import {AllocationForm,SpendingDetail} from './EnvelopeDetail';
+import {AllocationForm,Operations,SpendingDetail} from './EnvelopeDetail';
 
 const money=(amount:number)=>amount.toFixed(2)+' €';
 const t=(key:string)=>key;
@@ -17,9 +17,20 @@ export const Savings:StoryObj<typeof AllocationForm>={
         await userEvent.selectOptions(canvas.getByRole('combobox'),'2');
         await userEvent.type(canvas.getByRole('spinbutton'),'1.25');
         await userEvent.click(canvas.getByRole('button',{name:'budget_savings_deposit'}));
-        await expect(args.submit).toHaveBeenCalledWith(1);
+        await expect(args.submit).toHaveBeenCalledWith(1,{amount:1.25,note:null,account_id:2});
         await userEvent.click(canvas.getByRole('button',{name:'budget_savings_withdrawal'}));
-        await expect(args.submit).toHaveBeenCalledWith(-1);
+        await expect(args.submit).toHaveBeenCalledWith(-1,{amount:1.25,note:null,account_id:2});
+    },
+};
+
+const remove=fn();
+export const RemoveAllocation:StoryObj<typeof AllocationForm>={
+    render:()=><Operations lang="fr-FR" t={t} money={money} items={[
+        {date:'2028-03-01',label:'Virement',amount:25.75,isIncome:true,remove},
+    ]}/>,
+    play:async({canvas,userEvent})=>{
+        await userEvent.click(canvas.getByRole('button',{name:'tooltip_delete'}));
+        await expect(remove).toHaveBeenCalledOnce();
     },
 };
 

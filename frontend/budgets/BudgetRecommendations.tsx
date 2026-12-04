@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {renderContainer} from '../containerRoot';
+import {renderBudgetOutlet} from './BudgetOutlet';
 import type {Notice,suggestionImpact} from './autopilot';
 
 type Impact=ReturnType<typeof suggestionImpact>;
@@ -98,4 +98,4 @@ export function BudgetRecommendations(props:Props) {
         {props.strip && <div className="bv-sugg-zone"><RecommendationStrip {...props}/></div>}</>;
 }
 
-export function mountBudgetRecommendations(host:HTMLElement,props:Props) {renderContainer(host,<BudgetRecommendations {...props}/>);}
+export function mountBudgetRecommendations(host:HTMLElement,props:Props) {renderBudgetOutlet(host,<BudgetRecommendations {...props}/>);}

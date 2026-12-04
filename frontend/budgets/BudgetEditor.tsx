@@ -6,11 +6,11 @@ import { BudgetIcon as Icon } from './BudgetIcon';
 export interface BudgetEditorActions {
     showEditSection(): void;
     selectedCategories: string[];
-    renderCatCheckboxes(selected: string[]): void;
+    renderCatCheckboxes(selected: string[],search?:string): void;
     invalidateEditorPreview(): void;
     cancelEditorRequests(): void;
     toggleClose(id: number): Promise<void>;
-    saveForm(button: HTMLButtonElement): void;
+    saveForm(): Promise<unknown> | void;
 }
 
 export interface EnvelopeDraft {
@@ -75,6 +75,13 @@ const typeHints = {
 };
 
 function BudgetForm({ t, actions, org, draft, detailId, change, cancel, archive }: FormProps) {
+    const [saving,setSaving]=useState(false);
+    async function save() {
+        if (saving) return;
+        setSaving(true);
+        try { await actions.saveForm(); }
+        finally { setSaving(false); }
+    }
     const savings = draft?.type === 'savings';
     const period = envelopeDraftPeriod(draft);
     return <div id="budgetFormSection" className="bv-form" style={{ display: draft ? 'block' : 'none' }}>
@@ -93,13 +100,13 @@ function BudgetForm({ t, actions, org, draft, detailId, change, cancel, archive 
                 <input type="date" id="newBudgetEndDate" className="inline-input" aria-label={t('bv_custom_end')} value={draft?.endDate ?? ''} onChange={e => change({ endDate: e.target.value }, true)} /></div></div>
             <div id="budgetAccountSection" className="bv-field" style={{ display: org ? undefined : 'none' }}><span className="bv-field-label">{t('budget_account_filter')}</span><div id="budgetAccountCheckboxes" className="bv-acc-picks" /></div>
             <div id="budgetCatSection" style={{ display: draft && draft.type !== 'category' ? 'none' : undefined }} className="bv-field"><span className="bv-field-label">{t('bv_form_cats')}</span><div id="budgetCatSelected" className="bv-cat-selected" />
-                <input type="search" id="budgetCatSearch" className="inline-input" placeholder={t('bv_form_cat_search')} onInput={() => actions.renderCatCheckboxes(actions.selectedCategories)} /><div id="budgetCatCheckboxes" className="bv-cat-list" /></div>
+                <input key={draft ? draft.id ?? "new" : "closed"} type="search" id="budgetCatSearch" className="inline-input" placeholder={t('bv_form_cat_search')} onInput={event => actions.renderCatCheckboxes(actions.selectedCategories,event.currentTarget.value)} /><div id="budgetCatCheckboxes" className="bv-cat-list" /></div>
             <label id="budgetLockSection" style={{ display: savings ? 'none' : undefined }} className="bv-switch bv-form-lock"><input type="checkbox" id="budgetIsLocked" checked={draft?.locked ?? false} onChange={e => change({ locked: e.target.checked })} /><span>{t('bv_detail_lock')}<span className="bv-field-hint"> · {t('bv_form_lock_hint')}</span></span></label>
         </div><aside id="budgetFormPreview" className="bv-form-preview" aria-live="polite" hidden={!draft} /></div>
         <div className="bv-form-foot"><div id="budgetArchiveSection" style={{ display: draft?.id ? undefined : 'none' }}>
             <button type="button" id="budgetToggleCloseBtn" className="btn btn-secondary bv-btn-compact" onClick={archive}><span id="budgetToggleCloseText">{t(draft?.closed ? 'bv_form_reopen' : 'bv_form_archive')}</span></button></div>
             <div className="bv-form-actions"><button type="button" className="btn btn-secondary" onClick={cancel}>{t('budget_btn_cancel')}</button>
-                <button type="button" id="budgetSaveBtn" className="btn btn-primary" onClick={e => actions.saveForm(e.currentTarget)}>{t('budget_btn_save')}</button></div>
+                <button type="button" id="budgetSaveBtn" className={saving ? "btn btn-primary is-loading" : "btn btn-primary"} disabled={saving} aria-busy={saving} onClick={save}>{t('budget_btn_save')}</button></div>
         </div>
     </div>;
 }

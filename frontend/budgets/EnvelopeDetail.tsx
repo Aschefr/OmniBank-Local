@@ -1,9 +1,8 @@
 import {renderEditorOutlet} from './BudgetEditor';
 import {BudgetIcon} from './BudgetIcon';
 import {gaugeWidths} from './envelopeTotals';
-import type {CSSProperties} from 'react';
+import {useState,type CSSProperties} from 'react';
 import {CommittedInput} from '../CommittedInput';
-import {renderContainer} from '../containerRoot';
 import type {Envelope,budgetRender} from './render';
 
 type T=(key:string,params?:Record<string,string|number>)=>string;
@@ -11,21 +10,40 @@ type Money=(n:number)=>string;
 type Gauge=ReturnType<typeof budgetRender._envGauge>;
 
 interface Account {id:number;name:string;color?:string|null;type?:string;is_main?:boolean;is_closed?:boolean}
-interface AllocationProps {accounts:Account[];hosted:Record<string,number>;inline?:boolean;submit(sign:1|-1):void;close?():void;t:T;money:Money}
+export interface AllocationInput {amount:number;note:string|null;account_id:number|null}
+interface AllocationProps {accounts:Account[];hosted:Record<string,number>;inline?:boolean;submit(sign:1|-1,input:AllocationInput):Promise<boolean>|void;close?():void;t:T;money:Money}
+export type InlineAllocationProps=Omit<AllocationProps,'inline'|'close'>;
 export function AllocationForm({accounts,hosted,inline,submit,close,t,money}:AllocationProps) {
+    const [amount,setAmount]=useState('');
+    const [account,setAccount]=useState('');
+    const [note,setNote]=useState('');
+    const [pending,setPending]=useState(false);
+    async function save(sign:1|-1) {
+        const value=Number(amount);
+        if (pending || !Number.isFinite(value) || value<=0) return;
+        setPending(true);
+        try {
+            if (await submit(sign,{amount:value,note:note || null,account_id:account ? Number(account) : null})) {
+                close?.();
+                setAmount('');
+                setAccount('');
+                setNote('');
+            }
+        } finally { setPending(false); }
+    }
     const active=accounts.filter(a=>!a.is_closed);
     const main=active.find(a=>a.type==='Compte courant' || a.is_main) || active[0];
     const mainLabel=main ? main.name+' ('+t('budget_main_account_tag')+')' : t('budget_alloc_default_account');
     const option=(label:string,n:number)=>'🏦 '+label+' · '+money(n)+' '+t('budget_hosted_suffix');
-    const fields=<><input type="number" id={inline ? 'allocAmount' : 'detailAllocAmount'} className="inline-input" placeholder={t('budget_savings_add_placeholder')} step="0.01"
+    const fields=<><input type="number" id={inline ? 'allocAmount' : 'detailAllocAmount'} className="inline-input" placeholder={t('budget_savings_add_placeholder')} step="0.01" value={amount} disabled={pending} autoFocus={inline} onChange={e=>setAmount(e.target.value)}
         style={inline ? {width:110,fontSize:12,padding:'6px 10px',borderRadius:6} : undefined}/>
-        <select id={inline ? 'allocAccountId' : 'detailAllocAccountId'} className="inline-input" title={t('budget_alloc_select_tooltip')} style={{fontSize:12,padding:'6px 10px',borderRadius:6,minWidth:200,maxWidth:260}}>
+        <select id={inline ? 'allocAccountId' : 'detailAllocAccountId'} className="inline-input" value={account} disabled={pending} onChange={e=>setAccount(e.target.value)} title={t('budget_alloc_select_tooltip')} style={{fontSize:12,padding:'6px 10px',borderRadius:6,minWidth:200,maxWidth:260}}>
             <option value="">{option(mainLabel,(hosted.main || 0)+(main ? hosted[main.id] || 0 : 0))}</option>
             {active.filter(a=>a!==main).map(a=><option key={a.id} value={a.id}>{option(a.name,hosted[a.id] || 0)}</option>)}</select>
-        <input type="text" id={inline ? 'allocNote' : 'detailAllocNote'} className={'inline-input'+(inline ? '' : ' bv-detail-alloc-note')} placeholder={t('budget_savings_note_placeholder')}
+        <input type="text" id={inline ? 'allocNote' : 'detailAllocNote'} className={'inline-input'+(inline ? '' : ' bv-detail-alloc-note')} value={note} disabled={pending} onChange={e=>setNote(e.target.value)} placeholder={t('budget_savings_note_placeholder')}
             style={inline ? {flex:1,minWidth:140,fontSize:12,padding:'6px 10px',borderRadius:6} : undefined}/></>;
     const buttons=<>{([1,-1] as const).map(sign=><button key={sign} type="button" className={'btn '+(sign===1 ? 'btn-primary' : 'btn-secondary')+(inline ? '' : ' bv-btn-compact')}
-        style={inline ? {padding:'6px 14px',fontSize:12} : undefined} onClick={()=>submit(sign)}>{inline && (sign===1 ? '↑ ' : '↓ ')}{t(sign===1 ? 'budget_savings_deposit' : 'budget_savings_withdrawal')}</button>)}
+        style={inline ? {padding:'6px 14px',fontSize:12} : undefined} disabled={pending} onClick={()=>void save(sign)}>{inline && (sign===1 ? '↑ ' : '↓ ')}{t(sign===1 ? 'budget_savings_deposit' : 'budget_savings_withdrawal')}</button>)}
         {close && <button type="button" className="btn btn-secondary" style={{padding:'6px 10px',fontSize:12}} aria-label={t('btn_close')} onClick={close}>✕</button>}</>;
     if(!inline) return <div className="bv-detail-alloc">{fields}<div className="bv-detail-alloc-actions">{buttons}</div></div>;
     return <div id="allocationInlineForm" style={{display:'flex',flexDirection:'column',gap:10,padding:12,marginTop:8,background:'var(--bg-surface)',border:'1px solid rgba(245,158,11,0.3)',borderRadius:8}}
@@ -64,7 +82,7 @@ export function SpendingDetail({budget,gauge:g,period,pinned,raise,update,pin,lo
 
 export interface OperationRow {date:string;label:string;amount:number;isIncome:boolean;category?:string;sign?:string;added?:boolean;account?:Account;remove?():void}
 interface ListProps {items:OperationRow[];lang:string;money:Money;t:T}
-function Operations({items,lang,money,t}:ListProps) {
+export function Operations({items,lang,money,t}:ListProps) {
     const now=new Date();
     const today=now.toISOString().slice(0,10);
     return <ul className="bv-ops">{items.map((it,i)=>{
@@ -79,7 +97,6 @@ function Operations({items,lang,money,t}:ListProps) {
     })}</ul>;
 }
 const labels={t:(key:string,params?:Record<string,string|number>)=>params ? window.i18n.tp(key,params) : window.i18n.t(key),money:(n:number)=>formatCurrency(n)};
-export function renderAllocation(host:HTMLElement,props:Omit<AllocationProps,'t'|'money'>) {renderContainer(host,<AllocationForm {...props} {...labels}/>);}
 export function renderSavings(host:HTMLElement,props:Omit<SavingsProps,'t'|'money'>) {renderEditorOutlet(host,<SavingsDetail {...props} {...labels}/>);}
 export function renderSpending(host:HTMLElement,props:Omit<SpendingProps,'t'|'money'>|null) {renderEditorOutlet(host,props && <SpendingDetail {...props} {...labels}/>);}
 export function renderDetailMessage(host:HTMLElement,message?:string,error=false) {renderEditorOutlet(host,message ? <p className={error ? 'bv-detail-error' : 'bv-detail-loading'}>{message}</p> : null);}

@@ -1,8 +1,8 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-import { renderContainer } from '../containerRoot';
+import {BudgetOutlet,renderBudgetOutlet} from './BudgetOutlet';
 import { BudgetIcon } from './BudgetIcon';
 import { MonthlyPeriod, YearNavigation, type MonthlyPeriodProps } from './BudgetPeriod';
-import { EnvelopeCard, EnvelopeGauge, type EnvelopeActions, type EnvelopeCardModel } from './EnvelopeCards';
+import { AllocationProvider, EnvelopeCard, EnvelopeGauge, type EnvelopeActions, type EnvelopeCardModel } from './EnvelopeCards';
 import { envelopeTotals } from './envelopeTotals';
 import type { Envelope } from './render';
 import { t, tp } from './labels';
@@ -87,7 +87,7 @@ function FixedCharges({ props, yearNav }: { props: Props; yearNav: ReactNode }) 
                 <div className="bv-total-head"><span className="bv-total-label"><span className="bv-total-period">{b.label}</span>{b.nav}</span>{figures(b.values.spent, b.values.limit)}</div>{gauge(b.values)}</div>)}
         </summary><p className="bv-section-hint bv-fold-hint">{t('bv_section_fixed_hint', "Rangées ici automatiquement : l'essentiel de leurs dépenses vient de vos récurrences (prêt, assurance, abonnements…). Quand une récurrence apparaît, change de montant ou s'arrête, leur plafond suit, si l'Auto-Pilote applique seul les recalibrages et que l'enveloppe n'est pas verrouillée. Seul un dépassement est signalé.")}</p>{cards(props.fixed.map(props.card), props.actions)}</details>;
 }
-function BudgetStatus(props: Props) {
+export function BudgetStatus(props: Props) {
     const { sections, totals, year, month } = props;
     const yearNav = <YearNavigation year={year} current={year === new Date().getFullYear()} step={props.yearStep} />;
     const sectionKey = (g: TotalGroup) => props.org && g.period !== 'indefinite' ? 'org-' + g.key : g.period;
@@ -105,8 +105,8 @@ function BudgetStatus(props: Props) {
             {cards(s.list.map(props.card), props.actions)}</section>;
     };
     const empty = props.empty;
-    return <>{!empty && props.notice && <BudgetNotice isOrg={props.org} dismiss={props.dismiss} />}
-        <div id="budgetRecommendations" style={{ display: 'contents' }} />
+    return <AllocationProvider>{!empty && props.notice && <BudgetNotice isOrg={props.org} dismiss={props.dismiss} />}
+        <BudgetOutlet id="budgetRecommendations" style={{ display: 'contents' }} />
         {month && <MonthlyPeriod key={[month.custom.enabled, month.custom.start, month.custom.end].join('/')} {...month} />}
         {!!orphans.length && <section className="bv-totals" aria-label={t('bv_totals_label', 'Totaux des enveloppes')}>{orphans.map(g => <Total key={g.period + '-' + g.key} group={g} props={props} />)}</section>}
         {!empty && <p className="bv-attn" role="status">{props.attention.length ? props.attention.map((a, i) => <Fragment key={i}>
@@ -116,8 +116,19 @@ function BudgetStatus(props: Props) {
         {!!props.fixed.length && <FixedCharges props={props} yearNav={yearNav} />}
         {sections.filter(s => s.period === 'indefinite' || s.period === 'projects').map(section)}
         {!!props.savings.length && <section className="bv-section" data-budget-period="savings"><header className="bv-section-head"><h3>{t('budget_savings_section', 'Tirelires')}</h3></header>{cards(props.savings, props.actions, true)}</section>}
-        {empty && <p className="bv-empty">{props.hasProposals ? t('bv_empty_review', "Aucune enveloppe active pour l'instant. Examinez les propositions ci-dessus ou créez-en une.") : t('budget_no_active', 'Aucune enveloppe budgétaire active.')}</p>}</>;
+        {empty && <p className="bv-empty">{props.hasProposals ? t('bv_empty_review', "Aucune enveloppe active pour l'instant. Examinez les propositions ci-dessus ou créez-en une.") : t('budget_no_active', 'Aucune enveloppe budgétaire active.')}</p>}</AllocationProvider>;
+}
+export function renderBudgetFeedback(host:HTMLElement,error?:string) {
+    renderBudgetOutlet(host,error!==undefined
+        ? <p role="alert" style={{color:'#ff5630'}}>{t('title_error')} : {error}</p>
+        : <div role="status" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',
+            padding:'60px 20px',gap:16,color:'var(--text-muted)'}}>
+            <div aria-hidden="true" style={{width:40,height:40,border:'3px solid rgba(99,102,241,.15)',borderTopColor:'var(--accent)',borderRadius:'50%',animation:'importSpin .8s linear infinite'}}/>
+            <span data-i18n="budget_loading" style={{fontSize:14,fontWeight:600,color:'var(--text-main)',animation:'importPulse 1.8s ease-in-out infinite'}}>
+                {t('budget_loading','Chargement des budgets...')}
+            </span>
+        </div>);
 }
 export function renderBudgetStatus(host: HTMLElement, props: Props) {
-    renderContainer(host, <BudgetStatus {...props} />);
+    renderBudgetOutlet(host, <BudgetStatus {...props} />);
 }

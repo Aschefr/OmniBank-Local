@@ -1,4 +1,4 @@
-import {renderSuggestionPanel} from './SuggestionPanel';
+import {suggestionOutlets} from './SuggestionPanel';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from '../banking/vault';
 import {aiEnabled} from './autopilot';
@@ -23,7 +23,7 @@ export interface Proposal {
 }
 export interface Panel {
     source:'autopilot'|'analysis';windowMonths:number;sensitivity:number;proposals:Proposal[];unclassified:Category[];
-    meta:ResponseData|null;engine:string;loading?:string|null;error?:string|null;notice?:string|null;aiStart?:number;empty?:string;
+    meta:ResponseData|null;engine:string;applying?:boolean;loading?:string|null;error?:string|null;notice?:string|null;aiStart?:number;empty?:string;
 }
 interface Change {id:number;kind:string;added?:string[];from?:number;to?:number}
 interface Host {
@@ -36,6 +36,7 @@ type Params = Record<string,string|number>;
 const cents = (value:number) => Math.round(value * 100) / 100;
 export const budgetSuggestions = controllerMethods<Host>()({
     sg: null as Panel | null,
+    suggestionsOpen:false,
 
     _sgT(key:string, fallback:string, params?:Params) {
         let s = (window.i18n && window.i18n.t(key)) || fallback;
@@ -126,7 +127,8 @@ export const budgetSuggestions = controllerMethods<Host>()({
         if (!p || !p.decisionId) return;
         try {
             await API.post(`/api/budgets/autopilot/suggestions/${p.decisionId}/dismiss`);
-            this.sg?.proposals.splice(i, 1);
+            const index = this.sg?.proposals.indexOf(p) ?? -1;
+            if (index >= 0) this.sg?.proposals.splice(index, 1);
             this._sgRender();
             if (this.loadAutopilotSuggestions) await this.loadAutopilotSuggestions();
             this.renderStatus();
@@ -138,10 +140,9 @@ export const budgetSuggestions = controllerMethods<Host>()({
     // ── Ouverture et fermeture ──
 
     async openSuggestions(preset:Proposal[] | null = null) {
-        const menu = document.getElementById('bvToolsMenu');
-        if (menu) menu.setAttribute('hidden', '');
+        if (!suggestionOutlets.has(this)) return;
         this._sgOpener = document.activeElement;
-        this._sgMount();
+        this.suggestionsOpen = true;
         if (preset) {
             this.sg = { source: 'autopilot', windowMonths: 3, sensitivity: 2, proposals: preset, unclassified: [], meta: null, engine: 'deterministic' };
             this._sgRender();
@@ -156,20 +157,16 @@ export const budgetSuggestions = controllerMethods<Host>()({
         await this._sgRun('deterministic');
     },
 
-    _sgMount() {
-        if (document.getElementById('sgPanelHost')) return;
-        const host=document.createElement('div');
-        host.id='sgPanelHost';
-        document.body.append(host);
+    leaveSuggestions() {
+        if (!this.suggestionsOpen) return;
+        this.suggestionsOpen = false;
+        this._sgCancelAi(true);
+        this._sgAbort?.abort();
     },
 
     closeSuggestions() {
-        this._sgCancelAi(true);
-        const host=document.getElementById('sgPanelHost');
-        if (host) {
-            renderSuggestionPanel(host,null);
-            host.remove();
-        }
+        this.leaveSuggestions();
+        suggestionOutlets.get(this)?.(null);
         if (this._sgOpener instanceof HTMLElement && document.contains(this._sgOpener)) this._sgOpener.focus();
         else document.getElementById('bvToolsBtn')?.focus();
     },
@@ -355,8 +352,7 @@ export const budgetSuggestions = controllerMethods<Host>()({
     // ── Rendu ──
 
     _sgRender() {
-        const host=document.getElementById('sgPanelHost');
-        if (host && this.sg) renderSuggestionPanel(host,{
+        if (this.suggestionsOpen && this.sg) suggestionOutlets.get(this)?.({
             sg:this.sg,actions:this,isOrg:window.app?.config?.enable_org_mode==='true',ai:this._sgAiEnabled(),
             marginOpen:this._sgMarginOpen,setMarginOpen:open=>{this._sgMarginOpen=open;},
             t:(key,params)=>this._sgT(key,key,params),money:formatCurrency,
@@ -367,11 +363,18 @@ export const budgetSuggestions = controllerMethods<Host>()({
 
     async applySuggestions() {
         const sg = this.sg;
-        if (!sg || sg.loading) return;
+        if (!sg || sg.loading || sg.applying) return;
         const chosen = sg.proposals.filter(p => this._sgKeep(p));
         if (!chosen.length) return;
-        const btn = document.querySelector<HTMLButtonElement>('#sgApply');
-        if (btn) btn.disabled = true;
+        sg.applying = true;
+        try { await this._applyChosen(sg, chosen); }
+        finally {
+            sg.applying = false;
+            if (this.sg === sg) this._sgRender();
+        }
+    },
+
+    async _applyChosen(sg:Panel,chosen:Proposal[]) {
         let created = 0, completed = 0, adjusted = 0;
         const failed = [];
         const beforeIds = new Set((this.budgets || []).map(b => b.id));
@@ -431,11 +434,12 @@ export const budgetSuggestions = controllerMethods<Host>()({
         if (adjusted) parts.push(adjusted > 1 ? this._sgT('sg_done_adjusted_many', '{n} plafonds ajustés', { n: adjusted }) : this._sgT('sg_done_adjusted_one', '1 plafond ajusté'));
         if (failed.length) {
             sg.error = this._sgT('sg_apply_failed', 'Certaines propositions n\'ont pas pu être appliquées : {list}', { list: failed.join(' ; ') });
-            this._sgRender();
+            if (this.sg === sg) this._sgRender();
             if (parts.length) showToast(parts.join(', '), 'success');
             return;
         }
         if (parts.length) showToast(parts.join(', '), 'success');
+        if (this.sg !== sg || !this.suggestionsOpen) return;
         this.sg = null;
         this.closeSuggestions();
         this._flashChanges(Object.keys(merged).map(Number));
@@ -459,7 +463,6 @@ export const budgetSuggestions = controllerMethods<Host>()({
             const fold = row.closest('details');
             if (fold && !fold.open) fold.open = true;
             row.classList.add('bv-env--flash');
-            row.addEventListener('animationend', () => row.classList.remove('bv-env--flash'), { once: true });
         });
         const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (rows[0]) rows[0].scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });

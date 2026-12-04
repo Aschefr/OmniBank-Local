@@ -1,7 +1,7 @@
 import {BudgetIcon as Icon} from './BudgetIcon';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {CommittedInput} from '../CommittedInput';
-import {renderContainer} from '../containerRoot';
+import {createPortal} from 'react-dom';
 import type {budgetSuggestions,Panel,Proposal} from './suggestions';
 
 type Actions=Pick<typeof budgetSuggestions,'closeSuggestions'|'setSuggestionWindow'|'cancelSuggestionsAi'|'refineSuggestionsWithAi'|'setSuggestionMargin'|
@@ -57,6 +57,13 @@ function applyLabel(selected:Proposal[],t:Translate) {
 export function SuggestionPanel({sg,actions,t,money,isOrg,ai,marginOpen,setMarginOpen}:Props) {
     const close=useRef<HTMLButtonElement>(null);
     const [open,setOpen]=useState(false);
+    const [applying,setApplying]=useState(false);
+    async function apply() {
+        if (applying) return;
+        setApplying(true);
+        try { await actions.applySuggestions(); }
+        finally { setApplying(false); }
+    }
     useLayoutEffect(()=>{
         const frame=requestAnimationFrame(()=>{setOpen(true);close.current?.focus();});
         const key=(e:KeyboardEvent)=>{if(e.key==='Escape') actions.closeSuggestions();};
@@ -104,10 +111,20 @@ export function SuggestionPanel({sg,actions,t,money,isOrg,ai,marginOpen,setMargi
                 {fixed.length>0 && <p className="sg-footnote">{t('sg_fixed_note',{names:fixed.slice(0,4).map(c=>c.name).join(', ')+(fixed.length>4 ? t('sg_and_more',{n:fixed.length-4}) : '')})}</p>}
             </div>
             <footer id="sgFoot" className="sg-foot"><button type="button" className="btn btn-secondary" data-sg-close="" onClick={()=>actions.closeSuggestions()}>{t('btn_cancel')}</button>
-                <button type="button" className="btn btn-primary" id="sgApply" disabled={busy || !selected.length} onClick={()=>actions.applySuggestions()}>{applyLabel(selected,t)}</button></footer>
+                <button type="button" className="btn btn-primary" id="sgApply" disabled={applying || sg.applying || busy || !selected.length} onClick={apply}>{applyLabel(selected,t)}</button></footer>
         </aside></>;
 }
 
-export function renderSuggestionPanel(host:HTMLElement,props:Props|null) {
-    renderContainer(host,props && <SuggestionPanel {...props}/>);
+export const suggestionOutlets = new WeakMap<object,(props:Props|null)=>void>();
+
+export function SuggestionOutlet({actions}:{actions:{leaveSuggestions?():void}}) {
+    const [panel,setPanel]=useState<Props|null>(null);
+    useLayoutEffect(()=>{
+        suggestionOutlets.set(actions,setPanel);
+        return ()=>{
+            suggestionOutlets.delete(actions);
+            actions.leaveSuggestions?.();
+        };
+    },[actions]);
+    return panel && createPortal(<div id="sgPanelHost"><SuggestionPanel {...panel}/></div>,document.body);
 }

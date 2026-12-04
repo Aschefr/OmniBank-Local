@@ -527,67 +527,67 @@ recurrences	Select or clear all renewals	frontend/recurrences/RenewalWizard.tsx	
 recurrences	Add a series to the renewal draft	frontend/recurrences/RenewalWizard.tsx	review	frontend/recurrences/RenewalWizard.stories.tsx#RenewReferenceYear	Source frontend/recurrences/RenewalWizard.tsx:159 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
 recurrences	Save the renewal draft and close	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:163 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
 recurrences	Validate the annual renewal	frontend/recurrences/RenewalWizard.tsx	review		Source frontend/recurrences/RenewalWizard.tsx:164 at 2635380a. Reachability gap: annualWizard.ts defines showWizard; scripts/compare_frontends.cjs:3851 invokes it directly. No production trigger found.
-budgets	Return to the envelope drilldown source	frontend/budgets/BudgetsScreen.tsx	review		Source frontend/budgets/BudgetsScreen.tsx:21 at 2635380a.
-budgets	Open budget automation settings	frontend/budgets/BudgetsScreen.tsx	review		Source frontend/budgets/BudgetsScreen.tsx:15 at 2635380a.
-budgets	Open envelope suggestions	frontend/budgets/BudgetsScreen.tsx	review		Source frontend/budgets/BudgetsScreen.tsx:15 at 2635380a.
-budgets	Open budget display preferences	frontend/budgets/BudgetsScreen.tsx	review		Source frontend/budgets/BudgetsScreen.tsx:16 at 2635380a.
-budgets	Open bulk envelope deletion	frontend/budgets/BudgetsScreen.tsx	review		Source frontend/budgets/BudgetsScreen.tsx:16 at 2635380a.
-budgets	Step to the next budget month	frontend/budgets/BudgetPeriod.tsx	review		Source frontend/budgets/BudgetPeriod.tsx:10 at 2635380a.
-budgets	Return to the current budget period	frontend/budgets/BudgetPeriod.tsx	review		Source frontend/budgets/BudgetPeriod.tsx:34 at 2635380a.
-budgets	Edit the envelope name	frontend/budgets/BudgetEditor.tsx	review		Source frontend/budgets/BudgetEditor.tsx:85 at 2635380a.
-budgets	Edit the envelope amount	frontend/budgets/BudgetEditor.tsx	review		Source frontend/budgets/BudgetEditor.tsx:87 at 2635380a.
-budgets	Search categories for an envelope	frontend/budgets/BudgetEditor.tsx	review		Source frontend/budgets/BudgetEditor.tsx:96 at 2635380a.
-budgets	Lock the envelope amount in the editor	frontend/budgets/BudgetEditor.tsx	review		Source frontend/budgets/BudgetEditor.tsx:97 at 2635380a.
-budgets	Save the envelope	frontend/budgets/BudgetEditor.tsx	review		Source frontend/budgets/BudgetEditor.tsx:102 at 2635380a.
-budgets	Switch from envelope details to editing	frontend/budgets/BudgetEditor.tsx	review		Source frontend/budgets/BudgetEditor.tsx:198 at 2635380a.
-budgets	Include or exclude an account for the envelope	frontend/budgets/EnvelopeChoices.tsx	review		Source frontend/budgets/EnvelopeChoices.tsx:11 at 2635380a.
-budgets	Select an envelope category	frontend/budgets/EnvelopeChoices.tsx	review		Source frontend/budgets/EnvelopeChoices.tsx:27 at 2635380a.
-budgets	Show additional category choices	frontend/budgets/EnvelopeChoices.tsx	review		Source frontend/budgets/EnvelopeChoices.tsx:32 at 2635380a.
-budgets	Remove a category from the selected chips	frontend/budgets/EnvelopeChoices.tsx	review		Source frontend/budgets/EnvelopeChoices.tsx:40 at 2635380a.
-budgets	Use the suggested average amount	frontend/budgets/EnvelopeChoices.tsx	review		Source frontend/budgets/EnvelopeChoices.tsx:41 at 2635380a.
-budgets	Open envelope details by click or Enter	frontend/budgets/EnvelopeCards.tsx	review		Source frontend/budgets/EnvelopeCards.tsx:44 at 2635380a.
-budgets	Open an allocation form	frontend/budgets/EnvelopeCards.tsx	review		Source frontend/budgets/EnvelopeCards.tsx:52 at 2635380a.
-budgets	Delete a single envelope	frontend/budgets/EnvelopeCards.tsx	review		Source frontend/budgets/EnvelopeCards.tsx:54 at 2635380a.
-budgets	Review a suggestion for one envelope	frontend/budgets/EnvelopeCards.tsx	review		Source frontend/budgets/EnvelopeCards.tsx:62 at 2635380a.
-budgets	Deposit into a savings envelope	frontend/budgets/EnvelopeDetail.tsx	review		Source frontend/budgets/EnvelopeDetail.tsx:28 at 2635380a.
-budgets	Withdraw from a savings envelope	frontend/budgets/EnvelopeDetail.tsx	review		Source frontend/budgets/EnvelopeDetail.tsx:28 at 2635380a.
-budgets	Raise an envelope to the suggested amount	frontend/budgets/EnvelopeDetail.tsx	review		Source frontend/budgets/EnvelopeDetail.tsx:60 at 2635380a.
-budgets	Pin or unpin the envelope	frontend/budgets/EnvelopeDetail.tsx	review		Source frontend/budgets/EnvelopeDetail.tsx:61 at 2635380a.
-budgets	Lock or unlock an envelope from its details	frontend/budgets/EnvelopeDetail.tsx	review		Source frontend/budgets/EnvelopeDetail.tsx:62 at 2635380a.
-budgets	Remove an allocation	frontend/budgets/EnvelopeDetail.tsx	review		Source frontend/budgets/EnvelopeDetail.tsx:78 at 2635380a.
-budgets	Include a suggestion in the selection	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:33 at 2635380a.
-budgets	Remove a category from a suggestion	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:42 at 2635380a.
-budgets	Dismiss one suggestion	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:44 at 2635380a.
-budgets	Choose the suggestion analysis window	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:76 at 2635380a.
-budgets	Cancel AI refinement	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:82 at 2635380a.
-budgets	Retry suggestion analysis	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:85 at 2635380a.
-budgets	Refine suggestions with AI	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:88 at 2635380a.
-budgets	Expand suggestion margin settings	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:89 at 2635380a.
-budgets	Choose a margin level	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:93 at 2635380a.
-budgets	Reset suggested amounts	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:94 at 2635380a.
-budgets	Assign an unallocated category	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:102 at 2635380a.
-budgets	Apply selected suggestions	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:107 at 2635380a.
-budgets	Open budget recommendation history	frontend/budgets/BudgetRecommendations.tsx	review		Source frontend/budgets/BudgetRecommendations.tsx:48 at 2635380a.
-budgets	Toggle budget monitoring details	frontend/budgets/BudgetRecommendations.tsx	review		Source frontend/budgets/BudgetRecommendations.tsx:54 at 2635380a.
-budgets	Refresh budget monitoring	frontend/budgets/BudgetRecommendations.tsx	review		Source frontend/budgets/BudgetRecommendations.tsx:58 at 2635380a.
-budgets	Dismiss all pending recommendations	frontend/budgets/BudgetRecommendations.tsx	review		Source frontend/budgets/BudgetRecommendations.tsx:82 at 2635380a.
-budgets	Review pending recommendations	frontend/budgets/BudgetRecommendations.tsx	review		Source frontend/budgets/BudgetRecommendations.tsx:83 at 2635380a.
-budgets	Acknowledge the automatic adjustment notice	frontend/budgets/BudgetRecommendations.tsx	review		Source frontend/budgets/BudgetRecommendations.tsx:96 at 2635380a.
-budgets	Restore a budget history item	frontend/budgets/BudgetHistory.tsx	review	frontend/budgets/BudgetHistory.stories.tsx#RestoreAfterFailure	Source frontend/budgets/BudgetHistory.tsx:83 at 2635380a.
-budgets	Confirm clearing dismissed budget recommendations	frontend/budgets/BudgetHistory.tsx	review	frontend/budgets/BudgetHistory.stories.tsx#ConfirmClear	Source frontend/budgets/BudgetHistory.tsx:140 at 2635380a.
-budgets	Switch budget history tabs	frontend/budgets/BudgetHistory.tsx	review	frontend/budgets/BudgetHistory.stories.tsx#ConfirmClear	Source frontend/budgets/BudgetHistory.tsx:148 at 2635380a.
-budgets	Select or clear all envelope groups for deletion	frontend/budgets/BudgetDialogs.tsx	review		Source frontend/budgets/BudgetDialogs.tsx:38 at 2635380a.
-budgets	Select an envelope group for deletion	frontend/budgets/BudgetDialogs.tsx	review		Source frontend/budgets/BudgetDialogs.tsx:42 at 2635380a.
-budgets	Confirm bulk envelope deletion	frontend/budgets/BudgetDialogs.tsx	review		Source frontend/budgets/BudgetDialogs.tsx:48 at 2635380a.
-budgets	Choose envelopes to pin in the sidebar	frontend/budgets/BudgetDialogs.tsx	review		Source frontend/budgets/BudgetDialogs.tsx:72 at 2635380a.
-budgets	Toggle sidebar budget totals	frontend/budgets/BudgetDialogs.tsx	review		Source frontend/budgets/BudgetDialogs.tsx:75 at 2635380a.
-budgets	Exclude fixed envelopes from totals	frontend/budgets/BudgetDialogs.tsx	review		Source frontend/budgets/BudgetDialogs.tsx:84 at 2635380a.
-budgets	Select deterministic or AI analysis	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:138 at 2635380a.
-budgets	Run budget analysis immediately	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:154 at 2635380a.
-budgets	Set the automation threshold	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:186 at 2635380a.
-budgets	Expand recent budget automations by pointer or keyboard	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:192 at 2635380a.
-budgets	Save budget automation settings	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:90 at 2635380a.
-budgets	Expand or collapse fixed-period envelopes	frontend/budgets/BudgetStatus.tsx	review		Source frontend/budgets/BudgetStatus.tsx:82 at 2635380a.
+budgets	Return to the envelope drilldown source	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#DrilldownTools	
+budgets	Open budget automation settings	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#DrilldownTools	
+budgets	Open envelope suggestions	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#DrilldownTools	
+budgets	Open budget display preferences	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#Tools	
+budgets	Open bulk envelope deletion	frontend/budgets/BudgetsScreen.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#DrilldownTools	
+budgets	Step to the next budget month	frontend/budgets/BudgetPeriod.tsx	verified	frontend/budgets/BudgetPeriod.stories.tsx#EarlierMonth	
+budgets	Return to the current budget period	frontend/budgets/BudgetPeriod.tsx	verified	frontend/budgets/BudgetPeriod.stories.tsx#EarlierMonth	
+budgets	Edit the envelope name	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorPersistence	
+budgets	Edit the envelope amount	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorPersistence	
+budgets	Search categories for an envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#NewEnvelope	
+budgets	Lock the envelope amount in the editor	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorPersistence	
+budgets	Save the envelope	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditorPersistence	
+budgets	Switch from envelope details to editing	frontend/budgets/BudgetEditor.tsx	verified	frontend/budgets/BudgetsScreen.stories.tsx#EditEnvelope	
+budgets	Include or exclude an account for the envelope	frontend/budgets/EnvelopeChoices.tsx	verified	frontend/budgets/EnvelopeChoices.stories.tsx#AccountsAndCeiling	
+budgets	Select an envelope category	frontend/budgets/EnvelopeChoices.tsx	verified	frontend/budgets/EnvelopeChoices.stories.tsx#Conflicts	
+budgets	Show additional category choices	frontend/budgets/EnvelopeChoices.tsx	verified	frontend/budgets/EnvelopeChoices.stories.tsx#Conflicts	
+budgets	Remove a category from the selected chips	frontend/budgets/EnvelopeChoices.tsx	verified	frontend/budgets/EnvelopeChoices.stories.tsx#AccountsAndCeiling	
+budgets	Use the suggested average amount	frontend/budgets/EnvelopeChoices.tsx	verified	frontend/budgets/EnvelopeChoices.stories.tsx#AccountsAndCeiling	
+budgets	Open envelope details by click or Enter	frontend/budgets/EnvelopeCards.tsx	verified	frontend/budgets/EnvelopeCards.stories.tsx#SpendingActions	
+budgets	Open an allocation form	frontend/budgets/EnvelopeCards.tsx	verified	frontend/budgets/EnvelopeCards.stories.tsx#InlineSavings	
+budgets	Delete a single envelope	frontend/budgets/EnvelopeCards.tsx	verified	frontend/budgets/EnvelopeCards.stories.tsx#ManageSavings	
+budgets	Review a suggestion for one envelope	frontend/budgets/EnvelopeCards.tsx	verified	frontend/budgets/EnvelopeCards.stories.tsx#SpendingActions	
+budgets	Deposit into a savings envelope	frontend/budgets/EnvelopeDetail.tsx	verified	frontend/budgets/EnvelopeDetail.stories.tsx#Savings	
+budgets	Withdraw from a savings envelope	frontend/budgets/EnvelopeDetail.tsx	verified	frontend/budgets/EnvelopeDetail.stories.tsx#Savings	
+budgets	Raise an envelope to the suggested amount	frontend/budgets/EnvelopeDetail.tsx	verified	frontend/budgets/EnvelopeDetail.stories.tsx#Spending	
+budgets	Pin or unpin the envelope	frontend/budgets/EnvelopeDetail.tsx	verified	frontend/budgets/EnvelopeDetail.stories.tsx#Spending	
+budgets	Lock or unlock an envelope from its details	frontend/budgets/EnvelopeDetail.tsx	verified	frontend/budgets/EnvelopeDetail.stories.tsx#Spending	
+budgets	Remove an allocation	frontend/budgets/EnvelopeDetail.tsx	verified	frontend/budgets/EnvelopeDetail.stories.tsx#RemoveAllocation	
+budgets	Include a suggestion in the selection	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
+budgets	Remove a category from a suggestion	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	
+budgets	Dismiss one suggestion	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#DismissDecision	
+budgets	Choose the suggestion analysis window	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
+budgets	Cancel AI refinement	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#CancelAnalysis	
+budgets	Retry suggestion analysis	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#RetryAnalysis	
+budgets	Refine suggestions with AI	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
+budgets	Expand suggestion margin settings	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
+budgets	Choose a margin level	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
+budgets	Reset suggested amounts	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
+budgets	Assign an unallocated category	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	
+budgets	Apply selected suggestions	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#PendingApplication	
+budgets	Open budget recommendation history	frontend/budgets/BudgetRecommendations.tsx	verified	frontend/budgets/BudgetRecommendations.stories.tsx#ReviewAndHistory	
+budgets	Toggle budget monitoring details	frontend/budgets/BudgetRecommendations.tsx	verified	frontend/budgets/BudgetRecommendations.stories.tsx#CollapsedMonitoring	
+budgets	Refresh budget monitoring	frontend/budgets/BudgetRecommendations.tsx	verified	frontend/budgets/BudgetRecommendations.stories.tsx#RefreshMonitoring	
+budgets	Dismiss all pending recommendations	frontend/budgets/BudgetRecommendations.tsx	verified	frontend/budgets/BudgetRecommendations.stories.tsx#ReviewAndHistory	
+budgets	Review pending recommendations	frontend/budgets/BudgetRecommendations.tsx	verified	frontend/budgets/BudgetRecommendations.stories.tsx#ReviewAndHistory	
+budgets	Acknowledge the automatic adjustment notice	frontend/budgets/BudgetRecommendations.tsx	verified	frontend/budgets/BudgetRecommendations.stories.tsx#ReviewAndHistory	
+budgets	Restore a budget history item	frontend/budgets/BudgetHistory.tsx	verified	frontend/budgets/BudgetHistory.stories.tsx#RestoreAfterFailure	
+budgets	Confirm clearing dismissed budget recommendations	frontend/budgets/BudgetHistory.tsx	verified	frontend/budgets/BudgetHistory.stories.tsx#ConfirmClear	
+budgets	Switch budget history tabs	frontend/budgets/BudgetHistory.tsx	verified	frontend/budgets/BudgetHistory.stories.tsx#ConfirmClear	
+budgets	Select or clear all envelope groups for deletion	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Selection	
+budgets	Select an envelope group for deletion	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Selection	
+budgets	Confirm bulk envelope deletion	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Selection	
+budgets	Choose envelopes to pin in the sidebar	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Preferences	
+budgets	Toggle sidebar budget totals	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Preferences	
+budgets	Exclude fixed envelopes from totals	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Preferences	
+budgets	Select deterministic or AI analysis	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
+budgets	Run budget analysis immediately	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
+budgets	Set the automation threshold	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
+budgets	Expand recent budget automations by pointer or keyboard	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#RecentActions	The disclosure responds to Enter or Space. Its effect scrolls the expanded content into view.
+budgets	Save budget automation settings	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
+budgets	Expand or collapse fixed-period envelopes	frontend/budgets/BudgetStatus.tsx	verified	frontend/budgets/BudgetStatus.stories.tsx#FixedChargePersistence	The native details toggle persists its open state. The story checks both states and figures after remount.
 bank_sync	Open the bank diagnostic issue template	frontend/banking/BankSyncScreen.tsx	review		Source frontend/banking/BankSyncScreen.tsx:61 at 2635380a.
 bank_sync	Request removal of a connection	frontend/banking/BankSyncScreen.tsx	review		Source frontend/banking/BankSyncScreen.tsx:67 at 2635380a.
 bank_sync	Confirm removal of a bank connection	frontend/banking/BankDeleteDialog.tsx	review		Source frontend/banking/BankDeleteDialog.tsx:20 at 2635380a.
@@ -837,10 +837,10 @@ dashboard,all_operations	Apply an operation edit to this occurrence only	fronten
 dashboard,all_operations	Start a new series from the edited occurrence	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:14 at 2635380a.
 dashboard,all_operations	Cancel the occurrence propagation prompt	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:15 at 2635380a.
 analytics	Set the general assembly date in an organisation report	frontend/analytics/ExportSections.tsx	review		Source frontend/analytics/ExportSections.tsx:48 at 2635380a.
-budgets	Enable suggestions for new envelopes	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:122 at 2635380a.
-budgets	Enable automatic envelope creation	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:161 at 2635380a.
-budgets	Enable recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:167 at 2635380a.
-budgets	Automatically apply recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	review		Source frontend/budgets/BudgetAutomationSettings.tsx:171 at 2635380a.
+budgets	Enable suggestions for new envelopes	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
+budgets	Enable automatic envelope creation	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
+budgets	Enable recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
+budgets	Automatically apply recalibration suggestions	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#ChooseEngineAndRules	
 config	Enter an organisation license key	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:33 at 2635380a.
 config	Deactivate the organisation license	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:33 at 2635380a.
 config	Disable shared storage	frontend/settings/OrganizationPanels.tsx	review		Source frontend/settings/OrganizationPanels.tsx:53 at 2635380a.
@@ -877,10 +877,10 @@ dashboard,all_operations	Enter an operation date directly	frontend/transactions/
 dashboard,all_operations	Enter a reconciliation date directly	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:176 at 2635380a.
 overview	Dismiss cockpit details with Escape	frontend/overview/InfoSheet.tsx	review		Source frontend/overview/InfoSheet.tsx:24 at 2635380a.
 overview	Dismiss the cockpit account selector by clicking outside	frontend/overview/OverviewAccountSelect.tsx	review		Source frontend/overview/OverviewAccountSelect.tsx:32 at 2635380a.
-budgets	Close envelope suggestions with Escape	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:62 at 2635380a. The open panel installs the document keydown listener and removes it on cleanup.
-budgets	Rename a suggested envelope	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:36 at 2635380a.
-budgets	Override the suggested envelope amount	frontend/budgets/SuggestionPanel.tsx	review		Source frontend/budgets/SuggestionPanel.tsx:38 at 2635380a.
-budgets	Rename budget display labels	frontend/budgets/BudgetDialogs.tsx	review		Source frontend/budgets/BudgetDialogs.tsx:82 at 2635380a.
+budgets	Close envelope suggestions with Escape	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	SuggestionPanel removes its Escape listener and cancels its focus frame on unmount. SuggestionPanel.stories.tsx#RouteExit exercises teardown and focus restoration.
+budgets	Rename a suggested envelope	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#EditAndApply	
+budgets	Override the suggested envelope amount	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	
+budgets	Rename budget display labels	frontend/budgets/BudgetDialogs.tsx	verified	frontend/budgets/BudgetDialogs.stories.tsx#Preferences	
 recurrences	Change the series description	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:67 at 2635380a.
 recurrences	Change the transaction type of a series	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:71 at 2635380a.
 recurrences	Change the series frequency	frontend/recurrences/EditSeries.tsx	review		Source frontend/recurrences/EditSeries.tsx:80 at 2635380a.

@@ -1,9 +1,14 @@
+import {useLayoutEffect} from 'react';
+import {leaveBudgetDialogs} from './budgetDialogsLifecycle';
+import {BudgetOutlet} from './BudgetOutlet';
+import {SuggestionOutlet} from './SuggestionPanel';
 import {BudgetIcon as Icon} from './BudgetIcon';
 import { useDismissibleMenu } from '../layout/useDismissibleMenu';
 
 import { BudgetEditor, type BudgetEditorActions } from './BudgetEditor';
 
 export interface BudgetActions extends BudgetEditorActions {
+    leaveSuggestions?(): void;
     backToView?: string | null;
     showAddForm(): void; openBudgetAutomationsModal(): void; openSuggestions(): void; openDisplayPrefs(): void; openBulkDelete(): void;
 }
@@ -32,7 +37,9 @@ function Header({ actions, t, back }: BudgetProps) {
 }
 
 export function BudgetsScreen(props: BudgetProps) {
-    return <div><Header {...props} /><div id="budgetStatusContainer" style={{ marginBottom: 30 }} />
+    useLayoutEffect(()=>leaveBudgetDialogs,[]);
+    return <div><Header {...props} /><BudgetOutlet id="budgetStatusContainer" style={{ marginBottom: 30 }} />
         <BudgetEditor {...props} />
+        <SuggestionOutlet actions={props.actions} />
     </div>;
 }

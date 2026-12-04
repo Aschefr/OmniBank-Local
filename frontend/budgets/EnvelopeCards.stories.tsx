@@ -1,6 +1,6 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
 import {expect,fn} from 'storybook/test';
-import {EnvelopeCard} from './EnvelopeCards';
+import {AllocationProvider,EnvelopeCard} from './EnvelopeCards';
 
 export default {title:'Budgets/Cartes',component:EnvelopeCard} satisfies Meta<typeof EnvelopeCard>;
 const actions={showDetail:fn(),editBudget:fn(),deleteBudget:fn(),showAllocationForm:fn(),openReviewModalForBudget:fn()};
@@ -17,6 +17,35 @@ export const SpendingActions:StoryObj<typeof EnvelopeCard> = {
         await userEvent.click(canvas.getByRole('button',{name:'120,00 €'}));
         await expect(args.actions.openReviewModalForBudget).toHaveBeenCalledWith(17);
         await expect(args.actions.showDetail).toHaveBeenCalledTimes(1);
+    },
+};
+export const ManageSavings:StoryObj<typeof EnvelopeCard> = {
+    args:{card:{...card,savings:true,suggestion:undefined},actions},
+    play:async({canvas,args,userEvent})=>{
+        const [allocate,,remove]=canvas.getAllByRole('button');
+        await userEvent.click(allocate);
+        await expect(args.actions.showAllocationForm).toHaveBeenCalledWith(17);
+        await userEvent.click(remove);
+        await expect(args.actions.deleteBudget).toHaveBeenCalledWith(17);
+        await expect(args.actions.showDetail).not.toHaveBeenCalled();
+    },
+};
+const postAllocation=fn(async()=>true);
+export const InlineSavings:StoryObj<typeof EnvelopeCard> = {
+    args:{card:{...card,savings:true,suggestion:undefined},actions:{...actions,showAllocationForm:fn(async()=>({
+        accounts:[{id:7,name:'Livret'}],hosted:{},money:(n:number)=>String(n),t:(key:string)=>key,submit:postAllocation,
+    }))}},
+    render:args=><AllocationProvider><EnvelopeCard {...args}/></AllocationProvider>,
+    play:async({args,canvas,userEvent})=>{
+        await userEvent.click(canvas.getAllByRole('button')[0]);
+        const amount=await canvas.findByRole('spinbutton');
+        await expect(amount).toHaveFocus();
+        await userEvent.type(amount,'24.15');
+        await userEvent.type(canvas.getByRole('textbox'),'Tram');
+        await userEvent.click(canvas.getByRole('button',{name:/budget_savings_deposit/}));
+        await expect(postAllocation).toHaveBeenCalledWith(1,{amount:24.15,note:'Tram',account_id:null});
+        await expect(canvas.queryByRole('spinbutton')).toBeNull();
+        await expect(args.actions.showDetail).not.toHaveBeenCalled();
     },
 };
 export const ClosedSavings:StoryObj<typeof EnvelopeCard> = {

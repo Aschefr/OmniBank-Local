@@ -19,6 +19,17 @@ export const CycleAndDates:StoryObj<typeof MonthlyPeriod> = {
         await expect(args.dates).toHaveBeenCalledWith('2028-02-01','2028-02-29');
     },
 };
+export const EarlierMonth:StoryObj<typeof MonthlyPeriod> = {
+    render:args=><MonthlyPeriod {...args}/>,
+    args:{...CycleAndDates.args!, current:false},
+    play:async({canvas,args,userEvent})=>{
+        const [,next,today]=canvas.getAllByRole('button');
+        await userEvent.click(next);
+        await expect(args.step).toHaveBeenCalledWith(1);
+        await userEvent.click(today);
+        await expect(args.today).toHaveBeenCalledOnce();
+    },
+};
 export const YearInsideSummary:StoryObj<typeof YearNavigation> = {
     render:args=><details open><summary>Charges <YearNavigation {...args}/></summary></details>,
     args:{year:2028,current:true,step:fn()},

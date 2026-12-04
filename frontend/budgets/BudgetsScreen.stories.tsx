@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from 'react';
+import {budgetCore} from './budgetCore';
 import { budgetModals } from './modals';
 import {categoryConflicts} from './conflicts';
 import {budgetSuggestions} from './suggestions';
@@ -54,6 +55,22 @@ export const Tools: StoryObj<typeof BudgetsScreen> = {
     },
 };
 
+export const DrilldownTools: StoryObj<typeof BudgetsScreen> = {
+    args: {actions:{...editorActions,backToView:'analytics'}},
+    play: async ({ canvas, args, userEvent }) => {
+        await userEvent.click(canvas.getByTitle(fr.btn_back));
+        await expect(args.back).toHaveBeenCalledOnce();
+        for (const [name, run] of [
+            [/Automatis/i,args.actions.openBudgetAutomationsModal],
+            [fr.sg_menu,args.actions.openSuggestions],
+            [fr.budget_btn_bulk_delete,args.actions.openBulkDelete],
+        ] as const) {
+            await userEvent.click(canvas.getByRole('button',{name:fr.bv_tools}));
+            await userEvent.click(canvas.getByRole('menuitem',{name}));
+            await expect(run).toHaveBeenCalledOnce();
+        }
+    },
+};
 export const NewEnvelope: StoryObj<typeof BudgetsScreen> = {
     args: { org: true },
     play: async ({ canvas, canvasElement, userEvent }) => {
@@ -67,6 +84,13 @@ export const NewEnvelope: StoryObj<typeof BudgetsScreen> = {
         await expect(canvas.getByRole('textbox', { name: fr.budget_label_name })).toHaveFocus();
         await expect(canvas.getByRole('radio', { name: fr.bv_form_type_cat })).toBeChecked();
         await expect(period).toHaveValue('monthly');
+        const search=canvas.getByRole('searchbox');
+        await userEvent.type(search,'Train');
+        await expect(editorActions.renderCatCheckboxes).toHaveBeenCalledWith([],'Train');
+        await expect(search).toHaveValue('Train');
+        const lock=canvas.getByRole('checkbox',{name:new RegExp(fr.bv_detail_lock)});
+        await userEvent.click(lock);
+        await expect(lock).toBeChecked();
 
         await userEvent.selectOptions(period, 'yearly');
         await expect(start).not.toBeVisible();
@@ -191,15 +215,18 @@ export const EditorPersistence: StoryObj<typeof BudgetsScreen> = {
             cancelEditorRequests: budgetModals.cancelEditorRequests,
             saveForm: budgetModals.saveForm,
             toggleClose: budgetModals.toggleClose,
-            accounts: [],
+            accounts: [{id:7,name:'Compte de test'}],
+            selectedAccountIds:[] as number[],
+            selectedCategories:[] as string[],
             budgets: [
                 { id: sample.id, name: sample.name, monthly_amount: Number(sample.amount), is_closed: false },
                 { id: 44, name: 'Train', monthly_amount: 33.25, is_closed: true },
             ],
-            renderAccountCheckboxes: fn(),
+            onAccountChange: budgetCore.onAccountChange,
+            loadCategories:fn(async()=>{}),
             loadBudgets: fn(async () => {}),
             loadStatus: fn(async () => {}),
-            getSelectedAccounts: () => [7],
+            getSelectedAccounts: budgetCore.getSelectedAccounts,
         };
         return <>
             <button onClick={() => actions.editBudget(sample.id)}>Transport</button>
@@ -222,6 +249,8 @@ export const EditorPersistence: StoryObj<typeof BudgetsScreen> = {
         try {
             await userEvent.click(canvasElement.querySelector<HTMLButtonElement>('.bv-btn-new')!);
             await userEvent.click(canvas.getByText(fr.bv_form_type_project));
+            await userEvent.click(canvas.getByRole('checkbox',{name:/Compte de test/}));
+            await userEvent.click(canvas.getByRole('checkbox',{name:new RegExp(fr.bv_detail_lock)}));
             await userEvent.type(canvas.getByRole('textbox', { name: fr.budget_label_name }), 'Voyage');
             await userEvent.type(canvas.getByRole('spinbutton', { name: fr.bv_detail_limit }), '125.75');
             await userEvent.selectOptions(canvas.getByRole('combobox', { name: fr.budget_label_period }), 'custom');
@@ -231,7 +260,7 @@ export const EditorPersistence: StoryObj<typeof BudgetsScreen> = {
             await expect(post).toHaveBeenCalledWith('/api/budgets/', {
                 name: 'Voyage', monthly_amount: 125.75, is_project: true, period: 'custom',
                 categories: [], start_date: '2028-02-01', end_date: '2028-02-29', account_ids: [7],
-                envelope_type: 'spending', is_locked: false,
+                envelope_type: 'spending', is_locked: true,
             });
             await expect(canvas.queryByRole('dialog')).toBeNull();
             await expect(refreshSidebar).toHaveBeenCalledOnce();

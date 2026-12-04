@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AutomationDialog, DrivenBadge } from '../AutomationDialog';
-import { mountDialog } from '../mountDialog';
+import {mountBudgetDialog} from './budgetDialogsLifecycle';
 import { RecentHistory, type HistoryItem } from './BudgetHistory';
 import { t, tp } from './labels';
 
@@ -219,6 +219,6 @@ export function BudgetAutomationSettings({ initial, active, isAiEnabled, configu
 let dismiss: (() => void) | undefined;
 export function openBudgetSettings(props: Omit<Props, 'close'>) {
     dismiss?.();
-    const close = mountDialog(unmount => <BudgetAutomationSettings {...props} close={() => { if (dismiss === close) dismiss = undefined; unmount(); }} />);
+    const close = mountBudgetDialog(unmount => <BudgetAutomationSettings {...props} close={() => { if (dismiss === close) dismiss = undefined; unmount(); }} />);
     dismiss = close;
 }

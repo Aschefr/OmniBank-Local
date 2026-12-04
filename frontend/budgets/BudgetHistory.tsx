@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { mountDialog } from '../mountDialog';
+import {mountBudgetDialog} from './budgetDialogsLifecycle';
 import { t } from './labels';
 
 export interface Suggestion {
@@ -158,5 +158,5 @@ export function BudgetHistory({ initial, executed, dismissed, change, money, clo
 let closeHistory: (() => void) | undefined;
 export function openBudgetHistory(props: Omit<Props, 'close'>) {
     closeHistory?.();
-    closeHistory = mountDialog(close => <BudgetHistory {...props} close={() => { closeHistory = undefined; close(); }} />);
+    closeHistory = mountBudgetDialog(close => <BudgetHistory {...props} close={() => { closeHistory = undefined; close(); }} />);
 }

@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {mountDialog} from '../mountDialog';
+import {mountBudgetDialog} from './budgetDialogsLifecycle';
 import {BudgetIcon} from './BudgetIcon';
 import {CommittedInput} from '../CommittedInput';
 import {t,tp} from './labels';
@@ -26,10 +26,17 @@ function Frame({id,title,className,close,children}:{id:string;title:string;class
 }
 
 type Group=[string,string,Envelope[]];
-type Confirm=(ids:number[],button:HTMLButtonElement,close:()=>void)=>void;
+type Confirm=(ids:number[],close:()=>void)=>Promise<void>|void;
 export function BulkDialog({groups,close,confirm}:{groups:Group[];close():void;confirm:Confirm}) {
     const [selected,setSelected]=useState<string[]>([]);
     const ids=groups.filter(([key])=>selected.includes(key)).flatMap(([, ,items])=>items.map(item=>item.id));
+    const [pending,setPending]=useState(false);
+    async function submit() {
+        if (!ids.length || pending) return;
+        setPending(true);
+        try { await confirm(ids,close); }
+        finally { setPending(false); }
+    }
     const all=useRef<HTMLInputElement>(null);
     useEffect(()=>{if(all.current) all.current.indeterminate=selected.length>0 && selected.length<groups.length;},[selected,groups]);
     return <Frame id="bvBulk" title={t('bv_bulk_title')} className="bv-bulk" close={close}>
@@ -45,13 +52,13 @@ export function BulkDialog({groups,close,confirm}:{groups:Group[];close():void;c
             <p id="bvBulkWarn" className="bv-bulk-warn" hidden={!selected.includes('savings')}><BudgetIcon name="alert" size={14}/><span>{t('bv_bulk_savings_warn')}</span></p></> :
             <p className="bv-bulk-hint">{t('budget_no_active')}</p>}
         <div className="bv-modal-footer"><button type="button" className="btn btn-secondary" data-close="" onClick={close}>{t('budget_btn_cancel')}</button>
-            {!!groups.length && <button type="button" id="bvBulkConfirm" className="btn btn-danger" disabled={!ids.length} onClick={e=>confirm(ids,e.currentTarget,close)}>
+            {!!groups.length && <button type="button" id="bvBulkConfirm" className={pending ? "btn btn-danger is-loading" : "btn btn-danger"} aria-busy={pending} disabled={pending || !ids.length} onClick={submit}>
                 {ids.length ? tp(ids.length===1 ? 'bv_bulk_btn_one' : 'bv_bulk_btn_many',{count:ids.length}) : t('bv_bulk_btn_none')}</button>}</div></Frame>;
 }
 let closeBulk:(()=>void)|undefined;
 export function openBulkDialog(groups:Group[],confirm:Confirm) {
     closeBulk?.();
-    closeBulk=mountDialog(close=><BulkDialog groups={groups} confirm={confirm} close={close}/>);
+    closeBulk=mountBudgetDialog(close=><BulkDialog groups={groups} confirm={confirm} close={close}/>);
 }
 
 interface Names {items:{key:string;label:string}[];labels:Record<string,string>}
@@ -88,5 +95,5 @@ export function PreferencesDialog({prefs,close}:{prefs:Preferences;close():void}
 let closePrefs:(()=>void)|undefined;
 export function openPreferences(prefs:Preferences) {
     closePrefs?.();
-    closePrefs=mountDialog(close=><PreferencesDialog close={close} prefs={prefs}/>);
+    closePrefs=mountBudgetDialog(close=><PreferencesDialog close={close} prefs={prefs}/>);
 }

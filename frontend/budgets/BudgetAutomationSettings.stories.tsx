@@ -36,6 +36,24 @@ export const SaveWithDisabledParents: StoryObj<typeof meta> = {
         }, args.close);
     },
 };
+export const ChooseEngineAndRules: StoryObj<typeof meta> = {
+    args:{isAiEnabled:true},
+    play:async({args,canvas,userEvent})=>{
+        const [,automatic,,apply]=canvas.getAllByRole('checkbox');
+        await userEvent.click(automatic);
+        await userEvent.click(apply);
+        const [deterministic,ai]=canvas.getAllByRole('radio');
+        await userEvent.click(deterministic);
+        await expect(deterministic).toBeChecked();
+        await userEvent.click(ai);
+        await expect(ai).toBeChecked();
+        await userEvent.click(canvas.getByRole('button',{name:/Enregistrer|Save|btn_save/i}));
+        await expect(args.save).toHaveBeenCalledWith({...initial,auto_create_budget_envelopes:'false',
+            auto_apply_budget_suggestions:'false'},args.close);
+        await userEvent.click(canvas.getByTitle(/Lancer immédiatement/));
+        await expect(args.analyze).toHaveBeenCalledOnce();
+    },
+};
 export const RecentActions: StoryObj<typeof meta> = {
     args: { isAiEnabled: true, recent: async () => [{ decision_id: 31, type: 'creation', name: 'Tram <local>', amount: 12.45 }] },
     play: async ({ canvas, userEvent }) => {

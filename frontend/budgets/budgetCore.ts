@@ -1,3 +1,4 @@
+import {renderBudgetFeedback} from './BudgetStatus';
 import {controllerMethods} from '../controllerMethods';
 import type {Category} from '../categories/types';
 import {calendarMonth, budgetStatusUrl, periods, type Filter} from './periods';
@@ -20,6 +21,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
     capacityData: null as Capacity | null,
     aiEnabled: false,
     customPeriod: { enabled: false, start: null as string | null, end: null as string | null }, // custom period with toggle
+    selectedAccountIds: [] as number[],
     selectedCategories: [] as string[], // Persistent state for category selection during edits
     statusByType: emptyPeriods(),
     savingsOverflow: null as Capacity['savings_overflow'] | null,
@@ -29,6 +31,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
     periodInfo: null as Period | null,
 
     async init() {
+        this.selectedAccountIds = [];
         this.cycleOffset = 0; // chaque visite s'ouvre sur la période en cours
         const now = new Date();
         // Per-type date state from localStorage (or defaults)
@@ -60,14 +63,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
 
             // Inject initial loading spinner while fetching all budgets/stats on cold load
             const container = document.getElementById('budgetStatusContainer');
-            if (container) {
-                container.innerHTML = `
-                    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; gap:16px; color:var(--text-muted);">
-                        <div style="width:40px; height:40px; border:3px solid rgba(99, 102, 241, 0.15); border-top-color:var(--accent); border-radius:50%; animation: importSpin 0.8s linear infinite;"></div>
-                        <span style="font-size:14px; font-weight:600; color:var(--text-main); animation: importPulse 1.8s ease-in-out infinite;" data-i18n="budget_loading">${window.i18n.t('budget_loading') || 'Chargement des budgets...'}</span>
-                    </div>
-                `;
-            }
+            if (container) renderBudgetFeedback(container);
         }
 
         await Promise.all([
@@ -80,13 +76,6 @@ export const budgetCore = controllerMethods<BudgetHost>()({
         ]);
         // Re-render once after all data is loaded
         this.renderStatus();
-
-        const backBtn = document.getElementById('btnBudgetsBackToSource');
-        if (backBtn) {
-            const hasBack = !!this.backToView;
-            backBtn.classList.toggle('visible', hasBack);
-            backBtn.style.display = hasBack ? 'inline-flex' : 'none';
-        }
     },
 
     // ── Per-type navigation ────────────────────────────────────────────
@@ -146,13 +135,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
             if (window.app && window.app.config) {
                 window.app.config.enable_ai = this.aiEnabled ? 'true' : 'false';
             }
-            const btn = document.getElementById('budgetAiBtn');
-            if (btn) {
-                btn.style.display = 'inline-flex';
-                if (typeof this.updateHeaderSuggestionsButton === 'function') {
-                    this.updateHeaderSuggestionsButton();
-                }
-            }
+            this.updateHeaderSuggestionsButton?.();
 
             if (this.aiEnabled) {
                 fetch('/api/config/ollama/models', { signal: AbortSignal.timeout ? AbortSignal.timeout(2500) : undefined })
@@ -193,7 +176,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
     },
 
     getSelectedAccounts() {
-        return [...document.querySelectorAll<HTMLInputElement>('input[name="budgetAccount"]:checked')].map(el => parseInt(el.value));
+        return [...this.selectedAccountIds];
     },
 
     async onAccountChange(ids:number[]) {
@@ -202,7 +185,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
     },
 
     getSelectedCats() {
-        return [...document.querySelectorAll<HTMLInputElement>('input[name="budgetCat"]:checked')].map(el => el.value);
+        return [...this.selectedCategories];
     },
 
     toggleCategorySelection(catName:string,checked:boolean) {
@@ -242,9 +225,7 @@ export const budgetCore = controllerMethods<BudgetHost>()({
             // Single render is handled at the end of init()
         } catch(e) {
             const container = document.getElementById('budgetStatusContainer');
-            if (container) {
-                container.innerHTML = `<p style="color:#ff5630;">${window.i18n.t('title_error')} : ${escapeHtml(e instanceof Error ? e.message : String(e))}</p>`;
-            }
+            if (container) renderBudgetFeedback(container,e instanceof Error ? e.message : String(e));
         }
     },
 
