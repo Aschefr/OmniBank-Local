@@ -3,7 +3,6 @@ import {containerRoot} from '../containerRoot';
 import type {ShellActions} from './shellActions';
 import {OperationDialog} from '../transactions/OperationDialog';
 import {operationForm} from '../transactions/formController';
-import {mobileOpForm} from './mobileHeader';
 import {ApplicationChrome} from '../layout/ApplicationChrome';
 import {PayDialogs} from '../accounts/PayDialogs';
 import {ImportExportDialogs} from '../import/ImportExportDialogs';
@@ -25,7 +24,7 @@ export function mountApplicationShell(element: HTMLElement, actions: ShellAction
         <div id="aiActionMount"/>
         <div id="promptMount"/>
         <PayDialogs {...actions}/>
-        <OperationDialog form={operationForm} mobile={mobileOpForm}/>
+        <OperationDialog form={operationForm}/>
         <div id="opPropagationMount"/>
         <ImportExportDialogs {...actions}/>
         <LicenseDialogs {...actions}/>

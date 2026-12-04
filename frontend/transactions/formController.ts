@@ -1,11 +1,10 @@
 import type {EditorFields, EditorServices} from './useOperationEditorFields';
 import type {TransferDestinationProps} from './TransferDestination';
-import {mountOperationLinks} from './OperationLinkPanel';
-import {offsetDate} from './offsetDate';
-import {inferOperationType, mountOperationAttachments, mountOperationDescription, mountOperationEnvelope, mountOperationSchedule, mountPendingTransfers, mountPropagationDialog, mountSeriesActions, occurrenceLimit, recurrenceFields, renderOperationCategories} from '../main';
+import type {ReviewContext} from './useOperationEditorFields';
+import {gatewayHint} from '../banking/gatewayHint';
+import {inferOperationType, mountOperationAttachments, mountOperationEnvelope, mountOperationSchedule, mountPendingTransfers, mountPropagationDialog, mountSeriesActions, occurrenceLimit, recurrenceFields} from '../main';
 import {controllerMethods} from '../controllerMethods';
 import {api as API} from '../common/api';
-import {withButtonLoading} from '../common/progress';
 import {errorMessage} from '../banking/vault';
 import type {PendingOperation} from '../banking/pendingSummary';
 import type {LedgerTransaction} from './TransactionRow';
@@ -14,10 +13,6 @@ type Profile = TransferDestinationProps['profiles'][number];
 import type {DescriptionProps} from './OperationDescription';
 
 interface Entry extends LedgerTransaction {planned_amount?:number; holds_bank_line?:boolean; raw_description?:string; is_salary?:boolean}
-interface Context {isManual?:boolean;
-    decisionId?:number; txId?:number | null; batchId?:string; decisionType?:string; action?:string;
-    confidenceScore?:number; inferredType?:string; isReview?:boolean; targetForecastId?:number;
-}
 interface Decision {has_decision:boolean; decision_id?:number;batch_id?:string;decision_type?:string;action?:string;confidence_score?:number;inferred_type?:string;is_review?:boolean}
 interface Saved {message?:string; id:number; action_id?:number; status?:string;action?:string; transaction_id?:number;updated?:number;template_description?:string}
 interface Draft {
@@ -27,16 +22,15 @@ interface Draft {
     frequency?:string;day_of_month?:number;max_occurrences?:number|null;recurrence_id?:number;
 }
 interface FormState {
-    _ghostIsComing:boolean; _isSkipped:boolean; _categoriesListenerBound?:boolean; _recentlyCreatedId?:number | null;
+    _ghostIsComing:boolean; _recentlyCreatedId?:number | null;
     pendingSaveData:Draft; _newRecurrence?:{frequency:string;max_occurrences:number|null;type:string}|null;
-    _ghostRawDesc?:string | null; _pendingTransferRequest:symbol | null; _originalDescription?:DescriptionProps['original'];
+    _ghostRawDesc?:string | null; _pendingTransferRequest:symbol | null;
     _attachments:ReturnType<typeof mountOperationAttachments> | null;
     _schedule:ReturnType<typeof mountOperationSchedule>;
     _seriesActions:ReturnType<typeof mountSeriesActions> | null;
     _propagation:ReturnType<typeof mountPropagationDialog> | null;
     _pendingTransfers:ReturnType<typeof mountPendingTransfers> | null;
     _envelope:ReturnType<typeof mountOperationEnvelope> | null;
-    _description:ReturnType<typeof mountOperationDescription> | null;
 }
 
 async function refreshAfterDeletion() {
@@ -55,7 +49,9 @@ const editorServices: EditorServices = {
     t: key => window.i18n.t(key),
     pendingWarning: name => name ? window.i18n.tp('cross_profile_pending_warning', {name})
         : window.i18n.t('cross_profile_pending_warning_generic'),
+    savePreference: (key, enabled) => ProfileStorage.set(key, String(enabled)),
     baseCurrency: () => window.appBaseCurrency || 'EUR',
+    isGateway: label => gatewayHint.isGateway(label),
 };
 
 export const operationForm = controllerMethods<FormState>()({
@@ -64,76 +60,22 @@ export const operationForm = controllerMethods<FormState>()({
     descriptions: {} as DescriptionProps['history'],
     currentTxId: null as number | null,
     currentTxBase: null as Entry | null,
-    keepOpen: false,
-    clearAfterSave: false,
-    lastSavedId: null as number | null,
-    _deleteMode: false,
-    _pendingDelete: false,
-    _pendingDeleteTimer: null as number | null,
     _ghostMode: false,
     _ghostCsvId: null as string | null,
     _ghostConnId: null as number | null,
-    autopilotContext: null as Context | null,
-    _linkSession: 0,
+    _editorRevision: 0,
 
     editorServices,
     bindEditorFields: (fields: EditorFields | null) => { editorFields = fields; },
 
-    _setupCategoriesListener() {
-        if (this._categoriesListenerBound) return;
-        this._categoriesListenerBound = true;
-        window.addEventListener('categoriesUpdated', () => {
-            // Reload categories if the modal is currently open
-            if (editorFields?.read().open) {
-                this.loadCategories();
-            }
-        });
-    },
-
     async init() {
-        this._setupCategoriesListener();
         await this.loadAccounts();
         await this.loadCategories();
         await this.loadDescriptions();
         await this.loadProjectBudgets();
 
-        // Load keepOpen from localStorage
-        const storedKeepOpen = ProfileStorage.get('form_keep_open');
-        this.keepOpen = storedKeepOpen === 'true';
-        const cb = document.querySelector<HTMLInputElement>('#op_keep_open');
-        if (cb) {
-            cb.checked = this.keepOpen;
-        }
-        // Load clearAfterSave from localStorage
-        const storedClear = ProfileStorage.get('form_clear_after_save');
-        this.clearAfterSave = storedClear === 'true';
-        this._updateClearBtnVisibility();
-        this._updateClearBtnStyle();
-        this.updateCancelButtonText();
-    },
-
-    adjustDate(inputId:string, offset:number) {
-        const input = document.getElementById(inputId) as HTMLInputElement | null;
-        if (!input) return;
-        let val = input.value;
-        if (!val) {
-            val = new Date().toISOString().split('T')[0];
-        }
-        const adjusted = offsetDate(val, offset);
-        if (adjusted) input.value = adjusted;
-    },
-
-    updateCancelButtonText() {
-        const cancelBtn = document.querySelector<HTMLButtonElement>('#op_cancel_btn');
-        if (cancelBtn) {
-            if (this.keepOpen) {
-                cancelBtn.setAttribute('data-i18n', 'btn_close');
-                cancelBtn.textContent = window.i18n.t('btn_close');
-            } else {
-                cancelBtn.setAttribute('data-i18n', 'btn_cancel');
-                cancelBtn.textContent = window.i18n.t('btn_cancel');
-            }
-        }
+        editorFields?.loadPreferences(ProfileStorage.get('form_keep_open') === 'true',
+            ProfileStorage.get('form_clear_after_save') === 'true');
     },
 
     async loadProjectBudgets() {
@@ -150,30 +92,18 @@ export const operationForm = controllerMethods<FormState>()({
         this.currentTxId = null;
         this.currentTxBase = null;
 
-        document.querySelector<HTMLInputElement>('#op_desc')!.value = '';
+        editorFields?.setDescription('');
         editorFields?.updateAmount('');
-        document.querySelector<HTMLInputElement>('#op_date')!.value = new Date().toISOString().split('T')[0];
-        document.querySelector<HTMLInputElement>('#op_date_saisie')!.value = new Date().toISOString().split('T')[0];
-        document.querySelector<HTMLInputElement>('#op_recon_date')!.value = '';
+        editorFields?.setDates({operationDate: new Date().toISOString().split('T')[0], entryDate: new Date().toISOString().split('T')[0], reconciliationDate: ''});
         const alertEl = document.getElementById('op_recon_discrepancy_alert');
         if (alertEl) {
             alertEl.style.display = 'none';
             alertEl.innerHTML = '';
         }
 
-        this._isSkipped = false;
-        const skipBtn = document.querySelector<HTMLButtonElement>('#op_skip_btn');
-        if (skipBtn) {
-            skipBtn.style.display = 'none';
-            this._updateSkipBtnUI();
-        }
-        const dupBtn = document.querySelector<HTMLButtonElement>('#op_dup_btn');
-        if (dupBtn) dupBtn.style.display = 'none';
-
-
         editorFields?.setAccounts({from: '', to: ''});
 
-        document.querySelector<HTMLInputElement>('#op_check_slip')!.value = '';
+        editorFields?.setCheckSlip('');
         this.renderAttachmentsList('');
         const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
         if (budgetSel) budgetSel.value = '';
@@ -183,7 +113,7 @@ export const operationForm = controllerMethods<FormState>()({
         this.applyConfigVisibility();
 
         this.updateInferredType();
-        this.hideNewCatInput();
+        editorFields?.editCategory(false);
 
         // Always reload fresh data (accounts, categories, descriptions)
         await this.init();
@@ -193,16 +123,11 @@ export const operationForm = controllerMethods<FormState>()({
         this.updateInferredType();
         this.updateCurrencySymbolUI();
 
-        this.autopilotContext = null;
-        this._applyAutopilotContextUI();
+
 
         editorFields?.setOpen(true);
 
-        // Mode création : cacher le bouton undo/delete
-        this._deleteMode = false;
-        this._pendingDelete = false;
-        const undoBtn = document.querySelector<HTMLButtonElement>('#op_undo_last_btn');
-        if (undoBtn) undoBtn.style.display = 'none';
+
     },
 
     updateCurrencySymbolUI() {
@@ -221,106 +146,18 @@ export const operationForm = controllerMethods<FormState>()({
         editorFields?.updateSymbol(symbol);
     },
 
-    onKeepOpenToggle() {
-        this.keepOpen = document.querySelector<HTMLInputElement>('#op_keep_open')!.checked;
-        ProfileStorage.set('form_keep_open', this.keepOpen ? 'true' : 'false');
-        this.updateCancelButtonText();
-        this._updateClearBtnVisibility();
-        if (!this.keepOpen) {
-            // Cacher le bouton undo (mais conserver l'état de "Vider champs")
-            this.lastSavedId = null;
-            const undoBtn = document.querySelector<HTMLButtonElement>('#op_undo_last_btn');
-            if (undoBtn) undoBtn.style.display = 'none';
-        }
-    },
-
-    onClearAfterSaveToggle() {
-        this.clearAfterSave = !this.clearAfterSave;
-        ProfileStorage.set('form_clear_after_save', this.clearAfterSave ? 'true' : 'false');
-        this._updateClearBtnStyle();
-    },
-
-    _updateClearBtnStyle() {
-        const btn = document.querySelector<HTMLButtonElement>('#op_clear_after_save_container');
-        if (!btn) return;
-        if (this.clearAfterSave) {
-            btn.style.background = 'rgba(99,102,241,0.15)';
-            btn.style.borderColor = 'var(--accent)';
-            btn.style.color = 'var(--accent)';
-            btn.textContent = '✓ Vider champs';
-        } else {
-            btn.style.background = 'transparent';
-            btn.style.borderColor = 'var(--border-color)';
-            btn.style.color = 'var(--text-muted)';
-            btn.textContent = '✕ Vider champs';
-        }
-    },
-
-    _updateClearBtnVisibility() {
-        const clearBtn = document.querySelector<HTMLButtonElement>('#op_clear_after_save_container');
-        if (clearBtn) {
-            clearBtn.style.display = this.keepOpen ? 'inline-flex' : 'none';
-            if (this.keepOpen) this._updateClearBtnStyle();
-        }
-    },
-
     async undoLastEntry() {
-        if (!this.lastSavedId) return;
+        const id = editorFields?.read().lastSavedId;
+        if (!id) return;
         try {
-            await API.del(`/api/transactions/${this.lastSavedId}`);
-            this.lastSavedId = null;
-            const undoBtn = document.querySelector<HTMLButtonElement>('#op_undo_last_btn');
-            if (undoBtn) undoBtn.style.display = 'none';
+            await API.del(`/api/transactions/${id}`);
+            if (editorFields?.read().lastSavedId === id) editorFields.setLastSavedId(null);
             // PERF: Refresh sidebar and reload view data in parallel
             await refreshAfterDeletion();
             showToast(window.i18n.t('form_undo_done') || 'Last entry deleted', 'success');
         } catch(e) {
             showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }
-    },
-
-    // Gestionnaire unifié du bouton undo/delete selon le mode
-    handleUndoDeleteBtn() {
-        if (this._deleteMode) {
-            this._handleDeleteWithConfirm();
-        } else {
-            this.undoLastEntry();
-        }
-    },
-
-    _handleDeleteWithConfirm() {
-        if (!this._pendingDelete) {
-            // Premier clic : passer en état de confirmation
-            this._pendingDelete = true;
-            const btn = document.querySelector<HTMLButtonElement>('#op_undo_last_btn');
-            if (btn) {
-                btn.textContent = '⚠️ Confirmer la suppression ?';
-                btn.style.background = 'rgba(239,68,68,0.12)';
-                btn.style.borderColor = 'rgba(239,68,68,0.5)';
-                btn.style.color = '#ef4444';
-            }
-            // Auto-annulation après 3 secondes
-            this._pendingDeleteTimer = window.setTimeout(() => {
-                this._pendingDelete = false;
-                this._pendingDeleteTimer = null;
-                this._resetDeleteBtnStyle();
-            }, 3000);
-        } else {
-            // Deuxième clic : suppression effective
-            clearTimeout(this._pendingDeleteTimer ?? undefined);
-            this._pendingDeleteTimer = null;
-            this.deleteCurrentTx();
-        }
-    },
-
-    _resetDeleteBtnStyle() {
-        const btn = document.querySelector<HTMLButtonElement>('#op_undo_last_btn');
-        if (!btn) return;
-        btn.style.display = 'inline-flex';
-        btn.textContent = '🗑️ Supprimer l’opération';
-        btn.style.background = 'transparent';
-        btn.style.borderColor = 'rgba(239,68,68,0.3)';
-        btn.style.color = '#ef4444';
     },
 
     async deleteCurrentTx() {
@@ -344,18 +181,19 @@ export const operationForm = controllerMethods<FormState>()({
         } catch(e) { return null; }
     },
 
-    async openEdit(tx:Entry, options:{autopilotContext?:Context} = {}) {
+    async openEdit(tx:Entry, options:{autopilotContext?:ReviewContext} = {}) {
         this._prepareEditorFields(tx);
         this.currentTxId = tx.id;
         this.currentTxBase = tx;
-        this.autopilotContext = options?.autopilotContext || null;
+        const revision = this._editorRevision;
+        let context = options.autopilotContext ?? null;
 
         // Auto-détection automatique si l'opération est issue ou liée à l'Auto-Pilote
-        if (!this.autopilotContext && tx?.id) {
+        if (!context && tx?.id) {
             try {
                 const decInfo = await API.get<Decision>(`/api/autopilot/transaction-decision/${tx.id}`);
                 if (decInfo && decInfo.has_decision) {
-                    this.autopilotContext = {
+                    context = {
                         decisionId: decInfo.decision_id,
                         batchId: decInfo.batch_id,
                         decisionType: decInfo.decision_type,
@@ -370,12 +208,11 @@ export const operationForm = controllerMethods<FormState>()({
             }
         }
 
-        document.querySelector<HTMLInputElement>('#op_desc')!.value = String(tx.description ?? '');
+        if (this._editorRevision !== revision) return;
+        editorFields?.setDescription(String(tx.description ?? ''));
         editorFields?.updateAmount(String(tx.amount ?? ''));
         this.updateCurrencySymbolUI();
-        document.querySelector<HTMLInputElement>('#op_date')!.value = tx.date_operation;
-        document.querySelector<HTMLInputElement>('#op_date_saisie')!.value = tx.date_saisie || new Date().toISOString().split('T')[0];
-        document.querySelector<HTMLInputElement>('#op_recon_date')!.value = tx.reconciliation_date || '';
+        editorFields?.setDates({operationDate: tx.date_operation, entryDate: tx.date_saisie || new Date().toISOString().split('T')[0], reconciliationDate: tx.reconciliation_date || ''});
 
         const alertEl = document.getElementById('op_recon_discrepancy_alert');
         if (alertEl) {
@@ -391,23 +228,22 @@ export const operationForm = controllerMethods<FormState>()({
         }
 
         // is_salary flag (checkbox)
-        const isSalaryCheckbox = document.querySelector<HTMLInputElement>('#op_is_salary');
-        if (isSalaryCheckbox) {
-            isSalaryCheckbox.checked = tx.is_salary === true;
-        }
+        editorFields?.setSalary(tx.is_salary === true);
 
 
         await this.init();
+        if (this._editorRevision !== revision) return;
 
         this.renderAccountsDropdowns(tx.from_account_id, tx.to_account_id);
 
 
-        document.querySelector<HTMLInputElement>('#op_check_slip')!.value = tx.check_slip_number || '';
+        editorFields?.setCheckSlip(tx.check_slip_number || '');
         this.renderAttachmentsList(tx.attachments);
 
         if (tx.recurrence_id) {
             try {
                 const templates = await API.get<{id:number;max_occurrences?:number|null}[]>('/api/recurrences/');
+                if (this._editorRevision !== revision) return;
                 const tpl = templates.find(t => t.id === tx.recurrence_id);
                 if (tpl?.max_occurrences && this.currentTxBase === tx) {
                     this._schedule.change({ limit: String(tpl.max_occurrences) });
@@ -415,41 +251,30 @@ export const operationForm = controllerMethods<FormState>()({
             } catch(e) { /* non-critical */ }
         }
 
-        this._isSkipped = tx.is_skipped === true;
-        const skipBtn = document.querySelector<HTMLButtonElement>('#op_skip_btn');
-        if (skipBtn) {
-            skipBtn.style.display = tx.recurrence_id ? 'inline-flex' : 'none';
-        }
-        const dupBtn = document.querySelector<HTMLButtonElement>('#op_dup_btn');
-        if (dupBtn) dupBtn.style.display = 'inline-flex';
-
+        editorFields?.setOccurrence(!!tx.recurrence_id, tx.is_skipped === true);
         editorFields?.resetCurrency(tx.original_amount, tx.original_currency);
-        this._updateSkipBtnUI();
 
         this.applyConfigVisibility();
         this.updateInferredType();
         const reviewItem = window.AutopilotView?._reviewQueue?.find(item => item.id === tx.id);
         this._showBankDescription(tx, reviewItem?.bank_amount);
-        this.hideNewCatInput();
+        editorFields?.editCategory(false);
 
         // This will update the type listbox and filter categories
         this.updateInferredType();
 
         if (tx.category) {
-            document.querySelector<HTMLSelectElement>('#op_category')!.value = tx.category;
+            editorFields?.setCategory(tx.category);
         }
 
         // Pre-fill project budget if assigned
         const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
         if (budgetSel) budgetSel.value = String(tx.budget_id ?? '');
 
-        this._applyAutopilotContextUI();
+        editorFields?.setReviewSource({id: tx.id, raw: tx.raw_description, type: tx.type}, context);
 
-        editorFields?.setOpen(true);
-        // Mode édition : afficher le bouton "Supprimer l'opération"
-        this._deleteMode = true;
-        this._pendingDelete = false;
-        this._resetDeleteBtnStyle();
+        editorFields?.setOpen(true, !!(tx.budget_id || tx.attachments || tx.recurrence_id));
+
     },
 
     // Edit modal "Dupliquer": reopen the form as a copy of the operation being edited
@@ -462,25 +287,18 @@ export const operationForm = controllerMethods<FormState>()({
 
     async openDuplicate(tx:Entry) {
         this._prepareEditorFields();
-        const dupBtn = document.querySelector<HTMLButtonElement>('#op_dup_btn');
-        if (dupBtn) dupBtn.style.display = 'none';
         // Similar to openEdit but resets transaction ID and overrides operation dates to today
         this.currentTxId = null;
         this.currentTxBase = null;
 
-        document.querySelector<HTMLInputElement>('#op_desc')!.value = String(tx.description ?? '');
+        editorFields?.setDescription(String(tx.description ?? ''));
         editorFields?.updateAmount(String(tx.amount ?? ''));
 
         const todayStr = new Date().toISOString().split('T')[0];
-        document.querySelector<HTMLInputElement>('#op_date')!.value = todayStr;
-        document.querySelector<HTMLInputElement>('#op_date_saisie')!.value = todayStr;
-        document.querySelector<HTMLInputElement>('#op_recon_date')!.value = '';
+        editorFields?.setDates({operationDate: todayStr, entryDate: todayStr, reconciliationDate: ''});
 
         // is_salary flag
-        const isSalaryCheckbox = document.querySelector<HTMLInputElement>('#op_is_salary');
-        if (isSalaryCheckbox) {
-            isSalaryCheckbox.checked = tx.is_salary === true;
-        }
+        editorFields?.setSalary(tx.is_salary === true);
 
         // Duplicating disables recurrence copy to prevent duplicate schedules by accident
 
@@ -489,23 +307,23 @@ export const operationForm = controllerMethods<FormState>()({
         this.renderAccountsDropdowns(tx.from_account_id, tx.to_account_id);
 
 
-        document.querySelector<HTMLInputElement>('#op_check_slip')!.value = '';
+        editorFields?.setCheckSlip('');
         this.renderAttachmentsList('');
 
         this.applyConfigVisibility();
         this.updateInferredType();
-        this.hideNewCatInput();
+        editorFields?.editCategory(false);
 
         this.updateInferredType();
 
         if (tx.category) {
-            document.querySelector<HTMLSelectElement>('#op_category')!.value = tx.category;
+            editorFields?.setCategory(tx.category);
         }
 
         const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
         if (budgetSel) budgetSel.value = String(tx.budget_id ?? '');
 
-        editorFields?.setOpen(true);
+        editorFields?.setOpen(true, !!(tx.budget_id || tx.attachments || tx.recurrence_id));
     },
 
     async openGhost(ghostTx:PendingOperation) {
@@ -515,15 +333,15 @@ export const operationForm = controllerMethods<FormState>()({
         this._ghostConnId = ghostTx.connection_id || null;
         this._ghostRawDesc = ghostTx.raw_description || ghostTx.description || null;
 
-        document.querySelector<HTMLInputElement>('#op_desc')!.value = ghostTx.description || '';
+        editorFields?.setDescription(ghostTx.description || '');
         const rawAmt = typeof ghostTx.raw_amount !== 'undefined' ? parseFloat(String(ghostTx.raw_amount)) : (parseFloat(String(ghostTx.amount)) || 0);
         const absAmt = Math.abs(parseFloat(String(ghostTx.amount)) || rawAmt || 0);
         editorFields?.updateAmount(absAmt ? absAmt.toFixed(2) : '');
 
         const opDate = ghostTx.date_operation ? String(ghostTx.date_operation).substring(0, 10) : new Date().toISOString().split('T')[0];
-        document.querySelector<HTMLInputElement>('#op_date')!.value = opDate;
+        editorFields?.setDates({operationDate: opDate});
         this._ghostIsComing = ghostTx.is_coming === true;
-        document.querySelector<HTMLInputElement>('#op_recon_date')!.value = this._ghostIsComing ? '' : new Date().toISOString().split('T')[0];
+        editorFields?.setDates({reconciliationDate: this._ghostIsComing ? '' : new Date().toISOString().split('T')[0]});
         const alertEl = document.getElementById('op_recon_discrepancy_alert');
         if (alertEl) {
             alertEl.style.display = 'none';
@@ -538,24 +356,19 @@ export const operationForm = controllerMethods<FormState>()({
         }
 
         this.updateInferredType();
-        this.renderCategories(ghostTx.category || null);
 
         if (ghostTx.category) {
-            document.querySelector<HTMLSelectElement>('#op_category')!.value = ghostTx.category;
+            editorFields?.setCategory(ghostTx.category);
         }
 
         this._showBankDescription(ghostTx);
 
-        const modalTitle = document.getElementById('operationModalTitle') || document.querySelector('#operationModal h3');
-        if (modalTitle) {
-            if (!modalTitle.dataset.origText) {
-                modalTitle.dataset.origText = modalTitle.innerHTML;
-            }
-            modalTitle.innerHTML = `👻 ${window.i18n ? window.i18n.t('ghost_validation_header') || 'Validation d\'une opération en ligne' : 'Validation d\'une opération en ligne'}`;
-        }
+        editorFields?.setGhost();
+        editorFields?.setOpen(true);
     },
 
     close() {
+        this._editorRevision++;
         editorFields?.reset();
         this._dismissPropagation();
         this._attachments?.unmount();
@@ -568,30 +381,15 @@ export const operationForm = controllerMethods<FormState>()({
         this._ghostConnId = null;
         this._ghostRawDesc = null;
         this._ghostIsComing = false;
-        this.autopilotContext = null;
-        this._applyAutopilotContextUI();
-
-
-        const modalTitle = document.getElementById('operationModalTitle') || document.querySelector('#operationModal h3');
-        if (modalTitle && modalTitle.dataset.origText) {
-            modalTitle.innerHTML = modalTitle.dataset.origText;
-            delete modalTitle.dataset.origText;
-        }
 
         // Reset delete pending state
-        this._pendingDelete = false;
-        if (this._pendingDeleteTimer) { clearTimeout(this._pendingDeleteTimer ?? undefined); this._pendingDeleteTimer = null; }
     },
 
 
     applyConfigVisibility() {
         const cfg = window.app.config || {};
 
-        if (cfg.enable_check_slips === 'true' || cfg.enable_check_slips === true) {
-            document.getElementById('op_check_slip_container')!.style.display = 'block';
-        } else {
-            document.getElementById('op_check_slip_container')!.style.display = 'none';
-        }
+        editorFields?.setCheckSlipEnabled(cfg.enable_check_slips === 'true' || cfg.enable_check_slips === true);
 
         // Des fichiers déjà joints restent accessibles même si l'option a été désactivée depuis
         if (cfg.enable_attachments === 'true' || cfg.enable_attachments === true || document.querySelector<HTMLInputElement>('#op_attachments')!.value) {
@@ -600,10 +398,7 @@ export const operationForm = controllerMethods<FormState>()({
             document.getElementById('op_attachments_container')!.style.display = 'none';
         }
 
-        const aiBtn = document.querySelector<HTMLButtonElement>('#op_autocat_btn');
-        if (aiBtn) {
-            aiBtn.style.display = (cfg.enable_ai === 'true' || cfg.enable_ai === true) ? 'inline-block' : 'none';
-        }
+        editorFields?.setCategoryAiEnabled(cfg.enable_ai === 'true' || cfg.enable_ai === true);
     },
 
     renderAttachmentsList(value?:string | null) {
@@ -644,36 +439,25 @@ export const operationForm = controllerMethods<FormState>()({
 
     _showBankDescription(tx:Pick<Entry,"description"|"raw_description">, bankAmount?:number | null) {
         if (tx.raw_description && tx.raw_description !== tx.description) {
-            this._originalDescription = {
+            editorFields?.setOriginalDescription({
                 description: tx.raw_description,
                 bankAmount: bankAmount != null ? formatCurrency(bankAmount) : undefined,
                 label: window.i18n.t('smart_label_orig_bank'),
                 restore: window.i18n.t('smart_label_restore'),
-            };
-            this._renderDescription();
+            });
         }
     },
 
-    _renderDescription() {
-        const props:DescriptionProps = {
-            history: this.descriptions,
-            original: this._originalDescription,
-            placeholder: window.i18n.t('ph_description'),
-            customSuggestions: /Android/i.test(navigator.userAgent) && /Firefox/i.test(navigator.userAgent),
-            onMatch: data => {
-                editorFields?.setAccounts({from: String(data.from_account_id ?? ''), to: String(data.to_account_id ?? '')});
-                this.updateInferredType();
-                if (data.category) document.querySelector<HTMLSelectElement>('#op_category')!.value = data.category;
-            },
-        };
-        if (this._description) this._description.update(props);
-        else this._description = mountOperationDescription(document.getElementById('operationDescriptionMount')!, props);
+    applyDescriptionMatch(data:DescriptionProps['history'][string]) {
+        editorFields?.setAccounts({from: String(data.from_account_id ?? ''), to: String(data.to_account_id ?? '')});
+        this.updateInferredType();
+        if (data.category) editorFields?.setCategory(data.category);
     },
 
     async loadDescriptions() {
         try {
             this.descriptions = await API.get('/api/transactions/descriptions');
-            this._renderDescription();
+            editorFields?.setDescriptionHistory(this.descriptions);
         } catch (e) {
             console.error('Échec du chargement des descriptions', e);
         }
@@ -682,7 +466,7 @@ export const operationForm = controllerMethods<FormState>()({
     async loadCategories() {
         try {
             this.categories = await API.get('/api/categories/');
-            this.renderCategories();
+            editorFields?.setCategories(this.categories);
         } catch (e) {
             console.error(e);
         }
@@ -698,17 +482,6 @@ export const operationForm = controllerMethods<FormState>()({
 
         editorFields?.setType(type, window.app.getTypeLabel(type));
 
-        // Show/hide is_salary checkbox container for income types in edit mode (we have an ID/currentTxId)
-        const isSalaryContainer = document.getElementById('op_is_salary_container');
-        if (isSalaryContainer) {
-            if (type === 'income' && this.currentTxId) {
-                isSalaryContainer.style.display = 'flex';
-            } else {
-                isSalaryContainer.style.display = 'none';
-            }
-        }
-
-        this.renderCategories();
     },
 
     // ── Cross-profile transfer helpers ──────────────────────────────
@@ -793,6 +566,7 @@ export const operationForm = controllerMethods<FormState>()({
 
     // La recherche de catégorie d'une opération précédente ne doit pas filtrer la suivante
     _prepareEditorFields(tx?:Entry) {
+        this._editorRevision++;
         editorFields?.reset();
         this._dismissPropagation();
         this._seriesActions?.unmount();
@@ -816,39 +590,11 @@ export const operationForm = controllerMethods<FormState>()({
         this._schedule = mountOperationSchedule(document.getElementById('opScheduleMount')!,
             document.getElementById('op_bimonthly_days_container')!, key => window.i18n.t(key),
             () => this.updateInferredType(), tx, previous, enabled === true || enabled === 'true');
-        this._originalDescription = undefined;
-        this._renderDescription();
-        const searchInput = document.querySelector<HTMLInputElement>('#op_category_search');
-        if (searchInput) searchInput.value = '';
-    },
-
-    renderCategories(forceCategoryName:string | null = null) {
-        const currentType = editorFields?.read().type ?? 'neutral';
-        const select = document.querySelector<HTMLSelectElement>('#op_category');
-        if (!select) return;
-
-        // Check for search input
-        const searchInput = document.querySelector<HTMLInputElement>('#op_category_search');
-        const search = searchInput ? window.cleanStringForSearch(searchInput.value) : '';
-
-        const currentVal = forceCategoryName || select.value;
-
-        renderOperationCategories(select, this.categories, currentType, currentVal,
-            window.i18n.t('opt_no_category'), name => !search || window.permissiveMatch(name, search));
-    },
-
-    showNewCatInput() {
-        document.getElementById('newCatForm')!.style.display = 'flex';
-        document.querySelector<HTMLInputElement>('#new_cat_name')!.focus();
-    },
-
-    hideNewCatInput() {
-        document.getElementById('newCatForm')!.style.display = 'none';
-        document.querySelector<HTMLInputElement>('#new_cat_name')!.value = '';
     },
 
     async createNewCategory() {
-        const name = document.querySelector<HTMLInputElement>('#new_cat_name')!.value;
+        const name = editorFields?.read().newCategoryName ?? '';
+        const revision = this._editorRevision;
         const type = editorFields?.read().type ?? 'neutral';
 
         if (!name) return;
@@ -860,9 +606,10 @@ export const operationForm = controllerMethods<FormState>()({
         try {
             const newCat = await API.post<Category>('/api/categories/', { name, type });
             await this.loadCategories();
+            if (this._editorRevision !== revision) return;
             this.updateInferredType();
-            document.querySelector<HTMLSelectElement>('#op_category')!.value = newCat.name;
-            this.hideNewCatInput();
+            editorFields?.setCategory(newCat.name);
+            editorFields?.editCategory(false);
         } catch (e) {
             let isConflict = false;
             let msg = errorMessage(e) || '';
@@ -891,9 +638,10 @@ export const operationForm = controllerMethods<FormState>()({
                     try {
                         const newCat = await API.post<Category>('/api/categories/', { name: suggestedName, type });
                         await this.loadCategories();
+                        if (this._editorRevision !== revision) return;
                         this.updateInferredType();
-                        document.querySelector<HTMLSelectElement>('#op_category')!.value = newCat.name;
-                        this.hideNewCatInput();
+                        editorFields?.setCategory(newCat.name);
+                        editorFields?.editCategory(false);
                         return;
                     } catch(errSuffix) {
                         showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_category_create_error') || "Erreur lors de la création de la catégorie.");
@@ -907,9 +655,10 @@ export const operationForm = controllerMethods<FormState>()({
                     try {
                         const newCat = await API.post<Category>('/api/categories/?force_move=true', { name, type });
                         await this.loadCategories();
+                        if (this._editorRevision !== revision) return;
                         this.updateInferredType();
-                        document.querySelector<HTMLSelectElement>('#op_category')!.value = newCat.name;
-                        this.hideNewCatInput();
+                        editorFields?.setCategory(newCat.name);
+                        editorFields?.editCategory(false);
                         return;
                     } catch(err2) {
                         showInlineMessage(window.i18n.t('title_info'), window.i18n.t('cat_move_error') || "Erreur lors du déplacement de la catégorie.");
@@ -923,31 +672,29 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     async autoCategorizeCurrent() {
-        const desc = document.querySelector<HTMLInputElement>('#op_desc')!.value;
+        const desc = editorFields?.read().description ?? '';
         const amount = editorFields?.read().amount ?? '';
         const txType = editorFields?.read().type ?? 'neutral';
         if (!desc) {
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_enter_desc_first'));
             return;
         }
-        const btn = document.querySelector<HTMLButtonElement>('#op_autocat_btn');
-        if (!btn) return;
-        btn.disabled = true;
-        btn.textContent = '⏳';
+        const revision = this._editorRevision;
+        if (editorFields?.read().categoryBusy) return;
+        editorFields?.setCategoryBusy(true);
         try {
             const data = await API.post<{category?:string}>('/api/chat/autocategorize', {
                 description: desc,
                 amount: parseFloat(amount) || null,
                 tx_type: txType
             });
+            if (this._editorRevision !== revision) return;
             const cat = data.category;
             if (cat) {
                 // Try to select existing
-                const select = document.querySelector<HTMLSelectElement>('#op_category');
-                if (!select) return;
-                const match = Array.from(select.options).find(o => o.value.toLowerCase() === cat.toLowerCase());
+                const match = editorFields?.categoryOptions().find(o => o.value.toLowerCase() === cat.toLowerCase());
                 if (match) {
-                    select.value = match.value;
+                    editorFields?.setCategory(match.value);
                 } else {
                     const existingCrossCat = (this.categories || []).find(c => c.name.toLowerCase() === cat.toLowerCase());
                     if (existingCrossCat && existingCrossCat.type !== txType) {
@@ -957,10 +704,8 @@ export const operationForm = controllerMethods<FormState>()({
                         );
                     } else {
                         // Not in list — prefill new category name
-                        document.querySelector<HTMLInputElement>('#op_category_search')!.value = cat;
-                        this.renderCategories();
-                        document.querySelector<HTMLInputElement>('#new_cat_name')!.value = cat;
-                        this.showNewCatInput();
+                        editorFields?.setCategorySearch(cat);
+                        editorFields?.editCategory(true, cat);
                     }
                 }
             } else {
@@ -974,19 +719,18 @@ export const operationForm = controllerMethods<FormState>()({
             } catch(err) {}
             showInlineMessage(window.i18n.t('title_info'), window.i18n.tp('msg_autocategorize_error', {error: errorMsg}));
         } finally {
-            btn.disabled = false;
-            btn.textContent = '✨ IA';
+            if (this._editorRevision === revision) editorFields?.setCategoryBusy(false);
         }
     },
 
     async save() {
-        const desc = document.querySelector<HTMLInputElement>('#op_desc')!.value;
+        const desc = editorFields?.read().description ?? '';
         const amount = parseFloat(editorFields?.read().amount ?? '') || 0;
-        const dateOp = document.querySelector<HTMLInputElement>('#op_date')!.value;
-        const reconDate = document.querySelector<HTMLInputElement>('#op_recon_date')!.value;
+        const dateOp = editorFields?.read().operationDate || '';
+        const reconDate = editorFields?.read().reconciliationDate || '';
 
         const type = editorFields?.read().type ?? 'neutral';
-        const category = document.querySelector<HTMLSelectElement>('#op_category')!.value;
+        const category = editorFields?.read().category ?? '';
 
         const fromAcc = editorFields?.read().from ?? '';
         const toAcc = editorFields?.read().to ?? '';
@@ -1004,17 +748,11 @@ export const operationForm = controllerMethods<FormState>()({
             reconciliation_date: reconDate || null,
             from_account_id: fromAcc ? parseInt(fromAcc) : null,
             to_account_id: toAcc ? parseInt(toAcc) : null,
-            check_slip_number: document.querySelector<HTMLInputElement>('#op_check_slip')!.value || null,
+            check_slip_number: editorFields?.read().checkSlip || null,
             attachments: document.querySelector<HTMLInputElement>('#op_attachments')!.value || null,
             budget_id: (() => { const v = document.querySelector<HTMLSelectElement>('#op_budget_id')?.value; return v ? parseInt(v) : null; })(),
-            is_salary: (() => {
-                const cb = document.querySelector<HTMLInputElement>('#op_is_salary');
-                if (cb && document.getElementById('op_is_salary_container')!.style.display !== 'none') {
-                    return cb.checked;
-                }
-                return null;
-            })(),
-            is_skipped: this._isSkipped === true,
+            is_salary: type === 'income' && this.currentTxId ? !!editorFields?.read().salary : null,
+            is_skipped: editorFields?.read().skipped === true,
             original_amount: null,
             original_currency: null,
             ...editorFields?.originalValues(),
@@ -1074,14 +812,15 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     async executeSave(propagate:boolean, { newSeries = false } = {}) {
-        const saveBtn = document.querySelector<HTMLButtonElement>('#op_save_btn');
-        return withButtonLoading(saveBtn, async () => {
+        if (!editorFields || editorFields.read().saving) return;
+        const revision = this._editorRevision;
+        editorFields.setSaving(true);
             try {
                 let actionId = null;
 
-                if (this.autopilotContext) {
-                    const apCtx = this.autopilotContext;
-                    const learnRule = document.querySelector<HTMLInputElement>('#op_autopilot_learn_rule')?.checked ?? true;
+                const apCtx = editorFields?.read().reviewContext;
+                if (apCtx) {
+                    const learnRule = editorFields?.read().learnRule ?? true;
 
                     if (apCtx.isReview && apCtx.txId) {
                         const targetForecastId = apCtx.targetForecastId || null;
@@ -1286,29 +1025,20 @@ export const operationForm = controllerMethods<FormState>()({
                 if (window.OverviewView) window.OverviewView._pendingHighlightTxId = highlightId;
             }
 
-            if (this.keepOpen) {
-                // Animate save button
-                const saveBtn = document.querySelector<HTMLButtonElement>('#op_save_btn');
-                if (saveBtn) {
-                    saveBtn.classList.add('btn-save-confirm');
-                    setTimeout(() => saveBtn.classList.remove('btn-save-confirm'), 700);
-                }
+            if (editorFields?.read().keepOpen) {
+                editorFields.setSaved(true);
                 if (isCreate) {
-                    // Store last saved id for undo (création uniquement)
-                    this.lastSavedId = savedRes ?? null;
-                    const undoBtn = document.querySelector<HTMLButtonElement>('#op_undo_last_btn');
-                    if (undoBtn) undoBtn.style.display = 'inline-flex';
+                    editorFields.setLastSavedId(savedRes ?? null);
                     // Vider les champs si l'option est activée
-                    if (this.clearAfterSave) {
-                        document.querySelector<HTMLInputElement>('#op_desc')!.value = '';
+                    if (editorFields.read().clearAfterSave) {
+                        editorFields?.setDescription('');
                         editorFields?.updateAmount('');
-                        document.querySelector<HTMLSelectElement>('#op_category')!.value = '';
-                        document.querySelector<HTMLInputElement>('#op_check_slip')!.value = '';
+                        editorFields?.setCategory('');
+                        editorFields?.setCheckSlip('');
                         editorFields?.resetCurrency();
                         this.renderAttachmentsList('');
                         const budgetSel = document.querySelector<HTMLSelectElement>('#op_budget_id');
                         if (budgetSel) budgetSel.value = '';
-                        this.renderCategories();
                     }
                 }
             } else {
@@ -1337,8 +1067,9 @@ export const operationForm = controllerMethods<FormState>()({
         } catch (e) {
             console.error(e);
             showInlineMessage(window.i18n.t('title_info'), window.i18n.t('msg_save_error_generic'));
+        } finally {
+            if (revision === this._editorRevision) editorFields?.setSaving(false);
         }
-        });
     },
 
     // Sort l'opération pointée de sa série ; « Annuler » du message la remet dedans
@@ -1360,33 +1091,6 @@ export const operationForm = controllerMethods<FormState>()({
         }
     },
 
-    toggleSkipState() {
-        this._isSkipped = !this._isSkipped;
-        this._updateSkipBtnUI();
-    },
-
-    _updateSkipBtnUI() {
-        const btn = document.querySelector<HTMLButtonElement>('#op_skip_btn');
-        if (!btn) return;
-
-        // Dynamic localized tooltips
-        const label = window.i18n.t('form_skip_label') || "Ignorer cette échéance";
-        const desc = window.i18n.t('form_skip_hint') || "Le montant sera mis à 0 € et la transaction sera rapprochée automatiquement.";
-        btn.title = `${label}\n(${desc})`;
-
-        if (this._isSkipped) {
-            btn.style.background = 'rgba(99, 102, 241, 0.2)';
-            btn.style.borderColor = 'var(--accent)';
-            btn.style.color = 'var(--accent)';
-            btn.querySelector('[data-i18n="form_skip_btn_label"]')!.textContent = window.i18n.t('form_skip_btn_label') + ' ✅';
-        } else {
-            btn.style.background = '';
-            btn.style.borderColor = '';
-            btn.style.color = '';
-            btn.querySelector('[data-i18n="form_skip_btn_label"]')!.textContent = window.i18n.t('form_skip_btn_label') || 'Ignorer';
-        }
-    },
-
     toggleForeignCurrency() { return editorFields?.toggleCurrency(); },
 
     // L'ancien point d'entrée du bouton relit désormais la table locale.
@@ -1401,115 +1105,15 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     // ── GESTION CONTEXTUELLE AUTO-PILOTE & LIAISON D'OPÉRATIONS ────────
-    _applyAutopilotContextUI() {
-        const apBadge = document.getElementById('op_autopilot_badge');
-        const apIcon = document.getElementById('op_autopilot_icon');
-        const modalTitle = document.getElementById('op_modal_title');
-        const modalSubtitle = document.getElementById('op_modal_subtitle');
-        const learnContainer = document.getElementById('op_autopilot_learn_container');
-        const linkContainer = document.getElementById('op_link_container');
-        const keepOpen = document.getElementById('keepOpenLabel');
-        const clearAfterSave = document.querySelector<HTMLButtonElement>('#op_clear_after_save_container');
-        const skipBtn = document.querySelector<HTMLButtonElement>('#op_skip_btn');
-        const undoBtn = document.querySelector<HTMLButtonElement>('#op_undo_last_btn');
-        const toggleBtn = document.querySelector<HTMLButtonElement>('#op_autopilot_toggle_btn');
-        const toggleBtnText = document.getElementById('op_autopilot_toggle_btn_text');
-
-        if (toggleBtn) {
-            toggleBtn.setAttribute('aria-pressed', String(Boolean(this.autopilotContext)));
-            if (this.currentTxId) {
-                toggleBtn.style.display = 'inline-flex';
-                if (this.autopilotContext) {
-                    toggleBtn.className = 'btn btn-primary btn-sm';
-                    toggleBtn.style.background = 'rgba(99,102,241,0.2)';
-                    toggleBtn.style.borderColor = 'var(--accent)';
-                    toggleBtn.style.color = 'var(--accent)';
-                    if (toggleBtnText) {
-                        toggleBtnText.textContent = window.i18n ? (window.i18n.t('autopilot_btn_toggle_mode_active') || 'Mode Standard') : 'Mode Standard';
-                    }
-                } else {
-                    toggleBtn.className = 'btn btn-secondary btn-sm';
-                    toggleBtn.style.background = 'transparent';
-                    toggleBtn.style.borderColor = 'var(--border-color)';
-                    toggleBtn.style.color = 'var(--text-muted)';
-                    if (toggleBtnText) {
-                        toggleBtnText.textContent = window.i18n ? (window.i18n.t('autopilot_btn_toggle_mode') || 'Mode Auto-Pilote') : 'Mode Auto-Pilote';
-                    }
-                }
-            } else {
-                toggleBtn.style.display = 'none';
-            }
-        }
-
-        if (this.autopilotContext) {
-            if (apBadge) apBadge.style.display = 'inline-block';
-            if (apIcon) apIcon.style.display = 'inline-flex';
-            if (modalTitle) {
-                modalTitle.textContent = window.i18n ? (window.i18n.t('autopilot_override_modal_title') || 'Corriger la décision Auto-Pilote') : 'Corriger la décision Auto-Pilote';
-            }
-            if (modalSubtitle) {
-                modalSubtitle.style.display = 'block';
-                modalSubtitle.textContent = window.i18n ? (window.i18n.t('autopilot_override_modal_subtitle') || 'Ajustez les éléments retenus par le moteur') : 'Ajustez les éléments retenus par le moteur';
-            }
-            if (learnContainer) {
-                learnContainer.style.display = 'block';
-                const learnCb = document.querySelector<HTMLInputElement>('#op_autopilot_learn_rule');
-                if (learnCb) learnCb.checked = true;
-                if (window.GatewayHint) {
-                    window.GatewayHint.apply(this.currentTxBase?.raw_description ?? null, learnCb,
-                        document.getElementById('op_autopilot_learn_card')!, document.getElementById('op_autopilot_gateway_note')!);
-                }
-            }
-            if (linkContainer) {
-                linkContainer.style.display = 'block';
-                mountOperationLinks(linkContainer,{
-                    t:key=>window.i18n.t(key), search:query=>this.findLinkCandidates(query),
-                    current:()=>({description:document.querySelector<HTMLInputElement>('#op_desc')?.value || this.currentTxBase?.description || 'Écriture courante',
-                        amount:editorFields?.read().amount || this.currentTxBase?.amount || 0}),
-                    save:(id,amount,adjust)=>this.submitLink(id,amount,adjust),
-                },++this._linkSession);
-            }
-            if (keepOpen) keepOpen.style.display = 'none';
-            if (clearAfterSave) clearAfterSave.style.display = 'none';
-            if (skipBtn) skipBtn.style.display = 'none';
-            if (undoBtn) undoBtn.style.display = 'none';
-        } else {
-            if (apBadge) apBadge.style.display = 'none';
-            if (apIcon) apIcon.style.display = 'none';
-            if (modalTitle) {
-                modalTitle.textContent = window.i18n ? (window.i18n.t('form_title') || "Saisie d'opération") : "Saisie d'opération";
-            }
-            if (modalSubtitle) modalSubtitle.style.display = 'none';
-            if (learnContainer) learnContainer.style.display = 'none';
-            if (linkContainer) {linkContainer.style.display='none';mountOperationLinks(linkContainer,null,this._linkSession);}
-            if (keepOpen) keepOpen.style.display = 'flex';
-            if (this.keepOpen && clearAfterSave) clearAfterSave.style.display = 'inline-flex';
-        }
-    },
-
-    toggleAutopilotMode() {
-        if (this.autopilotContext) {
-            this.autopilotContext = null;
-        } else {
-            this.autopilotContext = {
-                txId: this.currentTxId,
-                isManual: true,
-                inferredType: this.currentTxBase?.type || 'expense_var'
-            };
-        }
-        this._applyAutopilotContextUI();
-        if (this.autopilotContext) {
-            const linkContainer = document.getElementById('op_link_container');
-            if (linkContainer) {
-                setTimeout(() => {
-                    linkContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }, 100);
-            }
-        }
+    currentLinkSource() {
+        return {
+            description: editorFields?.read().description || this.currentTxBase?.description || 'Écriture courante',
+            amount: editorFields?.read().amount || this.currentTxBase?.amount || 0,
+        };
     },
 
     async findLinkCandidates(query:string) {
-        const sourceTxId=this.autopilotContext?.txId || this.currentTxId;
+        const sourceTxId=editorFields?.read().reviewContext?.txId || this.currentTxId;
         const fromAccount=editorFields?.read().from || this.currentTxBase?.from_account_id;
         const params=new URLSearchParams();
         if(!sourceTxId) {
@@ -1523,12 +1127,13 @@ export const operationForm = controllerMethods<FormState>()({
     },
 
     async submitLink(targetId:number,forecastAmount:number,adjustAmount:boolean) {
-        const learnRule = document.querySelector<HTMLInputElement>('#op_autopilot_learn_rule')?.checked ?? true;
+        const learnRule = editorFields?.read().learnRule ?? true;
         const currentAmt = parseFloat(editorFields?.read().amount ?? '');
 
         try {
-            const decision=this.autopilotContext?.decisionId;
-            const review=(this.autopilotContext?.isReview && this.autopilotContext.txId) || this.currentTxId;
+            const context = editorFields?.read().reviewContext;
+            const decision=context?.decisionId;
+            const review=(context?.isReview && context.txId) || this.currentTxId;
             if(!decision && !review) throw new Error('Opération source introuvable.');
             const path=decision ? '/api/autopilot/decisions/'+decision : '/api/autopilot/review/'+review;
             const res=await API.post<Saved>(path+'/link',{

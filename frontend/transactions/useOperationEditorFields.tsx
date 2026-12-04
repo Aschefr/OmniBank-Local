@@ -1,10 +1,22 @@
+import type {Category} from '../categories/types';
+import {permissiveMatch} from '../common/format';
+import {categoryOptions} from './OperationOptions';
+import type {DescriptionProps} from './OperationDescription';
 import {useEffect, useMemo, useRef, useState} from 'react';
+import {offsetDate} from './offsetDate';
 import {convertAmount, findExchangeRate, type ExchangeRate} from './operationCurrency';
 import type {TransferDestinationProps} from './TransferDestination';
 
 type Profile = TransferDestinationProps['profiles'][number];
 export interface EditorAccount {id: number; name: string; currency?: string; is_closed?: boolean}
+interface ReviewSource {id: number; raw?: string; type?: string}
+export interface ReviewContext {isManual?:boolean;
+    decisionId?:number; txId?:number | null; batchId?:string; decisionType?:string; action?:string;
+    confidenceScore?:number; inferredType?:string; isReview?:boolean; targetForecastId?:number;
+}
 export interface EditorServices {
+    savePreference?(key: 'form_keep_open' | 'form_clear_after_save', enabled: boolean): void;
+    isGateway?(label: string): Promise<boolean>;
     rates(): Promise<ExchangeRate[]>;
     recipientAccounts: TransferDestinationProps['accounts'];
     t(key: string): string;
@@ -21,6 +33,36 @@ const defaults: EditorServices = {
 };
 
 interface Fields {
+    advanced: boolean;
+    saving: boolean;
+    keepOpen: boolean;
+    clearAfterSave: boolean;
+    lastSavedId: number | null;
+    saved: boolean;
+    recurring: boolean;
+    skipped: boolean;
+    categories: Category[];
+    category: string;
+    categorySearch: string;
+    creatingCategory: boolean;
+    newCategoryName: string;
+    categoryBusy: boolean;
+    categoryAiEnabled: boolean;
+    description: string;
+    history: DescriptionProps['history'];
+    original?: DescriptionProps['original'];
+    operationDate: string;
+    entryDate: string;
+    reconciliationDate: string;
+    salary: boolean;
+    checkSlip: string;
+    checkSlipEnabled: boolean;
+    ghost: boolean;
+    reviewSource?: ReviewSource;
+    reviewContext: ReviewContext | null;
+    reviewRevision: number;
+    gateway: boolean;
+    learnRule: boolean;
     open: boolean;
     type: string;
     typeLabel: string;
@@ -44,6 +86,12 @@ interface Fields {
 }
 
 const initialFields: Fields = {
+    advanced: false, saving: false, keepOpen: false, clearAfterSave: false, saved: false, lastSavedId: null, recurring: false, skipped: false,
+    categories: [], category: '', categorySearch: '', creatingCategory: false, newCategoryName: '', categoryBusy: false, categoryAiEnabled: false,
+    description: '', history: {}, original: undefined,
+    operationDate: '', entryDate: '', reconciliationDate: '',
+    salary: false, checkSlip: '', checkSlipEnabled: false,
+    ghost: false, reviewSource: undefined, reviewContext: null, reviewRevision: 0, gateway: false, learnRule: true,
     open: false, type: 'neutral', typeLabel: 'neutral',
     amount: '', symbol: '€', accounts: [], from: '', to: '', closedSuffix: ' (Fermé)',
     profiles: [], cross: false, foreign: false, originalAmount: '', originalCurrency: 'USD',
@@ -57,9 +105,10 @@ export function useOperationEditorFields(services = defaults, onAccountsChanged?
     // Le contrôleur lit le brouillon avant la prochaine validation du rendu React.
     const draft = useRef(fields);
     const revision = useRef(0);
+    const reviewRevision = useRef(0);
     const callbacks = useRef({services, onAccountsChanged});
     useEffect(() => { callbacks.current = {services, onAccountsChanged}; }, [services, onAccountsChanged]);
-    useEffect(() => () => { revision.current++; }, []);
+    useEffect(() => () => { revision.current++; reviewRevision.current++; }, []);
 
     const adapter = useMemo(() => {
         function update(change: Partial<Fields>) {
@@ -123,15 +172,79 @@ export function useOperationEditorFields(services = defaults, onAccountsChanged?
             });
         }
 
+        function setReviewSource(source: ReviewSource | undefined, context: ReviewContext | null) {
+            const request = ++reviewRevision.current;
+            update({reviewSource: source, reviewContext: context, reviewRevision: request, gateway: false, learnRule: true});
+            if (context && source?.raw && callbacks.current.services.isGateway) {
+                void callbacks.current.services.isGateway(source.raw).then(gateway => {
+                    if (request === reviewRevision.current && gateway) update({gateway: true, learnRule: false});
+                });
+            }
+        }
+
         return {
             read: () => draft.current,
+            setReviewSource,
+            loadPreferences: (keepOpen: boolean, clearAfterSave: boolean) => update({keepOpen, clearAfterSave}),
+            setKeepOpen(keepOpen: boolean) {
+                update({keepOpen, lastSavedId: keepOpen ? draft.current.lastSavedId : null});
+                callbacks.current.services.savePreference?.('form_keep_open', keepOpen);
+            },
+            toggleClearAfterSave() {
+                const clearAfterSave = !draft.current.clearAfterSave;
+                update({clearAfterSave});
+                callbacks.current.services.savePreference?.('form_clear_after_save', clearAfterSave);
+            },
+            setLastSavedId: (lastSavedId: number | null) => update({lastSavedId}),
+            setSaved: (saved: boolean) => update({saved}),
+            setOccurrence: (recurring: boolean, skipped: boolean) => update({recurring, skipped}),
+            toggleSkipped: () => update({skipped: !draft.current.skipped}),
+            setCategories: (categories: Category[]) => update({categories}),
+            setCategory: (category: string) => update({category}),
+            setCategorySearch: (categorySearch: string) => update({categorySearch}),
+            editCategory: (creatingCategory: boolean, newCategoryName = '') => update({creatingCategory, newCategoryName}),
+            setNewCategoryName: (newCategoryName: string) => update({newCategoryName}),
+            setCategoryAiEnabled: (categoryAiEnabled: boolean) => update({categoryAiEnabled}),
+            setCategoryBusy: (categoryBusy: boolean) => update({categoryBusy}),
+            categoryOptions() {
+                const {categories, category, categorySearch, type} = draft.current;
+                return categoryOptions(categories, type, category, callbacks.current.services.t('opt_no_category'),
+                    name => !categorySearch || permissiveMatch(name, categorySearch));
+            },
+            setDescription: (description: string) => update({description}),
+            setDescriptionHistory: (history: DescriptionProps['history']) => update({history}),
+            setOriginalDescription: (original: DescriptionProps['original']) => update({original}),
+            setDates: (dates: Partial<Pick<Fields, 'operationDate' | 'entryDate' | 'reconciliationDate'>>) => update(dates),
+            stepDate(field: 'operationDate' | 'reconciliationDate', days: number) {
+                const value = offsetDate(draft.current[field] || new Date().toISOString().slice(0, 10), days);
+                if (value) update({[field]: value});
+            },
+            setSalary: (salary: boolean) => update({salary}),
+            setCheckSlip: (checkSlip: string) => update({checkSlip}),
+            setCheckSlipEnabled: (checkSlipEnabled: boolean) => update({checkSlipEnabled}),
+            setGhost: () => update({ghost: true}),
+            toggleReview() {
+                const {reviewSource: source, reviewContext} = draft.current;
+                if (source) setReviewSource(source, reviewContext ? null : {txId: source.id, isManual: true, inferredType: source.type || 'expense_var'});
+            },
+            setLearnRule(learnRule: boolean) { if (!draft.current.gateway) update({learnRule}); },
             reset() {
                 revision.current++;
-                const {open, accounts, closedSuffix, symbol} = draft.current;
-                update({...initialFields, open, accounts, closedSuffix, symbol});
+                reviewRevision.current++;
+                const {open, accounts, closedSuffix, symbol, history, categories} = draft.current;
+                update({...initialFields, open, accounts, closedSuffix, symbol, history, categories});
             },
-            setOpen: (open: boolean) => update({open}),
-            setType: (type: string, typeLabel: string) => update({type, typeLabel}),
+            setOpen(open: boolean, extraAdvanced = false) {
+                const {salary, keepOpen, reconciliationDate, checkSlip} = draft.current;
+                update({open, advanced: open && !!(extraAdvanced || salary || keepOpen || reconciliationDate || checkSlip)});
+            },
+            toggleAdvanced: () => update({advanced:!draft.current.advanced}),
+            setSaving: (saving: boolean) => update({saving}),
+            setType(type: string, typeLabel: string) {
+                const {category, categories} = draft.current;
+                const valid = type === 'neutral' || categories.some(row => row.name === category && row.type === type);
+                update({type, typeLabel, category: valid ? category : ''});
+            },
             updateAmount: (amount: string) => update({amount}),
             updateSymbol: (symbol: string) => update({symbol}),
             setAccounts,

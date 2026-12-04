@@ -87,8 +87,6 @@ import { PendingTransfers, type PendingTransferProps } from './transactions/Pend
 import { historyFilterChoices } from './transactions/historyFilterChoices';
 export { transactionBudgetMaps } from './transactions/historyFilterChoices';
 import { OperationAutomations, type OperationAutomationProps } from './transactions/OperationAutomations';
-import { OperationDescription, type DescriptionProps } from './transactions/OperationDescription';
-import { OperationOptions, accountOptions, categoryOptions } from './transactions/OperationOptions';
 export { inferOperationType } from './transactions/OperationOptions';
 import { OperationAttachments, type AttachmentProps } from './transactions/OperationAttachments';
 import { VirtualTable } from './transactions/VirtualTable';
@@ -287,25 +285,6 @@ export function mountOperationAttachments(container: HTMLElement, props: Attachm
     return { unmount: () => root.unmount() };
 }
 
-export function mountOperationDescription(container: HTMLElement, props: DescriptionProps) {
-    return mountUpdatingScreen(container, props, state => <OperationDescription {...state} />);
-}
-
-function renderOperationOptions(select: HTMLSelectElement, options: ReturnType<typeof accountOptions>, selected: string) {
-    const root = containerRoot(select);
-    flushSync(() => root.render(<OperationOptions options={options}/>));
-    select.value = selected;
-}
-
-export function renderOperationAccounts(select: HTMLSelectElement, ...args: Parameters<typeof accountOptions>) {
-    renderOperationOptions(select, accountOptions(...args), args[1]);
-}
-
-export function renderOperationCategories(select: HTMLSelectElement, ...args: Parameters<typeof categoryOptions>) {
-    const [categories, type, selected] = args;
-    const valid = !type || type === 'neutral' || categories.some(c => c.name === selected && c.type === type);
-    renderOperationOptions(select, categoryOptions(...args), valid ? selected : '');
-}
 
 export function mountOperationAutomations(container: HTMLElement, props: OperationAutomationProps) {
     return mountUpdatingScreen(container, props, state => <OperationAutomations {...state}/>);

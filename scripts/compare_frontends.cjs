@@ -2734,7 +2734,7 @@ async function compareEditorFields(pages, pairs, id) {
             const danger = page.locator('#op_m_menu .is-danger');
             await danger.click();
             if (await page.locator('#op_m_menu').isHidden()) await page.locator('#op_m_more').click();
-            await expect(danger).toContainText('Confirmer');
+            await expect(danger).toContainText(/Confirm(?:er)?/);
             assert.deepEqual(writes,[]);
             await danger.click();
             await expect(page.locator('#operationModal')).toBeHidden();

@@ -2296,6 +2296,8 @@
   "filter_type_label": "Type",
   "filter_unreconciled_before_pay": "Unreconciled before pay",
   "form_budget_hint": "Assign this expense to a project budget to track its total.",
+  "form_delete_operation": "Delete transaction",
+  "form_confirm_delete_operation": "Confirm deletion?",
   "form_clear_after_save": "Clear fields",
   "form_keep_open_toggle": "Keep open",
   "form_reconciled_pending_discrepancy_info": "This transaction is reconciled in OmniBank, but still appears in pending transactions on your online bank account.",

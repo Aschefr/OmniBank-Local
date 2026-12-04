@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { renderContainer } from '../containerRoot';
 import type { LedgerTransaction } from './TransactionRow';
 export interface LinkCandidate extends LedgerTransaction { planned_amount?: number; holds_bank_line?: boolean }
 interface Props {
@@ -87,7 +86,4 @@ export function OperationLinkPanel({ search, save, current, t }: Props) {
         </div>
 
     </>;
-}
-export function mountOperationLinks(host: HTMLElement, props: Props | null, session: number) {
-    renderContainer(host, props && <OperationLinkPanel key={session} {...props} />);
 }

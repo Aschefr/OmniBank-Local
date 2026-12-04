@@ -1,11 +1,12 @@
-import {useLayoutEffect} from 'react';
+import {OperationDescription} from './OperationDescription';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {OperationLinkPanel} from './OperationLinkPanel';
 import {OperationOptions, accountOptions} from './OperationOptions';
 import {TransferDestination} from './TransferDestination';
 import {useOperationEditorFields, type EditorFields, type EditorServices} from './useOperationEditorFields';
-import {OperationMenu} from './OperationMenu';
+import {OperationMenu, type OperationCommand} from './OperationMenu';
 import {originalCurrencies} from './operationCurrency';
 import type {operationForm} from './formController';
-import type {mobileOpForm} from '../layout/mobileHeader';
 
 const typeColors: Record<string, string> = {
     income: '#10b981', transfer: '#3b82f6', expense_var: '#f59e0b', expense_fixed: '#ef4444',
@@ -13,47 +14,102 @@ const typeColors: Record<string, string> = {
 
 interface Props {
     form: Pick<typeof operationForm,
-        'adjustDate' | 'autoCategorizeCurrent' | 'close' |
+        'autoCategorizeCurrent' | 'close' |
         'createNewCategory' | 'duplicateCurrent' |
-        'handleUndoDeleteBtn' | 'hideNewCatInput' | 'onClearAfterSaveToggle' |
-        'onKeepOpenToggle' | 'renderCategories' | 'save' |
-        'showNewCatInput' | 'toggleAutopilotMode' |
-        'toggleSkipState' |
-        'updateInferredType'> & {editorServices?: EditorServices; bindEditorFields?(fields: EditorFields | null): void};
-    mobile: Pick<typeof mobileOpForm, 'toggleAdvanced'> & Partial<Pick<typeof mobileOpForm, 'isMobile'>>;
+        'deleteCurrentTx' | 'undoLastEntry' |
+        'save' |
+        'findLinkCandidates' | 'submitLink' | 'currentLinkSource' |
+        'updateInferredType'> & {loadCategories?:typeof operationForm.loadCategories; applyDescriptionMatch?: typeof operationForm.applyDescriptionMatch; editorServices?: EditorServices; bindEditorFields?(fields: EditorFields | null): void};
     open?: boolean;
 }
 
-function setField(id: string, value: string) {
-    const field = document.getElementById(id);
-    if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = value;
-}
-
-export function OperationDialog({form, mobile, open}: Props) {
+export function OperationDialog({form, open}: Props) {
     const {fields, adapter, services} = useOperationEditorFields(form.editorServices, () => form.updateInferredType());
     const bind = form.bindEditorFields;
     useLayoutEffect(() => {
         bind?.(adapter);
         return () => bind?.(null);
     }, [adapter, bind]);
-    const isMobile = mobile.isMobile?.() ?? false;
+    const newCategoryInput = useRef<HTMLInputElement>(null);
+    useLayoutEffect(() => {
+        if (fields.creatingCategory) newCategoryInput.current?.focus();
+    }, [fields.creatingCategory]);
+    useEffect(() => {
+        if (!(open ?? fields.open)) return;
+        const onCategoriesUpdated = () => { void form.loadCategories?.(); };
+        window.addEventListener('categoriesUpdated', onCategoriesUpdated);
+        return () => window.removeEventListener('categoriesUpdated', onCategoriesUpdated);
+    }, [fields.open, open, form.loadCategories]);
+    const reviewing = !!fields.reviewContext;
+    const title = fields.ghost ? 'ghost_validation_header' : reviewing ? 'autopilot_override_modal_title' : 'form_title';
+    const reviewLabel = services.t(reviewing ? 'autopilot_btn_toggle_mode_active' : 'autopilot_btn_toggle_mode');
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    useEffect(() => {setConfirmDelete(false);}, [fields.reviewSource?.id, fields.open, open]);
+    useEffect(() => {
+        if (!confirmDelete) return;
+        const timer = window.setTimeout(() => setConfirmDelete(false), 3000);
+        return () => window.clearTimeout(timer);
+    }, [confirmDelete]);
+    useEffect(() => {
+        if (!fields.saved) return;
+        const timer = window.setTimeout(() => adapter.setSaved(false), 700);
+        return () => window.clearTimeout(timer);
+    }, [adapter, fields.saved]);
+    const editing = !!fields.reviewSource;
+    const showDelete = !reviewing && (editing || fields.lastSavedId !== null);
+    const skipLabel = services.t('form_skip_btn_label') + (fields.skipped ? ' ✅' : '');
+    const deleteLabel = editing ? (confirmDelete ? '⚠️ '+services.t('form_confirm_delete_operation') : '🗑️ '+services.t('form_delete_operation'))
+        : services.t('form_undo_last');
+    function undoOrDelete() {
+        if (!editing) {void form.undoLastEntry(); return;}
+        if (!confirmDelete) {setConfirmDelete(true); return;}
+        setConfirmDelete(false);
+        void form.deleteCurrentTx();
+    }
+    const menuItems: OperationCommand[] = [];
+    if (editing) {
+        menuItems.push({id:'review', label:'🤖 '+reviewLabel, active:reviewing, run:toggleReview});
+        menuItems.push({id:'duplicate', label:'📋 '+services.t('tooltip_duplicate'), run:() => form.duplicateCurrent()});
+    }
+    if (!reviewing && fields.recurring) menuItems.push({id:'skip',label:'⏭️ '+skipLabel,active:fields.skipped,run:adapter.toggleSkipped});
+    if (showDelete) menuItems.push({id:'delete',label:deleteLabel,danger:true,run:undoOrDelete});
+    const linkPanel = useRef<HTMLDivElement>(null);
+    const revealReview = useRef(false);
+    function toggleReview() {
+        revealReview.current = !reviewing;
+        adapter.toggleReview();
+    }
+    useLayoutEffect(() => {
+        if (reviewing && revealReview.current) linkPanel.current?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        revealReview.current = false;
+    }, [reviewing]);
+    const searchLinks = useCallback((query: string) => form.findLinkCandidates(query), [form]);
+    const [isMobile, setMobile] = useState(() => matchMedia('(max-width: 768px)').matches);
+    useEffect(() => {
+        const viewport = matchMedia('(max-width: 768px)');
+        const changed = () => setMobile(viewport.matches);
+        viewport.addEventListener('change',changed);
+        changed();
+        return () => viewport.removeEventListener('change',changed);
+    }, []);
     const accountRows = (selected: string) => accountOptions(fields.accounts, selected, false, fields.closedSuffix);
     return (
-        <div id="operationModal" className="modal-overlay" style={{display: (open ?? fields.open) ? 'flex' : 'none'}}>
+        <div id="operationModal" className={'modal-overlay' + (fields.advanced ? ' op-m-adv-open' : '')} data-operation-review={reviewing || undefined} style={{display: (open ?? fields.open) ? 'flex' : 'none'}}>
+        {reviewing && <style>{'#operationModal[data-operation-review] :is(#op_clear_after_save_container, #op_skip_btn, #op_undo_last_btn) {display:none !important}'}</style>}
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="op_modal_title" style={{width: 'min(660px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', borderRadius: '14px', boxShadow: '0 25px 60px -12px rgba(0,0,0,0.6)', padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 22px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface)', flexShrink: '0', gap: '12px'}}>
                 <div style={{display: 'flex', alignItems: 'center', gap: '10px', minWidth: '0', flex: '1', paddingRight: '8px'}}>
-                    <div id="op_autopilot_icon" style={{display: 'none', width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(99,102,241,0.15)', color: 'var(--accent)', alignItems: 'center', justifyContent: 'center', fontSize: '14px', flexShrink: '0'}}>⚡</div>
+                    <div id="op_autopilot_icon" style={{display: reviewing ? 'inline-flex' : 'none', width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(99,102,241,0.15)', color: 'var(--accent)', alignItems: 'center', justifyContent: 'center', fontSize: '14px', flexShrink: '0'}}>⚡</div>
                     <div style={{minWidth: '0', overflow: 'hidden'}}>
-                        <h3 id="op_modal_title" style={{margin: '0', fontSize: '15px', fontWeight: '700', letterSpacing: '-0.3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}} data-i18n="form_title">Saisie d'opération</h3>
-                        <p id="op_modal_subtitle" style={{display: 'none', margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}} data-i18n="autopilot_override_modal_subtitle">Ajustez les éléments retenus par le moteur</p>
+                        <h3 id="op_modal_title" style={{margin: '0', fontSize: '15px', fontWeight: '700', letterSpacing: '-0.3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>{(fields.ghost ? '👻 ' : '') + services.t(title)}</h3>
+                        <p id="op_modal_subtitle" style={{display: reviewing ? 'block' : 'none', margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}} data-i18n="autopilot_override_modal_subtitle">{services.t('autopilot_override_modal_subtitle')}</p>
                     </div>
                 </div>
                 <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0', whiteSpace: 'nowrap'}}>
-                    <button type="button" id="op_autopilot_toggle_btn" className="btn btn-secondary btn-sm" aria-controls="op_link_container" aria-pressed="false" onClick={() => form.toggleAutopilotMode()} style={{display: 'none', fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '6px', whiteSpace: 'nowrap', gap: '4px', alignItems: 'center'}} title="Basculer le mode Auto-Pilote pour lier cette opération ou apprendre une règle">🤖 <span id="op_autopilot_toggle_btn_text">Mode Auto-Pilote</span></button>
-                    <div id="op_autopilot_badge" className="badge" style={{display: 'none', background: 'rgba(99,102,241,0.2)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.4)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap', flexShrink: '0'}}>🤖 Auto-Pilote</div>
+                    <button type="button" id="op_autopilot_toggle_btn" className={'btn btn-sm '+(reviewing ? 'btn-primary' : 'btn-secondary')} aria-controls="op_link_container" aria-pressed={reviewing} onClick={toggleReview} style={{display: fields.reviewSource ? 'inline-flex' : 'none', background: reviewing ? 'rgba(99,102,241,0.2)' : 'transparent', borderColor: reviewing ? 'var(--accent)' : 'var(--border-color)', color: reviewing ? 'var(--accent)' : 'var(--text-muted)', fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '6px', whiteSpace: 'nowrap', gap: '4px', alignItems: 'center'}} title="Basculer le mode Auto-Pilote pour lier cette opération ou apprendre une règle">🤖 <span id="op_autopilot_toggle_btn_text">{reviewLabel}</span></button>
+                    <div id="op_autopilot_badge" className="badge" style={{display: reviewing ? 'inline-block' : 'none', background: 'rgba(99,102,241,0.2)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.4)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap', flexShrink: '0'}}>🤖 Auto-Pilote</div>
                     <div id="op_inferred_type_display" className="op-inferred-type-badge" style={{backgroundColor: typeColors[fields.type] ?? 'var(--text-muted)', color: 'white', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: '0'}}>{fields.typeLabel}</div>
-                    <OperationMenu form={form} />
+                    {(open ?? fields.open) && <OperationMenu items={menuItems} />}
                     <button type="button" id="op_m_close" className="btn btn-secondary op-m-only" onClick={() => form.close()} data-i18n-title="btn_close" title="Fermer"><span aria-hidden="true">✕</span></button>
                 </div>
             </div>
@@ -62,7 +118,12 @@ export function OperationDialog({form, mobile, open}: Props) {
                 <div className="op-form-grid-2 op-m-main" style={{display: 'grid', gridTemplateColumns: '1fr 140px', gap: '12px'}}>
                     <div>
                         <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_description" htmlFor="op_desc">Description*</label>
-                        <div id="operationDescriptionMount"></div>
+                        <div id="operationDescriptionMount">
+                            <OperationDescription value={fields.description} onChange={adapter.setDescription}
+                                history={fields.history} original={fields.original} placeholder={services.t('ph_description')}
+                                customSuggestions={/Android/i.test(navigator.userAgent) && /Firefox/i.test(navigator.userAgent)}
+                                onMatch={match => form.applyDescriptionMatch?.(match)} />
+                        </div>
                     </div>
                     <div>
                         <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_amount" data-i18n="label_amount">Montant*</label>
@@ -137,104 +198,107 @@ export function OperationDialog({form, mobile, open}: Props) {
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
                         <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_category">Catégorie</label>
                         <div style={{display: 'flex', gap: '5px', alignItems: 'center'}}>
-                            <input type="text" id="op_category_search" className="inline-input" data-i18n-placeholder="ph_search" placeholder="Rechercher..." style={{padding: '3px 8px', fontSize: '12px', borderRadius: '10px', width: '90px', border: '1px solid var(--border-color)', background: 'var(--bg-input)'}} onInput={() => form.renderCategories()} />
-                            <button id="op_autocat_btn" className="btn btn-secondary" style={{padding: '2px 7px', fontSize: '12px', borderRadius: '10px'}} onClick={() => form.autoCategorizeCurrent()} data-i18n-title="tooltip_ai_autocat" title="Auto-catégorisation par IA">✨ IA</button>
-                            <button className="btn btn-secondary" style={{padding: '2px 7px', fontSize: '12px', borderRadius: '10px'}} onClick={() => form.showNewCatInput()} data-i18n="btn_new_category">+ Nouvelle</button>
+                            <input type="text" id="op_category_search" className="inline-input" data-i18n-placeholder="ph_search" placeholder="Rechercher..." style={{padding: '3px 8px', fontSize: '12px', borderRadius: '10px', width: '90px', border: '1px solid var(--border-color)', background: 'var(--bg-input)'}} value={fields.categorySearch} onChange={event => adapter.setCategorySearch(event.currentTarget.value)} />
+                            <button id="op_autocat_btn" className="btn btn-secondary" style={{display: fields.categoryAiEnabled ? 'inline-block' : 'none', padding: '2px 7px', fontSize: '12px', borderRadius: '10px'}} disabled={fields.categoryBusy} onClick={() => form.autoCategorizeCurrent()} data-i18n-title="tooltip_ai_autocat" title="Auto-catégorisation par IA">{fields.categoryBusy ? '⏳' : '✨ IA'}</button>
+                            <button className="btn btn-secondary" style={{padding: '2px 7px', fontSize: '12px', borderRadius: '10px'}} onClick={() => adapter.editCategory(true)} data-i18n="btn_new_category">+ Nouvelle</button>
                         </div>
                     </div>
-                    <select id="op_category" className="inline-input" size={5} style={{width: '100%', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}}>
-                        <option value="" data-i18n="opt_no_category">-- Sans catégorie --</option>
+                    <select value={fields.category} onChange={event => adapter.setCategory(event.currentTarget.value)} id="op_category" className="inline-input" size={isMobile ? undefined : 5} style={{width: '100%', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}}>
+                        <OperationOptions options={adapter.categoryOptions()} />
                     </select>
                     <input type="hidden" id="op_tx_type" value={fields.type} />
                 </div>
-                <div id="newCatForm" style={{display: 'none', gap: '8px', background: 'var(--bg-body)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--border-color)'}}>
-                    <input type="text" id="new_cat_name" className="inline-input" data-i18n-placeholder="ph_category_name" placeholder="Nom de la catégorie..." style={{flex: '1', borderRadius: '6px', fontSize: '13px'}} />
+                <div id="newCatForm" style={{display: fields.creatingCategory ? 'flex' : 'none', gap: '8px', background: 'var(--bg-body)', padding: '12px', borderRadius: '8px', border: '1px dashed var(--border-color)'}}>
+                    <input type="text" ref={newCategoryInput} value={fields.newCategoryName} onChange={event => adapter.setNewCategoryName(event.currentTarget.value)} id="new_cat_name" className="inline-input" data-i18n-placeholder="ph_category_name" placeholder="Nom de la catégorie..." style={{flex: '1', borderRadius: '6px', fontSize: '13px'}} />
                     <button className="btn btn-primary" style={{borderRadius: '6px', fontSize: '12px', padding: '6px 12px'}} onClick={() => form.createNewCategory()} data-i18n="btn_create">Créer</button>
-                    <button className="btn btn-secondary" style={{borderRadius: '6px', fontSize: '12px', padding: '6px 12px'}} onClick={() => form.hideNewCatInput()} data-i18n="btn_cancel">Annuler</button>
+                    <button className="btn btn-secondary" style={{borderRadius: '6px', fontSize: '12px', padding: '6px 12px'}} onClick={() => adapter.editCategory(false)} data-i18n="btn_cancel">Annuler</button>
                 </div>
                 <div id="op_budget_container" className="op-m-adv"></div>
-                <div id="op_is_salary_container" className="op-m-adv" style={{display: 'none', background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', alignItems: 'center', justifyContent: 'space-between'}}>
+                <div id="op_is_salary_container" className="op-m-adv" style={{display: fields.type === 'income' && fields.reviewSource ? 'flex' : 'none', background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', alignItems: 'center', justifyContent: 'space-between'}}>
                     <label style={{display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', margin: '0', color: 'var(--text-main)'}}>
-                        <input type="checkbox" id="op_is_salary" style={{width: '16px', height: '16px', accentColor: 'var(--accent)'}} />
+                        <input type="checkbox" id="op_is_salary" checked={fields.salary} onChange={event => adapter.setSalary(event.currentTarget.checked)} style={{width: '16px', height: '16px', accentColor: 'var(--accent)'}} />
                         <span data-i18n="label_is_salary">Considérer comme une paye / salaire</span>
                     </label>
                 </div>
                 <div className="op-m-sep" style={{borderTop: '1px solid var(--border-color)', margin: '2px 0'}}></div>
                 <div className="op-form-grid-2 op-m-dates" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px'}}>
                     <div>
-                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_planned_debit_date">Date prélèvement</label>
-                        <input type="date" id="op_date" className="inline-input" style={{width: '100%', borderRadius: '6px', padding: '8px 10px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)'}} />
+                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_date" data-i18n="label_planned_debit_date">Date prélèvement</label>
+                        <input type="date" id="op_date" value={fields.operationDate} onChange={event => adapter.setDates({operationDate: event.currentTarget.value})} className="inline-input" style={{width: '100%', borderRadius: '6px', padding: '8px 10px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)'}} />
                         <div style={{display: 'flex', gap: '4px', marginTop: '4px', width: '100%'}}>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={event => { form.adjustDate('op_date', -1); event.preventDefault(); }} type="button">◀</button>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={event => { form.adjustDate('op_date', 1); event.preventDefault(); }} type="button">▶</button>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={event => { setField('op_date', new Date().toISOString().split('T')[0]); event.preventDefault(); }} type="button" data-i18n-title="btn_today" title="Aujourd'hui">📅</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.stepDate('operationDate', -1)} type="button">◀</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.stepDate('operationDate', 1)} type="button">▶</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.setDates({operationDate: new Date().toISOString().split('T')[0]})} type="button" data-i18n-title="btn_today" title="Aujourd'hui">📅</button>
                         </div>
-                        <input type="hidden" id="op_date_saisie" />
+                        <input type="hidden" id="op_date_saisie" value={fields.entryDate} />
                     </div>
                     <div className="op-m-adv">
-                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_reconciliation_date">Date rapprochement</label>
-                        <input type="date" id="op_recon_date" className="inline-input" style={{width: '100%', borderRadius: '6px', padding: '8px 10px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)'}} />
+                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_recon_date" data-i18n="label_reconciliation_date">Date rapprochement</label>
+                        <input type="date" id="op_recon_date" value={fields.reconciliationDate} onChange={event => adapter.setDates({reconciliationDate: event.currentTarget.value})} className="inline-input" style={{width: '100%', borderRadius: '6px', padding: '8px 10px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)'}} />
                         <div style={{display: 'flex', gap: '4px', marginTop: '4px', width: '100%'}}>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={event => { form.adjustDate('op_recon_date', -1); event.preventDefault(); }} type="button">◀</button>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={event => { form.adjustDate('op_recon_date', 1); event.preventDefault(); }} type="button">▶</button>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={event => { setField('op_recon_date', new Date().toISOString().split('T')[0]); event.preventDefault(); }} type="button" data-i18n-title="btn_today" title="Aujourd'hui">📅</button>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px', color: 'var(--color-expense)'}} onClick={event => { setField('op_recon_date', ''); event.preventDefault(); }} type="button" title="Effacer la date">✕</button>
-                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={event => { setField('op_recon_date', new Date().toISOString().split('T')[0]); event.preventDefault(); }} data-i18n-title="tooltip_reconcile_today" title="Rapprocher aujourd'hui">✓</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.stepDate('reconciliationDate', -1)} type="button">◀</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.stepDate('reconciliationDate', 1)} type="button">▶</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.setDates({reconciliationDate: new Date().toISOString().split('T')[0]})} type="button" data-i18n-title="btn_today" title="Aujourd'hui">📅</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px', color: 'var(--color-expense)'}} onClick={() => adapter.setDates({reconciliationDate: ''})} type="button" title="Effacer la date">✕</button>
+                            <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.setDates({reconciliationDate: new Date().toISOString().split('T')[0]})} data-i18n-title="tooltip_reconcile_today" title="Rapprocher aujourd'hui">✓</button>
                         </div>
                         <div id="op_recon_discrepancy_alert" style={{display: 'none', marginTop: '6px', fontSize: '12px', color: '#d97706', background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '6px', padding: '6px 8px', lineHeight: '1.3'}}></div>
                     </div>
                 </div>
                 <div id="op_optional_container" className="op-form-grid-2 op-m-adv" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px'}}>
-                    <div id="op_check_slip_container" style={{display: 'none'}}>
+                    <div id="op_check_slip_container" style={{display: fields.checkSlipEnabled ? 'block' : 'none'}}>
                         <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-color)'}} data-i18n="label_check_slip">Bordereau de chèque</label>
-                        <input type="text" id="op_check_slip" className="inline-input" data-i18n-placeholder="ph_check_slip" placeholder="N° de bordereau" style={{width: '100%', borderRadius: '8px', padding: '10px'}} />
+                        <input type="text" id="op_check_slip" value={fields.checkSlip} onChange={event => adapter.setCheckSlip(event.currentTarget.value)} className="inline-input" data-i18n-placeholder="ph_check_slip" placeholder="N° de bordereau" style={{width: '100%', borderRadius: '8px', padding: '10px'}} />
                     </div>
                     <div id="op_attachments_container" style={{display: 'none'}}>
                         <input type="hidden" id="op_attachments" />
                         <div id="opAttachmentsMount"></div>
                     </div>
                 </div>
-                <button type="button" id="op_m_adv_toggle" className="btn btn-secondary op-m-only" onClick={() => mobile.toggleAdvanced()} aria-expanded="false">
+                <button type="button" id="op_m_adv_toggle" className="btn btn-secondary op-m-only" onClick={adapter.toggleAdvanced} aria-expanded={fields.advanced}>
                     <span data-i18n="label_more_options">Plus d'options</span> <span className="op-m-adv-chevron">▾</span>
                 </button>
-                <div id="op_autopilot_learn_container" style={{display: 'none', background: 'rgba(99,102,241,0.06)', border: '1px solid rgba(99,102,241,0.25)', borderRadius: '8px', padding: '10px 14px'}}>
-                    <div id="op_autopilot_gateway_note" className="gw-note" style={{display: 'none'}}></div>
-                    <label id="op_autopilot_learn_card" style={{display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', margin: '0', userSelect: 'none'}}>
-                        <input type="checkbox" id="op_autopilot_learn_rule" defaultChecked style={{width: '16px', height: '16px', accentColor: 'var(--accent)', marginTop: '2px'}} />
+                <div id="op_autopilot_learn_container" style={{display: reviewing ? 'block' : 'none', background: 'rgba(99,102,241,0.06)', border: '1px solid rgba(99,102,241,0.25)', borderRadius: '8px', padding: '10px 14px'}}>
+                    <div id="op_autopilot_gateway_note" className="gw-note" style={{display: fields.gateway ? undefined : 'none'}}><span aria-hidden="true">ⓘ</span><div><div className="gw-note-title">{services.t('gateway_learn_title')}</div><div className="gw-note-text">{services.t('gateway_learn_text')}</div></div></div>
+                    <label id="op_autopilot_learn_card" style={{display: fields.gateway ? 'none' : 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', margin: '0', userSelect: 'none'}}>
+                        <input type="checkbox" id="op_autopilot_learn_rule" checked={fields.learnRule} onChange={event => adapter.setLearnRule(event.currentTarget.checked)} style={{width: '16px', height: '16px', accentColor: 'var(--accent)', marginTop: '2px'}} />
                         <div style={{flex: '1'}}>
                             <div style={{fontSize: '12.5px', fontWeight: '700', color: 'var(--text-main)'}} data-i18n="autopilot_override_learn_rule">Mémoriser cette règle pour les futures opérations similaires</div>
                             <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px', lineHeight: '1.3'}} data-i18n="autopilot_override_learn_rule_desc">Enregistre automatiquement cette correspondance dans l'Atelier pour les prochains relevés bancaires.</div>
                         </div>
                     </label>
                 </div>
-                <div id="op_link_container" style={{display: 'none', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px'}} />
+                <div id="op_link_container" ref={linkPanel} style={{display: reviewing ? 'block' : 'none', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px'}}>
+                    {reviewing && <OperationLinkPanel key={fields.reviewRevision} t={services.t} search={searchLinks}
+                        current={() => form.currentLinkSource()} save={(id, amount, adjust) => form.submitLink(id, amount, adjust)}/>}
+                </div>
             </div>
             </div>
             <div className="op-modal-footer" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', rowGap: '10px', padding: '10px 20px', borderTop: '1px solid var(--border-color)', background: 'var(--bg-surface)', flexShrink: '0'}}>
                 <div style={{display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: '0'}}>
                     <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-                        <label id="keepOpenLabel" style={{display: 'flex', alignItems: 'center', gap: '7px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap'}} title="Garder la modale ouverte après l'enregistrement pour saisie rapide">
+                        <label id="keepOpenLabel" style={{display: reviewing ? 'none' : 'flex', alignItems: 'center', gap: '7px', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap'}} title="Garder la modale ouverte après l'enregistrement pour saisie rapide">
                             <div style={{position: 'relative', width: '32px', height: '18px', flexShrink: '0'}}>
-                                <input type="checkbox" id="op_keep_open" onChange={() => form.onKeepOpenToggle()} style={{opacity: '0', width: '0', height: '0', position: 'absolute'}} />
+                                <input type="checkbox" id="op_keep_open" checked={fields.keepOpen} onChange={event => adapter.setKeepOpen(event.currentTarget.checked)} style={{opacity: '0', width: '0', height: '0', position: 'absolute'}} />
                                 <span className="keep-open-slider" style={{position: 'absolute', cursor: 'pointer', top: '0', left: '0', right: '0', bottom: '0', backgroundColor: 'var(--border-color)', transition: '.3s', borderRadius: '34px'}}></span>
                                 <span className="keep-open-knob" style={{position: 'absolute', height: '12px', width: '12px', left: '3px', bottom: '3px', backgroundColor: 'white', transition: '.3s', borderRadius: '50%'}}></span>
                             </div>
                             <span style={{fontSize: '12px', color: 'var(--text-muted)'}} data-i18n="form_keep_open_toggle">Garder ouvert</span>
                         </label>
-                        <button id="op_clear_after_save_container" type="button" onClick={() => form.onClearAfterSaveToggle()} style={{display: 'none', height: '22px', padding: '0 9px', borderRadius: '20px', border: '1px solid var(--border-color)', background: 'transparent', fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.2s', fontWeight: '500'}} title="Vider automatiquement les champs après chaque enregistrement" data-i18n="form_clear_after_save">✕ Vider champs</button>
+                        <button id="op_clear_after_save_container" type="button" onClick={adapter.toggleClearAfterSave} aria-pressed={fields.clearAfterSave} style={{display: fields.keepOpen && !reviewing ? 'inline-flex' : 'none', height: '22px', padding: '0 9px', borderRadius: '20px', border: '1px solid var(--border-color)', background: 'transparent', fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.2s', fontWeight: '500'}} title="Vider automatiquement les champs après chaque enregistrement">{(fields.clearAfterSave ? '✓ ' : '✕ ') + services.t('form_clear_after_save')}</button>
                     </div>
-                    <button id="op_undo_last_btn" className="btn" style={{display: 'none', height: '26px', padding: '0 10px', fontSize: '12px', borderRadius: '6px', whiteSpace: 'nowrap', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.35)', background: 'rgba(245,158,11,0.06)', alignSelf: 'flex-start'}} onClick={() => form.handleUndoDeleteBtn()} data-i18n="form_undo_last">↩ Supprimer le dernier ajout</button>
+                    <button id="op_undo_last_btn" className="btn" style={{display: showDelete ? 'inline-flex' : 'none', height: '26px', padding: '0 10px', fontSize: '12px', borderRadius: '6px', whiteSpace: 'nowrap', color: editing ? '#ef4444' : '#f59e0b', border: editing ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(245,158,11,0.35)', background: confirmDelete ? 'rgba(239,68,68,0.12)' : editing ? 'transparent' : 'rgba(245,158,11,0.06)', alignSelf: 'flex-start'}} onClick={undoOrDelete}>{deleteLabel}</button>
                 </div>
                 <div style={{flex: '1'}}></div>
                 <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexShrink: '0'}}>
-                    <button id="op_dup_btn" className="btn btn-secondary" style={{display: 'none', height: '34px', padding: '0 14px', fontSize: '13px', borderRadius: '8px', whiteSpace: 'nowrap'}} onClick={event => { form.duplicateCurrent(); event.preventDefault(); }} type="button">
+                    <button id="op_dup_btn" className="btn btn-secondary" style={{display: editing ? 'inline-flex' : 'none', height: '34px', padding: '0 14px', fontSize: '13px', borderRadius: '8px', whiteSpace: 'nowrap'}} onClick={event => { form.duplicateCurrent(); event.preventDefault(); }} type="button">
                         <span style={{marginRight: '4px'}}>📋</span><span data-i18n="tooltip_duplicate">Dupliquer</span>
                     </button>
-                    <button id="op_skip_btn" className="btn btn-secondary" style={{display: 'none', height: '34px', padding: '0 14px', fontSize: '13px', borderRadius: '8px', whiteSpace: 'nowrap'}} onClick={event => { form.toggleSkipState(); event.preventDefault(); }} type="button">
-                        <span style={{marginRight: '4px'}}>⏭️</span><span data-i18n="form_skip_btn_label">Ignorer</span>
+                    <button id="op_skip_btn" title={services.t('form_skip_label') + '\n(' + services.t('form_skip_hint') + ')'} aria-pressed={fields.skipped} className="btn btn-secondary" style={{display: fields.recurring && !reviewing ? 'inline-flex' : 'none', background: fields.skipped ? 'rgba(99,102,241,.2)' : undefined, color: fields.skipped ? 'var(--accent)' : undefined, borderColor: fields.skipped ? 'var(--accent)' : undefined, height: '34px', padding: '0 14px', fontSize: '13px', borderRadius: '8px', whiteSpace: 'nowrap'}} onClick={adapter.toggleSkipped} type="button">
+                        <span style={{marginRight: '4px'}}>⏭️</span><span>{skipLabel}</span>
                     </button>
-                    <button id="op_cancel_btn" className="btn btn-secondary" style={{height: '34px', padding: '0 18px', borderRadius: '8px', fontWeight: '600', fontSize: '13px', whiteSpace: 'nowrap'}} onClick={() => form.close()} data-i18n="btn_cancel">Fermer</button>
-                    <button id="op_save_btn" className="btn btn-primary" style={{height: '34px', padding: '0 18px', borderRadius: '8px', fontWeight: '600', fontSize: '13px', whiteSpace: 'nowrap', boxShadow: '0 4px 14px rgba(0,112,243,0.4)'}} onClick={() => form.save()} data-i18n="btn_save_operation">Enregistrer</button>
+                    <button id="op_cancel_btn" className="btn btn-secondary" style={{height: '34px', padding: '0 18px', borderRadius: '8px', fontWeight: '600', fontSize: '13px', whiteSpace: 'nowrap'}} onClick={() => form.close()}>{services.t(fields.keepOpen ? 'btn_close' : 'btn_cancel')}</button>
+                    <button id="op_save_btn" disabled={fields.saving} aria-busy={fields.saving} className={'btn btn-primary'+(fields.saving ? ' is-loading' : '')+(fields.saved ? ' btn-save-confirm' : '')} style={{height: '34px', padding: '0 18px', borderRadius: '8px', fontWeight: '600', fontSize: '13px', whiteSpace: 'nowrap', boxShadow: '0 4px 14px rgba(0,112,243,0.4)'}} onClick={() => form.save()} data-i18n="btn_save_operation">Enregistrer</button>
                 </div>
             </div>
         </div>

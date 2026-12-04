@@ -111,7 +111,7 @@ overview	Show forecast tracking help	frontend/overview/ForecastTracking.tsx	veri
 overview	Expand forecast tracking	frontend/overview/ForecastTracking.tsx	verified	frontend/overview/OverviewScreen.stories.tsx#CollapsedExerciseTracking	Chart canvas mounts with expansion. Chart.destroy releases its listeners and resize observation on collapse, dataset change, or route unmount.
 overview	Open the operation editor from the cockpit	frontend/overview/OverviewScreen.tsx	review		
 overview,dashboard,all_operations,bank_sync	Start a background sync from the route toolbar	frontend/banking/BackgroundSyncButton.tsx	verified	scripts/compare_frontends.cjs#compareBackgroundSync	All four route toolbars share one React subscriber. Unmount releases the subscription. The clock and bank polling are held by the sync service. Progress verifies disabled state, pointer styling, and exact progress.
-dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/formController.ts	controller		The form controller still renders the mode and schedules a scroll.
+dashboard,all_operations	Toggle Auto-Pilot suggestions in the editor	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AutopilotMode	
 dashboard,all_operations	Close the mobile editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileClose	
 dashboard,all_operations	Show foreign currency fields	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
 dashboard,all_operations	Select an original currency	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
@@ -365,42 +365,42 @@ dashboard,all_operations	Edit a ledger entry	frontend/transactions/TransactionRo
 dashboard,all_operations	Delete a ledger entry	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:118 at 2635380a.
 dashboard,all_operations	Tap a mobile row outside its nested controls to edit	frontend/transactions/TransactionRow.tsx	review		Source frontend/transactions/TransactionRow.tsx:86 at 2635380a. The row checks closest() to exclude interactive descendants.
 dashboard,all_operations	Scroll the virtual ledger to reveal additional rows	frontend/transactions/VirtualTable.tsx	review		Source frontend/transactions/VirtualTable.tsx:36 at 2635380a. Constructor registers passive scroll and window resize listeners; destroy removes listeners and cancels pending frames.
-dashboard,all_operations	Edit the transaction amount	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:70 at 2635380a.
-dashboard,all_operations	Override the exchange rate manually	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:91 at 2635380a.
-dashboard,all_operations	Clear the source account	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:101 at 2635380a.
-dashboard,all_operations	Clear the destination account	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:116 at 2635380a.
-dashboard,all_operations	Filter categories in the operation editor	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:140 at 2635380a.
-dashboard,all_operations	Request automatic categorisation for the operation	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:141 at 2635380a.
-dashboard,all_operations	Start creating a category inside the editor	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:142 at 2635380a.
-dashboard,all_operations	Save the inline category	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:152 at 2635380a.
-dashboard,all_operations	Cancel inline category creation	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:153 at 2635380a.
-dashboard,all_operations	Step the operation date backward or forward	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:168 at 2635380a.
-dashboard,all_operations	Set the operation date to today	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:170 at 2635380a.
-dashboard,all_operations	Step the reconciliation date backward or forward	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:178 at 2635380a.
-dashboard,all_operations	Clear the reconciliation date	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:181 at 2635380a.
-dashboard,all_operations	Set the reconciliation date to today	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:182 at 2635380a.
-dashboard,all_operations	Expand mobile advanced fields	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:197 at 2635380a.
-dashboard,all_operations	Keep the editor open after saving	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:218 at 2635380a.
-dashboard,all_operations	Toggle clearing the form between saves	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:224 at 2635380a.
-dashboard,all_operations	Undo the last addition from the editor	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:226 at 2635380a.
-dashboard,all_operations	Save the operation	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:237 at 2635380a.
-dashboard,all_operations	Open the mobile operation command menu	frontend/transactions/OperationMenu.tsx	review		Source frontend/transactions/OperationMenu.tsx:57 at 2635380a. MutationObservers mirror source button labels, disabled state and modal visibility, and disconnect on cleanup. The capture-phase outside click listener exists only while open.
-dashboard,all_operations	Close the mobile operation command menu by clicking outside	frontend/transactions/OperationMenu.tsx	review		Source frontend/transactions/OperationMenu.tsx:48 at 2635380a. MutationObservers mirror source button labels, disabled state and modal visibility, and disconnect on cleanup. The capture-phase outside click listener exists only while open.
+dashboard,all_operations	Edit the transaction amount	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	
+dashboard,all_operations	Override the exchange rate manually	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
+dashboard,all_operations	Clear the source account	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
+dashboard,all_operations	Clear the destination account	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AccountAndProfileTransfers	
+dashboard,all_operations	Filter categories in the operation editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#CategoryDraft	
+dashboard,all_operations	Request automatic categorisation for the operation	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	
+dashboard,all_operations	Start creating a category inside the editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#CategoryDraft	
+dashboard,all_operations	Save the inline category	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#CategoryDraft	
+dashboard,all_operations	Cancel inline category creation	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#CategoryDraft	
+dashboard,all_operations	Step the operation date backward or forward	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Set the operation date to today	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Step the reconciliation date backward or forward	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Clear the reconciliation date	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Set the reconciliation date to today	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Expand mobile advanced fields	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#ResponsiveAdvanced	OperationDialog subscribes to the 768 px media query, replaces list sizes on resize and removes the listener on unmount.
+dashboard,all_operations	Keep the editor open after saving	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	React owns the draft flags. The profile preferences service persists them and the comparison verifies them after reload.
+dashboard,all_operations	Toggle clearing the form between saves	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	React owns the draft flags. The profile preferences service persists them and the comparison verifies them after reload.
+dashboard,all_operations	Undo the last addition from the editor	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	React owns the draft flags. The profile preferences service persists them and the comparison verifies them after reload.
+dashboard,all_operations	Save the operation	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	
+dashboard,all_operations	Open the mobile operation command menu	frontend/transactions/OperationMenu.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileActions	Document click and keydown listeners exist only while the menu is open. The effect removes both on closure or unmount.
+dashboard,all_operations	Close the mobile operation command menu by clicking outside	frontend/transactions/OperationMenu.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileActions	Document click and keydown listeners exist only while the menu is open. The effect removes both on closure or unmount.
 dashboard,all_operations	Enable a recurring schedule	frontend/transactions/OperationSchedule.tsx	review		Source frontend/transactions/OperationSchedule.tsx:34 at 2635380a.
 dashboard,all_operations	Set the recurrence limit	frontend/transactions/OperationSchedule.tsx	review		Source frontend/transactions/OperationSchedule.tsx:44 at 2635380a.
 dashboard,all_operations	Select the frequency of an operation	frontend/transactions/OperationSchedule.tsx	review		Source frontend/transactions/OperationSchedule.tsx:46 at 2635380a.
 dashboard,all_operations	Set the days of a twice-monthly schedule	frontend/transactions/OperationSchedule.tsx	review		Source frontend/transactions/OperationSchedule.tsx:25 at 2635380a.
-dashboard,all_operations	Enter an operation description	frontend/transactions/OperationDescription.tsx	review		Source frontend/transactions/OperationDescription.tsx:37 at 2635380a.
-dashboard,all_operations	Select a suggested operation description	frontend/transactions/OperationDescription.tsx	review		Source frontend/transactions/OperationDescription.tsx:43 at 2635380a.
-dashboard,all_operations	Dismiss description suggestions with Escape	frontend/transactions/OperationDescription.tsx	review		Source frontend/transactions/OperationDescription.tsx:38 at 2635380a.
-dashboard,all_operations	Expand the operation link panel	frontend/transactions/OperationLinkPanel.tsx	review		Source frontend/transactions/OperationLinkPanel.tsx:55 at 2635380a.
-dashboard,all_operations	Refresh potential link targets	frontend/transactions/OperationLinkPanel.tsx	review		Source frontend/transactions/OperationLinkPanel.tsx:62 at 2635380a.
-dashboard,all_operations	Choose a link target	frontend/transactions/OperationLinkPanel.tsx	review		Source frontend/transactions/OperationLinkPanel.tsx:15 at 2635380a.
-dashboard,all_operations	Toggle balance adjustment for a link	frontend/transactions/OperationLinkPanel.tsx	review		Source frontend/transactions/OperationLinkPanel.tsx:76 at 2635380a.
-dashboard,all_operations	Cancel the selected link target	frontend/transactions/OperationLinkPanel.tsx	review		Source frontend/transactions/OperationLinkPanel.tsx:81 at 2635380a.
-dashboard,all_operations	Submit an operation link	frontend/transactions/OperationLinkPanel.tsx	review		Source frontend/transactions/OperationLinkPanel.tsx:82 at 2635380a.
-dashboard,all_operations	Attach a file to the operation	frontend/transactions/OperationAttachments.tsx	review		Source frontend/transactions/OperationAttachments.tsx:45 at 2635380a.
-dashboard,all_operations	Remove a file from the draft	frontend/transactions/OperationAttachments.tsx	review		Source frontend/transactions/OperationAttachments.tsx:50 at 2635380a.
+dashboard,all_operations	Enter an operation description	frontend/transactions/OperationDescription.tsx	verified	frontend/transactions/OperationDescription.stories.tsx#NativeSuggestions	
+dashboard,all_operations	Select a suggested operation description	frontend/transactions/OperationDescription.tsx	verified	frontend/transactions/OperationDescription.stories.tsx#AndroidSuggestions	
+dashboard,all_operations	Dismiss description suggestions with Escape	frontend/transactions/OperationDescription.tsx	verified	frontend/transactions/OperationDescription.stories.tsx#AndroidSuggestions	
+dashboard,all_operations	Expand the operation link panel	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#KeepForecastAmount	
+dashboard,all_operations	Refresh potential link targets	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#RetrySearch	
+dashboard,all_operations	Choose a link target	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#KeepForecastAmount	
+dashboard,all_operations	Toggle balance adjustment for a link	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#KeepForecastAmount	
+dashboard,all_operations	Cancel the selected link target	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#KeepForecastAmount	
+dashboard,all_operations	Submit an operation link	frontend/transactions/OperationLinkPanel.tsx	verified	frontend/transactions/OperationLinkPanel.stories.tsx#KeepForecastAmount	
+dashboard,all_operations	Attach a file to the operation	frontend/transactions/OperationAttachments.tsx	verified	frontend/transactions/OperationAttachments.stories.tsx#Files	
+dashboard,all_operations	Remove a file from the draft	frontend/transactions/OperationAttachments.tsx	verified	frontend/transactions/OperationAttachments.stories.tsx#Files	
 dashboard,all_operations	Edit the series from its operation	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:44 at 2635380a.
 dashboard,all_operations	Locate the series on the recurrence route	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:45 at 2635380a.
 dashboard,all_operations	Detach an occurrence from its series	frontend/transactions/SeriesActions.tsx	review		Source frontend/transactions/SeriesActions.tsx:47 at 2635380a.
@@ -789,13 +789,13 @@ config	Clear diagnostic logs	frontend/diagnostics/DiagnosticsPanel.tsx	review		S
 config	Refresh the diagnostic preview	frontend/diagnostics/DiagnosticsPanel.tsx	review		Source frontend/diagnostics/DiagnosticsPanel.tsx:38 at 2635380a.
 simulator	Close the template chooser without applying a template	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ScenarioLifecycle	
 simulator	Cancel event editing without submitting	frontend/simulator/SimulatorDialog.tsx	verified	frontend/simulator/SimulatorInteractions.stories.tsx#ProjectionAndPersistence	
-dashboard,all_operations	Restore the original bank description	frontend/transactions/OperationDescription.tsx	review		Source frontend/transactions/OperationDescription.tsx:55 at 2635380a.
+dashboard,all_operations	Restore the original bank description	frontend/transactions/OperationDescription.tsx	verified	frontend/transactions/OperationDescription.stories.tsx#RestoreBankDescription	
 dashboard,all_operations	Assign a project or savings envelope to the operation	frontend/transactions/OperationEnvelope.tsx	review		Source frontend/transactions/OperationEnvelope.tsx:16 at 2635380a.
-dashboard,all_operations	Choose an operation category	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:145 at 2635380a.
-dashboard,all_operations	Mark the operation as salary	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:158 at 2635380a.
-dashboard,all_operations	Enter a cheque deposit slip number	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:190 at 2635380a.
-dashboard,all_operations	Change an operation automation rule	frontend/transactions/OperationAutomations.tsx	review		Source frontend/transactions/OperationAutomations.tsx:86 at 2635380a.
-dashboard,all_operations	Save operation automation rules	frontend/transactions/OperationAutomations.tsx	review		Source frontend/transactions/OperationAutomations.tsx:71 at 2635380a.
+dashboard,all_operations	Choose an operation category	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#CategoryDraft	
+dashboard,all_operations	Mark the operation as salary	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Enter a cheque deposit slip number	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Change an operation automation rule	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#SaveChanges	
+dashboard,all_operations	Save operation automation rules	frontend/transactions/OperationAutomations.tsx	verified	frontend/transactions/OperationAutomations.stories.tsx#SaveChanges	
 analytics	Open operations for a category and month from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
 analytics	Open operations for a category and year from a table cell	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
 analytics	Restore the default analytics table color	frontend/analytics/AnalyticsTable.tsx	verified	frontend/analytics/AnalyticsTable.stories.tsx#ReviewCategory	
@@ -873,8 +873,8 @@ chat	Send a suggested follow-up question	frontend/chat/FormattedReply.tsx	verifi
 chat	Close the information panel using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#InformationPanel	
 chat	Close the memory panel using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MemoryPanel	
 bank_sync	Include a remote account in the bulk mapping operation	frontend/banking/AccountMappingRows.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	Source frontend/banking/AccountMappingRows.tsx:20 at 2635380a.
-dashboard,all_operations	Enter an operation date directly	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:166 at 2635380a.
-dashboard,all_operations	Enter a reconciliation date directly	frontend/transactions/OperationDialog.tsx	review		Source frontend/transactions/OperationDialog.tsx:176 at 2635380a.
+dashboard,all_operations	Enter an operation date directly	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
+dashboard,all_operations	Enter a reconciliation date directly	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
 overview	Dismiss cockpit details with Escape	frontend/overview/InfoSheet.tsx	review		Source frontend/overview/InfoSheet.tsx:24 at 2635380a.
 overview	Dismiss the cockpit account selector by clicking outside	frontend/overview/OverviewAccountSelect.tsx	review		Source frontend/overview/OverviewAccountSelect.tsx:32 at 2635380a.
 budgets	Close envelope suggestions with Escape	frontend/budgets/SuggestionPanel.tsx	verified	frontend/budgets/SuggestionPanel.stories.tsx#AnnualAndUnassigned	SuggestionPanel removes its Escape listener and cancels its focus frame on unmount. SuggestionPanel.stories.tsx#RouteExit exercises teardown and focus restoration.
@@ -896,3 +896,9 @@ bank_sync	Choose a type for the local account being created	frontend/banking/Acc
 config	Filter the saved exchange rates	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Leave offline demo mode from the banner	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#DemoBanner	
 config	Filter settings across tabs	frontend/settings/SettingsPane.tsx	verified	frontend/settings/SettingsPane.stories.tsx#CrossTabSearch	The mounted pane observes translated and asynchronously loaded card text only during search. Its layout effect disconnects on query changes and unmount.
+dashboard,all_operations	Dismiss the mobile operation command menu with Escape	frontend/transactions/OperationMenu.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileActions	Document click and keydown listeners exist only while the menu is open. The effect removes both on closure or unmount.
+dashboard,all_operations	Duplicate the operation from its editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileActions	
+dashboard,all_operations	Skip or restore the occurrence in the editor draft	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileActions	
+dashboard,all_operations	Start deleting the operation from its editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileActions	
+dashboard,all_operations	Confirm deletion of the operation from its editor	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#MobileActions	
+dashboard,all_operations	Toggle learning a merchant rule in operation review mode	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#AutopilotMode	

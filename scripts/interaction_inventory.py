@@ -39,7 +39,7 @@ def ownership_chart(root, candidates):
             raise ValueError(f'Missing native cleanup or verification for {key!r}')
         if evidence:
             source, symbol = evidence.split('#')
-            declaration = r'async function ' if source == 'scripts/compare_frontends.cjs' else r'export const '
+            declaration = r'async function ' if source.startswith('scripts/') and source.endswith('.cjs') else r'export const '
             if not re.search(r'\b' + declaration + re.escape(symbol) + r'\b', (root / source).read_text(encoding='utf8')):
                 raise ValueError(f'Missing verification case for {key!r}')
             proof = f'<a href="../{escape(source)}">{escape(Path(source).name)} · {escape(symbol)}</a>'

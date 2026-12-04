@@ -2296,6 +2296,8 @@
   "filter_type_label": "Type",
   "filter_unreconciled_before_pay": "Non-rapproché avant paie",
   "form_budget_hint": "Assigne cette dépense à un budget de type projet pour en suivre le cumul.",
+  "form_delete_operation": "Supprimer l’opération",
+  "form_confirm_delete_operation": "Confirmer la suppression ?",
   "form_clear_after_save": "Vider champs",
   "form_keep_open_toggle": "Garder ouvert",
   "form_reconciled_pending_discrepancy_info": "Cette opération est rapprochée dans OmniBank, mais apparaît encore dans les opérations en attente sur votre compte bancaire en ligne.",

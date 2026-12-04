@@ -7,6 +7,8 @@ export type DescriptionHistory = Record<string, {
 }>;
 
 export interface DescriptionProps {
+    value?: string;
+    onChange?: (description: string) => void;
     history: DescriptionHistory;
     placeholder: string;
     original?: { description: string; bankAmount?: string; label: string; restore: string };
@@ -14,8 +16,8 @@ export interface DescriptionProps {
     onMatch: (match: DescriptionHistory[string]) => void;
 }
 
-export function OperationDescription({ history, placeholder, customSuggestions, onMatch, original }: DescriptionProps) {
-    const input = useRef<HTMLInputElement>(null);
+export function OperationDescription({ history, placeholder, customSuggestions, onMatch, original, value, onChange }: DescriptionProps) {
+    const [localValue, setLocalValue] = useState('');
     const picked = useRef('');
     const [query, setQuery] = useState('');
     const names = Object.keys(history);
@@ -26,15 +28,17 @@ export function OperationDescription({ history, placeholder, customSuggestions, 
         || a.localeCompare(b)).slice(0, 8) : [];
 
     function enter(value: string) {
+        if (onChange) onChange(value);
+        else setLocalValue(value);
         if (customSuggestions) setQuery(value === picked.current ? '' : value.trim().toLowerCase());
         if (Object.hasOwn(history, value)) onMatch(history[value]);
     }
 
     return <><div style={{ position: 'relative' }}>
-        <input ref={input} type="text" id="op_desc" className="inline-input" data-i18n-placeholder="ph_description"
+        <input value={value ?? localValue} type="text" id="op_desc" className="inline-input" data-i18n-placeholder="ph_description"
             placeholder={placeholder} list={customSuggestions ? undefined : 'descList'} autoComplete="off"
             style={{ width:'100%', fontSize:13, padding:'8px 10px', borderRadius:6, border:'1px solid var(--border-color)', backgroundColor:'var(--bg-input)' }}
-            onInput={event => enter(event.currentTarget.value)} onBlur={() => setQuery('')}
+            onChange={event => enter(event.currentTarget.value)} onBlur={() => setQuery('')}
             onKeyDown={event => { if (event.key === 'Escape') setQuery(''); }} />
         {customSuggestions ? matches.length > 0 && <div id="descSuggestBox" style={{ position:'absolute', left:0, right:0, zIndex:50,
             maxHeight:220, overflowY:'auto', background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:8,
@@ -42,8 +46,6 @@ export function OperationDescription({ history, placeholder, customSuggestions, 
             {matches.map(name => <div key={name} style={{ padding:'10px 12px', fontSize:14, color:'var(--text-main)', cursor:'pointer', borderBottom:'1px solid var(--border-color)' }}
                 onPointerDown={event => {
                     event.preventDefault();
-                    if (!input.current) return;
-                    input.current.value = name;
                     picked.current = name;
                     enter(name);
                 }}>{name}</div>)}
@@ -53,8 +55,6 @@ export function OperationDescription({ history, placeholder, customSuggestions, 
         🏦 {original.label} <strong style={{ color:'var(--text-main)', fontStyle:'normal' }}>{original.description}</strong>
         {original.bankAmount && <> <strong className="privacy-blur" style={{ color:'var(--text-main)', fontStyle:'normal' }}>{original.bankAmount}</strong></>}{' '}
         <button type="button" title={original.restore} onClick={() => {
-            if (!input.current) return;
-            input.current.value = original.description;
             enter(original.description);
         }} style={{ background:'none', border:'none', color:'var(--accent, #6366f1)', fontSize:11, cursor:'pointer', textDecoration:'underline', padding:'0 4px' }}>
             ({original.restore})
