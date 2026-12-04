@@ -80,7 +80,7 @@ export function BankSyncScreen({ services: p, syncAll }: { services: Connections
     const { t } = p;
     const connected = !!p.connections?.length;
     return <div id="bankSyncRoot" className="bank-sync-unified-card"><div className="bank-sync-heading">
-        <div className="bank-sync-heading-label"><h3>⚡ {t('bank_sync_title')}</h3><span className="bank-sync-secure-badge" title={t('bank_sync_security_notice')}>🛡️ {t('bank_sync_badge_secure')}</span>
+        <div className="bank-sync-heading-label"><h3><span>⚡</span> <span>{t('bank_sync_title')}</span></h3><span className="bank-sync-secure-badge" title={t('bank_sync_security_notice')}>🛡️ {t('bank_sync_badge_secure')}</span>
             <span id="bankSyncVaultPill" className="bank-sync-vault-wrapper" /></div>
         <div className="bank-sync-heading-actions"><AutoSyncSchedule t={t}/>
             <SyncButton t={t} visible={connected} run={syncAll} />

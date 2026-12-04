@@ -91,7 +91,7 @@ export function ChangelogDialog({load = loadChangelog}: {load?:typeof loadChange
                 }
             }}>
             <div style={{padding:'24px 28px 16px',borderBottom:'1px solid var(--border-color)',background:'var(--bg-surface)',flexShrink:0}}>
-                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',width:'100%'}}>
                     <div style={{display:'flex',alignItems:'center',gap:12}}>
                         <div style={{width:40,height:40,borderRadius:12,background:'linear-gradient(135deg, #6366f1, #8b5cf6)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20}}>🎉</div>
                         <div>

@@ -299,7 +299,7 @@ input[type="range"]::-moz-range-thumb:hover {
 .bank-sync-unified-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-sm); margin-bottom: 24px; }
 .bank-sync-heading, .bank-sync-heading-label, .bank-sync-heading-actions, .bank-empty-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .bank-sync-heading { justify-content: space-between; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color); }
-.bank-sync-heading h3 { font-size: 17px; margin: 0; }
+.bank-sync-heading h3 { font-size: 17px; font-weight: 700; margin: 0; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
 .bank-sync-secure-badge { border-radius: 20px; background: rgba(99,102,241,.12); border: 1px solid rgba(99,102,241,.25); color: var(--accent); cursor: help; padding: 5px 10px; font-size: 12px; font-weight: 600; }
 .bank-sync-heading-actions .btn { height: 36px; padding: 0 14px; border-radius: 9px; white-space: nowrap; }
 .bank-empty { text-align: center; padding: 24px 20px; background: var(--bg-base); border: 1px dashed var(--border-color); border-radius: 12px; }

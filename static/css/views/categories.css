@@ -23,6 +23,8 @@
 .cat-table .cat-c-actions, .cat-table .cat-col-actions { text-align: right; white-space: nowrap; }
 .cat-table .cat-col-actions { width: 120px; }
 .cat-table .cat-c-actions { overflow: visible; }
+.cat-table td.cat-c-name { padding-left: 10px; }
+.cat-table .cat-c-actions .cat-action-btn + .cat-action-btn { margin-left: 4px; }
 .cat-table .cat-row.is-closed { opacity: 0.5; }
 .cat-table .category-empty { text-align: center; padding: 15px; }
 .category-dialog { margin: auto; padding: 0; border: 0; border-radius: 16px; background: var(--bg-surface); color: var(--text-main); max-width: calc(100vw - 24px); }

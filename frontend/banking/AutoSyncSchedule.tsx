@@ -53,6 +53,7 @@ export function AutoSyncSchedule({pilot, t}: {pilot?: boolean; t(key: string): s
             change={hours => void save(() => state.actions.changeAutoSyncInterval(hours))}
             unlock={() => void save(() => state.actions.unlockVaultManually())}/>}
     </div>;
+    if (pilot && !connected) return null;
     return pilot ? <div id="apBankSyncGroup" className="autopilot-toolbar-group ap-toolbar-sync-group"
-        style={{display:connected ? 'inline-flex' : 'none'}}>{widget}</div> : widget;
+        style={{display:'inline-flex'}}>{widget}</div> : widget;
 }

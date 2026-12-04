@@ -16,6 +16,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Les dépenses récurrentes conservent le jour choisi dans les fuseaux horaires à l’ouest du méridien de Greenwich.
 - La vue Comptes attend les soldes avant d’afficher les totaux.
 - Vous pouvez ajouter une vue à vos favoris et y revenir avec les boutons Précédent et Suivant du navigateur.
+- Sur téléphone, la fenêtre « Nouveautés » ne déborde plus de l'écran et son bouton de fermeture est dans le coin. L'Auto-Pilote n'affiche plus de case vide sans banque connectée. Le titre de la synchronisation bancaire et les noms de catégories retrouvent leur apparence d'avant.
 
 ## [1.15.0] - 2026-12-03
 
