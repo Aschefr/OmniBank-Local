@@ -1,5 +1,4 @@
 import {useEffect, useRef, useState} from 'react';
-import {renderContainer} from '../containerRoot';
 
 type User = {name: string};
 interface SwitcherProps {
@@ -60,13 +59,4 @@ export function OrganizationBadges({users, select}: {users: User[]; select(name:
         <span className="user-picker-badge-avatar">👤</span>
         <span className="user-picker-badge-name">{name}</span>
     </button>)}</>;
-}
-
-export function renderOrganizationSwitcher(host: HTMLElement, props: SwitcherProps | null) {
-    host.style.display = props ? 'block' : 'none';
-    renderContainer(host, props && <OrganizationSwitcher {...props}/>);
-}
-
-export function renderOrganizationBadges(host: HTMLElement, users: User[], select: (name: string) => void) {
-    renderContainer(host, <OrganizationBadges users={users} select={select}/>);
 }

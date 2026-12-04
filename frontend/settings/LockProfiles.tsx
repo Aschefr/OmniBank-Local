@@ -1,5 +1,3 @@
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
 import type {Profile} from './profiles';
 
 interface Props {profiles:Profile[]; activeId?:string; activeLabel:string; protectedLabel:string; openLabel:string; select(id:string):void}
@@ -23,8 +21,4 @@ export function LockProfiles({profiles,activeId,select,activeLabel,protectedLabe
             </span>
         </div>;
     })}</>;
-}
-
-export function mountLockProfiles(host:HTMLElement, props:Props) {
-    flushSync(() => containerRoot(host).render(<LockProfiles {...props}/>));
 }

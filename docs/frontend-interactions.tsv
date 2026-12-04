@@ -802,15 +802,15 @@ analytics	Restore the default analytics table color	frontend/analytics/Analytics
 analytics	Include a specific account balance in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	
 analytics	Select annual totals to print	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	
 analytics	Include inactive categories in the report	frontend/analytics/ReportChoices.tsx	verified	frontend/analytics/ExportDialog.stories.tsx#ReportValues	
-shared	Open the header profile chooser	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:35 at 2635380a.
-shared	Switch active profiles	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:45 at 2635380a.
-shared	Edit the active profile from the chooser	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:56 at 2635380a.
-shared	Lock the active profile	frontend/settings/ProfileSelector.tsx	review		Source frontend/settings/ProfileSelector.tsx:63 at 2635380a.
-shared	Submit the unlock PIN with Enter	frontend/settings/LockScreen.tsx	review		Source frontend/settings/LockScreen.tsx:14 at 2635380a.
-shared	Return from PIN entry	frontend/settings/LockScreen.tsx	review		Source frontend/settings/LockScreen.tsx:16 at 2635380a.
-shared	Start profile recovery	frontend/settings/LockScreen.tsx	review		Source frontend/settings/LockScreen.tsx:19 at 2635380a.
-shared	Submit a replacement PIN or remove it with a recovery code	frontend/settings/LockScreen.tsx	review		Source frontend/settings/LockScreen.tsx:25 at 2635380a.
-shared	Cancel profile recovery	frontend/settings/LockScreen.tsx	review		Source frontend/settings/LockScreen.tsx:27 at 2635380a.
+shared	Open the header profile chooser	frontend/settings/ProfileSelector.tsx	verified	frontend/settings/ProfileSelector.stories.tsx#ProfileActions	
+shared	Switch active profiles	frontend/settings/ProfileSelector.tsx	verified	frontend/settings/ProfileSelector.stories.tsx#ProfileActions	The profile service requests a browser reload only when directed by the server. compareProfileSession observes native navigation and the selected bundle after reload.
+shared	Edit the active profile from the chooser	frontend/settings/ProfileSelector.tsx	verified	frontend/settings/ProfileSelector.stories.tsx#ProfileActions	
+shared	Lock the active profile	frontend/settings/ProfileSelector.tsx	verified	frontend/settings/ProfileSelector.stories.tsx#ProfileActions	
+shared	Submit the unlock PIN with Enter	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
+shared	Return from PIN entry	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
+shared	Start profile recovery	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
+shared	Submit a replacement PIN or remove it with a recovery code	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
+shared	Cancel profile recovery	frontend/settings/LockScreen.tsx	verified	frontend/settings/LockScreen.stories.tsx#UnlockAndRecover	
 shared	Choose a mobile drawer language	frontend/LanguagePicker.tsx	review		Source frontend/LanguagePicker.tsx:25 at 2635380a.
 shared	Dismiss the setup wizard early	frontend/onboarding/SetupWizardWorkspace.tsx	verified	scripts/compare_frontends.cjs#dismissSetupWizard	The workspace cancels the entry animation frame and dismissal timer. RemoveBrowserListeners verifies disposal of the visibility and data mutation listeners.
 shared	Set a pay override date	frontend/accounts/PayDialogs.tsx	review		Source frontend/accounts/PayDialogs.tsx:33 at 2635380a.
@@ -864,9 +864,9 @@ config	Choose the suggested category type	frontend/settings/MisplacedDetail.tsx	
 config	Retain the current category type	frontend/settings/MisplacedDetail.tsx	verified	frontend/settings/MisplacedDetail.stories.tsx#KeepCategory	
 config	Expand affected transactions	frontend/settings/MisplacedDetail.tsx	verified	frontend/settings/MisplacedDetail.stories.tsx#KeepCategory	
 config	Toggle synchronising affected transactions	frontend/settings/MisplacedDetail.tsx	verified	frontend/settings/MisplacedDetail.stories.tsx#KeepCategory	
-shared	Open the organisation user switcher	frontend/settings/OrganizationUsers.tsx	review		Source frontend/settings/OrganizationUsers.tsx:32 at 2635380a.
-shared	Switch the active organisation user	frontend/settings/OrganizationUsers.tsx	review		Source frontend/settings/OrganizationUsers.tsx:40 at 2635380a.
-shared	Choose a locked profile with the keyboard	frontend/settings/LockProfiles.tsx	review		Source frontend/settings/LockProfiles.tsx:12 at 2635380a.
+shared	Open the organisation user switcher	frontend/settings/OrganizationUsers.tsx	verified	frontend/settings/OrganizationUsers.stories.tsx#SwitchUser	
+shared	Switch the active organisation user	frontend/settings/OrganizationUsers.tsx	verified	frontend/settings/OrganizationUsers.stories.tsx#SwitchUser	
+shared	Choose a locked profile with the keyboard	frontend/settings/LockProfiles.tsx	verified	frontend/settings/LockProfiles.stories.tsx#KeyboardSelection	
 chat	Start or retry bank sync from a recommendation	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#BankSyncRetry	
 chat	Recover missing actions for an assistant reply	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#RecoverAction	
 chat	Send a suggested follow-up question	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#ReviewAndFollowUp	
@@ -923,3 +923,12 @@ shared	Enter a manual setup account name	frontend/onboarding/AccountsStep.tsx	ve
 shared	Select statement import during setup	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
 shared	Select demonstration data as the setup entry mode	frontend/onboarding/AccountsStep.tsx	verified	frontend/onboarding/AccountsStep.stories.tsx#ManualAndBank	
 shared	Toggle AI-generated reports during setup	frontend/onboarding/OllamaSetup.tsx	verified	frontend/onboarding/OllamaSetup.stories.tsx#ChooseModel	
+shared	Create a profile from the header chooser	frontend/settings/ProfileSelector.tsx	verified	frontend/settings/ProfileSelector.stories.tsx#ProfileActions	
+shared	Dismiss the header profile chooser with Escape	frontend/settings/ProfileSelector.tsx	verified	frontend/settings/ProfileSelector.stories.tsx#ProfileActions	The chooser restores focus to its trigger and removes the outside pointer listener when closed.
+shared	Enter a PIN to switch to a protected profile	frontend/settings/SessionHeader.tsx	verified	frontend/settings/SessionHeader.stories.tsx#SubmitAndRetry	The protected-profile prompt focuses its input on entry.
+shared	Cancel switching to a protected profile	frontend/settings/SessionHeader.tsx	verified	frontend/settings/SessionHeader.stories.tsx#Cancel	
+shared	Retry a rejected profile switch PIN	frontend/settings/SessionHeader.tsx	verified	frontend/settings/SessionHeader.stories.tsx#SubmitAndRetry	
+shared	Choose an open profile from the lock screen	frontend/settings/LockScreen.tsx	verified	scripts/compare_session_profiles.cjs#compareProfileSession	The profile service requests a browser reload only when directed by the server. compareProfileSession observes native navigation and the selected bundle after reload.
+shared	Choose an organisation user on the startup screen	frontend/settings/SessionHeader.tsx	verified	frontend/settings/SessionHeader.stories.tsx#OrganizationPickerLifecycle	React portals the picker into the startup host and cancels its 300 ms fade timer on cleanup.
+shared	Lock the organisation session from the switcher	frontend/settings/OrganizationUsers.tsx	verified	frontend/settings/OrganizationUsers.stories.tsx#SwitchUser	
+shared	Reset the inactivity timer with pointer, touch, scroll or keyboard activity	frontend/settings/useSessionIdleLock.tsx	verified	frontend/settings/LockScreen.stories.tsx#IdleListeners	The hook removes five passive activity listeners and clears the timer on deactivation, delay change or unmount.

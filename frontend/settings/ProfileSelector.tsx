@@ -1,6 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
-import {flushSync} from 'react-dom';
-import {containerRoot} from '../containerRoot';
+import {useEffect, useRef, useState,type KeyboardEvent} from 'react';
 import type {Profile} from './profiles';
 
 interface Props {
@@ -31,16 +29,22 @@ export function ProfileSelector({profiles, activeId, translate, select, edit, cr
         setOpen(false);
         action();
     };
+    function activate(event:KeyboardEvent<HTMLElement>,action:()=>void) {
+        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();run(action);
+        }
+    }
     return <>
-        <button ref={trigger} id="profileBtn" className="profile-badge" title="Changer de profil" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button ref={trigger} id="profileBtn" className="profile-badge" title={translate('session_switch_profile','Changer de profil')} aria-expanded={open} onClick={() => setOpen(!open)} onKeyDown={e=>{if(e.key==='Escape')setOpen(false);}}>
             <span id="profileDot" className="profile-dot" style={{backgroundColor: active?.color || '#6366f1'}}/>
             <span id="profileName" className="profile-name">{(active ? (active.icon ? active.icon + ' ' : '') : '👤 ') + (active?.name || 'Mon Profil')}</span>
             <span className="profile-chevron">▾</span>
         </button>
-        <div ref={menu} id="profileDropdown" className="profile-dropdown" style={{display: open ? 'block' : 'none'}}>
+        <div ref={menu} id="profileDropdown" onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus();}}} className="profile-dropdown" style={{display: open ? 'block' : 'none'}}>
             {profiles.map(profile => {
                 const current = profile.id === activeId;
-                return <div key={profile.id} className={'profile-dropdown-item' + (current ? ' active' : '')} data-profile-id={profile.id}
+                return <div key={profile.id} role={current ? undefined : 'button'} tabIndex={current ? undefined : 0}
+                    onKeyDown={event=>{if(!current)activate(event,()=>select(profile));}} className={'profile-dropdown-item' + (current ? ' active' : '')} data-profile-id={profile.id}
                     style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:8}}
                     onClick={() => run(() => { if (!current) select(profile); })}>
                     <div style={{display:'flex', alignItems:'center', gap:8, overflow:'hidden'}}>
@@ -51,22 +55,18 @@ export function ProfileSelector({profiles, activeId, translate, select, edit, cr
                     </div>
                     <div style={{display:'flex', alignItems:'center', gap:6, marginLeft:'auto', flexShrink:0}}>
                         {profile.has_pin && <span style={{fontSize:11, opacity:0.7}}>🔒</span>}
-                        {current && <button className="profile-hdr-edit-btn" title="Éditer le profil"
+                        {current && <button className="profile-hdr-edit-btn" title={translate('session_edit_profile','Éditer le profil')}
                             style={{background:'var(--accent-subtle)', border:'1px solid var(--accent-border)', color:'var(--text-main)', fontSize:12, padding:'3px 6px', borderRadius:6, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.15s'}}
                             onClick={event => { event.stopPropagation(); run(edit); }}>✏️</button>}
                     </div>
                 </div>;
             })}
-            <div className="profile-dropdown-add" id="profileAddBtn" onClick={() => run(create)}>
+            <div className="profile-dropdown-add" id="profileAddBtn" role="button" tabIndex={0} onKeyDown={event=>activate(event,create)} onClick={() => run(create)}>
                 <span>➕</span><span data-i18n="profiles_create">{translate('profiles_create', 'Créer un profil')}</span>
             </div>
-            {active?.has_pin && <div className="profile-dropdown-add" id="profileLockBtn" style={{borderTop:'1px solid var(--border-color)', color:'var(--text-muted)', marginTop:2}} onClick={() => run(lock)}>
+            {active?.has_pin && <div className="profile-dropdown-add" id="profileLockBtn" role="button" tabIndex={0} onKeyDown={event=>activate(event,lock)} style={{borderTop:'1px solid var(--border-color)', color:'var(--text-muted)', marginTop:2}} onClick={() => run(lock)}>
                 <span>🔒</span><span data-i18n="profiles_lock_session">{translate('profiles_lock_session', 'Verrouiller la session')}</span>
             </div>}
         </div>
     </>;
-}
-
-export function mountProfileSelector(host: HTMLElement, props: Props) {
-    flushSync(() => containerRoot(host).render(<ProfileSelector {...props}/>));
 }

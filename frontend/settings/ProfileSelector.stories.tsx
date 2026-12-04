@@ -21,13 +21,18 @@ export const ProfileActions: StoryObj<typeof ProfileSelector> = {
         await expect(args.select).not.toHaveBeenCalled();
         await expect(trigger).toHaveAttribute('aria-expanded','false');
         await userEvent.click(trigger);
-        await userEvent.click(canvas.getByText('Association & Cie'));
+        const other=canvas.getByRole('button',{name:/Association & Cie/});
+        other.focus();await userEvent.keyboard('{Escape}');
+        await expect(trigger).toHaveFocus();
+        await userEvent.keyboard('{Enter}');
+        other.focus();await userEvent.keyboard('{Enter}');
         await expect(args.select).toHaveBeenCalledWith(args.profiles[1]);
         await userEvent.click(trigger);
         await userEvent.click(canvas.getByText('Créer un profil'));
         await expect(args.create).toHaveBeenCalledOnce();
         await userEvent.click(trigger);
-        await userEvent.click(canvas.getByText('Verrouiller la session'));
+        const lock=canvas.getByRole('button',{name:/Verrouiller la session/});
+        lock.focus();await userEvent.keyboard(' ');
         await expect(args.lock).toHaveBeenCalledOnce();
     },
 };

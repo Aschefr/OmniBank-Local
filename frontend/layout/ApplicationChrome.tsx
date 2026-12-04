@@ -1,3 +1,4 @@
+import {SessionHeader} from '../settings/SessionHeader';
 import {SetupWizardWorkspace} from '../onboarding/SetupWizardWorkspace';
 import {NotificationCenter} from '../notifications/NotificationCenter';
 import {DesktopThemeMenu,ThemePicker} from './ThemePicker';
@@ -37,8 +38,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
             </div>
             <DesktopNavigation navigate={navigate}/>
             <div className="header-actions">
-                <div id="profileSelector" className="profile-selector" style={{display: 'none'}}/>
-                <div id="userSwitcher" className="user-switcher" style={{display: 'none'}}/>
+                <SessionHeader/>
                 <HeaderHistoryControls state={app.headerHistory} apply={action => app.applyHeaderHistory(action)} />
                 <NotificationCenter app={app} locale={locale}/>
                 <HeaderDisplayControls preferences={app.displayPreferences}/>
