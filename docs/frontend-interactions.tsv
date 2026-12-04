@@ -125,8 +125,8 @@ bank_sync	Validate two-factor authentication	frontend/banking/BankApproval.tsx	v
 bank_sync	Copy bank diagnostic details	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	BankSyncScreen handles activation (ConnectionStates). The diagnostic service writes to navigator.clipboard. On older webviews it removes the temporary textarea and restores focus in finally after success or failure.
 bank_sync	Open the diagnostics page	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
 bank_sync	Open a connection statement	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
-bank_sync	Start synchronization for one bank connection	frontend/banking/BankSyncScreen.tsx	review		
-bank_sync	Edit account mapping	frontend/banking/BankSyncScreen.tsx	review		
+bank_sync	Start synchronization for one bank connection	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	React dispatches the selected connection. Browser stream hooks are covered in the bank dialog batch.
+bank_sync	Edit account mapping	frontend/banking/ConnectionDialogs.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#EditExistingMapping	MappingHost owns dialog state. The service closes its EventSource on completion, error, dismissal or replacement.
 autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	PilotPage resets the mission on each open. EngagementSummary clears its animation timer on close or unmount.
 autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	
 autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	
@@ -588,23 +588,23 @@ budgets	Set the automation threshold	frontend/budgets/BudgetAutomationSettings.t
 budgets	Expand recent budget automations by pointer or keyboard	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#RecentActions	The disclosure responds to Enter or Space. Its effect scrolls the expanded content into view.
 budgets	Save budget automation settings	frontend/budgets/BudgetAutomationSettings.tsx	verified	frontend/budgets/BudgetAutomationSettings.stories.tsx#SaveWithDisabledParents	
 budgets	Expand or collapse fixed-period envelopes	frontend/budgets/BudgetStatus.tsx	verified	frontend/budgets/BudgetStatus.stories.tsx#FixedChargePersistence	The native details toggle persists its open state. The story checks both states and figures after remount.
-bank_sync	Open the bank diagnostic issue template	frontend/banking/BankSyncScreen.tsx	review		Source frontend/banking/BankSyncScreen.tsx:61 at 2635380a.
-bank_sync	Request removal of a connection	frontend/banking/BankSyncScreen.tsx	review		Source frontend/banking/BankSyncScreen.tsx:67 at 2635380a.
+bank_sync	Open the bank diagnostic issue template	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	React passes the connection description. ErrorReporter opens the generated issue draft in a new tab with noopener and noreferrer. There is no retained native handle.
+bank_sync	Request removal of a connection	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	React dispatches the connection ID to the confirmation flow.
 bank_sync	Confirm removal of a bank connection	frontend/banking/BankDeleteDialog.tsx	review		Source frontend/banking/BankDeleteDialog.tsx:20 at 2635380a.
 bank_sync	Abort an in-progress bank sync	frontend/banking/BankProgressDialogs.tsx	review		Source frontend/banking/BankProgressDialogs.tsx:19 at 2635380a.
-bank_sync	Return to connection methods	frontend/banking/AddConnectionDialog.tsx	review		Source frontend/banking/AddConnectionDialog.tsx:101 at 2635380a.
-bank_sync	Change the chosen bank before submitting credentials	frontend/banking/AddConnectionDialog.tsx	review		Source frontend/banking/AddConnectionDialog.tsx:114 at 2635380a.
-bank_sync	Submit bank connection credentials	frontend/banking/AddConnectionDialog.tsx	review		Source frontend/banking/AddConnectionDialog.tsx:72 at 2635380a.
-bank_sync	Choose a local account for a remote account	frontend/banking/AccountMappingRows.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#EditExistingMapping	Source frontend/banking/AccountMappingRows.tsx:58 at 2635380a.
-bank_sync	Apply selected mappings	frontend/banking/AccountMappingRows.tsx	review		Source frontend/banking/AccountMappingRows.tsx:30 at 2635380a.
-bank_sync	Expand custom account creation for a bank account	frontend/banking/AccountMappingRows.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	Source frontend/banking/AccountMappingRows.tsx:61 at 2635380a.
-bank_sync	Create a local account from a bank mapping	frontend/banking/AccountMappingRows.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	Source frontend/banking/AccountMappingRows.tsx:76 at 2635380a.
-bank_sync	Cancel custom account creation	frontend/banking/AccountMappingRows.tsx	review		Source frontend/banking/AccountMappingRows.tsx:77 at 2635380a.
-bank_sync	Refresh the available bank accounts	frontend/banking/ConnectionDialogs.tsx	review		Source frontend/banking/ConnectionDialogs.tsx:35 at 2635380a.
-bank_sync	Save the connection mapping	frontend/banking/ConnectionDialogs.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#EditExistingMapping	Source frontend/banking/ConnectionDialogs.tsx:51 at 2635380a.
+bank_sync	Return to connection methods	frontend/banking/AddConnectionDialog.tsx	verified	frontend/banking/AddConnectionDialog.stories.tsx#Credentials	React controls the selected connection step.
+bank_sync	Change the chosen bank before submitting credentials	frontend/banking/AddConnectionDialog.tsx	verified	frontend/banking/AddConnectionDialog.stories.tsx#Credentials	React clears the selected bank and returns to bank selection.
+bank_sync	Submit bank connection credentials	frontend/banking/AddConnectionDialog.tsx	verified	frontend/banking/AddConnectionDialog.stories.tsx#Credentials	React owns submission and rejects duplicate submissions while a request is pending.
+bank_sync	Choose a local account for a remote account	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#EditExistingMapping	The component owns the selected accounts and custom account fields.
+bank_sync	Apply selected mappings	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	The component owns the selected accounts and custom account fields.
+bank_sync	Expand custom account creation for a bank account	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	The component owns the selected accounts and custom account fields.
+bank_sync	Create a local account from a bank mapping	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	The component owns the selected accounts and custom account fields.
+bank_sync	Cancel custom account creation	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	The component owns the selected accounts and custom account fields.
+bank_sync	Refresh the available bank accounts	frontend/banking/ConnectionDialogs.tsx	verified	scripts/compare_frontends.cjs#compareBankMapping	MappingHost owns dialog state. The service closes its EventSource on completion, error, dismissal or replacement.
+bank_sync	Save the connection mapping	frontend/banking/ConnectionDialogs.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#EditExistingMapping	MappingHost owns dialog state. The service closes its EventSource on completion, error, dismissal or replacement.
 bank_sync	Cancel vault unlocking	frontend/banking/BankSecurityDialogs.tsx	review		Source frontend/banking/BankSecurityDialogs.tsx:41 at 2635380a.
 bank_sync	Request a vault reset	frontend/banking/BankSecurityDialogs.tsx	review		Source frontend/banking/BankSecurityDialogs.tsx:49 at 2635380a.
-bank_sync	Retry a failed bank connection	frontend/banking/ConnectionFeedback.tsx	review		Source frontend/banking/ConnectionFeedback.tsx:22 at 2635380a.
+bank_sync	Retry a failed bank connection	frontend/banking/ConnectionFeedback.tsx	verified	scripts/compare_frontends.cjs#compareBankMapping	MappingHost owns dialog state. The service closes its EventSource on completion, error, dismissal or replacement.
 accounts,bank_sync,autopilot	Toggle scheduled bank synchronisation	frontend/banking/AutoSyncSchedule.tsx	verified	frontend/banking/AutoSyncSchedule.stories.tsx#PersistedSchedule	AutoSyncSchedule unsubscribes from its external settings store on unmount. scripts/compare_frontends.cjs#compareBankSchedule verifies both routes, saved settings, balances and reload.
 accounts,bank_sync,autopilot	Change the automatic sync interval	frontend/banking/AutoSyncSchedule.tsx	verified	frontend/banking/AutoSyncSchedule.stories.tsx#PersistedSchedule	AutoSyncSchedule unsubscribes from its external settings store on unmount. scripts/compare_frontends.cjs#compareBankSchedule verifies both routes, saved settings, balances and reload.
 accounts,bank_sync,autopilot	Unlock the vault from the sync warning	frontend/banking/AutoSyncSchedule.tsx	verified	frontend/banking/AutoSyncSchedule.stories.tsx#PersistedSchedule	AutoSyncSchedule unsubscribes from its external settings store on unmount. scripts/compare_frontends.cjs#compareBankSchedule verifies both routes, saved settings, balances and reload.
@@ -754,8 +754,8 @@ shared	Launch the configured profile	frontend/onboarding/SetupSummary.tsx	verifi
 shared	Load demonstration data during setup	frontend/onboarding/SetupSummary.tsx	verified	frontend/onboarding/SetupSummary.stories.tsx#SeedDemo	
 shared	Reset the demo from the banner	frontend/onboarding/SetupSummary.tsx	verified	frontend/onboarding/SetupSummary.stories.tsx#DemoActions	
 shared	Keep the demo data	frontend/onboarding/SetupSummary.tsx	verified	frontend/onboarding/SetupSummary.stories.tsx#DemoActions	
-shared	Expand the model selection study	frontend/ai/ModelCatalog.tsx	review		Source frontend/ai/ModelCatalog.tsx:55 at 2635380a.
-shared	Download a suggested assistant model	frontend/ai/ModelCatalog.tsx	review		Source frontend/ai/ModelCatalog.tsx:121 at 2635380a.
+shared	Expand the model selection study	frontend/ai/ModelCatalog.tsx	verified	frontend/ai/ModelCatalog.stories.tsx#CatalogActions	React owns the disclosure and download activation. The Settings browser fixture verifies keyboard disclosure and the exact local download request.
+shared	Download a suggested assistant model	frontend/ai/ModelCatalog.tsx	verified	frontend/ai/ModelCatalog.stories.tsx#CatalogActions	React owns the disclosure and download activation. The Settings browser fixture verifies keyboard disclosure and the exact local download request.
 chat	Switch to another conversation	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionSelectionAndDeletion	The session request sequence and route revision discard superseded history responses. SessionNavigation.stories.tsx#LateHistory.
 chat	Begin renaming a session by double-clicking its title	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#SessionSelectionAndDeletion	
 chat	Commit or cancel the session rename using the keyboard	frontend/chat/ChatSidebar.tsx	verified	frontend/chat/ChatScreen.stories.tsx#RenameSession	
@@ -872,7 +872,7 @@ chat	Recover missing actions for an assistant reply	frontend/chat/FormattedReply
 chat	Send a suggested follow-up question	frontend/chat/FormattedReply.tsx	verified	frontend/chat/FormattedReply.stories.tsx#ReviewAndFollowUp	
 chat	Close the information panel using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#InformationPanel	
 chat	Close the memory panel using its backdrop	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MemoryPanel	
-bank_sync	Include a remote account in the bulk mapping operation	frontend/banking/AccountMappingRows.tsx	review	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	Source frontend/banking/AccountMappingRows.tsx:20 at 2635380a.
+bank_sync	Include a remote account in the bulk mapping operation	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	The component owns the selected accounts and custom account fields.
 dashboard,all_operations	Enter an operation date directly	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
 dashboard,all_operations	Enter a reconciliation date directly	frontend/transactions/OperationDialog.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#DatesAndSalary	
 overview	Dismiss cockpit details with Escape	frontend/overview/InfoSheet.tsx	verified	frontend/overview/InfoSheet.stories.tsx#NavigationAndDismissal	The sheet removes the Escape listener, cancels its animation frame and destroys its Chart.js instance on close or unmount. Changing chart periods disposes the previous instance.
@@ -892,7 +892,7 @@ shared	Edit the amount of a statement row	frontend/banking/ReviewRow.tsx	verifie
 config	Set the recurrence forecast horizon	frontend/settings/SettingsPage.tsx	verified	frontend/settings/SettingsPage.stories.tsx#SettingsEntryPoints	
 shared	Change the first or second quick payday	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
 shared	Change the quick pay threshold	frontend/accounts/QuickPaySettings.tsx	verified	frontend/accounts/QuickPaySettings.stories.tsx#EditPaySchedule	
-bank_sync	Choose a type for the local account being created	frontend/banking/AccountMappingRows.tsx	review		Source frontend/banking/AccountMappingRows.tsx:72 at 2635380a.
+bank_sync	Choose a type for the local account being created	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	The component owns the selected accounts and custom account fields.
 config	Filter the saved exchange rates	frontend/settings/CurrencySettings.tsx	verified	frontend/settings/CurrencySettings.stories.tsx#EditFilterAndRemove	
 config	Leave offline demo mode from the banner	frontend/settings/ServerDialog.tsx	verified	frontend/settings/ServerDialog.stories.tsx#DemoBanner	
 config	Filter settings across tabs	frontend/settings/SettingsPane.tsx	verified	frontend/settings/SettingsPane.stories.tsx#CrossTabSearch	The mounted pane observes translated and asynchronously loaded card text only during search. Its layout effect disconnects on query changes and unmount.
@@ -971,3 +971,5 @@ shared	Filter statement rows from a clickable summary metric	frontend/banking/Re
 config	Choose columns for the raw CSV export	frontend/settings/ExportColumns.tsx	verified	frontend/settings/ExportColumns.stories.tsx#ConfirmConfiguration	Selection is React state. Reopening resets the ordered defaults.
 config	Download the selected CSV columns	frontend/settings/ExportColumns.tsx	verified	frontend/settings/ExportColumns.stories.tsx#ConfirmConfiguration	The submit action passes original column IDs in canonical order to the browser or native download service.
 config	Cancel the raw CSV export	frontend/settings/ExportColumns.tsx	verified	frontend/settings/ExportColumns.stories.tsx#ConfirmConfiguration	Cancel or Escape unmounts the dialog, removes its listener and restores focus.
+bank_sync	Edit the name of a local account created from bank mapping	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	React owns amount and name fields while the editor is open.
+bank_sync	Edit the initial balance of a local account created from bank mapping	frontend/banking/AccountMappingRows.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#ConfigureAccount	React owns amount and name fields while the editor is open.

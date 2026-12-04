@@ -1,14 +1,13 @@
-import {renderContainer} from '../containerRoot';
 
-export function renderMappingLoading(host:HTMLElement) {
-    renderContainer(host,<div style={{textAlign:'center',padding:'30px 20px',color:'var(--text-muted)'}}>
+export function MappingLoading({message}:{message?:string}) {
+    return <div style={{textAlign:'center',padding:'30px 20px',color:'var(--text-muted)'}}>
         <div style={{fontSize:28,marginBottom:10,animation:'spin-reverse 1.5s linear infinite',display:'inline-block'}}>🔄</div>
-        <div id="mappingModalLoadingText" style={{fontSize:13,fontWeight:600,color:'var(--text-main)'}}>{window.i18n.t('bank_mapping_connecting')}</div>
+        <div id="mappingModalLoadingText" style={{fontSize:13,fontWeight:600,color:'var(--text-main)'}}>{message || window.i18n.t('bank_mapping_connecting')}</div>
         <div style={{fontSize:12,color:'var(--text-muted)',marginTop:6}}>{window.i18n.t('bank_mapping_retrieving')}</div>
-    </div>);
+    </div>;
 }
 
-interface ErrorProps {message:string;report:string;close():void;retry?():void}
+export interface ErrorProps {message:string;report:string;close():void;retry?():void}
 export function ConnectionError({message,report,close,retry,t}:ErrorProps & {t(key:string):string}) {
     const secondary = {fontSize:12,padding:retry ? '5px 12px' : '3px 8px',borderRadius:retry ? 6 : 5,display:'inline-flex',alignItems:'center',gap:retry ? 5 : 4};
     const content = <>
@@ -27,6 +26,3 @@ export function ConnectionError({message,report,close,retry,t}:ErrorProps & {t(k
     return retry ? <div style={{padding:'16px 18px',background:'rgba(239,68,68,0.08)',border:'1px solid rgba(239,68,68,0.25)',borderRadius:12,fontSize:13,margin:'10px 0'}}>{content}</div> : content;
 }
 
-export function renderConnectionError(host:HTMLElement, props:ErrorProps) {
-    renderContainer(host,<ConnectionError {...props} t={key => window.i18n.t(key)}/>);
-}

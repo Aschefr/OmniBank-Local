@@ -1,3 +1,4 @@
+import {showToast} from '../common/toasts';
 // static/js/views/bank_sync.js — Synchronisation Bancaire Universelle (Woob)
 // Conforme aux règles OmniBank : 100% Modales In-App, Toasts, Délai Anti-Spam, Session RAM Sécurisée, Relevé Auto en Arrière-Plan & IA Conditionnelle
 
@@ -306,45 +307,7 @@ export const bankSync = controllerMethods<BankModules>()({
             window.showToast(message, type);
             return;
         }
-        let container = document.getElementById('bankSyncToastContainer');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'bankSyncToastContainer';
-            container.style.cssText = 'position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none;';
-            document.body.appendChild(container);
-        }
-        const toast = document.createElement('div');
-        toast.style.pointerEvents = 'auto';
-
-        const bg = type === 'success' ? '#10b981' : (type === 'error' ? '#ef4444' : '#6366f1');
-        const icon = type === 'success' ? '✔' : (type === 'error' ? '⚠️' : 'ℹ️');
-
-        toast.style.cssText = `
-            background: var(--bg-card);
-            border-left: 4px solid ${bg};
-            border-top: 1px solid var(--border-color);
-            border-right: 1px solid var(--border-color);
-            border-bottom: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 12px 18px;
-            border-radius: 10px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-            font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 260px;
-            max-width: 400px;
-            animation: slideIn 0.3s ease;
-        `;
-        toast.innerHTML = `<span style="font-weight:700; color:${bg};">${icon}</span> <span>${message}</span>`;
-        container.appendChild(toast);
-
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transition = 'opacity 0.4s ease';
-            setTimeout(() => toast.remove(), 400);
-        }, 3500);
+        showToast(message, type);
     },
 
     ensureModalsExist() {

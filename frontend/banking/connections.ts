@@ -1,6 +1,6 @@
 import {addConnectionDialog} from './AddConnectionDialog';
-import {renderMappingLoading,renderConnectionError} from './ConnectionFeedback';
-import {bankAccountTypes,renderMapping} from './AccountMappingRows';
+import {mappingDialog} from './ConnectionDialogs';
+import {bankAccountTypes,type BulkChoice,type DraftMapping,type QuickAccount} from './AccountMappingRows';
 import {controllerMethods} from '../controllerMethods';
 import {accountMapping} from '../accounts/accountMapping';
 import type {Connection, ConnectionsProps} from './BankSyncScreen';
@@ -14,6 +14,7 @@ export interface RemoteAccount {id:string;label:string;balance:number;type?:stri
 export type ConnectionCredentials = Record<string, string | boolean>;
 type Mapping = Record<string,number|string>;
 interface ConnectionHost {
+    ensureModalsExist():void;
     connections:Connection[]; _connectionsLoaded:boolean; vaultStatus:VaultState;
     backends:Backend[]; localAccounts:LocalAccount[];
     screen:{update(props:ConnectionsProps):void}|null; activeConnId:number|null; activeSessionId:string|null;
@@ -152,15 +153,14 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         const conn = this.connections.find(c => c.id === connId);
         if (!conn) return;
 
-        const modal = document.getElementById('mappingModal');
-        const container = document.getElementById('mappingRowsContainer');
-        if (!modal || !container) return;
+        this.ensureModalsExist();
+        if (!mappingDialog.current) return;
         const request = {};
         this._mappingRequest = request;
         this.mappingEventSource?.close();
         this.mappingEventSource = null;
         this.currentConnection = null;
-        modal.style.display = 'flex';
+        mappingDialog.current.loading();
 
         // 1. Vérifier si les comptes distants sont déjà en cache pour cette connexion exacte
         const cachedAccounts = forceRefresh ? null : this.getCachedRemoteAccounts(conn);
@@ -171,7 +171,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             return;
         }
 
-        renderMappingLoading(container);
+
 
         // 2. Demander le mot de passe maître si le coffre n'est pas déverrouillé
         let pw = null;
@@ -209,8 +209,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             if (this._mappingRequest !== request) return;
             try {
                 const d = JSON.parse(e.data);
-                const txt = document.getElementById('mappingModalLoadingText');
-                if (txt && d.message) txt.innerText = d.message;
+                if (d.message) mappingDialog.current?.loading(d.message);
             } catch (_) {}
         });
 
@@ -261,7 +260,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
                 return;
             }
 
-            renderConnectionError(container,{message:errorMsg,report:'Erreur synchro bancaire: '+(conn.backend || connId),
+            mappingDialog.current?.error({message:errorMsg,report:'Erreur synchro bancaire: '+(conn.backend || connId),
                 close:() => this.closeMappingModal(),retry:() => this.openMappingModal(connId,true)});
         });
     },
@@ -274,21 +273,20 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             this.mappingEventSource.close();
             this.mappingEventSource = null;
         }
-        document.getElementById('mappingModal')!.style.display = 'none';
+        mappingDialog.current?.close();
     },
 
     renderMappingRows(connection: Pick<Connection,"account_mapping"> | undefined, remoteAccounts: RemoteAccount[]) {
-        const container = document.getElementById('mappingRowsContainer');
-        if (!container) return;
+
 
         const mapping = accountMapping(connection?.account_mapping);
         const translate = (key:string) => window.i18n.t(key);
-        renderMapping(container,{
-            bulk:{...this._bulkChoices(remoteAccounts,mapping),submit:() => this.submitBulkCreate(),t:translate},
+        mappingDialog.current?.rows({
+            bulk:{...this._bulkChoices(remoteAccounts,mapping),submit:(choices,values) => this.submitBulkCreate(choices,values),t:translate},
             cards:remoteAccounts.map(remote => ({
                 remote,mapped:String(mapping[remote.id] || ''),detected:this._detectRemoteType(remote),
                 linked:this._justLinked?.remoteId === String(remote.id) ? this._justLinked.name : undefined,
-                locals:this.localAccounts,t:translate,create:(id,currency) => this.submitQuickCreate(id,currency),
+                locals:this.localAccounts,t:translate,create:(id,currency,form,values) => this.submitQuickCreate(id,currency,form,values),
             })),
         });
     },
@@ -344,29 +342,22 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         return {rows,free:free.length};
     },
 
-    async submitBulkCreate() {
-        const btn = document.querySelector<HTMLButtonElement>('#mappingBulkBtn');
-        const remote = this.currentRemoteAccounts || [];
-        // Noms et comptes existants décidés à l'affichage : on crée exactement ce que la liste annonçait
-        const checked = [...document.querySelectorAll('.mapping-bulk-cb:checked')].map(cb => ({
-            rid: cb.getAttribute('data-remote-id'), name: cb.getAttribute('data-name'), existing: cb.getAttribute('data-existing')
-        }));
+    async submitBulkCreate(checked:BulkChoice[],mapping:DraftMapping) {
         if (!checked.length) return;
-        if (btn) { btn.disabled = true; btn.textContent = t('bank_sync_bulk_working', 'Création en cours…'); }
-
-        const connId = this.activeConnId;
-        const mapping = this._readMappingFromDom();
+        const remote=this.currentRemoteAccounts || [];
+        const connId=this.activeConnId,request=this._mappingRequest;
+        if (!connId || this.currentConnection?.id!==connId) return;
         const linkedIds = new Set(Object.values(mapping).filter(Boolean).map(String));
         const failed = [];
         let done = 0;
-        for (const { rid, name, existing } of checked) {
+        for (const { id:rid, name, existing } of checked) {
             const r = remote.find(x => String(x.id) === rid);
             // Relié entre-temps à la main dans sa fiche : ce choix l'emporte
             if (!rid || !r || mapping[rid]) continue;
             // Un compte OmniBank du même nom, encore libre : on l'associe au lieu d'en créer un second
-            if (existing && !linkedIds.has(existing)) {
+            if (existing && !linkedIds.has(String(existing))) {
                 mapping[rid] = Number(existing);
-                linkedIds.add(existing);
+                linkedIds.add(String(existing));
                 done++;
                 continue;
             }
@@ -397,6 +388,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         const conn = this.connections.find(c => c.id === connId);
         if (conn) conn.account_mapping = JSON.stringify(mapping);
 
+        if (this._mappingRequest!==request) return;
         if (!mappingSaved) {
             this.renderMappingRows({account_mapping:mapping}, remote);
             return;
@@ -414,15 +406,10 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         this.renderMappingRows(conn || { account_mapping: mapping }, remote);
     },
 
-    async submitQuickCreate(remoteId: string, currency = 'EUR') {
-        const nameInput = document.getElementById(`qcName_${remoteId}`) as HTMLInputElement | null;
-        const typeSelect = document.getElementById(`qcType_${remoteId}`) as HTMLSelectElement | null;
-        const balInput = document.getElementById(`qcBal_${remoteId}`) as HTMLInputElement | null;
-
-        const finalName = nameInput ? nameInput.value.trim() : '';
-        const finalType = typeSelect ? typeSelect.value : 'Compte courant';
-        const finalBal = balInput ? parseFloat(balInput.value) || 0.0 : 0.0;
-
+    async submitQuickCreate(remoteId:string,currency:string,{name:finalName,type:finalType,balance:finalBal}:QuickAccount,mapping:DraftMapping) {
+        const connId=this.activeConnId,request=this._mappingRequest;
+        if (!connId || this.currentConnection?.id!==connId) return;
+        const remote=this.currentRemoteAccounts || [];
         if (!finalName) {
             this.showToast('Veuillez indiquer un nom de compte.', 'warning');
             return;
@@ -447,16 +434,14 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
 
             // Le compte vient d'être créé pour cette ligne : l'association est enregistrée tout de suite
             // (avec les autres choix de la fenêtre), sans attendre un clic sur « Enregistrer »
-            const mapping = this._readMappingFromDom();
             mapping[remoteId] = newAcc.id;
-            const connId = this.activeConnId;
             try {
                 await API.put(`/api/bank-sync/connections/${connId}`, { account_mapping: mapping });
             } catch (linkErr) {
                 // Le compte existe : on le présélectionne pour que « Enregistrer » suffise à réessayer
                 const c = this.connections.find(x => x.id === connId);
                 if (c) c.account_mapping = JSON.stringify(mapping);
-                this.renderMappingRows(c, this.currentRemoteAccounts || []);
+                if (this._mappingRequest===request) this.renderMappingRows(c, remote);
                 this.showToast(`Compte « ${newAcc.name} » créé, mais l'association n'a pas pu être enregistrée : ${errorMessage(linkErr)}. Cliquez sur « Enregistrer » pour réessayer.`, 'warning');
                 return;
             }
@@ -464,7 +449,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             const conn = this.connections.find(c => c.id === connId);
             if (conn) conn.account_mapping = JSON.stringify(mapping);
 
-                const remote = this.currentRemoteAccounts || [];
+                if (this._mappingRequest!==request) return;
             const remaining = remote.filter(r => !mapping[r.id]).length;
             const done = t('bank_sync_qc_done', 'Compte « {name} » créé et associé.').replace('{name}', newAcc.name);
             if (!remaining) {
@@ -483,23 +468,10 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         }
     },
 
-    _readMappingFromDom() {
-        const mapping:Record<string,number> = {};
-        document.querySelectorAll<HTMLSelectElement>('.mapping-select').forEach(sel => {
-            const remoteId = sel.getAttribute('data-remote-id');
-            const localId = parseInt(sel.value);
-            if (remoteId && localId) {
-                mapping[remoteId] = localId;
-            }
-        });
-        return mapping;
-    },
-
-    async saveMapping() {
+    async saveMapping(mapping:DraftMapping) {
         const connId = this.activeConnId;
         if (!connId || this.currentConnection?.id !== connId || this._savingMapping) return;
 
-        const mapping = this._readMappingFromDom();
         const request = this._mappingRequest;
         this._savingMapping = true;
 

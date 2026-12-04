@@ -1979,6 +1979,194 @@ async function compareBankSchedule(pages,pairs,id) {
     }
 }
 
+async function compareBankMapping(pages,pairs,id) {
+    const remotes=[{id:'checking',label:'Checking',type:'checking',balance:70.25,currency:'EUR'},
+        {id:'save',label:'Savings',type:'savings',balance:-7.13,currency:'CHF'}];
+    const locals=[{id:5,name:'Checking',type:'Compte courant'},{id:6,name:'Other',type:'Livret'}];
+    const accountUrl=url=>url.pathname==='/api/accounts/',mappingUrl=url=>url.pathname==='/api/bank-sync/connections/9832';
+    const listUrl=url=>url.pathname==='/api/bank-sync/connections';
+    const writes=pages.map(()=>[]),stream=url=>url.pathname.endsWith('/9832/test-stream');
+    const open=async(page,reset=true)=>{
+        await page.waitForFunction(()=>!window.BankSyncView?._savingMapping);
+        await page.evaluate(async({remotes,locals,reset})=>{
+            const bank=window.BankSyncView;bank.ensureModalsExist();
+            const c={id:9832,backend:'demo',label:'Synthetic bank',is_active:true,account_mapping:JSON.stringify(reset?{checking:5}:{checking:6,save:53})};
+            bank.connections=[c];bank.localAccounts=locals;bank.saveCachedRemoteAccounts(c,remotes);
+            await bank.openMappingModal(c.id);
+        },{remotes,locals,reset});
+        await expect(page.locator('.mapping-select[data-remote-id=checking]')).toHaveValue(reset?'5':'6');
+    };
+    try {
+        await Promise.all(pages.map(async(page,i)=>{
+            await page.route(listUrl,route=>route.fulfill({json:[{id:9832,backend:'demo',label:'Synthetic bank',is_active:true,account_mapping:JSON.stringify({checking:6,save:53})}]}));
+            await page.route(accountUrl,async route=>{
+                if(route.request().method()!=='POST')return route.fulfill({json:locals.map(account=>({...account,current_balance:0,initial_balance:0,currency:'EUR'}))});
+                writes[i].push(route.request().postDataJSON());await route.fulfill({json:{id:53,...route.request().postDataJSON()}});
+            });
+            await page.route(mappingUrl,async route=>{writes[i].push(route.request().postDataJSON());await route.fulfill({json:{}});});
+            await open(page);
+            await page.locator('.mapping-select[data-remote-id=checking]').selectOption('6');
+            await page.locator('.mapping-create-btn').last().press('Enter');
+            const form=page.locator('.mapping-quick-create-box:visible');
+            await expect(form.locator('input[type=text]')).toBeFocused();
+            await form.locator('input[type=text]').fill('Reserve <local>');
+            await form.locator('select').selectOption('PEA');
+            await form.locator('input[type=number]').fill('-7.13');
+        }));
+        await capturePair(pages,pairs,id+'-custom','#mappingModal > div');
+        await Promise.all(pages.map(async(page,i)=>{
+            await page.locator('.mapping-quick-create-box:visible button.btn-primary').click();
+            await expect.poll(()=>writes[i].length).toBe(2);
+            assert.deepEqual(writes[i][0],{name:'Reserve <local>',type:'PEA',initial_balance:-7.13,currency:'CHF'});
+            assert.deepEqual(writes[i][1],{account_mapping:{checking:6,save:53}});
+            await expect(page.locator('#mappingModal')).toBeHidden();
+            await open(page);
+            await page.locator('.mapping-bulk-cb[data-remote-id=save]').check();
+            await expect(page.locator('#mappingBulkBtn')).toBeEnabled();
+        }));
+        await capturePair(pages,pairs,id+'-bulk','#mappingRowsContainer');
+        await Promise.all(pages.map(async(page,i)=>{
+            await page.locator('#mappingBulkBtn').click();
+            await expect.poll(()=>writes[i].length).toBe(4);
+            assert.equal(writes[i][2].initial_balance,-7.13);assert.equal(writes[i][2].currency,'CHF');
+            assert.deepEqual(writes[i][3],{account_mapping:{checking:5,save:53}});
+            await page.evaluate(()=>window.app.loadView('accounts'));
+            await page.waitForSelector('.accounts-table-card');await open(page);
+            const first=await page.locator('#mappingRowsContainer').innerText();
+            await page.locator('#mappingModal .modal-close-btn').click();
+            await page.reload();await page.waitForFunction(()=>window.BankSyncView && window.i18n?.t('bank_sync_mapping_title')!=='bank_sync_mapping_title');
+            await open(page);assert.equal(await page.locator('#mappingRowsContainer').innerText(),first);
+            await page.locator('.mapping-select[data-remote-id=checking]').selectOption('6');
+            await page.locator('#mappingModal .modal-footer-pinned button.btn-primary').press('Enter');
+            await expect.poll(()=>writes[i].length).toBe(5);assert.deepEqual(writes[i][4],{account_mapping:{checking:6}});
+            await open(page);
+            await page.evaluate(()=>{
+                window.BankSyncView.clearCachedRemoteAccounts(window.BankSyncView.connections.find(connection=>connection.id===9832));
+                window.oldMappingPassword=window.BankSyncView.promptMasterPassword;window.BankSyncView.promptMasterPassword=async()=>'fixture';
+            });
+            let attempts=0;
+            await page.route(stream,async route=>{
+                attempts++;
+                const event=attempts===1?'error':'accounts',data=event==='error'?{message:'Mapping fixture unavailable'}:{accounts:remotes};
+                await route.fulfill({status:200,contentType:'text/event-stream',body:'event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n'});
+            });
+            try {
+                await page.evaluate(()=>window.BankSyncView.openMappingModal(9832,true));
+                await expect(page.locator('#mappingRowsContainer')).toContainText('Mapping fixture unavailable');
+                await page.locator('#mappingRowsContainer button.btn-primary').press('Enter');
+                await expect(page.locator('.mapping-select[data-remote-id=checking]')).toBeVisible();
+                assert.equal(attempts,2);
+                await page.locator('#mappingModal .modal-close-btn').click();
+                assert.equal(await page.evaluate(()=>window.BankSyncView.mappingEventSource),null);
+            } finally {await page.evaluate(()=>{window.BankSyncView.promptMasterPassword=window.oldMappingPassword;delete window.oldMappingPassword;});await page.unroute(stream);}
+
+        }));
+        console.log('PASS',id);
+    } finally {await Promise.all(pages.map(async page=>{await page.unroute(accountUrl);await page.unroute(mappingUrl);await page.unroute(listUrl);}));}
+}
+
+async function comparePendingBank(pages,pairs,id,width) {
+    const ghost={csv_id:'react-ghost',account_id:4,account_name:'Checking',description:'Tram <bank>',category:'Transport',amount:12.75,raw_amount:-12.75,date_operation:'2026-12-01'};
+    const match={...ghost,csv_id:'react-match',description:'Confirmed train',matched_db_id:78,is_reconciled:true};
+    const state=()=>({total_confirmed_matches:1,total_matches:1,total_new:1,matches_by_tx_id:{78:match},accounts:[{account_id:4,account_name:'Checking',connection_id:11,bank_balance:87.25,local_reconciled_balance:100,transactions:[ghost,match]}]});
+    const snapshots=pages.map(state),writes=pages.map(()=>[]);
+    const endpoint=url=>url.pathname.startsWith('/api/bank-sync/') && ['pending','commit-ghost','commit-all-ghosts','reconcile-all-pending','purge-pending','react-ghost'].includes(url.pathname.split('/').pop());
+    const apply=async(page,route,fresh=false)=>{
+        if(fresh)await page.reload();
+        else await page.evaluate(name=>window.app.loadView(name),route);
+        await dismissOverlays(page);
+        await page.waitForFunction(journal=>document.querySelector(journal?'#timelineGhostBox':'#bankPendingSyncBox'),route==='dashboard');
+        await page.evaluate(async journal=>{
+            const bank=window.BankSyncView;
+            if(bank._inFlightPendingSyncPromise)await bank._inFlightPendingSyncPromise;
+            window.API._invalidateInflight?.();
+            await bank.loadPendingSync(true);
+            if(journal)window.BankSyncView.renderGhostBox(document.getElementById('timelineGhostBox'));
+        },route==='dashboard');
+    };
+    const banner='#bankPendingSyncBox';
+    try {
+        await Promise.all(pages.map(async(page,i)=>{
+            await page.route(endpoint,async route=>{
+                const path=new URL(route.request().url()).pathname.split('/').pop();
+                if(path==='pending')return route.fulfill({json:snapshots[i]});
+                const body=route.request().postData();writes[i].push({path,body:body?JSON.parse(body):null});
+                return route.fulfill({json:{reconciled_count:1,committed_count:1,result:{created_ids:[78]},created_ids:[78]}});
+            });
+            await apply(page,'accounts');
+            const header=page.locator(banner);
+            await expect.poll(async()=>({
+                dom:await header.count(),buttons:await header.getByRole('button').count(),
+                amount:await page.evaluate(()=>window.BankSyncView._lastPendingSyncData?.total_new),page:i
+            })).toEqual({dom:1,buttons:4,amount:1,page:i});
+            await header.getByRole('button',{name:/⚡/}).hover();
+            await expect(header.locator('.overview-bulk-tooltip').first()).toContainText('Confirmed train');
+        }));
+        await capturePair(pages,pairs,id+'-accounts',banner);
+        await Promise.all(pages.map(async(page,i)=>{
+            await apply(page,'bank_sync');
+            const header=page.locator(banner);
+            await header.getByRole('button',{name:/⚡/}).press('Enter');
+            await expect.poll(()=>writes[i].filter(x=>x.path==='reconcile-all-pending').length).toBe(1);
+            await header.getByRole('button',{name:/🗑/}).click();
+            await page.locator('#confirmCancel').click();
+            assert.ok(writes[i].every(x=>x.path!=='purge-pending'));
+            await header.getByRole('button',{name:/🗑/}).click();
+            await page.locator('#confirmOk').click();
+            await expect.poll(()=>writes[i].filter(x=>x.path==='purge-pending').length).toBe(1);
+            await apply(page,'bank_sync',true);
+            await expect(header.getByRole('button',{name:/⚡/})).toContainText('(1)');
+        }));
+        await capturePair(pages,pairs,id+'-bank',banner);
+        await Promise.all(pages.map(async(page)=>{
+            await apply(page,'dashboard');
+            await expect(page.locator(width<768?'#ghostCard_react-ghost':'#ghostRow_react-ghost')).toContainText('- 12.75 €');
+        }));
+        if(width<768){
+            const more='#timelineHeader .mobile-actions-toggle',menu='#btnTimelinePendingMenu';
+            await Promise.all(pages.map(async page=>{
+                await page.locator(more).click();
+                await expect(page.locator(menu)).toBeVisible();
+            }));
+            await capturePair(pages,pairs,id+'-journal',menu);
+            await Promise.all(pages.map(async page=>{
+                await page.locator(menu).click();
+                await expect(page.locator('#bankSyncReviewModal').filter({visible:true})).toHaveCount(1);
+                await apply(page,'dashboard',true);
+                await page.locator(more).click();
+                await expect(page.locator(menu)).toBeVisible();
+            }));
+            console.log('PASS',id);return;
+        }
+        const row='#ghostRow_react-ghost';
+        await capturePair(pages,pairs,id+'-journal',row);
+        await Promise.all(pages.map(async(page,i)=>{
+            const labels=await page.evaluate(()=>Object.fromEntries(['ghost_link_single','ghost_edit_single','ghost_dismiss_single','ghost_validate_single'].map(key=>[key,window.i18n.t(key)])));
+            await page.locator(row).getByTitle(labels.ghost_link_single).click();
+            await expect(page.locator('#linkGhostSourceSummary')).toContainText('Tram <bank>');
+            await page.locator('#linkGhostModal .modal-close-btn').click();
+            await page.locator(row).getByTitle(labels.ghost_edit_single).click();
+            await expect(page.locator('#operationModal')).toBeVisible();
+            const amount=page.locator('#operationModal input').filter({visible:true});
+            await expect.poll(()=>amount.evaluateAll(inputs=>inputs.some(input=>Number(input.value)===12.75))).toBe(true);
+            await page.evaluate(()=>window.FormView.close());
+            await page.locator(row).getByRole('button',{name:new RegExp(labels.ghost_validate_single)}).click();
+            await expect.poll(()=>writes[i].filter(x=>x.path==='commit-ghost').length).toBe(1);
+            const posted=writes[i].find(x=>x.path==='commit-ghost').body;
+            assert.equal(posted.transaction.csv_id,ghost.csv_id);assert.equal(posted.transaction.raw_amount,-12.75);assert.equal(posted.connection_id,11);
+            await apply(page,'dashboard');
+            await page.locator(row).getByTitle(labels.ghost_dismiss_single).click();
+            await expect.poll(()=>writes[i].filter(x=>x.path===ghost.csv_id).length).toBe(1);
+            await apply(page,'dashboard',true);
+            await expect(page.locator(row)).toContainText('- 12.75 €');
+            const commit=page.locator('#ghostRowsBox .overview-bulk-wrapper button').filter({hasText:'📥'});
+            await commit.click();await page.locator('#confirmOk').click();
+            await expect.poll(()=>writes[i].filter(x=>x.path==='commit-all-ghosts').length).toBe(1);
+        }));
+        console.log('PASS',id);
+    } finally {await Promise.all(pages.map(page=>page.unroute(endpoint)));}
+}
+
 async function compareGhostLink(pages,pairs,id) {
     const target={id:42,description:'Ticket <local>',category:'Ticket',amount:17.50,date_operation:'2026-12-01',from_account_id:4};
     const ghost={csv_id:'local-1',description:'Bus <online>',raw_description:'TRANSIT TERMINAL',category:'Transport',account_id:4,account_name:'Checking',date_operation:'2026-12-01',raw_amount:-18.25,amount:18.25};
@@ -4065,6 +4253,14 @@ async function main() {
                             await compareBankSchedule(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
                         }
+                        if (view === 'bank_mapping') {
+                            await compareBankMapping(pages,pairs,view+'-'+lang+'-'+width);
+                            continue;
+                        }
+                        if (view === 'pending_bank') {
+                            await comparePendingBank(pages,pairs,view+'-'+lang+'-'+width,width);
+                            continue;
+                        }
                         if (view === 'bank_link') {
                             await compareGhostLink(pages,pairs,view+'-'+lang+'-'+width);
                             continue;
@@ -4765,43 +4961,48 @@ async function main() {
                             continue;
                         }
                         if (view === 'model_selection') {
-                            const results = await Promise.all(pages.map(async page => {
-                                const preset = {name:'fixture', tier:'recommended', installed:true, temperature:0.2, num_ctx:32768,
-                                    vram_gb:8, typical_seconds:4, size_gb:6};
-                                const endpoint = url => url.pathname === '/api/config/ollama/catalog';
-                                await page.route(endpoint, route => route.fulfill({json:{downloadable:false, models:[preset]}}));
-                                try {
-                                    return await page.evaluate(async () => {
-                                        const host = document.createElement('div');
-                                        host.id = 'compareModelPicker';
-                                        document.body.appendChild(host);
-                                        host.style.cssText = 'position:fixed;inset:8px auto auto 8px;width:min(640px,calc(100vw - 16px));z-index:20000;background:var(--bg-card);padding:12px;';
-                                        await window.AiModelPicker.render(host.id, {showStudy:true});
-                                        const wizard = window.SetupWizard;
-                                        const mapped = wizard._linkedCount.call({_bankAccountIds:new Set(['17'])},
-                                            {account_mapping:'{"first":17,"deleted":42}'});
-                                        const text = [...host.querySelectorAll('.amp-tier,.amp-name,.amp-btn,.amp-note,summary,th,td,li,li code')]
-                                            .map(cell => cell.textContent.trim().replace(/\s+/g,' '));
-                                        return {text, recommended:window.AiModelPicker.bestInstalled(host.id),
-                                            tiers:window.AiModelStudy.rank().tiers, mapped};
-                                    });
-                                } finally { await page.unroute(endpoint); }
+                            const presets=['Current fixture','Download fixture'].map((name,index)=>({
+                                name, tier:index ? 'alternative' : 'recommended', installed:!index, temperature:0.2,
+                                num_ctx:32768,vram_gb:8,typical_seconds:4,size_gb:6
                             }));
-                            assert.deepEqual(results[1], results[0]);
-                            assert.equal(results[0].mapped, 1);
-                            assert.equal(results[0].recommended, 'fixture');
-                            await Promise.all(pages.map(async page => {
-                                const expanded = page.locator('#compareModelPicker details[open] summary');
-                                if (await expanded.count()) await expanded.click();
-                                await expect(page.locator('#compareModelPicker details')).not.toHaveAttribute('open');
+                            const endpoint=url=>url.pathname==='/api/config/ollama/catalog';
+                            const pull=url=>url.pathname==='/api/config/ollama/pull';
+                            const modelList=url=>url.pathname==='/api/config/ollama/models';
+                            const config=url=>/^\/api\/config\/?$/.test(url.pathname);
+                            const writes=pages.map(()=>[]);
+                            const picker='#configAiModelPicker';
+                            await Promise.all(pages.map(async(page,i)=>{
+                                await page.route(endpoint,route=>route.fulfill({json:{downloadable:true,models:presets}}));
+                                await page.route(modelList,route=>route.fulfill({json:{reachable:true,models:[]}}));
+                                await page.route(pull,route=>{
+                                    writes[i].push(route.request().postDataJSON().model);
+                                    return route.fulfill({json:{ok:true}});
+                                });
+                                await page.route(config,async route=>{
+                                    const original=await route.fetch();
+                                    await route.fulfill({response:original,json:{...(await original.json()),enable_ai:'true',ollama_url:'http://127.0.0.1:11434'}});
+                                });
+                                await page.reload();
+                                await dismissOverlays(page);
+                                await page.evaluate(()=>{window.API._invalidateInflight?.(); window.app.loadView('dashboard');});
+                                await page.evaluate(()=>window.app.loadView('config'));
+                                await page.locator('.config-tab-btn[data-tab=ai]').click();
+                                await expect(page.locator('#conf_ollama_url')).toHaveValue('http://127.0.0.1:11434');
+                                await page.evaluate(async()=>{window.API._invalidateInflight?.();await window.ConfigView.fetchModels(true);});
+                                await expect(page.locator(picker+' .amp-card')).toHaveCount(2);
+                                await page.locator(picker+' summary').press('Enter');
+                                await expect(page.locator(picker+' .amp-study table').first()).toBeVisible();
                             }));
-                            await capturePair(pages,pairs,view + '-' + lang + '-' + width + '-react-catalog','#compareModelPicker');
-                            await Promise.all(pages.map(async page => {
-                                await page.locator('#compareModelPicker summary').click();
-                                await expect(page.locator('#compareModelPicker .amp-study table').first()).toBeVisible();
-                                await page.evaluate(() => document.getElementById('compareModelPicker').remove());
+                            await capturePair(pages,pairs,view+'-'+lang+'-'+width+'-study',picker);
+                            await Promise.all(pages.map(async(page,i)=>{
+                                await page.locator(picker+' .amp-card').filter({hasText:'Download fixture'}).locator('button').click();
+                                await expect.poll(()=>writes[i]).toEqual(['Download fixture']);
+                                await page.unroute(config);
+                                await page.unroute(modelList);
+                                await page.unroute(pull);
+                                await page.unroute(endpoint);
                             }));
-                            console.log('PASS', view + '-' + lang + '-' + width);
+                            console.log('PASS',view+'-'+lang+'-'+width);
                             continue;
                         }
                         if (view === 'diagnostics') {
@@ -5831,24 +6032,24 @@ async function main() {
                             }));
                             await capturePair(pages,pairs,id+'-quick-account','.mapping-quick-create-box:visible');
                             await Promise.all(pages.map(page => page.locator('.mapping-quick-create-box:visible button.btn-secondary').click()));
-                            const retry = await pages[1].evaluate(async () => {
-                                const {put,post} = API;
-                                const bank = window.BankSyncView;
-                                const {loadLocalAccounts,loadConnections} = bank;
-                                let attempts = 0;
-                                let creates = 0;
-                                try {
-                                    API.put = async () => {attempts++; throw new Error('fixture');};
-                                    API.post = async () => {creates++;};
-                                    bank.loadConnections = bank.loadLocalAccounts = async () => {};
-                                    await bank.submitBulkCreate();
-                                    return {attempts,creates,visible:document.getElementById('mappingModal').style.display,
-                                        mapping:bank._readMappingFromDom()};
-                                } finally {
-                                    Object.assign(API,{put,post});
-                                    Object.assign(bank,{loadLocalAccounts,loadConnections});
-                                }
+                            const retryPage=pages[1];
+                            await retryPage.evaluate(()=>{
+                                const bank=window.BankSyncView;
+                                window.mappingRetryFixture={put:API.put,post:API.post,loadConnections:bank.loadConnections,loadLocalAccounts:bank.loadLocalAccounts,attempts:0,creates:0};
+                                API.put=async()=>{window.mappingRetryFixture.attempts++;throw new Error('fixture');};
+                                API.post=async()=>{window.mappingRetryFixture.creates++;};
+                                bank.loadConnections=bank.loadLocalAccounts=async()=>{};
                             });
+                            let retry;
+                            try {
+                                await retryPage.locator('#mappingBulkBtn').click();
+                                await expect(retryPage.locator('.mapping-select[data-remote-id="b"]')).toHaveValue('6');
+                                retry=await retryPage.evaluate(()=>({attempts:window.mappingRetryFixture.attempts,creates:window.mappingRetryFixture.creates,
+                                    visible:document.getElementById('mappingModal').style.display,mapping:Object.fromEntries([...document.querySelectorAll('.mapping-select')].filter(s=>s.value).map(s=>[s.dataset.remoteId,Number(s.value)]))}));
+                            } finally {await retryPage.evaluate(()=>{
+                                const f=window.mappingRetryFixture;
+                                API.put=f.put;API.post=f.post;window.BankSyncView.loadConnections=f.loadConnections;window.BankSyncView.loadLocalAccounts=f.loadLocalAccounts;delete window.mappingRetryFixture;
+                            });}
                             assert.deepEqual(retry,{attempts:1,creates:0,visible:'flex',mapping:{a:5,b:6}});
                             await Promise.all(pages.map(page => page.evaluate(() => {
                                 window.BankSyncView.closeMappingModal();

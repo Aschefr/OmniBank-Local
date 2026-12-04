@@ -21,10 +21,14 @@ type Story = StoryObj<typeof AddConnectionDialog>;
 export const Credentials: Story = {
     play: async ({canvas, args, userEvent}) => {
         await userEvent.click(canvas.getByRole('button', {name:new RegExp(fr.bank_link_method_online_title.replace(/\s*\(.*\)/, ''))}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.bank_link_back_to_methods}));
+        await userEvent.click(canvas.getByRole('button',{name:new RegExp(fr.bank_link_method_online_title.replace(/\s*\(.*\)/, ''))}));
         await userEvent.type(canvas.getByRole('searchbox'), 'introuvable');
         await expect(canvas.getByText(fr.bank_sync_no_banks_found)).toBeVisible();
         await userEvent.clear(canvas.getByRole('searchbox'));
         await userEvent.click(canvas.getByRole('button', {name:/Banque de test/}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.bank_sync_change_bank_btn}));
+        await userEvent.click(canvas.getByRole('button',{name:/Banque de test/}));
         await userEvent.click(canvas.getByRole('button', {name:fr.bank_sync_save_btn}));
         await expect(canvas.getByRole('alert')).toHaveTextContent(fr.bank_sync_master_pw_required);
         await userEvent.type(canvas.getByLabelText(fr.bank_sync_login_field), '  exemple  ');

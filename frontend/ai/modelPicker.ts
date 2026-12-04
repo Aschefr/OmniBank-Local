@@ -10,7 +10,7 @@ interface PickerOptions {
     settings?(): {temperature: number; num_ctx: number};
     onPick?(model: Preset): void; onDownloaded?(name: string): void;
 }
-export interface PickerState {opts: PickerOptions; catalog: Catalog; timer?: number; studyOpen?: boolean}
+export interface PickerState {opts: PickerOptions; catalog: Catalog; timer?: number}
 function errorMessage(error: unknown) {
     if (error && typeof error === 'object' && 'detail' in error && typeof error.detail === 'string') return error.detail;
     return error instanceof Error ? error.message : 'Error';
@@ -95,7 +95,7 @@ export const modelPicker = {
         if (!el) return;
         const previous = this._state[containerId];
         clearTimeout(previous?.timer);
-        const st: PickerState = {opts, catalog: {models: [], downloadable:false}, studyOpen: previous?.studyOpen};
+        const st: PickerState = {opts, catalog: {models: [], downloadable:false}};
         this._state[containerId] = st;
         const isCurrent = () => this._state[containerId] === st && document.getElementById(containerId) === el;
         try {

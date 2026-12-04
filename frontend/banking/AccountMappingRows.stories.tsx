@@ -17,12 +17,22 @@ export const ConfigureAccount:StoryObj<typeof AccountMappingRows> = {
         await expect(canvas.getByRole('button',{name:fr.bank_sync_bulk_btn_none})).toBeDisabled();
         await userEvent.click(canvas.getByRole('checkbox'));
         await expect(canvas.getByRole('button',{name:fr.bank_sync_bulk_btn_one})).toBeEnabled();
+        await userEvent.click(canvas.getByRole('button',{name:fr.bank_sync_bulk_btn_one}));
+        await expect(args.bulk.submit).toHaveBeenCalledWith([args.bulk.rows[0]],{});
         await userEvent.click(canvas.getByTitle(fr.bank_sync_btn_create_account_tooltip));
         await expect(canvas.getByLabelText(fr.bank_sync_custom_create_name)).toHaveFocus();
         await expect(canvas.getByLabelText(fr.bank_sync_custom_create_type)).toHaveValue('Livret');
         await expect(canvas.getByLabelText(fr.bank_sync_custom_create_balance)).toHaveValue(12.75);
+        await userEvent.click(canvas.getByRole('button',{name:fr.bank_sync_custom_create_cancel}));
+        await expect(canvas.queryByRole('button',{name:fr.bank_sync_custom_create_submit})).toBeNull();
+        await userEvent.click(canvas.getByTitle(fr.bank_sync_btn_create_account_tooltip));
+        const name=canvas.getByLabelText(fr.bank_sync_custom_create_name);
+        await userEvent.clear(name);await userEvent.type(name,'Reserve <local>');
+        await userEvent.selectOptions(canvas.getByLabelText(fr.bank_sync_custom_create_type),'PEA');
+        const balance=canvas.getByLabelText(fr.bank_sync_custom_create_balance);
+        await userEvent.clear(balance);await userEvent.type(balance,'-7.13');
         await userEvent.click(canvas.getByRole('button',{name:fr.bank_sync_custom_create_submit}));
-        await expect(args.cards[0].create).toHaveBeenCalledWith(remote.id,'CHF');
+        await expect(args.cards[0].create).toHaveBeenCalledWith(remote.id,'CHF',{name:'Reserve <local>',type:'PEA',balance:-7.13},{});
     },
 };
 
@@ -30,10 +40,8 @@ export const ConfigureAccount:StoryObj<typeof AccountMappingRows> = {
 const submitMapping = fn();
 
 export const EditExistingMapping:StoryObj<typeof AccountMappingRows> = {
-    render: args => <BankMappingDialog open t={t} refresh={args.bulk.submit} close={() => {}} save={() => {
-        submitMapping({[remote.id]:Number(document.querySelector<HTMLSelectElement>('#mappingModal .mapping-select')!.value)});
-    }}>
-        <AccountMappingRows {...args} cards={[{...args.cards[0], mapped:'1', locals:[
+    render: args => <BankMappingDialog open t={t} refresh={()=>{}} close={()=>{}}>
+        <AccountMappingRows {...args} save={submitMapping} cards={[{...args.cards[0], mapped:'1', locals:[
             {id:1, name:'Compte courant', type:'Compte courant'},
             {id:2, name:'Épargne locale', type:'Livret'},
         ]}]}/>

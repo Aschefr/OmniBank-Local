@@ -1,6 +1,8 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,921 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,921 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (47,890 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 47,890 nonblank lines.<!-- migration-loc:end -->
+
+React owns remote-account selections, the account creation draft, bulk selection, error recovery and the model study disclosure. Mapping tests exercise a signed CHF opening balance of -7.13, keyboard submission, reload parity and a stream retry. The model test intercepts the local-model download request for a synthetic recommendation. The register shows 936 of 974 verified React-owned interactions. All 485 Storybook cases and 1,355 backend tests passed, along with strict TypeScript, Vite and static Storybook. [Before-and-after evidence](docs/frontend-migration-report.html#bank-mapping-and-model-catalog).
 
 ## React CSV export and financial round trip
 

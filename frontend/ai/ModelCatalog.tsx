@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 import {modelStudy as study, type Task} from './modelStudy';
@@ -92,6 +93,7 @@ function Study({preset, open, onToggle, tierLabel, t, num}: Formatters & {
     </details>;
 }
 export function ModelCatalog({state, t, num, pick, pull}: Props) {
+    const [studyOpen,setStudyOpen]=useState(false);
     const {models, downloadable} = state.catalog;
     if (!models?.length) return null;
     const tiers: Record<string,string> = {
@@ -142,7 +144,7 @@ export function ModelCatalog({state, t, num, pick, pull}: Props) {
         </div>;
     })}</div>
         <div className="amp-note">{t('ai_models_settings_note', 'Choisir un modèle règle aussi sa température ({temp}) et son contexte ({ctx}). Mesuré sur une carte graphique de 24 Go ; sans carte graphique, comptez plusieurs fois plus long.', preset(models[0]))}</div>
-        {state.opts.showStudy && <Study preset={models[0]} open={!!state.studyOpen} onToggle={open => {state.studyOpen = open;}} tierLabel={tiers} t={t} num={num}/>}
+        {state.opts.showStudy && <Study preset={models[0]} open={studyOpen} onToggle={setStudyOpen} tierLabel={tiers} t={t} num={num}/>}
     </>;
 }
 
