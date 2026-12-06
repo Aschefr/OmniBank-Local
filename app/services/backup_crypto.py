@@ -206,7 +206,7 @@ def decrypt_with(blob: bytes, private_raw: bytes) -> bytes:
     start = len(MAGIC) + 4
     header_bytes = blob[start:start + length]
     if header.get("version") not in (1, 2):
-        raise DecryptionError("Format de sauvegarde chiffrée inconnu : une version plus récente d'OmniBank est nécessaire.")
+        raise DecryptionError("Format de sauvegarde chiffrée inconnu : une version plus récente de Sesterix est nécessaire.")
     if not can_decrypt(header, private_raw):
         raise DecryptionError("Déchiffrement impossible.")
     private_key = X25519PrivateKey.from_private_bytes(private_raw[:_X25519_LEN])

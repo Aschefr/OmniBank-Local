@@ -139,14 +139,14 @@ def test_follow_up_keeps_the_topic_of_the_conversation(db):
         db.commit()
     follow_up = "Et pour les opérations déjà rapprochées ?"
     prompt = load_system_prompt(db=db, session_id=s.id, user_query=follow_up)
-    assert "AUTO-PILOTE" in prompt.upper() and "AUTHORITATIVE OMNIBANK APPLICATION RULES" in prompt
+    assert "AUTO-PILOTE" in prompt.upper() and "AUTHORITATIVE SESTERIX APPLICATION RULES" in prompt
     # Same follow-up in a fresh conversation: no documentation
     s2 = ChatSession(role="advisor", title="t2")
     db.add(s2)
     db.commit()
     db.add(ChatMessage(session_id=s2.id, role="user", content=follow_up))
     db.commit()
-    assert "AUTHORITATIVE OMNIBANK APPLICATION RULES" not in load_system_prompt(db=db, session_id=s2.id, user_query=follow_up)
+    assert "AUTHORITATIVE SESTERIX APPLICATION RULES" not in load_system_prompt(db=db, session_id=s2.id, user_query=follow_up)
 
 
 def test_english_rules_carry_english_examples():

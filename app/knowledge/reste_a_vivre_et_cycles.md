@@ -1,7 +1,7 @@
 # Fiche de Connaissances : Reste à Vivre, Cycles de Paie et Cadence Journalière
 
 ## 1. Concept Fondamental du Reste à Vivre
-Dans OmniBank, le **Reste à Vivre** est l'indicateur central de santé financière. Il représente la somme d'argent réellement disponible pour les dépenses courantes et discrétionnaires (alimentation, loisirs, imprévus), après déduction de toutes les charges fixes et engagements incompressibles du cycle.
+Dans Sesterix, le **Reste à Vivre** est l'indicateur central de santé financière. Il représente la somme d'argent réellement disponible pour les dépenses courantes et discrétionnaires (alimentation, loisirs, imprévus), après déduction de toutes les charges fixes et engagements incompressibles du cycle.
 
 ## 2. Formules et Calculs
 - **Solde Actuel** : Solde cumulé en temps réel du compte bancaire courant.
@@ -34,7 +34,7 @@ Les achats majeurs et non répétitifs (achat d'un véhicule, caution immobiliè
 Sous les jauges du Cockpit, « le point » résume la période de paie en deux ou trois phrases, toujours dans le même ordre :
 1. La capacité de la période : reste à vivre jusqu'à la paie et ce qu'il donne par jour, ou le danger (découvert prévu, reste à vivre négatif). Un mois d'habitude plus cher (décembre) nuance un reste à vivre élevé en début de période.
 2. Ce qui change par rapport à la période précédente, charges fixes seulement : échéance trimestrielle, semestrielle ou annuelle qui tombe, prix d'une charge fixe qui change (après un prix d'abord stable : au moins deux échéances identiques, une pour une annuelle ; écart d'au moins 1 € et 3 %), nouvelle charge fixe.
-3. Un point d'attention : échéance pas encore passée (en retard ou résiliée, OmniBank ne peut pas trancher), creux de trésorerie couvert par une recette prévue, dépenses courantes au-dessus de l'habitude au même stade de la période (médiane des six dernières périodes), grosse échéance dans les 45 jours.
+3. Un point d'attention : échéance pas encore passée (en retard ou résiliée, Sesterix ne peut pas trancher), creux de trésorerie couvert par une recette prévue, dépenses courantes au-dessus de l'habitude au même stade de la période (médiane des six dernières périodes), grosse échéance dans les 45 jours.
 Dans les sept derniers jours, il annonce la période suivante (effort d'épargne à prévoir, ou tout va bien). « Voir le détail » liste une ligne par fait. Avec l'IA, un court paragraphe relie les faits ; il ne reçoit que les faits calculés. Le point remplace les bilans périodiques en mode personnel ; en mode Organisation, le bilan périodique reste une notification construite sur les mêmes faits.
 
 ## 7. Une échéance qui ne passe plus

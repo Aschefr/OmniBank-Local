@@ -66,7 +66,7 @@ export function DiagnosticsPanel({actions}: {actions: typeof diagnosticsPanel}) 
                     </span>
                 </div>
                 <p style={{color: 'var(--text-muted)', fontSize: '13px', lineHeight: '1.5', marginBottom: '16px'}} data-i18n="config_diag_desc">
-                    {window.i18n?.t('config_diag_desc') || 'OmniBank fonctionne sans aucun serveur externe ni télémétrie. En cas de comportement inattendu ou de bug, vous pouvez générer un rapport technique 100% anonymisé (sans aucune donnée financière personnelle ni chemin local) prêt à être collé dans une Issue GitHub.'}
+                    {window.i18n?.t('config_diag_desc') || 'Sesterix fonctionne sans aucun serveur externe ni télémétrie. En cas de comportement inattendu ou de bug, vous pouvez générer un rapport technique 100% anonymisé (sans aucune donnée financière personnelle ni chemin local) prêt à être collé dans une Issue GitHub.'}
                 </p>
                 <div style={{marginBottom: '15px'}}>
                     <label htmlFor="diag_user_note" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="config_diag_note_label">

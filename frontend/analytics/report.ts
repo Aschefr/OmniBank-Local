@@ -691,7 +691,7 @@ export const analyticsReport = controllerMethods<Host>()({
                 <div class="export-page-footer-indicator no-print">
                     <div class="export-page-footer-line"></div>
                     <div class="export-page-footer-bar">
-                        <span class="export-page-footer-text">📑 OmniBank • ${footerLabel}</span>
+                        <span class="export-page-footer-text">📑 Sesterix • ${footerLabel}</span>
                         <span class="export-page-footer-cut-tag">Fin de feuille A4 ✂️</span>
                     </div>
                 </div>
@@ -827,7 +827,7 @@ export const analyticsReport = controllerMethods<Host>()({
                 ✍️ ${window.i18n.t('export_sec_quitus_ag') || 'Certification & Quitus d\'Assemblée Générale'}
             </div>
             <p style="font-size:11px; color:#64748b; line-height:1.5; margin:0 0 16px 0;">
-                ${window.i18n.t('export_org_quitus_text') || 'Le présent rapport financier a été certifié conforme aux comptes et écritures d\'OmniBank et soumis à l\'approbation de l\'Assemblée Générale Ordinaire.'}
+                ${window.i18n.t('export_org_quitus_text') || 'Le présent rapport financier a été certifié conforme aux comptes et écritures de Sesterix et soumis à l\'approbation de l\'Assemblée Générale Ordinaire.'}
                 ${agDate ? ` — <strong style="color:#0f172a;">${(window.i18n.t('export_org_ag_of') || 'Assemblée Générale du {date}').replace('{date}', formatDate(agDate))}</strong>.` : ''}
             </p>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">

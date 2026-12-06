@@ -1,7 +1,7 @@
 # Fiche de Connaissances : Auto-Pilote, Rapprochement Bancaire et Traçabilité
 
 ## 1. Rôle de l'Auto-Pilote
-L'Auto-Pilote d'OmniBank est un moteur d'automatisation bancaire autonome fonctionnant 100% hors-ligne. Il assure :
+L'Auto-Pilote de Sesterix est un moteur d'automatisation bancaire autonome fonctionnant 100% hors-ligne. Il assure :
 - Le rapprochement automatique des opérations bancaires avec les échéances prévues.
 - La détection et la création de nouvelles récurrences régulières.
 - La catégorisation intelligente des opérations par apprentissage local.

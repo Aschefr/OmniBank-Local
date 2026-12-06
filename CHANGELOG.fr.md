@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- OmniBank devient Sesterix : le nom de l'application est mis à jour dans l'interface web, bureau et mobile, l'assistant, les rapports PDF et l'écran de chargement. Vos réglages, données, sauvegardes et connexions au serveur restent inchangés.
 - Applis mobiles : le mode démo hors ligne, disponible sans serveur, affiche de nouveau un jeu de données complet sur tous les écrans. Les modifications n'y sont pas enregistrées, et l'assistant explique qu'il fonctionne sur votre propre serveur.
 - Applis mobiles : un lien vers la politique de confidentialité apparaît sur l'écran de connexion au serveur et dans le menu.
 

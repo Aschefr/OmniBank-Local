@@ -125,7 +125,7 @@ TOPIC_METADATA = {
             r"mes donn[ée]es partent-elles dans le cloud",
             r"comment fonctionne le mode priv[ée]",
             r"quelle diff[ée]rence entre mode personnel et organisation",
-            r"est-ce que omnibank est s[ée]curis[ée]",
+            r"est-ce que sesterix est s[ée]curis[ée]",
         ]
     }
 }
@@ -273,15 +273,15 @@ def resolve_relevant_knowledge(query: str, max_topics: int = 2, history: Optiona
         content = load_knowledge_doc(topic_id)
         if content:
             meta = TOPIC_METADATA[topic_id]
-            output_blocks.append(f"### [OMNIBANK KNOWLEDGE: {meta['title'].upper()}]\n{content}")
+            output_blocks.append(f"### [SESTERIX KNOWLEDGE: {meta['title'].upper()}]\n{content}")
 
     if not output_blocks:
         return None
 
     header = (
-        "=== AUTHORITATIVE OMNIBANK APPLICATION RULES & CALCULATION REFERENCE ===\n"
+        "=== AUTHORITATIVE SESTERIX APPLICATION RULES & CALCULATION REFERENCE ===\n"
         "The following documentation describes the exact formulas, thresholds, and operational rules "
-        "implemented in OmniBank. Use these authoritative specifications to accurately answer the user's questions "
+        "implemented in Sesterix. Use these authoritative specifications to accurately answer the user's questions "
         "about application calculations, Auto-Pilot states, envelopes, simulations, and features.\n\n"
     )
     return header + "\n\n---\n\n".join(output_blocks)

@@ -579,7 +579,7 @@ const exportServices = controllerMethods<{selectedPeriod?:string} & typeof analy
                         ${window.i18n.t('print_signature_audit_title') || 'Validation & Certificats de Trésorerie'}
                     </div>
                     <div style="font-size:11px; color:#64748b; line-height:1.4;">
-                        ${window.i18n.t('print_signature_audit_desc') || 'Document certifié exact et conforme aux écritures comptables enregistrées dans OmniBank Local.'}
+                        ${window.i18n.t('print_signature_audit_desc') || 'Document certifié exact et conforme aux écritures comptables enregistrées dans Sesterix.'}
                     </div>
                     <div style="font-size:11px; font-weight:600; margin-top:8px; color:#0f172a;">
                         Émis par : <span style="color:#0f172a;">${window.escapeHtml(userName)}</span> — le <span style="color:#0f172a;">${dateStr}</span>

@@ -40,7 +40,7 @@ export const organisationSettings = {
             await this._enableSharedMode('custom', selected);
         } catch (e) {
             // Fallback to prompt if Tauri dialog fails
-            const path = await showInlinePrompt(window.i18n.t('config_shared_mode_choose_folder'), 'C:\\OmniBank-Shared');
+            const path = await showInlinePrompt(window.i18n.t('config_shared_mode_choose_folder'), 'C:\\Sesterix-Shared');
             if (!path || !path.trim()) return;
             await this._enableSharedMode('custom', path.trim());
         }

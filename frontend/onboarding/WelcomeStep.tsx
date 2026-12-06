@@ -40,7 +40,7 @@ export function WelcomeStep(props: Props) {
     const {t} = props;
     return <div className="wizard-step-content wizard-center">
         <div className="wizard-logo-anim">
-            <img src="/static/img/logo.png" alt="OmniBank Logo" style={{width:72,height:72,borderRadius:18,objectFit:'cover',boxShadow:'0 4px 16px rgba(0,0,0,0.25)'}}/>
+            <img src="/static/img/logo.png" alt="Sesterix Logo" style={{width:72,height:72,borderRadius:18,objectFit:'cover',boxShadow:'0 4px 16px rgba(0,0,0,0.25)'}}/>
         </div>
         <h1 className="wizard-title">{t('wizard_welcome_title')}</h1>
         <p className="wizard-subtitle">{t('wizard_welcome_desc')}</p>

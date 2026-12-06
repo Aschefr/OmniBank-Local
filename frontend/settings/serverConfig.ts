@@ -73,7 +73,7 @@ export const ServerConfig = {
             let response = await fetchFn(url + '/api/system/discovery', options).catch(() => null);
             if (!response?.ok) response = await fetchFn(url + '/api/version', options);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const {version = 'Inconnue', name = 'OmniBank'} = await response.json();
+            const {version = 'Inconnue', name = 'Sesterix'} = await response.json();
             return {url, version, name};
         } finally {
             clearTimeout(timeout);
@@ -137,7 +137,7 @@ export const ServerConfig = {
         const fetchFn = window._originalFetch || window.fetch;
 
         // Candidats prioritaires : mDNS .local et boucle locale
-        const candidates = ['omnibank.local', 'unraid.local', 'localhost', '127.0.0.1'];
+        const candidates = ['sesterix.local', 'omnibank.local', 'unraid.local', 'localhost', '127.0.0.1'];
         const currentHost = window.location.hostname;
 
         const addHostAndSubnet = (hostStr:string) => {
@@ -189,7 +189,7 @@ export const ServerConfig = {
                     return {
                         ip,
                         port,
-                        name: json.name || 'OmniBank Local',
+                        name: json.name || 'Sesterix',
                         version: json.version || '?'
                     };
                 }

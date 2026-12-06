@@ -52,8 +52,8 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
             <aside className={'app-sidebar' + (sidebarOpen ? ' mobile-open' : '')} id="sidebar">
                 <div className="mobile-sidebar-header">
                     <div style={{display: 'flex', alignItems: 'center', gap: '9px'}}>
-                        <img src="/static/img/logo.png" alt="OmniBank Logo" className="app-logo-img" style={{width: '24px', height: '24px', borderRadius: '6px'}} />
-                        <span style={{fontWeight: '800', fontSize: '14.5px', color: 'var(--text-main)', letterSpacing: '-0.3px'}}>OmniBank</span>
+                        <img src="/static/img/logo.png" alt="Sesterix Logo" className="app-logo-img" style={{width: '24px', height: '24px', borderRadius: '6px'}} />
+                        <span style={{fontWeight: '800', fontSize: '14.5px', color: 'var(--text-main)', letterSpacing: '-0.3px'}}>Sesterix</span>
                     </div>
                     <button id="sidebarCloseBtn" className="mobile-sidebar-close" onClick={() => setSidebarOpen(false)} data-i18n-title="mobile_drawer_close" title={translateUi("mobile_drawer_close", "Fermer le menu")}>✕</button>
                 </div>

@@ -465,7 +465,7 @@ class BankSyncService:
                 mapping = {}
 
         if not mapping:
-            raise Exception("Aucun compte OmniBank n'est associé à cette connexion. Veuillez configurer le mapping.")
+            raise Exception("Aucun compte Sesterix n'est associé à cette connexion. Veuillez configurer le mapping.")
 
         w = _get_woob()
         storage = _get_woob_storage()

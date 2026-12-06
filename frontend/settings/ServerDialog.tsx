@@ -61,7 +61,7 @@ export function ServerConnectionForm({server, initial, t = translate}: {
             setStatus({kind: 'error', text: t('server_connection_require_host')});
             return;
         }
-        if (['demo', 'demo.omnibank.local'].includes(address.toLowerCase())) {
+        if (['demo', 'demo.sesterix.local', 'demo.omnibank.local'].includes(address.toLowerCase())) {
             server.enableDemoMode();
             return;
         }

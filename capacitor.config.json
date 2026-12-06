@@ -1,6 +1,6 @@
 {
-  "appId": "com.amifystudio.omnibank",
-  "appName": "OmniBank",
+  "appId": "com.amifystudio.sesterix",
+  "appName": "Sesterix",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {

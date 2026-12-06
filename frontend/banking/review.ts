@@ -552,7 +552,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const alerts = currentAcc?.alerts || this.previewData._csvAlerts || {};
         const warningMsgs = [];
         if (!currentAcc?.account_id) {
-            warningMsgs.push(`⚠️ ${window.i18n ? window.i18n.t('import_tab_unassigned_hint') || 'Compte OmniBank non associé. Sélectionnez le compte ci-dessus.' : 'Compte OmniBank non associé. Sélectionnez le compte ci-dessus.'}`);
+            warningMsgs.push(`⚠️ ${window.i18n ? window.i18n.t('import_tab_unassigned_hint') || 'Compte Sesterix non associé. Sélectionnez le compte ci-dessus.' : 'Compte Sesterix non associé. Sélectionnez le compte ci-dessus.'}`);
         }
         if (alerts.all_duplicate) {
             warningMsgs.push(`⚠️ ${window.i18n ? window.i18n.t('import_alert_all_duplicate') || 'Toutes les opérations existent déjà en base.' : 'Toutes les opérations existent déjà en base.'}`);

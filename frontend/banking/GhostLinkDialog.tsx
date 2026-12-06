@@ -143,7 +143,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <label style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-main)'}} data-i18n="ghost_link_field_desc">{window.i18n?.t('ghost_link_field_desc', 'Libellé') ?? 'Libellé'}</label>
                             <div style={{display: 'flex', gap: '4px'}}>
-                                <button type="button" className="btn btn-xs" id="linkPillDescDb" aria-pressed={sources.desc==='db'} style={pillStyle(sources.desc==='db')} onClick={() => chooseSource('desc','db')}>{window.i18n?.t('ghost_link_source_db', 'OmniBank') ?? 'OmniBank'}</button>
+                                <button type="button" className="btn btn-xs" id="linkPillDescDb" aria-pressed={sources.desc==='db'} style={pillStyle(sources.desc==='db')} onClick={() => chooseSource('desc','db')}>{window.i18n?.t('ghost_link_source_db', 'Sesterix') ?? 'Sesterix'}</button>
                                 <button type="button" className="btn btn-xs" id="linkPillDescOnline" aria-pressed={sources.desc==='online'} style={pillStyle(sources.desc==='online')} onClick={() => chooseSource('desc','online')}>{window.i18n?.t('ghost_link_source_online', 'En ligne') ?? 'En ligne'}</button>
                             </div>
                         </div>
@@ -154,7 +154,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <label style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-main)'}} data-i18n="ghost_link_field_amount">{window.i18n?.t('ghost_link_field_amount', 'Montant') ?? 'Montant'}</label>
                             <div style={{display: 'flex', gap: '4px'}}>
-                                <button type="button" className="btn btn-xs" id="linkPillAmountDb" aria-pressed={sources.amount==='db'} style={pillStyle(sources.amount==='db')} onClick={() => chooseSource('amount','db')}>{window.i18n?.t('ghost_link_source_db', 'OmniBank') ?? 'OmniBank'}</button>
+                                <button type="button" className="btn btn-xs" id="linkPillAmountDb" aria-pressed={sources.amount==='db'} style={pillStyle(sources.amount==='db')} onClick={() => chooseSource('amount','db')}>{window.i18n?.t('ghost_link_source_db', 'Sesterix') ?? 'Sesterix'}</button>
                                 <button type="button" className="btn btn-xs" id="linkPillAmountOnline" aria-pressed={sources.amount==='online'} style={pillStyle(sources.amount==='online')} onClick={() => chooseSource('amount','online')}>{window.i18n?.t('ghost_link_source_online', 'En ligne') ?? 'En ligne'}</button>
                             </div>
                         </div>
@@ -167,7 +167,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <label style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-main)'}} data-i18n="ghost_link_field_category">{window.i18n?.t('ghost_link_field_category', 'Catégorie') ?? 'Catégorie'}</label>
                             <div style={{display: 'flex', gap: '4px'}}>
-                                <button type="button" className="btn btn-xs" id="linkPillCatDb" aria-pressed={sources.cat==='db'} style={pillStyle(sources.cat==='db')} onClick={() => chooseSource('cat','db')}>{window.i18n?.t('ghost_link_source_db', 'OmniBank') ?? 'OmniBank'}</button>
+                                <button type="button" className="btn btn-xs" id="linkPillCatDb" aria-pressed={sources.cat==='db'} style={pillStyle(sources.cat==='db')} onClick={() => chooseSource('cat','db')}>{window.i18n?.t('ghost_link_source_db', 'Sesterix') ?? 'Sesterix'}</button>
                                 <button type="button" className="btn btn-xs" id="linkPillCatOnline" aria-pressed={sources.cat==='online'} style={pillStyle(sources.cat==='online')} onClick={() => chooseSource('cat','online')}>{window.i18n?.t('ghost_link_source_online', 'En ligne') ?? 'En ligne'}</button>
                             </div>
                         </div>

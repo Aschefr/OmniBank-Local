@@ -129,7 +129,7 @@ function MessageRow({msg,index,chat,t,mode}:{msg:HistoryMessage;index:number;cha
     const time=msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString(window.i18n.lang || 'fr',{hour:'2-digit',minute:'2-digit'}) : '';
     return <div className={'chat-message-row '+msg.role} id={'msg-row-'+(msg.id || index)}>
         <div className="chat-message-meta" style={{display:'flex',justifyContent:'space-between',width:'100%',alignItems:'center',gap:10}}>
-            <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}><span>{user ? t('chat_label_you') : 'Ollama OmniBank'}</span>
+            <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}><span>{user ? t('chat_label_you') : 'Ollama Sesterix'}</span>
                 {!user && <ToolsUsed chat={chat} msg={msg} t={t}/>}</div><span style={{fontSize:9,opacity:0.7}}>{time}</span></div>
         <div ref={bubble} style={{width:editing ? editWidth : undefined}} className={'chat-bubble '+(user ? 'user' : 'ai')+(msg._pending ? ' pending' : '')} id={'msg-'+index}>
             <ReplyVersions msg={msg} t={t} disabled={regenerating} switchLabel={num=>window.i18n.tp('chat_variant_btn_switch_v2',{num})}

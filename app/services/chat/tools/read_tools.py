@@ -1804,7 +1804,7 @@ def get_spending_trends_tool(db: Session, months: int = 3, *args, **kwargs) -> d
 
 def get_dashboard_synthesis_tool(db: Session, year: int = None, month: int = None) -> dict:
     """
-    Returns the complete monthly synthesis mirroring what the user sees in the OmniBank dashboard.
+    Returns the complete monthly synthesis mirroring what the user sees in the Sesterix dashboard.
     """
     import calendar
     from datetime import date
@@ -1906,7 +1906,7 @@ def get_dashboard_synthesis_tool(db: Session, year: int = None, month: int = Non
 
 def get_application_knowledge_tool(topic: str = None) -> dict:
     """
-    Look up authoritative OmniBank documentation, formulas, and operational rules.
+    Look up authoritative Sesterix documentation, formulas, and operational rules.
     Topics include: 'reste_a_vivre', 'autopilot', 'budgets', 'simulateur', 'comptes_imports', 'confidentialite_modes'.
     """
     from app.services.chat.knowledge_service import get_application_knowledge

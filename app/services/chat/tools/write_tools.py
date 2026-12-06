@@ -883,8 +883,8 @@ def create_planned_transfer_tool(
     **kwargs: Any
 ) -> dict:
     """
-    Enregistre une opération de virement prévisionnelle entre deux comptes dans OmniBank.
-    Cette action est purement locale à OmniBank pour actualiser les soldes prévisionnels et le Reste à Vivre.
+    Enregistre une opération de virement prévisionnelle entre deux comptes dans Sesterix.
+    Cette action est purement locale à Sesterix pour actualiser les soldes prévisionnels et le Reste à Vivre.
     L'opération réelle en banque doit être effectuée par l'utilisateur.
     """
     from app.models import Transaction, Account
@@ -1004,7 +1004,7 @@ def trigger_bank_sync_tool(db: Session, force_write: bool = False, vault_token: 
     if not conns:
         return {
             "success": False,
-            "error": "Aucune connexion bancaire active n'est configurée dans OmniBank."
+            "error": "Aucune connexion bancaire active n'est configurée dans Sesterix."
         }
 
     is_unlocked = bool(vault_token) and VaultSessionManager.is_unlocked(vault_token, profile_id=pid)

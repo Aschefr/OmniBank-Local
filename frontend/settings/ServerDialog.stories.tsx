@@ -19,7 +19,7 @@ export default {
         t: labels(fr),
         initial: {host: '', port: '8434', autoScan: false},
         server: {...ServerConfig,
-            testConnection: fn(async (host, port) => ({url: 'http://' + host + ':' + port, name: 'OmniBank Test', version: '1.2.3'})),
+            testConnection: fn(async (host, port) => ({url: 'http://' + host + ':' + port, name: 'Sesterix Test', version: '1.2.3'})),
             saveConnection: fn(), closeModal: fn(), resetLocalAppData: fn(), enableDemoMode: fn(),
         },
     },
@@ -31,13 +31,13 @@ export const TestBeforeSaving: StoryObj<typeof ServerConnectionForm> = {
         await userEvent.click(test);
         await expect(canvas.getByRole('status')).toHaveTextContent('Veuillez saisir une adresse');
         await expect(args.server.testConnection).not.toHaveBeenCalled();
-        await userEvent.type(canvas.getByPlaceholderText('ex: 192.168.1.50 ou omnibank.home'), 'omnibank.test');
+        await userEvent.type(canvas.getByPlaceholderText('ex: 192.168.1.50 ou sesterix.home'), 'sesterix.test');
         await userEvent.click(test);
-        await expect(args.server.testConnection).toHaveBeenCalledWith('omnibank.test', '8434', expect.any(AbortSignal));
-        await expect(canvas.getByRole('status')).toHaveTextContent('OmniBank Test (v1.2.3)');
+        await expect(args.server.testConnection).toHaveBeenCalledWith('sesterix.test', '8434', expect.any(AbortSignal));
+        await expect(canvas.getByRole('status')).toHaveTextContent('Sesterix Test (v1.2.3)');
         await expect(args.server.saveConnection).not.toHaveBeenCalled();
         await userEvent.click(canvas.getByRole('button', {name: 'Enregistrer'}));
-        await expect(args.server.saveConnection).toHaveBeenCalledWith('http://omnibank.test:8434');
+        await expect(args.server.saveConnection).toHaveBeenCalledWith('http://sesterix.test:8434');
     },
 };
 

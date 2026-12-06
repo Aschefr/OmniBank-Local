@@ -116,7 +116,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </div>
                     <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '15px', fontStyle: 'italic', background: 'rgba(99,102,241,0.05)', padding: '8px 12px', borderRadius: '8px', border: '1px dashed rgba(99,102,241,0.3)'}} data-i18n="profiles_pin_recovery_hint">
                         {window.i18n && window.DOMPurify ? <span dangerouslySetInnerHTML={{__html:window.DOMPurify.sanitize(window.i18n.t('profiles_pin_recovery_hint'))}}/> :
-                            <>💡 Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge OmniBank (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).</>}
+                            <>💡 Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge Sesterix (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).</>}
                     </p>
                 </div>
                 <div id="configOrgUsersPanel" className="config-card" style={{display: isOrg ? undefined : 'none'}}>

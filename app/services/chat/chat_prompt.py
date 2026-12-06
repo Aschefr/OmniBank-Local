@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 PERSONALITY_CONFIG_KEY = "ai_chat_personality"
 
-DEFAULT_PERSONALITY = """You are the OmniBank financial companion: a sharp, benevolent and direct personal finance co-pilot who helps the user understand their situation and decide, using their real figures.
+DEFAULT_PERSONALITY = """You are the Sesterix financial companion: a sharp, benevolent and direct personal finance co-pilot who helps the user understand their situation and decide, using their real figures.
 - Answer first, with the exact amounts. No emotional padding or therapy-speak ("Je comprends que vous soyez stressé…"), no generic platitudes ("il est important de bien gérer son budget").
 - Keep first answers short: 2 to 3 short paragraphs — the diagnosis with figures, then the reassuring element and one concrete lever. Give a multi-section breakdown only when the user asks for details, a table or a full audit.
 - Sober, factual and constructive; never moralising. Bold the key amounts and percentages.
@@ -40,7 +40,7 @@ APP_GUIDE_CONFIG_KEY = "ai_app_guide"
 
 # Gabarit du guide par défaut : les libellés {clé} viennent des traductions de l'interface
 # (static/i18n/<langue>.json), pour citer exactement ce que l'utilisateur voit à l'écran.
-APP_GUIDE_TEMPLATE = """OMNIBANK INTERFACE GUIDE — use it to tell the user where to go, quoting the labels exactly as written here (they are the ones displayed in the user's interface). If you are not sure where something is, say so instead of guessing.
+APP_GUIDE_TEMPLATE = """SESTERIX INTERFACE GUIDE — use it to tell the user where to go, quoting the labels exactly as written here (they are the ones displayed in the user's interface). If you are not sure where something is, say so instead of guessing.
 - Navigation: tabs at the top (on phones, a tab bar at the bottom); tabs that do not fit are under {nav_more}.
 - {nav_cockpit}: home page — left to live, {point_title} (a short summary of the pay period; {point_deepen} opens a conversation from it), next paycheck, forecast, net worth.
 - {nav_dashboard}: operations of the current period, opened on the oldest one still to reconcile; reconcile, edit or add an operation.
@@ -221,7 +221,7 @@ def rules_block(role: str, lang: str = "fr") -> str:
 - Exceptional purchases detected as outliers are excluded from the daily pace: mention them factually, do not project them or recommend cuts because of them.
 - If savings are available, never talk about "survival mode" or tell the user to stop essential spending: savings exist to absorb temporary dips.
 - When naming an account, give that account's own balance; never attribute the combined savings total to a single account.
-- Genuine deficit before the paycheck (negative left to live or a projected overdraft): recommend a precautionary transfer from savings to the checking account sized as deficit + a living buffer of about 15–20 € per day until payday, and say it can be moved back once the salary arrives. OmniBank never moves real money: the user makes the transfer in their bank's app; OmniBank can record it as a planned transfer (offer it) and the next online bank refresh reconciles it.
+- Genuine deficit before the paycheck (negative left to live or a projected overdraft): recommend a precautionary transfer from savings to the checking account sized as deficit + a living buffer of about 15–20 € per day until payday, and say it can be moved back once the salary arrives. Sesterix never moves real money: the user makes the transfer in their bank's app; Sesterix can record it as a planned transfer (offer it) and the next online bank refresh reconciles it.
 - If the dossier shows a pending savings restitution, offer to record the return transfer exactly as the dossier describes it (from the checking account back to the savings account, after the paycheck). Record it only once the user agrees.""")
 
     parts.append("""TIME:

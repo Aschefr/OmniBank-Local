@@ -92,7 +92,7 @@ def test_system_prompt_knowledge_injection():
         lang="fr",
         user_query="Pourquoi ai-je une opération en attente dans le sas de l'auto-pilote ?"
     )
-    assert "AUTHORITATIVE OMNIBANK APPLICATION RULES" in prompt
+    assert "AUTHORITATIVE SESTERIX APPLICATION RULES" in prompt
     assert "AUTO-PILOTE" in prompt.upper()
 
 

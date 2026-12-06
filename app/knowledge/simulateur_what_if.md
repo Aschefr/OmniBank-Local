@@ -1,7 +1,7 @@
 # Fiche de Connaissances : Simulateur What-If et Projections Prévisionnelles
 
 ## 1. Objectif du Simulateur
-Le **Simulateur What-If** d'OmniBank permet d'anticiper l'impact de décisions financières, d'événements de vie ou de projets d'achat sur la trésorerie et le patrimoine futur (de 1 à 60 mois), sans impacter les données bancaires réelles.
+Le **Simulateur What-If** de Sesterix permet d'anticiper l'impact de décisions financières, d'événements de vie ou de projets d'achat sur la trésorerie et le patrimoine futur (de 1 à 60 mois), sans impacter les données bancaires réelles.
 
 ## 2. Moteur de Modélisation Financière
 1. **Trajectoire Déterministe** :

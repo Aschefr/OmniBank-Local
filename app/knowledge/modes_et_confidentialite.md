@@ -1,7 +1,7 @@
 # Fiche de Connaissances : Souveraineté, Modes de Fonctionnement et Confidentialité
 
 ## 1. Souveraineté des Données et Philosophie 100% Locale
-OmniBank est une application conçue selon le principe **Local-First & Zero-Cloud** :
+Sesterix est une application conçue selon le principe **Local-First & Zero-Cloud** :
 - **Base de Données Locale** : Toutes les données financières sont enregistrées dans un fichier SQLite local sur l'appareil de l'utilisateur.
 - **Zéro Télémétrie / Zéro Tracking** : Aucun appel réseau n'est envoyé vers des serveurs externes.
 - **IA Locale Dédiée** : L'assistant fonctionne via un serveur Ollama local auto-hébergé sur la machine (modèles Qwen, Llama, Mistral, etc.). Aucune information financière ne transite par des API cloud tierces (OpenAI, Anthropic ou Google).

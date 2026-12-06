@@ -168,7 +168,7 @@ export const errorReporter = {
 
         const nowUtc = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
 
-        let md = `### 🐛 OmniBank Local - Diagnostic & Incident Report\n\n`;
+        let md = `### 🐛 Sesterix - Diagnostic & Incident Report\n\n`;
         md += `**Generated at:** \`${nowUtc}\`  \n`;
         md += `**App Version:** \`v${sys.app_version || '1.0.84'}\`  \n`;
         md += `**Execution Mode:** \`${sys.execution_mode || 'Unknown'}\`  \n`;

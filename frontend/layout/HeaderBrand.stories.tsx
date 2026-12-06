@@ -7,7 +7,7 @@ export const KeyboardNavigation: StoryObj<typeof HeaderBrand> = {
     args: {version: 'v1.13.0', goHome: fn(), showChangelog: fn()},
     play: async ({canvasElement, args}) => {
         const canvas = within(canvasElement);
-        canvas.getByRole('button', {name: /OmniBank/}).focus();
+        canvas.getByRole('button', {name: /Sesterix/}).focus();
         await userEvent.keyboard('{Enter}');
         await expect(args.goHome).toHaveBeenCalledTimes(1);
         await userEvent.tab();

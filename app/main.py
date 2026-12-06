@@ -217,7 +217,7 @@ OPENAPI_TAGS = [
     },
     {
         "name": "license",
-        "description": "Gestion de la licence OmniBank et activation du Mode Organisation (CSE / Association).",
+        "description": "Gestion de la licence Sesterix et activation du Mode Organisation (CSE / Association).",
     },
     {
         "name": "OrgUsers",
@@ -238,9 +238,9 @@ OPENAPI_TAGS = [
 ]
 
 APP_DESCRIPTION = """
-# 🏦 OmniBank Local - Spécification OpenAPI & Documentation Swagger
+# 🏦 Sesterix - Spécification OpenAPI & Documentation Swagger
 
-API REST locale pour **OmniBank Local**, application financière personnelle et d'association conçue selon le principe de **Souveraineté Totale des Données (Zero Cloud)**.
+API REST locale pour **Sesterix**, application financière personnelle et d'association conçue selon le principe de **Souveraineté Totale des Données (Zero Cloud)**.
 
 ## 🔒 Principes d'Architecture & Confidentialité
 - **Zero-Cloud & 100% Hors-Ligne** : Toutes les données financières sont stockées localement dans une base SQLite chiffrable et isolée par profil. Aucun appel réseau externe n'est émis.
@@ -254,7 +254,7 @@ API REST locale pour **OmniBank Local**, application financière personnelle et 
 """
 
 app = FastAPI(
-    title="OmniBank Local - REST API",
+    title="Sesterix - REST API",
     description=APP_DESCRIPTION,
     version="1.16.0",
     openapi_tags=OPENAPI_TAGS,
@@ -709,7 +709,7 @@ async def custom_swagger_ui_html():
     has_local_bundle = os.path.exists(os.path.join(swagger_vendor, "swagger-ui-bundle.js"))
     return get_swagger_ui_html(
         openapi_url="/openapi.json",
-        title="OmniBank Local - Swagger UI",
+        title="Sesterix - Swagger UI",
         swagger_js_url="/static/vendor/swagger-ui/swagger-ui-bundle.js" if has_local_bundle else "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js",
         swagger_css_url="/static/vendor/swagger-ui/swagger-ui.css" if has_local_bundle else "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css",
         swagger_favicon_url="/static/favicon.ico",
@@ -725,7 +725,7 @@ async def custom_redoc_html():
     has_local_redoc = os.path.exists(os.path.join(swagger_vendor, "redoc.standalone.js"))
     return get_redoc_html(
         openapi_url="/openapi.json",
-        title="OmniBank Local - ReDoc",
+        title="Sesterix - ReDoc",
         redoc_js_url="/static/vendor/swagger-ui/redoc.standalone.js" if has_local_redoc else "https://cdn.jsdelivr.net/npm/redoc@next/bundles/redoc.standalone.js",
         redoc_favicon_url="/static/favicon.ico",
     )
@@ -766,10 +766,10 @@ def get_version():
 def system_discovery():
     """Retourne les informations d'identification du serveur pour l'auto-découverte mobile."""
     ver_info = get_version()
-    hn = _get_local_hostname() or "omnibank-server"
+    hn = _get_local_hostname() or "sesterix-server"
     return {
         "app": "OmniBank-Local",
-        "name": f"OmniBank ({hn})",
+        "name": f"Sesterix ({hn})",
         "hostname": hn,
         "version": ver_info.get("version", "1.2.11"),
         "status": "ok",
@@ -851,7 +851,7 @@ def get_changelog(version: str = None, lang: str = None):
     """Return parsed release notes from local CHANGELOG.md with full history (translated notes when CHANGELOG.<lang>.md has them)."""
     releases = _localized_changelog(lang)
     if not releases:
-        return {"version": version or "?", "notes": "", "pub_date": "", "name": "OmniBank", "history": []}
+        return {"version": version or "?", "notes": "", "pub_date": "", "name": "Sesterix", "history": []}
 
     # Find requested version or fall back to latest
     target_release = None
@@ -868,7 +868,7 @@ def get_changelog(version: str = None, lang: str = None):
         "version": target_release["version"],
         "notes": target_release["notes"],
         "pub_date": target_release["date"],
-        "name": f"OmniBank v{target_release['version']}",
+        "name": f"Sesterix v{target_release['version']}",
         "history": releases
     }
 

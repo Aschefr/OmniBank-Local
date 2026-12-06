@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>OmniBank</string>
+        <string>Sesterix</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -67,15 +67,15 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>OmniBank utilise le réseau local pour détecter et se connecter à votre serveur personnel auto-hébergé sur votre Wi-Fi.</string>
+	<string>Sesterix utilise le réseau local pour détecter et se connecter à votre serveur personnel auto-hébergé sur votre Wi-Fi.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_omnibank._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>OmniBank utilise l'appareil photo pour numériser et joindre vos reçus et factures à vos opérations financières.</string>
+	<string>Sesterix utilise l'appareil photo pour numériser et joindre vos reçus et factures à vos opérations financières.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>OmniBank accède à votre photothèque pour joindre des justificatifs à vos opérations financières.</string>
+	<string>Sesterix accède à votre photothèque pour joindre des justificatifs à vos opérations financières.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

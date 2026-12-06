@@ -49,7 +49,7 @@ async def download_backup(db: Session = Depends(get_db)):
 
         active = get_active_profile()
         clean_name = "".join(c for c in active["name"] if c.isalnum() or c in (' ', '_', '-')).strip().replace(' ', '_')
-        filename = f"omnibank_{clean_name}_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
+        filename = f"sesterix_{clean_name}_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
 
         return FileResponse(
             path=tmp_path,
@@ -158,7 +158,7 @@ async def download_all_profiles_backup():
 
     try:
         result = build_global_archive(tmp_path)
-        filename = f"omnibank_GLOBAL_ALL_PROFILES_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
+        filename = f"sesterix_GLOBAL_ALL_PROFILES_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.zip"
         headers = {}
         if result["skipped"]:
             # Profils protégés sans clé (PIN antérieur à cette version, jamais déverrouillé depuis)

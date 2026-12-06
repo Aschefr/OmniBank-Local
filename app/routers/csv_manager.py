@@ -327,7 +327,7 @@ def export_csv(db: Session = Depends(get_db), cols: str = Query(None, descriptio
     df.to_csv(stream, sep=';', index=False, encoding='utf-8-sig')
     
     response = StreamingResponse(iter([stream.getvalue()]), media_type="text/csv; charset=utf-8")
-    response.headers["Content-Disposition"] = "attachment; filename=export_omnibank.csv"
+    response.headers["Content-Disposition"] = "attachment; filename=export_sesterix.csv"
     return response
 
 from app.schemas.api_schemas import FileAccountMappingRequest

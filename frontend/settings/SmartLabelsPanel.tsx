@@ -34,7 +34,7 @@ export function SmartLabelsPanel({actions}: {actions: typeof smartLabels}) {
                     </div>
                 </div>
                 <p style={{color: 'var(--text-muted)', fontSize: '12px', marginBottom: '15px', lineHeight: '1.4'}} data-i18n="smart_label_section_desc">
-                    {window.i18n?.t('smart_label_section_desc') || 'OmniBank apprend automatiquement vos habitudes de nommage et vos catégories à chaque fois que vous enregistrez une opération bancaire. Vous pouvez consulter, ajouter ou supprimer vos correspondances ci-dessous.'}
+                    {window.i18n?.t('smart_label_section_desc') || 'Sesterix apprend automatiquement vos habitudes de nommage et vos catégories à chaque fois que vous enregistrez une opération bancaire. Vous pouvez consulter, ajouter ou supprimer vos correspondances ci-dessous.'}
                 </p>
                 <SmartLabelSandbox actions={actions} t={key => window.i18n.t(key)} />
                 <AddSmartLabel categories={categories} save={(...args) => actions.addMapping(...args)} t={key => window.i18n.t(key)}/>

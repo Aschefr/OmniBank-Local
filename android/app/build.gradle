@@ -9,7 +9,7 @@ android {
     namespace = "com.amifystudio.omnibank"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.amifystudio.omnibank"
+        applicationId "com.amifystudio.sesterix"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode System.getenv("ANDROID_VERSION_CODE") ? System.getenv("ANDROID_VERSION_CODE").toInteger() : appVersionCode

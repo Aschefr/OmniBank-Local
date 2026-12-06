@@ -30,7 +30,7 @@ async function downloadArchive(endpoint: string, kind: 'profile' | 'global' | 'a
             throw new Error(error.detail || `HTTP ${response.status}`);
         }
         const date = new Date().toISOString().slice(0, 10);
-        const prefix = kind === 'global' ? 'omnibank_GLOBAL_backup_' : 'omnibank_backup_';
+        const prefix = kind === 'global' ? 'sesterix_GLOBAL_backup_' : 'sesterix_backup_';
         const filename = savedName ?? response.headers.get('content-disposition')?.match(/filename="?([^"]+)"?/)?.[1]
             ?? `${prefix}${date}.zip`;
         const url = URL.createObjectURL(await response.blob());
