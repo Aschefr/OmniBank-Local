@@ -13,6 +13,7 @@ interface Diagnostics {
     recent_alerts?: {type: string; title: string; created_at?: string; is_read: boolean; content?: string}[];
     bank_connections?: {label: string; backend: string; is_active: boolean; last_sync_status?: string; last_sync_at?: string; last_error?: string}[];
     recent_logs?: {message?: string; level: string; logger: string; timestamp: string}[];
+    bank_sync_logs?: {message?: string; level: string; logger: string; timestamp: string}[];
 }
 export const errorReporter = {
     dispose:null as (() => void) | null,
@@ -274,6 +275,16 @@ export const errorReporter = {
             md += `\`\`\`\n\n`;
         }
 
+        // Bank sync journal, kept apart so the rest of the app does not push it out
+        const syncLogs = backendDiag?.bank_sync_logs || [];
+        if (syncLogs.length > 0) {
+            md += `#### 🏦 Last Bank Sync Journal (${syncLogs.length} lines)\n\`\`\`\n`;
+            syncLogs.forEach(l => {
+                md += `[${l.timestamp}] [${l.level}] [${l.logger}] ${l.message || ''}\n`;
+            });
+            md += `\`\`\`\n\n`;
+        }
+
         md += `---\n*(Note: This report has been automatically sanitized to remove personal accounts, absolute paths, and financial transaction values)*\n`;
 
         return md;
@@ -303,7 +314,9 @@ export const errorReporter = {
         try {
             const report = await this.generateMarkdownReport(userNote);
             const title = encodeURIComponent('[Bug Report] ' + (userNote ? userNote.substring(0, 50) : 'Incident report'));
-            const body = encodeURIComponent(report);
+            // GitHub refuse une adresse trop longue : le rapport complet reste disponible par « Copier »
+            const maxBody = 6000;
+            const body = encodeURIComponent(report.length > maxBody ? report.slice(0, maxBody) + '\n\n*(Report truncated: use "Copy" for the full report)*\n' : report);
             const issueUrl = `https://github.com/Aschefr/OmniBank-Local/issues/new?title=${title}&body=${body}`;
             window.open(issueUrl, '_blank', 'noopener,noreferrer');
         } catch (e) {

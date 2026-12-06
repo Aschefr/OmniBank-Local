@@ -288,6 +288,7 @@ class BankSyncService:
             clean_creds["request_information"] = {}
 
         backend_instance_name = f"test_{backend_name}_{session_id or int(time.time())}"
+        logger.info(f"[BankSync] {backend_name} : test de connexion (session bancaire à part, non réutilisée par les relevés)")
         storage = _get_woob_storage()
         _safe_unload_backend(w, backend_instance_name)
         backend = w.load_backend(
@@ -339,6 +340,7 @@ class BankSyncService:
                 try:
                     return _do_fetch_accounts()
                 except NeedInteractiveFor2FA:
+                    logger.info(f"[BankSync] {backend_name} : la banque demande une connexion interactive")
                     if not session_id or not event_callback:
                         raise Exception("Authentification interactive 2FA requise par votre banque.")
                     if "request_information" in backend.config:
@@ -351,6 +353,7 @@ class BankSyncService:
                     if not session_id or not event_callback:
                         raise Exception("Authentification mobile requise sur votre application bancaire (SCA).")
                     app_val_attempts += 1
+                    logger.info(f"[BankSync] {backend_name} : validation demandée sur l'application bancaire (demande n°{app_val_attempts}, {type(av).__name__})")
                     if app_val_attempts > 5:
                         raise Exception("Délai d'attente de validation mobile dépassé.")
                     # Émettre l'événement 2FA vers l'UI
@@ -371,6 +374,7 @@ class BankSyncService:
                     continue
 
                 except (BrowserQuestion, OTPQuestion, SentOTPQuestion) as bq:
+                    logger.info(f"[BankSync] {backend_name} : code de sécurité demandé ({type(bq).__name__})")
                     if not session_id or not event_callback:
                         raise Exception("Code de sécurité (SMS/Email) requis par votre banque.")
                     msg = getattr(bq, "message", None)
@@ -456,6 +460,7 @@ class BankSyncService:
         storage = _get_woob_storage()
         backend_name = connection.backend
         backend_instance_name = _connection_instance_name(db, connection)
+        logger.info(f"[BankSync] {backend_name} : début du relevé (connexion n°{connection.id}, {since_days} jours)")
 
         _apply_hotfixes(w, backend_name)
 
@@ -492,6 +497,7 @@ class BankSyncService:
                 try:
                     return list(backend.iter_accounts())
                 except NeedInteractiveFor2FA:
+                    logger.info(f"[BankSync] {backend_name} : la banque demande une connexion interactive")
                     if not session_id or not event_callback:
                         raise Exception("Authentification interactive 2FA requise par votre banque.")
                     if "request_information" in backend.config:
@@ -503,6 +509,7 @@ class BankSyncService:
                     if not session_id or not event_callback:
                         raise Exception("Authentification mobile requise sur votre application bancaire (SCA).")
                     app_val_attempts += 1
+                    logger.info(f"[BankSync] {backend_name} : validation demandée sur l'application bancaire (demande n°{app_val_attempts}, {type(av).__name__})")
                     if app_val_attempts > 5:
                         raise Exception("Délai d'attente de validation mobile dépassé.")
                     event_callback("2fa_required", {
@@ -520,6 +527,7 @@ class BankSyncService:
                         raise Exception("Authentification annulée par l'utilisateur.")
                     continue
                 except (BrowserQuestion, OTPQuestion, SentOTPQuestion) as bq:
+                    logger.info(f"[BankSync] {backend_name} : code de sécurité demandé ({type(bq).__name__})")
                     if not session_id or not event_callback:
                         raise Exception("Code SMS/Email requis par votre banque.")
                     msg = getattr(bq, "message", None)

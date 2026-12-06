@@ -200,3 +200,27 @@ def test_auto_sync_failure_records_diagnostic_exception():
         except Exception:
             pass
         db.close()
+
+
+def test_bank_sync_journal_is_not_pushed_out_by_the_rest_of_the_app():
+    """Les lignes de synchro bancaire restent dans le rapport même après beaucoup d'autres lignes."""
+    import logging
+    clear_diagnostic_buffers()
+    logging.getLogger("app.services.bank_sync.sync_service").info(
+        "[BankSync] creditmutuel : validation demandée sur l'application bancaire (demande n°1, AppValidation)")
+    logging.getLogger("woob.backend.creditmutuel.browser").warning(
+        "Session expirée pour client@exemple.fr, nouvelle connexion")
+    for i in range(120):
+        logging.getLogger("app.services.budget_service").info(f"autre ligne {i}")
+
+    report = get_diagnostic_report()
+    general = " ".join(log["message"] for log in report["recent_logs"])
+    assert "demande n°1" not in general
+
+    sync = [log["message"] for log in report["bank_sync_logs"]]
+    assert len(sync) == 2
+    assert "demande n°1" in sync[0]
+    assert "[EMAIL]" in sync[1] and "client@exemple.fr" not in sync[1]
+
+    clear_diagnostic_buffers()
+    assert get_diagnostic_report()["bank_sync_logs"] == []

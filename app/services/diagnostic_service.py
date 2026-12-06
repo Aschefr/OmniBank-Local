@@ -19,6 +19,9 @@ from typing import Dict, Any, List
 # In-memory circular buffer for backend logs (keeps last 50 entries in RAM)
 LOG_BUFFER: deque = deque(maxlen=50)
 EXCEPTION_BUFFER: deque = deque(maxlen=20)
+# Lignes de la synchro bancaire (OmniBank et woob), gardées à part : le reste de l'appli ne les chasse pas
+BANK_SYNC_BUFFER: deque = deque(maxlen=200)
+BANK_SYNC_LOGGERS = ("app.services.bank_sync", "app.routers.bank_sync", "woob")
 
 
 class DiagnosticLogHandler(logging.Handler):
@@ -37,6 +40,8 @@ class DiagnosticLogHandler(logging.Handler):
                 "message": raw_msg
             }
             LOG_BUFFER.append(entry)
+            if record.name.startswith(BANK_SYNC_LOGGERS):
+                BANK_SYNC_BUFFER.append(entry)
         except Exception:
             pass
 
@@ -264,6 +269,11 @@ def get_diagnostic_report(db_session=None) -> Dict[str, Any]:
             "message": sanitize_text(log.get("message", ""))
         })
 
+    bank_sync_logs = [
+        {**log, "message": sanitize_text(log.get("message", ""))}
+        for log in list(BANK_SYNC_BUFFER)
+    ]
+
     # Sanitize exceptions before returning
     sanitized_exceptions: List[Dict[str, Any]] = []
     for exc in list(EXCEPTION_BUFFER):
@@ -280,6 +290,7 @@ def get_diagnostic_report(db_session=None) -> Dict[str, Any]:
         "bank_connections": bank_connections,
         "recent_alerts": recent_alerts,
         "recent_logs": sanitized_logs,
+        "bank_sync_logs": bank_sync_logs,
         "recent_exceptions": sanitized_exceptions,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     }
@@ -289,3 +300,4 @@ def clear_diagnostic_buffers():
     """Clears in-memory log and exception buffers."""
     LOG_BUFFER.clear()
     EXCEPTION_BUFFER.clear()
+    BANK_SYNC_BUFFER.clear()

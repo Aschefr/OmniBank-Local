@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Le rapport d'incident (Paramètres > Diagnostics) contient désormais le journal des dernières synchronisations bancaires, avec chaque demande de validation ou de code de la banque. Le reste de l'application ne fait plus disparaître ces lignes : le rapport peut être copié après le relevé.
 - La restauration d'une sauvegarde reverrouille désormais le coffre bancaire, qui se rouvre avec le mot de passe maître des données restaurées. Il ne paraît plus déverrouillé avec le mot de passe d'avant.
 - Une opération rangée par erreur dans une récurrence (par exemple un achat PayPal dans l'abonnement de la box, au même montant) n'y entraîne plus le paiement suivant du même nom.
 - L'Auto-Pilote n'inscrit plus une opération bancaire isolée en dépense fixe. Une ligne classée dans une catégorie de dépense fixe (par exemple « Abonnements » pour un achat Apple) sans récurrence correspondante est inscrite en dépense variable, à vérifier : l'édition ne s'ouvre plus sans sa catégorie.
