@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <mask id="topHalfMaskMono" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="black"/>
+      <polygon points="0,0 512,0 512,196 0,276" fill="white"/>
+    </mask>
+    <mask id="bottomHalfMaskMono" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="black"/>
+      <polygon points="0,298 512,218 512,512 0,512" fill="white"/>
+    </mask>
+  </defs>
+
+  <!-- Monochrome pure white shield + split S silhouette scaled for 24px-96px Android status bar -->
+  <g transform="translate(256 256) scale(1.20) translate(-256 -256)">
+    <path d="M 256 96
+             C 296 118, 344 130, 384 134
+             C 393 135, 398 142, 398 152
+             L 398 248
+             C 398 332, 336 388, 256 416
+             C 176 388, 114 332, 114 248
+             L 114 152
+             C 114 142, 119 135, 128 134
+             C 168 130, 216 118, 256 96
+             Z"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="26"
+          stroke-linejoin="round"/>
+  </g>
+
+  <g transform="translate(256 252) scale(0.90) translate(-256 -245)">
+    <path d="M 326 171
+             C 314 141, 282 129, 246 131
+             C 201 133, 174 159, 176 191
+             C 179 222, 213 237, 256 245
+             C 299 253, 333 268, 336 299
+             C 338 331, 311 357, 266 359
+             C 230 361, 198 349, 186 319"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="54"
+          stroke-linecap="round"
+          mask="url(#topHalfMaskMono)"/>
+
+    <path d="M 326 171
+             C 314 141, 282 129, 246 131
+             C 201 133, 174 159, 176 191
+             C 179 222, 213 237, 256 245
+             C 299 253, 333 268, 336 299
+             C 338 331, 311 357, 266 359
+             C 230 361, 198 349, 186 319"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="54"
+          stroke-linecap="round"
+          mask="url(#bottomHalfMaskMono)"/>
+  </g>
+</svg>

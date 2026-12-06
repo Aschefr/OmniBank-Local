@@ -14,11 +14,11 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_omnibank",
-      "iconColor": "#D97706"
+      "iconColor": "#6366F1"
     },
     "PushNotifications": {
       "smallIcon": "ic_stat_omnibank",
-      "iconColor": "#D97706"
+      "iconColor": "#6366F1"
     }
   }
 }

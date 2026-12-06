@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="sqClip">
+      <rect x="0" y="0" width="512" height="512" rx="112" ry="112"/>
+    </clipPath>
+    <linearGradient id="bgIndigoS2Sq" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#4338ca"/>
+    </linearGradient>
+    <radialGradient id="topLeftGlowS2Sq" cx="150" cy="140" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a5b4fc" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shieldStrokeS2Sq" x1="140" y1="100" x2="360" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#e0e7ff" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0.82"/>
+    </linearGradient>
+    <linearGradient id="ribbonWhiteS2Sq" x1="185" y1="145" x2="315" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e0e7ff"/>
+    </linearGradient>
+    <linearGradient id="ribbonGoldS2Sq" x1="180" y1="230" x2="345" y2="355" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="35%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <mask id="topHalfMaskS2Sq" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="black"/>
+      <polygon points="0,0 512,0 512,206 0,270" fill="white"/>
+    </mask>
+    <mask id="bottomHalfMaskS2Sq" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="black"/>
+      <polygon points="0,286 512,222 512,512 0,512" fill="white"/>
+    </mask>
+    <filter id="softReliefS2Sq" x="-20%" y="-20%" width="145%" height="145%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1e1b4b" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#sqClip)">
+    <rect width="512" height="512" fill="url(#bgIndigoS2Sq)"/>
+    <rect width="512" height="512" fill="url(#topLeftGlowS2Sq)"/>
+
+    <path d="M 256 96
+             C 296 118, 344 130, 384 134
+             C 393 135, 398 142, 398 152
+             L 398 248
+             C 398 332, 336 388, 256 416
+             C 176 388, 114 332, 114 248
+             L 114 152
+             C 114 142, 119 135, 128 134
+             C 168 130, 216 118, 256 96
+             Z"
+          fill="#ffffff"
+          fill-opacity="0.06"
+          stroke="url(#shieldStrokeS2Sq)"
+          stroke-width="10"
+          stroke-linejoin="round"/>
+
+    <g filter="url(#softReliefS2Sq)">
+      <path d="M 314 185
+               C 304 160, 278 150, 248 152
+               C 210 154, 188 175, 190 202
+               C 192 228, 220 240, 256 247
+               C 292 254, 320 266, 322 292
+               C 324 319, 302 340, 264 342
+               C 234 344, 208 334, 198 309"
+            fill="none"
+            stroke="url(#ribbonWhiteS2Sq)"
+            stroke-width="42"
+            stroke-linecap="round"
+            mask="url(#topHalfMaskS2Sq)"/>
+
+      <path d="M 314 185
+               C 304 160, 278 150, 248 152
+               C 210 154, 188 175, 190 202
+               C 192 228, 220 240, 256 247
+               C 292 254, 320 266, 322 292
+               C 324 319, 302 340, 264 342
+               C 234 344, 208 334, 198 309"
+            fill="none"
+            stroke="url(#ribbonGoldS2Sq)"
+            stroke-width="42"
+            stroke-linecap="round"
+            mask="url(#bottomHalfMaskS2Sq)"/>
+    </g>
+  </g>
+</svg>
