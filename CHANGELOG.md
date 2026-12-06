@@ -2,8 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.16.0] - 2026-12-06
 
+- The whole interface was rebuilt on a new technical base (React and TypeScript), with the same screens, the same figures and the same features. Thanks to holblin for this work.
 - After adding a bank or refreshing its account list, the first statement reuses the approval just given on the phone instead of asking for a second one.
 - In the assistant chat, the conversation no longer jumps when a reply ends: earlier replies keep their follow-up suggestions while a new reply is written, and the view stays at the bottom. On phones, the keyboard no longer opens again by itself when a reply ends.
 - The incident report (Settings > Diagnostics) now includes the journal of the last bank synchronisations, with each approval or code request from the bank. These lines are no longer pushed out by the rest of the application, so the report can be copied after the sync.

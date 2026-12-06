@@ -2,8 +2,9 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.16.0] - 2026-12-06
 
+- Toute l'interface a été reconstruite sur une nouvelle base technique (React et TypeScript), avec les mêmes écrans, les mêmes chiffres et les mêmes fonctions. Merci à holblin pour ce travail.
 - Après l'ajout d'une banque ou l'actualisation de la liste de ses comptes, le premier relevé reprend la validation que vous venez de donner sur votre téléphone au lieu d'en demander une deuxième.
 - Dans le chat de l'assistant, la conversation ne saute plus en fin de réponse : les réponses précédentes gardent leurs suggestions pendant l'écriture d'une nouvelle réponse, et la vue reste en bas. Sur téléphone, le clavier ne se rouvre plus tout seul à la fin de la réponse.
 - Le rapport d'incident (Paramètres > Diagnostics) contient désormais le journal des dernières synchronisations bancaires, avec chaque demande de validation ou de code de la banque. Le reste de l'application ne fait plus disparaître ces lignes : le rapport peut être copié après le relevé.
