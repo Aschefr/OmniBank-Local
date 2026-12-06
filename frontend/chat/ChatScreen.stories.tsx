@@ -114,6 +114,23 @@ export const Composer: Story = {
         await expect(args.actions.sendMessage).toHaveBeenCalledTimes(2);
     },
 };
+// En fin de réponse, le champ reprend le focus sur ordinateur, mais pas sur écran tactile : le clavier
+// du téléphone se rouvrait et faisait sauter la lecture de la réponse.
+export const FocusAfterReply: Story = {
+    play: async ({ canvas }) => {
+        const input = canvas.getByPlaceholderText(fr.chat_ph_message);
+        input.blur();
+        chatActivity.begin()(true);
+        await waitFor(() => expect(input).toHaveFocus());
+        input.blur();
+        const media = spyOn(window, 'matchMedia').mockImplementation(query => ({matches: query === '(pointer: coarse)', media: query} as MediaQueryList));
+        try {
+            chatActivity.begin()(true);
+            await new Promise(resolve => setTimeout(resolve, 50));
+            await expect(input).not.toHaveFocus();
+        } finally {media.mockRestore();}
+    },
+};
 export const RenameSession: Story = {
     play: async ({ canvas, userEvent, args }) => {
         const edit = canvas.getByTitle(fr.chat_edit_msg);

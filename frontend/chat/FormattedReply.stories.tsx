@@ -1,5 +1,6 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
-import {expect,fn} from 'storybook/test';
+import {expect,fn,within} from 'storybook/test';
+import {prepareReply} from './messageContent';
 import {FormattedReply,refreshStreamingReply,type ReplyActions} from './FormattedReply';
 
 const actions:ReplyActions={
@@ -90,5 +91,32 @@ export const StreamSubscription: StoryObj<typeof FormattedReply> = {
         await expect(canvasElement.querySelector('.typing-indicator')).toBeNull();
         await userEvent.click(canvas.getByText('Second fragment'));
         await expect(canvas.getByText('En attente de mise à jour')).toBeVisible();
+    },
+};
+
+// Pendant l'écriture d'une réponse, les suggestions des réponses précédentes restent affichées :
+// les masquer changeait la hauteur de la conversation et faisait sauter la vue en fin de réponse.
+export const FollowUpsDuringAnotherReply: StoryObj<typeof FormattedReply> = {
+    render: args => {
+        const page = window as unknown as Record<string, unknown>;
+        page.marked ??= {parse: (text: string) => `<p>${text}</p>`};
+        page.DOMPurify ??= {sanitize: (html: string) => html};
+        const host = {pendingActions: {}, isStreaming: true, _hasPromisedAction: () => false, prepareEntityMarkup: (html: string) => ({html, badges: []})};
+        const reply = (text: string) => `${text}\n\`\`\`suggestions\n- Voir le budget transport\n\`\`\``;
+        const earlier = {role: 'assistant', content: reply('Transport 12,75 €')};
+        const current = {role: 'assistant', content: reply('Budget 30,25 €'), _streaming: true};
+        const partial = {role: 'assistant', content: "Épargne 40,50 €\n```suggestions\n- Voir l'épargne", _streaming: true};
+        const real: ReplyActions = {...actions, prepareReply: msg => prepareReply.call(host, msg)};
+        return <>
+            <div data-testid="earlier"><FormattedReply {...args} msg={earlier} actions={real}/></div>
+            <div data-testid="current"><FormattedReply {...args} msg={current} actions={real}/></div>
+            <div data-testid="partial"><FormattedReply {...args} msg={partial} actions={real}/></div>
+        </>;
+    },
+    play: async ({canvas}) => {
+        await expect(within(canvas.getByTestId('earlier')).getByRole('button', {name: /Voir le budget transport/})).toBeVisible();
+        await expect(within(canvas.getByTestId('current')).queryByRole('button', {name: /Voir le budget transport/})).toBeNull();
+        await expect(within(canvas.getByTestId('partial')).getByText(/Épargne 40,50 €/)).toBeVisible();
+        await expect(within(canvas.getByTestId('partial')).queryByText(/Voir l'épargne|suggestions/)).toBeNull();
     },
 };

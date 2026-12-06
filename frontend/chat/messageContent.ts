@@ -20,8 +20,6 @@ export interface Message {
 }
 interface Host {
     pendingActions: Record<string, Action>;
-    isStreaming?: boolean;
-    _streamReader?: unknown;
     _hasPromisedAction(content: string): boolean;
     prepareEntityMarkup(html: string, snapshots?: Record<string, Snapshot>): EntityReplyMarkup;
 }
@@ -161,7 +159,9 @@ export interface ReplyContent {
 }
 export function prepareReply(this: Host, msg: Message):ReplyContent {
     const result:ReplyContent={html:'',cards:[],prompts:[]};
-    const isStreamingMsg = !!(this.isStreaming || this._streamReader || window.ChatView?.isStreaming || window.ChatView?._streamReader || (msg && msg._streaming));
+    // Seule la réponse en cours d'écriture attend la fin du flux : les suggestions des réponses précédentes
+    // restent affichées, sinon la conversation change de hauteur et la vue saute en fin de réponse.
+    const isStreamingMsg = !!msg._streaming;
     const isUser = msg.role === 'user';
     let displayContent = msg.content;
     const suggestions: (string | {label: string; prompt: string})[] = [];
@@ -218,6 +218,8 @@ export function prepareReply(this: Host, msg: Message):ReplyContent {
             suggestions.push(...lines);
             return '';
         });
+        // Un bloc de suggestions encore ouvert ne s'affiche pas en texte brut : ses boutons arrivent à la fin
+        if (isStreamingMsg) rawContent = rawContent.replace(/```(?:suggestions?|questions?|suggest)\b[\s\S]*$/, '');
 
         const extracted = extractActions(rawContent);
         rawContent = extracted.content;

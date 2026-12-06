@@ -517,6 +517,10 @@ export const chatStream = controllerMethods<Host>()({
                 delete this.messages[aiMsgIndex]._streaming;
                 refreshStreamingReply(this.messages[aiMsgIndex]);
                 this.renderMath();
+                // Les suggestions de fin agrandissent la réponse : la vue qui suivait le texte reste en bas
+                if (!this._streamDetached && !this.userHasScrolledUp && this.autoScrollEnabled) {
+                    this.scrollToBottom();
+                }
             }
         }
     }

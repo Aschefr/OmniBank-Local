@@ -12,7 +12,9 @@ export function ChatComposer({actions, sessionId, t}:{actions:ChatActions; sessi
     const focusReport = useRef(false);
     const focusTimer = useRef<number>(undefined);
     useLayoutEffect(() => {
-        if (focusRequest !== lastFocus.current && !generating) input.current?.focus();
+        // Sur écran tactile, redonner le focus rouvre le clavier et fait sauter la lecture de la réponse
+        const touch = window.matchMedia?.('(pointer: coarse)').matches;
+        if (focusRequest !== lastFocus.current && !generating && !touch) input.current?.focus();
         lastFocus.current = focusRequest;
     },[focusRequest,generating]);
     const pending = useSyncExternalStore(reportDraft.subscribe,reportDraft.snapshot);

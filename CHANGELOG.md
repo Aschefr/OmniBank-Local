@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- In the assistant chat, the conversation no longer jumps when a reply ends: earlier replies keep their follow-up suggestions while a new reply is written, and the view stays at the bottom. On phones, the keyboard no longer opens again by itself when a reply ends.
 - The incident report (Settings > Diagnostics) now includes the journal of the last bank synchronisations, with each approval or code request from the bank. These lines are no longer pushed out by the rest of the application, so the report can be copied after the sync.
 - Restoring a backup now locks the bank vault, which opens again with the master password of the restored data. The vault no longer appears unlocked with the previous password.
 - A payment already filed by mistake in a recurring expense (such as a PayPal purchase in the internet box subscription of the same amount) no longer pulls the next payment with the same name into it.
