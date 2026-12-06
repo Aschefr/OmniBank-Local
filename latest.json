@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSDc5NWlYYVFLTGZaMlNmNWcrZkQ4NkExSXNkWlAvd0Z5RzdIdmhod29QczVibFNaNVpzWEIyQVBsc0o0dnM1UWN0US9OZjlKR3plNzdOS0ZpNjhXWGd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzA4MzA5CWZpbGU6T21uaUJhbmtfMS4xNS4wX3g2NF9mci1GUi5tc2kKaW9yWUZ4Zm5XL2lVQnhyazZtdlQzTlNSaUp4WmNPeW1zY3JvRmorUlN3ckN3ZG9xaEd2dndLNW5RMFVtcTUzMVhJN1gxU1ZOalRBZ1BPY29hbUZEQ1E9PQo=",
-                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.15.0/OmniBank_1.15.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHp2RDZwdXhveHl0MnJlWDVXRzNTaDY1THJRczdLUzN2RSs0dVNRMTYrOWVmMDBxOE1WTGlpd0kxYk5kM2FBVXltQ2JTZDRnOU12aHZ1dUQwL3ZEaGdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU0MzU0CWZpbGU6T21uaUJhbmtfMS4xNi4wX3g2NF9mci1GUi5tc2kKdWlYbWFRREFHRlB0WGMxbTAxWWl3VlBhZ3FxRm11aFFxRlBVRjF2b1hvNGdWcXg0WlB3eHRIa1Rmc1cvVmp0aHBQbnZzWjZUY3ZDMFg0bEoxK0FPQlE9PQo=",
+                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.16.0/OmniBank_1.16.0_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-03T14:31:49Z",
-    "version":  "1.15.0",
-    "notes":  "Mise a jour v1.15.0"
+    "pub_date":  "2026-12-06T10:52:34Z",
+    "version":  "1.16.0",
+    "notes":  "Nouvelle interface React + correctifs"
 }
