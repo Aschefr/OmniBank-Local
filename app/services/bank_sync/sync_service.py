@@ -26,6 +26,7 @@ from woob.exceptions import (
 
 from app.models import Account, BankConnection, Transaction
 from app.schemas.bank_sync_schemas import RemoteAccountOut
+from app.services.bank_sync.backend_names import hand_over_backend_state
 from app.services.bank_sync.twofa_manager import (
     _TWOFA_SESSIONS,
     is_2fa_session_cancelled,
@@ -262,11 +263,14 @@ class BankSyncService:
         backend_name: str,
         credentials: Dict[str, Any],
         session_id: Optional[str] = None,
-        event_callback: Optional[Callable[[str, Dict[str, Any]], None]] = None
+        event_callback: Optional[Callable[[str, Dict[str, Any]], None]] = None,
+        connection_instance: Optional[str] = None
     ) -> List[RemoteAccountOut]:
         """
         Teste les identifiants et liste les comptes distants disponibles (courants, livrets, etc.).
         Gère les flux 2FA interactifs si un session_id et event_callback sont fournis.
+        connection_instance : nom woob de la connexion testée ; après un test réussi, elle reprend la session
+        validée, et le relevé suivant ne redemande pas de validation.
         """
         w = _get_woob()
         # Assurer l'installation du module si nécessaire, depuis un index récent : l'utilisateur
@@ -288,7 +292,7 @@ class BankSyncService:
             clean_creds["request_information"] = {}
 
         backend_instance_name = f"test_{backend_name}_{session_id or int(time.time())}"
-        logger.info(f"[BankSync] {backend_name} : test de connexion (session bancaire à part, non réutilisée par les relevés)")
+        logger.info(f"[BankSync] {backend_name} : test de connexion" + (" (session reprise ensuite par les relevés)" if connection_instance else ""))
         storage = _get_woob_storage()
         _safe_unload_backend(w, backend_instance_name)
         backend = w.load_backend(
@@ -335,10 +339,13 @@ class BankSyncService:
             return result
 
         app_val_attempts = 0
+        succeeded = False
         try:
             while True:
                 try:
-                    return _do_fetch_accounts()
+                    accounts = _do_fetch_accounts()
+                    succeeded = True
+                    return accounts
                 except NeedInteractiveFor2FA:
                     logger.info(f"[BankSync] {backend_name} : la banque demande une connexion interactive")
                     if not session_id or not event_callback:
@@ -416,6 +423,10 @@ class BankSyncService:
                     raise Exception(clean_error_message(e))
         finally:
             _safe_unload_backend(w, backend_instance_name)
+            try:
+                hand_over_backend_state(storage, backend_instance_name, connection_instance if succeeded else None)
+            except Exception as e:
+                logger.warning(f"[BankSync] Session du test de connexion non reprise : {e}")
 
     @staticmethod
     def fetch_preview_transactions(

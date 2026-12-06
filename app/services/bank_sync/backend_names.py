@@ -20,6 +20,24 @@ def backend_instance_name(profile_id: str, connection_id: int, backend: str) -> 
     return f"{profile_id}_conn_{connection_id}_{backend}"
 
 
+def hand_over_backend_state(storage, test_name: str, connection_name: Optional[str]) -> bool:
+    """Range la session d'un test de connexion sous le nom de la connexion, puis oublie le test.
+
+    Le relevé suivant reprend ainsi la session que l'utilisateur vient de valider sur son téléphone, au lieu
+    d'en redemander une. Sans nom de connexion (test raté), la session du test est seulement oubliée.
+    """
+    backends = getattr(getattr(storage, "config", None), "values", {}).get("backends")
+    if not isinstance(backends, dict) or test_name not in backends:
+        return False
+    state = backends.pop(test_name)
+    handed = bool(connection_name and state)
+    if handed:
+        backends[connection_name] = state
+        logger.info(f"[BankSync] Session du test de connexion reprise par '{connection_name}'")
+    storage.config.save()
+    return handed
+
+
 def migrate_legacy_backend_states(storage) -> None:
     """Renomme les sessions « conn_<id>_<banque> » vers le nom qui porte leur profil."""
     backends = getattr(getattr(storage, "config", None), "values", {}).get("backends") or {}

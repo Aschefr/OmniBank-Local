@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Après l'ajout d'une banque ou l'actualisation de la liste de ses comptes, le premier relevé reprend la validation que vous venez de donner sur votre téléphone au lieu d'en demander une deuxième.
 - Dans le chat de l'assistant, la conversation ne saute plus en fin de réponse : les réponses précédentes gardent leurs suggestions pendant l'écriture d'une nouvelle réponse, et la vue reste en bas. Sur téléphone, le clavier ne se rouvre plus tout seul à la fin de la réponse.
 - Le rapport d'incident (Paramètres > Diagnostics) contient désormais le journal des dernières synchronisations bancaires, avec chaque demande de validation ou de code de la banque. Le reste de l'application ne fait plus disparaître ces lignes : le rapport peut être copié après le relevé.
 - La restauration d'une sauvegarde reverrouille désormais le coffre bancaire, qui se rouvre avec le mot de passe maître des données restaurées. Il ne paraît plus déverrouillé avec le mot de passe d'avant.

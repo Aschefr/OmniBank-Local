@@ -87,3 +87,62 @@ def test_nothing_to_migrate_does_not_rewrite_the_file():
     storage = _Storage({"p_aaaa1111_conn_1_boursorama": {"browser_state": "A"}})
     migrate_legacy_backend_states(storage)
     assert storage.config.saved == 0
+
+
+# --- Session validée pendant le test de connexion ---------------------------------------------------------------
+
+class _FakeWoob:
+    """Un woob minimal : décharger la banque range sa session dans le stockage, comme le vrai."""
+    def __init__(self, storage, accounts=None, error=None):
+        self.storage, self.accounts, self.error = storage, accounts or [], error
+        self.backend_instances = {}
+        self.repositories = type("R", (), {"install": staticmethod(lambda name: None)})()
+
+    def load_backend(self, module, name, params=None, storage=None):
+        fake = self
+
+        class _Backend:
+            config = {}
+            def iter_accounts(self):
+                if fake.error:
+                    raise fake.error
+                return iter(fake.accounts)
+        self.backend_instances[name] = _Backend()
+        return self.backend_instances[name]
+
+    def unload_backends(self, names):
+        for name in names:
+            self.backend_instances.pop(name, None)
+            self.storage.config.values["backends"][name] = {"browser_state": {"cookies": ["session validée"]}}
+
+
+def _run_test(monkeypatch, storage, woob, connection_instance):
+    import app.services.bank_sync_service as bss
+    from app.services.bank_sync import sync_service
+    monkeypatch.setattr(bss, "get_woob", lambda: woob)
+    monkeypatch.setattr(bss, "get_woob_storage", lambda: storage)
+    monkeypatch.setattr(sync_service, "refresh_index_if_due", lambda w: None, raising=False)
+    monkeypatch.setattr(sync_service, "_apply_hotfixes", lambda *a, **k: None)
+    return sync_service.BankSyncService.test_connection_and_list_accounts(
+        backend_name="creditmutuel", credentials={"login": "0000000", "password": "invented"},
+        session_id="abc123", event_callback=lambda *a: None, connection_instance=connection_instance)
+
+
+def test_the_next_statement_reuses_the_session_approved_during_the_test(monkeypatch):
+    storage = _Storage({})
+    _run_test(monkeypatch, storage, _FakeWoob(storage), "p_aaaa1111_conn_3_creditmutuel")
+    backends = storage.config.values["backends"]
+    assert backends["p_aaaa1111_conn_3_creditmutuel"] == {"browser_state": {"cookies": ["session validée"]}}
+    assert not [name for name in backends if name.startswith("test_")]
+
+
+def test_a_failed_test_leaves_the_connection_session_alone(monkeypatch):
+    import pytest
+    previous = {"browser_state": {"cookies": ["session d'avant"]}}
+    storage = _Storage({"p_aaaa1111_conn_3_creditmutuel": previous})
+    with pytest.raises(Exception):
+        _run_test(monkeypatch, storage, _FakeWoob(storage, error=RuntimeError("banque indisponible")),
+                  "p_aaaa1111_conn_3_creditmutuel")
+    backends = storage.config.values["backends"]
+    assert backends["p_aaaa1111_conn_3_creditmutuel"] is previous
+    assert not [name for name in backends if name.startswith("test_")]

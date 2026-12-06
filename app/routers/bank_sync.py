@@ -34,6 +34,7 @@ from app.services.bank_sync_service import (
     register_2fa_session,
     unregister_2fa_session,
 )
+from app.services.bank_sync.sync_service import _connection_instance_name
 from app.profile_manager import get_active_profile
 from app.services.credential_vault import CredentialVault, VaultSessionManager
 
@@ -210,6 +211,7 @@ def test_existing_connection(conn_id: int, req: SyncConnectionRequest, db: Sessi
         accounts = BankSyncService.test_connection_and_list_accounts(
             backend_name=conn.backend,
             credentials=creds,
+            connection_instance=_connection_instance_name(db, conn),
         )
         conn.last_error = None
         conn.last_sync_at = datetime.now(timezone.utc)
@@ -253,6 +255,7 @@ async def test_connection_stream(
         raise HTTPException(status_code=401, detail="Mot de passe maître incorrect : impossible de déchiffrer les identifiants.")
 
     session_id = f"test_{conn_id}_{uuid.uuid4().hex[:8]}"
+    connection_instance = _connection_instance_name(db, conn)
     event_queue: asyncio.Queue = asyncio.Queue()
     main_loop = asyncio.get_running_loop()
     register_2fa_session(session_id)
@@ -269,7 +272,8 @@ async def test_connection_stream(
                 backend_name=conn.backend,
                 credentials=creds,
                 session_id=session_id,
-                event_callback=sse_callback
+                event_callback=sse_callback,
+                connection_instance=connection_instance
             )
             from app.database import get_engine
             from sqlalchemy.orm import sessionmaker
