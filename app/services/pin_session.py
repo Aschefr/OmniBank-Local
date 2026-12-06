@@ -55,6 +55,21 @@ def is_valid(token: Optional[str], profile_id: str) -> bool:
         return True
 
 
+def is_valid_no_touch(token: Optional[str], profile_id: str) -> bool:
+    """Vérifie le jeton sans prolonger la session (utilisé par le polling en arrière-plan)."""
+    if not token:
+        return False
+    now = time.time()
+    with _lock:
+        sess = _sessions.get(token)
+        if not sess:
+            return False
+        if now - sess["last_seen"] > SESSION_IDLE_SECONDS:
+            _sessions.pop(token, None)
+            return False
+        return sess["profile_id"] == profile_id
+
+
 def revoke(token: Optional[str]):
     if token:
         with _lock:

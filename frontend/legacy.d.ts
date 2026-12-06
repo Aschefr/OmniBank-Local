@@ -65,6 +65,7 @@ declare global {
             switchView?(view:string):void;
             activeProfileId?: string; handlePinRequired?():void;
             loadNotifications?(force?:boolean):void;
+            openNotificationsMenu?():void;
             currentView: string;
             updateAutopilotBadge?(): void;
             refreshActiveView?(options?: {highlightTxId?: number | null}):Promise<void>; refreshAll?(): void;
@@ -110,6 +111,9 @@ declare global {
         setSessionToken(value:string, profileId?:string):void; setProfileId(id:string):void; _getCommonHeaders?():Record<string,string>;
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
+        getCfAccessCredentials?():{clientId:string;clientSecret:string};
+        setCfAccessCredentials?(clientId:string, clientSecret:string):void;
+        getCfAccessHeaders?():Record<string,string>;
         get<T>(url: string, options?: RequestInit & {silent?: boolean}): Promise<T>;
         post<T>(url: string, body?: unknown, options?: RequestInit & {silent?:boolean}): Promise<T>;
         patch<T>(url: string, body: unknown): Promise<T>;

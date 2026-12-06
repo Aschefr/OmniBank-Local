@@ -1,6 +1,6 @@
 # Frontend migration progress
 
-<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,055 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,055 nonblank lines.<!-- migration-loc:end -->
+<!-- migration-loc:start -->100.00% of production frontend lines are TypeScript (48,836 TS/TSX and 0 JavaScript). The target is 100% by LOC. The target has been reached across 48,836 nonblank lines.<!-- migration-loc:end -->
 
 ### Upstream 1.15.0 integration
 

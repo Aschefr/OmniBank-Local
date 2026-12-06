@@ -181,3 +181,27 @@ export const DiscoveryCleanup: StoryObj<typeof ServerConnectionForm> = {
         }
     },
 };
+
+export const CloudflareAccessServiceToken: StoryObj<typeof ServerConnectionForm> = {
+    play: async ({canvas, userEvent, args}) => {
+        await userEvent.type(canvas.getByLabelText(fr.server_connection_host), 'https://sesterix.example.test');
+        const port = canvas.getByLabelText(fr.server_connection_port);
+        await userEvent.clear(port);
+        await userEvent.type(port, '443');
+        await userEvent.click(canvas.getByText(fr.server_cf_access_title));
+        await userEvent.type(canvas.getByLabelText(fr.server_cf_client_id), 'cf-id.access');
+        await userEvent.type(canvas.getByLabelText(fr.server_cf_client_secret), 'cf-secret-token');
+        await userEvent.click(canvas.getByRole('button', {name: fr.server_connection_test}));
+        await expect(args.server.testConnection).toHaveBeenCalledWith(
+            'https://sesterix.example.test',
+            '443',
+            expect.any(AbortSignal),
+            {clientId: 'cf-id.access', clientSecret: 'cf-secret-token'},
+        );
+        await userEvent.click(canvas.getByRole('button', {name: fr.btn_save}));
+        await expect(args.server.saveConnection).toHaveBeenCalledWith(
+            'http://https://sesterix.example.test:443',
+            {clientId: 'cf-id.access', clientSecret: 'cf-secret-token'},
+        );
+    },
+};

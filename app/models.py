@@ -397,3 +397,30 @@ class AutopilotDecisionLog(Base):
     undone_at = Column(DateTime, nullable=True)                  # Timestamp du rollback
     created_at = Column(DateTime, default=_utcnow)
 
+
+class PushSubscription(Base):
+    """Abonnement Web Push (VAPID) pour les navigateurs et PWA en HTTPS."""
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    endpoint = Column(String, unique=True, nullable=False)
+    p256dh = Column(String, nullable=False)
+    auth = Column(String, nullable=False)
+    categories_json = Column(Text, nullable=False)
+    lang = Column(String, default="fr", nullable=False)
+    user_agent = Column(String, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    last_success_at = Column(DateTime, nullable=True)
+    failure_count = Column(Integer, default=0, nullable=False)
+
+
+class NotificationPollToken(Base):
+    """Jeton révocable strictement limité au comptage des nouvelles notifications sur mobile."""
+    __tablename__ = "notification_poll_tokens"
+
+    id = Column(Integer, primary_key=True, index=True)
+    token_hash = Column(String, unique=True, index=True, nullable=False)
+    device_label = Column(String, nullable=True)
+    created_at = Column(DateTime, default=_utcnow)
+    last_used_at = Column(DateTime, nullable=True)
+

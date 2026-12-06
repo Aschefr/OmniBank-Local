@@ -40,6 +40,7 @@ from app.migrations.versions import (
     v34_forecast_snapshots,
     v35_full_preset_recurrence_promotion,
     v36_autopilot_master_switch,
+    v37_system_notifications,
 )
 
 ALL_MIGRATIONS: List[Migration] = [
@@ -78,4 +79,5 @@ ALL_MIGRATIONS: List[Migration] = [
     Migration(v34_forecast_snapshots.VERSION, v34_forecast_snapshots.DESCRIPTION, v34_forecast_snapshots.upgrade),
     Migration(v35_full_preset_recurrence_promotion.VERSION, v35_full_preset_recurrence_promotion.DESCRIPTION, v35_full_preset_recurrence_promotion.upgrade),
     Migration(v36_autopilot_master_switch.VERSION, v36_autopilot_master_switch.DESCRIPTION, v36_autopilot_master_switch.upgrade),
+    Migration(v37_system_notifications.VERSION, v37_system_notifications.DESCRIPTION, v37_system_notifications.upgrade),
 ]

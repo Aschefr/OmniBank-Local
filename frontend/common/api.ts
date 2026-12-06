@@ -33,6 +33,36 @@ export const api = {
             localStorage.removeItem('omnibank_server_url');
         }
     },
+    CF_ACCESS_ID_KEY: 'omnibank_cf_access_client_id',
+    CF_ACCESS_SECRET_KEY: 'omnibank_cf_access_client_secret',
+    getCfAccessCredentials(): {clientId: string; clientSecret: string} {
+        try {
+            return {
+                clientId: localStorage.getItem(this.CF_ACCESS_ID_KEY) || '',
+                clientSecret: localStorage.getItem(this.CF_ACCESS_SECRET_KEY) || '',
+            };
+        } catch (_) {
+            return {clientId: '', clientSecret: ''};
+        }
+    },
+    setCfAccessCredentials(clientId: string, clientSecret: string) {
+        try {
+            const cleanId = clientId.trim();
+            const cleanSecret = clientSecret.trim();
+            if (cleanId) localStorage.setItem(this.CF_ACCESS_ID_KEY, cleanId);
+            else localStorage.removeItem(this.CF_ACCESS_ID_KEY);
+            if (cleanSecret) localStorage.setItem(this.CF_ACCESS_SECRET_KEY, cleanSecret);
+            else localStorage.removeItem(this.CF_ACCESS_SECRET_KEY);
+        } catch (_) {}
+    },
+    getCfAccessHeaders(): Record<string, string> {
+        const {clientId, clientSecret} = this.getCfAccessCredentials();
+        if (!clientId || !clientSecret) return {};
+        return {
+            'CF-Access-Client-Id': clientId,
+            'CF-Access-Client-Secret': clientSecret,
+        };
+    },
     // Profil de ce navigateur : plusieurs personnes utilisent le même serveur, chacune sur son profil.
     // Il part dans chaque requête (en-tête X-OmniBank-Profile), jamais dans un cookie. Seul endroit
     // où il est rangé : remplacer localStorage par sessionStorage ici donnerait un profil par onglet.

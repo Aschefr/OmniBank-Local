@@ -43,7 +43,9 @@ export function installBrowserApi() {
         const sessionToken = needsSession ? api.getSessionToken() : '';
         const profileId = needsSession ? api.getProfileId() : '';
         const androidClient = needsSession && api.isAndroidApp();
-        if (needsSession && (!(resource instanceof Request) || androidClient)) {
+        const cfHeaders = needsSession ? api.getCfAccessHeaders() : {};
+        const hasCfHeaders = Object.keys(cfHeaders).length > 0;
+        if (needsSession && (!(resource instanceof Request) || androidClient || hasCfHeaders)) {
             config = Object.assign({}, config);
             const headers = new Headers(config.headers ?? (resource instanceof Request ? resource.headers : undefined));
             if (sessionToken) headers.set('X-OmniBank-Session', sessionToken);
@@ -51,6 +53,12 @@ export function installBrowserApi() {
             const clientId = api.getClientId();
             if (clientId) headers.set('X-OmniBank-Client', clientId);
             if (androidClient) headers.set('X-OmniBank-Platform', 'android');
+            if (cfHeaders['CF-Access-Client-Id'] && !headers.has('CF-Access-Client-Id')) {
+                headers.set('CF-Access-Client-Id', cfHeaders['CF-Access-Client-Id']);
+            }
+            if (cfHeaders['CF-Access-Client-Secret'] && !headers.has('CF-Access-Client-Secret')) {
+                headers.set('CF-Access-Client-Secret', cfHeaders['CF-Access-Client-Secret']);
+            }
             config.headers = headers;
         }
 

@@ -1,0 +1,16 @@
+{
+  "name": "Sesterix",
+  "short_name": "Sesterix",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "/static/img/logo.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}

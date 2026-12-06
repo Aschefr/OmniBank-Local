@@ -16,6 +16,7 @@ import {LicenseSummary,SharedStorage} from './OrganizationPanels';
 import {MemberManagement} from './MemberManagement';
 import {LockTimeout} from './LockTimeout';
 import {SettingsHeader, SettingsThemes, type SettingsProps} from './SettingsControls';
+import {SystemNotificationsCard} from './SystemNotificationsCard';
 import {SmartLabelsPanel} from './SmartLabelsPanel';
 import {DiagnosticsPanel} from '../diagnostics/DiagnosticsPanel';
 import {smartLabels} from './smartLabels';
@@ -70,6 +71,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         </label>
                     </div>
                 </div>
+                <SystemNotificationsCard t={props.t} />
                 <div className="config-card" id="configOrgLicenseCard" hidden={api.isAndroidApp()}>
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg></span> <span data-i18n="config_org_card_title">{translateUi("config_org_card_title", "Mode Organisation et licence")}</span></h3>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="config_org_card_desc">

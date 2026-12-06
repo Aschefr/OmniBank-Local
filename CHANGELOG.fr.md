@@ -4,6 +4,8 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Notifications système (applications mobiles et navigateurs HTTPS) : activez dans Paramètres > Général des alertes neutres dans la barre d'état ou sur l'écran de verrouillage (relevés, demandes 2FA, échecs de relevé, alertes budgétaires, bilans). Seuls des intitulés génériques fixes sont affichés (jamais de solde, montant ou nom de compte), sans service tiers dans l'application mobile. Un appui sur une notification ouvre la cloche (après déverrouillage PIN si actif).
+- Connexion mobile et serveur distant : des champs optionnels pour les jetons de service Cloudflare Access (`CF-Access-Client-Id` / `CF-Access-Client-Secret`) permettent à l'application mobile et à ses vérifications en arrière-plan de traverser un tunnel protégé par Cloudflare Access.
 - OmniBank devient Sesterix : le nom de l'application est mis à jour dans l'interface web, bureau et mobile, l'assistant, les rapports PDF et l'écran de chargement. Vos réglages, données, sauvegardes et connexions au serveur restent inchangés.
 - Applis mobiles : le mode démo hors ligne, disponible sans serveur, affiche de nouveau un jeu de données complet sur tous les écrans. Les modifications n'y sont pas enregistrées, et l'assistant explique qu'il fonctionne sur votre propre serveur.
 - Applis mobiles : un lien vers la politique de confidentialité apparaît sur l'écran de connexion au serveur et dans le menu.

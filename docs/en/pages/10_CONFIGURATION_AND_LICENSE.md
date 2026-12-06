@@ -108,3 +108,14 @@ The **Organisation mode and license** card in the General tab groups the toggle,
 - **Create New Profile**: Fully isolates different financial records on the same physical computer (e.g., *Personal*, *Freelance Business*, *Association*).
 - **Active Profile Switcher**: Switch between profiles in 1 click without restarting the application.
 - **Optional PIN**: Really protects access to the profile's data (enforced by the server), with a recovery code and encrypted backups. See [PIN Security & Backups](16_PROFILE_SECURITY_PIN_AND_BACKUPS.md).
+
+---
+
+### 🔔 11. System Notifications (Phone & Browser)
+
+Enabled in **Settings > General**, per type: statement completed, approval requested in the banking app, failed statement, budget alert, summary. The displayed text is always fixed and generic (for example "New bank statement available."): never a balance, an amount or an account name. Tapping it opens the in-app notification bell, after PIN unlock if a PIN is set.
+
+- **Mobile apps (Android, iOS)**: the app itself checks the server in the background and shows a local notification. No third-party service is involved. The phone must be able to reach the server (local network, VPN or tunnel). On Android the check runs about every 15 minutes; on iOS the system decides when, irregularly.
+- **Device token**: the phone receives a token that can only count new notifications and does not extend the PIN session. It is revoked when the PIN is changed or removed, when notifications are turned off or "Forget this server" is used, and it expires after 30 days without use.
+- **HTTPS browser (Web Push)**: the server encrypts the notification and sends it through the browser's push service (Google for Chrome and Edge, Mozilla for Firefox, Apple for Safari). That service cannot read the content, but it does relay the message. On iPhone, the site must first be added to the home screen.
+- **Windows app**: no system notifications for now.

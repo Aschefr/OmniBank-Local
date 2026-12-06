@@ -362,6 +362,8 @@ def api_recover_pin(profile_id: str, req: ProfilePinRecoverRequest, request: Req
         raise HTTPException(status_code=400, detail=str(e))
 
     pin_session.revoke_profile(profile_id)
+    from app.services.system_notifications import revoke_all_poll_tokens_for_profile
+    revoke_all_poll_tokens_for_profile(profile_id)
     session_token = _issue_session(response, profile_id) if new_pin else None
     _switch_active_profile(profile_id, request)
     logger.info(f"[Profiles] PIN réinitialisé via code de récupération pour {profile_id}.")
@@ -410,6 +412,8 @@ def api_set_pin(profile_id: str, req: ProfilePinRequest, response: Response):
 
     # Les autres appareils devront saisir le nouveau PIN ; cet appareil reste déverrouillé.
     pin_session.revoke_profile(profile_id)
+    from app.services.system_notifications import revoke_all_poll_tokens_for_profile
+    revoke_all_poll_tokens_for_profile(profile_id)
     session_token = _issue_session(response, profile_id)
     return {
         "ok": True,
@@ -436,4 +440,6 @@ def api_clear_pin(profile_id: str, req: Optional[ProfilePinClearRequest] = None)
 
     clear_pin(profile_id)
     pin_session.revoke_profile(profile_id)
+    from app.services.system_notifications import revoke_all_poll_tokens_for_profile
+    revoke_all_poll_tokens_for_profile(profile_id)
     return {"ok": True, "message": "Code PIN supprimé."}

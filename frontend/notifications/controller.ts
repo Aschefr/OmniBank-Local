@@ -4,6 +4,7 @@ import {requestNotificationMenu} from './menuRequest';
 import {noticeAction} from './actions';
 import {notificationFeed, type NotificationData} from './feed';
 import {controllerMethods} from '../controllerMethods';
+import {syncMobileNotificationCursor} from './systemNotifications';
 import {api} from '../common/api';
 import {noticePresentation, noticeLink, type Notice} from './presentation';
 
@@ -51,6 +52,8 @@ export const notifications = controllerMethods<Host & typeof noticePresentation>
                 transfers:Array.isArray(pendingTransfers) ? pendingTransfers : [],
             };
             notificationFeed.publish(data);
+            const maxActiveId = data.active.reduce((max, item) => Math.max(max, item.id || 0), 0);
+            if (maxActiveId > 0) syncMobileNotificationCursor(maxActiveId);
 
             // Check for new unread notifications to display toast
             let hasBankSyncNotif = false;

@@ -1,9 +1,12 @@
 import {dismissMobileSidebar} from '../layout/useMobileSidebar';
+import {api as localApi} from '../common/api';
+import {forgetSystemNotificationsOnDevice} from '../notifications/systemNotifications';
 export interface FoundServer {ip: string; port: string; name: string; version: string}
+export interface CfAccessCredentials {clientId: string; clientSecret: string}
 // server_config.js - Remote Server, Local Network Auto-Discovery & Offline Store Demo Mode
 
 import {demoResponse} from './offlineDemo';
-interface ServerSession {host: string; port: string; autoScan: boolean}
+interface ServerSession {host: string; port: string; autoScan: boolean; cfClientId?: string; cfClientSecret?: string}
 let session: ServerSession | null = null;
 const listeners = new Set<() => void>();
 function setSession(value: ServerSession | null) {
@@ -51,24 +54,32 @@ export const ServerConfig = {
                 port = parsed.port || (parsed.protocol === 'https:' ? '443' : '8434');
             } catch {}
         }
-        setSession({host, port, autoScan});
+        const cf = (typeof API !== 'undefined' && API.getCfAccessCredentials) ? API.getCfAccessCredentials() : localApi.getCfAccessCredentials();
+        setSession({host, port, autoScan, cfClientId: cf.clientId, cfClientSecret: cf.clientSecret});
     },
 
     closeModal() {
         setSession(null);
     },
 
-    async testConnection(host: string, port: string, signal?: AbortSignal) {
+    async testConnection(host: string, port: string, signal?: AbortSignal, cfCreds?: CfAccessCredentials) {
         const cleanHost = host.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
         const protocol = host.startsWith('https://') || port === '443' ? 'https' : 'http';
-        const url = cleanHost.includes(':') ? `${protocol}://${cleanHost}` : `${protocol}://${cleanHost}:${port}`;
+        const omitPort = protocol === 'https' && (!port || port === '443');
+        const url = cleanHost.includes(':') || omitPort ? `${protocol}://${cleanHost}` : `${protocol}://${cleanHost}:${port}`;
         const controller = new AbortController();
         const cancel = () => controller.abort();
         if (signal?.aborted) cancel();
         else signal?.addEventListener('abort', cancel, {once:true});
         const timeout = setTimeout(cancel, 4000);
         const fetchFn = window._originalFetch || window.fetch;
-        const options = {signal: controller.signal, headers: {Accept: 'application/json'}};
+        const headers: Record<string, string> = {Accept: 'application/json'};
+        const activeCf = cfCreds ?? ((typeof API !== 'undefined' && API.getCfAccessCredentials) ? API.getCfAccessCredentials() : localApi.getCfAccessCredentials());
+        if (activeCf?.clientId?.trim() && activeCf?.clientSecret?.trim()) {
+            headers['CF-Access-Client-Id'] = activeCf.clientId.trim();
+            headers['CF-Access-Client-Secret'] = activeCf.clientSecret.trim();
+        }
+        const options = {signal: controller.signal, headers};
         try {
             let response = await fetchFn(url + '/api/system/discovery', options).catch(() => null);
             if (!response?.ok) response = await fetchFn(url + '/api/version', options);
@@ -81,9 +92,13 @@ export const ServerConfig = {
         }
     },
 
-    saveConnection(url: string) {
+    saveConnection(url: string, cfCreds?: CfAccessCredentials) {
         localStorage.removeItem('omnibank_demo_mode');
         API.setBaseUrl(url);
+        if (cfCreds) {
+            if (typeof API !== 'undefined' && API.setCfAccessCredentials) API.setCfAccessCredentials(cfCreds.clientId, cfCreds.clientSecret);
+            else localApi.setCfAccessCredentials(cfCreds.clientId, cfCreds.clientSecret);
+        }
         if (typeof showToast === 'function') showToast(window.i18n.tp('server_connection_saved', {url}), 'success');
         this.closeModal();
         setTimeout(() => window.location.reload(), 500);
@@ -215,7 +230,8 @@ export const ServerConfig = {
         return found;
     },
 
-    resetLocalAppData() {
+    async resetLocalAppData() {
+        await forgetSystemNotificationsOnDevice().catch(() => {});
         try {
             localStorage.removeItem('omnibank_server_url');
             localStorage.removeItem('omnibank_demo_mode');

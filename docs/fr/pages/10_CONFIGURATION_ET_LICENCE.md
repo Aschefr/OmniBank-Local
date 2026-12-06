@@ -108,3 +108,14 @@ La carte **Mode Organisation et licence** de l'onglet Général regroupe l'inter
 - **Création d'un Nouveau Profil** : Permet d'isoler totalement différentes comptabilités sur la même machine (ex: *Personnel*, *Activité Freelance*, *Association sportive*).
 - **Sélecteur Actif** : Basculez d'un profil à un autre en 1 clic sans avoir à redémarrer l'application.
 - **Code PIN facultatif** : Protège réellement l'accès aux données du profil (appliqué par le serveur), avec code de récupération et sauvegardes chiffrées. Voir [Sécurité PIN & Sauvegardes](16_SECURITE_PIN_ET_SAUVEGARDES.md).
+
+---
+
+### 🔔 11. Notifications Système (Téléphone & Navigateur)
+
+Activables dans **Paramètres > Général**, par type : relevé terminé, validation demandée sur l'application bancaire, échec de relevé, alerte budgétaire, bilan. Le texte affiché est toujours fixe et générique (par exemple « Nouveau relevé bancaire disponible. ») : jamais de solde, de montant ni de nom de compte. Un appui ouvre la cloche de l'application, après déverrouillage du code PIN s'il y en a un.
+
+- **Applications mobiles (Android, iOS)** : l'application interroge elle-même le serveur en arrière-plan et affiche une notification locale. Aucun service tiers n'intervient. Le téléphone doit pouvoir joindre le serveur (réseau local, VPN ou tunnel). Sur Android, la vérification a lieu environ toutes les 15 minutes ; sur iOS, c'est le système qui décide du moment, de façon irrégulière.
+- **Jeton de l'appareil** : le téléphone reçoit un jeton qui ne sert qu'à compter les nouvelles notifications et ne prolonge pas la session PIN. Il est révoqué quand le code PIN change ou est supprimé, quand on désactive les notifications ou qu'on utilise « Oublier ce serveur », et il expire après 30 jours sans utilisation.
+- **Navigateur en HTTPS (Web Push)** : le serveur chiffre la notification et l'envoie via le service de notification du navigateur (Google pour Chrome et Edge, Mozilla pour Firefox, Apple pour Safari). Ce service ne peut pas lire le contenu, mais il voit passer le message. Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil.
+- **Application Windows** : pas de notification système pour l'instant.

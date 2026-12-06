@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- System notifications (mobile apps and HTTPS browsers): enable opt-in status-bar and lock-screen alerts in Settings > General for statements, 2FA requests, sync failures, budget alerts, and summaries. Only fixed generic labels are shown (never balances, amounts, or account names), with no third-party relay in the mobile app. Tapping a notification opens the notification bell (after PIN unlock if enabled).
+- Mobile & remote server connection: optional Cloudflare Access Service Token fields (`CF-Access-Client-Id` / `CF-Access-Client-Secret`) allow the mobile app and its background notification checks to connect through a Cloudflare Tunnel protected by Cloudflare Access.
 - OmniBank becomes Sesterix: the application name is updated across the web, desktop and mobile interfaces, the assistant, PDF reports and the loading screen. Your settings, data, backups and server connections remain unchanged.
 - Mobile apps: the offline demo mode, available without a server, again shows a complete sample dataset on every screen. Changes made there are not saved, and the assistant explains that it runs on your own server.
 - Mobile apps: a link to the privacy policy now appears on the server connection screen and in the menu.

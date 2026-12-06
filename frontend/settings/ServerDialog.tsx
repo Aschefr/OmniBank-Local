@@ -42,12 +42,17 @@ export function ServerConnectionForm({server, initial, t = translate}: {
 }) {
     const [host, setHost] = useState(initial.host);
     const [port, setPort] = useState(initial.port);
+    const [cfClientId, setCfClientId] = useState(initial.cfClientId ?? '');
+    const [cfClientSecret, setCfClientSecret] = useState(initial.cfClientSecret ?? '');
     const [status, setStatus] = useState<Status | null>(null);
     const [servers, setServers] = useState<FoundServer[] | null>();
     const currentRequest = useRef<AbortController | null>(null);
     const hostInput = useRef<HTMLInputElement>(null);
     const currentSession = useRef(serverDialogSession.get());
     const isCurrent = (signal: AbortSignal) => !signal.aborted && currentSession.current === serverDialogSession.get();
+    const cfChanged = cfClientId !== (initial.cfClientId ?? '') || cfClientSecret !== (initial.cfClientSecret ?? '');
+    const hasCf = Boolean(cfClientId.trim() || cfClientSecret.trim());
+    const cfPayload = (hasCf || cfChanged) ? {clientId: cfClientId.trim(), clientSecret: cfClientSecret.trim()} : undefined;
     function beginRequest() {
         currentRequest.current?.abort();
         currentRequest.current = new AbortController();
@@ -67,10 +72,14 @@ export function ServerConnectionForm({server, initial, t = translate}: {
         }
         setStatus({kind: 'working', text: t('server_connection_testing')});
         try {
-            const result = await server.testConnection(address, targetPort.trim() || '8434', request);
+            const result = cfPayload
+                ? await server.testConnection(address, targetPort.trim() || '8434', request, cfPayload)
+                : await server.testConnection(address, targetPort.trim() || '8434', request);
             if (!isCurrent(request)) return;
-            if (save) server.saveConnection(result.url);
-            else setStatus({kind: 'success', text: t('server_connection_connected', result)});
+            if (save) {
+                if (cfPayload) server.saveConnection(result.url, cfPayload);
+                else server.saveConnection(result.url);
+            } else setStatus({kind: 'success', text: t('server_connection_connected', result)});
         } catch (error) {
             if (isCurrent(request)) setStatus({kind: 'error', text: t('server_connection_failed', {error: error instanceof Error ? error.message : t('server_connection_timeout')})});
         }
@@ -117,6 +126,18 @@ export function ServerConnectionForm({server, initial, t = translate}: {
                 <label htmlFor="serverPortInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}}>{t('server_connection_port')}</label>
                 <input type="number" id="serverPortInput" placeholder="8434" value={port} onChange={event => setPort(event.currentTarget.value)} style={{width: '100%', fontSize: '14px', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} />
             </div>
+            <details open={hasCf || undefined} style={{marginBottom: '16px', fontSize: '12.5px', color: 'var(--text-muted)'}}>
+                <summary style={{cursor: 'pointer', fontWeight: '600', marginBottom: '8px'}}>{t('server_cf_access_title')}</summary>
+                <p style={{margin: '0 0 10px 0', fontSize: '12px', lineHeight: '1.45'}}>{t('server_cf_access_desc')}</p>
+                <div style={{marginBottom: '10px'}}>
+                    <label htmlFor="serverCfClientIdInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '4px'}}>{t('server_cf_client_id')}</label>
+                    <input type="text" id="serverCfClientIdInput" autoComplete="off" value={cfClientId} onChange={event => setCfClientId(event.currentTarget.value)} placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.access" style={{width: '100%', fontSize: '13px', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} />
+                </div>
+                <div>
+                    <label htmlFor="serverCfClientSecretInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '4px'}}>{t('server_cf_client_secret')}</label>
+                    <input type="password" id="serverCfClientSecretInput" autoComplete="off" value={cfClientSecret} onChange={event => setCfClientSecret(event.currentTarget.value)} placeholder="••••••••" style={{width: '100%', fontSize: '13px', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} />
+                </div>
+            </details>
             <div id="serverConfigStatus" role="status" style={{display: status ? undefined : 'none', fontSize: '13px', padding: '10px 12px', borderRadius: '8px', marginBottom: '16px',
                 background: status && statusColors[status.kind][0] || undefined, color: status && statusColors[status.kind][1] || undefined}}>{status?.text}</div>
             <div id="discoveredServersContainer" style={{marginBottom: '16px', display: servers === undefined ? 'none' : undefined}}>

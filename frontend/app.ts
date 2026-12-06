@@ -11,6 +11,12 @@ import type {SettingsCallbacks} from './settings/SettingsPage';
 import {mountApplicationShell} from './layout/ApplicationShell';
 import {renderHeaderBrand} from './layout/HeaderBrand';
 import {requestChangelog} from './layout/changelog';
+import {
+    capturePendingOpenFromUrl,
+    consumePendingOpenNotifications,
+    initSystemNotificationsBridge,
+    syncSystemNotificationLanguage,
+} from './notifications/systemNotifications';
 import {api as API} from './common/api';
 import {ProfileStorage} from './common/browserState';
 import {isPastUnreconciled, formatHistoryLabel} from './common/format';
@@ -232,6 +238,7 @@ export class App {
 
     async init() {
         try {
+            capturePendingOpenFromUrl();
             // Init i18n
             await window.i18n.init();
 
@@ -330,6 +337,7 @@ export class App {
         await this.refreshSidebar();
         this.loadView(this.currentView);
         this.updateHeaderHistoryState();
+        void syncSystemNotificationLanguage(code);
     }
 
     async _initUI() {
@@ -395,6 +403,10 @@ export class App {
         this.activity.start();
         this.updateHeaderHistoryState();
         this.updateAutopilotBadge();
+        void initSystemNotificationsBridge();
+        if (consumePendingOpenNotifications()) {
+            this.openNotificationsMenu();
+        }
     }
 
     _historyErrorMessage(e:unknown, key:string) {

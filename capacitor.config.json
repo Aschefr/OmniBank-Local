@@ -16,9 +16,13 @@
       "smallIcon": "ic_stat_omnibank",
       "iconColor": "#6366F1"
     },
-    "PushNotifications": {
-      "smallIcon": "ic_stat_omnibank",
-      "iconColor": "#6366F1"
+    "BackgroundRunner": {
+      "label": "com.amifystudio.sesterix.notifications",
+      "src": "runners/notifications-runner.js",
+      "event": "checkNotifications",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
     }
   }
 }

@@ -389,6 +389,7 @@ from starlette.responses import JSONResponse as _JSONResponse
 _PIN_PROTECTED_PREFIXES = ("/api/", "/uploads/", "/data/uploads/")
 _PIN_PUBLIC_ROUTES = [
     ("GET", _re.compile(r"^/api/(health|version|changelog|system/discovery)/?$")),
+    ("GET", _re.compile(r"^/api/notifications/since/?$")),
     ("GET", _re.compile(r"^/api/profiles/?$")),
     ("GET", _re.compile(r"^/api/profiles/active/?$")),
     ("POST", _re.compile(r"^/api/profiles/lock/?$")),
@@ -614,6 +615,9 @@ app.include_router(autopilot.router)
 app.include_router(restore_points.router)
 app.include_router(home_point.router)
 
+from app.services.web_push import register_notification_push_hooks
+register_notification_push_hooks()
+
 from starlette.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.exceptions import RequestValidationError
@@ -739,6 +743,34 @@ def serve_spa():
         "Expires": "0"
     }
     return HTMLResponse(content=_get_spa_html(), media_type="text/html", headers=headers)
+
+
+@app.get("/sw.js", include_in_schema=False)
+def serve_service_worker():
+    sw_path = os.path.join(static_dir, "sw.js")
+    if not os.path.isfile(sw_path):
+        raise HTTPException(status_code=404, detail="Service Worker introuvable.")
+    return FileResponse(
+        sw_path,
+        media_type="application/javascript",
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Service-Worker-Allowed": "/",
+        },
+    )
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def serve_web_manifest():
+    manifest_path = os.path.join(static_dir, "manifest.webmanifest")
+    if not os.path.isfile(manifest_path):
+        raise HTTPException(status_code=404, detail="Manifest introuvable.")
+    return FileResponse(
+        manifest_path,
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.get("/api/health", tags=["system"], summary="Vérification de santé du serveur")
