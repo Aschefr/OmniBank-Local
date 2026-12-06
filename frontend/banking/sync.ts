@@ -9,7 +9,7 @@ import {errorMessage, type VaultState} from './vault';
 import type {bankDialogs} from './dialogs';
 
 interface Bank extends Connection {is_active: boolean}
-interface Progress {total: number; done: number; current_elapsed?: number; current?: string; phase?: 'connect' | 'account' | 'classify'; account?: string}
+interface Progress {total: number; done: number; current_elapsed?: number; current?: string; phase?: 'connect' | 'account' | 'classify' | 'approval'; account?: string}
 interface SyncStatus {is_running?: boolean; refining?: boolean; refined_count?: number; progress?: Progress}
 interface Preview {accounts?: {connection_id?: number; transactions?: unknown[]}[]}
 interface Cached {data: Preview; timestamp?: number}
@@ -50,6 +50,7 @@ export const syncController = controllerMethods<SyncHost>()({
     _labelsRefining: false,
 
     _syncProgressPct: 4,
+    _approvalNotified: null as string | null,
 
     // Calcule le remplissage du bouton à partir de l'avancement réel renvoyé par /status :
     // connexions terminées + estimation douce (asymptotique) pour la connexion en cours.
@@ -61,6 +62,12 @@ export const syncController = controllerMethods<SyncHost>()({
         publishBackgroundSync({progress:this._syncProgressPct});
         const label = this._syncPhaseLabel(progress);
         if (label && this._syncState === 'syncing' && label !== this._syncLabel) this.setButtonsState('syncing', label);
+        // La banque a envoyé une demande sur le téléphone : le relevé l'attend, une seule fois par banque
+        if (progress.phase === 'approval' && progress.current && this._approvalNotified !== progress.current) {
+            this._approvalNotified = progress.current;
+            const t = (k: string, fb: string) => (window.i18n && window.i18n.t(k)) || fb;
+            this.showToast(t('bank_sync_approval_waiting', '{bank} : validez la demande sur votre application bancaire, le relevé reprend dès la validation.').replace('{bank}', progress.current), 'info');
+        }
     },
 
     // « Crédit Agricole · Livret A… » : ce que le relevé est en train de faire
@@ -71,12 +78,13 @@ export const syncController = controllerMethods<SyncHost>()({
             connect: t('bank_sync_phase_connect', 'connexion…'),
             account: progress.account ? `${progress.account}…` : null,
             classify: t('bank_sync_phase_classify', 'classement…'),
+            approval: t('bank_sync_phase_approval', 'validation sur le téléphone…'),
         }[progress.phase!];
         return phase ? `${progress.current} · ${phase}` : progress.current;
     },
 
     setButtonsState(state: 'idle' | 'syncing' | 'error' | 'success', label: string | null = null) {
-        if (state === 'syncing' && this._syncState !== 'syncing') this._syncProgressPct = 4;
+        if (state === 'syncing' && this._syncState !== 'syncing') { this._syncProgressPct = 4; this._approvalNotified = null; }
         this._syncState = state;
         this._syncLabel = label;
         this.applySyncButtonsState();
@@ -384,6 +392,15 @@ export const syncController = controllerMethods<SyncHost>()({
 
     async promptAndSync(connId: number) {
         this.ensureModalsExist();
+        // Un relevé en arrière-plan peut attendre la validation d'une demande déjà envoyée sur le téléphone :
+        // en lancer un autre en enverrait une seconde. Il reprendra ici s'il échoue.
+        const running = await API.get<SyncStatus>('/api/bank-sync/status', { silent: true }).catch(() => null);
+        if (running?.is_running) {
+            const t = (k: string, fb: string) => (window.i18n && window.i18n.t(k)) || fb;
+            this.showToast(t('bank_sync_already_running', 'Un relevé est déjà en cours : validez la demande éventuelle sur votre application bancaire.'), 'info');
+            await this.checkBackgroundSyncStatus();
+            return;
+        }
         this.activeConnId = connId;
 
         if (!this.connections || this.connections.length === 0) {

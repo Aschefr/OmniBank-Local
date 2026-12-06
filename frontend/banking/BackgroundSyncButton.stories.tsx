@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite';
 import {expect, fn, waitFor} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import {BackgroundSyncButton, publishBackgroundSync} from './BackgroundSyncButton';
+import {syncController} from './sync';
 
 export default {
     title:'Banque/Relevé en arrière-plan', component:BackgroundSyncButton,
@@ -32,5 +33,40 @@ export const Progress: StoryObj<typeof BackgroundSyncButton> = {
         await waitFor(() => expect(button).toHaveTextContent(fr.bank_sync_refining));
         publishBackgroundSync({available:false});
         await waitFor(() => expect(button).not.toBeVisible());
+    },
+};
+
+// Au déverrouillage du coffre, la banque envoie une demande sur le téléphone : le relevé l'attend.
+// Le bouton le dit, le message ne s'affiche qu'une fois, et « Valider » ne relance pas un second relevé
+// (il enverrait une seconde demande).
+export const WaitingForPhoneApproval: StoryObj<typeof BackgroundSyncButton> = {
+    beforeEach() {
+        const previous = {API: window.API, i18n: window.i18n};
+        const progress = {total: 1, done: 0, current: 'Banque <locale>', phase: 'approval'};
+        Object.assign(window, {
+            API: {get: fn(async () => ({is_running: true, progress}))},
+            i18n: {t: (key: string) => (fr as Record<string, string>)[key]},
+        });
+        return () => { Object.assign(window, previous); };
+    },
+    play: async ({canvas}) => {
+        const showToast = fn();
+        const startFreshSync = fn();
+        const host = Object.assign({}, syncController, {
+            connections: [{id: 1, is_active: true}], showToast, ensureModalsExist: fn(), _startFreshSync: startFreshSync,
+        }) as unknown as typeof syncController & {connections: unknown[]};
+        const progress = {total: 1, done: 0, current: 'Banque <locale>', phase: 'approval' as const};
+        host.setButtonsState('syncing');
+        host._updateSyncProgress(progress);
+        host._updateSyncProgress({...progress, current_elapsed: 30});
+        const button = canvas.getByRole('button');
+        await waitFor(() => expect(button).toHaveTextContent(`Banque <locale> · ${fr.bank_sync_phase_approval}`));
+        await expect(showToast).toHaveBeenCalledOnce();
+        await expect(showToast).toHaveBeenCalledWith(fr.bank_sync_approval_waiting.replace('{bank}', 'Banque <locale>'), 'info');
+
+        await host.promptAndSync(1);
+        await expect(startFreshSync).not.toHaveBeenCalled();
+        await expect(showToast).toHaveBeenLastCalledWith(fr.bank_sync_already_running, 'info');
+        host._stopSyncPollingTracker();
     },
 };

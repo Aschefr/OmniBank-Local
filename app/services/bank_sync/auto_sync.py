@@ -146,6 +146,8 @@ def execute_auto_sync_for_connection(
     def _on_fetch_event(event: str, data: Dict[str, Any]) -> None:
         if event == "progress" and data.get("step") == "sync_account":
             _set_sync_phase(pid, "account", data.get("account"))
+        elif event == "progress" and data.get("step") == "approval":
+            _set_sync_phase(pid, "approval")
 
     try:
         _t_fetch = time.time()
@@ -156,7 +158,8 @@ def execute_auto_sync_for_connection(
             since_days=30,
             event_callback=_on_fetch_event,
             defer_ai=True,
-            catch_up=True
+            catch_up=True,
+            wait_in_background=True
         )
         from app.services.autopilot_service import process_incoming_batch
         _set_sync_phase(pid, "classify")
