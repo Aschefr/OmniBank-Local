@@ -44,11 +44,11 @@ fn kill_sidecar(state: &SidecarState) {
 
 /// Nettoie silencieusement les résidus des mises à jour précédentes.
 /// N'efface QUE les fichiers générés par le mécanisme d'update Tauri/WiX :
-///   - Fichiers .msi.partial dans %TEMP% liés à OmniBank
+///   - Fichiers .msi.partial dans %TEMP% liés à Sesterix (ou OmniBank, ancien nom)
 ///   - Caches d'extraction PyInstaller --onefile (_MEI* avec marqueur omnibank-api.exe)
 ///   - Fichiers update*.msi téléchargés par tauri-plugin-updater dans %TEMP%
-///   - Fichiers OmniBank*.msi dans %LOCALAPPDATA%\Temp
-///   - Dossiers OmniBank-X.Y.Z-updater-* de tauri-plugin-updater, chacun avec une copie du MSI
+///   - Fichiers Sesterix*.msi ou OmniBank*.msi dans %LOCALAPPDATA%\Temp
+///   - Dossiers Sesterix-X.Y.Z-updater-* (ou OmniBank-…) de tauri-plugin-updater, chacun avec une copie du MSI
 ///
 /// JAMAIS touchés : base de données, licence, configuration utilisateur.
 fn cleanup_old_update_artifacts() {
@@ -74,12 +74,12 @@ fn cleanup_old_update_artifacts() {
         }
     }
 
-    // 2. Fichiers .msi partiels ou MSI OmniBank résiduels dans %TEMP%
+    // 2. Fichiers .msi partiels ou MSI Sesterix (ou OmniBank, ancien nom) résiduels dans %TEMP%
     if let Ok(entries) = std::fs::read_dir(&temp_dir) {
         for entry in entries.flatten() {
             let name = entry.file_name();
             let name_str = name.to_string_lossy().to_lowercase();
-            let is_omnibank_msi = name_str.contains("omnibank") &&
+            let is_omnibank_msi = (name_str.contains("omnibank") || name_str.contains("sesterix")) &&
                 (name_str.ends_with(".msi") || name_str.ends_with(".msi.partial"));
             if is_omnibank_msi && entry.path().is_file() {
                 eprintln!("[cleanup] Suppression MSI résidu: {:?}", entry.path());
@@ -88,14 +88,14 @@ fn cleanup_old_update_artifacts() {
         }
     }
 
-    // 3. Cache WiX dans %LOCALAPPDATA%\Temp (uniquement fichiers OmniBank)
+    // 3. Cache WiX dans %LOCALAPPDATA%\Temp (uniquement fichiers Sesterix ou OmniBank)
     if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
         let wix_temp = PathBuf::from(&local_app_data).join("Temp");
         if let Ok(entries) = std::fs::read_dir(&wix_temp) {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let name_str = name.to_string_lossy().to_lowercase();
-                if name_str.contains("omnibank") && entry.path().is_file() {
+                if (name_str.contains("omnibank") || name_str.contains("sesterix")) && entry.path().is_file() {
                     eprintln!("[cleanup] Suppression cache LOCALAPPDATA\\Temp: {:?}", entry.path());
                     let _ = std::fs::remove_file(entry.path());
                 }
@@ -126,9 +126,11 @@ fn cleanup_old_update_artifacts() {
 
 const UPDATER_DIR_MIN_AGE: Duration = Duration::from_secs(3600);
 
-/// Nom d'un dossier de téléchargement de tauri-plugin-updater : `OmniBank-<version>-updater-<suffixe>`.
+/// Nom d'un dossier de téléchargement de tauri-plugin-updater : `Sesterix-<version>-updater-<suffixe>`
+/// (`OmniBank-…` pour les mises à jour lancées depuis une version d'avant le changement de nom).
 fn is_updater_dir_name(name: &str) -> bool {
-    name.strip_prefix("OmniBank-")
+    name.strip_prefix("Sesterix-")
+        .or_else(|| name.strip_prefix("OmniBank-"))
         .and_then(|rest| rest.split_once("-updater-"))
         .is_some_and(|(version, suffix)| {
             !suffix.is_empty() && version.starts_with(|c: char| c.is_ascii_digit())
@@ -143,6 +145,8 @@ mod tests {
     fn only_updater_download_folders_match() {
         assert!(is_updater_dir_name("OmniBank-1.1.8-updater-wipZRw"));
         assert!(is_updater_dir_name("OmniBank-1.4.1-updater-a"));
+        assert!(is_updater_dir_name("Sesterix-1.17.0-updater-xYz12"));
+        assert!(!is_updater_dir_name("Sesterix-1.17.0"));
         assert!(!is_updater_dir_name("OmniBank-1.1.8-updater-"));
         assert!(!is_updater_dir_name("OmniBank-updater-abc"));
         assert!(!is_updater_dir_name("OmniBank-1.1.8"));
@@ -389,14 +393,14 @@ fn main() {
                 // Also display a native error dialog
                 let dialog_app = app_handle.clone();
                 let dialog_msg = format!(
-                    "Échec du démarrage du moteur local OmniBank.\n\n{}\n\nJournal d'erreurs :\n{}\n\nUne version antérieure peut être téléchargée depuis les Releases GitHub (désinstallez simplement la version actuelle au préalable).",
+                    "Échec du démarrage du moteur local Sesterix.\n\n{}\n\nJournal d'erreurs :\n{}\n\nUne version antérieure peut être téléchargée depuis les Releases GitHub (désinstallez simplement la version actuelle au préalable).",
                     err_detail,
                     log_str
                 );
                 std::thread::spawn(move || {
                     dialog_app.dialog()
                         .message(&dialog_msg)
-                        .title("OmniBank — Échec de démarrage")
+                        .title("Sesterix — Échec de démarrage")
                         .kind(MessageDialogKind::Error)
                         .buttons(MessageDialogButtons::Ok)
                         .blocking_show();
@@ -421,7 +425,7 @@ fn main() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while building OmniBank")
+        .expect("error while building Sesterix")
         .run(|app_handle, event| {
             if let tauri::RunEvent::Exit = event {
                 // Guaranteed to fire on app exit — kill the sidecar
@@ -459,7 +463,7 @@ async fn check_for_updates(app: tauri::AppHandle) {
             std::thread::spawn(move || {
                 let accepted = app_for_dialog.dialog()
                     .message(&msg)
-                    .title("Mise a jour OmniBank")
+                    .title("Mise a jour Sesterix")
                     .kind(MessageDialogKind::Info)
                     .buttons(MessageDialogButtons::OkCancel)
                     .blocking_show();
@@ -470,7 +474,7 @@ async fn check_for_updates(app: tauri::AppHandle) {
             if user_accepted {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.eval(
-                        "document.title = 'OmniBank — Téléchargement de la mise à jour...';"
+                        "document.title = 'Sesterix — Téléchargement de la mise à jour...';"
                     );
                 }
 
@@ -509,7 +513,7 @@ async fn check_for_updates(app: tauri::AppHandle) {
                         let handle = std::thread::spawn(move || {
                             app2.dialog()
                                 .message("Mise a jour installee ! L'application va redemarrer.")
-                                .title("OmniBank")
+                                .title("Sesterix")
                                 .kind(MessageDialogKind::Info)
                                 .buttons(MessageDialogButtons::Ok)
                                 .blocking_show();
@@ -530,7 +534,7 @@ async fn check_for_updates(app: tauri::AppHandle) {
                         });
                         let _ = handle.join();
                         if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.eval("document.title = 'OmniBank';");
+                            let _ = window.eval("document.title = 'Sesterix';");
                         }
                     }
                 }

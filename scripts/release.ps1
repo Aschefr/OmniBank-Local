@@ -148,7 +148,7 @@ npx tauri build 2>&1 | ForEach-Object {
     if ($line -match "Finished|Built|bundle") { Write-Host "  $line" -ForegroundColor Green }
 }
 $ErrorActionPreference = $prevPref
-$msiName = "OmniBank_${Version}_x64_fr-FR.msi"
+$msiName = "Sesterix_${Version}_x64_fr-FR.msi"
 $msiPath = "src-tauri\target\release\bundle\msi\$msiName"
 if (-not (Test-Path $msiPath)) {
     Write-Host "ERROR: MSI not found at $msiPath" -ForegroundColor Red

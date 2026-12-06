@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sesterix s'appelait OmniBank. Pendant une mise à jour, l'installeur de Tauri ne retire pas les
+  raccourcis de l'ancienne version (RemoveShortcuts a la condition « NOT UPGRADINGPRODUCTCODE »),
+  car la nouvelle version recrée d'habitude les mêmes. Ceux d'OmniBank portent l'ancien nom et
+  pointent vers C:\Program Files\OmniBank, qui n'existe plus : ce composant les retire.
+  RemoveFolder ne supprime un dossier que s'il est vide.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="ProgramMenuFolder">
+      <Directory Id="LegacyOmniBankProgramsFolder" Name="OmniBank" />
+    </DirectoryRef>
+    <DirectoryRef Id="ProgramFiles64Folder">
+      <Directory Id="LegacyOmniBankInstallDir" Name="OmniBank" />
+    </DirectoryRef>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="LegacyOmniBankCleanup" Guid="ee3af4eb-b828-45a1-a17b-60cce0c88ca2" Win64="yes">
+        <RemoveFile Id="LegacyOmniBankDesktopShortcut" Directory="DesktopFolder" Name="OmniBank.lnk" On="install" />
+        <RemoveFile Id="LegacyOmniBankStartMenuShortcut" Directory="LegacyOmniBankProgramsFolder" Name="OmniBank.lnk" On="install" />
+        <RemoveFolder Id="LegacyOmniBankStartMenuFolder" Directory="LegacyOmniBankProgramsFolder" On="install" />
+        <RemoveFile Id="LegacyOmniBankUninstallShortcut" Directory="LegacyOmniBankInstallDir" Name="Uninstall OmniBank.lnk" On="install" />
+        <RemoveFolder Id="LegacyOmniBankInstallFolder" Directory="LegacyOmniBankInstallDir" On="install" />
+        <RegistryValue Root="HKLM" Key="Software\Amify Studio\Sesterix" Name="LegacyOmniBankCleanup" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

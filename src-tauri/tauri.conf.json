@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-config-schema/schema.json",
-  "productName": "OmniBank",
+  "productName": "Sesterix",
   "version": "1.16.0",
   "identifier": "com.amifystudio.omnibank",
   "build": {
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "OmniBank",
+        "title": "Sesterix",
         "url": "loading.html",
         "width": 1600,
         "height": 900,
@@ -45,7 +45,10 @@
     ],
     "windows": {
       "wix": {
-        "language": "fr-FR"
+        "language": "fr-FR",
+        "upgradeCode": "dd439b6c-d707-59fc-8ac8-2bd23237243b",
+        "fragmentPaths": ["wix/legacy-omnibank-cleanup.wxs"],
+        "componentRefs": ["LegacyOmniBankCleanup"]
       },
       "nsis": {
         "installMode": "perMachine",
