@@ -3872,7 +3872,7 @@
   "server_demo_write_ignored": "Mode démo : les modifications ne sont pas enregistrées.",
   "server_demo_chat_reply": "En mode démo, l'assistant ne répond pas : il fonctionne sur le serveur Sesterix de l'utilisateur, avec un modèle d'IA local. Une fois un serveur connecté, il analyse les dépenses, les budgets et les projets.",
   "server_privacy_link": "🔒 Politique de confidentialité",
-  "server_privacy_url": "https://amify-studio.fr/omnibank/confidentialite/",
+  "server_privacy_url": "https://amify-studio.fr/sesterix/confidentialite/",
   "server_connection_forget": "🗑️ Oublier ce serveur / Effacer les données locales",
   "server_connection_require_host": "Veuillez saisir une adresse IP ou un nom de domaine.",
   "server_connection_testing": "⏳ Test de connexion en cours...",
