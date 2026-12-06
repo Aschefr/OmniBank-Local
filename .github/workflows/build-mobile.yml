@@ -62,8 +62,7 @@ jobs:
       - name: Build Android APK & Play Store AAB
         working-directory: android
         env:
-          ANDROID_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_VERSION_NAME: "1.2.11"
+          # versionName / versionCode : lus dans package.json par android/app/build.gradle
           ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.keystore_path }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -143,7 +142,6 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath $RUNNER_TEMP/OmniBank.xcarchive \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             archive
 
       - name: Verify iOS Xcode Project Compilation (Unsigned CI Check)

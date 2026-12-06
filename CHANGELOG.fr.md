@@ -2,6 +2,11 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [Unreleased]
+
+- Applis mobiles : le mode démo hors ligne, disponible sans serveur, affiche de nouveau un jeu de données complet sur tous les écrans. Les modifications n'y sont pas enregistrées, et l'assistant explique qu'il fonctionne sur votre propre serveur.
+- Applis mobiles : un lien vers la politique de confidentialité apparaît sur l'écran de connexion au serveur et dans le menu.
+
 ## [1.16.0] - 2026-12-06
 
 - Toute l'interface a été reconstruite sur une nouvelle base technique (React et TypeScript), avec les mêmes écrans, les mêmes chiffres et les mêmes fonctions. Merci à holblin pour ce travail.

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Mobile apps: the offline demo mode, available without a server, again shows a complete sample dataset on every screen. Changes made there are not saved, and the assistant explains that it runs on your own server.
+- Mobile apps: a link to the privacy policy now appears on the server connection screen and in the menu.
+
 ## [1.16.0] - 2026-12-06
 
 - The whole interface was rebuilt on a new technical base (React and TypeScript), with the same screens, the same figures and the same features. Thanks to holblin for this work.

@@ -2,7 +2,7 @@ import {dismissMobileSidebar} from '../layout/useMobileSidebar';
 export interface FoundServer {ip: string; port: string; name: string; version: string}
 // server_config.js - Remote Server, Local Network Auto-Discovery & Offline Store Demo Mode
 
-import {demoResponse, initialDemoState} from './offlineDemo';
+import {demoResponse} from './offlineDemo';
 interface ServerSession {host: string; port: string; autoScan: boolean}
 let session: ServerSession | null = null;
 const listeners = new Set<() => void>();
@@ -19,8 +19,6 @@ export const serverDialogSession = {
 };
 
 export const ServerConfig = {
-    _demoState: null as ReturnType<typeof initialDemoState> | null,
-
     isDemoMode() {
         return localStorage.getItem('omnibank_demo_mode') === 'true';
     },
@@ -37,12 +35,8 @@ export const ServerConfig = {
         this.openModal({ autoScan: true });
     },
 
-    _getDemoState() {
-        return this._demoState ??= initialDemoState();
-    },
-
     handleDemoRequest(url: string, config: RequestInit = {}) {
-        return demoResponse(url, config, this._getDemoState());
+        return demoResponse(url, config);
     },
 
     openModal({autoScan = false} = {}) {

@@ -89,12 +89,22 @@ with open('app/main.py', 'r', encoding='utf-8', newline='') as f:
     content = re.sub(r'version=\x22[0-9\.]+\x22', f'version=\x22{v}\x22', f.read())
 with open('app/main.py', 'w', encoding='utf-8', newline='') as f:
     f.write(content)
+# iOS : MARKETING_VERSION = version, CURRENT_PROJECT_VERSION = même calcul que le versionCode Android
+major, minor, patch = (int(re.match(r'\d+', x).group()) for x in v.split('.')[:3])
+pbx = 'ios/App/App.xcodeproj/project.pbxproj'
+with open(pbx, 'r', encoding='utf-8', newline='') as f:
+    content = f.read()
+content = re.sub(r'MARKETING_VERSION = [^;]+;', f'MARKETING_VERSION = {v};', content)
+content = re.sub(r'CURRENT_PROJECT_VERSION = [^;]+;', f'CURRENT_PROJECT_VERSION = {major * 10000 + minor * 100 + patch};', content)
+with open(pbx, 'w', encoding='utf-8', newline='') as f:
+    f.write(content)
 print(f'Bumped to {v}')
 "@ $Version
 
 Write-Host "  package.json: $Version" -ForegroundColor Green
 Write-Host "  tauri.conf.json: $Version" -ForegroundColor Green
 Write-Host "  app/main.py: $Version" -ForegroundColor Green
+Write-Host "  iOS project.pbxproj: $Version (Android lit package.json)" -ForegroundColor Green
 
 # --- Step 2: Build sidecar ---
 if (-not $SkipSidecar) {

@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {useEffect, useRef, useState, useSyncExternalStore, type CSSProperties} from 'react';
 import type {ShellActions} from '../layout/shellActions';
 import {serverDialogSession, type FoundServer} from './serverConfig';
 import {ServerResults} from './ServerResults';
@@ -29,6 +29,11 @@ export function ServerDialog({server}: Pick<ShellActions, 'server'>) {
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 const translate: Translate = (key, params) => (params ? window.i18n?.tp(key, params) : window.i18n?.t(key)) ?? key;
+
+/** Lien vers la politique de confidentialité des applis mobiles (exigé dans l'appli par Apple et Google). */
+export function PrivacyPolicyLink({t = translate, style}: {t?: Translate; style?: CSSProperties}) {
+    return <a href={t('server_privacy_url')} target="_blank" rel="noopener noreferrer" style={{color: 'var(--text-muted)', ...style}}>{t('server_privacy_link')}</a>;
+}
 
 export function ServerConnectionForm({server, initial, t = translate}: {
     t?: Translate;
@@ -134,6 +139,7 @@ export function ServerConnectionForm({server, initial, t = translate}: {
             <div style={{marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border-color)'}}>
                 <button className="btn btn-secondary" style={{width: '100%', fontSize: '12.5px', padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', borderStyle: 'dashed'}} onClick={() => server.enableDemoMode()}>{t('server_connection_demo')}</button>
                 <button className="btn btn-secondary" style={{width: '100%', marginTop: '8px', fontSize: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)'}} onClick={() => server.resetLocalAppData()}>{t('server_connection_forget')}</button>
+                <PrivacyPolicyLink t={t} style={{display: 'block', textAlign: 'center', marginTop: '12px', fontSize: '12px'}} />
             </div>
         </div>
     </div>

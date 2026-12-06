@@ -15,6 +15,7 @@ import {SidebarFinancialSummary} from '../accounts/SidebarFinancialSummary';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
 import {QuickPaySettings} from '../accounts/QuickPaySettings';
 import type {ShellActions} from '../layout/shellActions';
+import {PrivacyPolicyLink} from '../settings/ServerDialog';
 
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
     const {revealed}=useSyncExternalStore(startupState.subscribe,startupState.snapshot);
@@ -72,6 +73,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                         <div className="sidebar-section-title" data-i18n="mobile_select_language">{translateUi("mobile_select_language", "LANGUE")}</div>
                         <div id="mobileLangList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}><LanguagePicker {...picker} variant="mobile"/></div>
                     </div>
+                    <PrivacyPolicyLink style={{display: 'block', margin: '14px 0 4px', fontSize: '12px'}}/>
                 </nav>
                 <div className="sidebar-accounts-card" id="sidebarAccountsCard"></div>
                 <div className="sidebar-stats">
