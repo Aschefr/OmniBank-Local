@@ -271,6 +271,7 @@ export function OperationDialog({form, open}: Props) {
                 </button>
                 <div id="op_autopilot_learn_container" style={{display: reviewing ? 'block' : 'none', background: 'rgba(99,102,241,0.06)', border: '1px solid rgba(99,102,241,0.25)', borderRadius: '8px', padding: '10px 14px'}}>
                     <div id="op_autopilot_gateway_note" className="gw-note" style={{display: fields.gateway ? undefined : 'none'}}><span aria-hidden="true">ⓘ</span><div><div className="gw-note-title">{services.t('gateway_learn_title')}</div><div className="gw-note-text">{services.t('gateway_learn_text')}</div></div></div>
+                    <div id="op_autopilot_generalist_note" className="gw-note gw-note-warn" style={{display: fields.generalist && !fields.gateway ? undefined : 'none'}}><span aria-hidden="true">⚠</span><div><div className="gw-note-title">{services.t('generalist_learn_title')}</div><div className="gw-note-text">{services.t('generalist_learn_text')}</div></div></div>
                     <label id="op_autopilot_learn_card" style={{display: fields.gateway ? 'none' : 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', margin: '0', userSelect: 'none'}}>
                         <input type="checkbox" id="op_autopilot_learn_rule" checked={fields.learnRule} onChange={event => adapter.setLearnRule(event.currentTarget.checked)} style={{width: '16px', height: '16px', accentColor: 'var(--accent)', marginTop: '2px'}} />
                         <div style={{flex: '1'}}>

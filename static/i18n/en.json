@@ -4391,6 +4391,8 @@
   "autopilot_restore_error": "The restore failed.",
   "gateway_learn_title": "Payment through an intermediary (PayPal, SumUp…)",
   "gateway_learn_text": "This label does not say who was paid, so no rule is created. This name will be suggested for the next payments of the same amount, around the same day of the month.",
+  "generalist_learn_title": "Store that sells everything (Amazon, Carrefour…)",
+  "generalist_learn_text": "A rule would give this name and category to every future purchase from this merchant. Tick the box only if all these purchases are alike.",
   "autopilot_reason_gateway_match": "Recognised by amount",
   "autopilot_reason_gateway_match_desc": "Payment through an intermediary (PayPal…): name and category taken from a payment already named, with the same amount, around the same day of the month.",
   "autopilot_reason_gateway_unknown": "Payment intermediary",

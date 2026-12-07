@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 - When the vault is unlocked and the bank asks for an approval in its app, the background statement now waits for that request instead of dropping it, so a single approval on the phone is enough. While a statement is running, the approval button no longer starts a second one.
 - The incident report no longer shows account names from the bank or amounts in euros.
+- The locate button in the Auto-Pilot journal highlights the operation in the history again. The highlight had stopped showing in every browser. The same fix brings back the budget section flash and the glow on statement fields updated by the AI.
+- For stores that sell everything (Amazon, Carrefour, Fnac…), "Memorize this rule" is now unticked when an operation is corrected, with a warning: a rule would give the same name and category to every future purchase there. It can still be ticked.
+- An operation no longer joins a recurring expense on the merchant name alone: the amount must also be close. A €49 purchase from a company no longer joins its €2.99 storage subscription, and price rises are still followed.
 
 ## [1.16.0] - 2026-12-06
 

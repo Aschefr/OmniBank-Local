@@ -105,6 +105,15 @@ def template_matches_labels(db: Session, tpl: RecurrenceTemplate, txs: List[Tran
     return bool(label_words(tpl.description) & words)
 
 
+NAME_MATCH_AMOUNT_TOLERANCE = 0.25
+
+
+def _close_amount(amount: float, template_amount: Optional[float]) -> bool:
+    """Montant à 25 % près de celui de la récurrence, pour un rattachement sur le seul nom du marchand."""
+    reference = abs(float(template_amount or 0.0))
+    return reference > 0 and abs(abs(amount) - reference) <= reference * NAME_MATCH_AMOUNT_TOLERANCE
+
+
 def _is_valid_expense_for_recurrence(tx: Transaction) -> bool:
     """
     Filtre strict sur les dépenses récurrentes :
@@ -470,12 +479,15 @@ def process_recurrence_promotions(
                     elif not existing_tpl:
                         existing_tpl = lt
 
-            # Vérifier par correspondance de libellé marchand
+            # Vérifier par correspondance de libellé marchand. Le montant doit rester proche (une hausse de prix
+            # passe) : un achat Apple à 49 € n'est pas l'abonnement de stockage à 2,99 €.
             if not existing_tpl and not closed_tpl:
                 all_acc_tpls = db.query(RecurrenceTemplate).filter(
                     RecurrenceTemplate.from_account_id == account_id
                 ).all()
                 for atpl in all_acc_tpls:
+                    if not _close_amount(amt, atpl.amount):
+                        continue
                     if atpl.description and clean_merchant and (
                         atpl.description.strip().lower() == clean_merchant.strip().lower() or
                         clean_merchant.strip().lower() in atpl.description.strip().lower() or

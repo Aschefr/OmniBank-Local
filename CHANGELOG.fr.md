@@ -6,6 +6,9 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 - Au déverrouillage du coffre, quand la banque demande une validation dans son application, le relevé en arrière-plan attend désormais cette demande au lieu de l'abandonner : une seule validation sur le téléphone suffit. Pendant un relevé, le bouton de validation n'en lance plus un second.
 - Le rapport d'incident n'affiche plus les noms des comptes donnés par la banque ni les montants en euros.
+- Le bouton « Localiser l'élément associé » du journal de l'Auto-Pilote surligne de nouveau l'opération dans l'historique. Le surlignage ne s'affichait plus dans aucun navigateur. La même correction rétablit le clignotement des sections de budget et la lueur des champs mis à jour par l'IA dans la revue du relevé.
+- Pour les enseignes qui vendent de tout (Amazon, Carrefour, Fnac…), « Mémoriser cette règle » est désormais décochée à la correction d'une opération, avec une mise en garde : une règle donnerait le même nom et la même catégorie à tous les prochains achats chez ce marchand. La case peut toujours être cochée.
+- Une opération ne rejoint plus une récurrence sur le seul nom du marchand : le montant doit aussi être proche. Un achat à 49 € chez une société ne rejoint plus son abonnement de stockage à 2,99 €, et les hausses de prix restent suivies.
 
 ## [1.16.0] - 2026-12-06
 

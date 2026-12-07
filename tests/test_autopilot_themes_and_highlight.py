@@ -88,3 +88,16 @@ def test_autopilot_view_collapsible_methods():
 
     # Theme cleanups (no hardcoded rgba(255,255,255,0.05) in reasons)
     assert "ap-reason-badge" in (components / "DecisionSheetHeader.tsx").read_text(encoding="utf-8")
+
+
+def test_keyframes_have_no_important():
+    """Les navigateurs ignorent une déclaration `!important` dans @keyframes : l'animation n'affiche alors rien."""
+    for css in Path(BASE_DIR, "static", "css").rglob("*.css"):
+        text = css.read_text(encoding="utf-8")
+        for match in re.finditer(r"@keyframes\s+([\w-]+)\s*\{", text):
+            depth, i = 1, match.end()
+            while depth:
+                depth += {"{": 1, "}": -1}.get(text[i], 0)
+                i += 1
+            assert "!important" not in text[match.end():i], f"{css.name}: @keyframes {match.group(1)}"
+    assert "@keyframes rowHighlightFade" not in Path(BASE_DIR, "static", "css", "views", "bank_sync.css").read_text(encoding="utf-8")

@@ -60,7 +60,7 @@ const editorServices: EditorServices = {
     money: (amount, currency) => formatCurrency(amount, currency),
     savePreference: (key, enabled) => ProfileStorage.set(key, String(enabled)),
     baseCurrency: () => window.appBaseCurrency || 'EUR',
-    isGateway: label => gatewayHint.isGateway(label),
+    labelKind: label => gatewayHint.labelKind(label),
 };
 
 export const operationForm = controllerMethods<FormState>()({

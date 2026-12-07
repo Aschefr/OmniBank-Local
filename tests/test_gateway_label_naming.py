@@ -185,6 +185,11 @@ def test_api_flags_gateway_label_and_inactive_rule(db):
             assert sim["is_gateway"] is True
             other = c.post("/api/smart-labels/simulate", json={"raw_label": "PAYPAL *STREAMINGCO", "use_ai_fallback": False}).json()
             assert other["is_gateway"] is False
+            # Enseigne généraliste : la fenêtre de correction laisse « Mémoriser cette règle » décochée
+            shop = c.post("/api/smart-labels/simulate", json={"raw_label": "CB AMAZON PAYMENTS EUROPE S C A", "use_ai_fallback": False}).json()
+            assert shop["is_generalist_merchant"] is True and shop["is_gateway"] is False
+            phone = c.post("/api/smart-labels/simulate", json={"raw_label": "PRLV FREE MOBILE", "use_ai_fallback": False}).json()
+            assert phone["is_generalist_merchant"] is False
             rules = {m["raw_pattern"]: m for m in c.get("/api/smart-labels/mappings").json()}
             assert rules["PAYPAL EUROPE S A R L ET CIE S C A"]["is_gateway_inactive"] is True
     finally:

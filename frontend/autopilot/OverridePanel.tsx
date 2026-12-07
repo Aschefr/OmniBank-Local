@@ -71,6 +71,7 @@ function OverridePanel({session,close,t}:{session:OverrideSession;close():void;t
     const [forecastId,setForecastId] = useState<number|null>(null);
     const [learnRule,setLearnRule] = useState(true);
     const [gateway,setGateway] = useState<boolean|null>(session.rawLabel?.trim() ? null : false);
+    const [generalist,setGeneralist] = useState(false);
     const [classifying,setClassifying] = useState(false);
     const [saving,setSaving] = useState(false);
     const descriptionRef = useRef<HTMLInputElement>(null);
@@ -116,8 +117,14 @@ function OverridePanel({session,close,t}:{session:OverrideSession;close():void;t
     useEffect(() => {
         if (!session.rawLabel?.trim()) return;
         let current = true;
-        void gatewayHint.isGateway(session.rawLabel).then(result => {
-            if (current) setGateway(result);
+        void gatewayHint.labelKind(session.rawLabel).then(result => {
+            if (!current) return;
+            setGateway(result.gateway);
+            // Enseigne généraliste : la règle n'est créée que si l'utilisateur coche la case
+            if (!result.gateway && result.generalist) {
+                setGeneralist(true);
+                setLearnRule(false);
+            }
         });
         return () => { current = false; };
     }, [session.rawLabel]);
@@ -256,13 +263,18 @@ function OverridePanel({session,close,t}:{session:OverrideSession;close():void;t
                         <div className="gw-note-title">{t('gateway_learn_title')}</div>
                         <div className="gw-note-text">{t('gateway_learn_text')}</div>
                     </div>
-                </div> : <label className="ap-override-rule-card" id="overrideLearnCard" htmlFor="overrideLearnRule">
+                </div> : <>{generalist && <div id="overrideGeneralistNote" className="gw-note gw-note-warn">
+                    <Icon name="warning-circle" size={15}/><div>
+                        <div className="gw-note-title">{t('generalist_learn_title')}</div>
+                        <div className="gw-note-text">{t('generalist_learn_text')}</div>
+                    </div>
+                </div>}<label className="ap-override-rule-card" id="overrideLearnCard" htmlFor="overrideLearnRule">
                     <input type="checkbox" id="overrideLearnRule" checked={learnRule} onChange={event => setLearnRule(event.target.checked)}/>
                     <div>
                         <span className="ap-override-rule-title">{t('autopilot_override_learn_rule')}</span>
                         <span className="ap-override-rule-desc">{t('autopilot_override_learn_rule_desc')}</span>
                     </div>
-                </label>}
+                </label></>}
             </div>
             <div className="ap-override-footer">
                 <button type="button" className="btn btn-secondary" onClick={close}>{t('btn_cancel')}</button>

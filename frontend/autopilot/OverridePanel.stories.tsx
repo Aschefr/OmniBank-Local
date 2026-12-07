@@ -168,3 +168,30 @@ export const GatewayReviewService:Story = {
         }
     },
 };
+
+const submitGeneralist = fn<OverrideSession['submit']>(async () => true);
+
+/** Enseigne généraliste : la case arrive décochée avec une mise en garde, l'utilisateur peut quand même la cocher. */
+export const GeneralistMerchantLeavesTheRuleUnticked:Story = {
+    args:{session:{...decision, description:'Amazon - Lampe de bureau', rawLabel:'CB AMAZON PAYMENTS EUROPE', submit:submitGeneralist}},
+    play:async ({canvas,userEvent}) => {
+        const previousApi = Object.getOwnPropertyDescriptor(window,'API');
+        const post = fn(async () => ({is_gateway:false, is_generalist_merchant:true}));
+        Object.defineProperty(window,'API',{value:{post},configurable:true});
+        try {
+            await userEvent.click(canvas.getByRole('button',{name:'Open correction'}));
+            await canvas.findByText(fr.generalist_learn_title);
+            const learn = canvas.getByRole('checkbox',{name:new RegExp(fr.autopilot_override_learn_rule)});
+            await expect(learn).not.toBeChecked();
+            await userEvent.click(canvas.getByRole('button',{name:fr.btn_save}));
+            await expect(submitGeneralist).toHaveBeenLastCalledWith(expect.objectContaining({learnRule:false}));
+            await userEvent.click(canvas.getByRole('button',{name:'Open correction'}));
+            await userEvent.click(await canvas.findByRole('checkbox',{name:new RegExp(fr.autopilot_override_learn_rule)}));
+            await userEvent.click(canvas.getByRole('button',{name:fr.btn_save}));
+            await expect(submitGeneralist).toHaveBeenLastCalledWith(expect.objectContaining({learnRule:true}));
+        } finally {
+            if (previousApi) Object.defineProperty(window,'API',previousApi);
+            else Reflect.deleteProperty(window,'API');
+        }
+    },
+};

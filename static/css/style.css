@@ -12,19 +12,19 @@
 @import url('./components/buttons.css?v=83');
 @import url('./components/forms.css?v=84');
 @import url('./components/modals.css?v=104');
-@import url('./components/tables.css?v=84');
+@import url('./components/tables.css?v=85');
 @import url('./components/badges.css?v=82');
 @import url('./components/category_picker.css?v=82');
 @import url('./components/phone_list.css?v=1');
-@import url('./components/gateway_note.css?v=1');
+@import url('./components/gateway_note.css?v=2');
 @import url('./components/notifications.css?v=95');
 
 /* 3. View-Specific Layouts */
 @import url('./views/dashboard.css?v=83');
 @import url('./views/analytics.css?v=110');
 @import url('./views/analytics_trends.css?v=4');
-@import url('./views/budgets.css?v=124');
-@import url('./views/bank_sync.css?v=83');
+@import url('./views/budgets.css?v=125');
+@import url('./views/bank_sync.css?v=84');
 @import url('./views/recurrences.css?v=101');
 @import url('./views/chat.css?v=83');
 @import url('./views/settings.css?v=101');

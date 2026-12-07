@@ -22,7 +22,7 @@ export interface EditorServices {
     attachment?: Pick<AttachmentProps,'upload'|'report'|'url'|'open'>;
     money?(amount: number, currency?: string): string;
     savePreference?(key: 'form_keep_open' | 'form_clear_after_save', enabled: boolean): void;
-    isGateway?(label: string): Promise<boolean>;
+    labelKind?(label: string): Promise<{gateway: boolean; generalist: boolean}>;
     rates(): Promise<ExchangeRate[]>;
     recipientAccounts: TransferDestinationProps['accounts'];
     t(key: string): string;
@@ -80,6 +80,7 @@ interface Fields {
     reviewContext: ReviewContext | null;
     reviewRevision: number;
     gateway: boolean;
+    generalist: boolean;
     learnRule: boolean;
     open: boolean;
     type: string;
@@ -111,7 +112,7 @@ const initialFields: Fields = {
     description: '', history: {}, original: undefined,
     operationDate: '', entryDate: '', reconciliationDate: '',
     salary: false, checkSlip: '', checkSlipEnabled: false,
-    ghost: false, reviewSource: undefined, reviewContext: null, reviewRevision: 0, gateway: false, learnRule: true,
+    ghost: false, reviewSource: undefined, reviewContext: null, reviewRevision: 0, gateway: false, generalist: false, learnRule: true,
     open: false, type: 'neutral', typeLabel: 'neutral',
     amount: '', symbol: '€', accounts: [], from: '', to: '', closedSuffix: ' (Fermé)',
     profiles: [], cross: false, foreign: false, originalAmount: '', originalCurrency: 'USD',
@@ -194,10 +195,12 @@ export function useOperationEditorFields(services = defaults, onAccountsChanged?
 
         function setReviewSource(source: ReviewSource | undefined, context: ReviewContext | null) {
             const request = ++reviewRevision.current;
-            update({reviewSource: source, reviewContext: context, reviewRevision: request, gateway: false, learnRule: true});
-            if (context && source?.raw && callbacks.current.services.isGateway) {
-                void callbacks.current.services.isGateway(source.raw).then(gateway => {
-                    if (request === reviewRevision.current && gateway) update({gateway: true, learnRule: false});
+            update({reviewSource: source, reviewContext: context, reviewRevision: request, gateway: false, generalist: false, learnRule: true});
+            if (context && source?.raw && callbacks.current.services.labelKind) {
+                void callbacks.current.services.labelKind(source.raw).then(({gateway, generalist}) => {
+                    if (request !== reviewRevision.current) return;
+                    // Enseigne généraliste : la règle n'est créée que si l'utilisateur coche la case
+                    if (gateway || generalist) update({gateway, generalist: !gateway && generalist, learnRule: false});
                 });
             }
         }
