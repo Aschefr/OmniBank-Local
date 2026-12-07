@@ -6,6 +6,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite';
 import {expect, fn, waitFor} from 'storybook/test';
 import {OfflineDemoBanner, ServerConnectionForm, ServerDialog} from './ServerDialog';
 import {ServerConfig} from './serverConfig';
+import {api} from '../common/api';
 
 function labels(dictionary: Record<string,string>) {
     return (key: string, params: Record<string,string | number> = {}) =>
@@ -203,5 +204,48 @@ export const CloudflareAccessServiceToken: StoryObj<typeof ServerConnectionForm>
             'http://https://sesterix.example.test:443',
             {clientId: 'cf-id.access', clientSecret: 'cf-secret-token'},
         );
+    },
+};
+
+export const SavedCloudflareTokenStaysWithItsServer: StoryObj<typeof ServerConnectionForm> = {
+    args: {initial: {host: 'sesterix.example.test', port: '443', autoScan: false, cfClientId: 'cf-id.access', cfClientSecret: 'cf-secret-token'}},
+    play: async ({canvas, userEvent, args}) => {
+        const test = canvas.getByRole('button', {name: fr.server_connection_test});
+        await userEvent.click(test);
+        await expect(args.server.testConnection).toHaveBeenLastCalledWith(
+            'sesterix.example.test', '443', expect.any(AbortSignal),
+            {clientId: 'cf-id.access', clientSecret: 'cf-secret-token'},
+        );
+        // Un autre serveur tapé ou détecté ne reçoit pas le jeton repris
+        const host = canvas.getByLabelText(fr.server_connection_host);
+        await userEvent.clear(host);
+        await userEvent.type(host, '192.168.1.20');
+        const port = canvas.getByLabelText(fr.server_connection_port);
+        await userEvent.clear(port);
+        await userEvent.type(port, '8434');
+        await userEvent.click(test);
+        await expect(args.server.testConnection).toHaveBeenLastCalledWith('192.168.1.20', '8434', expect.any(AbortSignal));
+    },
+};
+
+export const CloudflareTokenBoundToHttpsOrigin: StoryObj<typeof ServerConnectionForm> = {
+    play: async () => {
+        const keys = [api.CF_ACCESS_ID_KEY, api.CF_ACCESS_SECRET_KEY, api.CF_ACCESS_ORIGIN_KEY];
+        const saved = keys.map(key => localStorage.getItem(key));
+        try {
+            api.setCfAccessCredentials('cf-id.access', 'cf-secret-token', 'https://sesterix.example.test');
+            await expect(api.getCfAccessHeaders('https://sesterix.example.test/api/version')).toEqual({
+                'CF-Access-Client-Id': 'cf-id.access',
+                'CF-Access-Client-Secret': 'cf-secret-token',
+            });
+            await expect(api.getCfAccessHeaders('http://sesterix.example.test/api/version')).toEqual({});
+            await expect(api.getCfAccessHeaders('http://192.168.1.20:8434/api/version')).toEqual({});
+            await expect(api.getCfAccessHeaders('https://other.example.test/api/version')).toEqual({});
+            // Saisi pour une adresse http : jamais envoyé
+            api.setCfAccessCredentials('cf-id.access', 'cf-secret-token', 'http://192.168.1.20:8434');
+            await expect(api.getCfAccessHeaders('http://192.168.1.20:8434/api/version')).toEqual({});
+        } finally {
+            keys.forEach((key, i) => saved[i] === null ? localStorage.removeItem(key) : localStorage.setItem(key, saved[i]!));
+        }
     },
 };

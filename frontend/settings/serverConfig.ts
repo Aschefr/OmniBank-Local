@@ -54,8 +54,9 @@ export const ServerConfig = {
                 port = parsed.port || (parsed.protocol === 'https:' ? '443' : '8434');
             } catch {}
         }
-        const cf = (typeof API !== 'undefined' && API.getCfAccessCredentials) ? API.getCfAccessCredentials() : localApi.getCfAccessCredentials();
-        setSession({host, port, autoScan, cfClientId: cf.clientId, cfClientSecret: cf.clientSecret});
+        // Le jeton n'est proposé que pour le serveur auquel il est lié
+        const bound = saved ? ((typeof API !== 'undefined' && API.getCfAccessHeaders) ? API.getCfAccessHeaders(saved) : localApi.getCfAccessHeaders(saved)) : {};
+        setSession({host, port, autoScan, cfClientId: bound['CF-Access-Client-Id'] ?? '', cfClientSecret: bound['CF-Access-Client-Secret'] ?? ''});
     },
 
     closeModal() {
@@ -74,10 +75,14 @@ export const ServerConfig = {
         const timeout = setTimeout(cancel, 4000);
         const fetchFn = window._originalFetch || window.fetch;
         const headers: Record<string, string> = {Accept: 'application/json'};
-        const activeCf = cfCreds ?? ((typeof API !== 'undefined' && API.getCfAccessCredentials) ? API.getCfAccessCredentials() : localApi.getCfAccessCredentials());
-        if (activeCf?.clientId?.trim() && activeCf?.clientSecret?.trim()) {
-            headers['CF-Access-Client-Id'] = activeCf.clientId.trim();
-            headers['CF-Access-Client-Secret'] = activeCf.clientSecret.trim();
+        // Jeton saisi dans la fenêtre : seulement en https. Jeton enregistré : seulement vers son serveur.
+        if (cfCreds) {
+            if (url.startsWith('https://') && cfCreds.clientId.trim() && cfCreds.clientSecret.trim()) {
+                headers['CF-Access-Client-Id'] = cfCreds.clientId.trim();
+                headers['CF-Access-Client-Secret'] = cfCreds.clientSecret.trim();
+            }
+        } else {
+            Object.assign(headers, (typeof API !== 'undefined' && API.getCfAccessHeaders) ? API.getCfAccessHeaders(url) : localApi.getCfAccessHeaders(url));
         }
         const options = {signal: controller.signal, headers};
         try {
@@ -96,8 +101,8 @@ export const ServerConfig = {
         localStorage.removeItem('omnibank_demo_mode');
         API.setBaseUrl(url);
         if (cfCreds) {
-            if (typeof API !== 'undefined' && API.setCfAccessCredentials) API.setCfAccessCredentials(cfCreds.clientId, cfCreds.clientSecret);
-            else localApi.setCfAccessCredentials(cfCreds.clientId, cfCreds.clientSecret);
+            if (typeof API !== 'undefined' && API.setCfAccessCredentials) API.setCfAccessCredentials(cfCreds.clientId, cfCreds.clientSecret, url);
+            else localApi.setCfAccessCredentials(cfCreds.clientId, cfCreds.clientSecret, url);
         }
         if (typeof showToast === 'function') showToast(window.i18n.tp('server_connection_saved', {url}), 'success');
         this.closeModal();

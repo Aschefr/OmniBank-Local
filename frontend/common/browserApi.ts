@@ -43,7 +43,8 @@ export function installBrowserApi() {
         const sessionToken = needsSession ? api.getSessionToken() : '';
         const profileId = needsSession ? api.getProfileId() : '';
         const androidClient = needsSession && api.isAndroidApp();
-        const cfHeaders = needsSession ? api.getCfAccessHeaders() : {};
+        const targetUrl = typeof resource === 'string' ? resource : (resource instanceof Request ? resource.url : urlStr);
+        const cfHeaders = needsSession ? api.getCfAccessHeaders(targetUrl) : {};
         const hasCfHeaders = Object.keys(cfHeaders).length > 0;
         if (needsSession && (!(resource instanceof Request) || androidClient || hasCfHeaders)) {
             config = Object.assign({}, config);

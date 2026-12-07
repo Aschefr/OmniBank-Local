@@ -35,6 +35,9 @@ export const api = {
     },
     CF_ACCESS_ID_KEY: 'omnibank_cf_access_client_id',
     CF_ACCESS_SECRET_KEY: 'omnibank_cf_access_client_secret',
+    // Le jeton Cloudflare n'appartient qu'au serveur pour lequel il a été saisi : il ne part que vers
+    // cette origine, et seulement en https (jamais en clair vers un autre serveur du réseau).
+    CF_ACCESS_ORIGIN_KEY: 'omnibank_cf_access_origin',
     getCfAccessCredentials(): {clientId: string; clientSecret: string} {
         try {
             return {
@@ -45,19 +48,35 @@ export const api = {
             return {clientId: '', clientSecret: ''};
         }
     },
-    setCfAccessCredentials(clientId: string, clientSecret: string) {
+    setCfAccessCredentials(clientId: string, clientSecret: string, serverUrl = '') {
         try {
             const cleanId = clientId.trim();
             const cleanSecret = clientSecret.trim();
+            const origin = cleanId && cleanSecret ? this.cfAccessOrigin(serverUrl) : '';
             if (cleanId) localStorage.setItem(this.CF_ACCESS_ID_KEY, cleanId);
             else localStorage.removeItem(this.CF_ACCESS_ID_KEY);
             if (cleanSecret) localStorage.setItem(this.CF_ACCESS_SECRET_KEY, cleanSecret);
             else localStorage.removeItem(this.CF_ACCESS_SECRET_KEY);
+            if (origin) localStorage.setItem(this.CF_ACCESS_ORIGIN_KEY, origin);
+            else localStorage.removeItem(this.CF_ACCESS_ORIGIN_KEY);
         } catch (_) {}
     },
-    getCfAccessHeaders(): Record<string, string> {
+    /** Origine https d'une adresse, vide pour une adresse http ou illisible. */
+    cfAccessOrigin(url: string) {
+        try {
+            const parsed = new URL(url, window.location.href);
+            return parsed.protocol === 'https:' ? parsed.origin : '';
+        } catch (_) {
+            return '';
+        }
+    },
+    /** En-têtes Cloudflare pour une requête vers `targetUrl`, vides si ce n'est pas le serveur du jeton. */
+    getCfAccessHeaders(targetUrl: string): Record<string, string> {
         const {clientId, clientSecret} = this.getCfAccessCredentials();
         if (!clientId || !clientSecret) return {};
+        let boundOrigin = '';
+        try { boundOrigin = localStorage.getItem(this.CF_ACCESS_ORIGIN_KEY) || ''; } catch (_) {}
+        if (!boundOrigin || this.cfAccessOrigin(targetUrl) !== boundOrigin) return {};
         return {
             'CF-Access-Client-Id': clientId,
             'CF-Access-Client-Secret': clientSecret,

@@ -108,8 +108,8 @@ function saveMobileNotifPrefs(entry: StoredMobileEntry) {
 async function syncBackgroundRunnerConfig(overrides?: Partial<StoredMobileEntry>) {
     if (!api.isCapacitor()) return;
     const prefs = overrides ? {...getMobileNotifPrefs(), ...overrides} : getMobileNotifPrefs();
-    const cf = api.getCfAccessCredentials();
     const serverUrl = api.getBaseUrl();
+    const cfHeaders = serverUrl ? api.getCfAccessHeaders(serverUrl) : {};
     const profileId = api.getProfileId() || window.app?.activeProfileId || 'default';
     try {
         await BackgroundRunner.dispatchEvent({
@@ -120,8 +120,8 @@ async function syncBackgroundRunnerConfig(overrides?: Partial<StoredMobileEntry>
                 serverUrl: serverUrl || '',
                 profileId,
                 notifToken: prefs.token || '',
-                cfClientId: cf.clientId || '',
-                cfClientSecret: cf.clientSecret || '',
+                cfClientId: cfHeaders['CF-Access-Client-Id'] || '',
+                cfClientSecret: cfHeaders['CF-Access-Client-Secret'] || '',
                 lang: getLangCode(),
                 categories: prefs.categories,
                 lastSeenId: prefs.lastSeenId || 0,
@@ -189,6 +189,8 @@ export function markPendingOpenNotifications() {
 }
 
 export function consumePendingOpenNotifications(): boolean {
+    // Derrière l'écran de verrouillage, la demande attend : le déverrouillage recharge la page et la reprend
+    if (sessionLock.snapshot().lock) return false;
     try {
         const raw = localStorage.getItem(PENDING_OPEN_KEY);
         if (!raw) return false;
@@ -294,7 +296,7 @@ export async function syncSystemNotificationLanguage(lang: string) {
                         endpoint: sub.endpoint,
                         categories: status.categories,
                         lang: cleanLang,
-                    });
+                    }, {skipMutateEvent: true, silent: true});
                 }
             }
         } catch {}
@@ -310,6 +312,12 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
         outputArray[i] = rawData.charCodeAt(i);
     }
     return outputArray;
+}
+
+function sameKey(current: ArrayBuffer | null | undefined, expected: Uint8Array): boolean {
+    if (!current) return false;
+    const bytes = new Uint8Array(current);
+    return bytes.length === expected.length && bytes.every((byte, i) => byte === expected[i]);
 }
 
 function isIosSafariBrowser(): boolean {
@@ -442,9 +450,15 @@ export const systemNotificationService = {
         const reg = await navigator.serviceWorker.register('/sw.js', {scope: '/'});
         await navigator.serviceWorker.ready;
         const {public_key} = await api.get<{public_key: string}>('/api/notifications/push/vapid-public-key', {silent: true});
+        const keyBytes = urlBase64ToUint8Array(public_key);
         let sub = await reg.pushManager.getSubscription();
+        // Abonnement fait avec une ancienne clé du serveur (données remises à zéro) : le service de
+        // notification refuserait les envois, il faut s'abonner de nouveau.
+        if (sub && !sameKey(sub.options?.applicationServerKey, keyBytes)) {
+            await sub.unsubscribe().catch(() => {});
+            sub = null;
+        }
         if (!sub) {
-            const keyBytes = urlBase64ToUint8Array(public_key);
             sub = await reg.pushManager.subscribe({
                 userVisibleOnly: true,
                 applicationServerKey: keyBytes.buffer as ArrayBuffer,
@@ -479,14 +493,11 @@ export const systemNotificationService = {
             return this.getState();
         }
 
-        try {
-            const reg = await navigator.serviceWorker.getRegistration('/');
-            const sub = await reg?.pushManager.getSubscription();
-            if (sub) {
-                await api.post('/api/notifications/push/unsubscribe', {endpoint: sub.endpoint}, {skipMutateEvent: true, silent: true}).catch(() => {});
-                await sub.unsubscribe().catch(() => {});
-            }
-        } catch {}
+        const reg = await navigator.serviceWorker.getRegistration('/');
+        const sub = await reg?.pushManager.getSubscription();
+        // Seule la ligne du serveur est retirée : l'abonnement du navigateur reste, car un autre profil
+        // ouvert dans ce même navigateur peut encore s'en servir. Une erreur remonte à la carte.
+        if (sub) await api.post('/api/notifications/push/unsubscribe', {endpoint: sub.endpoint}, {skipMutateEvent: true, silent: true});
         return this.getState();
     },
 
@@ -507,7 +518,7 @@ export const systemNotificationService = {
                 endpoint: sub.endpoint,
                 categories: cleanCategories,
                 lang: getLangCode(),
-            });
+            }, {skipMutateEvent: true, silent: true});
         }
         return this.getState();
     },

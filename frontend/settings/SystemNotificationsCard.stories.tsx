@@ -120,3 +120,26 @@ export const OfflineDemoDisabled: StoryObj<typeof SystemNotificationsCard> = {
         await expect(canvas.getByText(fr.notif_sys_demo_disabled)).toBeVisible();
     },
 };
+
+export const CategoryChangeFailureRestoresSwitch: StoryObj<typeof SystemNotificationsCard> = {
+    args: {
+        service: {
+            ...makeMockService({
+                channel: 'web-push',
+                enabled: true,
+                categories: ['bank_sync', 'budget'],
+                permission: 'granted',
+                isIosPlatform: false,
+            }),
+            updateCategories: fn(async () => { throw new Error('HTTP 404'); }),
+        },
+    },
+    play: async ({canvas, userEvent, args}) => {
+        const otherToggle = await canvas.findByRole('checkbox', {name: fr.notif_sys_kind_other});
+        await expect(otherToggle).not.toBeChecked();
+        await userEvent.click(otherToggle);
+        await expect(args.service!.updateCategories).toHaveBeenCalledOnce();
+        await expect(canvas.getByRole('status')).toHaveTextContent(fr.notif_sys_error);
+        await expect(otherToggle).not.toBeChecked();
+    },
+};

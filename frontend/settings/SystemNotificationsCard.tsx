@@ -78,6 +78,12 @@ export function SystemNotificationsCard({t, service = systemNotificationService}
             setState(next);
         } catch {
             setStatusMsg({kind: 'error', text: t('notif_sys_error')});
+            // Rien n'a été enregistré : l'interrupteur reprend l'état réel
+            try {
+                setState(await service.getState());
+            } catch {
+                setState(state);
+            }
         } finally {
             setBusy(false);
         }

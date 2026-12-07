@@ -70,14 +70,18 @@ export function ServerConnectionForm({server, initial, t = translate}: {
             server.enableDemoMode();
             return;
         }
+        // Jeton repris tel quel : il reste au serveur pour lequel il a été saisi (pas à un serveur détecté
+        // ou tapé à la place). Un jeton modifié dans la fenêtre suit le serveur choisi.
+        const sameServer = address === initial.host.trim() && (targetPort.trim() || '8434') === (initial.port.trim() || '8434');
+        const payload = cfChanged || sameServer ? cfPayload : undefined;
         setStatus({kind: 'working', text: t('server_connection_testing')});
         try {
-            const result = cfPayload
-                ? await server.testConnection(address, targetPort.trim() || '8434', request, cfPayload)
+            const result = payload
+                ? await server.testConnection(address, targetPort.trim() || '8434', request, payload)
                 : await server.testConnection(address, targetPort.trim() || '8434', request);
             if (!isCurrent(request)) return;
             if (save) {
-                if (cfPayload) server.saveConnection(result.url, cfPayload);
+                if (payload) server.saveConnection(result.url, payload);
                 else server.saveConnection(result.url);
             } else setStatus({kind: 'success', text: t('server_connection_connected', result)});
         } catch (error) {

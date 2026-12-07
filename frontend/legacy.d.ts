@@ -112,8 +112,8 @@ declare global {
         openFile(path:string):Promise<unknown>;
         getBaseUrl():string; setBaseUrl(url:string):void;
         getCfAccessCredentials?():{clientId:string;clientSecret:string};
-        setCfAccessCredentials?(clientId:string, clientSecret:string):void;
-        getCfAccessHeaders?():Record<string,string>;
+        setCfAccessCredentials?(clientId:string, clientSecret:string, serverUrl?:string):void;
+        getCfAccessHeaders?(targetUrl:string):Record<string,string>;
         get<T>(url: string, options?: RequestInit & {silent?: boolean}): Promise<T>;
         post<T>(url: string, body?: unknown, options?: RequestInit & {silent?:boolean}): Promise<T>;
         patch<T>(url: string, body: unknown): Promise<T>;
