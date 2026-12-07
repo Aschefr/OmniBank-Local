@@ -14,6 +14,7 @@ from app.database import get_db
 from app.models import BankLabelMapping
 from app.services.history_service import record_action, snapshot_entity
 from app.services.smart_label.gateway import gateway_of_label
+from app.services.smart_label.normalization import is_multi_category_merchant, normalize_raw_label
 from app.services.smart_label_service import (
     learn_label_mapping,
     normalize_raw_label,
@@ -172,6 +173,8 @@ def simulate_smart_label(req: SimulateRequest, db: Session = Depends(get_db)):
         "smart_is_fallback": bool(res.get("smart_is_fallback", False)),
         # Libellé d'un intermédiaire de paiement (PayPal…) : nommé d'après les paiements déjà nommés, sans règle
         "is_gateway": bool(res.get("smart_is_gateway", False)),
+        # Enseigne qui vend de tout (Amazon, Carrefour…) : une règle nommerait tous ses achats pareil
+        "is_generalist_merchant": is_multi_category_merchant(normalize_raw_label(raw_label)),
     }
 
 

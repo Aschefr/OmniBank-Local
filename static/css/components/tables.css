@@ -256,9 +256,9 @@
 /* ─── Section: Overdraft flash highlight (Lines 4123-4135) ─── */
 /* ── Overdraft flash highlight ────────────────────────────────────── */
 @keyframes overdraftPulse {
-    0%   { background-color: rgba(255, 86, 48, 0.35) !important; box-shadow: inset 0 0 0 9999px rgba(255, 86, 48, 0.35) !important; }
-    50%  { background-color: rgba(255, 86, 48, 0.08) !important; box-shadow: inset 0 0 0 9999px rgba(255, 86, 48, 0.08) !important; }
-    100% { background-color: rgba(255, 86, 48, 0.35) !important; box-shadow: inset 0 0 0 9999px rgba(255, 86, 48, 0.35) !important; }
+    0%   { background-color: rgba(255, 86, 48, 0.35); box-shadow: inset 0 0 0 9999px rgba(255, 86, 48, 0.35); }
+    50%  { background-color: rgba(255, 86, 48, 0.08); box-shadow: inset 0 0 0 9999px rgba(255, 86, 48, 0.08); }
+    100% { background-color: rgba(255, 86, 48, 0.35); box-shadow: inset 0 0 0 9999px rgba(255, 86, 48, 0.35); }
 }
 tr.overdraft-flash,
 tr.overdraft-flash td,
@@ -270,19 +270,19 @@ tr.overdraft-flash td,
 /* ── Universal Flash Highlight (Inspection loupe, navigation ciblée) ── */
 @keyframes rowHighlightFade {
     0% {
-        background-color: rgba(139, 92, 246, 0.42) !important;
-        box-shadow: inset 0 0 0 9999px rgba(139, 92, 246, 0.30), 0 0 16px rgba(139, 92, 246, 0.5) !important;
-        outline: 2px solid #8b5cf6 !important;
+        background-color: rgba(139, 92, 246, 0.42);
+        box-shadow: inset 0 0 0 9999px rgba(139, 92, 246, 0.30), 0 0 16px rgba(139, 92, 246, 0.5);
+        outline: 2px solid #8b5cf6;
     }
     15% {
-        background-color: rgba(139, 92, 246, 0.38) !important;
-        box-shadow: inset 0 0 0 9999px rgba(139, 92, 246, 0.25), 0 0 12px rgba(139, 92, 246, 0.4) !important;
-        outline: 2px solid #8b5cf6 !important;
+        background-color: rgba(139, 92, 246, 0.38);
+        box-shadow: inset 0 0 0 9999px rgba(139, 92, 246, 0.25), 0 0 12px rgba(139, 92, 246, 0.4);
+        outline: 2px solid #8b5cf6;
     }
     100% {
-        background-color: transparent !important;
-        box-shadow: inset 0 0 0 0 transparent, 0 0 0 transparent !important;
-        outline: 2px solid transparent !important;
+        background-color: transparent;
+        box-shadow: inset 0 0 0 0 transparent, 0 0 0 transparent;
+        outline: 2px solid transparent;
     }
 }
 tr.highlight-flash,

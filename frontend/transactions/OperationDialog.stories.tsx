@@ -68,7 +68,7 @@ export const AutopilotMode: StoryObj<typeof OperationDialog> = {
     args: ClearReconciliationDate.args,
     render: function ReviewHarness({form}) {
         const editor = useRef<EditorFields | null>(null);
-        const finish = useRef<((result: boolean) => void) | undefined>(undefined);
+        const finish = useRef<((result: {gateway: boolean; generalist: boolean}) => void) | undefined>(undefined);
         const bindEditorFields = useCallback((adapter: EditorFields | null) => {
             editor.current = adapter;
             adapter?.setReviewSource({id: 37, raw: 'PayPal', type: 'expense_var'}, null);
@@ -78,9 +78,11 @@ export const AutopilotMode: StoryObj<typeof OperationDialog> = {
             <OperationDialog open form={{...form, bindEditorFields,
                 editorServices: {t, rates: async () => [], recipientAccounts: async () => [],
                     pendingWarning: () => '', baseCurrency: () => 'EUR',
-                    isGateway: () => new Promise(resolve => { finish.current = resolve; })}}}/>
-            <button onClick={() => finish.current?.(true)}>Identifier la passerelle</button>
+                    labelKind: () => new Promise(resolve => { finish.current = resolve; })}}}/>
+            <button onClick={() => finish.current?.({gateway: true, generalist: false})}>Identifier la passerelle</button>
+            <button onClick={() => finish.current?.({gateway: false, generalist: true})}>Identifier une enseigne généraliste</button>
             <button onClick={() => editor.current?.setReviewSource({id: 38}, {isReview: true, txId: 38})}>Opération suivante</button>
+            <button onClick={() => editor.current?.setReviewSource({id: 39, raw: 'CB AMAZON PAYMENTS EUROPE', type: 'expense_var'}, {isReview: true, txId: 39})}>Achat Amazon</button>
         </>;
     },
     play: async ({canvas, canvasElement, userEvent}) => {
@@ -105,6 +107,13 @@ export const AutopilotMode: StoryObj<typeof OperationDialog> = {
         await expect(learn).toBeVisible();
         await expect(learn).toBeChecked();
         await expect(canvasElement.querySelector('#op_amount')).toHaveValue(12.75);
+        await userEvent.click(canvas.getByRole('button', {name: 'Achat Amazon'}));
+        await userEvent.click(canvas.getByRole('button', {name: 'Identifier une enseigne généraliste'}));
+        await expect(canvas.getByText(fr.generalist_learn_title)).toBeVisible();
+        await expect(learn).toBeVisible();
+        await expect(learn).not.toBeChecked();
+        await userEvent.click(learn);
+        await expect(learn).toBeChecked();
     },
 };
 

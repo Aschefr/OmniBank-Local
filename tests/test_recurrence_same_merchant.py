@@ -124,3 +124,22 @@ def test_a_bank_announced_debit_from_another_merchant_is_not_the_next_instalment
     tpl = db.query(RecurrenceTemplate).filter(RecurrenceTemplate.amount == 46.79).one()
     announced = db.query(Transaction).filter(Transaction.csv_id == "woob_coming_sm_2").one()
     assert announced.recurrence_id != tpl.id
+
+
+def test_a_purchase_from_the_same_merchant_is_not_a_small_subscription(db):
+    """Un achat Apple à 49 € était rattaché à l'abonnement « Apple » à 2,99 € sur le seul nom du marchand."""
+    acc = _account(db)
+    _template(db, acc, "Apple", 2.99)
+    purchase = _bank_line(db, acc, 3, 49.0, "CB APPLE.COM/BILL 4417", "Apple Com Bill")
+    process_recurrence_promotions(db, acc.id)
+    db.refresh(purchase)
+    assert purchase.recurrence_id is None and purchase.type == "expense_var"
+
+
+def test_a_price_rise_still_joins_the_subscription_by_name(db):
+    acc = _account(db)
+    video = _template(db, acc, "Streamflix", 13.49)
+    raised = _bank_line(db, acc, 3, 15.99, "STREAMFLIX.COM 866-579", "Streamflix")
+    process_recurrence_promotions(db, acc.id)
+    db.refresh(raised)
+    assert raised.recurrence_id == video.id
