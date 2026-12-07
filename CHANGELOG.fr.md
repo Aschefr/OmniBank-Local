@@ -4,6 +4,10 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Applications mobiles en mode démo hors ligne : l'en-tête de l'appli ne passe plus sous la barre d'état du téléphone après quelques écrans.
+- Téléphones : dans le Journal et l'Historique, le nom des opérations occupe toute la largeur laissée par le montant, et chaque carte garde la même présentation sur deux lignes avec un texte agrandi. La barre des totaux de l'Historique est plus compacte et ses colonnes sont alignées.
+- Applications mobiles : l'assistant de configuration ne passe plus sous la barre d'état du téléphone, et l'aiguille de la jauge de rythme de dépenses n'est plus cachée par le montant.
+- Applications mobiles avec un texte agrandi dans les réglages du téléphone (jusqu'au maximum d'Android, 200 %) : les jauges du Cockpit grandissent avec le texte et passent à une carte par ligne, les libellés des onglets du bas restent lisibles, et la saisie d'opération comme la liste des thèmes ne débordent plus de l'écran.
 - Notifications système (applications mobiles et navigateurs HTTPS) : activez dans Paramètres > Général des alertes neutres dans la barre d'état ou sur l'écran de verrouillage (relevés, demandes 2FA, échecs de relevé, alertes budgétaires, bilans). Seuls des intitulés génériques fixes sont affichés (jamais de solde, montant ou nom de compte), sans service tiers dans l'application mobile. Un appui sur une notification ouvre la cloche (après déverrouillage PIN si actif).
 - Connexion mobile et serveur distant : des champs optionnels pour les jetons de service Cloudflare Access (`CF-Access-Client-Id` / `CF-Access-Client-Secret`) permettent à l'application mobile et à ses vérifications en arrière-plan de traverser un tunnel protégé par Cloudflare Access.
 - Appli web derrière un proxy de connexion comme Cloudflare Access : quand la session de connexion expire, la page se recharge d'elle-même et repasse par la connexion, au lieu d'afficher des erreurs de chargement.

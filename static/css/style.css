@@ -6,7 +6,7 @@
 /* 1. Foundation & Design Tokens */
 @import url('./base/variables.css?v=82');
 @import url('./base/reset.css?v=82');
-@import url('./base/layout.css?v=96');
+@import url('./base/layout.css?v=97');
 
 /* 2. Reusable UI Components */
 @import url('./components/buttons.css?v=83');
@@ -27,12 +27,12 @@
 @import url('./views/bank_sync.css?v=84');
 @import url('./views/recurrences.css?v=101');
 @import url('./views/chat.css?v=83');
-@import url('./views/settings.css?v=101');
+@import url('./views/settings.css?v=102');
 @import url('./views/categories.css?v=2');
 @import url('./views/history.css?v=1');
 @import url('./views/accounts.css?v=2');
 @import url('./views/autopilot.css?v=102');
-@import url('./views/cockpit.css?v=92');
+@import url('./views/cockpit.css?v=93');
 @import url('./views/overview_point.css?v=4');
 
 /* 4. Themes & Overrides */
@@ -41,5 +41,5 @@
 @import url('./themes/executive_overrides.css?v=85');
 
 /* 5. Responsive & Media Queries */
-@import url('./responsive/mobile.css?v=108');
+@import url('./responsive/mobile.css?v=113');
 @import url('./responsive/print.css?v=82');

@@ -534,14 +534,27 @@
     stroke: var(--border-color);
 }
 
+/* Jauge de rythme : le dessin s'arrête sous les graduations (viewBox 180 × 132) et le montant vient en dessous,
+   au lieu d'être posé sur le pivot de l'aiguille. Le texte peut grandir (police système) sans la recouvrir. */
+.cockpit-analog-wrapper {
+    flex-direction: column;
+}
+
+.cockpit-gauge-card[data-gauge="cadence"] .cockpit-analog-wrapper .cockpit-analog-svg {
+    height: auto;
+    aspect-ratio: 180 / 132;
+}
+
 .cockpit-analog-center {
-    position: absolute;
-    bottom: 6px;
-    left: 50%;
-    transform: translateX(-50%);
     text-align: center;
     width: 100%;
     pointer-events: none;
+}
+
+/* Montant puis moyenne l'un sous l'autre, comme avant (privacy-blur les met en inline-block) */
+.cockpit-analog-center > .cockpit-gauge-amount,
+.cockpit-analog-center > .cockpit-gauge-sublabel {
+    display: block;
 }
 
 .cockpit-gauge-card[data-gauge="cadence"] .cockpit-gauge-amount {
@@ -617,8 +630,8 @@
 
     .cockpit-gauge-card[data-gauge="expenses"] .cockpit-gauge-svg,
     .cockpit-gauge-card[data-gauge="cadence"] .cockpit-gauge-svg {
-        width: 105px;
-        height: 105px;
+        width: calc(105px * var(--text-scale, 1));
+        height: calc(105px * var(--text-scale, 1));
     }
 
     .cockpit-gauge-card[data-gauge="expenses"] .cockpit-gauge-caption,
@@ -660,8 +673,8 @@
     }
 
     .cockpit-gauge-svg {
-        width: 130px;
-        height: 130px;
+        width: calc(130px * var(--text-scale, 1));
+        height: calc(130px * var(--text-scale, 1));
     }
 
     .cockpit-gauge-percent {
@@ -708,6 +721,12 @@
 
     .cockpit-card-value {
         font-size: 24px;
+    }
+
+    /* Grand texte système (Android jusqu'à 200 %) : les cercles grandissent avec le texte, une carte par ligne */
+    html[data-large-text] .cockpit-gauges-row,
+    html[data-large-text] .cockpit-cards-row {
+        grid-template-columns: 1fr;
     }
 }
 

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Mobile apps in offline demo mode: the app header no longer slides under the phone's status bar after opening a few screens.
+- Phones: in the Journal and History, operation names use all the width the amount leaves free, and every card keeps the same two-line layout with large system text. The History totals bar is more compact and its columns line up.
+- Mobile apps: the setup wizard no longer slides under the phone's status bar, and the spending pace gauge no longer hides its needle behind the amount.
+- Mobile apps with a larger system text size (up to Android's 200 % maximum): the Cockpit gauges grow with the text and show one card per row, the bottom tab labels stay readable, and the operation form and theme list no longer run off the screen.
 - System notifications (mobile apps and HTTPS browsers): enable opt-in status-bar and lock-screen alerts in Settings > General for statements, 2FA requests, sync failures, budget alerts, and summaries. Only fixed generic labels are shown (never balances, amounts, or account names), with no third-party relay in the mobile app. Tapping a notification opens the notification bell (after PIN unlock if enabled).
 - Mobile & remote server connection: optional Cloudflare Access Service Token fields (`CF-Access-Client-Id` / `CF-Access-Client-Secret`) allow the mobile app and its background notification checks to connect through a Cloudflare Tunnel protected by Cloudflare Access.
 - Web app behind a sign-in proxy such as Cloudflare Access: when the sign-in session expires, the page reloads by itself and goes through sign-in again, instead of showing load errors.

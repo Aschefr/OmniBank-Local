@@ -340,8 +340,10 @@ Object.assign(window, {FormView:operationForm});
 
 import {startApp} from './app';
 import {startSetupWizard} from './onboarding/setupWizard';
+import {applyTextScale} from './layout/textScale';
 
 if (document.getElementById('applicationShell')) {
+    applyTextScale();
     queueMicrotask(() => {
         Object.assign(window, {TimelineView: createTimeline()});
         startSetupWizard();

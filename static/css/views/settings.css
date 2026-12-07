@@ -1080,6 +1080,11 @@ body.theme-titanium-light .bank-connection-item > div > div:first-child {
         gap: 10px;
     }
 
+    /* Grand texte système : un thème par ligne */
+    html[data-large-text] .theme-config-grid {
+        grid-template-columns: 1fr;
+    }
+
     .theme-card-desc {
         display: none;
     }

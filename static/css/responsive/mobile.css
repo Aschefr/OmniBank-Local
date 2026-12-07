@@ -732,7 +732,7 @@
         right: 0 !important;
         width: 100% !important;
         margin: 0 !important;
-        padding: 8px 14px 12px 14px !important;
+        padding: 6px 14px 8px 14px !important;
         background: var(--bg-surface) !important;
         border-top: 1px solid var(--border-color) !important;
         box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.5) !important;
@@ -752,8 +752,22 @@
         min-width: 0 !important;
     }
 
-    .history-totals-grid .total-affiche-box {
+    /* Colonne de gauche alignée à gauche, colonne de droite à droite ; libellé et montant serrés */
+    .history-totals-grid > div {
+        line-height: 1.25;
+    }
+
+    .history-totals-grid > div:nth-child(even) {
         text-align: right !important;
+    }
+
+    .history-totals-grid > div > br {
+        display: none;
+    }
+
+    .history-totals-grid > div > span {
+        display: block;
+        font-size: 10.5px !important;
     }
 
     .history-filters {
@@ -1617,6 +1631,22 @@ select.inline-input:focus option:checked {
     .overview-autopilot-widget {
         flex: 1 1 0 !important;
         min-width: 0 !important;
+    }
+
+    /* Grand texte système : Auto-Pilote et relevé chacun sur sa ligne */
+    html[data-large-text] .overview-actions-group {
+        flex-wrap: wrap !important;
+    }
+
+    html[data-large-text] .overview-actions-group > * {
+        flex: 1 1 100% !important;
+    }
+
+    html[data-large-text] .overview-autopilot-btn,
+    html[data-large-text] .overview-bank-sync-btn {
+        height: auto !important;
+        min-height: 36px !important;
+        max-width: none !important;
     }
 
     .overview-autopilot-btn {
@@ -4731,6 +4761,8 @@ button, .btn, .nav-btn, [role="button"] {
 @media (max-width: 768px) {
     :root {
         --tabbar-h: calc(58px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+        /* Pied de l'Historique : 2 lignes « libellé / montant » (~37 px chacune à 100 %) + marges */
+        --history-footer-h: calc(18px + 74px * var(--text-scale, 1));
     }
 
     .mobile-tabbar {
@@ -4782,6 +4814,12 @@ button, .btn, .nav-btn, [role="button"] {
         -webkit-box-orient: vertical;
     }
 
+    /* Grand texte système : les libellés grandissent au plus de 30 % (l'icône reste le repère), sur une ligne */
+    html[data-large-text] .mobile-tabbar .tabbar-btn span {
+        font-size: calc(12px * 1.3 / var(--text-scale, 1));
+        -webkit-line-clamp: 1;
+    }
+
     .mobile-tabbar .tabbar-btn.active {
         color: var(--accent);
         background: transparent;
@@ -4803,7 +4841,7 @@ button, .btn, .nav-btn, [role="button"] {
     }
 
     body:has(#historyTotalsFooter) .app-main {
-        padding-bottom: calc(130px + var(--tabbar-h)) !important;
+        padding-bottom: calc(24px + var(--history-footer-h) + var(--tabbar-h)) !important;
     }
 }
 
@@ -4994,7 +5032,7 @@ button, .btn, .nav-btn, [role="button"] {
     }
 
     body:has(#historyTotalsFooter) #historyHeader .mobile-fab {
-        bottom: calc(var(--tabbar-h) + 120px) !important;
+        bottom: calc(var(--tabbar-h) + var(--history-footer-h) + 12px) !important;
     }
 
     .view-filter-bar .mobile-filters-toggle {
@@ -5353,6 +5391,59 @@ button, .btn, .nav-btn, [role="button"] {
     }
 }
 
+/* Ligne 1 : le libellé prend toute la place que le montant laisse (le montant ne réserve plus 132 px) */
+@media (max-width: 768px) {
+    .timeline-table.mobile-card-table tbody tr[data-id] > td.col-desc {
+        flex: 1 1 0 !important;
+    }
+
+    .timeline-table.mobile-card-table tbody tr[data-id] > td.col-amount {
+        flex: 0 0 auto !important;
+        max-width: 60%;
+    }
+
+    /* Saut de ligne après le montant pour toutes les lignes (le ::after ne le fait que pour les récurrentes :
+       les autres s'en servent comme liseré). La cellule repère est vide sur mobile. */
+    .timeline-table.mobile-card-table tbody tr[data-id] > td.row-marker {
+        display: block !important;
+        order: 3;
+        flex: 1 0 100% !important;
+        height: 0 !important;
+        margin: -4px 0 0 !important;
+        padding: 0 !important;
+        overflow: hidden;
+    }
+
+    /* Les autres lignes n'ont plus besoin du saut de ligne en ::after (une seule hauteur de carte) */
+    .timeline-table.mobile-card-table tbody tr[data-id]:not(.non-recurrent-row)::after {
+        display: none;
+    }
+
+    /* Grand texte système : comptes juste après la date, la catégorie se tronque au lieu de pousser les pictos à la ligne */
+    html[data-large-text] .timeline-table.mobile-card-table tbody tr[data-id] > td.col-depuis,
+    html[data-large-text] .timeline-table.mobile-card-table tbody tr[data-id] > td.col-vers {
+        order: 5;
+    }
+
+    html[data-large-text] .timeline-table.mobile-card-table tbody tr[data-id] > td.col-cat {
+        order: 6;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    html[data-large-text] .timeline-table.mobile-card-table tbody tr[data-id] > td.col-cat .cat-badge {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    html[data-large-text] .timeline-table.mobile-card-table tbody tr[data-id] > td.col-mflags .mflag:empty {
+        display: none;
+    }
+}
+
 /* ── Operation form on mobile: full-screen sheet (mobile_header.js → MobileOpForm) ── */
 .op-m-only {
     display: none !important;
@@ -5595,6 +5686,7 @@ button, .btn, .nav-btn, [role="button"] {
 
     #operationModal .op-m-cat > div:first-child > div {
         flex: 1 1 100%;
+        min-width: 0; /* grand texte système : la recherche rétrécit au lieu de pousser les boutons hors de la fenêtre */
     }
 
     #operationModal .op-m-cat #op_category_search {
@@ -5916,6 +6008,21 @@ button, .btn, .nav-btn, [role="button"] {
 
 /* ── Dialogs on phones ── */
 @media (max-width: 768px) {
+    /* Setup wizard: below the status bar and above the gesture bar (edge-to-edge Android, iPhone notch) */
+    .wizard-overlay {
+        padding-top: calc(56px + env(safe-area-inset-top, 0px));
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .wizard-container {
+        max-height: 100%;
+    }
+
+    .wizard-skip-btn {
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        right: calc(16px + env(safe-area-inset-right, 0px));
+    }
+
     /* Setup wizard: the 8-step progress row must fit the screen */
     .wizard-progress {
         padding: 0 8px;

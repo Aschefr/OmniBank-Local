@@ -7,7 +7,7 @@ export function AnalogGauge({ needleAngle, id = 'cadence', labels, animated = tr
     const isRunway = !!(labels && labels.isRunway);
     const gradId = isRunway ? 'cockpitRunwayGrad' : 'cockpitAnalogGrad';
     return (
-        <svg className="cockpit-gauge-svg cockpit-analog-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+        <svg className="cockpit-gauge-svg cockpit-analog-svg" viewBox="0 0 180 132" xmlns="http://www.w3.org/2000/svg">
             <defs>
                 <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
                     {isRunway ? <>

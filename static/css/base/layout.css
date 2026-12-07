@@ -117,6 +117,26 @@
     overflow-x: hidden;
 }
 
+/* Démo hors ligne : le bandeau prend sa place dans la hauteur de l'écran. Sinon il s'ajoutait aux 100dvh de l'appli,
+   la page défilait de sa hauteur au premier scrollIntoView et l'en-tête passait sous la barre d'état du téléphone. */
+#applicationShell:has(> #omniDemoModeBanner) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+#applicationShell:has(> #omniDemoModeBanner) > #omniDemoModeBanner {
+    flex: none;
+}
+
+#applicationShell:has(> #omniDemoModeBanner) > .app-container {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+}
+
 .logo {
     font-size: 1.25rem;
     font-weight: 700;
