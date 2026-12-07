@@ -2,7 +2,7 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.16.1] - 2026-12-07
 
 - Au déverrouillage du coffre, quand la banque demande une validation dans son application, le relevé en arrière-plan attend désormais cette demande au lieu de l'abandonner : une seule validation sur le téléphone suffit. Pendant un relevé, le bouton de validation n'en lance plus un second.
 - Le rapport d'incident n'affiche plus les noms des comptes donnés par la banque ni les montants en euros.
