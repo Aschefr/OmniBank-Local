@@ -259,6 +259,43 @@
         width: 100% !important;
     }
 
+    /* Compte cible long : coupé avec « … » au lieu de déborder du cadre */
+    #simHeader .sim-settings .filter-pill {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    #simHeader .sim-settings .filter-pill-label {
+        flex: none;
+    }
+
+    #simHeader .sim-settings .filter-pill-select {
+        flex: 1 1 auto;
+        min-width: 0 !important;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    /* Historique : « Purger » dans « ⋯ », titre long sur deux lignes plutôt que coupé */
+    .history-heading .view-header-toolbar {
+        display: none !important;
+    }
+
+    .history-heading .view-header-title-group {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .history-heading .view-header-title {
+        flex: 1 1 0 !important;
+        min-width: 0;
+        white-space: normal !important;
+        line-height: 1.2;
+    }
+
     /* Catégories : recherche pleine largeur, Auto-Pilote dans « ⋯ » */
     .categories-heading #btnCategoriesAutomations {
         display: none !important;
@@ -284,8 +321,10 @@
         text-overflow: ellipsis;
     }
 
-    /* Bouton « Relever » masqué par l'appli (aucune connexion bancaire) : les règles d'en-tête ne le réaffichent plus */
-    .overview-bank-sync-btn[style*="display: none"] {
+    /* Bouton masqué par l'appli (« Relever » ou « Lier des comptes » sans connexion bancaire) : les règles
+       téléphone qui forcent l'affichage des boutons ne le réaffichent plus */
+    .overview-bank-sync-btn[style*="display: none"],
+    html body .btn[style*="display: none"] {
         display: none !important;
     }
 

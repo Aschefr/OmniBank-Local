@@ -1239,9 +1239,10 @@ body.theme-dark .chat-bubble.ai code:not(pre code) {
         padding: 6px !important;
         overflow: hidden !important;
     }
+    /* Hauteur prise sur la zone de contenu et non sur l'écran : le bandeau démo et l'en-tête agrandi
+       (texte système) ne poussent plus la zone de saisie et « Auto-scroll » sous les onglets du bas */
     .chat-wrapper {
-        height: calc(100vh - 68px - var(--tabbar-h, 0px)) !important;
-        height: calc(100dvh - 68px - var(--tabbar-h, 0px)) !important;
+        height: calc(100% - var(--tabbar-h, 0px)) !important;
         border-radius: 8px !important;
     }
     .chat-main-header {
@@ -1591,8 +1592,10 @@ body.theme-dark .chat-bubble.ai code:not(pre code) {
 /* ── Auto-Scroll Toggle Switch ── */
 .chat-autoscroll-container {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 7px;
+    white-space: nowrap;
     user-select: none;
     font-size: 11.5px;
     font-weight: 500;

@@ -162,7 +162,7 @@ export const SessionHeader: Story = {
         try {
             await expect(regenerateTitle).toHaveBeenCalledWith(1);
             await expect(regenerate).toBeDisabled();
-            await expect(regenerate).toHaveTextContent('⏳');
+            await expect(regenerate.querySelector('use')).toHaveAttribute('href','#ni-hourglass');
         } finally {finishTitle?.();}
         await waitFor(() => expect(regenerate).toBeEnabled());
         await userEvent.click(canvas.getByTitle(fr.tooltip_auto_report));
@@ -533,7 +533,7 @@ export const StreamControls:Story = {
             chatActivity.updateUsage(true,{used:75,limit:100,num_ctx:256});
             await waitFor(() => expect(canvas.getAllByText(fr.chat_compressing_in_progress)[0]).toBeVisible());
             chatActivity.updateUsage(false,{used:90,limit:100,num_ctx:256});
-            await waitFor(() => expect(canvas.getByText(/90.*100.*90%/)).toHaveStyle({color:'#ef4444'}));
+            await waitFor(() => expect(canvas.getByText(/:\s*90\s?%/)).toHaveStyle({color:'#ef4444'}));
             finish(true);
             await waitFor(() => expect(input).toHaveFocus());
             await expect(input).toBeEnabled();

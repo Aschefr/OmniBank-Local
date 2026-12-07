@@ -43,6 +43,7 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
         return () => events.forEach(name => window.removeEventListener(name, refresh));
     }, [actions]);
     const section = useRef<HTMLDivElement>(null);
+    const [roleOpen,setRoleOpen] = useState(() => typeof window.matchMedia !== 'function' || window.matchMedia('(min-width: 901px)').matches);
     const [collapsed,setCollapsed] = useState(() => {
         try { return localStorage.getItem('autopilot_collapse_review') === '1'; }
         catch { return false; }
@@ -187,8 +188,10 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
                     <div id="apWorkshopMount" style={{display: "contents"}}>{panels?.rules}</div>
 
             {/* Volet Rôle & Philosophie de l'Auto-Pilote (Bas de page) */}
-            <div className="ap-role-card ap-role-card-bottom" style={{marginTop: "24px"}}>
-                <div className="ap-role-card-header">
+            {/* Replié sur téléphone : le texte de présentation allongeait la page de plusieurs écrans */}
+            <details className="ap-role-card ap-role-card-bottom" style={{marginTop: "24px"}} open={roleOpen}
+                onToggle={event => setRoleOpen(event.currentTarget.open)}>
+                <summary className="ap-role-card-header">
                     <div className="ap-role-header-left">
                         <span className="ap-role-card-icon"><Icon name="compass" size={15} /></span>
                         <div>
@@ -197,7 +200,7 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
                         </div>
                     </div>
                     <span className="ap-role-badge-optional" data-i18n="autopilot_role_badge_optional">{t('autopilot_role_badge_optional')}</span>
-                </div>
+                </summary>
 
                 <div className="ap-role-quote" data-i18n="autopilot_role_summary_quote">
                     {t('autopilot_role_summary_quote')}
@@ -229,7 +232,7 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
                     </div>
 
                     <div className="ap-role-pillar-item">
-                        <span className="ap-role-pillar-icon">↩️</span>
+                        <span className="ap-role-pillar-icon"><Icon name="arrow-counter-clockwise" size={20} /></span>
                         <div className="ap-role-pillar-content">
                             <div className="ap-role-pillar-title" data-i18n="autopilot_role_pillar_reversible_title">{t('autopilot_role_pillar_reversible_title')}</div>
                             <p className="ap-role-pillar-desc" data-i18n="autopilot_role_pillar_reversible_desc">{t('autopilot_role_pillar_reversible_desc')}</p>
@@ -242,7 +245,7 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
                         <Icon name="gear-six" size={14} /> <span data-i18n="autopilot_role_manage_bricks_btn">{t('autopilot_role_manage_bricks_btn')}</span>
                     </button>
                 </div>
-            </div>
+            </details>
             </div>
         </div>
 

@@ -871,7 +871,8 @@ body.theme-titanium-light .bank-connection-item > div > div:first-child {
         border: 0;
         border-radius: 8px;
         background: none;
-        color: var(--text-muted);
+        color: var(--text-main);
+        font-size: 22px;
         cursor: pointer;
     }
 
@@ -1083,6 +1084,21 @@ body.theme-titanium-light .bank-connection-item > div > div:first-child {
     /* Grand texte système : un thème par ligne */
     html[data-large-text] .theme-config-grid {
         grid-template-columns: 1fr;
+    }
+
+    /* … avec un aperçu réduit à un bandeau de couleurs : les aperçus complets prenaient deux écrans */
+    html[data-large-text] .theme-mockup-card-label,
+    html[data-large-text] .theme-mockup-card-val,
+    html[data-large-text] .theme-mockup-card-sub {
+        display: none;
+    }
+
+    html[data-large-text] .theme-card-ui-mockup {
+        height: 64px;
+    }
+
+    html[data-large-text] .theme-mockup-card {
+        min-height: 18px;
     }
 
     .theme-card-desc {

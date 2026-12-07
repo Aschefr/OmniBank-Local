@@ -1,5 +1,6 @@
 import {useDismissibleMenu} from '../layout/useDismissibleMenu';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface Session { id: number; title: string; role: string }
 export interface SidebarState {
@@ -91,7 +92,7 @@ function SessionRow({actions,state,t,selectSession,session,rename,renamingId,reg
             {([regenerate, rename, askDelete] as const).map((action, index) =>
                 <Fragment key={index}>{index === 2 && <div className="chat-session-dropdown-divider" />}
                     <button className={'chat-session-dropdown-item' + (index === 2 ? ' danger' : '')} onClick={() => {closeMenu();action(id);}}>
-                        <span className="chat-session-dropdown-icon">{['🪄', '✏️', '🗑️'][index]}</span>
+                        <span className="chat-session-dropdown-icon"><LineIcon name={['sparkle', 'pencil-simple', 'trash'][index]} /></span>
                         <span className="chat-session-dropdown-label">{t(['chat_session_regen_title', 'chat_session_rename', 'chat_session_delete'][index])}</span>
                     </button>
                 </Fragment>)}

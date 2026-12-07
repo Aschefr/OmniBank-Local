@@ -24,7 +24,7 @@ export function PerformanceCounters({ data, t }: { data: PilotMetrics | null; t:
             </div>
             <div className="ap-hero-kpi-card ap-hero-kpi-accent">
                 <span className="ap-kpi-label">{t('autopilot_kpi_hours_saved')}</span>
-                <div id="kpiHoursSaved" className="ap-hero-kpi-val">{data?.hours_saved_estimate ?? '--'} h</div>
+                <div id="kpiHoursSaved" className="ap-hero-kpi-val">{data ? data.hours_saved_estimate.toLocaleString(document.documentElement.lang || undefined) : '--'} h</div>
                 <span className="ap-kpi-sub">{t('autopilot_kpi_hours_saved_sub')}</span>
             </div>
         </div>

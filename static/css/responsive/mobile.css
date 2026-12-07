@@ -328,9 +328,34 @@
         display: none !important;
     }
 
+    /* Chiffres de l'année : deux colonnes qui tiennent dans l'écran, même avec un texte agrandi */
     #recurrenceStatsGrid {
-        grid-template-columns: 1fr 1fr !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 10px !important;
+    }
+
+    #recurrenceStatsGrid .stat-box {
+        min-width: 0;
+        padding: 12px;
+        margin-bottom: 0;
+    }
+
+    #recurrenceStatsGrid .stat-label {
+        overflow-wrap: anywhere;
+    }
+
+    html[data-large-text] #recurrenceStatsGrid strong {
+        font-size: 17px !important;
+    }
+
+    .recurrences-main-card {
+        padding: 14px !important;
+    }
+
+    .recurrences-main-card .rec-year-button {
+        min-width: 44px;
+        min-height: 40px;
+        font-size: 16px;
     }
 
     .rec-filter-bar {
@@ -5230,6 +5255,23 @@ button, .btn, .nav-btn, [role="button"] {
 
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn:not(.recon-btn-unmatched) span {
         display: none;
+    }
+
+    /* « À revoir » : même rond que la coche de rapprochement, loupe seule */
+    .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn.ledger-review {
+        width: 44px !important;
+        min-width: 44px !important;
+        height: 44px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn.ledger-review .ico {
+        width: calc(20px * var(--text-scale, 1));
+        height: calc(20px * var(--text-scale, 1));
     }
 
     /* Reconciled rows: the date stays on line 2, small */

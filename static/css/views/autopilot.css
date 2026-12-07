@@ -2012,13 +2012,14 @@ body.theme-titanium-light .ap-override-rule-card {
     transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1), filter 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* En veille : couleurs éteintes mais texte lisible (l'ancienne opacité 0.42 rendait les chiffres illisibles) */
 .ap-cockpit-layout.is-ap-inactive {
-    opacity: 0.42;
-    filter: grayscale(0.9);
+    opacity: 0.85;
+    filter: grayscale(0.85);
 }
 
 .ap-cockpit-layout.is-ap-inactive:hover {
-    opacity: 0.68;
+    opacity: 1;
     filter: grayscale(0.35);
 }
 
@@ -2675,6 +2676,27 @@ body.theme-titanium-light .ap-threshold-apply-btn {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+}
+
+summary.ap-role-card-header {
+    cursor: pointer;
+    list-style: none;
+}
+
+summary.ap-role-card-header::-webkit-details-marker {
+    display: none;
+}
+
+summary.ap-role-card-header::after {
+    content: "▾";
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.2s ease;
+}
+
+.ap-role-card:not([open]) > summary.ap-role-card-header::after {
+    transform: rotate(-90deg);
 }
 
 .ap-role-header-left {

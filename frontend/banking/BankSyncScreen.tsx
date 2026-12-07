@@ -44,8 +44,8 @@ export function ConnectionList(p: ConnectionsProps) {
     if (!p.connections) return <div className="bank-loading">{t('bank_sync_loading_connections')}</div>;
     if (!p.connections.length) return <div className="bank-empty">
         <div className="bank-empty-icon"><LineIcon name="bank" size={40} /></div><h4>{t('bank_sync_empty_state')}</h4><p>{t('bank_sync_empty_desc')}</p>
-        <div className="bank-empty-actions"><BankButton icon="➕" label={t('bank_link_add_btn')} primary onClick={p.add} />
-            <BankButton icon={<LineIcon name="download-simple" />} label={t('btn_import_statement')} onClick={p.importFile} /></div>
+        {/* « Importer un relevé » est déjà dans l'en-tête de Comptes et de la synchronisation bancaire */}
+        <div className="bank-empty-actions"><BankButton icon={<LineIcon name="plus" />} label={t('bank_link_add_btn')} primary onClick={p.add} /></div>
     </div>;
     return <div className="bank-connections-grid">{p.connections.map(conn => {
         const level = status(conn, p.unlocked);

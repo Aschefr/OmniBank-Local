@@ -654,6 +654,9 @@
 .bv-icon-btn:hover { background: var(--bg-surface-hover); color: var(--text-main); }
 .bv-icon-btn--danger:hover { color: var(--danger); }
 .bv-icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+/* Flèches de période : bien visibles (elles étaient grises et sans fond) */
+.bv-period-nav .bv-icon-btn { color: var(--text-main); background: var(--bg-surface-hover); }
+.bv-period-nav .bv-icon-btn:disabled { background: transparent; }
 .bv-icon-btn:focus-visible,
 .bv-env:focus-visible,
 .bv-fold > summary:focus-visible,

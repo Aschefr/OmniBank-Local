@@ -1,5 +1,5 @@
 import {FloatingHeader,useFloatingHeader} from '../layout/FloatingHeader';
-import {useRef, useState, type CSSProperties} from 'react';
+import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import type {TypeData} from './report';
@@ -105,10 +105,19 @@ export function AnalyticsTable(props:TableProps & {liveWidth?:number;setLiveWidt
         </tr>;
     }
     const floating=useFloatingHeader<HTMLTableSectionElement>();
+    // Ouverture sur le mois en cours plutôt que sur janvier : sur un écran étroit, il était hors champ à droite
+    const shownMonths=months.join(',');
+    useEffect(()=>{
+        const box=floating.box.current;
+        if (fit || !box) return;
+        const now=new Date();
+        const cell=box.querySelector<HTMLElement>(`th[data-month="${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}"]`);
+        if (cell) box.scrollLeft=Math.max(0,cell.offsetLeft+cell.offsetWidth-box.clientWidth);
+    },[fit,shownMonths,floating.box]);
     const heading=(mirror=false)=><thead ref={mirror ? undefined : floating.header}><tr style={{background:'var(--bg-surface)'}}><th data-col-type="cat"
                     style={{...catStyle,textAlign:'left',minWidth:fit ? 70 : 60,maxWidth:fit ? 135 : 500,borderBottom:border,top:0,zIndex:30,boxSizing:'border-box',boxShadow:fit ? 'none' : '3px 0 6px rgba(0,0,0,.2)'}}>
                     <span data-i18n="analytics_th_category">{t('analytics_th_category')}</span>{!fit && !mirror && <ColumnHandle initialWidth={resizedWidth ?? props.savedWidth ?? 160} resize={props.setLiveWidth ?? setLocalWidth} save={props.saveWidth}/>}</th>
-                    {months.map(key=><th key={key} data-year={key.slice(0,4)} data-col-type="month" style={{...header,whiteSpace:'nowrap'}}>{props.monthLabel(key)}</th>)}
+                    {months.map(key=><th key={key} data-year={key.slice(0,4)} data-month={key} data-col-type="month" style={{...header,whiteSpace:'nowrap'}}>{props.monthLabel(key)}</th>)}
                     {years.map(year=><th key={year} data-year={year} data-col-type="year" style={{...header,whiteSpace:'normal',lineHeight:1.2,paddingTop:fit ? 4 : 8,paddingBottom:fit ? 4 : 8,
                         borderLeft:sep,color:'var(--text-main)',background:bg,backdropFilter:fit ? undefined : 'blur(5px)'}}>TOT.<span className="year-br"/>{year}</th>)}</tr></thead>;
     return <div data-type={type} style={{border,borderRadius:12,...(fit ? {display:'block',pageBreakInside:'auto',breakInside:'auto',marginBottom:20,'--print-table-size':fit.fontPx+'px'} : {display:'flex',flexDirection:'column'})} as CSSProperties}>

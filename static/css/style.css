@@ -23,16 +23,16 @@
 @import url('./views/dashboard.css?v=83');
 @import url('./views/analytics.css?v=110');
 @import url('./views/analytics_trends.css?v=4');
-@import url('./views/budgets.css?v=125');
+@import url('./views/budgets.css?v=126');
 @import url('./views/bank_sync.css?v=84');
 @import url('./views/recurrences.css?v=101');
 @import url('./views/chat.css?v=83');
-@import url('./views/settings.css?v=102');
+@import url('./views/settings.css?v=104');
 @import url('./views/categories.css?v=2');
 @import url('./views/history.css?v=1');
 @import url('./views/accounts.css?v=2');
-@import url('./views/autopilot.css?v=102');
-@import url('./views/cockpit.css?v=93');
+@import url('./views/autopilot.css?v=104');
+@import url('./views/cockpit.css?v=94');
 @import url('./views/overview_point.css?v=4');
 
 /* 4. Themes & Overrides */
@@ -41,6 +41,6 @@
 @import url('./themes/executive_overrides.css?v=85');
 
 /* 5. Responsive & Media Queries */
-@import url('./responsive/mobile.css?v=117');
-@import url('./responsive/mobile-headers.css?v=3');
+@import url('./responsive/mobile.css?v=118');
+@import url('./responsive/mobile-headers.css?v=5');
 @import url('./responsive/print.css?v=82');

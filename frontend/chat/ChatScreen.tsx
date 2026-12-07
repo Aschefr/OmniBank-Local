@@ -9,6 +9,7 @@ import {ChatToolsList} from './ChatToolsList';
 import {useChatPageEvents, type ChatPageActions} from './useChatPageEvents';
 import { ChatSidebar, type SidebarState, type SessionActions } from './ChatSidebar';
 import chatStyles from './chat.css?inline';
+import {LineIcon} from '../layout/LineIcon';
 
 const roles = ['advisor', 'simulator', 'alerts', 'optimizer', 'budget_planner', 'forecaster', 'auditor'];
 export interface ChatActions extends SessionActions, ChatPageActions {
@@ -103,16 +104,16 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                             ☰
                         </button>
                         <h3 id="chatSessionActiveTitle" style={{ margin: '0', fontSize: '16px', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{active?.title ?? '...'}</h3>
-                        <button id="chatHeaderRegenBtn" className="chat-session-btn" disabled={!active || regenerating.has(active.id)} onClick={() => active && regenerate(active.id)} title={t('chat_regenerate_title')} style={{ padding: '3px 6px', fontSize: '13px', lineHeight: '1' }}>{active && regenerating.has(active.id) ? '⏳' : '🪄'}</button>
-                        <button className="chat-session-btn" disabled={!active} onClick={() => {if (active) {setDrawerOpen(true); rename(active.id);}}} title={t('chat_edit_msg')} style={{ padding: '3px 6px', fontSize: '13px', lineHeight: '1' }}>✏️</button>
+                        <button id="chatHeaderRegenBtn" className="chat-session-btn" disabled={!active || regenerating.has(active.id)} onClick={() => active && regenerate(active.id)} title={t('chat_regenerate_title')} style={{ padding: '3px 6px', fontSize: '13px', lineHeight: '1' }}>{active && regenerating.has(active.id) ? <LineIcon name="hourglass" /> : <LineIcon name="sparkle" />}</button>
+                        <button className="chat-session-btn" disabled={!active} onClick={() => {if (active) {setDrawerOpen(true); rename(active.id);}}} title={t('chat_edit_msg')} style={{ padding: '3px 6px', fontSize: '13px', lineHeight: '1' }}><LineIcon name="pencil-simple" /></button>
                     </div>
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                         <select id="chatRoleSelect" className="inline-input" value={role} disabled={!active || changingRole} onChange={e => changeRole(e.currentTarget.value)} style={{ padding: '6px 12px', borderRadius: '6px', fontWeight: '500' }}>
                             {roles.map(role => <option key={role} value={role}>{t('chat_role_' + role)}</option>)}
                         </select>
-                        <button className="btn btn-secondary" onClick={() => submitChatDraft(t('chat_report_' + role))} data-i18n-title="tooltip_auto_report" title={t('tooltip_auto_report')} data-i18n="chat_btn_report" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>{t('chat_btn_report')}</button>
-                        <button className="btn btn-secondary btn-sm" id="chatMemoryBtn" aria-expanded={panel === 'memory'} onClick={event => {panelTrigger.current = event.currentTarget; setPanel('memory');}} title={t('chat_btn_memory')} style={{ padding: '6px 10px', fontSize: '14px' }}><span key={memoryPulse} style={{display:'inline-block'}} className={memoryPulse ? 'brain-pulse-active' : undefined}>🧠</span></button>
-                        <button className="btn btn-secondary btn-sm" aria-expanded={panel === 'info'} onClick={event => {panelTrigger.current = event.currentTarget; setPanel('info');}} title={t('chat_info_title')} style={{ padding: '6px 10px', fontSize: '14px' }}>ℹ️</button>
+                        <button className="btn btn-secondary" onClick={() => submitChatDraft(t('chat_report_' + role))} data-i18n-title="tooltip_auto_report" title={t('tooltip_auto_report')} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}><LineIcon name="lightning" />{t('chat_btn_report')}</button>
+                        <button className="btn btn-secondary btn-sm" id="chatMemoryBtn" aria-expanded={panel === 'memory'} onClick={event => {panelTrigger.current = event.currentTarget; setPanel('memory');}} title={t('chat_btn_memory')} style={{ padding: '6px 10px', fontSize: '14px' }}><span key={memoryPulse} style={{display:'inline-block'}} className={memoryPulse ? 'brain-pulse-active' : undefined}><LineIcon name="brain" /></span></button>
+                        <button className="btn btn-secondary btn-sm" aria-expanded={panel === 'info'} onClick={event => {panelTrigger.current = event.currentTarget; setPanel('info');}} title={t('chat_info_title')} style={{ padding: '6px 10px', fontSize: '14px' }}><LineIcon name="info" /></button>
                     </div>
                 </div>
 
@@ -137,7 +138,7 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                     <div className="chat-info-modal">
                         <div className="chat-info-modal-header">
                             <h3 style={{ margin: '0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span>ℹ️ {t('chat_info_title')}</span>
+                                <LineIcon name="info" /><span>{t('chat_info_title')}</span>
                             </h3>
                             <button className="chat-session-btn" ref={dismissButton} aria-label={t('btn_close')} onClick={closePanel} style={{ fontSize: '20px', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>✕</button>
                         </div>

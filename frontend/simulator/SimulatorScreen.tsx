@@ -29,7 +29,7 @@ export function ConnectedSimulatorScreen({ store }: { store: SimulatorController
 export function SimulatorScreen({ header, events, data, advice, advanced, sources, preferencesRevision, tableOpen, table, saveTableOpen, dialog, dialogKey, chart }: SimulatorScreenProps) {
     const { t, simMode } = header;
     return <div id="simulatorRoot" className="view-root" style={{ paddingBottom: 40 }}>
-        <link rel="stylesheet" href="/static/css/views/simulator.css" />
+        <link rel="stylesheet" href="/static/css/views/simulator.css?v=3" />
         <div className="view-header-bar" id="simHeader"><SimulatorHeader {...header} /></div>
         <div id="simRecommendedStrip" className="sim-card" style={{ display: simMode === 'recommended' ? 'flex' : 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><LineIcon name="target" size={18} className="ico-accent" />
@@ -46,12 +46,12 @@ export function SimulatorScreen({ header, events, data, advice, advanced, source
         <div className="sim-main-grid">
             <div className="sim-card sim-chart-card">
                 <div className="sim-card-title"><span>{t('sim_chart_title')}</span>
-                    <div className="sim-chart-legend">{['simulated', 'baseline', ...(data && data.variable_expense_stddev > 0 ? ['confidence'] : [])].map(key =>
-                        <span className="sim-chart-key" key={key}><i className={'sim-swatch-' + key} /> <span>{t('sim_chart_legend_' + key)}</span></span>)}</div>
+                    {chart?.months?.length ? <div className="sim-chart-legend">{['simulated', 'baseline', ...(data && data.variable_expense_stddev > 0 ? ['confidence'] : [])].map(key =>
+                        <span className="sim-chart-key" key={key}><i className={'sim-swatch-' + key} /> <span>{t('sim_chart_legend_' + key)}</span></span>)}</div> : null}
                 </div>
-                <div style={{ flex: 1, position: 'relative', width: '100%', height: 280 }}>
-                    {chart && <TrajectoryChart {...chart} />}
-                </div>
+                {chart?.months?.length ? <div style={{ flex: 1, position: 'relative', width: '100%', height: 280 }}>
+                    <TrajectoryChart {...chart} />
+                </div> : <p className="sim-chart-empty">{t('sim_chart_empty')}</p>}
             </div>
             <div className="sim-card sim-events-card"><ScenarioEvents {...events} /></div>
         </div>

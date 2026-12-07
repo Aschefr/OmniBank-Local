@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { historyRow, type HistoryAction, type HistoryRow } from './model';
 import {LineIcon} from '../layout/LineIcon';
+import {MobileMoreMenu} from '../layout/MobileMoreMenu';
 
 const columns = ['date', 'action', 'entity', 'detail', 'user'];
 export interface HistoryProps {
@@ -27,8 +28,9 @@ export function HistoryScreen({ actions, offset, limit, lang, t, details, undo, 
     const empty = t(actions ? 'history_no_actions' : 'loading');
     return <>
         <div className="view-header-bar history-heading"><div className="view-header-title-group">
-            <h2 className="view-header-title"><LineIcon name="clock-counter-clockwise" size={20} className="view-title-ico" /> <span>{t('history_title')}</span></h2></div>
-            <div className="view-header-toolbar"><button className="btn btn-secondary toolbar-btn" onClick={purge}>{t('history_purge_btn')}</button></div>
+            <h2 className="view-header-title"><LineIcon name="clock-counter-clockwise" size={20} className="view-title-ico" /> <span>{t('history_title')}</span></h2>
+            <MobileMoreMenu label={t('label_more_actions')} items={[{label: t('history_purge_btn'), icon: 'trash', onSelect: purge}]} /></div>
+            <div className="view-header-toolbar"><button className="btn btn-secondary toolbar-btn history-purge-btn" onClick={purge}>{t('history_purge_btn')}</button></div>
         </div>
         <div className="table-responsive history-table-card"><table className="data-table mobile-card-table">
             <thead><tr>{columns.map(col => <th key={col}>{t('history_col_' + col)}</th>)}<th>Action</th></tr></thead>

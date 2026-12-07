@@ -1326,16 +1326,19 @@
         display: none;
     }
 
+    /* Libellés sur plusieurs lignes plutôt que coupés (« Charges fixes prév… ») : le montant reste à droite */
     .cockpit-forecast-kpi-label {
         font-size: 13px;
         font-weight: 600;
         color: var(--text-main);
+        white-space: normal;
     }
 
     .cockpit-forecast-kpi-sub {
         grid-area: sub;
         min-width: 0;
         font-size: 12px;
+        white-space: normal;
     }
 
     .cockpit-forecast-kpi-val {
@@ -1424,13 +1427,16 @@
 
 .cockpit-tracking-head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 4px 12px;
 }
 
+/* Carte étroite (téléphone, texte agrandi) : « Voir la courbe » passe sous le texte au lieu de l'écraser */
 .cockpit-tracking-summary {
     display: flex;
+    flex: 1 1 14em;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 12px;

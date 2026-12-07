@@ -7,6 +7,8 @@ interface DemoSnapshot {recorded_at: string; responses: Record<string, unknown>}
 const NOISE_PARAMS = new Set(['_t', '_', 't', 'ts', 'v', 'nocache']);
 let snapshot: Promise<DemoSnapshot> | null = null;
 let lastWriteNotice = 0;
+// Requêtes POST qui ne modifient rien (calcul du Simulateur, page Auto-Pilote vue) : pas de message « non enregistré »
+const silentPosts = new Set(['/api/simulator/run', '/api/autopilot/mark-visited']);
 // Messages échangés dans le chat pendant la démo (perdus au redémarrage)
 const chatHistory: Record<string, ReturnType<typeof chatEntry>[]> = {};
 let chatId = 0;
@@ -63,7 +65,7 @@ export async function demoResponse(urlStr: string, config: RequestInit = {}) {
     }
     if (method !== 'GET' && method !== 'HEAD') {
         // Après le message de l'écran lui-même (« Opération mise à jour »…), au plus toutes les 8 s
-        if (!pathname.startsWith('/api/chat/') && Date.now() - lastWriteNotice > 8000 && typeof showToast === 'function') {
+        if (!pathname.startsWith('/api/chat/') && !silentPosts.has(pathname) && Date.now() - lastWriteNotice > 8000 && typeof showToast === 'function') {
             lastWriteNotice = Date.now();
             setTimeout(() => showToast(window.i18n.t('server_demo_write_ignored'), 'info', 6000), 400);
         }
