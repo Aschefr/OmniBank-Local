@@ -1,0 +1,13 @@
+diff --git a/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/api/Notification.kt b/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/api/Notification.kt
+index 406e572..10f401a 100644
+--- a/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/api/Notification.kt
++++ b/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/api/Notification.kt
+@@ -36,6 +36,8 @@ class Notification(jsonObject: JSONObject) {
+         ongoing = jsonObject.optBoolean("ongoing", false)
+         autoCancel = jsonObject.optBoolean("autoCancel", false)
+         actionTypeId = jsonObject.optString("actionTypeId", null)
++        // Repris de la version 4 du plugin : sans cette ligne, channelId est ignoré sur Android
++        channelId = jsonObject.optString("channelId", "").ifEmpty { null }
+ 
+         val scheduleDateString = jsonObject.optString("scheduleAt", "")
+         if (scheduleDateString.isNotEmpty()) {

@@ -3,6 +3,7 @@
   "version": "1.16.0",
   "private": true,
   "scripts": {
+    "postinstall": "patch-package",
     "tauri": "tauri",
     "cap:prepare": "python scripts/prepare_capacitor_www.py",
     "cap:sync": "python scripts/prepare_capacitor_www.py && npx cap sync",
@@ -31,6 +32,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/browser-playwright": "^4.1.12",
     "chart.js": "4.5.1",
+    "patch-package": "^8.0.1",
     "playwright": "^1.62.1",
     "storybook": "^10.6.9",
     "typescript": "5.9",
