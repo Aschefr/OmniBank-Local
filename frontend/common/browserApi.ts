@@ -2,6 +2,27 @@ import './browserState';
 import './progress';
 import {api} from './api';
 
+const LOGIN_RELOAD_KEY = 'omni_login_redirect_reload';
+let loginCheck: Promise<void> | null = null;
+
+/** Appli web derrière un proxy de connexion (Cloudflare Access par exemple) : quand sa session expire, le
+ *  proxy redirige les appels vers sa page de connexion et le navigateur les refuse (« Failed to fetch »).
+ *  Si l'adresse de version est elle aussi redirigée, la page est rechargée : la navigation passe alors par
+ *  la page de connexion. Au plus un rechargement toutes les 30 s, pour ne jamais boucler. */
+function reloadIfLoginRedirect(originalFetch: typeof fetch) {
+    if (loginCheck) return;
+    loginCheck = originalFetch.call(window, '/api/version', {redirect: 'manual', cache: 'no-store'})
+        .then(res => {
+            if (res.type !== 'opaqueredirect') return;
+            const last = Number(sessionStorage.getItem(LOGIN_RELOAD_KEY) || 0);
+            if (Date.now() - last < 30000) return;
+            sessionStorage.setItem(LOGIN_RELOAD_KEY, String(Date.now()));
+            window.location.reload();
+        })
+        .catch(() => {})
+        .finally(() => { loginCheck = null; });
+}
+
 // Global fetch interceptor for remote server URL support & global progress tracking
 export function installBrowserApi() {
     window.API = api;
@@ -72,6 +93,13 @@ export function installBrowserApi() {
             let p = originalFetch.call(window, resource, config);
             if (isWrite) {
                 p = Promise.resolve(p).finally(() => api._invalidateInflight());
+            }
+            // Appli web servie par le serveur lui-même (pas l'appli mobile ni Windows)
+            if (isApi && !api.getBaseUrl() && !api.isCapacitor() && !window.__TAURI_INTERNALS__) {
+                p = Promise.resolve(p).catch(err => {
+                    if (err instanceof TypeError) reloadIfLoginRedirect(originalFetch);
+                    throw err;
+                });
             }
             if (needsSession) {
                 p = Promise.resolve(p).then(res => {
