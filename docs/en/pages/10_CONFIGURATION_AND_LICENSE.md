@@ -119,3 +119,12 @@ Enabled in **Settings > General**, per type: statement completed, approval reque
 - **Device token**: the phone receives a token that can only count new notifications and does not extend the PIN session. It is revoked when the PIN is changed or removed, when notifications are turned off or "Forget this server" is used, and it expires after 30 days without use.
 - **HTTPS browser (Web Push)**: the server encrypts the notification and sends it through the browser's push service (Google for Chrome and Edge, Mozilla for Firefox, Apple for Safari). That service cannot read the content, but it does relay the message. On iPhone, the site must first be added to the home screen.
 - **Windows app**: no system notifications for now.
+
+### 🛡️ 12. Server behind Cloudflare Access
+
+To reach the server from outside without opening it to the whole Internet, it can sit behind a Cloudflare tunnel protected by Cloudflare Access. The mobile apps connect with a **service token**.
+
+- **In the app**: server connection dialog, "Protected access (Cloudflare Access)" section, paste the token's client ID and secret. They are only sent to the server they were entered for, and only over HTTPS. Background notifications use them too.
+- **On Cloudflare**: a "Self-hosted" Access application on the server's address, with a "Service Auth" rule that allows this token. In the application's advanced settings (CORS), turn on **"Bypass OPTIONS requests to origin"**: without it the mobile app cannot connect, because before each call the phone sends a check request that cannot carry the token. These check requests give access to no data.
+- **On the server**: add the public address to the `OMNIBANK_ALLOWED_HOSTS` environment variable (for example `OMNIBANK_ALLOWED_HOSTS=sesterix.example.com`). Otherwise the server refuses requests arriving under that name (DNS rebinding protection).
+- **Limit**: on mobile, downloading a backup and the CSV export open in the phone's browser, which does not have the token: they do not work behind Cloudflare Access.

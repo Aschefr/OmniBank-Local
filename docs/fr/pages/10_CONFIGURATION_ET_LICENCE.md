@@ -119,3 +119,12 @@ Activables dans **Paramètres > Général**, par type : relevé terminé, valida
 - **Jeton de l'appareil** : le téléphone reçoit un jeton qui ne sert qu'à compter les nouvelles notifications et ne prolonge pas la session PIN. Il est révoqué quand le code PIN change ou est supprimé, quand on désactive les notifications ou qu'on utilise « Oublier ce serveur », et il expire après 30 jours sans utilisation.
 - **Navigateur en HTTPS (Web Push)** : le serveur chiffre la notification et l'envoie via le service de notification du navigateur (Google pour Chrome et Edge, Mozilla pour Firefox, Apple pour Safari). Ce service ne peut pas lire le contenu, mais il voit passer le message. Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil.
 - **Application Windows** : pas de notification système pour l'instant.
+
+### 🛡️ 12. Serveur derrière Cloudflare Access
+
+Pour joindre le serveur depuis l'extérieur sans l'ouvrir à tout Internet, on peut le placer derrière un tunnel Cloudflare protégé par Cloudflare Access. Les applications mobiles s'y connectent avec un **jeton de service** (Service Token).
+
+- **Dans l'application** : fenêtre de connexion au serveur, section « Accès protégé (Cloudflare Access) », coller l'identifiant et le secret du jeton. Ils ne sont envoyés qu'au serveur pour lequel ils ont été saisis, et seulement en HTTPS. Les notifications en arrière-plan les utilisent aussi.
+- **Côté Cloudflare** : une application Access de type « Self-hosted » sur l'adresse du serveur, avec une règle « Service Auth » qui autorise ce jeton. Dans les réglages avancés de l'application (CORS), activer **« Bypass OPTIONS requests to origin »** : sans cette option, l'application mobile ne peut pas se connecter, car le téléphone envoie avant chaque appel une requête de vérification qui ne peut pas porter le jeton. Ces requêtes de vérification ne donnent accès à aucune donnée.
+- **Côté serveur** : ajouter l'adresse publique à la variable d'environnement `OMNIBANK_ALLOWED_HOSTS` (par exemple `OMNIBANK_ALLOWED_HOSTS=sesterix.example.com`). Sinon le serveur refuse les requêtes qui arrivent sous ce nom (protection contre le rebinding DNS).
+- **Limite** : sur mobile, le téléchargement d'une sauvegarde et l'export CSV s'ouvrent dans le navigateur du téléphone, qui n'a pas le jeton : ils ne fonctionnent pas derrière Cloudflare Access.

@@ -7,6 +7,7 @@ import type {Connection, ConnectionsProps} from './BankSyncScreen';
 import type {CredentialField} from './CredentialFields';
 import type {bankDialogs} from './dialogs';
 import {errorMessage, type bankVault, type VaultState} from './vault';
+import {openEventStream} from '../common/eventStream';
 
 export interface Backend {name:string;uuid?:string;id?:string;description?:string;fields?:CredentialField[]}
 export interface LocalAccount {id:number;name:string;type:string;is_closed?:boolean}
@@ -202,7 +203,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         const sseUrl = window.API ? window.API.fullUrl(streamPath) : streamPath;
         const sessionUrl = window.API ? await window.API.withSession(sseUrl) : sseUrl;
         if (this._mappingRequest !== request) return;
-        const es = new EventSource(sessionUrl);
+        const es = openEventStream(sessionUrl);
         this.mappingEventSource = es;
 
         es.addEventListener('progress', (e) => {

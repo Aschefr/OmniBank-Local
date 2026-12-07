@@ -7,6 +7,7 @@ import {controllerMethods} from '../controllerMethods';
 import type {Connection} from './BankSyncScreen';
 import {errorMessage, type VaultState} from './vault';
 import type {bankDialogs} from './dialogs';
+import {openEventStream} from '../common/eventStream';
 
 interface Bank extends Connection {is_active: boolean}
 interface Progress {total: number; done: number; current_elapsed?: number; current?: string; phase?: 'connect' | 'account' | 'classify' | 'approval'; account?: string}
@@ -479,7 +480,7 @@ export const syncController = controllerMethods<SyncHost>()({
         try {
             const streamUrl=window.API ? await window.API.withSession(window.API.fullUrl(url)) : url;
             if (generation!==this._streamGeneration) return;
-            es=new EventSource(streamUrl);
+            es=openEventStream(streamUrl);
         } catch (error) {
             if (generation!==this._streamGeneration) return;
             bankProgress.current?.(null);
