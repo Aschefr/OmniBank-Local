@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSHp2RDZwdXhveHl0MnJlWDVXRzNTaDY1THJRczdLUzN2RSs0dVNRMTYrOWVmMDBxOE1WTGlpd0kxYk5kM2FBVXltQ2JTZDRnOU12aHZ1dUQwL3ZEaGdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTU0MzU0CWZpbGU6T21uaUJhbmtfMS4xNi4wX3g2NF9mci1GUi5tc2kKdWlYbWFRREFHRlB0WGMxbTAxWWl3VlBhZ3FxRm11aFFxRlBVRjF2b1hvNGdWcXg0WlB3eHRIa1Rmc1cvVmp0aHBQbnZzWjZUY3ZDMFg0bEoxK0FPQlE9PQo=",
-                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.16.0/OmniBank_1.16.0_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSDNvSEJ0U3VkbURpcXF6VUNRbGxHTTlPUzdUWEFMNGttU1hsRTYwRTlXVno4OE5iZWRQcmgrRzRleGxkM3kydFlTR2hMcjVWamtDT3hQVFlobmJ1SWdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjgwMzExCWZpbGU6T21uaUJhbmtfMS4xNi4xX3g2NF9mci1GUi5tc2kKcHpOOHRVRnY5VEhNOE40UXN0N3FIUFdjbXZaSHptNVVvL3ZYTHhuOHNZUUE4amNNTXRTYjE3VDdKdkpXQ3RjVFdYMFdnUFRPWlY4MEpzdHppQUJBRFE9PQo=",
+                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.16.1/OmniBank_1.16.1_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-06T10:52:34Z",
-    "version":  "1.16.0",
-    "notes":  "Nouvelle interface React + correctifs"
+    "pub_date":  "2026-12-07T21:51:51Z",
+    "version":  "1.16.1",
+    "notes":  "Correctifs validation bancaire, journal Auto-Pilote et recurrences"
 }
