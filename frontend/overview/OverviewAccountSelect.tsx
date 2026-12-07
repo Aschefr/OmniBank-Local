@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {LineIcon} from '../layout/LineIcon';
 type Account = NonNullable<Window['app']['accounts']>[number];
 export interface OverviewAccounts { accounts: Account[]; selected: string }
 const sections = [
@@ -15,7 +16,7 @@ function Dot({ color }: { color?: string }) { return <span className="overview-a
 function Option({ account, label, selected, choose, money }: { account?: Account; label: string; selected: boolean; choose(): void; money(n: number): string }) {
     return <div className={'overview-acc-item' + (selected ? ' selected' : '')} role="option" aria-selected={selected} tabIndex={0}
         onClick={choose} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } }}>
-        <div className="overview-acc-item-left">{account ? <Dot color={account.color} /> : <span className="overview-acc-item-icon">🏦</span>}
+        <div className="overview-acc-item-left">{account ? <Dot color={account.color} /> : <span className="overview-acc-item-icon"><LineIcon name="bank" /></span>}
             <span className="overview-acc-item-name">{label}</span></div>
         <div className="overview-acc-item-right">{account && <span className="overview-acc-item-balance privacy-blur">{money(account.balance)}</span>}
             {selected && <span className="overview-acc-item-check">✓</span>}</div>
@@ -40,7 +41,7 @@ export function OverviewAccountSelect({ model, t, money, choose }: { model?: Ove
         onKeyDown={e => { if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false); trigger.current?.focus(); } }}>
         <button type="button" ref={trigger} className="overview-acc-trigger" onClick={() => setOpen(value => !value)}
             aria-haspopup="listbox" aria-controls="ovAccountMenu" aria-expanded={open}>
-            <span className="overview-acc-icon" id="ovAccountTriggerIcon">{selected ? <Dot color={selected.color} /> : '🏦'}</span>
+            <span className="overview-acc-icon" id="ovAccountTriggerIcon">{selected ? <Dot color={selected.color} /> : <LineIcon name="bank" />}</span>
             <span className="overview-acc-label" id="ovAccountTriggerLabel">{selected ? <>{selected.name} (<span className="privacy-blur">{money(selected.balance)}</span>)</> : all}</span>
             <span className="overview-acc-chevron">▼</span></button>
         <div className="overview-acc-menu" id="ovAccountMenu" role="listbox" style={{ display: open ? 'block' : 'none' }}>

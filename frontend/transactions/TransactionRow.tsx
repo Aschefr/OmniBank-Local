@@ -1,5 +1,6 @@
 import {useRef, useState} from 'react';
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface LedgerTransaction {
     id:number; amount:number; type:string; date_operation:string; date_saisie?:string; description?:string; category?:string;
@@ -65,7 +66,7 @@ function Reconciliation({tx,s}: {tx:LedgerTransaction;s:RowServices}) {
         return <button className={'recon-btn recon-btn-'+(coming ? 'coming' : 'matched')} onClick={() => s.fast(tx.id)}
             title={t(coming ? 'bank_sync_coming_tooltip' : 'bank_badge_found_online_tooltip')}>{coming ? '⏳' : '⚡'} <span>{t(coming ? 'bank_sync_coming_badge' : 'bank_badge_found_online')}</span></button>;
     }
-    if (state === 'needs_review') return <button className="recon-btn recon-btn-review ledger-review" onClick={e => s.review(tx.id,e)} title={t('autopilot_review_btn_tooltip')}>🔍 <span>{t('autopilot_review_action_btn')}</span></button>;
+    if (state === 'needs_review') return <button className="recon-btn recon-btn-review ledger-review" onClick={e => s.review(tx.id,e)} title={t('autopilot_review_btn_tooltip')}><LineIcon name="magnifying-glass" size={14} /> <span>{t('autopilot_review_action_btn')}</span></button>;
     return <button className="recon-btn recon-btn-unmatched" onClick={() => s.reconcile(tx.id)} title={t('btn_reconcile')}>{t('btn_reconcile')}</button>;
 }
 
@@ -102,13 +103,13 @@ export function TransactionRow({tx,anchor,s,highlight}: {tx:LedgerTransaction;an
         <td className="col-desc" data-label={t('dl_description')} title={tx.description || ''}><span className="desc-text">{tx.description}</span>
             {(crossStatus === 'pending' || crossStatus === 'rejected') && <div className={'ledger-cross ledger-'+crossStatus}>{crossStatus === 'pending' ? '⏳' : '❌'} {t('cross_profile_'+crossStatus)}</div>}
             {tx.needs_review && <InlineRowAction className="badge ledger-review ledger-review-label" title={t('ledger_review_score').replace('{score}', String(confidence))}
-                onClick={e => s.review(tx.id,e)}>🔍 {t('autopilot_review_action_btn')} ({confidence}%)</InlineRowAction>}</td>
+                onClick={e => s.review(tx.id,e)}><LineIcon name="magnifying-glass" size={14} /> {t('autopilot_review_action_btn')} ({confidence}%)</InlineRowAction>}</td>
         <td className="col-type" data-label={t('dl_type')} title={label}>{label}</td>
         <td className="col-cat" data-label={t('dl_category')} title={tx.category || ''} style={journal ? {whiteSpace:'nowrap'} : undefined}><span className="cat-badge">{tx.category || '-'}</span></td>
         <td className="col-amount" data-label={t('dl_amount')}><span className="privacy-blur" style={{color:amountColor,fontWeight:'bold'}}>{s.money(tx.amount)}</span>
             {!!tx.original_amount && tx.original_currency && <div className="ledger-original">🌐 {s.money(tx.original_amount,tx.original_currency)}</div>}</td>
         <td className="col-recon" data-label={t('dl_reconciled')} style={{textAlign:'center'}}><Reconciliation tx={tx} s={{...s, reconcile:() => perform(s.reconcile), fast:() => perform(s.fast)}}/></td>
-        <td className="col-budget" data-label={t('dl_envelope')}>{budget ? <InlineRowAction className="budget-badge" title={budget} onClick={() => s.budgetOpen(budget)}>🗂️ {budget}</InlineRowAction> : <span style={{color:'var(--text-muted)',fontSize:11}}>—</span>}</td>
+        <td className="col-budget" data-label={t('dl_envelope')}>{budget ? <InlineRowAction className="budget-badge" title={budget} onClick={() => s.budgetOpen(budget)}><LineIcon name="folder-simple" size={14} /> {budget}</InlineRowAction> : <span style={{color:'var(--text-muted)',fontSize:11}}>—</span>}</td>
         <td className="col-depuis" data-label={t('dl_from')} title={from?.name || fallback || ''}><AccountBadge account={from} fallback={fallback}/></td>
         <td className="col-vers" data-label={t('dl_to')} title={to?.name || fallback || ''}><AccountBadge account={to} fallback={fallback}/></td>
         <td className="col-recurrence" data-label={t('dl_recurrence')} title={frequency}>{frequency}</td>
@@ -116,10 +117,10 @@ export function TransactionRow({tx,anchor,s,highlight}: {tx:LedgerTransaction;an
         <td className="col-attachments" data-label={t('dl_attachments')}>{tx.attachments ? <InlineRowAction style={{cursor:'pointer'}} title={tx.attachments} onClick={openAttachment}>📎</InlineRowAction> : '-'}</td>
         <td className="col-createdBy" data-label={t('dl_created_by')}><AuditName name={tx.created_by} at={tx.created_at}/></td>
         <td className="col-modifiedBy" data-label={t('dl_modified_by')}><AuditName name={tx.modified_by} at={tx.modified_at}/></td>
-        <td className="col-mflags"><span className="mflag" title={recurring ? t('col_recurrence') : ''}>{recurring && '🔁'}</span>
+        <td className="col-mflags"><span className="mflag" title={recurring ? t('col_recurrence') : ''}>{recurring && <LineIcon name="repeat" size={15} />}</span>
             <span className="mflag" title={tx.attachments ? t('col_attachments') : ''} style={singleAttachment ? {cursor:'pointer'} : undefined}
-                onClick={singleAttachment ? e => { e.stopPropagation(); openAttachment(); } : undefined}>{tx.attachments && '📎'}</span>
-            <span className="mflag" title={tx.budget_id ? t('col_envelope') : ''}>{!!tx.budget_id && '🗂️'}</span></td>
+                onClick={singleAttachment ? e => { e.stopPropagation(); openAttachment(); } : undefined}>{tx.attachments && <LineIcon name="paperclip" size={15} />}</span>
+            <span className="mflag" title={tx.budget_id ? t('col_envelope') : ''}>{!!tx.budget_id && <LineIcon name="folder-simple" size={15} />}</span></td>
         <td className="col-actions mobile-card-actions"><div className="row-actions-group">
             {tx.recurrence_id && (tx.is_skipped || !tx.reconciliation_date) ? <button className="btn-action-icon btn-action-skip" disabled={pending} onClick={() => perform(s.skip)}
                 title={t(tx.is_skipped ? 'tooltip_unskip' : 'tooltip_skip')}>{tx.is_skipped ? '↩️' : '⏭️'}</button> : <span className="btn-action-placeholder"/>}

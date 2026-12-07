@@ -39,7 +39,7 @@ export const themeManager = {
             nameKey: 'theme_titanium_light',
             descKey: 'theme_titanium_light_desc',
             type: 'light',
-            icon: '❄️',
+            icon: '🌅',
             bg: '#f7f5f0',
             surface: '#ffffff',
             accent: '#c25e00'

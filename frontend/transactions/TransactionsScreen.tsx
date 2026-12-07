@@ -14,6 +14,7 @@ import { transactionColumnCss } from './transactionColumnCss';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PayPeriod, type PayPeriodData, type PeriodDirection } from './PayPeriod';
 import { TransactionColumns, transactionColumns, type ColumnsProps } from './TransactionColumns';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface TransactionsProps extends ColumnsProps {
     filterControl?:Ref<LedgerFilterControl>;
@@ -44,7 +45,7 @@ function Filters({ view, t, config, actions, filterCount = 0, filterChoices, cat
     }
     const journal = view === 'timeline';
     const [open, setOpen] = useState(false);
-    const pillLabel = (icon: string, key: string) => <span className="filter-pill-label">{icon} <span>{t(key)}</span></span>;
+    const pillLabel = (icon: string, key: string) => <span className="filter-pill-label"><LineIcon name={icon} /> <span>{t(key)}</span></span>;
     const months = filterChoices?.years.flatMap(([, group]) => group.map(option => option.value)) ?? [];
     const monthIndex = months.indexOf(values.month);
     const organisation = String(config.enable_org_mode) === 'true';
@@ -58,7 +59,7 @@ function Filters({ view, t, config, actions, filterCount = 0, filterChoices, cat
         <div className="view-filter-group">
             <input id={view + 'Search'} className="inline-input" placeholder={t('ph_search')} value={values.query} onChange={event=>change({query:event.currentTarget.value})} style={{ minWidth: 140, maxWidth: journal ? 200 : 180, height: 36, fontSize: 12.5, padding: '0 10px', borderRadius: 10 }} />
             <button type="button" className="btn btn-secondary mobile-filters-toggle" onClick={() => setOpen(!open)} aria-expanded={open}><span>{t('label_filters')}</span> <span className="mobile-filters-count" hidden={!filterCount}>{filterCount}</span></button>
-            <div className="filter-pill" style={journal ? undefined : { padding: '0 6px 0 10px' }}>{pillLabel('📅','budget_label_period')}
+            <div className="filter-pill" style={journal ? undefined : { padding: '0 6px 0 10px' }}>{pillLabel('calendar-blank','budget_label_period')}
                 {journal ? <select className="filter-pill-select" id="timelineReconciledPeriod" value={values.period} style={{ minWidth:120, display:organisation ? 'none' : undefined }} onChange={event => changePeriod({period:event.currentTarget.value})}>
                     {['current','plus_5','plus_15','plus_30','all'].map(key => <option key={key} value={key}>{t('filter_period_' + key)}</option>)}
                 </select> : <>{monthNav(-1)}<select className="filter-pill-select" id="historyMonthFilter" value={values.month} style={{ minWidth: 115 }} onChange={event => change({month:event.currentTarget.value})}><option value="">{t('filter_all_months')}</option>
@@ -72,11 +73,11 @@ function Filters({ view, t, config, actions, filterCount = 0, filterChoices, cat
                 <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 500 }}>{t('filter_range_to')}</span>
                 <input id="timelineEndDate" className="inline-input" type="date" value={values.end} style={dateInput} onChange={event => changePeriod({end:event.currentTarget.value})} />
             </div>}
-            <div className="filter-pill">{pillLabel('🏷️','col_type')}<select id={view + 'TypeFilter'} value={values.type} className="filter-pill-select" style={{ minWidth: journal ? 100 : 110 }} onChange={event=>change({type:event.currentTarget.value})}>
+            <div className="filter-pill">{pillLabel('tag','col_type')}<select id={view + 'TypeFilter'} value={values.type} className="filter-pill-select" style={{ minWidth: journal ? 100 : 110 }} onChange={event=>change({type:event.currentTarget.value})}>
                 <option value="">{t('filter_all_types')}</option>
                 {['expense_fixed','expense_var','income','transfer'].map(key => <option key={key} value={key}>{t('type_' + key)}</option>)}
             </select></div>
-            {!journal && <div className="filter-pill">{pillLabel('🏦','label_account')}<select id="historyAccountFilter" value={values.account} className="filter-pill-select" style={{ minWidth: 120 }} onChange={event => change({account:event.currentTarget.value})}><option value="">{t('filter_all_accounts')}</option>
+            {!journal && <div className="filter-pill">{pillLabel('bank','label_account')}<select id="historyAccountFilter" value={values.account} className="filter-pill-select" style={{ minWidth: 120 }} onChange={event => change({account:event.currentTarget.value})}><option value="">{t('filter_all_accounts')}</option>
                 {filterChoices?.accounts.map(account => <option key={account.value} value={account.value}>{account.label}</option>)}
             </select></div>}
             {categoryFilter && <CategoryFilter id={view + 'CategoryFilter'} journal={journal} t={t} {...categoryFilter}
@@ -162,12 +163,12 @@ export function TransactionsScreen(props: TransactionsProps) {
         <TransactionColumns {...props} open={columnsOpen} onClose={() => setColumnsOpen(false)} />
         <div ref={header} id={view + 'Header'} className={'view-header-sticky-container' + (actionsOpen ? ' mobile-actions-open' : '') + (pendingCount ? ' has-pending' : '')}>
             <div className="view-header-bar" style={{ position: 'static', margin: 0, padding: '0 0 10px 0' }}>
-                <div className="view-header-title-group"><h2 className="view-header-title">{journal ? '📒' : '📋'} <span>{t(journal ? 'nav_timeline' : 'nav_history')}</span></h2>
+                <div className="view-header-title-group"><h2 className="view-header-title"><LineIcon name={journal ? 'notebook' : 'list-magnifying-glass'} size={20} className="view-title-ico" /> <span>{t(journal ? 'nav_timeline' : 'nav_history')}</span></h2>
                     {journal ? <>
                         <button id="btnMobilePendingSync" className={'btn btn-gold btn-sm mobile-pending-sync-btn' + (pendingCount ? ' active' : '')} title={t('bank_sync_pending_review_tooltip')} disabled={review.pending} onClick={e => {const anchor=e.currentTarget;void review.run(()=>actions.pending(anchor));}}>
                             {review.pending?<BankLoading label={t('loading')}/>:<><span>📥</span> <span id="btnMobilePendingSyncLabel">{pendingLabel}</span> <span id="btnMobilePendingSyncCount" className="badge" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff', padding: '1px 6px', borderRadius: 10, fontSize: 11, display:pendingCount ? 'inline-block' : undefined }}>{pendingCount || '0'}</span></>}
                         </button>
-                        <button id="btnMobilePeriodToggle" hidden={!props.payPeriod} className={'btn btn-secondary btn-sm mobile-period-toggle' + (periodOpen ? ' is-open' : '')} aria-controls="timelinePaycheckWidget" aria-expanded={periodOpen} onClick={()=>{setPeriodOpen(!periodOpen);actions.period(!periodOpen);}}><span>📅</span> <span>{t('label_period')}</span></button>
+                        <button id="btnMobilePeriodToggle" hidden={!props.payPeriod} className={'btn btn-secondary btn-sm mobile-period-toggle' + (periodOpen ? ' is-open' : '')} aria-controls="timelinePaycheckWidget" aria-expanded={periodOpen} onClick={()=>{setPeriodOpen(!periodOpen);actions.period(!periodOpen);}}><LineIcon name="calendar-blank" /> <span>{t('label_period')}</span></button>
                     </> : <button id="btnHistoryBackToAnalytics" className={'btn btn-secondary toolbar-btn' + (drilldown ? ' visible' : '')} style={{ display: drilldown ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} title={t('btn_back')} onClick={actions.back}><span>⬅️</span> <span>{t('btn_back')}</span></button>}
                     <button className="btn btn-secondary btn-sm mobile-actions-toggle" ref={actionsTrigger} aria-expanded={actionsOpen} aria-label={t('label_more_actions')} title={t('label_more_actions')} onClick={() => setActionsOpen(!actionsOpen)}>⋯</button>
                 </div>
@@ -178,7 +179,7 @@ export function TransactionsScreen(props: TransactionsProps) {
                     <BackgroundSyncButton id={journal ? 'btnTimelineBgSync' : 'btnHistoryBgSync'}
                         className="btn btn-secondary toolbar-btn" t={t} run={actions.sync} />
                     <button id={journal ? 'btnTimelineAutomations' : 'btnOperationsAutomations'} className="btn btn-secondary toolbar-btn" title={t('op_automations_title')} onClick={actions.automations}><span>⚙️</span> <span>{t('op_automations_btn')}</span></button>
-                    <button className="btn btn-primary toolbar-btn mobile-fab" data-i18n="btn_add_operation" aria-label={t('btn_add_operation')} onClick={actions.add}>{t('btn_add_operation')}</button>
+                    <button className="btn btn-primary toolbar-btn mobile-fab" aria-label={t('btn_add_operation')} onClick={actions.add}><LineIcon name="plus" /> <span data-i18n="btn_add_operation">{t('btn_add_operation')}</span></button>
                 </div>
             </div>
             <Filters {...props} draft={draft} />

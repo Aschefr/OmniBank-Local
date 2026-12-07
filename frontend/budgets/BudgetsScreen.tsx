@@ -6,6 +6,7 @@ import {BudgetIcon as Icon} from './BudgetIcon';
 import { useDismissibleMenu } from '../layout/useDismissibleMenu';
 
 import { BudgetEditor, type BudgetEditorActions } from './BudgetEditor';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface BudgetActions extends BudgetEditorActions {
     leaveSuggestions?(): void;
@@ -21,7 +22,7 @@ function Header({ actions, t, back }: BudgetProps) {
         ['pin','bv_prefs_menu','openDisplayPrefs'], ['trash','budget_btn_bulk_delete','openBulkDelete'],
     ] as const;
     return <div className="bv-header view-header">
-        <div className="view-header-title-group" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><h2>{t('budget_title')}</h2>
+        <div className="view-header-title-group" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><h2><LineIcon name="target" size={20} className="view-title-ico" /> <span>{t('budget_title')}</span></h2>
             <button id="btnBudgetsBackToSource" className={'btn btn-secondary toolbar-btn' + (actions.backToView ? ' visible' : '')}
                 style={{ display: actions.backToView ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} onClick={back} title={t('btn_back')}><span>⬅️</span> <span>{t('btn_back')}</span></button>
         </div>

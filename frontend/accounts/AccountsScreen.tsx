@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useState, type CSSProperties, type Re
 import { AccountMenu, type AccountMenuActions } from './AccountMenu';
 import { AccountDialog, type AccountDialogProps } from './AccountDialog';
 import { ConnectionList, SyncButton, type ConnectionsProps } from '../banking/BankSyncScreen';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface AccountItem {
     id: number; name: string; type: string; color?: string; is_closed: boolean;
@@ -93,7 +94,7 @@ export function AccountsScreen(p: AccountsProps) {
         if (menu && (!menuAccount || p.dialog)) close();
     }, [menu, menuAccount, p.dialog, close]);
     return <>
-        <div className="view-header-bar acc-head"><div className="view-header-title-group"><h2 className="view-header-title">🏦 <span>{t('acc_header_title')}</span></h2>
+        <div className="view-header-bar acc-head"><div className="view-header-title-group"><h2 className="view-header-title"><LineIcon name="bank" size={20} className="view-title-ico" /> <span>{t('acc_header_title')}</span></h2>
             <button className="btn btn-primary acc-new-icon-btn" title={t('acc_new_account')} aria-label={t('acc_new_account')} onClick={p.add}><AccountIcon name="plus" size={18} /></button></div>
             <div className="acc-head-actions">
                 <SyncButton t={t} visible={p.hasConnections} run={p.sync} />

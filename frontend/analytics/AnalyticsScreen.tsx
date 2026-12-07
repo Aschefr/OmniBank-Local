@@ -9,6 +9,7 @@ import {AccountBadges} from './AccountBadges';
 import {AnalyticsTables,type TableProps} from './AnalyticsTable';
 import type {ReportData} from './report';
 import { useEffect, useState } from 'react';
+import {LineIcon} from '../layout/LineIcon';
 
 interface Account { id: number; name: string; color?: string }
 export type AnalyticsContent = {kind:'empty'} | {kind:'error'; message:string} | {kind:'charts';data:ReportData} | {kind:'tables';tables:TableProps[]};
@@ -31,7 +32,7 @@ const statuses = [['all','analytics_all_amounts'],['reconciled','analytics_recon
 function Years({ years, selectedYears, t, actions }: ReturnType<typeof useAnalyticsFilters>) {
     const {open,setOpen,wrapper,trigger} = useDismissibleMenu();
     return <div ref={wrapper} style={{ position: 'relative', display: 'inline-block' }}>
-        <button ref={trigger} aria-controls="analyticsYearsPopover" id="analyticsYearsBtn" className="btn btn-secondary toolbar-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{t('analytics_btn_years')}</button>
+        <button ref={trigger} aria-controls="analyticsYearsPopover" id="analyticsYearsBtn" className="btn btn-secondary toolbar-btn" onClick={() => setOpen(!open)} aria-expanded={open}><LineIcon name="gear-six" /> <span>{t('analytics_btn_years')}</span></button>
         <div id="analyticsYearsPopover" className="years-popover print-hide" style={{ display: open ? 'flex' : 'none', position: 'absolute', right: 0, top: 'calc(100% + 5px)', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: 12, boxShadow: 'var(--shadow-md)', padding: 12, minWidth: 180, zIndex: 2500, flexDirection: 'column', gap: 8, backdropFilter: 'blur(12px)' }}>
             {years.length ? <><div style={{ fontWeight: 600, fontSize: 12, borderBottom: '1px solid var(--border-color)', paddingBottom: 6, marginBottom: 6, color: 'var(--text-main)' }}>{t('analytics_popover_years_title')}</div>
                 {years.map(year => <label key={year} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: 'var(--text-main)', userSelect: 'none', margin: '4px 0' }}>
@@ -82,7 +83,7 @@ export function AnalyticsScreen(initial: AnalyticsProps) {
     const statusLabel = t(statuses.find(([value]) => value === props.reconciled)?.[1] ?? 'analytics_all_amounts');
     return <div className={'analytics-screen' + (filtersOpen ? ' mobile-filters-open' : '')} style={{ padding: 0 }}>
         <div className="view-header-bar">
-            <div className="view-header-title-group"><h2 className="view-header-title">📊 <span>{t('analytics_title')}</span></h2>
+            <div className="view-header-title-group"><h2 className="view-header-title"><LineIcon name="chart-pie-slice" size={20} className="view-title-ico" /> <span>{t('analytics_title')}</span></h2>
                 <button type="button" className="btn btn-secondary analytics-export-icon" onClick={() => actions.showExportModal()} title={t('tooltip_export_pdf')} aria-label={t('tooltip_export_pdf')}>
                     <svg className="ico" width={18} height={18} aria-hidden="true"><use href="#ni-download-simple" /></svg></button></div>
             <div className="view-header-toolbar">
@@ -96,14 +97,14 @@ export function AnalyticsScreen(initial: AnalyticsProps) {
                 </div>
                 <div id="analyticsFilters" className="analytics-filters">
                 <div id="analyticsPeriodWrapper" className="filter-pill" style={{ display: custom.enabled ? 'none' : undefined }}>
-                    <span className="filter-pill-label">📅 <span>{t('budget_label_period')}</span></span>
+                    <span className="filter-pill-label"><LineIcon name="calendar-blank" /> <span>{t('budget_label_period')}</span></span>
                     <select value={props.period} id="analyticsPeriod" className="filter-pill-select" disabled={custom.enabled} style={{ minWidth: 140 }} onChange={e => actions.changeFilter('period', e.currentTarget.value)}>
                         {periods.map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}
                         <option disabled>{t('analytics_years_separator')}</option>
                         {props.years.map(year => <option key={year} value={'y' + year}>{t('label_year').replace('{year}', year)}</option>)}
                     </select>
                 </div>
-                <div className="filter-pill"><span className="filter-pill-label">🔒 <span>{t('col_status')}</span></span>
+                <div className="filter-pill"><span className="filter-pill-label"><LineIcon name="lock-simple" /> <span>{t('col_status')}</span></span>
                     <select id="analyticsReconciled" className="filter-pill-select" style={{ minWidth: 140 }} value={props.reconciled} onChange={e => actions.changeFilter('reconciled', e.currentTarget.value)}>
                         {statuses.map(([value,key]) => <option key={value} value={value}>{t(key)}</option>)}
                     </select>

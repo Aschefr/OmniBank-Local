@@ -288,4 +288,9 @@
     .overview-bank-sync-btn[style*="display: none"] {
         display: none !important;
     }
+
+    /* Bouton flottant « + » du Journal et de l'Historique : il dessine déjà son « + » */
+    .mobile-fab .ico {
+        display: none;
+    }
 }

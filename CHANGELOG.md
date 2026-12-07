@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Phones and desktop: page titles, header buttons, filter labels and the recurrence, attachment and envelope marks on operations now use the same line icons as the menu, instead of emoji. On phones these icons grow with a larger system text size. The Executive Alabaster theme shows a sunrise instead of a snowflake, to match its warm sand colours.
 - Phones: page headers follow one pattern. Summary, Recurrences and the Simulator keep a short summary or search line with a "Filters" (or "Settings") button that opens the other options. Auto-Pilot rules move to a "⋯" menu in Recurrences and Categories, new scenarios get a "+" next to the Simulator title, and the PDF export becomes an icon next to the Summary title. In Accounts, "Fetch online" and "Import statement" sit side by side. "Fetch online" no longer appears when no bank connection exists. "No transactions for this period" is centred.
 - Mobile apps in offline demo mode: the app header no longer slides under the phone's status bar after opening a few screens.
 - Phones: in the Journal and History, operation names use all the width the amount leaves free, and every card keeps the same two-line layout with large system text. The History totals bar is more compact and its columns line up.

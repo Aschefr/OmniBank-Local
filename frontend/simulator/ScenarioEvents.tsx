@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface SimulationEvent {
     id: number; label: string; event_type: string; account_id?: number | null;
@@ -48,7 +49,7 @@ export function ScenarioEvents(props: ScenarioEventsProps) {
     const { t, scenario } = props;
     const events = scenario?.events ?? [];
     const accounts = new Map(props.accounts.map(a => [a.id, a.name]));
-    const add = <button className="btn btn-primary btn-xs" onClick={props.add}>➕ <span>{t('sim_btn_add_event')}</span></button>;
+    const add = <button className="btn btn-primary btn-xs" onClick={props.add}><LineIcon name="plus" size={14} /> <span>{t('sim_btn_add_event')}</span></button>;
     return <>
         <div className="sim-card-title"><span>{t('sim_events_title')}</span>{scenario && add}</div>
         <div id="simEventsContainer" style={{ flex: 1, overflowY: 'auto', maxHeight: 280 }}>
@@ -59,8 +60,8 @@ export function ScenarioEvents(props: ScenarioEventsProps) {
                 <div style={{ fontSize: 12, lineHeight: 1.5, maxWidth: 280 }}>{t(scenario ? 'sim_no_events' : 'sim_no_scenario_selected')}</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
                     {scenario ? add : <>
-                        <button className="btn btn-primary btn-xs" onClick={props.presets}>✨ <span>{t('sim_empty_btn_presets')}</span></button>
-                        <button className="btn btn-secondary btn-xs" onClick={props.create}>➕ <span>{t('sim_empty_btn_new_scenario')}</span></button>
+                        <button className="btn btn-primary btn-xs" onClick={props.presets}><LineIcon name="sparkle" size={14} /> <span>{t('sim_empty_btn_presets')}</span></button>
+                        <button className="btn btn-secondary btn-xs" onClick={props.create}><LineIcon name="plus" size={14} /> <span>{t('sim_empty_btn_new_scenario')}</span></button>
                     </>}
                 </div>
             </div>}

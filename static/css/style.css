@@ -6,7 +6,7 @@
 /* 1. Foundation & Design Tokens */
 @import url('./base/variables.css?v=82');
 @import url('./base/reset.css?v=82');
-@import url('./base/layout.css?v=97');
+@import url('./base/layout.css?v=100');
 
 /* 2. Reusable UI Components */
 @import url('./components/buttons.css?v=83');
@@ -41,6 +41,6 @@
 @import url('./themes/executive_overrides.css?v=85');
 
 /* 5. Responsive & Media Queries */
-@import url('./responsive/mobile.css?v=114');
-@import url('./responsive/mobile-headers.css?v=1');
+@import url('./responsive/mobile.css?v=117');
+@import url('./responsive/mobile-headers.css?v=3');
 @import url('./responsive/print.css?v=82');

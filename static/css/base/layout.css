@@ -325,6 +325,21 @@
     color: var(--accent);
 }
 
+/* Icônes au trait posées dans le texte (LineIcon) : elles grandissent avec lui. Le texte agrandi
+   d'Android grossit les lettres mais pas les longueurs en em, d'où --text-scale (textScale.ts). */
+.line-ico {
+    width: calc(1.15em * var(--text-scale, 1));
+    height: calc(1.15em * var(--text-scale, 1));
+}
+
+/* Icône devant le titre d'une page : celle du menu, en couleur d'accent */
+.line-ico.view-title-ico {
+    width: calc(1em * var(--text-scale, 1));
+    height: calc(1em * var(--text-scale, 1));
+    color: var(--accent);
+    vertical-align: -0.12em;
+}
+
 .nav-btn:hover {
     color: var(--accent);
     background-color: var(--accent-subtle);

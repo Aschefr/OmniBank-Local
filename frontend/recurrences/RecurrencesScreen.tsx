@@ -5,6 +5,7 @@ import {MobileMoreMenu} from '../layout/MobileMoreMenu';
 import { RecurrenceTable, type TableProps } from './RecurrenceTable';
 import { RecurrenceTimeline, type TimelineProps } from './RecurrenceTimeline';
 import styles from './recurrences.css?inline';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface RecurrencesProps {
     t(key: string): string;
@@ -33,7 +34,7 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
         <style>{styles}</style>
         <SegmentPopover/>
         <div className="view-header-bar" style={{ position: 'relative', top: 0, marginTop: 0, paddingTop: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div className="view-header-title-group"><h2 className="view-header-title">🔄 <span>{t('nav_recurrences')}</span></h2>
+            <div className="view-header-title-group"><h2 className="view-header-title"><LineIcon name="repeat" size={20} className="view-title-ico" /> <span>{t('nav_recurrences')}</span></h2>
                 {back && <button className="btn btn-secondary toolbar-btn" onClick={() => actions.goBack()} title={t('btn_back')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600 }}>⬅️ <span>{t('btn_back')}</span></button>}
                 <MobileMoreMenu label={t('label_more_actions')} items={[{label: t('rec_automations_btn'), icon: 'robot', onSelect: () => actions.openAutomationsModal()}]} />
             </div>
@@ -52,7 +53,7 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
                 <button type="button" className="btn btn-secondary rec-filters-toggle" onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="recFilterChips"><span>{t('label_filters')}</span> <span className="mobile-filters-count" hidden={!activeFilters}>{activeFilters}</span></button>
                 <div className="rec-view-toggle" style={{ display: 'flex', background: 'var(--bg-base)', padding: 3, borderRadius: 8, border: '1px solid var(--border-color)' }}>
                     {(['table','timeline'] as const).map(value => <button key={value} id={value === 'table' ? 'viewModeTable' : 'viewModeTimeline'} className={'btn-view-toggle' + (mode === value ? ' active' : '')} onClick={() => actions.setViewMode(value)}>
-                        <span>{value === 'table' ? '📋' : '📅'}</span> <span>{t('rec_view_' + value)}</span>
+                        <LineIcon name={value === 'table' ? 'list-bullets' : 'calendar-blank'} /> <span>{t('rec_view_' + value)}</span>
                     </button>)}
                 </div>
             </div>

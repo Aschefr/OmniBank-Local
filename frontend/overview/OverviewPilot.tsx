@@ -1,6 +1,7 @@
 import {createRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode} from 'react';
 import {countdownLabel} from '../autopilot/status';
 import type {WidgetDecision, WidgetStatus} from './cockpitAutopilot';
+import {LineIcon} from '../layout/LineIcon';
 
 type Translate=(key:string)=>string;
 interface Props {t:Translate; money(value:number):string; toggle():Promise<void>; refresh():Promise<void>; expire():void; navigate():void}
@@ -173,8 +174,10 @@ export function OverviewPilot({t,money,toggle,expire,refresh,navigate}:Props) {
     const status=model?.status, enabled=!!status?.is_enabled;
     const badge=status?.unseen_review_count ?? status?.review_queue_count ?? 0;
     const hrs=Math.floor(remaining/3600), mins=Math.floor((remaining%3600)/60);
-    const chip=!enabled?'⏸️ '+t('overview_autopilot_timer_chip_paused'):model?.end==null?'⚡ '+t('overview_autopilot_timer_chip_ondemand')
-        :'⏳ '+(remaining<=0?'Imminent':(hrs>0?hrs+'h ':'')+mins+'m');
+    const chipIcon=!enabled?'pause-circle':model?.end==null?'lightning':'hourglass';
+    const chipText=!enabled?t('overview_autopilot_timer_chip_paused'):model?.end==null?t('overview_autopilot_timer_chip_ondemand')
+        :(remaining<=0?'Imminent':(hrs>0?hrs+'h ':'')+mins+'m');
+    const chip=<><LineIcon name={chipIcon} size={12} /> {chipText}</>;
     const last=status?.last_execution_at || status?.last_run_at;
     const muted={color:'var(--text-muted)',fontSize:11};
     return <div ref={widget} className="overview-autopilot-widget" id="ovAutopilotWidget">

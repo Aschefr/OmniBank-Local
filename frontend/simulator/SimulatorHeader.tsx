@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {useDismissibleMenu} from '../layout/useDismissibleMenu';
+import {LineIcon} from '../layout/LineIcon';
 
 interface Account { id: number; name: string }
 interface Scenario extends Account { color: string; events?: { is_active: boolean }[] }
@@ -33,11 +34,11 @@ export function SimulatorHeader(props: SimulatorHeaderProps) {
     const [settingsOpen, setSettingsOpen] = useState(false);
     return <>
         <div className="view-header-title-group">
-            <h2 className="view-header-title"><span>🔮</span> <span>{t('sim_title')}</span></h2>
+            <h2 className="view-header-title"><LineIcon name="sliders-horizontal" size={20} className="view-title-ico" /> <span>{t('sim_title')}</span></h2>
             <button type="button" className="btn btn-primary sim-new-icon" onClick={() => props.openNewScenarioModal()}
                 title={t('sim_btn_new_scenario')} aria-label={t('sim_btn_new_scenario')}><svg className="ico" width={18} height={18} aria-hidden="true"><use href="#ni-plus" /></svg></button>
             <div className="filter-pill sim-scenario-pill" style={{ borderColor: scenario?.color ?? 'var(--border-color)' }}>
-                <span className="filter-pill-label">🎬</span>
+                <span className="filter-pill-label"><LineIcon name="flask" /></span>
                 <select id="simActiveScenarioSelect" className="filter-pill-select" style={{ minWidth: 180, fontWeight: 700 }}
                     aria-label={t('sim_title')} value={activeScenarioId ?? ''} onChange={e => props.onScenarioChange(e.target.value)}>
                     {!scenarios.length && <option value="">{t('sim_no_scenario_created')}</option>}
@@ -56,12 +57,12 @@ export function SimulatorHeader(props: SimulatorHeaderProps) {
                     className={'btn btn-xs ' + (mode === simMode ? 'btn-primary' : 'btn-ghost')}
                     style={{ fontSize: 11, padding: '3px 12px', borderRadius: 16, display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: mode === simMode ? 700 : 500 }}
                     title={t('sim_mode_' + mode + '_tooltip')} onClick={() => props.setSimMode(mode)}>
-                    <span>{mode === 'recommended' ? '🎯' : '⚙️'}</span> <span>{t('sim_mode_' + mode)}</span>
+                    <LineIcon name={mode === 'recommended' ? 'target' : 'gear-six'} size={14} /> <span>{t('sim_mode_' + mode)}</span>
                 </button>)}
             </div>
             <div id="simSettings" className="sim-settings">
             <div className="filter-pill">
-                <label className="filter-pill-label" htmlFor="simAccountSelect">🏦 {t('sim_account_label')}</label>
+                <label className="filter-pill-label" htmlFor="simAccountSelect"><LineIcon name="bank" /> {t('sim_account_label')}</label>
                 <select id="simAccountSelect" className="filter-pill-select" style={{ minWidth: 140 }}
                     value={accountId ?? ''} onChange={e => props.onAccountChange(e.target.value)}>
                     <option value="">{t('sim_all_liquid_accounts')}</option>
@@ -69,15 +70,15 @@ export function SimulatorHeader(props: SimulatorHeaderProps) {
                 </select>
             </div>
             <div className="filter-pill">
-                <label className="filter-pill-label" htmlFor="simHorizonSelect">⏳ {t('sim_horizon_label')}</label>
+                <label className="filter-pill-label" htmlFor="simHorizonSelect"><LineIcon name="hourglass" /> {t('sim_horizon_label')}</label>
                 <select id="simHorizonSelect" className="filter-pill-select" style={{ minWidth: 85 }}
                     value={horizonMonths} onChange={e => props.onHorizonChange(e.target.value)}>
                     {horizons.map(n => <option key={n} value={n}>{t('sim_horizon_' + (n < 60 ? n + 'm' : n / 12 + 'y'))}</option>)}
                 </select>
             </div>
-            <button className="btn btn-secondary toolbar-btn" onClick={() => props.openPresetsModal()}><span>✨</span> <span>{t('sim_btn_presets')}</span></button>
+            <button className="btn btn-secondary toolbar-btn" onClick={() => props.openPresetsModal()}><LineIcon name="sparkle" /> <span>{t('sim_btn_presets')}</span></button>
             </div>
-            <button className="btn btn-primary toolbar-btn sim-new-btn" onClick={() => props.openNewScenarioModal()}><span>➕</span> <span>{t('sim_btn_new_scenario')}</span></button>
+            <button className="btn btn-primary toolbar-btn sim-new-btn" onClick={() => props.openNewScenarioModal()}><LineIcon name="plus" /> <span>{t('sim_btn_new_scenario')}</span></button>
         </div>
     </>;
 }

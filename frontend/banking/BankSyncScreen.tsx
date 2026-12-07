@@ -1,6 +1,8 @@
+import type {ReactNode} from 'react';
 import {BankPendingControls} from './PendingControls';
 import {AutoSyncSchedule} from './AutoSyncSchedule';
 import {BackgroundSyncButton} from './BackgroundSyncButton';
+import {LineIcon} from '../layout/LineIcon';
 export interface Connection {
     is_active?: boolean; account_mapping?: Record<string, number | string> | string;
     id: number; label: string; backend: string;
@@ -30,7 +32,7 @@ function status(connection: Connection, unlocked: boolean) {
 }
 
 function BankButton({ icon, label, title = label, className = '', primary = false, onClick }: {
-    icon: string; label?: string; title?: string; primary?: boolean; className?: string; onClick: () => void;
+    icon: ReactNode; label?: string; title?: string; primary?: boolean; className?: string; onClick: () => void;
 }) {
     return <button type="button" className={'btn ' + (primary ? 'btn-primary ' : 'btn-secondary ') + className} title={title} aria-label={label || title} onClick={onClick}>
         <span>{icon}</span>{label && <> <span>{label}</span></>}
@@ -41,16 +43,16 @@ export function ConnectionList(p: ConnectionsProps) {
     const { t } = p;
     if (!p.connections) return <div className="bank-loading">{t('bank_sync_loading_connections')}</div>;
     if (!p.connections.length) return <div className="bank-empty">
-        <div className="bank-empty-icon">🏦</div><h4>{t('bank_sync_empty_state')}</h4><p>{t('bank_sync_empty_desc')}</p>
+        <div className="bank-empty-icon"><LineIcon name="bank" size={40} /></div><h4>{t('bank_sync_empty_state')}</h4><p>{t('bank_sync_empty_desc')}</p>
         <div className="bank-empty-actions"><BankButton icon="➕" label={t('bank_link_add_btn')} primary onClick={p.add} />
-            <BankButton icon="📥" label={t('btn_import_statement')} onClick={p.importFile} /></div>
+            <BankButton icon={<LineIcon name="download-simple" />} label={t('btn_import_statement')} onClick={p.importFile} /></div>
     </div>;
     return <div className="bank-connections-grid">{p.connections.map(conn => {
         const level = status(conn, p.unlocked);
         const message = conn.last_error?.trim();
         const error = message && !/Erreur (lors de la synchronisation|de synchronisation)/.test(message) ? message : t('bank_sync_error_default');
         const diagnostic = 'Erreur connexion bancaire: ' + (conn.backend || conn.id);
-        return <div key={conn.id} className="bank-connection-item"><div className="bank-connection-body"><div className="bank-connection-icon">🏦</div>
+        return <div key={conn.id} className="bank-connection-item"><div className="bank-connection-body"><div className="bank-connection-icon"><LineIcon name="bank" size={22} /></div>
             <div className="bank-connection-content"><div className="bank-connection-header"><h4 className="bank-connection-title">{conn.label}</h4>
                 <span className={'bank-connection-status-badge is-' + level}><span>{{ warning: '🟡', error: '🔴', connected: '🟢' }[level]}</span> <span>{t('bank_sync_status_' + (level === 'warning' ? '2fa_required' : level))}</span></span></div>
                 <div className="bank-connection-meta"><span className="bank-backend-tag">{conn.backend}</span><span>•</span>
@@ -84,7 +86,7 @@ export function BankSyncScreen({ services: p, syncAll }: { services: Connections
             <span id="bankSyncVaultPill" className="bank-sync-vault-wrapper" /></div>
         <div className="bank-sync-heading-actions"><AutoSyncSchedule t={t}/>
             <SyncButton t={t} visible={connected} run={syncAll} />
-            <BankButton icon="📥" label={t('btn_import_statement')} onClick={p.importFile} />
+            <BankButton icon={<LineIcon name="download-simple" />} label={t('btn_import_statement')} onClick={p.importFile} />
             <BankButton icon="➕" label={t('bank_link_add_btn')} primary onClick={p.add} /></div></div>
         <BankPendingControls t={t}/>
         <div id="bankConnectionsList"><ConnectionList {...p} /></div>

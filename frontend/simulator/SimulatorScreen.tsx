@@ -10,6 +10,7 @@ import { ScenarioEvents, type ScenarioEventsProps } from './ScenarioEvents';
 import { MonthlyTable, type MonthlyTableProps } from './MonthlyTable';
 import { SimulatorDialog, type SimulatorDialogProps } from './SimulatorDialog';
 import { TrajectoryChart, type TrajectoryChartProps } from './TrajectoryChart';
+import {LineIcon} from '../layout/LineIcon';
 
 export interface SimulatorScreenProps {
     header: SimulatorHeaderProps; events: ScenarioEventsProps; data: (Projection & BreakEvenData & SourceData & AdvancedData) | null;
@@ -31,11 +32,11 @@ export function SimulatorScreen({ header, events, data, advice, advanced, source
         <link rel="stylesheet" href="/static/css/views/simulator.css" />
         <div className="view-header-bar" id="simHeader"><SimulatorHeader {...header} /></div>
         <div id="simRecommendedStrip" className="sim-card" style={{ display: simMode === 'recommended' ? 'flex' : 'none' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ fontSize: 16 }}>🎯</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><LineIcon name="target" size={18} className="ico-accent" />
                 <div><strong style={{ fontSize: 12, color: 'var(--text-main)' }}>{t('sim_recommended_mode_banner_title')}</strong>
                     <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 8 }}>{t('sim_recommended_mode_banner_desc')}</span></div></div>
             <button type="button" className="btn btn-secondary btn-xs" onClick={() => header.setSimMode('advanced')}>
-                <span>⚙️</span> <span>{t('sim_btn_switch_advanced')}</span></button>
+                <LineIcon name="gear-six" /> <span>{t('sim_btn_switch_advanced')}</span></button>
         </div>
         <div className="sim-card" id="simAdvancedCard" style={{ marginBottom: 16, padding: 0, overflow: 'hidden', display: simMode === 'advanced' ? 'block' : 'none' }}>
             <div id="simAdvancedPanelContainer"><AdvancedPanel key={preferencesRevision} {...advanced} data={data} t={t} /></div>

@@ -27,7 +27,7 @@ export const AnnualSummary: StoryObj<typeof RecurrencesScreen> = {
         await expect(args.actions.setPeriodFilter).toHaveBeenCalledWith('monthly');
         await userEvent.click(canvas.getByRole('button', { name: fr.rec_filter_limited }));
         await expect(args.actions.setDurationFilter).toHaveBeenCalledWith('limited');
-        await userEvent.click(canvas.getByRole('button', { name: '📅 ' + fr.rec_view_timeline }));
+        await userEvent.click(canvas.getByRole('button', { name: fr.rec_view_timeline }));
         await expect(args.actions.setViewMode).toHaveBeenCalledWith('timeline');
         await userEvent.click(canvas.getByRole('button', { name: '>' }));
         await expect(args.actions.changeYear).toHaveBeenCalledWith(1);
