@@ -114,5 +114,5 @@ export function VirtualRows<T extends {id:number}>({control,id,selector='.app-ma
         {spacer(start*height)}
         {rows.slice(start,end).map(row=><Fragment key={row.id}>{render(row,target.anchors?.[row.id],highlight?.id===String(row.id)?'vt-highlight '+highlight.style:undefined)}</Fragment>)}
         {spacer((rows.length-end)*height)}
-    </> : <tr><td className={error?'row-marker':undefined}/><td colSpan={error?15:13} style={{textAlign:'center',padding:error?25:20,color:'var(--text-muted)',fontStyle:error?'italic':undefined}}>{error?'⚠️ '+error:empty}</td></tr>}</tbody>;
+    </> : <tr className="table-empty-row"><td className={error?'row-marker':undefined}/><td colSpan={error?15:13} style={{textAlign:'center',padding:error?25:20,color:'var(--text-muted)',fontStyle:error?'italic':undefined}}>{error?'⚠️ '+error:empty}</td></tr>}</tbody>;
 }

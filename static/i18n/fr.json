@@ -3220,6 +3220,7 @@
   "sim_btn_edit": "Modifier",
   "sim_btn_new_scenario": "Nouveau Scénario",
   "sim_btn_presets": "Modèles Prédéfinis",
+  "sim_btn_settings": "Réglages",
   "sim_btn_reset_effort": "Réinitialiser (0%)",
   "sim_btn_use_preset": "Utiliser ce modèle",
   "sim_chart_legend_baseline": "Trajectoire Réelle (Baseline)",

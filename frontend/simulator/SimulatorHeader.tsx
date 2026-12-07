@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {useDismissibleMenu} from '../layout/useDismissibleMenu';
 
 interface Account { id: number; name: string }
@@ -29,10 +30,13 @@ function ScenarioMenu({ scenario, controls }: { scenario: Scenario; controls: Si
 export function SimulatorHeader(props: SimulatorHeaderProps) {
     const { t, scenarios, accounts, activeScenarioId, accountId, horizonMonths, simMode } = props;
     const scenario = scenarios.find(item => item.id === activeScenarioId);
+    const [settingsOpen, setSettingsOpen] = useState(false);
     return <>
         <div className="view-header-title-group">
             <h2 className="view-header-title"><span>🔮</span> <span>{t('sim_title')}</span></h2>
-            <div className="filter-pill" style={{ borderColor: scenario?.color ?? 'var(--border-color)' }}>
+            <button type="button" className="btn btn-primary sim-new-icon" onClick={() => props.openNewScenarioModal()}
+                title={t('sim_btn_new_scenario')} aria-label={t('sim_btn_new_scenario')}><svg className="ico" width={18} height={18} aria-hidden="true"><use href="#ni-plus" /></svg></button>
+            <div className="filter-pill sim-scenario-pill" style={{ borderColor: scenario?.color ?? 'var(--border-color)' }}>
                 <span className="filter-pill-label">🎬</span>
                 <select id="simActiveScenarioSelect" className="filter-pill-select" style={{ minWidth: 180, fontWeight: 700 }}
                     aria-label={t('sim_title')} value={activeScenarioId ?? ''} onChange={e => props.onScenarioChange(e.target.value)}>
@@ -42,7 +46,9 @@ export function SimulatorHeader(props: SimulatorHeaderProps) {
                 {scenario && <ScenarioMenu key={scenario.id} scenario={scenario} controls={props} />}
             </div>
         </div>
-        <div className="view-header-toolbar">
+        <div className={'view-header-toolbar' + (settingsOpen ? ' sim-settings-open' : '')}>
+            <button type="button" className="btn btn-secondary sim-settings-toggle" onClick={() => setSettingsOpen(!settingsOpen)}
+                aria-expanded={settingsOpen} aria-controls="simSettings"><svg className="ico" width={16} height={16} aria-hidden="true"><use href="#ni-sliders-horizontal" /></svg> <span>{t('sim_btn_settings')}</span></button>
             <div className="sim-mode-toggle-group" id="simModeToggleGroup" style={{ display: 'inline-flex', background: 'var(--bg-base)',
                 border: '1px solid var(--border-color)', borderRadius: 20, padding: 2, gap: 2, alignItems: 'center' }}>
                 {(['recommended', 'advanced'] as const).map(mode => <button type="button" key={mode}
@@ -53,6 +59,7 @@ export function SimulatorHeader(props: SimulatorHeaderProps) {
                     <span>{mode === 'recommended' ? '🎯' : '⚙️'}</span> <span>{t('sim_mode_' + mode)}</span>
                 </button>)}
             </div>
+            <div id="simSettings" className="sim-settings">
             <div className="filter-pill">
                 <label className="filter-pill-label" htmlFor="simAccountSelect">🏦 {t('sim_account_label')}</label>
                 <select id="simAccountSelect" className="filter-pill-select" style={{ minWidth: 140 }}
@@ -69,7 +76,8 @@ export function SimulatorHeader(props: SimulatorHeaderProps) {
                 </select>
             </div>
             <button className="btn btn-secondary toolbar-btn" onClick={() => props.openPresetsModal()}><span>✨</span> <span>{t('sim_btn_presets')}</span></button>
-            <button className="btn btn-primary toolbar-btn" onClick={() => props.openNewScenarioModal()}><span>➕</span> <span>{t('sim_btn_new_scenario')}</span></button>
+            </div>
+            <button className="btn btn-primary toolbar-btn sim-new-btn" onClick={() => props.openNewScenarioModal()}><span>➕</span> <span>{t('sim_btn_new_scenario')}</span></button>
         </div>
     </>;
 }

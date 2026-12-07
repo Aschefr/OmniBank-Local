@@ -301,6 +301,18 @@
         margin-bottom: 4px;
     }
 
+    /* « Aucune opération pour ce mois » : centré, sans case vide au-dessus */
+    .mobile-card-table tbody tr.table-empty-row > td:first-child:empty {
+        display: none;
+    }
+
+    .mobile-card-table tbody tr.table-empty-row > td {
+        justify-content: center;
+        text-align: center;
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+
     /* Hide low-priority columns on mobile cards */
     .mobile-card-table td.row-marker,
     .mobile-card-table th.col-marker,

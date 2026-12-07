@@ -72,13 +72,29 @@ function CustomDates({custom, actions, t}: Pick<ReturnType<typeof useAnalyticsFi
 export function AnalyticsScreen(initial: AnalyticsProps) {
     const props=useAnalyticsFilters(initial);
     const { actions, t, custom } = props;
-    return <div style={{ padding: 0 }}>
+    // Téléphone : les réglages se replient derrière « Filtres », un résumé reste visible
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const activeFilters = Number(props.reconciled !== 'all') + Number(custom.enabled)
+        + Number(Boolean(props.selectedYears && props.selectedYears.length < props.years.length)) + Number(props.selectedAccounts !== null);
+    const periodLabel = custom.enabled ? [custom.start, custom.end].filter(Boolean).join(' → ')
+        : props.period.startsWith('y') ? t('label_year').replace('{year}', props.period.slice(1))
+        : t(periods.find(([value]) => value === props.period)?.[1] ?? 'analytics_this_month');
+    const statusLabel = t(statuses.find(([value]) => value === props.reconciled)?.[1] ?? 'analytics_all_amounts');
+    return <div className={'analytics-screen' + (filtersOpen ? ' mobile-filters-open' : '')} style={{ padding: 0 }}>
         <div className="view-header-bar">
-            <div className="view-header-title-group"><h2 className="view-header-title">📊 <span>{t('analytics_title')}</span></h2></div>
+            <div className="view-header-title-group"><h2 className="view-header-title">📊 <span>{t('analytics_title')}</span></h2>
+                <button type="button" className="btn btn-secondary analytics-export-icon" onClick={() => actions.showExportModal()} title={t('tooltip_export_pdf')} aria-label={t('tooltip_export_pdf')}>
+                    <svg className="ico" width={18} height={18} aria-hidden="true"><use href="#ni-download-simple" /></svg></button></div>
             <div className="view-header-toolbar">
                 <div className="analytics-mode-toggle" role="group" aria-label={t('analytics_display_mode')}>
                     {['tables','charts'].map(mode => <button type="button" key={mode} data-mode={mode} aria-pressed={props.mode === mode} onClick={() => actions.setDisplayMode(mode)}>{t('analytics_mode_' + mode)}</button>)}
                 </div>
+                <div className="analytics-filter-summary">
+                    <span className="analytics-filter-summary-text">{periodLabel} · {statusLabel}</span>
+                    <button type="button" className="btn btn-secondary analytics-filters-toggle" onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="analyticsFilters">
+                        <span>{t('label_filters')}</span> <span className="mobile-filters-count" hidden={!activeFilters}>{activeFilters}</span></button>
+                </div>
+                <div id="analyticsFilters" className="analytics-filters">
                 <div id="analyticsPeriodWrapper" className="filter-pill" style={{ display: custom.enabled ? 'none' : undefined }}>
                     <span className="filter-pill-label">📅 <span>{t('budget_label_period')}</span></span>
                     <select value={props.period} id="analyticsPeriod" className="filter-pill-select" disabled={custom.enabled} style={{ minWidth: 140 }} onChange={e => actions.changeFilter('period', e.currentTarget.value)}>
@@ -93,11 +109,12 @@ export function AnalyticsScreen(initial: AnalyticsProps) {
                     </select>
                 </div>
                 <Years {...props} />
-                <button className="btn btn-secondary toolbar-btn" onClick={() => actions.showExportModal()} title={t('tooltip_export_pdf')}>{t('btn_export_pdf')}</button>
+                <button className="btn btn-secondary toolbar-btn analytics-export-btn" onClick={() => actions.showExportModal()} title={t('tooltip_export_pdf')}>{t('btn_export_pdf')}</button>
                 <div id="analyticsCustomRangeWrapper" className="filter-pill" style={{ display: props.customAllowed ? 'flex' : 'none' }}>
                     <label className="filter-pill-toggle"><span>{t('analytics_custom_range_toggle')}</span><span className="toggle-switch">
                         <input type="checkbox" id="analyticsCustomRangeToggle" checked={custom.enabled} onChange={e => actions.onCustomRangeToggle(e.currentTarget.checked)} /><span className="slider" /></span></label>
                     <CustomDates custom={custom} actions={actions} t={t}/>
+                </div>
                 </div>
             </div>
         </div>

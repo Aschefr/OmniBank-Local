@@ -2,6 +2,7 @@ import { SheetIcon, usePhoneSheet } from '../PhoneSheet';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { CategoryDialog, type Dialog } from './CategoryDialog';
 import { types, type Category, type CategoryServices, type CategoryType } from './types';
+import {MobileMoreMenu} from '../layout/MobileMoreMenu';
 
 export interface CategoryHandle { refresh: () => Promise<void> }
 
@@ -80,7 +81,8 @@ export function CategoriesScreen({ services, ref }: { services: CategoryServices
     const typeOptions = types.map(type => <option key={type} value={type}>{typeLabel(type)}</option>);
     return <>
         <header className="view-header-bar categories-heading">
-            <div className="view-header-title-group"><h2 className="view-header-title">🏷️ {t('nav_categories')}</h2></div>
+            <div className="view-header-title-group"><h2 className="view-header-title">🏷️ {t('nav_categories')}</h2>
+                <MobileMoreMenu label={t('label_more_actions')} items={[{label: t('smart_label_automations_btn'), icon: 'robot', onSelect: services.openAutomations}]} /></div>
             <div className="view-header-toolbar">
                 <input id="categoryViewSearch" className="inline-input" type="search" aria-label={t('cat_search_ph')} placeholder={t('cat_search_ph')} value={query} onChange={e => setQuery(e.target.value)} />
                 <button id="btnCategoriesAutomations" className="btn btn-secondary toolbar-btn" onClick={services.openAutomations} title={t('smart_label_automations_title')}>⚙️ {t('smart_label_automations_btn')}</button>

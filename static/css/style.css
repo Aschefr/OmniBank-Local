@@ -41,5 +41,6 @@
 @import url('./themes/executive_overrides.css?v=85');
 
 /* 5. Responsive & Media Queries */
-@import url('./responsive/mobile.css?v=113');
+@import url('./responsive/mobile.css?v=114');
+@import url('./responsive/mobile-headers.css?v=1');
 @import url('./responsive/print.css?v=82');

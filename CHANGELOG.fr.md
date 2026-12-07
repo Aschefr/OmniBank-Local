@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Téléphones : les en-têtes de page suivent un même modèle. Synthèse, Récurrences et Simulateur gardent une ligne courte (résumé ou recherche) avec un bouton « Filtres » ou « Réglages » qui déplie les autres options. Les règles de l'Auto-Pilote passent dans un menu « ⋯ » dans Récurrences et Catégories, le nouveau scénario devient un « + » à côté du titre du Simulateur, et l'export PDF une icône à côté du titre de la Synthèse. Dans Comptes, « Relever en ligne » et « Importer un relevé » sont côte à côte. « Relever en ligne » n'apparaît plus sans connexion bancaire. « Aucune opération pour cette période » est centré.
 - Applications mobiles en mode démo hors ligne : l'en-tête de l'appli ne passe plus sous la barre d'état du téléphone après quelques écrans.
 - Téléphones : dans le Journal et l'Historique, le nom des opérations occupe toute la largeur laissée par le montant, et chaque carte garde la même présentation sur deux lignes avec un texte agrandi. La barre des totaux de l'Historique est plus compacte et ses colonnes sont alignées.
 - Applications mobiles : l'assistant de configuration ne passe plus sous la barre d'état du téléphone, et l'aiguille de la jauge de rythme de dépenses n'est plus cachée par le montant.

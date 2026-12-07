@@ -1,0 +1,291 @@
+/* En-têtes de page communs sur téléphone : titre + actions, bascule de vue, puis une ligne
+   « recherche ou résumé + Filtres » qui déplie les réglages (même modèle que le Journal et l'Historique). */
+
+/* Ordinateur : les éléments propres au téléphone restent cachés, les réglages gardent leur place */
+.analytics-filters {
+    display: contents;
+}
+
+.analytics-filter-summary,
+.analytics-export-icon,
+.mobile-more,
+.rec-filters-toggle,
+.sim-new-icon,
+.sim-settings-toggle {
+    display: none;
+}
+
+.sim-settings {
+    display: contents;
+}
+
+@media (max-width: 768px) {
+    /* Synthèse */
+    .analytics-screen .analytics-export-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 9px;
+    }
+
+    .analytics-screen .analytics-export-btn {
+        display: none !important;
+    }
+
+    .analytics-screen .analytics-filter-summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .analytics-filter-summary-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+        color: var(--text-muted);
+    }
+
+    .view-header-toolbar .btn.analytics-filters-toggle {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 6px !important;
+        flex: 0 0 auto !important;
+        padding: 0 12px !important;
+        font-size: 13px !important;
+    }
+
+    .analytics-screen.mobile-filters-open .analytics-filters-toggle {
+        border-color: var(--accent) !important;
+        color: var(--accent) !important;
+    }
+
+    .analytics-screen:not(.mobile-filters-open) .analytics-filters,
+    .analytics-screen:not(.mobile-filters-open) #analyticsAccountBar {
+        display: none !important;
+    }
+
+    .analytics-screen.mobile-filters-open .analytics-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        width: 100%;
+    }
+
+    /* Bouton « ⋯ » des actions secondaires (Récurrences, Catégories) */
+    .mobile-more {
+        display: inline-flex;
+        position: relative;
+        flex: none;
+        margin-left: auto;
+    }
+
+    /* même bouton que le « ⋯ » du Journal et de l'Historique */
+    .view-header-bar .mobile-more .btn.mobile-more-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex: none !important;
+        width: 44px;
+        height: 36px !important;
+        padding: 0 !important;
+        font-size: 20px !important;
+        line-height: 1 !important;
+    }
+
+    .mobile-more-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        min-width: 210px;
+        padding: 6px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, 0.35));
+    }
+
+    .mobile-more-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: var(--text-main);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .mobile-more-item:active {
+        background: color-mix(in srgb, var(--text-main) 8%, transparent);
+    }
+
+    /* Récurrences : bascule Tableau/Chronogramme, puis recherche + Filtres qui déplie les puces */
+    .rec-header-actions {
+        display: none !important;
+    }
+
+    .rec-filter-bar .rec-search-wrapper {
+        order: 1;
+    }
+
+    .rec-filter-bar .rec-filter-chips {
+        order: 2;
+    }
+
+    .rec-filter-bar:not(.mobile-filters-open) .rec-filter-chips {
+        display: none !important;
+    }
+
+    .rec-search-wrapper .rec-view-toggle {
+        order: -1;
+        flex: 1 0 100%;
+    }
+
+    .rec-view-toggle .btn-view-toggle {
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
+    .rec-filter-bar .rec-filters-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+        height: 40px;
+        padding: 0 12px;
+        font-size: 13px;
+        border-radius: 9px;
+    }
+
+    .rec-filter-bar.mobile-filters-open .rec-filters-toggle,
+    #simHeader .sim-settings-open .sim-settings-toggle {
+        border-color: var(--accent) !important;
+        color: var(--accent) !important;
+    }
+
+    /* Simulateur : titre + « + », Conseillé/Avancé, puis scénario + Réglages (compte, horizon, modèles) */
+    #simHeader {
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+    }
+
+    #simHeader > .view-header-title-group,
+    #simHeader > .view-header-toolbar {
+        display: contents !important;
+    }
+
+    #simHeader .view-header-title {
+        order: 0;
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: normal !important;
+    }
+
+    #simHeader .btn.sim-new-icon {
+        order: 1;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex: none !important;
+        width: 36px;
+        height: 36px;
+        padding: 0 !important;
+        border-radius: 9px;
+    }
+
+    #simHeader .sim-mode-toggle-group {
+        order: 2;
+        display: flex !important;
+        flex: 1 0 100%;
+    }
+
+    #simHeader .sim-mode-toggle-group > .btn {
+        flex: 1 1 0 !important;
+        justify-content: center;
+        height: 32px !important;
+        font-size: 12.5px !important;
+    }
+
+    #simHeader .filter-pill.sim-scenario-pill {
+        order: 3;
+        flex: 1 1 0 !important;
+        width: auto !important;
+        min-width: 0;
+    }
+
+    #simHeader .btn.sim-settings-toggle {
+        order: 4;
+        display: inline-flex !important;
+        flex: none !important;
+        width: auto !important;
+        padding: 0 12px !important;
+    }
+
+    #simHeader .sim-settings {
+        order: 5;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1 0 100%;
+    }
+
+    #simHeader .view-header-toolbar:not(.sim-settings-open) .sim-settings,
+    #simHeader .btn.sim-new-btn {
+        display: none !important;
+    }
+
+    #simHeader .sim-settings .filter-pill,
+    #simHeader .sim-settings .btn {
+        flex: none !important;
+        width: 100% !important;
+    }
+
+    /* Catégories : recherche pleine largeur, Auto-Pilote dans « ⋯ » */
+    .categories-heading #btnCategoriesAutomations {
+        display: none !important;
+    }
+
+    .categories-heading #categoryViewSearch {
+        flex: 1 1 auto;
+        width: 100% !important;
+        min-width: 0;
+        max-width: none;
+    }
+
+    /* Comptes : Relever et Importer côte à côte, même largeur */
+    .acc-head .acc-head-actions > .btn {
+        max-width: none !important;
+        min-width: 0 !important;
+        overflow: hidden;
+    }
+
+    .acc-head .acc-head-actions > .btn > span:last-child {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Bouton « Relever » masqué par l'appli (aucune connexion bancaire) : les règles d'en-tête ne le réaffichent plus */
+    .overview-bank-sync-btn[style*="display: none"] {
+        display: none !important;
+    }
+}

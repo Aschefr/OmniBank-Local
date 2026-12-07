@@ -3220,6 +3220,7 @@
   "sim_btn_edit": "Edit",
   "sim_btn_new_scenario": "New Scenario",
   "sim_btn_presets": "Quick Presets",
+  "sim_btn_settings": "Settings",
   "sim_btn_reset_effort": "Reset (0%)",
   "sim_btn_use_preset": "Use this preset",
   "sim_chart_legend_baseline": "Baseline Trajectory",

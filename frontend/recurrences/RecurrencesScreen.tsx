@@ -1,6 +1,7 @@
 import {useRecurrenceHighlight} from './useRecurrenceHighlight';
 import {useState,type CSSProperties} from 'react';
 import {SegmentPopover} from './SegmentPopover';
+import {MobileMoreMenu} from '../layout/MobileMoreMenu';
 import { RecurrenceTable, type TableProps } from './RecurrenceTable';
 import { RecurrenceTimeline, type TimelineProps } from './RecurrenceTimeline';
 import styles from './recurrences.css?inline';
@@ -26,17 +27,20 @@ export interface RecurrencesProps {
 export function RecurrencesScreen({ t, back, year, duration, period, mode, frequencies, actions, stats, table, timeline }: RecurrencesProps) {
     const [query,setQuery] = useState('');
     const {host,stickyOffset}=useRecurrenceHighlight();
+    const [filtersOpen,setFiltersOpen] = useState(false);
+    const activeFilters = Number(duration !== 'all') + Number(period !== 'all');
     return <>
         <style>{styles}</style>
         <SegmentPopover/>
         <div className="view-header-bar" style={{ position: 'relative', top: 0, marginTop: 0, paddingTop: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div className="view-header-title-group"><h2 className="view-header-title">🔄 <span>{t('nav_recurrences')}</span></h2>
                 {back && <button className="btn btn-secondary toolbar-btn" onClick={() => actions.goBack()} title={t('btn_back')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600 }}>⬅️ <span>{t('btn_back')}</span></button>}
+                <MobileMoreMenu label={t('label_more_actions')} items={[{label: t('rec_automations_btn'), icon: 'robot', onSelect: () => actions.openAutomationsModal()}]} />
             </div>
-            <div><button className="btn btn-secondary" onClick={() => actions.openAutomationsModal()} title={t('rec_automations_title')} style={{ padding: '7px 14px', borderRadius: 8, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8 }}>⚙️ <span>{t('rec_automations_btn')}</span></button></div>
+            <div className="rec-header-actions"><button className="btn btn-secondary rec-automations-btn" onClick={() => actions.openAutomationsModal()} title={t('rec_automations_title')} style={{ padding: '7px 14px', borderRadius: 8, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8 }}>⚙️ <span>{t('rec_automations_btn')}</span></button></div>
         </div>
-        <div className="rec-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20, flexWrap: 'wrap', background: 'var(--bg-surface)', padding: '12px 20px', borderRadius: 12, border: '1px solid var(--border-color)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div className={'rec-filter-bar' + (filtersOpen ? ' mobile-filters-open' : '')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20, flexWrap: 'wrap', background: 'var(--bg-surface)', padding: '12px 20px', borderRadius: 12, border: '1px solid var(--border-color)' }}>
+            <div id="recFilterChips" className="rec-filter-chips" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <button className={'btn-filter btn-filter-reset' + (duration === 'all' && period === 'all' ? ' active' : '')} onClick={() => actions.resetAllFilters()}>{t('rec_filter_all')}</button>
                 <div className="filter-separator" />
                 {['unlimited', 'limited'].map(value => <button key={value} data-filter-duration={value} className={'btn-filter btn-filter-duration' + (duration === value ? ' active' : '')} onClick={() => actions.setDurationFilter(value)}>{t('rec_filter_' + value)}</button>)}
@@ -45,7 +49,8 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
             </div>
             <div className="rec-search-wrapper" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <input id="recurrenceSearch" className="inline-input" placeholder={t('ph_search_recurrence')} value={query} onChange={event => { setQuery(event.currentTarget.value); actions.applyFilter(event.currentTarget.value); }} style={{ minWidth: 140, flex: 1, margin: 0 }} />
-                <div style={{ display: 'flex', background: 'var(--bg-base)', padding: 3, borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <button type="button" className="btn btn-secondary rec-filters-toggle" onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="recFilterChips"><span>{t('label_filters')}</span> <span className="mobile-filters-count" hidden={!activeFilters}>{activeFilters}</span></button>
+                <div className="rec-view-toggle" style={{ display: 'flex', background: 'var(--bg-base)', padding: 3, borderRadius: 8, border: '1px solid var(--border-color)' }}>
                     {(['table','timeline'] as const).map(value => <button key={value} id={value === 'table' ? 'viewModeTable' : 'viewModeTimeline'} className={'btn-view-toggle' + (mode === value ? ' active' : '')} onClick={() => actions.setViewMode(value)}>
                         <span>{value === 'table' ? '📋' : '📅'}</span> <span>{t('rec_view_' + value)}</span>
                     </button>)}
