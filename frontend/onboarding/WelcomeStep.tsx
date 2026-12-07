@@ -6,7 +6,7 @@ const themes = [
     {id:'dark', icon:'moon', key:'wizard_theme_dark', bg:'#161c24', accent:'#6366f1'},
     {id:'light', icon:'sun', key:'wizard_theme_light', bg:'#f4f6f8', accent:'#6366f1'},
     {id:'titanium-dark', icon:'moon-stars', key:'wizard_theme_titanium_dark', bg:'#21252d', accent:'#60a5fa'},
-    {id:'titanium-light', icon:'snowflake', key:'wizard_theme_titanium_light', bg:'#f7f5f0', accent:'#c25e00'},
+    {id:'titanium-light', icon:'sun-horizon', key:'wizard_theme_titanium_light', bg:'#f7f5f0', accent:'#c25e00'},
 ];
 const currencies = {
     EUR:'EUR (€) - Euro', USD:'USD ($) - Dollar US', GBP:'GBP (£) - Livre Sterling',
