@@ -9,6 +9,8 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - OmniBank devient Sesterix : le nom de l'application est mis à jour dans l'interface web, bureau et mobile, l'assistant, les rapports PDF et l'écran de chargement. Vos réglages, données, sauvegardes et connexions au serveur restent inchangés.
 - Applis mobiles : le mode démo hors ligne, disponible sans serveur, affiche de nouveau un jeu de données complet sur tous les écrans. Les modifications n'y sont pas enregistrées, et l'assistant explique qu'il fonctionne sur votre propre serveur.
 - Applis mobiles : un lien vers la politique de confidentialité apparaît sur l'écran de connexion au serveur et dans le menu.
+- Au déverrouillage du coffre, quand la banque demande une validation dans son application, le relevé en arrière-plan attend désormais cette demande au lieu de l'abandonner : une seule validation sur le téléphone suffit. Pendant un relevé, le bouton de validation n'en lance plus un second.
+- Le rapport d'incident n'affiche plus les noms des comptes donnés par la banque ni les montants en euros.
 
 ## [1.16.0] - 2026-12-06
 

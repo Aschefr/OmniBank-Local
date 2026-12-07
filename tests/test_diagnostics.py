@@ -48,6 +48,16 @@ def test_sanitize_text_private_data():
     assert "MySecretPass123" not in sanitized
 
 
+def test_sanitize_text_masks_euro_amounts_but_not_durations():
+    raw = ("[Simulateur] Dépenses variables - moyenne 12 mois: 4321.09 €, écart-type: 1 250,75 €, "
+           "Revenus=987.65 €/m, frais 12.50 EUR ; connexion + liste des comptes en 25.0s (47 ops)")
+    sanitized = sanitize_text(raw)
+    for amount in ("4321.09", "1 250,75", "987.65", "12.50"):
+        assert amount not in sanitized
+    assert sanitized.count("[AMOUNT]") == 4
+    assert "12 mois" in sanitized and "25.0s (47 ops)" in sanitized
+
+
 def test_record_backend_exception():
     """Verify that backend exceptions are captured into memory buffer and sanitized."""
     clear_diagnostic_buffers()

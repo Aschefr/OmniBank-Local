@@ -16,6 +16,8 @@ from datetime import datetime, timezone
 from collections import deque
 from typing import Dict, Any, List
 
+logger = logging.getLogger(__name__)
+
 # In-memory circular buffer for backend logs (keeps last 50 entries in RAM)
 LOG_BUFFER: deque = deque(maxlen=50)
 EXCEPTION_BUFFER: deque = deque(maxlen=20)
@@ -79,6 +81,9 @@ def sanitize_text(text: str) -> str:
 
     # 4. Mask IBANs
     sanitized = re.sub(r'\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b', r'[IBAN_ANONYMIZED]', sanitized)
+
+    # Amounts in euros (simulator, statement logs): "4321.09 €", "-1 250,75 €", "12.50 EUR"
+    sanitized = re.sub(r'-?\d(?:[\d \u00a0\u202f]*\d)?(?:[.,]\d+)?[ \u00a0\u202f]?(?:€|EUR\b)', r'[AMOUNT]', sanitized)
 
     # 5. Mask Passwords / Keys / Tokens in query strings or JSON
     sanitized = re.sub(r'(?i)(password|master_password|secret|token|api_key|auth)=[^&\s]+', r'\1=***', sanitized)

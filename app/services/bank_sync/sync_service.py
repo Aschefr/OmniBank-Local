@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from woob.core import Woob
 from woob.exceptions import (
     AppValidation,
+    AppValidationError,
     BrowserIncorrectPassword,
     BrowserQuestion,
     DecoupledValidation,
@@ -437,13 +438,16 @@ class BankSyncService:
         event_callback: Optional[Callable[[str, Dict[str, Any]], None]] = None,
         session_id: Optional[str] = None,
         defer_ai: bool = False,
-        catch_up: bool = False
+        catch_up: bool = False,
+        wait_in_background: bool = False
     ) -> Dict[str, Any]:
         """
         Récupère les transactions distantes sans les enregistrer, et calcule les correspondances
         de rapprochement (déjà rapprochées, à rapprocher, à ajouter) pour prévisualisation dans la modale.
         defer_ai : ne pas attendre l'IA ; les opérations à lui soumettre sont marquées (voir label_refine).
         catch_up : après une absence, remonter chaque compte jusqu'à sa dernière ligne traitée (voir _catch_up_days).
+        wait_in_background : relevé sans fenêtre ; si la banque envoie une demande de validation sur le téléphone,
+            l'attendre au lieu d'abandonner (sinon le relevé interactif qui suit en envoie une seconde).
         """
         from app.services.reconciliation_engine import check_reconciliation, reserve_deviant_matches, reserve_exact_amount_matches
 
@@ -517,6 +521,15 @@ class BankSyncService:
                         backend.browser.is_interactive = True
                     continue
                 except (AppValidation, DecoupledValidation) as av:
+                    if not session_id and wait_in_background and not app_val_attempts and "resume" in backend.config:
+                        # La demande est déjà partie sur le téléphone : la reprise attend sa validation
+                        # (woob interroge la banque jusqu'à expiration de la demande).
+                        app_val_attempts += 1
+                        logger.info(f"[BankSync] {backend_name} : validation demandée sur l'application bancaire pendant un relevé en arrière-plan, attente ({type(av).__name__})")
+                        if event_callback:
+                            event_callback("progress", {"step": "approval"})
+                        backend.config["resume"].set(True)
+                        continue
                     if not session_id or not event_callback:
                         raise Exception("Authentification mobile requise sur votre application bancaire (SCA).")
                     app_val_attempts += 1
@@ -537,6 +550,11 @@ class BankSyncService:
                     if is_2fa_session_cancelled(session_id):
                         raise Exception("Authentification annulée par l'utilisateur.")
                     continue
+                except AppValidationError as ave:
+                    if session_id:
+                        raise
+                    logger.info(f"[BankSync] {backend_name} : demande de validation non aboutie ({type(ave).__name__})")
+                    raise Exception("Authentification mobile requise sur votre application bancaire (SCA) : la demande n'a pas été validée.")
                 except (BrowserQuestion, OTPQuestion, SentOTPQuestion) as bq:
                     logger.info(f"[BankSync] {backend_name} : code de sécurité demandé ({type(bq).__name__})")
                     if not session_id or not event_callback:
@@ -593,6 +611,8 @@ class BankSyncService:
                     continue
 
                 acc_label = _clean_str(getattr(acc, "label", None), remote_id)
+                # Les journaux finissent dans le rapport d'incident : le numéro du compte, pas son libellé bancaire
+                log_acc = f"compte n°{local_acc.id}"
                 cutoff_date = date.today() - timedelta(days=_catch_up_days(db, local_acc.id, since_days) if catch_up else since_days)
 
                 raw_bal = getattr(acc, "balance", None)
@@ -643,7 +663,7 @@ class BankSyncService:
                             if is_descending and tx_date < cutoff_date - timedelta(days=7):
                                 consecutive_old_txs += 1
                                 if consecutive_old_txs >= 3:
-                                    logger.debug(f"[BankSync] Arrêt anticipé pagination historique [{acc_label}] à {tx_date} (cutoff={cutoff_date})")
+                                    logger.debug(f"[BankSync] Arrêt anticipé pagination historique [{log_acc}] à {tx_date} (cutoff={cutoff_date})")
                                     break
                             continue
 
@@ -670,7 +690,7 @@ class BankSyncService:
                             "is_coming": False
                         })
                 except Exception as hist_err:
-                    logger.warning(f"[BankSync] Erreur lecture historique de {acc_label}: {hist_err}")
+                    logger.warning(f"[BankSync] Erreur lecture historique de {log_acc}: {hist_err}")
 
                 # Lignes non traitées du relevé précédent, plus anciennes que ce que la banque vient de renvoyer :
                 # elles ne doivent pas se perdre, même si la banque remonte moins loin que demandé
@@ -733,12 +753,12 @@ class BankSyncService:
                             "is_coming": True
                         })
                 except Exception as coming_err:
-                    logger.debug(f"[BankSync] iter_coming non supporté ou ignoré pour {acc_label}: {coming_err}")
+                    logger.debug(f"[BankSync] iter_coming non supporté ou ignoré pour {log_acc}: {coming_err}")
 
                 _t_coming = time.time() - _t_acc - _t_hist
                 if coming_raw:
                     from app.services.smart_label.places import place_words
-                    coming_raw = drop_coming_already_posted(history_raw, coming_raw, acc_label, place_words(db))
+                    coming_raw = drop_coming_already_posted(history_raw, coming_raw, log_acc, place_words(db))
                 _t_match = time.time()
                 parsed_txs = []
 
@@ -937,7 +957,7 @@ class BankSyncService:
                 )
                 if fingerprint.get("is_suspicious"):
                     logger.warning(
-                        f"[BankSync] [GARDE-FOU EMPREINTE] Compte #{local_acc.id} [{acc_label}] : {fingerprint.get('warning_message')}"
+                        f"[BankSync] [GARDE-FOU EMPREINTE] Compte #{local_acc.id} : {fingerprint.get('warning_message')}"
                     )
                     for tx in parsed_txs:
                         tx["is_suspicious"] = True
@@ -945,7 +965,7 @@ class BankSyncService:
                         tx["_blocked_by_guard"] = True
 
                 logger.info(
-                    f"[BankSync] [{acc_label}] historique {_t_hist:.1f}s ({len(history_raw)} ops), "
+                    f"[BankSync] [{log_acc}] historique {_t_hist:.1f}s ({len(history_raw)} ops), "
                     f"à venir {_t_coming:.1f}s ({len(coming_raw)} ops), rapprochement {time.time() - _t_match:.1f}s"
                 )
                 accounts_preview.append({
