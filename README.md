@@ -1,4 +1,6 @@
-# OmniBank Local 🏦
+# Sesterix 🏦
+
+> Anciennement **OmniBank Local** · Formerly **OmniBank Local**
 
 <p align="center">
   <a href="#-français">Français</a> • 
@@ -6,11 +8,11 @@
 </p>
 ---
 
-# 🇫🇷[![Version](https://img.shields.io/badge/version-1.16.1-blue.svg)](https://github.com/Aschefr/OmniBank-Local/releases)
+# 🇫🇷[![Version](https://img.shields.io/badge/version-1.16.1-blue.svg)](https://github.com/Aschefr/Sesterix/releases)
 [![Publisher](https://img.shields.io/badge/éditeur-Amify_Studio-purple.svg)](https://amify-studio.fr)
 [![Tech](https://img.shields.io/badge/stack-FastAPI%20%7C%20Tauri%20%7C%20Ollama-orange.svg)](#)
 
-**OmniBank Local** est une solution de gestion de finances personnelles et associatives ultra-privée, conçue pour ceux qui exigent un contrôle total sur vos données. Alliant la puissance d'un tableur à l'intelligence d'une IA locale, elle transforme votre gestion financière en une expérience fluide et sécurisée.
+**Sesterix** est une solution de gestion de finances personnelles et associatives ultra-privée, conçue pour ceux qui exigent un contrôle total sur vos données. Alliant la puissance d'un tableur à l'intelligence d'une IA locale, elle transforme votre gestion financière en une expérience fluide et sécurisée.
 
 ![Cockpit](screenshots/01_cockpit.png)
 
@@ -22,7 +24,7 @@
 
 ---
 
-## 🌟 Pourquoi OmniBank ?
+## 🌟 Pourquoi Sesterix ?
 
 *   **0 Cloud, 100% Offline** : Vos données restent physiquement sur votre machine. Aucune télémétrie, aucun tracking.
 *   **IA Locale & RAG** : Vos transactions sont vectorisées en local pour permettre un dialogue fluide avec votre historique financier via **Ollama**.
@@ -89,7 +91,7 @@ Prenez le contrôle total de votre structure financière grâce à des outils de
 
 ## 🏢 Mode Organisation (Associations / CSE)
 
-OmniBank propose un **mode organisation** conçu pour les associations, comités d'entreprise (CSE) et petites structures ayant besoin d'un suivi multi-utilisateur.
+Sesterix propose un **mode organisation** conçu pour les associations, comités d'entreprise (CSE) et petites structures ayant besoin d'un suivi multi-utilisateur.
 
 *   **👥 Multi-utilisateur sans mot de passe** : Chaque membre (trésorier, adjoint, secrétaire…) sélectionne son profil au lancement.
 *   **📋 Audit intégré** : Chaque opération enregistre automatiquement qui l'a créée et qui l'a modifiée en dernier.
@@ -102,10 +104,10 @@ OmniBank propose un **mode organisation** conçu pour les associations, comités
 ## 🚀 Installation
 
 ### 🖥️ Windows (Recommandé)
-Téléchargez le dernier installateur `.msi` depuis la page des [Releases](https://github.com/Aschefr/OmniBank-Local/releases).
+Téléchargez le dernier installateur `.msi` depuis la page des [Releases](https://github.com/Aschefr/Sesterix/releases).
 
 ### 🐳 Docker
-Image prête à l'emploi (amd64 et arm64), par exemple pour Unraid ou un NAS : `aschefr/omnibank-local:latest`, port `8434`, données dans le volume `/app/data`.
+Image prête à l'emploi (amd64 et arm64), par exemple pour Unraid ou un NAS : `aschefr/sesterix:latest`, port `8434`, données dans le volume `/app/data`. L'ancienne image `aschefr/omnibank-local` reçoit les mêmes versions jusqu'à fin mars 2027 : pour passer à la nouvelle, il suffit de remplacer le nom de l'image, le volume et le port ne changent pas.
 
 Depuis les sources :
 ```bash
@@ -138,11 +140,11 @@ Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'�
 
 # 🇺🇸 English
 
-[![Version](https://img.shields.io/badge/version-1.16.1-blue.svg)](https://github.com/Aschefr/OmniBank-Local/releases)
+[![Version](https://img.shields.io/badge/version-1.16.1-blue.svg)](https://github.com/Aschefr/Sesterix/releases)
 [![Publisher](https://img.shields.io/badge/publisher-Amify_Studio-purple.svg)](https://amify-studio.fr)
 [![Tech](https://img.shields.io/badge/stack-FastAPI%20%7C%20Tauri%20%7C%20Ollama-orange.svg)](#)
 
-**OmniBank Local** is an ultra-private personal and organizational finance management solution, designed for those who demand total control over their data. Combining spreadsheet-like power with local AI intelligence, it transforms financial management into a smooth and secure experience.
+**Sesterix** is an ultra-private personal and organizational finance management solution, designed for those who demand total control over their data. Combining spreadsheet-like power with local AI intelligence, it transforms financial management into a smooth and secure experience.
 
 ![Cockpit](screenshots/01_cockpit.png)
 
@@ -151,7 +153,7 @@ Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'�
 
 ---
 
-## 🌟 Why OmniBank?
+## 🌟 Why Sesterix?
 
 *   **🔒 Absolute Privacy (Zero Cloud)**: Your financial data never leaves your machine. Everything is stored locally in a SQLite database.
 *   **🤖 Local AI Assistant (Ollama)**: Chat with your finances in natural language. Smart categorization, trend forecasting, and tailored advice without compromising privacy.
@@ -217,7 +219,7 @@ Take full control over your financial structure with flexible management tools.
 
 ## 🏢 Organisation Mode (Associations / Works Councils)
 
-OmniBank includes an **organization mode** designed for non-profits, sports clubs, works councils (CSE), and small organizations requiring multi-user access.
+Sesterix includes an **organization mode** designed for non-profits, sports clubs, works councils (CSE), and small organizations requiring multi-user access.
 
 *   **👥 Multi-user without passwords**: Every member (treasurer, deputy, secretary…) selects their profile at launch.
 *   **📋 Built-in audit trail**: Every transaction automatically logs who created it and who modified it last.
@@ -230,10 +232,10 @@ OmniBank includes an **organization mode** designed for non-profits, sports club
 ## 🚀 Installation
 
 ### 🖥️ Windows (Recommended)
-Download the latest `.msi` installer from the [Releases](https://github.com/Aschefr/OmniBank-Local/releases) page.
+Download the latest `.msi` installer from the [Releases](https://github.com/Aschefr/Sesterix/releases) page.
 
 ### 🐳 Docker
-Ready-to-use image (amd64 and arm64), for example on Unraid or a NAS: `aschefr/omnibank-local:latest`, port `8434`, data in the `/app/data` volume.
+Ready-to-use image (amd64 and arm64), for example on Unraid or a NAS: `aschefr/sesterix:latest`, port `8434`, data in the `/app/data` volume. The former `aschefr/omnibank-local` image receives the same versions until the end of March 2027: to switch, replace the image name only, the volume and port stay the same.
 
 From source:
 ```bash

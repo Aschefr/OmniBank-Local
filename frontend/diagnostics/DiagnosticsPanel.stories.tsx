@@ -42,7 +42,7 @@ export const OpenIssueDraft:StoryObj<typeof DiagnosticsPanel> = {
             await userEvent.type(canvas.getByRole('textbox'),'Local & private');
             await userEvent.click(canvas.getByText(en.config_diag_github_btn));
             await waitFor(() => expect(open).toHaveBeenCalledOnce());
-            await expect(open).toHaveBeenCalledWith('https://github.com/Aschefr/OmniBank-Local/issues/new?title=%5BBug%20Report%5D%20Local%20%26%20private&body=Report%20%231','_blank','noopener,noreferrer');
+            await expect(open).toHaveBeenCalledWith('https://github.com/Aschefr/Sesterix/issues/new?title=%5BBug%20Report%5D%20Local%20%26%20private&body=Report%20%231','_blank','noopener,noreferrer');
         } finally {window.open=prev;errorReporter.generateMarkdownReport=generate;}
     },
 };

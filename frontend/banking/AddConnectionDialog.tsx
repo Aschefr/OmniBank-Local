@@ -98,7 +98,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
                 {choosingBank && !backend && <div id="stepSelectBank">
                     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:10}}>
                         <label htmlFor="bankSearchInput">{t('bank_sync_select_bank')}</label>
-                        <button type="button" className="btn btn-secondary" onClick={() => setChoosingBank(false)}>{t('bank_link_back_to_methods')}</button>
+                        <button type="button" className="btn btn-secondary" style={{flex:'none',whiteSpace:'nowrap'}} onClick={() => setChoosingBank(false)}>{t('bank_link_back_to_methods')}</button>
                     </div>
                     <input type="search" id="bankSearchInput" autoFocus className="input-styled" placeholder={t('bank_sync_search_placeholder')} value={query} onChange={event => setQuery(event.currentTarget.value)}/>
                     <div id="backendsGrid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:10,maxHeight:240,overflowY:'auto',marginTop:14}}>

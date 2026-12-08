@@ -317,11 +317,11 @@ export const errorReporter = {
             // GitHub refuse une adresse trop longue : le rapport complet reste disponible par « Copier »
             const maxBody = 6000;
             const body = encodeURIComponent(report.length > maxBody ? report.slice(0, maxBody) + '\n\n*(Report truncated: use "Copy" for the full report)*\n' : report);
-            const issueUrl = `https://github.com/Aschefr/OmniBank-Local/issues/new?title=${title}&body=${body}`;
+            const issueUrl = `https://github.com/Aschefr/Sesterix/issues/new?title=${title}&body=${body}`;
             window.open(issueUrl, '_blank', 'noopener,noreferrer');
         } catch (e) {
             console.error('[Diagnostics] Échec de l’ouverture du signalement GitHub :', e);
-            window.open('https://github.com/Aschefr/OmniBank-Local/issues/new', '_blank', 'noopener,noreferrer');
+            window.open('https://github.com/Aschefr/Sesterix/issues/new', '_blank', 'noopener,noreferrer');
         }
     },
 

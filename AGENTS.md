@@ -50,4 +50,4 @@ Target: Privacy-conscious individuals; French associations/CSE needing lightweig
   4. Signer numériquement le MSI (`scripts/gen-keys`) et injecter la signature base64 dans `latest.json` (sans BOM).
   5. Commiter, tagger et pousser sur `main`.
   6. Créer la release GitHub avec le binaire `.msi` téléversé via `gh release create`.
-  7. Builder et pousser l'image Docker (`aschefr/omnibank-local:X.Y.Z` et `:latest`).
+  7. Builder et pousser l'image Docker (`aschefr/sesterix:X.Y.Z` et `:latest`, plus `aschefr/omnibank-local` jusqu'à fin mars 2027).

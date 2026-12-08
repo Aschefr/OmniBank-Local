@@ -61,6 +61,14 @@ if (-not (Test-Path $SignerExe)) {
     }
 }
 
+# Depot GitHub renomme en Aschefr/Sesterix : latest.json et la release pointent vers le nouveau nom.
+# Refuser de publier tant que le depot local vise encore l'ancien (renommer le depot puis git remote set-url).
+$originUrl = git remote get-url origin 2>&1
+if ($originUrl -notmatch 'Aschefr/Sesterix(\.git)?$') {
+    Write-Host "ERROR: origin ($originUrl) does not point to Aschefr/Sesterix. Rename the GitHub repo, then: git remote set-url origin https://github.com/Aschefr/Sesterix.git" -ForegroundColor Red
+    exit 1
+}
+
 # Check for uncommitted changes (informational only — script commits all at step 6)
 $dirty = git status --porcelain 2>&1
 if ($dirty) {
@@ -194,7 +202,7 @@ $latestJson = @{
     platforms = @{
         "windows-x86_64" = @{
             signature = $sigB64
-            url = "https://github.com/Aschefr/OmniBank-Local/releases/download/v$Version/$msiName"
+            url = "https://github.com/Aschefr/Sesterix/releases/download/v$Version/$msiName"
         }
     }
 } | ConvertTo-Json -Depth 10
@@ -245,7 +253,10 @@ Write-Host "`n[9/9] Building and pushing Docker image..." -ForegroundColor Yello
 
 # Multi-architecture image (PC/serveurs x86 et ARM : Raspberry Pi, NAS ARM), poussee en une fois.
 # Necessite le magasin d'images containerd de Docker Desktop (multi-plateforme).
+# Image publiee sous le nouveau nom (aschefr/sesterix) et, pendant la transition, sous l'ancien
+# (aschefr/omnibank-local) : 3 mois apres la 1.17.0, soit jusqu'a fin mars 2027. Ensuite, retirer les deux tags -t de l'ancien nom.
 docker buildx build --platform linux/amd64,linux/arm64 -f docker/Dockerfile.standalone `
+    -t aschefr/sesterix:$Version -t aschefr/sesterix:latest `
     -t aschefr/omnibank-local:$Version -t aschefr/omnibank-local:latest --push .
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: Docker multi-arch build/push failed" -ForegroundColor Red
@@ -253,6 +264,6 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "`n=== Release v$Version complete! ===" -ForegroundColor Green
-$releaseUrl = "https://github.com/Aschefr/OmniBank-Local/releases/tag/v$Version"
+$releaseUrl = "https://github.com/Aschefr/Sesterix/releases/tag/v$Version"
 Write-Host "  GitHub: $releaseUrl"
-Write-Host "  Docker: https://hub.docker.com/r/aschefr/omnibank-local"
+Write-Host "  Docker: https://hub.docker.com/r/aschefr/sesterix (also aschefr/omnibank-local until end of March 2027)"

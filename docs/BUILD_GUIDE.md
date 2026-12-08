@@ -267,7 +267,7 @@ brut du .sig, mais son encodage base64 complet) :
   "platforms": {
     "windows-x86_64": {
       "signature": "dW50cnVzd...(base64 du contenu .sig complet)...",
-      "url": "https://github.com/Aschefr/OmniBank-Local/releases/download/vX.Y.Z/OmniBank_X.Y.Z_x64_fr-FR.msi"
+      "url": "https://github.com/Aschefr/Sesterix/releases/download/vX.Y.Z/Sesterix_X.Y.Z_x64_fr-FR.msi"
     }
   }
 }
@@ -332,7 +332,7 @@ Le script effectue dans l'ordre :
 6. Mise a jour de `latest.json` avec la signature base64
 7. Git commit + tag + push
 8. Creation de la GitHub Release avec upload du MSI
-9. Build de l'image Docker (`Dockerfile.standalone`) pour **amd64 et arm64** (`docker buildx --platform linux/amd64,linux/arm64 --push`) et push vers Docker Hub (`aschefr/omnibank-local`). Nécessite le magasin d'images containerd de Docker Desktop (`docker info` → `driver-type: io.containerd.snapshotter.v1`).
+9. Build de l'image Docker (`Dockerfile.standalone`) pour **amd64 et arm64** (`docker buildx --platform linux/amd64,linux/arm64 --push`) et push vers Docker Hub (`aschefr/sesterix`, et aussi `aschefr/omnibank-local` jusqu'à fin mars 2027). Nécessite le magasin d'images containerd de Docker Desktop (`docker info` → `driver-type: io.containerd.snapshotter.v1`).
 
 > [!IMPORTANT]
 > Le script commite sur la branche courante mais pousse `main` : lancez-le **depuis `main`**, après avoir ramené `main` au niveau de `dev` (`git checkout main && git merge --ff-only dev`). Lancé depuis `dev`, le tag et `latest.json` ne seraient pas publiés sur `main` et l'auto-update ne verrait pas la version.
@@ -425,7 +425,7 @@ else:
 | `bundle.targets` | `["msi", "nsis"]` | Formats d'installateur Windows (voir section ci-dessous) |
 | `bundle.windows.wix.language` | `"fr-FR"` | Installateur MSI en francais |
 | `bundle.windows.nsis.installMode` | `"perMachine"` | NSIS installe dans `C:\Program Files\` (tous les utilisateurs) |
-| `plugins.updater.endpoints` | `[...latest.json]` | URL du manifeste de mise a jour |
+| `plugins.updater.endpoints` | `[.../Aschefr/Sesterix/main/latest.json, .../Aschefr/OmniBank-Local/main/latest.json]` | Manifeste de mise a jour : le nouveau depot d'abord, l'ancien nom en secours (essayes dans l'ordre). `release.ps1` refuse de publier si `origin` ne vise pas `Aschefr/Sesterix`. |
 | `plugins.updater.pubkey` | `dW50cnVzd...` | Cle publique pour verifier les signatures |
 
 #### Deux installateurs Windows
