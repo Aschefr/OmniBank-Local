@@ -1,15 +1,16 @@
 """
 Génère l'ensemble des icônes et splash screens natifs Android & iOS (ainsi que
-les icônes Store 1024x1024 et 512x512) à partir de static/img/logo.png et des
-sources vectorielles resources/logo-sesterix*.svg sur la palette Sesterix.
+les icônes Store 1024x1024 et 512x512) à partir des maîtres rendus par
+scripts/render_brand_icons.cjs depuis resources/logo-sesterix*.svg (à lancer avant).
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-LOGO_PATH = ROOT / "static" / "img" / "logo.png"
+LOGO_PATH = ROOT / "resources" / "icon-1024.png"
+ROUND_PATH = ROOT / "resources" / "icon-round-1024.png"
 BG_COLOR = (22, 28, 36)  # #161c24 (--bg-base dark theme)
-LAUNCHER_BG_HEX = "#4F46E5"
+LAUNCHER_BG_HEX = "#161C24"
 
 
 def make_squircle_mask(size: int, radius_ratio: float = 0.21875) -> Image.Image:
@@ -63,6 +64,7 @@ def main() -> None:
         raise FileNotFoundError(f"Missing logo: {LOGO_PATH}")
 
     logo = Image.open(LOGO_PATH).convert("RGBA")
+    round_logo = Image.open(ROUND_PATH).convert("RGBA") if ROUND_PATH.exists() else None
 
     # 1. Store Master Assets (resources/)
     res_dir = ROOT / "resources"
@@ -102,7 +104,11 @@ def main() -> None:
         target_dir = android_res / folder
         if target_dir.exists():
             make_squircle_icon(logo, launcher_px).save(target_dir / "ic_launcher.png", format="PNG", optimize=True)
-            make_round_icon(logo, launcher_px).save(target_dir / "ic_launcher_round.png", format="PNG", optimize=True)
+            if round_logo is not None:
+                round_icon = round_logo.resize((launcher_px, launcher_px), Image.Resampling.LANCZOS)
+            else:
+                round_icon = make_round_icon(logo, launcher_px)
+            round_icon.save(target_dir / "ic_launcher_round.png", format="PNG", optimize=True)
             if fg_master is not None:
                 fg_master.resize((fg_px, fg_px), Image.Resampling.LANCZOS).save(
                     target_dir / "ic_launcher_foreground.png", format="PNG", optimize=True
