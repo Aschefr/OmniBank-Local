@@ -1,4 +1,4 @@
-# OmniBank Release Script
+# Sesterix Release Script
 # Usage: .\scripts\release.ps1 -Version "1.0.7" -Notes "Description des changements"
 # Follows BUILD_GUIDE.md procedure exactly.
 
@@ -27,7 +27,7 @@ if (-not (Test-Path "$ProjectRoot\package.json")) {
 }
 
 Set-Location $ProjectRoot
-Write-Host "`n=== OmniBank Release v$Version ===" -ForegroundColor Cyan
+Write-Host "`n=== Sesterix Release v$Version ===" -ForegroundColor Cyan
 Write-Host "Project root: $ProjectRoot"
 
 # --- Pre-flight checks ---
@@ -222,7 +222,7 @@ if ($DryRun) {
 Write-Host "`n[6/8] Git commit + tag..." -ForegroundColor Yellow
 git add -A
 git commit -m "release: v$Version - $Notes"
-git tag -a "v$Version" -m "OmniBank v$Version"
+git tag -a "v$Version" -m "Sesterix v$Version"
 Write-Host "  Committed and tagged v$Version" -ForegroundColor Green
 
 # --- Step 7: Git push ---
@@ -240,11 +240,11 @@ $notesFilePath = Join-Path $ProjectRoot "scratch\release_notes_v$Version.md"
 if (Test-Path $notesFilePath) {
     Write-Host "  Using rich release notes from: $notesFilePath" -ForegroundColor Cyan
     gh release create "v$Version" $msiPath `
-        --title "OmniBank v$Version" `
+        --title "Sesterix v$Version" `
         --notes-file $notesFilePath
 } else {
     gh release create "v$Version" $msiPath `
-        --title "OmniBank v$Version" `
+        --title "Sesterix v$Version" `
         --notes $Notes
 }
 
