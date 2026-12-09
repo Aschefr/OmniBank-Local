@@ -198,7 +198,7 @@ export function OperationDialog({form, open}: Props) {
                     {services.pendingWarning(fields.recipient?.name ?? '')}
                 </div>
                 <div id="opScheduleMount" className="op-m-adv" style={{background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}><OperationSchedule value={fields.schedule} bimonthly={fields.bimonthly} t={services.t} change={adapter.changeSchedule} separateDays/></div>
-                <div id="op_rec_edit_hint" className="op-m-adv" style={{display: 'flex', alignItems: 'center', gap: '8px', margin: '-8px 0 0 0', padding: '6px 14px'}}>{fields.seriesId !== undefined && <SeriesActions reconciled={fields.reconciledSeries} t={services.t}
+                <div id="op_rec_edit_hint" className="op-m-adv" style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', margin: '-8px 0 0 0', padding: '6px 14px'}}>{fields.seriesId !== undefined && <SeriesActions reconciled={fields.reconciledSeries} t={services.t}
                     edit={() => form.editSeries?.(fields.seriesId!)} locate={() => form.locateSeries?.(fields.seriesId!)}
                     detach={() => form.detachFromRecurrence?.()}/>}</div>
                 <div id="op_bimonthly_days_container" className="op-m-adv" style={{background: 'var(--bg-sidebar)', padding: '15px', borderRadius: '12px', marginTop: '-10px'}}><OperationScheduleDays value={fields.schedule} change={adapter.changeSchedule} t={services.t}/></div>

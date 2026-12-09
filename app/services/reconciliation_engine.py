@@ -225,6 +225,25 @@ def label_paid_elsewhere(db: Session, candidate_tx: Transaction, bank_label: Opt
     return True
 
 
+def amount_paid_to_other_payee(db: Session, candidate_tx: Transaction, bank_label: Optional[str], amount: float,
+                               bank_day) -> bool:
+    """Ce montant exact a déjà été pointé sous ce libellé bancaire dans les trois derniers mois, hors de la récurrence
+    de la prévision : deux créanciers partagent le libellé (deux impôts du même service public, prélevés le même
+    jour). Le débit n'est alors pas une échéance de la récurrence au montant changé : 10 € déjà payés deux fois pour
+    une autre activité ne sont pas la taxe de 72 €."""
+    if not bank_label or not candidate_tx.recurrence_id or not bank_day or amount <= 0:
+        return False
+    rows = db.query(Transaction.raw_description).filter(
+        Transaction.reconciliation_date.isnot(None),
+        Transaction.raw_description.isnot(None),
+        Transaction.amount.between(amount - 0.005, amount + 0.005),
+        Transaction.date_operation >= bank_day - timedelta(days=100),
+        Transaction.date_operation < bank_day - timedelta(days=3),
+        or_(Transaction.recurrence_id.is_(None), Transaction.recurrence_id != candidate_tx.recurrence_id),
+    ).all()
+    return any(compute_text_score(raw, bank_label, db=db) >= 20 for (raw,) in rows)
+
+
 def gateway_label_unrelated(db: Session, candidate_tx: Transaction, bank_label: Optional[str],
                             cache: Optional[Dict[int, List[str]]] = None) -> bool:
     """Le libellé de la banque ne nomme qu'une passerelle de paiement (« PayPal Europe S.a.r.l. et Cie S.C.A ») et rien
@@ -744,6 +763,8 @@ def check_reconciliation(
             min_allowed = exp_amt / max_factor
             max_allowed = exp_amt * max_factor
             if not (min_allowed <= act_amt <= max_allowed):
+                continue
+            if amount_paid_to_other_payee(db, cand, bank_label, act_amt, target_dt):
                 continue
 
             tmp_score = compute_temporal_score(cand.date_operation, target_dt)
