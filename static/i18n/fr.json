@@ -4502,6 +4502,8 @@
   "notif_sys_disabled_toast": "Notifications système désactivées sur cet appareil.",
   "notif_sys_error": "Impossible de mettre à jour les notifications système.",
   "notif_sys_android_interval_hint": "Vérification locale périodique en arrière-plan (environ toutes les 15 minutes lorsque le serveur est joignable).",
+  "notif_sys_bg_data_off": "Les données mobiles en arrière-plan sont coupées pour Sesterix : les notifications n'arrivent qu'en Wi-Fi.",
+  "notif_sys_bg_data_open": "Ouvrir le réglage",
   "notif_sys_ios_best_effort": "Vérification locale en arrière-plan planifiée au mieux par iOS lorsque le serveur est joignable.",
   "notif_sys_webpush_hint": "Notifications chiffrées envoyées par votre serveur via le service de notification du navigateur (Google, Mozilla ou Apple), qui ne peut pas en lire le contenu.",
   "notif_sys_privacy_note": "Seuls des intitulés génériques fixes sont affichés."

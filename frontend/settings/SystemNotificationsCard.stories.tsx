@@ -26,6 +26,7 @@ function makeMockService(initial: SystemNotificationState): SystemNotificationSe
             return {...state};
         }),
         sendTest: fn(async () => {}),
+        openBackgroundDataSettings: fn(async () => {}),
     };
 }
 
@@ -141,5 +142,40 @@ export const CategoryChangeFailureRestoresSwitch: StoryObj<typeof SystemNotifica
         await expect(args.service!.updateCategories).toHaveBeenCalledOnce();
         await expect(canvas.getByRole('status')).toHaveTextContent(fr.notif_sys_error);
         await expect(otherToggle).not.toBeChecked();
+    },
+};
+
+export const AndroidBackgroundDataOff: StoryObj<typeof SystemNotificationsCard> = {
+    args: {
+        service: makeMockService({
+            channel: 'mobile',
+            enabled: true,
+            categories: ['bank_sync', 'bank_sync_2fa', 'bank_sync_error', 'budget', 'report'],
+            permission: 'granted',
+            isIosPlatform: false,
+            backgroundDataRestricted: true,
+        }),
+    },
+    play: async ({canvas, userEvent, args}) => {
+        await expect(await canvas.findByText(fr.notif_sys_bg_data_off)).toBeVisible();
+        await userEvent.click(canvas.getByRole('button', {name: fr.notif_sys_bg_data_open}));
+        await expect(args.service!.openBackgroundDataSettings).toHaveBeenCalledOnce();
+    },
+};
+
+export const AndroidBackgroundDataOk: StoryObj<typeof SystemNotificationsCard> = {
+    args: {
+        service: makeMockService({
+            channel: 'mobile',
+            enabled: true,
+            categories: ['bank_sync'],
+            permission: 'granted',
+            isIosPlatform: false,
+            backgroundDataRestricted: false,
+        }),
+    },
+    play: async ({canvas}) => {
+        await canvas.findByRole('button', {name: fr.notif_sys_test_btn});
+        await expect(canvas.queryByText(fr.notif_sys_bg_data_off)).toBeNull();
     },
 };

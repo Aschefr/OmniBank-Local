@@ -4502,6 +4502,8 @@
   "notif_sys_disabled_toast": "System notifications disabled on this device.",
   "notif_sys_error": "Could not update system notifications.",
   "notif_sys_android_interval_hint": "Periodic local background check (about every 15 minutes when the server is reachable).",
+  "notif_sys_bg_data_off": "Background mobile data is off for Sesterix: notifications only arrive on Wi-Fi.",
+  "notif_sys_bg_data_open": "Open the setting",
   "notif_sys_ios_best_effort": "Best-effort local background check scheduled by iOS when the server is reachable.",
   "notif_sys_webpush_hint": "Encrypted notifications sent by your server through the browser's push service (Google, Mozilla or Apple), which cannot read their content.",
   "notif_sys_privacy_note": "Only fixed generic labels are displayed."

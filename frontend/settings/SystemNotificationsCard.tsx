@@ -28,8 +28,19 @@ export function SystemNotificationsCard({t, service = systemNotificationService}
                 if (active) setState(next);
             })
             .catch(() => {});
+        // Retour depuis les réglages Android : l'avertissement des données en arrière-plan se met à jour
+        const onVisible = () => {
+            if (document.visibilityState !== 'visible') return;
+            void Promise.resolve(service.getState())
+                .then(next => {
+                    if (active) setState(next);
+                })
+                .catch(() => {});
+        };
+        document.addEventListener('visibilitychange', onVisible);
         return () => {
             active = false;
+            document.removeEventListener('visibilitychange', onVisible);
         };
     }, [service]);
 
@@ -159,6 +170,21 @@ export function SystemNotificationsCard({t, service = systemNotificationService}
                     <p className="config-status is-error" role="status" style={{marginBottom: '10px'}}>
                         {t('notif_sys_permission_denied')}
                     </p>
+                )}
+
+                {state.enabled && state.backgroundDataRestricted && (
+                    <div className="config-bg-data-warning" style={{fontSize: '12.5px', border: '1px solid rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.08)', borderRadius: '8px', padding: '10px 12px', marginBottom: '10px'}}>
+                        <p style={{margin: 0}}>{t('notif_sys_bg_data_off')}</p>
+                        <div className="config-btn-row" style={{marginTop: '8px'}}>
+                            <button
+                                type="button"
+                                className="btn btn-secondary"
+                                onClick={() => { void service.openBackgroundDataSettings().catch(() => {}); }}
+                            >
+                                {t('notif_sys_bg_data_open')}
+                            </button>
+                        </div>
+                    </div>
                 )}
 
                 {state.enabled && (

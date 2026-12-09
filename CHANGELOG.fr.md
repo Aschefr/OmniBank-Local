@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Android : quand Android bloque les données mobiles en arrière-plan pour Sesterix, les notifications système n'arrivent qu'en Wi-Fi. La carte des notifications le signale désormais et ouvre le réglage pour les réactiver.
 - Récurrences : la fenêtre de modification a une ligne « Mois prélevés ». Un mois éteint n'a pas de prévision : une taxe payée sur dix mois ou une cantine fermée l'été ne laisse plus de prévision vide à sauter. Éteindre un mois retire ses prévisions à venir ; le rallumer les fait revenir.
 - Assistant : une récurrence semestrielle ou bimensuelle créée depuis la conversation reçoit désormais ses prévisions. L'assistant utilisait des noms de fréquence que la génération des prévisions ne reconnaissait pas.
 - Auto-Pilote : quand deux créanciers partagent un même libellé bancaire et sont prélevés le même jour (deux impôts du même service public, par exemple), un débit dont le montant exact a déjà été payé à l'autre ne rejoint plus la récurrence du premier avec un montant changé. Il reste une opération à part, nommée par votre règle de libellé, que l'Auto-Pilote peut transformer en récurrence au bout de trois mois d'affilée.

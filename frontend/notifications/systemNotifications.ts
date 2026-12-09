@@ -1,3 +1,4 @@
+import {registerPlugin} from '@capacitor/core';
 import {BackgroundRunner} from '@capacitor/background-runner';
 import {LocalNotifications} from '@capacitor/local-notifications';
 import {api} from '../common/api';
@@ -32,7 +33,16 @@ export interface SystemNotificationState {
     permission: 'granted' | 'denied' | 'prompt' | 'unknown';
     needsIosInstall?: boolean;
     isIosPlatform?: boolean;
+    /** Android refuse les données mobiles en arrière-plan : la relève attend le Wi-Fi. */
+    backgroundDataRestricted?: boolean;
 }
+
+// Plugin natif de l'appli Android (BackgroundDataPlugin.java)
+interface BackgroundDataPlugin {
+    getStatus(): Promise<{restricted: boolean}>;
+    openSettings(): Promise<void>;
+}
+const BackgroundData = registerPlugin<BackgroundDataPlugin>('BackgroundData');
 
 const RUNNER_LABEL = 'com.amifystudio.sesterix.notifications';
 const MOBILE_PREFS_KEY = 'omnibank_mobile_notif_prefs';
@@ -352,12 +362,19 @@ export const systemNotificationService = {
                 const status = await LocalNotifications.checkPermissions();
                 permission = mapPermission(status?.display);
             } catch {}
+            let backgroundDataRestricted = false;
+            if (api.isAndroidApp()) {
+                try {
+                    backgroundDataRestricted = Boolean((await BackgroundData.getStatus()).restricted);
+                } catch {}
+            }
             return {
                 channel: 'mobile',
                 enabled: prefs.enabled,
                 categories: prefs.categories,
                 permission,
                 isIosPlatform: window.Capacitor?.getPlatform?.() === 'ios',
+                backgroundDataRestricted,
             };
         }
 
@@ -521,6 +538,10 @@ export const systemNotificationService = {
             }, {skipMutateEvent: true, silent: true});
         }
         return this.getState();
+    },
+
+    async openBackgroundDataSettings(): Promise<void> {
+        await BackgroundData.openSettings();
     },
 
     async sendTest(): Promise<void> {
