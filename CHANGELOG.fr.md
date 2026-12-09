@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Android : les notifications système ne s'arrêtent plus quand Sesterix est balayée des applis récentes. Fermer l'appli ainsi effaçait la relève en arrière-plan : plus aucune notification n'arrivait avant la prochaine ouverture.
 - Android : quand Android bloque les données mobiles en arrière-plan pour Sesterix, les notifications système n'arrivent qu'en Wi-Fi. La carte des notifications le signale désormais et ouvre le réglage pour les réactiver.
 - Récurrences : la fenêtre de modification a une ligne « Mois prélevés ». Un mois éteint n'a pas de prévision : une taxe payée sur dix mois ou une cantine fermée l'été ne laisse plus de prévision vide à sauter. Éteindre un mois retire ses prévisions à venir ; le rallumer les fait revenir.
 - Assistant : une récurrence semestrielle ou bimensuelle créée depuis la conversation reçoit désormais ses prévisions. L'assistant utilisait des noms de fréquence que la génération des prévisions ne reconnaissait pas.

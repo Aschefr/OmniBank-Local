@@ -1,3 +1,19 @@
+diff --git a/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/BackgroundRunner.kt b/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/BackgroundRunner.kt
+index 222c642..0ab78a8 100644
+--- a/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/BackgroundRunner.kt
++++ b/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/BackgroundRunner.kt
+@@ -81,7 +81,10 @@ class BackgroundRunner(context: android.content.Context) {
+                 .addTag(config.label)
+                 .setConstraints(constraints)
+                 .build()
+-            WorkManager.getInstance(androidContext).enqueueUniquePeriodicWork(config.label, ExistingPeriodicWorkPolicy.UPDATE, work)
++            // Sesterix : KEEP plutôt qu'UPDATE. Cet appel a lieu à chaque mise en arrière-plan ; quand l'appli est
++            // balayée, Android la tue juste après, pendant la mise à jour : l'ancienne tâche était annulée et la
++            // nouvelle jamais inscrite, donc plus aucune relève. KEEP laisse intacte une tâche déjà planifiée.
++            WorkManager.getInstance(androidContext).enqueueUniquePeriodicWork(config.label, ExistingPeriodicWorkPolicy.KEEP, work)
+         }
+     }
+ 
 diff --git a/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/api/Notification.kt b/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/api/Notification.kt
 index 406e572..10f401a 100644
 --- a/node_modules/@capacitor/background-runner/android/src/main/java/io/ionic/backgroundrunner/plugin/api/Notification.kt

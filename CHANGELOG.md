@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Android: system notifications no longer stop after Sesterix is swiped away from recent apps. Closing the app that way erased the background check, so no notification arrived until the app was opened again.
 - Android: when Android blocks background mobile data for Sesterix, system notifications only arrive on Wi-Fi. The notifications card now says so and opens the setting to turn it back on.
 - Recurrences: the edit window has a "Months with a payment" row. A month switched off gets no forecast, so a tax paid over ten months or a canteen closed in summer no longer leaves an empty forecast to skip. Switching a month off removes its upcoming forecasts; switching it back on brings them back.
 - Assistant: a half-yearly or twice-monthly recurrence created from the chat now gets its forecasts. The assistant used frequency names that forecast generation did not recognise.
