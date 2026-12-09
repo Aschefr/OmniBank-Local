@@ -12,6 +12,7 @@ from app.schemas.api_schemas import RecurrenceTemplateCreate, RecurrenceTemplate
 from app.services.history_service import record_action, snapshot_entity, grouped_action
 from app.services.recurrence_links import follow_amount
 from app.services import stats_cache
+from app.services.recurrence_schedule import apply_excluded_months_change, month_excluded
 
 router = APIRouter(prefix="/api/recurrences", tags=["recurrences"])
 
@@ -70,6 +71,8 @@ def update_template(tpl_id: int, tpl_update: RecurrenceTemplateCreate, db: Sessi
         db_tpl.from_account_id != tpl_update.from_account_id or
         db_tpl.to_account_id != tpl_update.to_account_id
     )
+    old_months = list(db_tpl.excluded_months or [])
+    months_changed = "excluded_months" in tpl_update.model_fields_set and old_months != tpl_update.excluded_months
     
     update_data = tpl_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
@@ -97,6 +100,8 @@ def update_template(tpl_id: int, tpl_update: RecurrenceTemplateCreate, db: Sessi
             Transaction.reconciliation_date == None,
             Transaction.date_operation > date.today()
         ).delete()
+    elif months_changed:
+        apply_excluded_months_change(db, db_tpl, old_months)
         
     db.flush()
     action_id = record_action(db, "recurrence_template", db_tpl.id, "UPDATE", old_snapshot, snapshot_entity(db_tpl))
@@ -277,7 +282,7 @@ def propagate_recurrence(tpl_id: int, req: PropagateRequest, db: Session = Depen
             Transaction.date_operation == current_date
         ).first()
     
-        if not exists:
+        if not exists and not month_excluded(tpl, current_date):
             tx_type = tpl.type
             if tpl.from_account_id is not None and tpl.to_account_id is not None:
                 tx_type = "transfer"
@@ -514,7 +519,7 @@ def generate_recurrences(template_id: Optional[int] = None, db: Session = Depend
                     Transaction.date_operation == current_date
                 ).first()
             
-            if not already_exists:
+            if not already_exists and not month_excluded(tpl, current_date):
                 new_tx = Transaction(
                     date_saisie=today,
                     date_operation=current_date,
@@ -630,7 +635,7 @@ def wizard_generate(req: WizardGenerateRequest, db: Session = Depends(get_db)):
                         Transaction.date_operation == current_date
                     ).first()
                 
-                if not exists and current_date >= start_of_year:
+                if not exists and current_date >= start_of_year and not month_excluded(tpl, current_date):
                     new_tx = Transaction(
                         date_saisie=today,
                         date_operation=current_date,

@@ -62,6 +62,8 @@ PRESET_STANDARD_SEASONALITY = {
 def _recurrence_amount_for_month(rec, month: int) -> Optional[float]:
     """Montant d'une récurrence pour un mois calendaire, ou None si elle ne tombe pas ce mois-là."""
     raw_freq = (rec.frequency or "monthly").strip().lower()
+    if month in (getattr(rec, "excluded_months", None) or []) and raw_freq in ("monthly", "weekly", "bi-weekly", "bi-monthly"):
+        return None  # Mois sans prélèvement
     base_m = rec.month_of_year or 1
     amount = abs(float(rec.amount or 0.0))  # Le sens vient du type : une charge saisie en négatif reste une charge
     if raw_freq in ("monthly", "mensuel", "mensuelle"):

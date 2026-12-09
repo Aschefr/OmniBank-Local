@@ -141,6 +141,20 @@ class RecurrenceTemplateBase(BaseModel):
     is_closed: bool = False
     from_account_id: Optional[int] = None
     to_account_id: Optional[int] = None
+    # Mois sans prélèvement (1 à 12) : aucune prévision ces mois-là
+    excluded_months: List[int] = []
+
+    @field_validator("excluded_months", mode="before")
+    @classmethod
+    def _valid_months(cls, value):
+        from app.services.recurrence_schedule import clean_months
+        return clean_months(value)
+
+    @field_validator("frequency", mode="before")
+    @classmethod
+    def _known_frequency(cls, value):
+        from app.services.recurrence_schedule import normalize_frequency
+        return normalize_frequency(value)
 
 class WizardTemplateUpdate(BaseModel):
     id: int

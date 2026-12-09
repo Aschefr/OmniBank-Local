@@ -8,6 +8,7 @@ export interface Series {
     id: number; description: string; amount: number; frequency: string; type?: string;
     category?: string; is_closed?: boolean; from_account_id?: number | null; to_account_id?: number | null;
     month_of_year?: number | null; displayAmount?: number; day_of_month?: number; max_occurrences?: number | null;
+    excluded_months?: number[];
 }
 
 export interface SeriesEditorHost {

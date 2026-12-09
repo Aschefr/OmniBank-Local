@@ -4,6 +4,8 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Récurrences : la fenêtre de modification a une ligne « Mois prélevés ». Un mois éteint n'a pas de prévision : une taxe payée sur dix mois ou une cantine fermée l'été ne laisse plus de prévision vide à sauter. Éteindre un mois retire ses prévisions à venir ; le rallumer les fait revenir.
+- Assistant : une récurrence semestrielle ou bimensuelle créée depuis la conversation reçoit désormais ses prévisions. L'assistant utilisait des noms de fréquence que la génération des prévisions ne reconnaissait pas.
 - Auto-Pilote : quand deux créanciers partagent un même libellé bancaire et sont prélevés le même jour (deux impôts du même service public, par exemple), un débit dont le montant exact a déjà été payé à l'autre ne rejoint plus la récurrence du premier avec un montant changé. Il reste une opération à part, nommée par votre règle de libellé, que l'Auto-Pilote peut transformer en récurrence au bout de trois mois d'affilée.
 - Téléphones : dans la saisie d'opération, le texte qui signale une récurrence active s'affiche au-dessus des boutons « Modifier la récurrence » et « Récurrences » au lieu d'être écrasé à côté d'eux. Le bouton « Récurrences » retrouve son accent.
 - Assistant de configuration et fenêtre « Lier des comptes bancaires » : l'interrupteur de sauvegarde automatique locale garde sa taille à côté de son long libellé, le sous-titre de la fenêtre et le bouton « Choisir une autre méthode » s'affichent correctement, et quelques boutons, infobulles et statuts de récurrence qui montraient un nom technique sont maintenant traduits.

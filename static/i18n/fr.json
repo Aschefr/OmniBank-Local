@@ -2129,6 +2129,8 @@
   "edit_day_hint": "Changer le jour régénérera également les dates des futures occurrences.",
   "edit_freq_hint": "Changer la fréquence régénérera toutes les occurrences futures non rapprochées de l'année.",
   "edit_month_option_none": "-- Aucun --",
+  "edit_paid_months_label": "Mois prélevés",
+  "edit_paid_months_hint": "Un mois éteint n'a pas de prévision : taxe payée sur 10 mois, cantine fermée l'été…",
   "edit_preview_title": "Aperçu des 6 prochaines échéances (Montant : {amount}) :",
   "edit_recurrence_title": "Modifier la récurrence",
   "edit_type_option_expense_fixed": "Dépense fixe",

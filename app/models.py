@@ -2,6 +2,7 @@ from sqlalchemy import UniqueConstraint, Column, Integer, String, Float, Boolean
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from app.database import Base
+from app.services.recurrence_schedule import MonthList
 
 def _utcnow():
     return datetime.now(timezone.utc)
@@ -127,6 +128,8 @@ class RecurrenceTemplate(Base):
     month_of_year = Column(Integer, nullable=True) # for yearly
     max_occurrences = Column(Integer, nullable=True)
     is_closed = Column(Boolean, default=False)
+    # Mois sans prélèvement (« 11,12 ») : aucune prévision n'est générée ces mois-là
+    excluded_months = Column(MonthList, nullable=True)
     
     from_account_id = Column(Integer, ForeignKey("accounts.id"), nullable=True)
     to_account_id = Column(Integer, ForeignKey("accounts.id"), nullable=True)

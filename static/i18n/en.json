@@ -2129,6 +2129,8 @@
   "edit_day_hint": "Changing the day will also regenerate the dates of future occurrences.",
   "edit_freq_hint": "Changing the frequency will regenerate all future unreconciled occurrences of the year.",
   "edit_month_option_none": "-- None --",
+  "edit_paid_months_label": "Months with a payment",
+  "edit_paid_months_hint": "A month switched off gets no forecast: a tax paid over 10 months, a canteen closed in summer…",
   "edit_preview_title": "Preview of the next 6 occurrences (Amount: {amount}):",
   "edit_recurrence_title": "Edit Recurrence",
   "edit_type_option_expense_fixed": "Fixed expense",

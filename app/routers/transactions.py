@@ -232,6 +232,7 @@ def _start_new_series(db: Session, db_tx: Transaction, origin: dict) -> Tuple[Op
         day_of_month=op_date.day if op_date else old_tpl.day_of_month,
         month_of_year=op_date.month if (op_date and old_tpl.frequency == "Yearly") else old_tpl.month_of_year,
         max_occurrences=old_tpl.max_occurrences,
+        excluded_months=old_tpl.excluded_months,
         is_closed=False,
         from_account_id=db_tx.from_account_id,
         to_account_id=db_tx.to_account_id,

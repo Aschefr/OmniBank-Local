@@ -81,7 +81,7 @@ def _p(type_: str, description: str = "", enum: Optional[list] = None, **extra) 
 
 _DATE = "YYYY-MM-DD"
 _TX_TYPES = ["expense_var", "expense_fixed", "income", "transfer", "neutral"]
-_FREQUENCIES = ["Weekly", "Bi-weekly", "Semi-monthly", "Monthly", "Quarterly", "Semiannual", "Yearly"]
+_FREQUENCIES = ["Weekly", "Bi-Weekly", "Bi-Monthly", "Monthly", "Quarterly", "Semi-Annually", "Yearly"]
 _PERIODS = ["monthly", "yearly", "custom", "indefinite"]
 _YEAR_MONTH = {"year": _p("integer"), "month": _p("integer", "1-12")}
 

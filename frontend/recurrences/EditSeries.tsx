@@ -10,6 +10,8 @@ const frequencies = [
     ['Yearly','rec_yearly'], ['Bi-Weekly','rec_biweekly'], ['Bi-Monthly','rec_bimonthly'],
 ];
 const types = ['expense_fixed','expense_var','income','transfer'];
+// Fréquences qui reviennent chaque mois ou plus souvent : on peut y sauter des mois (taxe sur 10 mois, cantine l'été)
+const monthlyFamily = ['Weekly','Bi-Weekly','Bi-Monthly','Monthly'];
 const grid = {display:'grid',gridTemplateColumns:'1fr 1fr',gap:15};
 const inputStyle = {padding:'8px 12px',borderRadius:6,border:'1px solid var(--border-color)',background:'var(--bg-base)',color:'inherit'};
 const selectStyle = {...inputStyle,cursor:'pointer'};
@@ -17,7 +19,7 @@ const selectStyle = {...inputStyle,cursor:'pointer'};
 export interface SeriesUpdate {
     description:string; amount:number; type:string; category:string|null; frequency:string;
     day_of_month:number; month_of_year:number|null; max_occurrences:number|null;
-    from_account_id:number|null; to_account_id:number|null; is_closed:boolean;
+    from_account_id:number|null; to_account_id:number|null; is_closed:boolean; excluded_months:number[];
 }
 interface Props {
     series:Series; accounts:{id:number;name:string}[]; categories:Category[]; initiallyClosed:boolean;
@@ -33,6 +35,29 @@ function Field({id,label,children,hint,warning,disabled}:{
     </div>;
 }
 
+/** Les douze mois : un mois éteint n'a pas de prévision. Le dernier mois prélevé ne peut pas être éteint. */
+function PaidMonths({excluded,change,t}:{excluded:number[]; change(next:number[]):void; t(key:string):string}) {
+    const lang = window.i18n?.lang || 'fr';
+    return <div id="edit_excluded_months_container" role="group" aria-labelledby="edit_excluded_months_label" style={{display:'flex',flexDirection:'column',gap:5}}>
+        <span id="edit_excluded_months_label" style={{fontSize:13,fontWeight:600,color:'var(--text-muted)'}}>{t('edit_paid_months_label')}</span>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(6,minmax(0,1fr))',gap:6}}>
+            {Array.from({length:12},(_,i)=>i+1).map(m=>{
+                const paid = !excluded.includes(m);
+                const last = paid && excluded.length === 11;
+                return <button key={m} type="button" aria-pressed={paid} disabled={last}
+                    aria-label={new Date(2000,m-1,1).toLocaleDateString(lang,{month:'long'})}
+                    onClick={()=>change(paid ? [...excluded,m].sort((a,b)=>a-b) : excluded.filter(x=>x!==m))}
+                    style={{padding:'6px 0',minHeight:32,borderRadius:6,fontSize:12.5,fontWeight:600,cursor:last ? 'not-allowed' : 'pointer',
+                        border:paid ? '1px solid rgba(99,102,241,.35)' : '1px dashed var(--border-color)',
+                        background:paid ? 'rgba(99,102,241,.1)' : 'transparent',color:paid ? 'var(--accent,#6366f1)' : 'var(--text-muted)',
+                        textDecoration:paid ? 'none' : 'line-through'}}>
+                    {new Date(2000,m-1,1).toLocaleDateString(lang,{month:'short'}).replace('.','')}</button>;
+            })}
+        </div>
+        <span style={{fontSize:12,color:'var(--text-muted)',fontStyle:'italic'}}>{t('edit_paid_months_hint')}</span>
+    </div>;
+}
+
 export function EditSeries({series, accounts, categories, initiallyClosed, description, t, close, save}:Props) {
     const [type,setType] = useState(types.includes(series.type ?? '') ? series.type! : types[0]);
     const [category,setCategory] = useState(series.category ?? '');
@@ -42,12 +67,16 @@ export function EditSeries({series, accounts, categories, initiallyClosed, descr
     const [month,setMonth] = useState(String(series.month_of_year ?? ''));
     const [maximum,setMaximum] = useState(String(series.max_occurrences || ''));
     const [closed,setClosed] = useState(initiallyClosed);
+    const [excluded,setExcluded] = useState<number[]>(series.excluded_months ?? []);
     const [saving,setSaving] = useState(false);
     const available = categories.filter(c => !c.is_closed && c.type === type);
     const selectedCategory = available.some(c => c.name === category) ? category : '';
     const annual = frequency === 'Yearly' || frequency === 'Semi-Annually';
     const limit = Number(maximum)>0 ? Math.min(parseInt(maximum) || 6,6) : 6;
-    const dates = seriesPreview(frequency,parseInt(day) || 1,Number(month) || null,limit);
+    const skipsMonths = monthlyFamily.includes(frequency);
+    const skipped = skipsMonths ? excluded : [];
+    const dates = seriesPreview(frequency,parseInt(day) || 1,Number(month) || null,limit + 24)
+        .filter(d => !skipped.includes(d.getMonth()+1)).slice(0,limit);
     const [prefix,suffix] = t('edit_preview_title').replace('6',String(limit)).split('{amount}');
     return <SeriesDialogFrame id="editRecurrenceModal" title={t('edit_recurrence_title')} description={description} closeLabel={t('btn_close')} close={close}>
         <form id="editRecurrenceForm" style={{display:'flex',flexDirection:'column',gap:15}} onSubmit={async event => {
@@ -60,6 +89,7 @@ export function EditSeries({series, accounts, categories, initiallyClosed, descr
                     description:String(data.get('description') ?? '').trim(), amount:Number(amount),type,category:selectedCategory || null,frequency,
                     day_of_month:Number(day) || 1,month_of_year:Number(month) || null,max_occurrences:Number(maximum) || null,
                     from_account_id:Number(data.get('from_account_id')) || null,to_account_id:Number(data.get('to_account_id')) || null,is_closed:closed,
+                    excluded_months:skipped,
                 })) close();
             } finally {setSaving(false);}
         }}>
@@ -82,6 +112,7 @@ export function EditSeries({series, accounts, categories, initiallyClosed, descr
                 }}>{frequencies.map(([value,key])=><option key={value} value={value}>{t(key)}</option>)}</select></Field>
                 <Field id="edit_day" label={t('wizard_th_day')} hint={t('edit_day_hint')} warning><input id="edit_day" className="inline-input" style={inputStyle} type="number" min="1" max="31" required value={day} onChange={e=>setDay(e.target.value)}/></Field>
             </div>
+            {skipsMonths && <PaidMonths excluded={excluded} change={setExcluded} t={t}/>}
             <div className="op-form-grid-2" style={grid}>
                 <Field id="edit_month" label={t('col_month_of_year')} disabled={!annual}><select id="edit_month" className="inline-input" style={selectStyle} disabled={!annual} value={month} onChange={e=>setMonth(e.target.value)}>
                     <option value="">{t('edit_month_option_none')}</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{new Date(2000,i,1).toLocaleDateString('fr-FR',{month:'long'})}</option>)}</select></Field>

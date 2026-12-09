@@ -46,3 +46,24 @@ export const ChangeFrequency:StoryObj<typeof EditSeries> = {
         await expect(args.close).toHaveBeenCalledOnce();
     },
 };
+
+export const SkipMonths:StoryObj<typeof EditSeries> = {
+    args:{series:{id:93,description:'Local tax',amount:-72,frequency:'Monthly',category:'Rent',type:'expense_fixed',day_of_month:15,excluded_months:[12]}},
+    play:async ({canvas,userEvent,args}) => {
+        const month=(name:string)=>canvas.getByRole('button',{name});
+        await expect(month('décembre')).toHaveAttribute('aria-pressed','false');
+        await userEvent.click(month('novembre'));
+        await expect(canvas.queryByText(/nov/,{selector:'#edit_preview_dates_list div'})).toBeNull();
+        await userEvent.click(canvas.getByRole('button',{name:args.t('btn_save')}));
+        await expect(args.save).toHaveBeenCalledWith(expect.objectContaining({frequency:'Monthly',excluded_months:[11,12]}));
+    },
+};
+
+export const YearlyHasNoMonthPicker:StoryObj<typeof EditSeries> = {
+    args:{series:{id:94,description:'Insurance',amount:-300,frequency:'Yearly',category:'Rent',type:'expense_fixed',month_of_year:3,excluded_months:[12]}},
+    play:async ({canvas,userEvent,args}) => {
+        await expect(canvas.queryByRole('group',{name:args.t('edit_paid_months_label')})).toBeNull();
+        await userEvent.click(canvas.getByRole('button',{name:args.t('btn_save')}));
+        await expect(args.save).toHaveBeenCalledWith(expect.objectContaining({frequency:'Yearly',excluded_months:[]}));
+    },
+};

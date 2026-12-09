@@ -408,10 +408,11 @@ def create_recurrence_template_tool(db: Session, amount: float, description: str
 
     from app.models import RecurrenceTemplate
     from app.services.history_service import record_action, snapshot_entity
+    from app.services.recurrence_schedule import normalize_frequency
     tpl = RecurrenceTemplate(
         amount=float(amount),
         description=description,
-        frequency=frequency,
+        frequency=normalize_frequency(frequency),
         category=category,
         type=type,
         day_of_month=int(day_of_month),
@@ -465,7 +466,8 @@ def update_recurrence_template_tool(db: Session, template_id: int = None, amount
     if description is not None and _normalize_name(tpl.description) != _normalize_name(description):
         tpl.description = description
     if frequency is not None:
-        tpl.frequency = frequency
+        from app.services.recurrence_schedule import normalize_frequency
+        tpl.frequency = normalize_frequency(frequency)
     if category is not None:
         tpl.category = category
     if type is not None:

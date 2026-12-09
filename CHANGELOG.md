@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Recurrences: the edit window has a "Months with a payment" row. A month switched off gets no forecast, so a tax paid over ten months or a canteen closed in summer no longer leaves an empty forecast to skip. Switching a month off removes its upcoming forecasts; switching it back on brings them back.
+- Assistant: a half-yearly or twice-monthly recurrence created from the chat now gets its forecasts. The assistant used frequency names that forecast generation did not recognise.
 - Auto-Pilot: when two payees share one bank label and are debited on the same day (two taxes from the same public office, for example), a debit whose exact amount was already paid to the other one no longer joins the first one's recurrence at a changed amount. It stays a separate operation, named by your label rule, which the Auto-Pilot can turn into its own recurrence after three months in a row.
 - Phones: in the operation form, the note about an active recurrence now sits above the "Edit recurrence" and "Recurrences" buttons instead of being squeezed beside them.
 - Setup wizard and "Link bank accounts" window: the automatic local backup switch keeps its size next to its long label, the window subtitle and the "Choose another method" button display properly, and a few buttons, tooltips and recurrence statuses that showed a technical name are now translated.
