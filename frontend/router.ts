@@ -39,7 +39,7 @@ export function startNavigation(
         void router.navigate({ to: '/' + initial, replace: true });
     } else display();
 
-    return (name: string) => {
+    const navigate = (name: string) => {
         const view = canonical(name);
         if (history.location.pathname === '/' + view) {
             render(view);
@@ -47,4 +47,9 @@ export function startNavigation(
             return router.navigate({ to: '/' + view });
         }
     };
+    // Retour système (geste Android/iOS) : seulement vers une page déjà ouverte dans cette session.
+    return Object.assign(navigate, {
+        canGoBack: () => history.canGoBack(),
+        back: () => history.back(),
+    });
 }

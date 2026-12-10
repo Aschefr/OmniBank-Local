@@ -1,4 +1,5 @@
-import {dismissMobileSidebar} from '../layout/useMobileSidebar';
+import {handleSystemBack, type SystemBackStep} from '../layout/systemBack';
+import {startEdgeSwipeBack} from '../layout/edgeSwipeBack';
 import {api as localApi} from '../common/api';
 import {forgetSystemNotificationsOnDevice} from '../notifications/systemNotifications';
 export interface FoundServer {ip: string; port: string; name: string; version: string}
@@ -261,18 +262,19 @@ export const ServerConfig = {
             if (plugins.StatusBar && typeof plugins.StatusBar.setBackgroundColor === 'function') {
                 plugins.StatusBar.setBackgroundColor({ color: '#0b1120' }).catch(() => {});
             }
+            const back = (): SystemBackStep => {
+                if (!active) return 'overlay';
+                if (serverDialogSession.get()) {
+                    this.closeModal();
+                    return 'overlay';
+                }
+                return handleSystemBack();
+            };
+            // iOS : balayage depuis le bord gauche, même chemin que le retour Android
+            const stopEdgeSwipe = cap.getPlatform?.() === 'ios' ? startEdgeSwipeBack(back) : undefined;
             if (plugins.App && typeof plugins.App.addListener === 'function') {
                 const handle: unknown = plugins.App.addListener('backButton', () => {
-                    if (!active) return;
-                    if (serverDialogSession.get()) {
-                        this.closeModal();
-                        return;
-                    }
-                    if (!window.dispatchEvent(new Event(dismissMobileSidebar, {cancelable:true}))) return;
-                    if (window.app?.currentView && window.app.currentView !== 'dashboard') {
-                        window.app.loadView('dashboard');
-                        return;
-                    }
+                    if (back() !== 'exit' || !active) return;
                     if (typeof plugins.App?.minimizeApp === 'function') {
                         plugins.App.minimizeApp().catch(() => {});
                     }
@@ -289,6 +291,7 @@ export const ServerConfig = {
                 active = false;
                 clearTimeout(splashTimer);
                 removeBack?.();
+                stopEdgeSwipe?.();
             };
         } catch (e) {}
     }
