@@ -1160,6 +1160,26 @@ body.theme-titanium-light .bank-connection-item > div > div:first-child {
     border: 1px solid var(--border-color);
 }
 
+/* Jour de paie : champs courts (rythme, jour, seuil) à côté de la catégorie ; en colonne sur téléphone,
+   où une base de flex deviendrait une hauteur */
+@media (min-width: 769px) {
+    .pay-settings-row > .config-field.pay-field-short {
+        flex: 0 1 130px;
+    }
+    .pay-settings-row > .config-field:not(.pay-field-short) {
+        flex-basis: 200px;
+    }
+}
+
+.pay-day-inputs {
+    display: flex;
+    gap: 8px;
+}
+
+.pay-settings-row + .config-help {
+    margin-top: -4px;
+}
+
 .config-card label.config-label {
     display: block;
     font-size: 12px !important;

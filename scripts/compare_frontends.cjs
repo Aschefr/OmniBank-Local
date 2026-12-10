@@ -3625,8 +3625,9 @@ async function compareQuickPay(pages, pairs, id, width) {
         });
         await page.reload();
         await dismissOverlays(page);
-        await page.evaluate(async () => {await window.app.loadView('dashboard'); await window.app.refreshSidebar();});
-        if (width === 390) await page.locator('.tabbar-more').click();
+        // Le jour de paie se règle dans Réglages → Général (il n'est plus dans le panneau de gauche)
+        await page.evaluate(async () => {await window.app.loadView('dashboard'); await window.app.refreshSidebar(); await window.app.loadView('config');});
+        await expect(page.locator('#quickPayType')).toBeVisible();
         await page.evaluate(() => {
             const save = window.app.saveQuickPay.bind(window.app);
             window.app.saveQuickPay = (...args) => (window.quickPayFixtureWrite = save(...args));
@@ -3644,20 +3645,25 @@ async function compareQuickPay(pages, pairs, id, width) {
             await expect.poll(() => lastWrite?.[key]).toBe(value);
             await settle();
         }
+        await page.evaluate(async () => {await window.app.loadView('dashboard'); await window.app.refreshSidebar();});
+        if (width === 390) await page.locator('.tabbar-more').click();
         const values = async () => Promise.all(['#valNextPayAmount','#valRestToLive','#valRestToLiveSub','#valUnreconciled'].map(selector=>page.locator(selector).innerText()));
         const navigation=await values();
         await expect(page.locator('#valNextPayAmount')).toContainText(/2.?010[,.]03/);
         await page.reload();
         await dismissOverlays(page);
-        await page.evaluate(() => window.app.refreshSidebar());
-        if (width === 390) await page.locator('.tabbar-more').click();
+        await page.evaluate(() => window.app.loadView('config'));
         await expect(type).toHaveValue('bimonthly');
         await expect(page.locator('#quickPayDay2')).toHaveValue('22');
+        await page.evaluate(async () => {await window.app.loadView('dashboard'); await window.app.refreshSidebar();});
+        if (width === 390) await page.locator('.tabbar-more').click();
         assert.deepEqual(await values(),navigation);
+        if (width === 390) await page.locator('.tabbar-more').click();
+        await page.evaluate(() => window.app.loadView('config'));
         return navigation;
     }));
     assert.deepEqual(snapshots[1],snapshots[0]);
-    await capturePair(pages,pairs,id+'-schedule','#quickSettingsBox');
+    await capturePair(pages,pairs,id+'-schedule','#configPayCard');
     await Promise.all(pages.map(async page => {
         await page.locator('[data-i18n-title="tooltip_correct_prediction"]').click();
         await expect(page.locator('#overridePayAmount')).toHaveValue('2010.03');

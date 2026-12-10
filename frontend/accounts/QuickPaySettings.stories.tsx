@@ -4,7 +4,7 @@ import {QuickPaySettings, quickPay} from './QuickPaySettings';
 import fr from '../../static/i18n/fr.json';
 
 export default {
-    title:'Barre latérale/Paramètres de paie', component:QuickPaySettings,
+    title:'Réglages/Jour de paie', component:QuickPaySettings,
     args:{t:key=>(fr as Record<string,string>)[key] ?? key, save:fn(async () => {})},
 } satisfies Meta<typeof QuickPaySettings>;
 

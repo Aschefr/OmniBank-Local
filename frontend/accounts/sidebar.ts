@@ -1,6 +1,6 @@
 import {navigationDisplay} from '../layout/NavigationPresentation';
 import {sidebarSummary} from './SidebarFinancialSummary';
-import {quickPay} from './QuickPaySettings';
+import {loadQuickPay} from './QuickPaySettings';
 import {overdraftAlert, type OverdraftWarning} from './OverdraftAlert';
 import {controllerMethods} from '../controllerMethods';
 import type {Category} from '../categories/types';
@@ -96,22 +96,7 @@ export const sidebar = controllerMethods<Host>()({
             }
 
 
-            const bimonthly = String(configs.enable_bimonthly) === 'true';
-            let incomeCategories:string[] = [];
-            try {
-                const categories = await API.get<Category[]>('/api/categories/');
-                incomeCategories = categories.filter(c => c.type === 'income').map(c => c.name);
-            } catch (e) {
-                console.error("Échec du chargement des catégories de paie", e);
-            }
-            if (request !== this._sidebarRequest) return;
-            quickPay.current?.update({
-                org:isOrgMode, bimonthly, categories:incomeCategories, fields:{
-                    type:bimonthly ? String(configs.base_pay_type || 'monthly') : 'monthly',
-                    day:String(configs.base_pay_day ?? ''), second:String(configs.base_pay_day_2 ?? ''),
-                    category:String(configs.pay_category ?? ''), threshold:String(configs.pay_threshold_percent ?? '30'),
-                },
-            });
+            await loadQuickPay(configs);
 
             overdraftAlert.current?.update(stats.overdraft_warning);
         } catch (e) {

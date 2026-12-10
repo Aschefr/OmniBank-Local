@@ -80,6 +80,7 @@ declare global {
             config: Record<string, unknown>;
             getTypeLabel(type: string): string;
             refreshSidebar(): Promise<void>;
+            saveQuickPay(values: import('./accounts/QuickPaySettings').PayDraft): Promise<void>;
             updateHeaderHistoryState(): void;
             mountedScreen?: {revealReview?():void;updateTab?(tab:ReturnType<typeof import("./settings/SettingsControls").settingsTab>):void} & Partial<ReturnType<typeof import("./main").mountAutopilotPage>> & Partial<ReturnType<typeof import("./main").mountTransactions>> & {updateHealth?(model:import('./overview/HealthBadge').HealthSnapshot):void; updateOverviewAccounts?(model:import('./overview/OverviewAccountSelect').OverviewAccounts):void; updateTracking?(value?:import('./overview/OverviewScreen').TrackingProps):void; updateAnalytics?(props:import('./analytics/AnalyticsScreen').AnalyticsProps):void; updateSidebar?(state: import('./chat/ChatSidebar').SidebarState): void; updateRecurrences?(props: import('./recurrences/RecurrencesScreen').RecurrencesProps): void; refresh(): void | Promise<void>};
         };

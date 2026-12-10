@@ -14,7 +14,6 @@ import {DesktopNavigation, MobileRouteTab, RouteButtons, SideNavigation} from '.
 import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
 import {SidebarFinancialSummary} from '../accounts/SidebarFinancialSummary';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
-import {QuickPaySettings} from '../accounts/QuickPaySettings';
 import type {ShellActions} from '../layout/shellActions';
 import {PrivacyPolicyLink} from '../settings/ServerDialog';
 import {MorePage} from './MorePage';
@@ -83,7 +82,6 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     }}/>
                     <div id="sidebarBudgetBars"></div>
                 </div>
-                <QuickPaySettings save={values => app.saveQuickPay(values)} t={key => locale.t(key)}/>
             </aside>
             <main className="app-main" id="mainContent">
             </main>

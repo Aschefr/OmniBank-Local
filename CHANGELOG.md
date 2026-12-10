@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Pay day (day of the month, pay category, minimum threshold) is now set in Settings → General instead of the summary panel.
 - Journal and History on a tablet or a window narrower than 1024 px: they now use the phone layout (cards with the status chip, compact header with "Period", "⋯" and "+ Operation", tap a card to edit) instead of the old labelled cards, and the header no longer shows its buttons twice.
 - Journal and History on a computer: the Reconciled column now always comes last, just before the actions. The row actions shrink to an Edit pencil and a "⋯" menu (skip the occurrence, duplicate, delete). The table no longer spills out of the page in a narrower window: short columns keep a fixed width, the description takes the rest, and long names are cut with "…".
 - Phones: in the Journal and History, the reconcile state is written in a small label at the bottom right of each card instead of a column of circles, so names get more room. "Reconcile" (outlined, empty circle) and "To review" call for a tap, "Upcoming" and "Pending online" are greyed, "Found in bank" is filled and confirms in one tap, and a reconciled operation simply reads "✓ Reconciled". The upcoming, found-in-bank and pending marks use line icons instead of emoji on desktop too.
