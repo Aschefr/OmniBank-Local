@@ -111,7 +111,7 @@ export function RestorePromptHost() {
                 }
                 const close = presentDialog({
                     kind: 'confirm', title: request.title,
-                    okLabel: request.t('btn_confirm'), cancelLabel: request.t('btn_cancel'),
+                    okLabel: request.t('autopilot_restore_confirm'), cancelLabel: request.t('btn_cancel'),
                     message: <RestoreOptions {...request} change={next => { selection = next; }}/>,
                     finish,
                 });

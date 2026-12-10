@@ -1156,6 +1156,10 @@
     box-shadow: -12px 0 32px rgba(0, 0, 0, 0.28);
     transform: translateX(24px); opacity: 0;
     transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease-out;
+    /* Téléphone : sous la barre d'état et au-dessus de la barre de gestes */
+    padding-top: var(--safe-top, 0px);
+    padding-bottom: var(--safe-bottom, 0px);
+    box-sizing: border-box;
 }
 .sg-panel.is-open { transform: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {

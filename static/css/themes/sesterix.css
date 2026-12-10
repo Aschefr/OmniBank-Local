@@ -1459,7 +1459,9 @@ body.theme-sx.theme-dark {
 .theme-sx .modal h2,
 .theme-sx .modal h3,
 .theme-sx .modal-header h2,
-.theme-sx .modal-header h3 {
+.theme-sx .modal-header h3,
+.theme-sx .modal-overlay h2,
+.theme-sx .modal-overlay h3 {
     font-family: var(--sx-font-display);
     font-weight: 800;
     letter-spacing: -0.01em;
@@ -2165,4 +2167,61 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
     .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-cell-stack { display: flex; }
     .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-cell-stack > .recon-date-link { display: none !important; }
     .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-cell-stack > :not(.recon-date-link) { display: inline-flex !important; }
+}
+
+/* ─── Revue des opérations / dernier relevé : surface des fenêtres, en-tête sous la barre d'état ─── */
+.theme-sx .review-modal-card { background: var(--bg-surface); border-color: var(--border-subtle); }
+.theme-sx .review-modal-title { font-size: 17px; letter-spacing: -0.01em; }
+.theme-sx .review-modal-title .line-ico,
+.theme-sx .review-mode-tab .line-ico,
+.theme-sx .review-filter-pill .line-ico { flex: none; }
+.theme-sx .review-summary-box .line-ico,
+.theme-sx .smart-label-origin-badge .line-ico { vertical-align: -2px; }
+.theme-sx .review-filter-pill,
+.theme-sx .smart-label-origin-badge { gap: 5px; }
+@media (max-width: 1024px) {
+    .theme-sx .review-modal-header {
+        padding: calc(10px + var(--safe-top, 0px)) 12px 10px 16px !important;
+        align-items: flex-start !important;
+        gap: 10px;
+        background: var(--bg-surface) !important;
+        border-bottom-color: var(--border-subtle) !important;
+    }
+    .theme-sx .review-modal-title { font-size: 16px !important; line-height: 1.25; margin: 4px 0 0 !important; }
+    .theme-sx .review-modal-subtitle { display: none !important; }
+    .theme-sx .review-modal-close { flex: none; }
+    /* Les deux modes en deux moitiés égales, sans onglet coupé */
+    .theme-sx .review-mode-bar {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px !important;
+        padding: 8px 12px !important;
+        overflow: visible !important;
+        border-bottom-color: var(--border-subtle) !important;
+    }
+    .theme-sx .review-mode-tab {
+        justify-content: center;
+        min-width: 0;
+        padding: 7px 8px !important;
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 8px !important;
+        font-size: 12px !important;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal !important;
+    }
+    .theme-sx .review-mode-tab.active { border-color: var(--accent) !important; }
+    /* Dernier relevé : l'onglet et le pied disent déjà tout, et le signe du montant suffit */
+    .theme-sx #reviewStatementBanner,
+    .theme-sx .direction-pill { display: none !important; }
+    .theme-sx #bankSyncReviewModal.mode-statement .review-cell-check { display: none !important; }
+    .theme-sx #bankSyncReviewModal.mode-statement .review-tx-row {
+        grid-template-columns: 1fr auto !important;
+        grid-template-areas:
+            "date   amount"
+            "desc   desc"
+            "cat    cat"
+            "status actions" !important;
+    }
+    .theme-sx .review-modal-footer { background: var(--bg-surface) !important; border-top-color: var(--border-subtle) !important; }
 }

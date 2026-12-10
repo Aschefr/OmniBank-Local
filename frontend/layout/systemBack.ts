@@ -6,7 +6,8 @@ import {dismissMobileSidebar} from './useMobileSidebar';
 export type SystemBackStep = 'overlay' | 'sidebar' | 'history' | 'home' | 'exit';
 
 const home = 'overview';
-const overlaySelector = 'dialog[open], [role="dialog"], [aria-modal="true"], [role="menu"]';
+// Les fenêtres sans rôle déclaré comptent aussi (mêmes repères que ModalBackdropGuard)
+const overlaySelector = 'dialog[open], [role="dialog"], [aria-modal="true"], [role="menu"], [class*="modal-overlay"], .user-picker-overlay';
 
 function shown(element: Element) {
     if (!(element instanceof HTMLElement) || element.closest('[hidden], [inert]')) return false;
@@ -70,7 +71,17 @@ export function closeControl(overlay: HTMLElement): HTMLElement | null {
         ?? null;
 }
 
+/** Bouton dont la liste déroulante est ouverte (sélecteur de compte…) : le recliquer la referme. */
+function expandedPopupTrigger(): HTMLElement | null {
+    return [...document.querySelectorAll<HTMLElement>('[aria-haspopup][aria-expanded="true"]')].filter(shown).at(-1) ?? null;
+}
+
 export function handleSystemBack(): SystemBackStep {
+    const trigger = expandedPopupTrigger();
+    if (trigger) {
+        trigger.click();
+        return 'overlay';
+    }
     const overlay = openOverlay();
     if (overlay) {
         closeOverlay(overlay);

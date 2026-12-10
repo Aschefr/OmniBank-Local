@@ -49,7 +49,7 @@ export const ConfirmOrLeave: StoryObj<typeof RestoreOptions> = {
         let dialog = within(canvas.getByRole('dialog', {name:'Restaurer'}));
         await userEvent.click(dialog.getAllByRole('radio')[0]);
         await userEvent.click(dialog.getByRole('checkbox'));
-        const accept = dialog.getByRole('button', {name:fr.btn_confirm});
+        const accept = dialog.getByRole('button', {name:fr.autopilot_restore_confirm});
         accept.focus();
         await userEvent.keyboard('{Enter}');
         await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('before/false'));

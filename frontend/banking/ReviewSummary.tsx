@@ -1,14 +1,15 @@
 import type {CSSProperties} from 'react';
+import {LineIcon} from '../layout/LineIcon';
 
 interface AccountTab {name:string;pending:number;suspicious:boolean;unassigned:boolean}
 export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active:number;select(index:number):void}) {
-    const label=(tab:AccountTab)=>(tab.suspicious ? '🛡️ ' : tab.unassigned ? '⚠️ ' : '')+tab.name;
+    const label=(tab:AccountTab)=><>{tab.suspicious ? <LineIcon name="shield-check"/> : tab.unassigned ? <LineIcon name="warning"/> : null}{(tab.suspicious || tab.unassigned) && ' '}{tab.name}</>;
     if(tabs.length===1) return <span style={{fontWeight:700,fontSize:13,color:tabs[0].suspicious ? '#ef4444' : 'var(--text-main)'}}>{label(tabs[0])}</span>;
     return tabs.map((tab,i)=>{
         const selected=active===i;
         return <button key={i} aria-pressed={selected} className={'btn btn-sm '+(selected ? 'btn-primary' : 'btn-secondary')} onClick={()=>select(i)}
             style={{padding:'4px 12px',fontSize:12,borderRadius:8,display:'inline-flex',alignItems:'center',...(tab.suspicious && {borderColor:'#ef4444',color:'#ef4444'})}}>
-            <span>{label(tab)}</span>{tab.pending>0 && <span style={{background:selected ? 'rgba(255,255,255,0.25)' : 'rgba(217,119,6,0.2)',color:selected ? '#fff' : '#d97706',
+            <span style={{display:'inline-flex',alignItems:'center'}}>{label(tab)}</span>{tab.pending>0 && <span className="review-tab-count" style={{alignSelf:'center',lineHeight:1.4,background:selected ? 'rgba(255,255,255,0.25)' : 'rgba(217,119,6,0.2)',color:selected ? '#fff' : '#d97706',
                 padding:'1px 6px',borderRadius:10,fontSize:12,marginLeft:6,fontWeight:700}}>{tab.pending}</span>}
         </button>;
     });
@@ -29,16 +30,17 @@ const colors={
 } as const;
 function BalanceBadge({balance:b}:{balance:ReviewBalance}) {
     const [background,color,border]=colors[b.kind];
+    const icon=b.kind==='difference' ? 'warning' : b.kind==='coming' ? 'hourglass' : b.kind==='resolved' ? 'check-circle' : null;
     return <span style={{borderLeft:'1px solid var(--border-color)',paddingLeft:12,marginLeft:4}}>
         <span className="badge" title={b.title} style={{background,color,border:border && '1px solid '+border,fontWeight:700,padding:b.kind==='synced' ? '2px 8px' : '3px 10px',
             borderRadius:6,fontSize:12,display:'inline-flex',alignItems:'center',gap:4}}>
-            <span>{b.text}</span>{b.adjust && <button type="button" onClick={b.adjust} title={b.adjustTitle} style={{...plainButton,color:'inherit',background:'rgba(239,68,68,0.2)',padding:'1px 5px',borderRadius:3,fontSize:12,marginLeft:6}}>{b.adjustLabel}</button>}
+            <span>{icon && <><LineIcon name={icon}/>{' '}</>}{b.text}</span>{b.adjust && <button type="button" onClick={b.adjust} title={b.adjustTitle} style={{...plainButton,color:'inherit',background:'rgba(239,68,68,0.2)',padding:'1px 5px',borderRadius:3,fontSize:12,marginLeft:6}}>{b.adjustLabel}</button>}
         </span>
     </span>;
 }
 export function ReviewSummary({metrics,balance}:{metrics:Metric[];balance?:ReviewBalance}) {
     return <>{metrics.map(metric=>{
-        const content=<>{metric.icon} <strong>{metric.label}</strong></>;
+        const content=<><LineIcon name={metric.icon}/> <strong>{metric.label}</strong></>;
         return metric.click ? <button key={metric.icon+metric.label} onClick={metric.click} style={{...plainButton,color:metric.color}} title={metric.title}>{content}</button>
             : <span key={metric.icon+metric.label} style={{color:metric.color}} title={metric.title}>{content}</span>;
     })}{balance && <BalanceBadge balance={balance}/>}</>;

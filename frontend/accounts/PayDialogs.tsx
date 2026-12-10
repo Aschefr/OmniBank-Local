@@ -51,7 +51,7 @@ export function PayDialogs({app}: {app:Actions}) {
             </div>
         </div>
     </div>
-    <div id="payHistoryModal" className="modal-overlay" style={{display: dialog?.kind === 'history' ? 'flex' : 'none'}}>
+    <div id="payHistoryModal" className="modal-overlay" role="dialog" aria-modal="true" aria-label={t('pay_history_title')} style={{display: dialog?.kind === 'history' ? 'flex' : 'none'}}>
         <div className="modal pay-modal-card" style={{width: 'min(560px, calc(100vw - 24px))', maxWidth: '95vw', padding: '22px', borderRadius: '9px'}}>
             <h3 style={{marginBottom: '10px'}} data-i18n="pay_history_title">{t('pay_history_title')}</h3>
             <p style={{fontSize: '12px', color: 'var(--text-muted)', marginBottom: '15px'}} data-i18n="pay_history_desc">{t('pay_history_desc')}</p>
@@ -77,7 +77,7 @@ export function PayDialogs({app}: {app:Actions}) {
             </div>
         </div>
     </div>
-    <div id="payCandidatesModal" className="modal-overlay" style={{display: dialog?.kind === 'candidates' ? 'flex' : 'none'}}>
+    <div id="payCandidatesModal" className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="payCandidatesTitle" style={{display: dialog?.kind === 'candidates' ? 'flex' : 'none'}}>
         <div className="modal pay-modal-card" style={{width: 'min(560px, calc(100vw - 24px))', maxWidth: '95vw', padding: '22px', borderRadius: '9px'}}>
             <h3 style={{marginBottom: '10px'}} id="payCandidatesTitle" data-i18n={data ? undefined : "pay_candidates_title"}>{data ? t("pay_candidates_title") + " - " + data.period : "Correction de la paie"}</h3>
             <p style={{fontSize: '12px', color: 'var(--text-muted)', marginBottom: '15px'}} id="payCandidatesDesc" data-i18n="pay_candidates_desc">{t('pay_candidates_desc')}</p>

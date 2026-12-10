@@ -1170,9 +1170,9 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
                 let explanationText = '';
                 if (isResolvedBySync) {
-                    explanationText = ` • 💡 ${window.i18n ? window.i18n.t('bank_sync_delta_resolved_by_sync') || 'Sera résolu par la validation des opérations.' : 'Sera résolu par la validation des opérations.'}`;
+                    explanationText = ` • ${window.i18n ? window.i18n.t('bank_sync_delta_resolved_by_sync') || 'Sera résolu par la validation des opérations.' : 'Sera résolu par la validation des opérations.'}`;
                 } else if (isExplainedByComing) {
-                    explanationText = ` • 💡 ${window.i18n ? window.i18n.tp('bank_sync_delta_explained_by_coming', { count: accComing }) : `Correspond aux ${accComing} opération(s) en attente en ligne.`}`;
+                    explanationText = ` • ${window.i18n ? window.i18n.tp('bank_sync_delta_explained_by_coming', { count: accComing }) : `Correspond aux ${accComing} opération(s) en attente en ligne.`}`;
                 }
 
                 const bank=currentAcc.bank_balance, local=currentAcc.local_reconciled_balance;
@@ -1180,7 +1180,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
                     kind:isResolvedBySync ? 'resolved' : isExplainedByComing ? 'coming' : 'difference',
                     title:isResolvedBySync ? t('bank_sync_delta_resolved_by_sync_tip') : isExplainedByComing ?
                         window.i18n.tp('bank_sync_delta_explained_by_coming',{count:accComing}) : t('bank_sync_balance_tooltip_diff'),
-                    text:`⚠️ ${t('bank_sync_balance_diff')} : ${diffFormatted} (${t('bank_review_bank')} : ${formatCurrency(bank)} • ${t('bank_sync_reconciled_word')} : ${formatCurrency(local)})${explanationText}`,
+                    text:`${t('bank_sync_balance_diff')} : ${diffFormatted} (${t('bank_review_bank')} : ${formatCurrency(bank)} • ${t('bank_sync_reconciled_word')} : ${formatCurrency(local)})${explanationText}`,
                     adjust:!isResolvedBySync && !isExplainedByComing ? ()=>this.openBalanceAdjustModal(currentAcc.account_id ?? null,currentAcc.account_name || t('th_account'),bank,local,delta) : undefined,
                     adjustLabel:t('bank_sync_balance_adjust_btn'),adjustTitle:t('bank_sync_balance_adjust_tooltip'),
                 };
@@ -1195,11 +1195,11 @@ export const bankReview = controllerMethods<Host & Cache>()({
             const countAlready = accTxs.filter(t => t.audit_status === 'already_reconciled' || (t.is_reconciled && t.already_reconciled)).length;
 
             const statementMetrics=[
-                {count:accTxs.length,icon:'📋',key:'bank_review_statement_count',title:t('bank_review_statement_title')},
-                {count:countAutoRec,icon:'🤖',key:'bank_review_auto_reconciled',color:'#10b981'},
-                {count:countAutoCom,icon:'🤖',key:'bank_review_auto_recorded',color:'var(--accent)'},
-                {count:countPending,icon:'⚡',key:'bank_review_pending',color:'#d97706'},
-                {count:countAlready,icon:'✅',key:'bank_review_already',color:'var(--text-muted)'},
+                {count:accTxs.length,icon:'clipboard-text',key:'bank_review_statement_count',title:t('bank_review_statement_title')},
+                {count:countAutoRec,icon:'robot',key:'bank_review_auto_reconciled',color:'#10b981'},
+                {count:countAutoCom,icon:'robot',key:'bank_review_auto_recorded',color:'var(--accent)'},
+                {count:countPending,icon:'lightning',key:'bank_review_pending',color:'#d97706'},
+                {count:countAlready,icon:'check-circle',key:'bank_review_already',color:'var(--text-muted)'},
             ];
             statementReviewState.update({summary:{metrics:statementMetrics.filter((metric,i)=>i===0 || metric.count>0).map(metric=>({
                 ...metric,label:window.i18n.tp(metric.key,{count:metric.count}),
@@ -1208,9 +1208,9 @@ export const bankReview = controllerMethods<Host & Cache>()({
         }
 
         statementReviewState.update({summary:{metrics:[
-            {icon:'🟢',label:toAddStr},{icon:'🔵',label:toRecStr},
-            ...(!isCsvMode && totalComing>0 ? [{icon:'⏳',label:comingStr,color:'#d97706',title:t('bank_review_filter_coming'),click:()=>this.setReviewFilter('coming')}] : []),
-            {icon:'⚪',label:ignoredStr,color:'var(--text-muted)'},
+            {icon:'plus',label:toAddStr},{icon:'link',label:toRecStr},
+            ...(!isCsvMode && totalComing>0 ? [{icon:'hourglass',label:comingStr,color:'#d97706',title:t('bank_review_filter_coming'),click:()=>this.setReviewFilter('coming')}] : []),
+            {icon:'eye-slash',label:ignoredStr,color:'var(--text-muted)'},
         ],balance}});
     },
 

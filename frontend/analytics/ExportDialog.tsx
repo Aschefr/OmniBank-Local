@@ -44,7 +44,7 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
         setPrinting(true);
         try { await print(); } finally { setPrinting(false); }
     }
-    return <div id="exportPdfModal" className="modal-overlay" style={{display:'flex',zIndex:10000}}
+    return <div id="exportPdfModal" className="modal-overlay" role="dialog" aria-modal="true" aria-label={t('export_modal_title')} style={{display:'flex',zIndex:10000}}
         onClick={event => {if (event.target === event.currentTarget) close();}}>
         <div className="modal export-modal-split" style={{display:'flex',flexDirection:'column'}}>
             <div style={{...row,justifyContent:'space-between',marginBottom:12,paddingBottom:10,borderBottom:'1px solid var(--border-color)',flexWrap:'wrap'}}>

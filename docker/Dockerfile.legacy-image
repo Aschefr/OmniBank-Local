@@ -1,0 +1,7 @@
+# Ancienne image aschefr/omnibank-local, publiee jusqu'a fin mars 2027.
+# Meme contenu que aschefr/sesterix de la meme version, plus une marque qui fait
+# afficher dans l'appli comment passer a la nouvelle image (encart LegacyImageNotice).
+# Construite par scripts/release.ps1 apres l'image principale.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ENV SESTERIX_LEGACY_IMAGE=1

@@ -4591,6 +4591,19 @@ button, .btn, .nav-btn, [role="button"] {
     padding-right: calc(14px + var(--safe-right)) !important;
 }
 
+/* Fenêtres sur téléphone : jamais sous la barre d'état ni sous la barre de gestes.
+   La revue du relevé et la saisie d'opération gèrent déjà ces marges elles-mêmes. */
+@media (max-width: 1024px) {
+    body .modal-overlay:not(#bankSyncReviewModal):not(#operationModal) {
+        padding-top: var(--safe-top) !important;
+        padding-bottom: var(--safe-bottom) !important;
+        box-sizing: border-box !important;
+    }
+    body .modal-overlay:not(#bankSyncReviewModal):not(#operationModal) > * {
+        max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom)) !important;
+    }
+}
+
 #appInitLoader,
 #appLockScreen,
 #userPickerOverlay {
@@ -5033,6 +5046,7 @@ button, .btn, .nav-btn, [role="button"] {
         justify-content: flex-start !important;
         gap: 10px !important;
         width: 100%;
+        max-width: none !important;
         min-height: 44px !important;
         padding: 0 12px !important;
         font-size: 14px !important;

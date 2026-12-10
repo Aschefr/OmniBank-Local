@@ -1,5 +1,7 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {changelogRequest, loadChangelog, releaseNoteHtml, type Changelog} from './changelog';
+import {LegacyImageNotice, loadLegacyImage} from './LegacyImageNotice';
+import {LineIcon} from './LineIcon';
 
 interface OpenRequest {version?:string; lang:string}
 const modalStyle = {
@@ -41,7 +43,7 @@ function ChangelogBody({data}: {data:Changelog}) {
     </p>;
 }
 
-export function ChangelogDialog({load = loadChangelog}: {load?:typeof loadChangelog}) {
+export function ChangelogDialog({load = loadChangelog, loadLegacy = loadLegacyImage}: {load?:typeof loadChangelog; loadLegacy?:() => Promise<boolean>}) {
     const [request,setRequest] = useState<OpenRequest | null>(null);
     const [data,setData] = useState<Changelog | null>(null);
     const title = useRef<HTMLHeadingElement>(null);
@@ -93,7 +95,7 @@ export function ChangelogDialog({load = loadChangelog}: {load?:typeof loadChange
             <div style={{padding:'24px 28px 16px',borderBottom:'1px solid var(--border-color)',background:'var(--bg-surface)',flexShrink:0}}>
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',width:'100%'}}>
                     <div style={{display:'flex',alignItems:'center',gap:12}}>
-                        <div style={{width:40,height:40,borderRadius:8,background:'linear-gradient(135deg, var(--accent), #8b5cf6)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20}}>🎉</div>
+                        <div className="changelog-badge" style={{width:40,height:40,borderRadius:8,background:'rgba(var(--accent-rgb), 0.14)',color:'var(--accent)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20}}><LineIcon name="sparkle" size={20}/></div>
                         <div>
                             <h3 ref={title} tabIndex={-1} id="changelogTitle" style={{margin:0,fontSize:17,fontWeight:700,letterSpacing:'-0.3px'}}>
                                 {translate('changelog_title','Nouveautés')}
@@ -107,7 +109,7 @@ export function ChangelogDialog({load = loadChangelog}: {load?:typeof loadChange
                 </div>
             </div>
             <div id="changelogBody" aria-busy={!data} style={{padding:'24px 28px',overflowY:'auto',flex:1,fontSize:14,lineHeight:1.7,color:'var(--text-color)'}}>
-                {data ? <ChangelogBody data={data}/> : <div style={{textAlign:'center',padding:20,color:'var(--text-muted)'}}>
+                {data ? <><LegacyImageNotice load={loadLegacy}/><ChangelogBody data={data}/></> : <div style={{textAlign:'center',padding:20,color:'var(--text-muted)'}}>
                     <div className="loading-spinner" style={{margin:'0 auto 10px'}}/>
                 </div>}
             </div>

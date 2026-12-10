@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {mountBudgetDialog} from './budgetDialogsLifecycle';
+import {LineIcon} from '../layout/LineIcon';
 import { t } from './labels';
 
 export interface Suggestion {
@@ -134,20 +135,20 @@ export function BudgetHistory({ initial, executed, dismissed, change, money, clo
     return <div id="budgetDismissedSuggestionsModal" className="modal-overlay" style={{ zIndex: 1010 }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
         <div className="modal budget-history-modal" role="dialog" aria-modal="true" aria-labelledby="budgetHistoryTitle" style={{ width: '96%', maxWidth: 780, maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 9, boxShadow: 'var(--shadow-md)', padding: 0, overflow: 'hidden', animation: 'modalFadeIn 0.25s ease' }}>
             <div className="budget-history-modal-header" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: 'clamp(14px, 3vw, 20px)', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-base)', gap: 12 }}>
-                <div style={{ flex: 1, minWidth: 0, paddingRight: 12 }}><h3 id="budgetHistoryTitle" style={{ margin: 0, fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><span>📋</span> <span>{title}</span></h3>
+                <div style={{ flex: 1, minWidth: 0, paddingRight: 12 }}><h3 id="budgetHistoryTitle" style={{ margin: 0, fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><LineIcon name="clock-counter-clockwise" /> <span>{title}</span></h3>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.4 }}>{subtitle}</div></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                     {active === 'dismissed' && Array.isArray(items) && items.length > 0 && <button type="button" id="btnClearDismissedHistory" className="btn btn-secondary btn-sm" onClick={() => mutate()} disabled={pending !== null}
                         style={{ fontSize: 12, padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--danger-color, #ef4444)', borderColor: confirm ? 'rgba(239,68,68,0.8)' : 'rgba(239,68,68,0.3)', background: confirm ? 'rgba(239,68,68,0.15)' : undefined }} title={clearLabel}>
-                        <span>{pending === 'clear' ? '⏳' : confirm ? '⚠️' : '🗑️'}</span> <span>{pending === 'clear' ? 'Purge...' : confirm ? 'Confirmer la purge ?' : clearLabel}</span></button>}
+                        <LineIcon name={pending === 'clear' ? 'hourglass' : confirm ? 'warning' : 'trash'} /> <span>{pending === 'clear' ? 'Purge...' : confirm ? 'Confirmer la purge ?' : clearLabel}</span></button>}
                     <button type="button" className="budget-review-close-btn" onClick={close} aria-label={t('btn_close', 'Fermer')} title={t('btn_close', 'Fermer')}>✕</button></div></div>
             <div style={{ display: 'flex', gap: 8, padding: '10px 16px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface)' }}>
                 {(['executed', 'dismissed'] as const).map(tab => {
                     const rows = tab === 'executed' ? history : items;
                     return <button type="button" key={tab} id={'tabBtn_' + tab} className="btn btn-sm" aria-pressed={active === tab}
-                        onClick={() => { setActive(tab); setConfirm(false); }} style={{ fontSize: 12, fontWeight: 600, padding: '6px 14px', borderRadius: 6, background: active === tab ? 'var(--accent)' : 'transparent', color: active === tab ? '#fff' : 'var(--text-muted)', border: '1px solid ' + (active === tab ? 'var(--accent)' : 'var(--border-color)') }}>
-                        {tab === 'executed' ? '⚡ ' + t('budget_auto_history_tab_executed', 'Actions exécutées') : '🗑️ ' + t('budget_auto_history_tab_dismissed', 'Suggestions écartées')}{' '}
-                        <span id={'tabCount_' + tab} style={{ opacity: 0.85, fontSize: 12 }}>{Array.isArray(rows) && '(' + rows.length + ')'}</span></button>;
+                        onClick={() => { setActive(tab); setConfirm(false); }} style={{ flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '6px 10px', borderRadius: 6, background: active === tab ? 'var(--accent)' : 'transparent', color: active === tab ? '#fff' : 'var(--text-muted)', border: '1px solid ' + (active === tab ? 'var(--accent)' : 'var(--border-color)') }}>
+                        <LineIcon name={tab === 'executed' ? 'lightning' : 'trash'} /><span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab === 'executed' ? t('budget_auto_history_tab_executed', 'Actions exécutées') : t('budget_auto_history_tab_dismissed', 'Suggestions écartées')}</span>
+                        <span id={'tabCount_' + tab} style={{ flex: 'none', opacity: 0.85, fontSize: 12 }}>{Array.isArray(rows) && '(' + rows.length + ')'}</span></button>;
                 })}
             </div>
             <HistoryList tab="executed" active={active} items={history} row={(item, i) => <Executed key={i} item={item} money={money} />} />

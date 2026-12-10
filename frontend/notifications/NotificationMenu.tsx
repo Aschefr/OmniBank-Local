@@ -22,10 +22,10 @@ export function NotificationMenu({children, refresh, closeLabel, unread = 0}: {c
                 <LineIcon name="bell" size={17} />
                 <span id="notifCountBadge" style={{display: unread ? 'inline-flex' : 'none', position: 'absolute', top: '-4px', right: '-4px', background: 'var(--accent)', color: 'white', fontSize: '8.5px', fontWeight: '700', padding: '2px 4.5px', borderRadius: '50%', lineHeight: '1'}}>{unread > 99 ? '99+' : unread}</span>
             </button>
-            <div id="notifMenu" className={open ? "active" : undefined} style={{display: open ? 'block' : 'none', position: 'absolute', top: '100%', right: '0', marginTop: '8px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', boxShadow: 'var(--shadow-lg)', zIndex: '10000', width: 'min(510px, calc(100vw - 24px))', overflow: 'hidden', fontSize: '13px', color: 'var(--text-main)'}}>
+            <div id="notifMenu" className={open ? "active" : undefined} role="dialog" aria-modal={open ? true : undefined} aria-label={translateUi("notif_title_notifications", "Notifications")} style={{display: open ? 'block' : 'none', position: 'absolute', top: '100%', right: '0', marginTop: '8px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', boxShadow: 'var(--shadow-lg)', zIndex: '10000', width: 'min(510px, calc(100vw - 24px))', overflow: 'hidden', fontSize: '13px', color: 'var(--text-main)'}}>
                 <div className="notif-mobile-titlebar">
                     <div className="notif-mobile-title">
-                        <span>🔔</span>
+                        <LineIcon name="bell" />
                         <span data-i18n="notif_title_notifications">{translateUi("notif_title_notifications", "Notifications")}</span>
                     </div>
                     <button type="button" className="notif-mobile-close-btn" aria-label={closeLabel} onClick={() => setOpen(false)}>✕</button>

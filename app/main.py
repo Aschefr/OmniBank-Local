@@ -789,9 +789,11 @@ def get_version():
             pkg_path = os.path.join(os.path.abspath('.'), "package.json")
         with open(pkg_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        return {"version": data.get("version", "?")}
+        version = data.get("version", "?")
     except Exception:
-        return {"version": "?"}
+        version = "?"
+    # Ancienne image Docker aschefr/omnibank-local (docker/Dockerfile.legacy-image) : l'appli affiche comment changer d'image.
+    return {"version": version, "legacy_image": bool(os.environ.get("SESTERIX_LEGACY_IMAGE"))}
 
 
 @app.get("/api/system/discovery", tags=["system"], summary="Métadonnées de découverte réseau (Mobile & LAN)")

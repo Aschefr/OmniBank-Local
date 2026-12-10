@@ -25,7 +25,7 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
             input.value = '';
             if (file) void wizard.selectFile(file);
         }} />
-    <div id="importDataModal" className="modal-overlay" style={{display:view.open ? 'flex' : 'none'}}>
+    <div id="importDataModal" className="modal-overlay" role="dialog" aria-modal="true" aria-label={translateUi("modal_import_title", "Vérification de l'Import")} style={{display:view.open ? 'flex' : 'none'}}>
         <div className="modal" style={{width: 'min(900px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', display: 'flex', flexDirection: 'column', padding: '20px'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px'}}>
                 <h3 style={{margin: '0'}}>📥 <span data-i18n="modal_import_title">{translateUi("modal_import_title", "Vérification de l'Import")}</span></h3>

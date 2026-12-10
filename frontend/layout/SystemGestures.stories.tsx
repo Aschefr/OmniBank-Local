@@ -112,6 +112,50 @@ function NoEscapeDialog() {
     </div> : <span>Closed</span>;
 }
 
+function UnlabelledOverlay() {
+    const [open, setOpen] = useState(true);
+    // Fenêtre sans rôle déclaré (cas du dernier relevé) : seule sa classe modal-overlay la signale
+    return open ? <div className="modal-overlay review-modal-overlay" style={{display: 'flex', position: 'fixed', inset: 0, background: '#000a'}}>
+        <div><button className="review-modal-close" onClick={() => setOpen(false)}>&times;</button></div>
+    </div> : <span>Closed</span>;
+}
+
+export const BackClosesUnlabelledOverlay: StoryObj<typeof Page> = {
+    render: () => <UnlabelledOverlay/>,
+    play: async ({canvas}) => {
+        const restore = withApp(fakeApp('overview', false));
+        try {
+            // Sur le Cockpit, le retour doit fermer la fenêtre au lieu de quitter l'appli
+            await expect(handleSystemBack()).toBe('overlay');
+            await waitFor(() => expect(canvas.getByText('Closed')).toBeVisible());
+        } finally {
+            restore();
+        }
+    },
+};
+
+function AccountPicker() {
+    const [open, setOpen] = useState(true);
+    return <div>
+        <button aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>Compte</button>
+        {open ? <div role="listbox"><div role="option" aria-selected tabIndex={0}>Courant</div></div> : <span>Closed</span>}
+    </div>;
+}
+
+export const BackClosesDropdown: StoryObj<typeof Page> = {
+    render: () => <AccountPicker/>,
+    play: async ({canvas}) => {
+        const restore = withApp(fakeApp('overview', false));
+        try {
+            // Liste déroulante ouverte sur le Cockpit : le retour la referme au lieu de quitter l'appli
+            await expect(handleSystemBack()).toBe('overlay');
+            await waitFor(() => expect(canvas.getByText('Closed')).toBeVisible());
+        } finally {
+            restore();
+        }
+    },
+};
+
 export const BackUsesCloseButton: StoryObj<typeof Page> = {
     render: () => <NoEscapeDialog/>,
     play: async ({canvas}) => {

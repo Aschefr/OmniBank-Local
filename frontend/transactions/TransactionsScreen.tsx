@@ -110,8 +110,14 @@ export function TransactionsScreen(props: TransactionsProps) {
         const dismiss = (event: MouseEvent) => {
             if (event.target instanceof Node && !actionsTrigger.current?.contains(event.target)) setActionsOpen(false);
         };
+        // Échap ferme le menu : c'est aussi le chemin du retour système (systemBack)
+        const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setActionsOpen(false); };
         document.addEventListener('click', dismiss, true);
-        return () => document.removeEventListener('click', dismiss, true);
+        document.addEventListener('keydown', escape);
+        return () => {
+            document.removeEventListener('click', dismiss, true);
+            document.removeEventListener('keydown', escape);
+        };
     }, [actionsOpen]);
     const [columnsOpen, setColumnsOpen] = useState(false);
     // Présentation téléphone du Journal jusqu'à 1024 px (tablette comprise), comme les cartes de VirtualTable
@@ -167,20 +173,20 @@ export function TransactionsScreen(props: TransactionsProps) {
                 <div className="view-header-title-group"><h2 className="view-header-title"><LineIcon name={journal ? 'notebook' : 'list-magnifying-glass'} size={20} className="view-title-ico" /> <span>{t(journal ? 'nav_timeline' : 'nav_history')}</span></h2>
                     {journal ? <>
                         <button id="btnMobilePendingSync" className={'btn btn-gold btn-sm mobile-pending-sync-btn' + (pendingCount ? ' active' : '')} title={t('bank_sync_pending_review_tooltip')} disabled={review.pending} onClick={e => {const anchor=e.currentTarget;void review.run(()=>actions.pending(anchor));}}>
-                            {review.pending?<BankLoading label={t('loading')}/>:<><span>📥</span> <span id="btnMobilePendingSyncLabel">{pendingLabel}</span> <span id="btnMobilePendingSyncCount" className="badge" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff', padding: '1px 6px', borderRadius: 10, fontSize: 11, display:pendingCount ? 'inline-block' : undefined }}>{pendingCount || '0'}</span></>}
+                            {review.pending?<BankLoading label={t('loading')}/>:<><LineIcon name="clipboard-text" /> <span id="btnMobilePendingSyncLabel">{pendingLabel}</span> <span id="btnMobilePendingSyncCount" className="badge" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff', padding: '1px 6px', borderRadius: 10, fontSize: 11, display:pendingCount ? 'inline-block' : undefined }}>{pendingCount || '0'}</span></>}
                         </button>
                         <button id="btnMobilePeriodToggle" hidden={!props.payPeriod} className={'btn btn-secondary btn-sm mobile-period-toggle' + (periodOpen ? ' is-open' : '')} aria-controls="timelinePaycheckWidget" aria-expanded={periodOpen} onClick={()=>{setPeriodOpen(!periodOpen);actions.period(!periodOpen);}}><LineIcon name="calendar-blank" /> <span>{t('label_period')}</span></button>
                     </> : <button id="btnHistoryBackToAnalytics" className={'btn btn-secondary toolbar-btn' + (drilldown ? ' visible' : '')} style={{ display: drilldown ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} title={t('btn_back')} onClick={actions.back}><span>⬅️</span> <span>{t('btn_back')}</span></button>}
                     <button className="btn btn-primary btn-sm sx-header-add" aria-label={t('btn_add_operation')} onClick={actions.add}><LineIcon name="plus" /> <span>{t('overview_operation_short')}</span></button>
                     <button className="btn btn-secondary btn-sm mobile-actions-toggle" ref={actionsTrigger} aria-expanded={actionsOpen} aria-label={t('label_more_actions')} title={t('label_more_actions')} onClick={() => setActionsOpen(!actionsOpen)}>⋯</button>
                 </div>
-                <div className="view-header-toolbar">
-                    {journal && <button id="btnTimelinePendingMenu" className="btn btn-secondary toolbar-btn mobile-pending-menu-item" disabled={review.pending} onClick={event => {const anchor=event.currentTarget;void review.run(()=>actions.pending(anchor));}} title={t('bank_sync_pending_review_tooltip')}>{review.pending?<BankLoading label={t('loading')}/>:<><span>📥</span> <span className="pending-menu-label">{pendingLabel}</span> <span className="pending-menu-count badge" hidden={!pendingCount}>{pendingCount || '0'}</span></>}</button>}
+                <div className="view-header-toolbar" role={actionsOpen ? 'menu' : undefined}>
+                    {journal && <button id="btnTimelinePendingMenu" className="btn btn-secondary toolbar-btn mobile-pending-menu-item" disabled={review.pending} onClick={event => {const anchor=event.currentTarget;void review.run(()=>actions.pending(anchor));}} title={t('bank_sync_pending_review_tooltip')}>{review.pending?<BankLoading label={t('loading')}/>:<><LineIcon name="clipboard-text" /> <span className="pending-menu-label">{pendingLabel}</span> <span className="pending-menu-count badge" hidden={!pendingCount}>{pendingCount || '0'}</span></>}</button>}
                     <button className="btn btn-secondary toolbar-btn" data-i18n="btn_columns" onClick={() => setColumnsOpen(true)}>{t('btn_columns')}</button>
-                    <button id="btnImportStatement" className={'btn btn-secondary toolbar-btn'+(launcher==='idle' ? '' : ' btn-ai-'+launcher)} onClick={actions.importFile}><span>📥</span> <span data-i18n="btn_import_statement">{t('btn_import_statement')}</span></button>
+                    <button id="btnImportStatement" className={'btn btn-secondary toolbar-btn'+(launcher==='idle' ? '' : ' btn-ai-'+launcher)} onClick={actions.importFile}><LineIcon name="upload-simple" /> <span data-i18n="btn_import_statement">{t('btn_import_statement')}</span></button>
                     <BackgroundSyncButton id={journal ? 'btnTimelineBgSync' : 'btnHistoryBgSync'}
                         className="btn btn-secondary toolbar-btn" t={t} run={actions.sync} />
-                    <button id={journal ? 'btnTimelineAutomations' : 'btnOperationsAutomations'} className="btn btn-secondary toolbar-btn" title={t('op_automations_title')} onClick={actions.automations}><span>⚙️</span> <span>{t('op_automations_btn')}</span></button>
+                    <button id={journal ? 'btnTimelineAutomations' : 'btnOperationsAutomations'} className="btn btn-secondary toolbar-btn" title={t('op_automations_title')} onClick={actions.automations}><LineIcon name="steering-wheel" /> <span>{t('op_automations_btn')}</span></button>
                     <button className="btn btn-primary toolbar-btn mobile-fab" aria-label={t('btn_add_operation')} onClick={actions.add}><LineIcon name="plus" /> <span data-i18n="btn_add_operation">{t('btn_add_operation')}</span></button>
                 </div>
             </div>

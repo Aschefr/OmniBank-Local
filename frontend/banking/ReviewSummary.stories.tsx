@@ -3,7 +3,7 @@ import {expect,fn} from 'storybook/test';
 import {ReviewAccountTabs,ReviewSummary} from './ReviewSummary';
 
 export default {title:'Banque/Résumé du relevé',component:ReviewSummary,
-    args:{metrics:[{icon:'⏳',label:'1 en attente',click:fn()}],
+    args:{metrics:[{icon:'hourglass',label:'1 en attente',click:fn()}],
         balance:{kind:'difference',text:'Écart : +0.01 €',title:'Solde',adjust:fn(),adjustLabel:'Ajuster',adjustTitle:'Ajuster le solde'}},
 } satisfies Meta<typeof ReviewSummary>;
 export const AdjustOrFilter:StoryObj<typeof ReviewSummary>={
@@ -21,7 +21,7 @@ export const AccountSelection:StoryObj<typeof ReviewSummary>={
         {name:'Relevé <B>',pending:0,suspicious:true,unassigned:true}]} active={0} select={select}/>,
     play:async({canvas,userEvent})=>{
         await expect(canvas.getByRole('button',{pressed:true})).toHaveTextContent('Courant2');
-        const account=canvas.getByRole('button',{name:/🛡️ Relevé <B>/});
+        const account=canvas.getByRole('button',{name:/Relevé <B>/});
         account.focus();
         await userEvent.keyboard('{Enter}');
         await expect(select).toHaveBeenCalledWith(1);

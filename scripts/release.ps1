@@ -254,12 +254,19 @@ Write-Host "`n[9/9] Building and pushing Docker image..." -ForegroundColor Yello
 # Multi-architecture image (PC/serveurs x86 et ARM : Raspberry Pi, NAS ARM), poussee en une fois.
 # Necessite le magasin d'images containerd de Docker Desktop (multi-plateforme).
 # Image publiee sous le nouveau nom (aschefr/sesterix) et, pendant la transition, sous l'ancien
-# (aschefr/omnibank-local) : 3 mois apres la 1.17.0, soit jusqu'a fin mars 2027. Ensuite, retirer les deux tags -t de l'ancien nom.
+# (aschefr/omnibank-local) : 3 mois apres la 1.17.0, soit jusqu'a fin mars 2027. Ensuite, supprimer le second build ci-dessous.
 docker buildx build --platform linux/amd64,linux/arm64 -f docker/Dockerfile.standalone `
-    -t aschefr/sesterix:$Version -t aschefr/sesterix:latest `
-    -t aschefr/omnibank-local:$Version -t aschefr/omnibank-local:latest --push .
+    -t aschefr/sesterix:$Version -t aschefr/sesterix:latest --push .
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: Docker multi-arch build/push failed" -ForegroundColor Red
+    exit 1
+}
+# Ancien nom : meme image plus SESTERIX_LEGACY_IMAGE=1, qui fait afficher dans l'appli comment passer a aschefr/sesterix.
+docker buildx build --platform linux/amd64,linux/arm64 -f docker/Dockerfile.legacy-image `
+    --build-arg BASE_IMAGE=aschefr/sesterix:$Version `
+    -t aschefr/omnibank-local:$Version -t aschefr/omnibank-local:latest --push docker
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR: Docker legacy-name build/push failed" -ForegroundColor Red
     exit 1
 }
 

@@ -18,6 +18,7 @@ import {LockTimeout} from './LockTimeout';
 import {SettingsHeader, SettingsThemes, type SettingsProps} from './SettingsControls';
 import {SystemNotificationsCard} from './SystemNotificationsCard';
 import {SmartLabelsPanel} from './SmartLabelsPanel';
+import {LegacyImageNotice} from '../layout/LegacyImageNotice';
 import {DiagnosticsPanel} from '../diagnostics/DiagnosticsPanel';
 import {QuickPaySettings, loadQuickPay} from '../accounts/QuickPaySettings';
 import {smartLabels} from './smartLabels';
@@ -47,6 +48,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
     return <>
         <div id="settingsControls" style={{display:"contents"}}><SettingsHeader {...props} query={query}/></div>
             <SettingsPane tab="general" active={active} query={query}>
+                <LegacyImageNotice/>
                 <div id="settingsThemes" style={{display:"contents"}}><SettingsThemes {...props}/></div>
                 <div className="config-card" id="configFeaturesCard">
                     <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="7" /><circle cx="16" cy="12" r="3" /></svg></span> <span data-i18n="config_opt_title">{window.i18n.t('config_opt_title')}</span></h3>
