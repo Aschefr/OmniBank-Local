@@ -10,7 +10,7 @@ function shownAmount(c: LinkCandidate) { return Number(c.planned_amount ?? c.amo
 function CandidateRow({ candidate: c, selected, t, choose }: { candidate: LinkCandidate; selected: boolean; t: Props['t']; choose(): void }) {
     return <div className="candidate-link-card" style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 6,
-        border: '1px solid ' + (selected ? 'var(--accent)' : 'var(--border-color)'), background: selected ? 'rgba(99,102,241,0.12)' : 'var(--bg-surface)', cursor: 'pointer', transition: 'all 0.15s ease'
+        border: '1px solid ' + (selected ? 'var(--accent)' : 'var(--border-color)'), background: selected ? 'rgba(var(--accent-rgb), 0.12)' : 'var(--bg-surface)', cursor: 'pointer', transition: 'all 0.15s ease'
     }} onClick={choose}>
         <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
             <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.description}</div>
@@ -66,7 +66,7 @@ export function OperationLinkPanel({ search, save, current, t }: Props) {
                 }} />) : <div style={{ textAlign: 'center', padding: state === 'ready' ? 14 : 12, color: state === 'error' ? '#ef4444' : 'var(--text-muted)', fontSize: 11.5 }}>
                     {state === 'error' ? 'Erreur de recherche' : state === 'loading' ? 'Chargement des opérations non pointées...' : t('ghost_link_no_results')}</div>}
             </div>
-            <div id="op_link_confirm_box" ref={confirmation} style={{ display: target ? "block" : "none", marginTop: '10px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(99, 102, 241, 0.08)', border: '1px solid var(--accent)' }}>
+            <div id="op_link_confirm_box" ref={confirmation} style={{ display: target ? "block" : "none", marginTop: '10px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(var(--accent-rgb),  0.08)', border: '1px solid var(--accent)' }}>
                 <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--accent)', marginBottom: '4px' }}>{t('op_link_confirm_title')}</div>
                 <div id="op_link_confirm_desc" style={{ fontSize: '12px', color: 'var(--text-main)', marginBottom: '8px', lineHeight: '1.4' }}>{target && <>Fusionner l'écriture bancaire <strong>« {source.description} »</strong> ({source.amount} €) avec la prévision <strong>« {target.description} »</strong> ({shownAmount(target).toFixed(2)} €).<br />
                     <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>L'écriture doublon créée par l'Auto-Pilote sera supprimée et les métadonnées bancaires rattachées à la prévision.</span></>}</div>

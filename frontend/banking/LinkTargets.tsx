@@ -25,8 +25,8 @@ export function LinkTargets({transactions, accounts, selectedId, select, t}:Prop
         return <button type="button" key={tx.id} aria-pressed={selected} data-selected={selected || undefined}
             onClick={() => select(tx.id)}
             onMouseEnter={() => setHovered(tx.id)} onMouseLeave={() => setHovered(null)}
-            style={{font:'inherit', textAlign:'left',background:selected ? 'rgba(99, 102, 241, 0.18)' : 'var(--bg-surface, var(--bg-base))',
-                border:'1px solid',borderColor:selected || hovered===tx.id ? 'var(--accent, #6366f1)' : 'var(--border-color)',borderRadius:8,padding:'8px 12px',
+            style={{font:'inherit', textAlign:'left',background:selected ? 'rgba(var(--accent-rgb),  0.18)' : 'var(--bg-surface, var(--bg-base))',
+                border:'1px solid',borderColor:selected || hovered===tx.id ? 'var(--accent, var(--accent))' : 'var(--border-color)',borderRadius:8,padding:'8px 12px',
                 cursor:'pointer',display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,transition:'all 0.15s ease'}}>
             <span style={{display:'flex',flexDirection:'column',gap:2,overflow:'hidden',flex:1}}>
                 <span style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>

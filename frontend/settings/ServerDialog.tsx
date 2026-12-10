@@ -15,7 +15,7 @@ const statusColors = {
 export function OfflineDemoBanner({server, t = translate}: Pick<ShellActions, 'server'> & {t?: Translate}) {
     const demo = useSyncExternalStore(serverDialogSession.subscribe, server.isDemoMode);
     if (!demo) return null;
-    return <div id="omniDemoModeBanner" style={{background:'linear-gradient(90deg,#4f46e5,#0ea5e9)',color:'#fff',fontSize:12,fontWeight:600,padding:'6px 14px',display:'flex',alignItems:'center',justifyContent:'center',gap:12,zIndex:9999,position:'relative'}}>
+    return <div id="omniDemoModeBanner" style={{background:'linear-gradient(90deg,var(--accent-hover),#0ea5e9)',color:'#fff',fontSize:12,fontWeight:600,padding:'6px 14px',display:'flex',alignItems:'center',justifyContent:'center',gap:12,zIndex:9999,position:'relative'}}>
         <span>✨ <span data-i18n="server_offline_demo">{t('server_offline_demo')}</span></span>
         <button onClick={() => server.disableDemoMode()} data-i18n="server_offline_connect" style={{background:'rgba(255,255,255,0.2)',border:'1px solid rgba(255,255,255,0.4)',color:'#fff',borderRadius:6,padding:'2px 8px',fontSize:11,fontWeight:700,cursor:'pointer'}}>{t('server_offline_connect')}</button>
     </div>;
@@ -112,7 +112,7 @@ export function ServerConnectionForm({server, initial, t = translate}: {
 
     return <>
         <div id="serverConfigModal" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); server.closeModal(); } }} role="dialog" aria-modal="true" aria-labelledby="serverConfigTitle" className="modal-overlay" style={{display: 'flex', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(6px)', zIndex: '99998', alignItems: 'center', justifyContent: 'center'}}>
-        <div style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '440px', maxWidth: '92vw', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)', color: 'var(--text-main)'}}>
+        <div style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '440px', maxWidth: '92vw', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)', color: 'var(--text-main)'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px'}}>
                 <h3 id="serverConfigTitle" style={{margin: '0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)'}}>
                     <span aria-hidden="true">📡</span> <span>{t('server_connection_title')}</span>

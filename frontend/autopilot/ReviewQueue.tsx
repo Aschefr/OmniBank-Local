@@ -29,6 +29,7 @@ export interface ReviewProps {
     money(value: number): string;
     date(value: string): string;
     validate(id: number): Promise<void>;
+    validateMany?(ids: number[]): Promise<void>;
     link(id: number, forecast: number): Promise<void>;
     edit(id: number): void;
     statement(): void;
@@ -93,8 +94,8 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
     }
     const dateStr = date(item.date_operation);
     const amtStr = money(item.amount);
-    const accountColor = item.account_color || '#6366f1';
-    const amtColor = item.type === 'income' ? 'var(--color-income, #10b981)' : 'var(--color-expense, #ef4444)';
+    const accountColor = item.account_color || 'var(--accent)';
+    const amtColor = item.type === 'income' ? 'var(--color-income, #10b981)' : 'var(--text-main)';
     const conf = Math.round(item.confidence_score || 0);
     const bestCandidate = item.candidate_forecasts?.[0];
     const label = item.description || item.raw_description || '';
@@ -166,7 +167,7 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                 style={{
                     background: 'var(--bg-surface)',
                     border: '1px solid var(--border-color)',
-                    borderRadius: '12px',
+                    borderRadius: '8px',
                     padding: '14px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -237,8 +238,8 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                     <div
                         className="candidate-forecast-card"
                         style={{
-                            background: 'rgba(99,102,241,0.08)',
-                            border: '1px dashed rgba(99,102,241,0.3)',
+                            background: 'rgba(var(--accent-rgb), 0.08)',
+                            border: '1px dashed rgba(var(--accent-rgb), 0.3)',
                             borderRadius: '8px',
                             padding: '10px 12px',
                             fontSize: '12px',
@@ -311,7 +312,7 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                                     style={{
                                         width: '100%',
                                         justifyContent: 'center',
-                                        background: 'rgba(99,102,241,0.2)',
+                                        background: 'rgba(var(--accent-rgb), 0.2)',
                                         color: 'var(--accent)',
                                         border: '1px solid var(--accent)',
                                         padding: '8px 12px',
@@ -461,10 +462,10 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                         style={{
                             marginTop: '6px',
                             fontSize: '12px',
-                            background: 'rgba(99,102,241,0.08)',
+                            background: 'rgba(var(--accent-rgb), 0.08)',
                             padding: '4px 8px 4px 10px',
                             borderRadius: '6px',
-                            border: '1px dashed rgba(99,102,241,0.3)',
+                            border: '1px dashed rgba(var(--accent-rgb), 0.3)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
@@ -524,7 +525,7 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                                     type="button"
                                     className="btn btn-sm"
                                     style={{
-                                        background: 'rgba(99,102,241,0.2)',
+                                        background: 'rgba(var(--accent-rgb), 0.2)',
                                         color: 'var(--accent)',
                                         border: '1px solid var(--accent)',
                                         padding: '2px 7px',
@@ -622,10 +623,13 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
     );
 }
 
+const BULK_MIN_CONFIDENCE = 70;
+
 export function ReviewQueue(props: ReviewProps) {
     const { items, t, failed } = props;
     const inFlight = useRef(new Set<number>());
     const [busyItems, setBusyItems] = useState<ReadonlySet<number>>(() => new Set());
+    const [bulkBusy, setBulkBusy] = useState(false);
     async function submitOnce(id: number, operation: () => Promise<void>) {
         if (inFlight.current.has(id)) return;
         inFlight.current.add(id);
@@ -644,9 +648,11 @@ export function ReviewQueue(props: ReviewProps) {
             </div>
         );
     if (!items) return null;
+    // Opérations sûres : confiance d'au moins 70 %, catégorie proposée, analyse IA terminée
+    const sure = items.filter((item) => !item.ai_pending && !!item.category && (item.confidence_score ?? 0) >= BULK_MIN_CONFIDENCE);
     if (!items.length)
         return (
-            <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
+            <div className="ap-review-empty" style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
                 <div
                     style={{
                         display: 'inline-flex',
@@ -688,6 +694,25 @@ export function ReviewQueue(props: ReviewProps) {
                             String(pending),
                         )}
                     </span>
+                </div>
+            )}
+            {props.validateMany && sure.length >= 2 && (
+                <div className="ap-review-bulk">
+                    <span>{t('autopilot_review_validate_all_hint').replace('{pct}', String(BULK_MIN_CONFIDENCE))}</span>
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm ap-review-confirm ap-review-bulk-btn"
+                        disabled={bulkBusy}
+                        aria-busy={bulkBusy || undefined}
+                        onClick={async () => {
+                            setBulkBusy(true);
+                            try { await props.validateMany!(sure.map((item) => item.id)); }
+                            finally { setBulkBusy(false); }
+                        }}
+                    >
+                        <ReviewIcon name="check" />{' '}
+                        <span>{t('autopilot_review_validate_all').replace('{n}', String(sure.length))}</span>
+                    </button>
                 </div>
             )}
             <div className="ap-review-wrapper" style={{ width: '100%', overflowX: 'auto', scrollbarWidth: 'thin' }}>

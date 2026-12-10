@@ -44,10 +44,10 @@ export function useRecurrenceHighlight() {
             if (reduced) return true;
             for (const row of rows) {
                 if (!row) continue;
-                const fill={backgroundColor:'rgba(99,102,241,.25)'};
+                const fill={backgroundColor:'rgba(var(--accent-rgb), .25)'};
                 const markers=[row,...row.querySelectorAll('td,.gantt-desc')];
                 for (const marker of markers) {
-                    const decoration=isTemplate && marker===row ? {...fill,boxShadow:'0 0 0 2px var(--accent), 0 0 20px rgba(99,102,241,.45)'} : fill;
+                    const decoration=isTemplate && marker===row ? {...fill,boxShadow:'0 0 0 2px var(--accent), 0 0 20px rgba(var(--accent-rgb), .45)'} : fill;
                     const activeEnd=isTemplate ? .75 : .5;
                     animated.push(marker.animate([{}, {...decoration,offset:.08},{...decoration,offset:activeEnd},{}],isTemplate?4000:2000));
                 }

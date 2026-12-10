@@ -1,5 +1,5 @@
 .view-header-bar.history-heading { position: relative; top: 0; margin-top: 0; padding-top: 0; margin-bottom: 18px; }
-.history-table-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+.history-table-card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
 .history-table-card table, .history-detail table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
 .history-table-card tr, .history-detail tr { border-bottom: 1px solid var(--border-color); }
 .history-table-card th { padding: 12px 15px; }

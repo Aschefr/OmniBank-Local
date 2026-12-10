@@ -20,7 +20,7 @@ export function ReportLetterhead(props:LetterheadProps) {
     const [sides,setSides] = useState({left:props.left,right:props.right});
     const [logo,setLogo] = useState(props.logo);
     const logoButton = {fontSize:12,padding:'6px 14px'};
-    return <div style={{padding:12,background:'rgba(99,102,241,0.06)',borderRadius:8,border:'1px solid rgba(99,102,241,0.2)'}}>
+    return <div style={{padding:12,background:'rgba(var(--accent-rgb), 0.06)',borderRadius:8,border:'1px solid rgba(var(--accent-rgb), 0.2)'}}>
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
             <input type="text" id="exportHeaderTitle" className="inline-input" list="exportTitlePresets" placeholder={t('export_header_title_placeholder')}
                 value={props.title} style={{width:'100%'}} onChange={event => props.changeTitle(event.currentTarget.value)}/>

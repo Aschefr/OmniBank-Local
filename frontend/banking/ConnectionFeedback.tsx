@@ -23,6 +23,6 @@ export function ConnectionError({message,report,close,retry,t}:ErrorProps & {t(k
             <button type="button" className="btn btn-secondary" style={secondary} title={t('bank_sync_btn_github_issue')} onClick={() => window.ErrorReporter?.openGitHubIssue(report)}>🐙 {t('bank_sync_btn_github_issue')}</button>
         </div>
     </>;
-    return retry ? <div style={{padding:'16px 18px',background:'rgba(239,68,68,0.08)',border:'1px solid rgba(239,68,68,0.25)',borderRadius:12,fontSize:13,margin:'10px 0'}}>{content}</div> : content;
+    return retry ? <div style={{padding:'16px 18px',background:'rgba(239,68,68,0.08)',border:'1px solid rgba(239,68,68,0.25)',borderRadius:8,fontSize:13,margin:'10px 0'}}>{content}</div> : content;
 }
 

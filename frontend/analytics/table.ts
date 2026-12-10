@@ -19,7 +19,7 @@ export const analyticsTable = controllerMethods<Host & typeof analyticsQuery>()(
         'expense_var': { emoji: '🛍️', color: '#f59e0b', sign: '-' },
         'expense_fixed': { emoji: '📋', color: '#ef4444', sign: '-' },
         'income': { emoji: '💰', color: '#10b981', sign: '+' },
-        'transfer': { emoji: '🔁', color: '#6366f1', sign: '±' },
+        'transfer': { emoji: '🔁', color: 'var(--accent)', sign: '±' },
         'neutral': { emoji: '⚪', color: '#6b7280', sign: '' },
     } as Record<string,Style>,
 

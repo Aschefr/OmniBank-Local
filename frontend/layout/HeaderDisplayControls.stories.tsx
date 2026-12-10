@@ -39,9 +39,10 @@ export default {
 export const SharedProfileSettings: StoryObj = {
     play: async ({canvas, userEvent}) => {
         const [density, privacy, mobileDensity, mobilePrivacy] = canvas.getAllByRole('button');
-        await expect(privacy).toHaveTextContent('🙈');
+        const icon = () => privacy.querySelector('use')?.getAttribute('href');
+        await expect(icon()).toBe('#ni-eye-slash');
         await userEvent.click(mobilePrivacy);
-        await expect(privacy).toHaveTextContent('👁️');
+        await expect(icon()).toBe('#ni-eye');
         await expect(document.body).not.toHaveClass('privacy-mode');
         await expect(ProfileStorage.get('omni_privacy')).toBe('false');
         await userEvent.click(density);
@@ -52,7 +53,7 @@ export const SharedProfileSettings: StoryObj = {
         await expect(refresh).toHaveBeenCalledTimes(1);
         privacy.focus();
         await userEvent.keyboard('{Enter}');
-        await expect(privacy).toHaveTextContent('🙈');
+        await expect(icon()).toBe('#ni-eye-slash');
         await expect(mobilePrivacy).toHaveAttribute('aria-pressed','true');
         await expect(ProfileStorage.get('omni_privacy')).toBe('true');
     },

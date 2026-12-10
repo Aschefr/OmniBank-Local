@@ -22,7 +22,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
         try { await action(); } finally { setPending(null); }
     };
     if (data.phase === 'loading') return (
-        <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px', width: '90%', maxWidth: '520px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)'}}>
+        <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', width: '90%', maxWidth: '520px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)'}}>
                 <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px'}}>
                     <h3 style={{margin: '0', fontSize: '16px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px'}}>
                         <span>🔍</span>
@@ -36,7 +36,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
             </div>
     );
     if (data.phase !== 'ready') return (
-        <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px', width: '90%', maxWidth: '440px', padding: '20px', textAlign: 'center'}}>
+        <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', width: '90%', maxWidth: '440px', padding: '20px', textAlign: 'center'}}>
                     <div style={{color: '#ef4444', fontWeight: '700', marginBottom: '8px'}}>Erreur</div>
                     <div style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '14px'}}>Impossible de charger les détails de l'opération.</div>
                     <button className="btn btn-secondary btn-sm" onClick={() => close()}>Fermer</button>
@@ -50,7 +50,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
     const amtColor = tx.type === 'income' || Number(tx.amount) > 0
         ? 'var(--color-income, #10b981)' : 'var(--color-expense, #ef4444)';
     return (
-        <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px', width: '90%', maxWidth: '520px', padding: '22px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)'}}>
+        <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', width: '90%', maxWidth: '520px', padding: '22px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px'}}>
                         <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                             <h3 style={{margin: '0', fontSize: '16px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px'}}>
@@ -78,7 +78,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                         )}
                     </div>
                     {bestCandidate && (
-                        <div style={{background: 'rgba(99,102,241,0.08)', border: '1px dashed rgba(99,102,241,0.35)', borderRadius: '8px', padding: '12px', marginBottom: '16px'}}>
+                        <div style={{background: 'rgba(var(--accent-rgb), 0.08)', border: '1px dashed rgba(var(--accent-rgb), 0.35)', borderRadius: '8px', padding: '12px', marginBottom: '16px'}}>
                             <div style={{fontSize: '11.5px', fontWeight: '700', color: 'var(--accent)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px'}}>
                                 <span>🔗</span> <span>{window.i18n ? window.i18n.t('autopilot_quick_review_alternative') : 'Autre prévision suggérée :'}</span>
                             </div>
@@ -89,7 +89,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                                 </div>
                                 <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                                     <span className="privacy-blur" style={{fontWeight: '700', fontSize: '13px', color: 'var(--accent)'}}>{Number(bestCandidate.amount).toFixed(2)} €</span>
-                                    <button className="btn btn-sm" style={{background: 'rgba(99,102,241,0.18)', color: 'var(--accent)', border: '1px solid var(--accent)', fontWeight: '600', padding: '4px 10px', fontSize: '11.5px'}} disabled={pending !== null} onClick={() => submit('link', () => link(bestCandidate.id))}>{pending === 'link' ? '...' : <>🔗 {window.i18n ? (window.i18n.t('autopilot_review_btn_link_action') || 'Lier à cette prévision') : 'Lier à cette prévision'}</>}</button>
+                                    <button className="btn btn-sm" style={{background: 'rgba(var(--accent-rgb), 0.18)', color: 'var(--accent)', border: '1px solid var(--accent)', fontWeight: '600', padding: '4px 10px', fontSize: '11.5px'}} disabled={pending !== null} onClick={() => submit('link', () => link(bestCandidate.id))}>{pending === 'link' ? '...' : <>🔗 {window.i18n ? (window.i18n.t('autopilot_review_btn_link_action') || 'Lier à cette prévision') : 'Lier à cette prévision'}</>}</button>
                                 </div>
                             </div>
                         </div>

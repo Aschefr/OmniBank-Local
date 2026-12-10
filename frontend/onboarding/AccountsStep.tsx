@@ -106,7 +106,7 @@ export function AccountsStep(props:Props) {
                 </div>)}
             </div>
         </div>
-        <div id="wizAlternativeEntryNotice" style={{display:mode === 'manual' ? 'none' : 'block',background:'var(--bg-base)',border:'1px solid var(--border-color)',borderRadius:12,padding:18,margin:'16px 0',textAlign:'left'}}><EntryNotice {...props}/></div>
+        <div id="wizAlternativeEntryNotice" style={{display:mode === 'manual' ? 'none' : 'block',background:'var(--bg-base)',border:'1px solid var(--border-color)',borderRadius:8,padding:18,margin:'16px 0',textAlign:'left'}}><EntryNotice {...props}/></div>
         <div className="wizard-nav">
             <button className="wizard-btn-ghost" onClick={props.back}>← {t('wizard_btn_back')}</button>
             <button className="wizard-btn-primary" onClick={props.next}>{t('wizard_btn_next')} →</button>

@@ -51,11 +51,11 @@ export function SimulatorHeader(props: SimulatorHeaderProps) {
             <button type="button" className="btn btn-secondary sim-settings-toggle" onClick={() => setSettingsOpen(!settingsOpen)}
                 aria-expanded={settingsOpen} aria-controls="simSettings"><svg className="ico" width={16} height={16} aria-hidden="true"><use href="#ni-sliders-horizontal" /></svg> <span>{t('sim_btn_settings')}</span></button>
             <div className="sim-mode-toggle-group" id="simModeToggleGroup" style={{ display: 'inline-flex', background: 'var(--bg-base)',
-                border: '1px solid var(--border-color)', borderRadius: 20, padding: 2, gap: 2, alignItems: 'center' }}>
+                border: '1px solid var(--border-color)', borderRadius: 10, padding: 2, gap: 2, alignItems: 'center' }}>
                 {(['recommended', 'advanced'] as const).map(mode => <button type="button" key={mode}
                     id={mode === 'recommended' ? 'simModeRecommendedBtn' : 'simModeAdvancedBtn'}
                     className={'btn btn-xs ' + (mode === simMode ? 'btn-primary' : 'btn-ghost')}
-                    style={{ fontSize: 11, padding: '3px 12px', borderRadius: 16, display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: mode === simMode ? 700 : 500 }}
+                    style={{ fontSize: 11, padding: '3px 12px', borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: mode === simMode ? 700 : 500 }}
                     title={t('sim_mode_' + mode + '_tooltip')} onClick={() => props.setSimMode(mode)}>
                     <LineIcon name={mode === 'recommended' ? 'target' : 'gear-six'} size={14} /> <span>{t('sim_mode_' + mode)}</span>
                 </button>)}

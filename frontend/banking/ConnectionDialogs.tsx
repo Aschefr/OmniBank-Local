@@ -38,7 +38,7 @@ export function BankMappingDialog({open, save, ready=true, refresh, close, t, ch
 }) {
     const closeButton=useBankDialogFocus(close);
     return <BankDialogFrame id="mappingModal" level={10000} opacity={0.65} open={open} labelledBy="mappingModalTitle">
-            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '700px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 40px rgba(0,0,0,0.4)', overflow: 'hidden'}}>
+            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '700px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 40px rgba(0,0,0,0.4)', overflow: 'hidden'}}>
             <div className="modal-header">
                 <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
                     <div className="modal-header-icon-badge">🔗</div>

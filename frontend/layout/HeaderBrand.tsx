@@ -12,7 +12,7 @@ export function HeaderBrand({version, goHome, showChangelog}: BrandProps) {
     return <>
         <button type="button" className="logo-brand" id="appLogoBrand"
             title={translateUi("app_logo_home_title", "Retour à l'accueil")} data-i18n-title="app_logo_home_title" onClick={goHome}>
-            <img src="/static/img/logo.png" alt="Sesterix Logo" className="app-logo-img" />
+            <img src="/static/img/logo-coin.svg" alt="Sesterix Logo" className="app-logo-img" />
             <span data-i18n="app_title">{translateUi("app_title", "Sesterix")}</span>
         </button>
         <button type="button" id="appVersionBadge" onClick={showChangelog}>{version}</button>

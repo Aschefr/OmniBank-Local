@@ -16,7 +16,7 @@ export function BankProgressDialogs({bank}: BankDialogProps) {
     return <>
         <BankApprovalHost/>
         <BankDialogFrame id="syncProgressModal" level={10050} opacity={0.7} open={!!progress?.visible} labelledBy="syncProgressTitle">
-            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '500px', padding: '28px', textAlign: 'center', boxShadow: '0 20px 40px rgba(0,0,0,0.4)'}}>
+            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '500px', padding: '28px', textAlign: 'center', boxShadow: '0 20px 40px rgba(0,0,0,0.4)'}}>
             <div style={{fontSize: '40px', marginBottom: '14px', display: 'inline-block', animation: 'spin-reverse 2s linear infinite'}}>🔄</div>
             <h3 id="syncProgressTitle" style={{margin: '0 0 8px 0', fontSize: '18px', fontWeight: '700', color: 'var(--text-main)'}} >
                 {progress?.title}
@@ -25,7 +25,7 @@ export function BankProgressDialogs({bank}: BankDialogProps) {
                 {progress?.message}
             </p>
             <div style={{width: '100%', height: '8px', background: 'var(--bg-base)', borderRadius: '4px', overflow: 'hidden', marginBottom: '20px'}}>
-                <div id="syncProgressBar" style={{width: (progress?.percent ?? 25)+'%', height: '100%', background: 'linear-gradient(90deg, #6366f1, #8b5cf6)', transition: 'width 0.3s ease'}}></div>
+                <div id="syncProgressBar" style={{width: (progress?.percent ?? 25)+'%', height: '100%', background: 'linear-gradient(90deg, var(--accent), #8b5cf6)', transition: 'width 0.3s ease'}}></div>
             </div>
             <button className="btn btn-secondary" ref={cancelButton} onClick={cancel} style={{fontSize: '12px'}} data-i18n="bank_sync_btn_cancel">
                 {window.i18n.t('bank_sync_btn_cancel')}

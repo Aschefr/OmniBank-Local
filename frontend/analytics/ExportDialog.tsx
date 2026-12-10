@@ -49,7 +49,7 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
         <div className="modal export-modal-split" style={{display:'flex',flexDirection:'column'}}>
             <div style={{...row,justifyContent:'space-between',marginBottom:12,paddingBottom:10,borderBottom:'1px solid var(--border-color)',flexWrap:'wrap'}}>
                 <div style={row}><h3 style={{margin:0}}>{t('export_modal_title')}</h3>
-                    {org && <span className="badge" style={{background:'rgba(99,102,241,0.12)',color:'var(--accent)',fontSize:11,fontWeight:700,padding:'2px 8px',borderRadius:12,border:'1px solid rgba(99,102,241,0.3)'}}>🏛️ {t('export_badge_org_mode')}</span>}
+                    {org && <span className="badge" style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent)',fontSize:11,fontWeight:700,padding:'2px 8px',borderRadius:8,border:'1px solid rgba(var(--accent-rgb), 0.3)'}}>🏛️ {t('export_badge_org_mode')}</span>}
                 </div>
                 <div style={{...row,gap:8,flexWrap:'wrap'}}>
                     <span style={{fontSize:11,color:'var(--text-muted)',fontWeight:600}}>{t('export_models_caption')}</span>
@@ -105,7 +105,7 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
                     <div>
                         <div style={{...row,gap:0,justifyContent:'space-between',marginBottom:10}}>
                             <h4 style={{...heading,margin:0}}>{t('export_sections_order_title')}</h4>
-                            <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'4px 10px',display:'inline-flex',alignItems:'center',gap:6,background:'rgba(99,102,241,0.08)',color:'var(--accent)',border:'1px dashed var(--accent)',cursor:'pointer'}} onClick={addBreak}>➕ ✂️ {t('export_add_page_break')}</button>
+                            <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'4px 10px',display:'inline-flex',alignItems:'center',gap:6,background:'rgba(var(--accent-rgb), 0.08)',color:'var(--accent)',border:'1px dashed var(--accent)',cursor:'pointer'}} onClick={addBreak}>➕ ✂️ {t('export_add_page_break')}</button>
                         </div>
                         <div id="exportSectionsList"><ExportSections {...sections} choices={fields}/></div>
                     </div>

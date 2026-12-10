@@ -16,7 +16,7 @@ export function RulesWorkshop({ rules, failed, initiallyCollapsed, persist, t }:
                 <span className="ap-collapsible-icon" style={{ color: 'var(--accent)' }}><svg className="ico" width="16" height="16" aria-hidden="true"><use href="#ni-brain" /></svg></span>
                 <div><h3 className="ap-collapsible-title">{t('autopilot_workshop_title')}</h3><p className="ap-collapsible-subtitle">{t('autopilot_workshop_subtitle')}</p></div>
             </div>
-            <div className="ap-collapsible-actions"><span id="apWorkshopSummaryPill" className="ap-summary-pill">{t('autopilot_workshop_active_rules').replace('{count}', String(count)).replace('{s}', count > 1 ? 's' : '')}</span>
+            <div className="ap-collapsible-actions"><span id="apWorkshopSummaryPill" className="ap-summary-pill">{t('autopilot_workshop_active_rules').replace('{count}', String(count)).replaceAll('{s}', count > 1 ? 's' : '')}</span>
                 <span id="apWorkshopChevron" className="ap-chevron">▾</span></div>
         </div>
         <div id="apWorkshopContent" className="ap-collapsible-content"><div id="apLearnedRulesList" style={{ maxHeight: 320, overflowY: 'auto' }}>

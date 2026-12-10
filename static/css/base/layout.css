@@ -183,7 +183,7 @@
 
 #appVersionBadge:hover {
     border-color: var(--accent);
-    background: rgba(99, 102, 241, 0.1);
+    background: rgba(var(--accent-rgb),  0.1);
 }
 
 .logo-brand:hover {
@@ -509,7 +509,7 @@ h3 {
 .stat-box {
     background: var(--bg-surface);
     padding: 16px;
-    border-radius: 12px;
+    border-radius: 8px;
     margin-bottom: 12px;
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-sm);
@@ -569,7 +569,7 @@ h3 {
     background: rgba(145, 158, 171, 0.12);
     border: none;
     padding: 0 14px 0 10px;
-    border-radius: 20px;
+    border-radius: 10px;
     cursor: pointer;
     color: var(--text-main);
     font-size: 13px;
@@ -730,8 +730,8 @@ h3 {
 
 .filter-pill:hover,
 .filter-pill:focus-within {
-    border-color: var(--accent-light, #818cf8);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    border-color: var(--accent-light, var(--accent));
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb),  0.12);
 }
 
 .filter-pill-label {
@@ -792,7 +792,7 @@ h3 {
     padding: 8px 14px;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     margin-bottom: 16px;
     box-shadow: var(--shadow-sm);
 }
@@ -890,7 +890,7 @@ h3 {
     justify-content: center;
     height: 32px;
     padding: 0 14px;
-    border-radius: 20px;
+    border-radius: 10px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.2px;
@@ -959,9 +959,9 @@ h3 {
 
 .overview-acc-trigger:hover,
 .overview-acc-dropdown.open .overview-acc-trigger {
-    border-color: var(--accent-light, #818cf8);
+    border-color: var(--accent-light, var(--accent));
     background: var(--bg-surface-hover, rgba(255, 255, 255, 0.04));
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb),  0.15);
 }
 
 .overview-acc-icon {
@@ -1002,7 +1002,7 @@ h3 {
     overflow-y: auto;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.3);
     z-index: 2500;
     padding: 6px;
@@ -1045,7 +1045,7 @@ h3 {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    color: var(--accent-light, #818cf8);
+    color: var(--accent-light, var(--accent));
     opacity: 0.9;
     user-select: none;
 }
@@ -1069,15 +1069,15 @@ h3 {
 }
 
 .overview-acc-item:hover {
-    background: rgba(99, 102, 241, 0.12);
-    color: var(--accent-light, #a5b4fc);
+    background: rgba(var(--accent-rgb),  0.12);
+    color: var(--accent-light, var(--accent));
     transform: translateX(2px);
 }
 
 .overview-acc-item.selected {
-    background: rgba(99, 102, 241, 0.18);
+    background: rgba(var(--accent-rgb),  0.18);
     font-weight: 700;
-    color: var(--accent-light, #a5b4fc);
+    color: var(--accent-light, var(--accent));
 }
 
 .overview-acc-item-left {
@@ -1125,7 +1125,7 @@ h3 {
 }
 
 .overview-acc-item-check {
-    color: var(--accent, #6366f1);
+    color: var(--accent, var(--accent));
     font-weight: 800;
     font-size: 13px;
 }
@@ -1161,8 +1161,8 @@ h3 {
 
 .overview-bank-sync-btn:hover {
     transform: translateY(-1px);
-    border-color: var(--accent-light, #818cf8) !important;
-    background: rgba(99, 102, 241, 0.08);
+    border-color: var(--accent-light, var(--accent)) !important;
+    background: rgba(var(--accent-rgb),  0.08);
     box-shadow: var(--shadow-sm);
 }
 
@@ -1170,8 +1170,8 @@ h3 {
     position: relative;
     overflow: hidden;
     pointer-events: none;
-    border: 1px solid rgba(99, 102, 241, 0.8) !important;
-    box-shadow: 0 0 16px rgba(99, 102, 241, 0.3) !important;
+    border: 1px solid rgba(var(--accent-rgb),  0.8) !important;
+    box-shadow: 0 0 16px rgba(var(--accent-rgb),  0.3) !important;
     background: var(--bg-surface) !important;
     transition: all 0.3s ease;
 }
@@ -1184,7 +1184,7 @@ h3 {
     height: 100%;
     width: var(--sync-progress, 4%);
     transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    background: linear-gradient(90deg, rgba(99, 102, 241, 0.25), rgba(129, 140, 248, 0.55), rgba(99, 102, 241, 0.4));
+    background: linear-gradient(90deg, rgba(var(--accent-rgb),  0.25), rgba(129, 140, 248, 0.55), rgba(var(--accent-rgb),  0.4));
     background-size: 200% 100%;
     animation: bankSyncShimmer 1.8s linear infinite;
     z-index: 0;
@@ -1369,7 +1369,7 @@ h3 {
     gap: 8px;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     padding: 5px 8px;
     box-sizing: border-box;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -1446,13 +1446,13 @@ h3 {
     justify-content: center;
     gap: 8px;
     box-sizing: border-box;
-    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 14px rgba(var(--accent-rgb),  0.3);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .overview-add-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 6px 18px rgba(var(--accent-rgb),  0.4);
 }
 
 

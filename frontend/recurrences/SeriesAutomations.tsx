@@ -16,7 +16,7 @@ interface Props {
     config:Record<string,string>; since:string; t:Translate;
     close():void; save(config:Record<string,string>):Promise<boolean>;
 }
-const primary = 'var(--primary-color,#6366f1)';
+const primary = 'var(--primary-color,var(--accent))';
 
 function OptionCard({option,checked,driven,standby,disabled=false,change,t,children}:{
     option:Option; checked:boolean; driven:boolean; standby:boolean; disabled?:boolean; change():void; t:Translate; children?:ReactNode;
@@ -35,7 +35,7 @@ function OptionCard({option,checked,driven,standby,disabled=false,change,t,child
                     <span style={{fontSize:nested ? 12.5 : 13,fontWeight:700,color:'var(--text-main)',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6}}>
                         <span style={{display:'flex',alignItems:'center',gap:6}}><span>{icon}</span> <span>{t('autopilot_subtoggle_'+key)}</span></span>
                         <span style={{display:'flex',alignItems:'center',gap:6}}>{driven && <DrivenBadge t={t} size={12}/>}
-                            {option==='link' && <span style={{fontSize:12,fontWeight:600,padding:'2px 7px',borderRadius:4,background:'rgba(99,102,241,.15)',color:'#6366f1',whiteSpace:'nowrap'}}>{t('rec_auto_master_badge')}</span>}</span>
+                            {option==='link' && <span style={{fontSize:12,fontWeight:600,padding:'2px 7px',borderRadius:4,background:'rgba(var(--accent-rgb), .15)',color:'var(--accent)',whiteSpace:'nowrap'}}>{t('rec_auto_master_badge')}</span>}</span>
                     </span>
                     <span style={{display:'block',fontSize:12,color:'var(--text-muted)',marginTop:nested ? 2 : 3,lineHeight:nested ? 1.35 : 1.4}}>{t(prefix+'_desc')}</span>
                 </label>

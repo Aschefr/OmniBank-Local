@@ -1,3 +1,4 @@
+import {profileColor} from './profileColor';
 import type {Profile} from './profiles';
 
 interface Props {
@@ -15,10 +16,10 @@ export function ProfileCards({profiles, activeId, translate:t, switchProfile, ed
     if (!profiles.length) return <p style={{color:'var(--text-muted)',fontSize:12}}>{t('profiles_list_empty')}</p>;
     return <>{profiles.map(profile => {
         const active = profile.id === activeId;
-        const color = profile.color || '#6366f1';
+        const color = profileColor(profile.color);
         return <div key={profile.id} className="config-profile-card" style={{background:'var(--bg-card, var(--bg-surface))',
             border:active ? '2px solid var(--accent)' : '1px solid var(--border-color)', boxShadow:active ? '0 4px 16px var(--accent-glow)' : undefined,
-            borderRadius:12,padding:14,display:'flex',flexDirection:'column',justifyContent:'space-between',position:'relative'}}>
+            borderRadius:8,padding:14,display:'flex',flexDirection:'column',justifyContent:'space-between',position:'relative'}}>
             <div>
                 <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
                     <div style={{display:'flex',alignItems:'center',gap:8}}>

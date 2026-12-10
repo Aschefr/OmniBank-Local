@@ -21,7 +21,7 @@
 .modal {
     background: var(--bg-surface);
     padding: 32px;
-    border-radius: 16px;
+    border-radius: 10px;
     min-width: 420px;
     border: 1px solid var(--border-color);
     box-shadow: 0 24px 48px 0 rgba(0, 0, 0, 0.24);
@@ -70,8 +70,8 @@
 }
 
 .modal-header-icon-badge.badge-accent {
-    background: rgba(99, 102, 241, 0.15);
-    border-color: rgba(99, 102, 241, 0.3);
+    background: rgba(var(--accent-rgb),  0.15);
+    border-color: rgba(var(--accent-rgb),  0.3);
 }
 
 .modal-header-icon-badge.badge-danger {
@@ -137,8 +137,8 @@
     padding: 12px clamp(16px, 3.5vw, 24px);
     border-top: 1px solid var(--border-color);
     background: var(--bg-surface);
-    border-bottom-left-radius: 14px;
-    border-bottom-right-radius: 14px;
+    border-bottom-left-radius: 9px;
+    border-bottom-right-radius: 9px;
     z-index: 2;
 }
 
@@ -184,7 +184,7 @@
     border: 1px solid rgba(145, 158, 171, 0.2);
     color: var(--text-muted);
     padding: 8px 18px;
-    border-radius: 24px;
+    border-radius: 12px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -293,7 +293,7 @@
 /* Body */
 .wizard-body {
     background: var(--bg-surface);
-    border-radius: 20px;
+    border-radius: 10px;
     border: 1px solid var(--border-color);
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
     padding: 40px;
@@ -386,7 +386,7 @@
     align-items: center;
     gap: 8px;
     padding: 12px 24px;
-    border-radius: 12px;
+    border-radius: 8px;
     border: 2px solid var(--border-color);
     background: var(--bg-input);
     color: var(--text-main);
@@ -413,7 +413,7 @@
     color: #fff;
     border: none;
     padding: 12px 32px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: 15px;
     font-weight: 700;
     cursor: pointer;
@@ -467,11 +467,11 @@
 }
 
 .wizard-btn-launch {
-    background: linear-gradient(135deg, var(--accent), #6366f1);
+    background: linear-gradient(135deg, var(--accent), var(--accent));
     color: #fff;
     border: none;
     padding: 16px 48px;
-    border-radius: 16px;
+    border-radius: 10px;
     font-size: 18px;
     font-weight: 800;
     cursor: pointer;
@@ -520,7 +520,7 @@
 .wizard-account-form {
     background: var(--bg-base);
     border: 1px dashed var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     padding: 20px;
     margin-bottom: 16px;
 }
@@ -653,7 +653,7 @@
     font-size: 24px !important;
     font-weight: 800 !important;
     padding: 14px !important;
-    border-radius: 14px !important;
+    border-radius: 9px !important;
 }
 
 /* Guide cards */
@@ -667,7 +667,7 @@
 .wizard-guide-card {
     background: var(--bg-base);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 16px;
     text-align: left;
     transition: transform 0.2s;
@@ -763,7 +763,7 @@
 
 .wizard-type-tag {
     padding: 6px 14px;
-    border-radius: 20px;
+    border-radius: 10px;
     font-size: 12px;
     font-weight: 600;
 }
@@ -795,7 +795,7 @@
     gap: 14px;
     background: rgba(51, 102, 255, 0.08);
     border: 1px solid rgba(51, 102, 255, 0.2);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 16px;
     text-align: left;
     margin-bottom: 8px;
@@ -854,7 +854,7 @@
     margin: 16px auto;
     background: var(--bg-base);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     padding: 20px;
 }
 
@@ -889,7 +889,7 @@
     inset: 0;
     background-color: var(--border-color);
     transition: 0.3s;
-    border-radius: 24px;
+    border-radius: 12px;
 }
 
 .wizard-toggle-slider::before {
@@ -954,7 +954,7 @@
 .wizard-recap-section {
     background: var(--bg-base);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 16px;
 }
 
@@ -991,7 +991,7 @@
     margin: 16px auto;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     padding: 16px 18px;
     text-align: left;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -1038,7 +1038,7 @@
 .wizard-preset-card {
     background: var(--bg-base);
     border: 2px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 12px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -1049,14 +1049,14 @@
 }
 
 .wizard-preset-card:hover {
-    border-color: rgba(99, 102, 241, 0.4);
+    border-color: rgba(var(--accent-rgb),  0.4);
     transform: translateY(-1px);
 }
 
 .wizard-preset-card.active {
     border-color: var(--accent);
-    background: rgba(99, 102, 241, 0.08);
-    box-shadow: 0 0 16px rgba(99, 102, 241, 0.15);
+    background: rgba(var(--accent-rgb),  0.08);
+    box-shadow: 0 0 16px rgba(var(--accent-rgb),  0.15);
 }
 
 .wizard-preset-card.active.full-preset {
@@ -1076,13 +1076,13 @@
     font-size: 10.5px;
     font-weight: 700;
     padding: 2px 8px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: rgba(145, 158, 171, 0.15);
     color: var(--text-muted);
 }
 
 .wizard-preset-card.active .wizard-preset-badge {
-    background: rgba(99, 102, 241, 0.2);
+    background: rgba(var(--accent-rgb),  0.2);
     color: var(--accent);
 }
 
@@ -1128,7 +1128,7 @@
     font-weight: 800;
     font-size: 13px;
     color: var(--accent);
-    background: rgba(99, 102, 241, 0.15);
+    background: rgba(var(--accent-rgb),  0.15);
     padding: 2px 8px;
     border-radius: 6px;
 }
@@ -1158,7 +1158,7 @@
 .wizard-accordion-btn:hover {
     color: var(--text-main);
     border-color: var(--accent);
-    background: rgba(99, 102, 241, 0.05);
+    background: rgba(var(--accent-rgb),  0.05);
 }
 
 .wizard-accordion-content {
@@ -1225,7 +1225,7 @@
 
     .wizard-body {
         padding: 24px 18px;
-        border-radius: 14px;
+        border-radius: 9px;
     }
 
     .wizard-guide-cards {
@@ -1290,7 +1290,7 @@
     padding: 16px 24px;
     background: var(--bg-base);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     width: 100%;
     max-width: 400px;
 }
@@ -1302,7 +1302,7 @@
     padding: 16px;
     background: rgba(54, 179, 126, 0.06);
     border: 1px dashed rgba(54, 179, 126, 0.3);
-    border-radius: 12px;
+    border-radius: 8px;
 }
 
 .wizard-try-btn {
@@ -1388,7 +1388,7 @@
     padding: 10px 14px;
     background: var(--bg-base);
     border: 1.5px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s ease;
     text-align: left;
@@ -1403,7 +1403,7 @@
 
 .wizard-theme-card.active {
     border-color: var(--accent);
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(var(--accent-rgb),  0.08);
     box-shadow: 0 0 0 1px var(--accent);
 }
 
@@ -1442,7 +1442,7 @@
 .wizard-profile-card {
     background: var(--bg-base);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 16px;
     margin-bottom: 14px;
     text-align: left;
@@ -1485,7 +1485,7 @@
     padding: 14px;
     background: var(--bg-base);
     border: 1.5px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s ease;
     text-align: left;
@@ -1499,7 +1499,7 @@
 
 .wizard-entry-tile.active {
     border-color: var(--accent);
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(var(--accent-rgb),  0.08);
     box-shadow: 0 0 0 1px var(--accent);
 }
 
@@ -1537,7 +1537,7 @@
     padding: 14px;
     background: var(--bg-base);
     border: 1.5px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     cursor: pointer;
     transition: all 0.2s ease;
     text-align: left;
@@ -1551,7 +1551,7 @@
 
 .wizard-home-card.active {
     border-color: var(--accent);
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(var(--accent-rgb),  0.08);
     box-shadow: 0 0 0 1px var(--accent);
 }
 
@@ -1583,7 +1583,7 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--accent);
-    background: rgba(99, 102, 241, 0.1);
+    background: rgba(var(--accent-rgb),  0.1);
     border: 1px dashed var(--accent);
     border-radius: 10px;
     cursor: pointer;
@@ -1594,7 +1594,7 @@
 }
 
 .wizard-btn-demo:hover {
-    background: rgba(99, 102, 241, 0.2);
+    background: rgba(var(--accent-rgb),  0.2);
     transform: translateY(-1px);
 }
 
@@ -1663,7 +1663,7 @@
     padding: 24px 32px;
     background: var(--bg-surface);
     border: 2px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 10px;
     cursor: pointer;
     min-width: 140px;
     transition: all 0.25s ease;
@@ -1746,7 +1746,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 12px;
-    border-radius: 20px;
+    border-radius: 10px;
     font-size: 12px;
     font-weight: 600;
 }
@@ -1887,7 +1887,7 @@
     max-width: 250px !important;
     background: var(--accent-subtle) !important;
     border: 1px solid var(--accent-border) !important;
-    border-radius: 20px !important;
+    border-radius: 10px !important;
     color: var(--text-main) !important;
     font-size: 13px !important;
     font-weight: 600 !important;
@@ -1932,7 +1932,7 @@
     min-width: 200px;
     background: var(--bg-surface);
     border: 1px solid var(--accent-border);
-    border-radius: 12px;
+    border-radius: 8px;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
     padding: 6px;
     z-index: 2500;
@@ -2029,8 +2029,8 @@
 }
 
 .config-search-input:focus {
-    border-color: var(--primary, #6366f1);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    border-color: var(--primary, var(--accent));
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb),  0.15);
 }
 
 /* Barre d'onglets de configuration */
@@ -2069,9 +2069,9 @@
 
 .config-tab-btn.active {
     color: #ffffff;
-    background: var(--primary, #6366f1);
-    border-color: var(--primary, #6366f1);
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+    background: var(--primary, var(--accent));
+    border-color: var(--primary, var(--accent));
+    box-shadow: 0 2px 8px rgba(var(--accent-rgb),  0.25);
 }
 
 .config-tab-icon {
@@ -2321,7 +2321,7 @@ body.theme-titanium-light .data-table th {
     flex-direction: column;
     padding: 0;
     overflow: hidden;
-    border-radius: 20px;
+    border-radius: 10px;
     box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -2334,7 +2334,7 @@ body.theme-titanium-light .data-table th {
 .cleanup-modal-header {
     padding: 18px 24px;
     border-bottom: 1px solid var(--border-color);
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(168, 85, 247, 0.05) 100%), var(--bg-surface);
+    background: linear-gradient(135deg, rgba(var(--accent-rgb),  0.12) 0%, rgba(168, 85, 247, 0.05) 100%), var(--bg-surface);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2372,7 +2372,7 @@ body.theme-titanium-light .data-table th {
     align-items: center;
     justify-content: space-between;
     padding: 12px 18px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: 13px;
     border: 1px solid var(--border-color);
     background: var(--bg-body);
@@ -2393,8 +2393,8 @@ body.theme-titanium-light .data-table th {
 }
 
 .cleanup-status-banner.status-scanning {
-    background: rgba(99, 102, 241, 0.08);
-    border-color: rgba(99, 102, 241, 0.3);
+    background: rgba(var(--accent-rgb),  0.08);
+    border-color: rgba(var(--accent-rgb),  0.3);
     color: var(--text-main);
 }
 
@@ -2409,7 +2409,7 @@ body.theme-titanium-light .data-table th {
 .cleanup-tool-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 14px 16px;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2422,15 +2422,15 @@ body.theme-titanium-light .data-table th {
 }
 
 .cleanup-tool-card:hover {
-    border-color: rgba(99, 102, 241, 0.4);
+    border-color: rgba(var(--accent-rgb),  0.4);
     transform: translateY(-2px);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
 }
 
 .cleanup-tool-card.active {
     border-color: var(--accent);
-    background: linear-gradient(145deg, rgba(99, 102, 241, 0.08), rgba(99, 102, 241, 0.02));
-    box-shadow: 0 0 0 1px var(--accent), 0 8px 20px rgba(99, 102, 241, 0.18);
+    background: linear-gradient(145deg, rgba(var(--accent-rgb),  0.08), rgba(var(--accent-rgb),  0.02));
+    box-shadow: 0 0 0 1px var(--accent), 0 8px 20px rgba(var(--accent-rgb),  0.18);
 }
 
 .cleanup-tool-card-head {
@@ -2467,7 +2467,7 @@ body.theme-titanium-light .data-table th {
     align-items: center;
     gap: 5px;
     padding: 3px 9px;
-    border-radius: 20px;
+    border-radius: 10px;
     font-size: 12px;
     font-weight: 700;
     white-space: nowrap;
@@ -2475,9 +2475,9 @@ body.theme-titanium-light .data-table th {
 }
 
 .cleanup-badge-scanning {
-    background: rgba(99, 102, 241, 0.15);
+    background: rgba(var(--accent-rgb),  0.15);
     color: var(--accent);
-    border: 1px solid rgba(99, 102, 241, 0.3);
+    border: 1px solid rgba(var(--accent-rgb),  0.3);
     animation: cleanupScanPulse 1.4s infinite ease-in-out;
 }
 
@@ -2508,7 +2508,7 @@ body.theme-titanium-light .data-table th {
 /* Detail container */
 .cleanup-detail-panel {
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     background: var(--bg-surface);
     padding: 18px 20px 22px;
     display: flex;
@@ -2533,8 +2533,8 @@ body.theme-titanium-light .data-table th {
 }
 
 .cleanup-inspect-btn {
-    background: rgba(99, 102, 241, 0.1);
-    border: 1px solid rgba(99, 102, 241, 0.25);
+    background: rgba(var(--accent-rgb),  0.1);
+    border: 1px solid rgba(var(--accent-rgb),  0.25);
     color: var(--accent);
     font-size: 12px;
     font-weight: 600;
@@ -2548,7 +2548,7 @@ body.theme-titanium-light .data-table th {
 }
 
 .cleanup-inspect-btn:hover {
-    background: rgba(99, 102, 241, 0.2);
+    background: rgba(var(--accent-rgb),  0.2);
     border-color: var(--accent);
 }
 

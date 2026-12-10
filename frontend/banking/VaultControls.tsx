@@ -5,7 +5,7 @@ type VaultMode = 'client' | 'server' | 'locked';
 interface VaultProps {mode:VaultMode;time:string;t(key:string):string;activate():void;inline?:boolean}
 const vaultStyles = {
     client:{rgb:'16,185,129',color:'#10b981',icon:'lock-simple-open',key:'unlocked'},
-    server:{rgb:'99,102,241',color:'#6366f1',icon:'globe',key:'unlocked_remote'},
+    server:{rgb:'99,102,241',color:'var(--accent)',icon:'globe',key:'unlocked_remote'},
     locked:{rgb:'245,158,11',color:'#f59e0b',icon:'lock-simple',key:'locked'},
 };
 export function VaultIndicator({mode,time,t,activate,inline}:VaultProps) {

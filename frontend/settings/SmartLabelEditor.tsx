@@ -38,7 +38,7 @@ export function SmartLabelEditor({mapping,categories,t,save,close}: {
         } finally { setPending(false); }
     }
     return <div id="smartLabelEditModal" className="modal-overlay" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); dismiss(); } }} role="dialog" aria-modal="true" aria-labelledby="smartLabelEditTitle" style={{display: 'flex', position: 'fixed', inset: '0', background: 'rgba(0,0,0,0.6)', zIndex: '10000', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)'}} onClick={event => { if (event.target === event.currentTarget) dismiss(); }}>
-    <div className="modal" style={{width: 'min(500px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', borderRadius: '14px', boxShadow: '0 25px 60px -12px rgba(0,0,0,0.6)', padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)'}}>
+    <div className="modal" style={{width: 'min(500px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', borderRadius: '9px', boxShadow: '0 25px 60px -12px rgba(0,0,0,0.6)', padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)'}}>
         <div className="modal-header">
             <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
                 <div className="modal-header-icon-badge">✏️</div>

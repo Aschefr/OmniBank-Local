@@ -1,3 +1,4 @@
+import {LineIcon} from './LineIcon';
 import {useDismissibleMenu} from './useDismissibleMenu';
 
 interface Props {
@@ -37,7 +38,7 @@ export function DesktopThemeMenu(props:Omit<Props,'mobile'>) {
     const {open,setOpen,wrapper,trigger} = useDismissibleMenu(mobileTrigger);
     return <div id="themeMenuWrapper" ref={wrapper}>
         <button id="themeToggle" ref={trigger} data-i18n-title="tooltip_theme_manager" title={props.t('tooltip_theme_manager')}
-            aria-controls="themeMenu" aria-expanded={open} onClick={() => setOpen(value => !value)}>🌓</button>
+            aria-controls="themeMenu" aria-expanded={open} onClick={() => setOpen(value => !value)}><LineIcon name="palette" size={17} /></button>
         <div id="themeMenu" style={{display:open ? 'block' : 'none'}}>
             {open && <ThemePicker {...props} mobile={false} choose={id => {props.choose(id);setOpen(false);}}/>}
         </div>

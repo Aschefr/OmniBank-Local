@@ -15,7 +15,7 @@ export function AnalogGauge({ needleAngle, id = 'cadence', labels, animated = tr
                         <stop offset="25%" stopColor="#f59e0b" />
                         <stop offset="50%" stopColor="#10b981" />
                         <stop offset="75%" stopColor="#06b6d4" />
-                        <stop offset="100%" stopColor="#6366f1" />
+                        <stop offset="100%" stopColor="var(--accent)" />
                     </> : <>
                         <stop offset="0%" stopColor="#10b981" />
                         <stop offset="35%" stopColor="#06b6d4" />

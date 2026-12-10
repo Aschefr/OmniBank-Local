@@ -15,7 +15,7 @@ function BulkChoices({rows,free,submit,t}:BulkProps) {
     const count = selected.size;
     const draft=useContext(DraftContext)!;
     if (!rows.length) return null;
-    return <div id="mappingBulkBox" style={{background:'var(--bg-card)',border:'1px solid var(--accent-border, var(--border-color))',borderRadius:12,padding:'14px 16px',display:'flex',flexDirection:'column',gap:8}}>
+    return <div id="mappingBulkBox" style={{background:'var(--bg-card)',border:'1px solid var(--accent-border, var(--border-color))',borderRadius:8,padding:'14px 16px',display:'flex',flexDirection:'column',gap:8}}>
         <div style={{fontWeight:700,fontSize:14,color:'var(--text-main)'}}>{t(rows.length > 1 ? 'bank_sync_bulk_title_many' : 'bank_sync_bulk_title_one').replace('{n}',String(rows.length))}</div>
         <div style={{fontSize:12.5,color:'var(--text-muted)',lineHeight:1.4}}>{t('bank_sync_bulk_desc')}</div>
         {free > 0 && <div style={{fontSize:12.5,color:'var(--warning, #f59e0b)',lineHeight:1.4}}>{t(free > 1 ? 'bank_sync_bulk_free_many' : 'bank_sync_bulk_free_one').replace('{n}',String(free))}</div>}
@@ -51,7 +51,7 @@ function MappingCard({remote:r,detected,linked,locals,create,t}:RowProps) {
     const [open,setOpen] = useState(false);
     const name = useRef<HTMLInputElement>(null);
     useLayoutEffect(() => {if (open) name.current?.focus();},[open]);
-    return <div className="mapping-card-item" style={{background:'var(--bg-base)',border:'1px solid '+(linked ? 'var(--success, #10b981)' : 'var(--border-color)'),borderRadius:12,padding:'14px 18px',display:'flex',flexDirection:'column',gap:10}}>
+    return <div className="mapping-card-item" style={{background:'var(--bg-base)',border:'1px solid '+(linked ? 'var(--success, #10b981)' : 'var(--border-color)'),borderRadius:8,padding:'14px 18px',display:'flex',flexDirection:'column',gap:10}}>
         <div className="mapping-card-header" style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12}}>
             <div className="mapping-account-info"><div style={{fontWeight:700,fontSize:14,color:'var(--text-main)'}}>{r.label}</div>
                 <div style={{fontSize:12,color:'var(--text-muted)',display:'flex',gap:10,marginTop:2,flexWrap:'wrap'}}>

@@ -4,7 +4,7 @@ import {removeToast, subscribeToasts, toastSnapshot, type ToastNotice} from './t
 const palette = {
     success: ['rgba(16,185,129,0.15)', '#10b981', '✅'],
     error: ['rgba(255,86,48,0.15)', '#ff5630', '❌'],
-    info: ['rgba(99,102,241,0.15)', '#6366f1', 'ℹ️'],
+    info: ['rgba(var(--accent-rgb), 0.15)', 'var(--accent)', 'ℹ️'],
 };
 
 export function ToastItem({notice, bottom, remove}: {notice: ToastNotice & {id: number}; bottom: number; remove(id: number): void}) {

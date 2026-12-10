@@ -1679,6 +1679,9 @@ def get_autopilot_decisions_feed(
                     or snap.get("amount")
                     or 0.0
                 )
+                # Montant repris de l'opération (stocké sans signe) : une dépense s'affiche en négatif
+                if live_tx is not None and live_tx.amount is not None and float(raw_amt) == float(live_tx.amount)                         and str(live_tx.type or "").startswith("expense"):
+                    raw_amt = -abs(float(raw_amt))
         if d.decision_type in ("recurrence_promotion", "recurrence_attach"):
             raw_amt = -abs(float(raw_amt))  # une récurrence est une charge fixe, pas une recette
 

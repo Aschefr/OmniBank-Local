@@ -56,7 +56,7 @@ export function OperationDescription({ history, placeholder, customSuggestions, 
         {original.bankAmount && <> <strong className="privacy-blur" style={{ color:'var(--text-main)', fontStyle:'normal' }}>{original.bankAmount}</strong></>}{' '}
         <button type="button" title={original.restore} onClick={() => {
             enter(original.description);
-        }} style={{ background:'none', border:'none', color:'var(--accent, #6366f1)', fontSize:11, cursor:'pointer', textDecoration:'underline', padding:'0 4px' }}>
+        }} style={{ background:'none', border:'none', color:'var(--accent, var(--accent))', fontSize:11, cursor:'pointer', textDecoration:'underline', padding:'0 4px' }}>
             ({original.restore})
         </button>
     </div>}</>;

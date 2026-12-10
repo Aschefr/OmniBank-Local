@@ -2,7 +2,7 @@ import {routePresentation,useNavigationView} from './NavigationPresentation';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
-const routes = [
+export const routes = [
     {view:'overview', icon:'gauge', key:'nav_cockpit', label:'Cockpit'},
     {view:'dashboard', icon:'notebook', key:'nav_dashboard', label:'Journal'},
     {view:'all_operations', icon:'list-magnifying-glass', key:'nav_history', label:'Historique'},
@@ -35,7 +35,7 @@ export function MobileRouteTab({view,navigate}:{view:string;navigate:Navigate}) 
     const {active,hidden,buttonTitle}=routePresentation(view,model);
     return <button type="button" className={'nav-btn tabbar-btn'+(active?' active':'')+(hidden?' is-hidden':'')}
         style={hidden?{display:'none'}:undefined} data-view={view} title={buttonTitle} onClick={()=>navigate(view)}>
-        <svg className="nav-ico" aria-hidden="true"><use href={'#ni-'+route.icon}/></svg>
+        <span className="tabbar-pill"><svg className="nav-ico" aria-hidden="true"><use href={'#ni-'+route.icon}/></svg></span>
         <span data-i18n={route.key}>{window.i18n?.t(route.key) || route.label}</span>
     </button>;
 }
@@ -151,4 +151,51 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
                 </button>)}
         </div>,document.body)}
     </nav>;
+}
+
+// Menu latéral (écrans larges) : écrans principaux, outils, puis Configuration en bas. Le profil se range sous ce menu
+// (le sélecteur de profil de l'en-tête y est posé par la feuille de style).
+const mainViews = ['overview', 'dashboard', 'autopilot', 'budgets', 'analytics', 'accounts'];
+const toolViews = ['recurrences', 'all_operations', 'simulator', 'chat', 'categories', 'history'];
+
+function SideLink({view, navigate}:{view:string; navigate:Navigate}) {
+    const model = useNavigationView();
+    const route = routes.find(item => item.view === view)!;
+    const {active, hidden, alert, buttonTitle} = routePresentation(view, model);
+    if (hidden) return null;
+    const count = view === 'autopilot' ? model.reviewCount : 0;
+    return <button type="button" data-view={view} title={buttonTitle} aria-current={active ? 'page' : undefined}
+        className={'nav-btn sx-side-link' + (active ? ' active' : '')} onClick={() => navigate(view)}>
+        <svg className="nav-ico" aria-hidden="true"><use href={'#ni-' + route.icon}/></svg>
+        <span className="sx-side-label" data-i18n={route.key}>{window.i18n?.t(route.key) || route.label}</span>
+        {count > 0 && <span className={'sx-side-badge' + (alert ? ' is-new' : '')}>{count}</span>}
+    </button>;
+}
+
+export function SideNavigation({navigate, showChangelog}:{navigate:Navigate; showChangelog():void}) {
+    const [version, setVersion] = useState<string>((window.app as {_appVersion?:string} | undefined)?._appVersion || '');
+    useEffect(() => {
+        const update = (event:Event) => setVersion(String((event as CustomEvent).detail || ''));
+        window.addEventListener('sx-app-version', update);
+        return () => window.removeEventListener('sx-app-version', update);
+    }, []);
+    return <aside className="sx-side" aria-label={window.i18n?.t('nav_menu_label') || 'Menu'}>
+        <div className="sx-side-brand">
+            <button type="button" className="sx-side-home" onClick={() => navigate('overview')}>
+                <img src="/static/img/logo-coin.svg" alt="" width="30" height="30"/>
+                <span>Sesterix</span>
+            </button>
+            {version && <button type="button" className="sx-side-version" onClick={showChangelog}
+                title={window.i18n?.t('changelog_title') || 'Nouveautés'}>v{version}</button>}
+        </div>
+        <nav className="sx-side-nav">
+            {mainViews.map(view => <SideLink key={view} view={view} navigate={navigate}/>)}
+            <div className="sx-side-group" data-i18n="nav_group_tools">{window.i18n?.t('nav_group_tools') || 'Outils'}</div>
+            {toolViews.map(view => <SideLink key={view} view={view} navigate={navigate}/>)}
+        </nav>
+        <div className="sx-side-foot">
+            <SideLink view="config" navigate={navigate}/>
+            <div className="sx-side-profile-slot"/>
+        </div>
+    </aside>;
 }

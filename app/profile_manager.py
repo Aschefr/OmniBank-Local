@@ -22,7 +22,7 @@ PROFILES_DIR = os.path.join(DATA_DIR, "profiles")
 DEFAULT_PROFILE = {
     "id": "default",
     "name": "Mon Profil",
-    "color": "#6366f1",
+    "color": "#e7b24f",
     "icon": "👤",
     "currency": "EUR",
     "pay_cycle_day": 28,
@@ -228,7 +228,7 @@ def set_active_profile(profile_id: str) -> dict:
 
 def create_profile(
     name: str,
-    color: str = "#6366f1",
+    color: str = "#e7b24f",
     icon: str = "👤",
     currency: str = "EUR",
     pay_cycle_day: int = 28,
@@ -249,7 +249,7 @@ def create_profile(
     new_profile = {
         "id": profile_id,
         "name": name.strip(),
-        "color": color or "#6366f1",
+        "color": color or "#e7b24f",
         "icon": icon or "👤",
         "currency": currency or "EUR",
         "pay_cycle_day": int(pay_cycle_day) if pay_cycle_day else 28,

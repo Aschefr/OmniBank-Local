@@ -10,7 +10,7 @@ export default {component:CountdownDisplay,title:'Auto-Pilote/Prochain relevé',
 
 export const Locked:StoryObj<typeof CountdownDisplay> = {
     play:async ({canvas,args,userEvent}) => {
-        const button=canvas.getByRole('button',{name:fr.autopilot_vault_locked});
+        const button=canvas.getByRole('button',{name:fr.autopilot_vault_locked_title});
         await userEvent.click(button);
         await expect(args.unlock).toHaveBeenCalledOnce();
         await expect(args.inspect).not.toHaveBeenCalled();

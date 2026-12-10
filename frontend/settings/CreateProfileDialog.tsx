@@ -18,7 +18,7 @@ export function CreateProfileForm({t, create, preview, dismiss}: {
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
     const [enablePin, setEnablePin] = useState(false);
-    const appearance = useRef({icon: '👤', color: '#6366f1'});
+    const appearance = useRef({icon: '👤', color: '#e7b24f'});
     function close() {
         if (!pending) dismiss();
     }
@@ -50,7 +50,7 @@ export function CreateProfileForm({t, create, preview, dismiss}: {
     }
     return (
     <div id="createProfileModal" className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="createProfileModalTitle" style={{display: 'flex', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.15)', backdropFilter: 'none', zIndex: '10000', alignItems: 'center', justifyContent: 'center'}}>
-        <form onSubmit={submit} onKeyDown={event => { if (event.key === 'Escape') close(); }} style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '16px', width: '480px', maxWidth: '94vw', maxHeight: '90vh', overflowY: 'auto', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3), 0 0 0 1px var(--accent-border)', color: 'var(--text-main)'}}>
+        <form onSubmit={submit} onKeyDown={event => { if (event.key === 'Escape') close(); }} style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '480px', maxWidth: '94vw', maxHeight: '90vh', overflowY: 'auto', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3), 0 0 0 1px var(--accent-border)', color: 'var(--text-main)'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
                 <h3 id="createProfileModalTitle" style={{margin: '0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)'}}>
                     <span id="createProfileModalIcon">➕</span>
@@ -63,7 +63,7 @@ export function CreateProfileForm({t, create, preview, dismiss}: {
                 <label htmlFor="createProfileNameInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_name_label">{t('profiles_name_label')}</label>
                 <input type="text" id="createProfileNameInput" name="name" autoFocus placeholder={t('profiles_create_name_hint')} style={{width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '14px', outline: 'none'}} />
             </div>
-            <ProfileAppearance initialIcon="👤" initialColor="#6366f1" preview={preview}
+            <ProfileAppearance initialIcon="👤" initialColor="#e7b24f" preview={preview}
                 change={(icon, color) => { appearance.current = {icon, color}; }} />
             <div className="mpf-grid2" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px'}}>
                 <div>

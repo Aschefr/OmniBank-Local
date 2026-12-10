@@ -87,3 +87,23 @@ export const NouvelleSuggestion: StoryObj<typeof ReviewQueue> = {
         await expect(args.link).toHaveBeenCalledWith(5, 24);
     },
 };
+
+// « Valider les N » : seules les opérations sûres (confiance ≥ 70 %, catégorie proposée, IA terminée) sont envoyées
+export const ToutValider: StoryObj<typeof ReviewQueue> = {
+    args: {
+        validateMany: fn(async () => {}),
+        items: [
+            { id: 1, date_operation: '2026-12-01', amount: 12, type: 'expense_var', description: 'Boulangerie', category: 'Alimentation', confidence_score: 82 },
+            { id: 2, date_operation: '2026-12-02', amount: 30, type: 'expense_var', description: 'Salle de sport', category: 'Sport', confidence_score: 71 },
+            { id: 3, date_operation: '2026-12-03', amount: 8, type: 'expense_var', description: 'Achat inconnu', category: 'Divers', confidence_score: 55 },
+            { id: 4, date_operation: '2026-12-04', amount: 20, type: 'expense_var', description: 'Sans catégorie', confidence_score: 90 },
+            { id: 5, date_operation: '2026-12-05', amount: 15, type: 'expense_var', description: 'En analyse', category: 'Divers', confidence_score: 95, ai_pending: true },
+        ],
+    },
+    play: async ({ canvas, args, userEvent }) => {
+        const button = canvas.getByRole('button', { name: fr.autopilot_review_validate_all.replace('{n}', '2') });
+        await userEvent.click(button);
+        await expect(args.validateMany).toHaveBeenCalledWith([1, 2]);
+        await expect(args.validate).not.toHaveBeenCalled();
+    },
+};

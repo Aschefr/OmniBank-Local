@@ -8,7 +8,7 @@
 .chat-bubble {
     max-width: 80%;
     padding: 12px 16px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: 13px;
     line-height: 1.5;
     word-wrap: break-word;
@@ -175,7 +175,7 @@ body.theme-dark .chat-bubble.ai h3 {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--accent, #6366f1);
+    color: var(--accent, var(--accent));
 }
 
 .chat-suggestions-list {
@@ -493,7 +493,7 @@ td.privacy-blur {
     bottom: 0;
     background-color: var(--border-color, rgba(128, 128, 128, 0.35));
     transition: background-color 0.25s ease, box-shadow 0.25s ease;
-    border-radius: 16px;
+    border-radius: 10px;
 }
 
 .chat-autoscroll-slider::before {

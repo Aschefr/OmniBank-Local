@@ -119,7 +119,7 @@ export function FormattedReply({msg,actions,t}:{msg:Message;actions:ReplyActions
             <div className="chat-suggestions-list">{reply.prompts.map(({label,prompt},i)=><button key={i} type="button" className="chat-suggestion-chip" data-prompt={prompt}
                 onClick={()=>actions.sendQuickSuggestion(prompt)}><span className="chat-suggestion-chip-icon">👉</span>{' '}<span className="chat-suggestion-chip-text">{label}</span></button>)}</div></div>}</>;
     return <div data-message-content="" style={{display:'contents'}}>{msg.role!=='user' && msg.status ?
-        <><div className="ai-status-indicator" style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:12,color:'var(--accent)',padding:'4px 8px',background:'rgba(51,102,255,0.1)',borderRadius:12,marginBottom:8}}>
+        <><div className="ai-status-indicator" style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:12,color:'var(--accent)',padding:'4px 8px',background:'rgba(51,102,255,0.1)',borderRadius:8,marginBottom:8}}>
             <ChatSpinner size={10} style={{boxSizing:'border-box'}}/>{' '}<span>{msg.status}</span></div>
             <div style={{marginTop:4}}>{content}</div></> : content}</div>;
 }

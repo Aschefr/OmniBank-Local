@@ -13,7 +13,7 @@ export function RecoveryCodeDialog({code, t, copy, confirm}: Props) {
     return <div style={{position:'fixed', inset:0, zIndex:100000, background:'rgba(0,0,0,0.6)', display:'flex',
         alignItems:'center', justifyContent:'center', padding:20}}>
         <div role="dialog" aria-modal="true" aria-labelledby={title} style={{maxWidth:440, width:'100%',
-            background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:16, padding:24,
+            background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:10, padding:24,
             color:'var(--text-main)', textAlign:'center'}}>
             <div aria-hidden="true" style={{fontSize:36, marginBottom:8}}>🗝️</div>
             <h3 id={title} style={{margin:'0 0 8px'}}>{t('profiles_recovery_title', 'Code de récupération')}</h3>

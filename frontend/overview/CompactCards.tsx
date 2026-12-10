@@ -1,5 +1,7 @@
 import { renderContainer } from '../containerRoot';
 import type { WidgetStatus } from './cockpitAutopilot';
+import { SplitAmount, type InstallmentLink } from './GaugeCards';
+import { LineIcon } from '../layout/LineIcon';
 
 export interface CardBadge { className: string; label: string; title?: string }
 export interface CompactCard {
@@ -10,40 +12,64 @@ export interface CompactCard {
 export interface PilotBadge {
     status: WidgetStatus | null; open(locked: boolean): void; t(key: string, fallback: string): string;
 }
-function AutopilotBadge({ status, open, t }: PilotBadge) {
-    if (!status) return <span id="ovCockpitApBadge" />;
-    const enabled = !!status.is_enabled;
-    const locked = enabled && !status.vault_unlocked && status.bank_auto_sync_enabled !== false;
-    const badgeClass = enabled ? (locked ? 'badge-warning' : 'badge-active') : 'badge-inactive';
-    const dotClass = enabled ? (locked ? 'warning' : 'active') : 'inactive';
-    const label = enabled
-        ? (locked ? t('cockpit_ap_active_vault_locked', 'Actif · 🔒 Verrouillé') : t('cockpit_ap_active', 'Actif'))
-        : t('cockpit_ap_inactive', 'Veille');
-    const tooltip = locked
-        ? t('cockpit_ap_vault_locked_tooltip', 'Auto-Pilote actif mais coffre-fort verrouillé : les relevés bancaires automatiques sont suspendus. Cliquez pour déverrouiller.')
-        : (enabled ? t('cockpit_ap_active_tooltip', 'Auto-Pilote actif : surveillance et automatisations opérationnelles.') : t('cockpit_ap_inactive_tooltip', 'Auto-Pilote en veille.'));
-    return <span id="ovCockpitApBadge" data-opens-popover="1" className={'cockpit-card-badge ' + badgeClass}
-        title={tooltip} role="button" tabIndex={0} onClick={e => { e.stopPropagation(); open(locked); }}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(locked); } }}>
-        <span className={'cockpit-ap-dot ' + dotClass} /> <span>{label}</span>
-    </span>;
+/** Carte « À faire » : seulement ce qui attend une action (opérations à pointer, propositions, échéances en retard). */
+export interface TodoModel { overdue: InstallmentLink[]; installments(group: 'late' | 'skip'): void }
+/** Carte « Enveloppes » : mêmes lignes que le résumé du Journal (épinglées puis totaux), quatre au plus. */
+export interface EnvelopeLine { key: string; label: string; spent: number; limit: number; tone: string; open(): void }
+export interface EnvelopesModel { title: string; rows: EnvelopeLine[]; money(value: number): string }
+interface Props { cards: CompactCard[]; pilot?: PilotBadge; todo?: TodoModel; envelopes?: EnvelopesModel }
+function Envelopes({ title, rows, money }: EnvelopesModel) {
+    return <section className="sx-card sx-envs" aria-label={title}><h3 className="sx-card-title">{title}</h3>
+        {rows.map(row => <button key={row.key} type="button" className={'sx-env-row is-' + row.tone} onClick={row.open}>
+            <span className="sx-env-head"><span className="sx-env-name">{row.label}</span>
+                <span className="sx-env-amt privacy-blur"><strong>{money(row.spent)}</strong> / {money(row.limit)}</span></span>
+            <span className="sx-bar"><span className="sx-bar-fill" style={{ width: (row.limit > 0 ? Math.min(100, row.spent / row.limit * 100) : 0) + '%' }} /></span>
+        </button>)}</section>;
 }
-interface Props { cards: CompactCard[]; pilot?: PilotBadge }
-export function CompactCards({ cards, pilot }: Props) {
-    return <>{cards.map(card => <div key={card.id} className="cockpit-compact-card clickable" title={card.tooltip}
+function TodoRow({ icon, title, sub, tip, count, open }: { icon: string; title: string; sub?: string; tip?: string; count?: number; open(): void }) {
+    return <button type="button" className="sx-todo-row" title={tip} onClick={open}>
+        <span className="sx-todo-ico"><LineIcon name={icon} size={17} /></span>
+        <span className="sx-todo-text"><span className="sx-todo-title">{title}</span>
+            {sub && <span className="sx-todo-sub">{sub}</span>}</span>
+        {!!count && <span className="sx-todo-count">{count > 99 ? '99+' : count}</span>}
+        <LineIcon name="caret-right" size={14} className="sx-todo-caret" />
+    </button>;
+}
+function Todo({ reconcile, pilot, todo }: { reconcile?: CompactCard; pilot?: PilotBadge; todo?: TodoModel }) {
+    const t = pilot?.t ?? ((key: string, fallback: string) => window.i18n?.t(key) || fallback);
+    const status = pilot?.status;
+    const reviews = status?.review_queue_count ?? 0;
+    const locked = !!status?.is_enabled && !status.vault_unlocked && status.bank_auto_sync_enabled !== false;
+    const count = Number(reconcile?.value) || 0;
+    const rows = [
+        locked && pilot && <TodoRow key="vault" icon="lock-simple" title={t('sx_unlock_vault', 'Déverrouiller le coffre')}
+            sub={t('sx_unlock_vault_sub', 'Relevés bancaires automatiques en pause')} open={() => pilot.open(true)} />,
+        count > 0 && reconcile && <TodoRow key="reconcile" icon="check" title={reconcile.title} sub={reconcile.subtitle} count={count} open={reconcile.open} />,
+        pilot && reviews > 0 && <TodoRow key="pilot" icon="steering-wheel" title={t('sx_todo_pilot', "Propositions de l'Auto-Pilote")}
+            sub={status?.is_enabled ? t('cockpit_ap_active', 'Actif') : t('cockpit_ap_inactive', 'Veille')}
+            count={reviews} open={() => window.app.loadView('autopilot')} />,
+        ...(todo?.overdue ?? []).map(link => <TodoRow key={link.group} icon="clock-counter-clockwise" title={link.text} tip={link.title}
+            open={() => todo!.installments(link.group)} />),
+    ].filter(Boolean);
+    return <section className="sx-card sx-todo" aria-label={t('sx_todo_title', 'À faire')}>
+        <h3 className="sx-card-title">{t('sx_todo_title', 'À faire')}</h3>
+        {rows.length ? <div className="sx-todo-list">{rows}</div> : <p className="sx-todo-empty">{t('sx_todo_empty', 'Rien en attente.')}</p>}
+    </section>;
+}
+export function CompactCards({ cards, pilot, todo, envelopes }: Props) {
+    const reconcile = cards.find(card => card.id === 'dashboard');
+    return <>{cards.filter(card => card !== reconcile).map(card => <div key={card.id} className={'sx-card sx-tile clickable sx-tile-' + card.id} title={card.tooltip}
         role="button" tabIndex={0} aria-label={card.title} onClick={card.open}
         onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.open(); } }}>
-        <div className="cockpit-card-header"><div className="cockpit-card-title">
-            <span className="cockpit-card-icon">{card.icon}</span> <span>{card.title}</span></div>
-            {card.badge && <span className={'cockpit-card-badge ' + card.badge.className} title={card.badge.title}
-                style={{ fontSize: 10, padding: '2px 7px' }}>{card.badge.label}</span>}
-            {card.id === 'dashboard' && pilot && <AutopilotBadge {...pilot} />}
-        </div>
-        <div className={['cockpit-card-value', card.id !== 'dashboard' && 'privacy-blur', card.color].filter(Boolean).join(' ')}>{card.value}</div>
-        <div className="cockpit-card-sub">{card.subtitle}</div>
-        {card.extra && <div className="cockpit-card-sub-extra privacy-blur" title={card.extra.title}>{card.extra.text}</div>}
-        {card.id !== 'projection' && <span className="cockpit-card-arrow">→</span>}
-    </div>)}</>;
+        <div className="sx-tile-label">{card.title}
+            {card.badge && <span className={'cockpit-card-badge ' + card.badge.className} title={card.badge.title}>{card.badge.label}</span>}</div>
+        <div className={['sx-tile-value privacy-blur', card.color].filter(Boolean).join(' ')}>
+            {typeof card.value === 'string' ? <SplitAmount text={card.value} /> : card.value}</div>
+        <div className="sx-tile-sub">{card.subtitle}</div>
+        {card.extra && <div className="sx-tile-sub privacy-blur" title={card.extra.title}>{card.extra.text}</div>}
+    </div>)}
+        <Todo reconcile={reconcile} pilot={pilot} todo={todo} />
+        {envelopes && envelopes.rows.length > 0 && <Envelopes {...envelopes} />}</>;
 }
 
 const models = new WeakMap<HTMLElement, Props>();

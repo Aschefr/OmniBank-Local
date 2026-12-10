@@ -46,7 +46,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                 🤖 {window.i18n?.t('autopilot_badge_driven') || 'Auto-Pilote'}
             </span>);
     return <div id="smartLabelsAutomationsModal" role="dialog" aria-modal="true" aria-label={title} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }} onClick={event => { if (event.target === event.currentTarget) close(); }} className="modal-overlay" style={{position: 'fixed', inset: '0', zIndex: '10000', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflowY: 'auto', padding: 'clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px)', boxSizing: 'border-box'}}>
-<div className="modal smart-labels-automations-modal" style={{width: '96%', maxWidth: '640px', minWidth: '0', maxHeight: 'min(90vh, 90dvh)', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '14px', boxShadow: 'var(--shadow-md)', padding: '0', overflow: 'hidden', animation: 'modalFadeIn 0.3s ease'}}>
+<div className="modal smart-labels-automations-modal" style={{width: '96%', maxWidth: '640px', minWidth: '0', maxHeight: 'min(90vh, 90dvh)', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '9px', boxShadow: 'var(--shadow-md)', padding: '0', overflow: 'hidden', animation: 'modalFadeIn 0.3s ease'}}>
 
 
                 <div className="automations-modal-header">
@@ -75,7 +75,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
 
                         <div style={{padding: '12px 14px', borderRadius: '10px', border: isCreateCatsAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isCreateCatsAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)', boxShadow: isCreateCatsAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', transition: 'all 0.2s ease'}}>
                             <label style={{display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer', margin: '0'}}>
-                                <input type="checkbox" id="cfg_auto_create_missing_categories" checked={isCreateCats} onChange={event => setCreateCats(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isCreateCatsAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
+                                <input type="checkbox" id="cfg_auto_create_missing_categories" checked={isCreateCats} onChange={event => setCreateCats(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isCreateCatsAp ? '#10b981' : 'var(--accent, var(--accent))', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
                                         <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>📁</span> <span>{window.i18n?.t('autopilot_subtoggle_auto_create_missing_categories') || 'Création automatique des catégories manquantes'}</span></span>
@@ -86,7 +86,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                                     </div>
                                     <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px', padding: '6px 10px', borderRadius: '6px', background: 'var(--bg-surface)', border: '1px dashed var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
                                         <span>{window.i18n?.t('smart_label_engine_deterministic_hint') || '⚙️ Mode Déterministe : 100% hors-ligne (colonnes de relevés et règles marchands).'}</span>
-                                        <span style={{fontSize: '12px', fontWeight: '600', padding: '2px 7px', borderRadius: '4px', background: isAiEnabled ? 'rgba(99, 102, 241, 0.15)' : 'rgba(148, 163, 184, 0.15)', color: isAiEnabled ? 'var(--accent, #6366f1)' : 'var(--text-muted)'}}>
+                                        <span style={{fontSize: '12px', fontWeight: '600', padding: '2px 7px', borderRadius: '4px', background: isAiEnabled ? 'rgba(var(--accent-rgb),  0.15)' : 'rgba(148, 163, 184, 0.15)', color: isAiEnabled ? 'var(--accent, var(--accent))' : 'var(--text-muted)'}}>
                                             {isAiEnabled ? (window.i18n?.t('smart_label_engine_ai_active_hint') || '🤖 IA locale active (enrichissement sémantique)') : (window.i18n?.t('smart_label_engine_ai_disabled_hint') || '⚪ IA désactivée (mode 100% déterministe)')}
                                         </span>
                                     </div>
@@ -98,7 +98,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
 
                         <div style={{padding: '12px 14px', borderRadius: '10px', border: isChameleonAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isChameleonAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)', boxShadow: isChameleonAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', transition: 'all 0.2s ease'}}>
                             <label style={{display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer', margin: '0'}}>
-                                <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" checked={isChameleon} onChange={event => setChameleon(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isChameleonAp ? '#10b981' : 'var(--accent, #6366f1)', cursor: 'pointer'}}/>
+                                <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" checked={isChameleon} onChange={event => setChameleon(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isChameleonAp ? '#10b981' : 'var(--accent, var(--accent))', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
                                         <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>🦎</span> <span>{window.i18n?.t('autopilot_subtoggle_auto_assign_chameleon_fallback') || 'Affectation automatique des marchands polyvalents'}</span></span>

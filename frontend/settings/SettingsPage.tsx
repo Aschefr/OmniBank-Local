@@ -116,7 +116,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                         <LockTimeout initialValue={window.ProfileStorage?.get('omni_autolock_minutes') || '5'}
                             persist={saveLockTimeout} t={props.t} />
                     </div>
-                    <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '15px', fontStyle: 'italic', background: 'rgba(99,102,241,0.05)', padding: '8px 12px', borderRadius: '8px', border: '1px dashed rgba(99,102,241,0.3)'}} data-i18n="profiles_pin_recovery_hint">
+                    <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '15px', fontStyle: 'italic', background: 'rgba(var(--accent-rgb), 0.05)', padding: '8px 12px', borderRadius: '8px', border: '1px dashed rgba(var(--accent-rgb), 0.3)'}} data-i18n="profiles_pin_recovery_hint">
                         {window.i18n && window.DOMPurify ? <span dangerouslySetInnerHTML={{__html:window.DOMPurify.sanitize(window.i18n.t('profiles_pin_recovery_hint'))}}/> :
                             <>💡 Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge Sesterix (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).</>}
                     </p>

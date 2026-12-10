@@ -3,7 +3,7 @@ import {changelogRequest, loadChangelog, releaseNoteHtml, type Changelog} from '
 
 interface OpenRequest {version?:string; lang:string}
 const modalStyle = {
-    maxWidth:600, maxHeight:'80vh', borderRadius:16, boxShadow:'0 25px 60px -12px rgba(0,0,0,0.6)',
+    maxWidth:600, maxHeight:'80vh', borderRadius:10, boxShadow:'0 25px 60px -12px rgba(0,0,0,0.6)',
     padding:0, overflow:'hidden', display:'flex', flexDirection:'column',
 } as const;
 const dateOptions = {year:'numeric', month:'long', day:'numeric'} as const;
@@ -18,13 +18,13 @@ function ChangelogBody({data}: {data:Changelog}) {
     if (data.history?.length) return <div style={{paddingRight:8}}>
         {data.history.map((release, index) => <div key={release.version} style={{
             marginBottom:24, paddingBottom:20, borderBottom:'1px solid var(--border-color)',
-            ...(index === 0 && {background:'rgba(99, 102, 241, 0.02)', padding:16, borderRadius:12, border:'1px solid rgba(99, 102, 241, 0.15)'}),
+            ...(index === 0 && {background:'rgba(var(--accent-rgb),  0.02)', padding:16, borderRadius:8, border:'1px solid rgba(var(--accent-rgb),  0.15)'}),
         }}>
             <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginBottom:12}}>
                 <div style={{display:'flex',alignItems:'center'}}>
                     <h4 style={{margin:0,fontSize:15,fontWeight:700,color:'var(--text-main)'}}>{release.version === 'Unreleased'
                         ? translate('changelog_unreleased','Prochaine version') : 'Version ' + release.version}</h4>
-                    {index === 0 && <span style={{background:'rgba(99, 102, 241, 0.1)',color:'var(--accent)',border:'1px solid rgba(99, 102, 241, 0.2)',fontSize:11,padding:'2px 8px',borderRadius:6,fontWeight:'bold',marginLeft:10}}>
+                    {index === 0 && <span style={{background:'rgba(var(--accent-rgb),  0.1)',color:'var(--accent)',border:'1px solid rgba(var(--accent-rgb),  0.2)',fontSize:11,padding:'2px 8px',borderRadius:6,fontWeight:'bold',marginLeft:10}}>
                         {translate('changelog_latest','Dernière version')}
                     </span>}
                 </div>
@@ -93,7 +93,7 @@ export function ChangelogDialog({load = loadChangelog}: {load?:typeof loadChange
             <div style={{padding:'24px 28px 16px',borderBottom:'1px solid var(--border-color)',background:'var(--bg-surface)',flexShrink:0}}>
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',width:'100%'}}>
                     <div style={{display:'flex',alignItems:'center',gap:12}}>
-                        <div style={{width:40,height:40,borderRadius:12,background:'linear-gradient(135deg, #6366f1, #8b5cf6)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20}}>🎉</div>
+                        <div style={{width:40,height:40,borderRadius:8,background:'linear-gradient(135deg, var(--accent), #8b5cf6)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20}}>🎉</div>
                         <div>
                             <h3 ref={title} tabIndex={-1} id="changelogTitle" style={{margin:0,fontSize:17,fontWeight:700,letterSpacing:'-0.3px'}}>
                                 {translate('changelog_title','Nouveautés')}

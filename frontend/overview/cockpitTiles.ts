@@ -1,3 +1,4 @@
+import {budgetRows,type SidebarBudgetStats} from '../accounts/SidebarBudgets';
 import {mountCompactCards,type CompactCard,type CardBadge} from './CompactCards';
 import type {WidgetStatus} from './cockpitAutopilot';
 import {mountForecastCards, mountForecastLoading} from './ForecastCards';
@@ -654,12 +655,26 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             cadenceCenterSub = cadenceDetailText;
         }
 
+        // Grand Reste à vivre : même montant par jour que « Le point » (reste à vivre ÷ jours jusqu'à la paie)
+        let ravUntil:string|undefined;
+        if (!isOrgMode && stats.next_pay_date && ravAmount >= 0) {
+            const payISO = String(stats.next_pay_date).slice(0, 10);
+            const daysToPay = Math.max(1, Math.round((Date.parse(payISO) - Date.parse(todayISO)) / 86400000));
+            const payDay = new Date(`${payISO}T12:00:00`).toLocaleDateString(window.i18n?.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' });
+            // Arrondi à l'unité, comme la phrase du point
+            const perDay = formatCurrency(Math.round(ravAmount / daysToPay)).replace(/[.,]00(?=\D*$)/, '');
+            ravUntil = tp('sx_rav_until_pay', { date: payDay, perDay }, `jusqu'à la paie du ${payDay}, soit ${perDay} par jour`);
+        }
+        const expensesScope = !isOrgMode && remainingToDebit > 0 && totalCycleExpenses > 0
+            ? tp('sx_of_planned', { total: formatCurrency(totalCycleExpenses) }, `sur ${formatCurrency(totalCycleExpenses)} prévus`) : undefined;
+
         mountGaugeCards(gaugesContainer,{
             rav:{color:ravColorClass,label:ravLabel,tooltip:gaugeTooltip,percent:ravPercent,amount:formatCurrency(ravAmount),
                 negative:ravAmount<0,detail:ravDetailText,privateDetail:ravRef>0,planned:showPlannedArc?plannedPercent:null,
-                variant:plannedVariant,plannedTitle:plannedTooltip,note:plannedSub,provisional:ravProvisional,links},
+                variant:plannedVariant,plannedTitle:plannedTooltip,note:plannedSub,provisional:ravProvisional,links,
+                until:ravUntil,day:cycleDayLabel},
             expenses:{color:expensesColorClass,label:expensesLabel,tooltip:expensesTooltip,percent:expensesPercent,
-                amount:formatCurrency(expensesAmount),detail:expensesDetailText,sub:expensesSubText,privateDetail:remainingToDebit>0,
+                amount:formatCurrency(expensesAmount),detail:expensesDetailText,sub:expensesSubText,scope:expensesScope,privateDetail:remainingToDebit>0,
                 planned:showComingArc?expensesComingPercent:null,variant:'planned-purple',plannedTitle:expensesTooltip,note:expensesComingSub},
             cadence:{color:cadenceColorClass,label:cadenceLabel,tooltip:cadenceTooltip,angle:needleAngle,labels:analogLabels,
                 amount:cadenceCenterAmount,unit:isOrgMode?t('cockpit_org_runway_unit','m'):'/j',center:cadenceCenterSub,
@@ -730,8 +745,8 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             auditBadge={className:'badge-warning',label:`⚠️ ${tp('cockpit_org_audit_missing_docs_short', { count: missingAttachmentsCount }, `${missingAttachmentsCount} sans justificatif`)}`};
             auditSubText = tp('cockpit_org_audit_missing_docs', { count: missingAttachmentsCount, s: missingAttachmentsCount > 1 ? 's' : '' }, `${missingAttachmentsCount} justificatif${missingAttachmentsCount > 1 ? 's' : ''} manquant${missingAttachmentsCount > 1 ? 's' : ''}`);
         } else if (pendingCheckSlipsCount > 0) {
-            auditBadge={className:'badge-info',label:`📋 ${tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount }, `${pendingCheckSlipsCount} chèques`)}`};
-            auditSubText = tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount }, `${pendingCheckSlipsCount} remises en attente`);
+            auditBadge={className:'badge-info',label:`📋 ${tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount, s: pendingCheckSlipsCount > 1 ? 's' : '' }, `${pendingCheckSlipsCount} chèques`)}`};
+            auditSubText = tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount, s: pendingCheckSlipsCount > 1 ? 's' : '' }, `${pendingCheckSlipsCount} remises en attente`);
         } else {
             auditBadge={className:'badge-success',label:`✨ ${t('cockpit_org_audit_ok', 'Comptabilité à jour')}`};
             auditSubText = t('cockpit_org_audit_ok', 'Comptabilité à jour');
@@ -958,13 +973,20 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         const reconcile:CompactCard={id:'dashboard',icon:'📋',title:t('cockpit_reconcile_title','À rapprocher'),
             tooltip:t('nav_dashboard','Dashboard'),value:unreconciledCount,subtitle:t('cockpit_reconcile_sub','opérations en attente'),
             open:()=>window.app.loadView('dashboard')};
+        const pilot={status:this._apStatus,t,open:(locked:boolean)=>{
+            if(locked && typeof window.BankSyncView?.unlockVaultManually==='function') window.BankSyncView.unlockVaultManually();
+            else this.showAutopilotPopover();
+        }};
+        let envLabels:Record<string,string>={};
+        try { envLabels=JSON.parse(String(window.app?.config?.budget_sidebar_labels || '{}')) || {}; } catch { /* libellés par défaut */ }
+        const envRows=budgetRows(stats as unknown as SidebarBudgetStats,envLabels,{t,money:formatCurrency,
+            budget:id=>void window.app.scrollToBudget(id),section:(period,key)=>void window.app.scrollToBudgetSection(period,key)});
+        const envelopes={title:t('sb_envelopes','Enveloppes'),money:formatCurrency,rows:[...envRows.pinned,...envRows.totals].slice(0,4)};
+        const todo={overdue:links,installments:(group:'late'|'skip')=>this.openOverdueEcheances(group)};
         if(isOrgMode) {
             const audit:CompactCard={id:'audit',icon:'🧾',title:auditCardTitle,tooltip:auditTooltip,value:auditValue,
                 subtitle:auditSubText,badge:auditBadge,open:()=>this.showCockpitTileInfo('audit')};
-            mountCompactCards(cardsContainer,{cards:[projection,audit,reconcile],pilot:{status:this._apStatus,t,open:locked=>{
-                if(locked && typeof window.BankSyncView?.unlockVaultManually==='function') window.BankSyncView.unlockVaultManually();
-                else this.showAutopilotPopover();
-            }}});
+            mountCompactCards(cardsContainer,{cards:[projection,audit,reconcile],pilot,todo,envelopes});
         } else {
             const account=this._selectedAccountId ? this._accountsMap[this._selectedAccountId] : null;
             const balance:CompactCard={id:'accounts',icon:'🏦',
@@ -972,7 +994,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                 value:formatCurrency((account ? account.balance : stats.net_worth) || 0),
                 subtitle:account ? t('cockpit_networth_sub_account','Solde actuel du compte') : t('cockpit_networth_sub','Tous comptes et livrets'),
                 open:()=>window.app.loadView('accounts')};
-            mountCompactCards(cardsContainer,{cards:[balance,projection,reconcile]});
+            mountCompactCards(cardsContainer,{cards:[balance,projection,reconcile],pilot,todo,envelopes});
         }
 
         this._renderCockpitForecast();

@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/profiles", tags=["profiles"])
 
 class ProfileCreateRequest(BaseModel):
     name: str
-    color: Optional[str] = "#6366f1"
+    color: Optional[str] = "#e7b24f"
     icon: Optional[str] = "👤"
     currency: Optional[str] = "EUR"
     pay_cycle_day: Optional[int] = 28

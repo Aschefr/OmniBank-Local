@@ -1,0 +1,8 @@
+/* Manrope ExtraBold : titres et grands montants (SIL OFL 1.1, voir ../THIRD_PARTY_LICENSES.md) */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('./files/manrope-800.ttf') format('truetype');
+}

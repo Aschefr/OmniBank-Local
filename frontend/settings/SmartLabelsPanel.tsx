@@ -21,14 +21,14 @@ export function SmartLabelsPanel({actions}: {actions: typeof smartLabels}) {
         m.is_ignored ? 'Ignoré' : m.is_multi_category ? 'Multi' : m.is_manual ? 'Manuelle' : 'Auto'
     ], query.trim())) : mappings;
     return <>
-        <div id="configSmartLabelsCard" className="config-card" style={{marginBottom: '20px', background: 'var(--bg-surface)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)'}}>
+        <div id="configSmartLabelsCard" className="config-card" style={{marginBottom: '20px', background: 'var(--bg-surface)', padding: '20px', borderRadius: '8px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)'}}>
                 <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px'}}>
                     <h3 style={{margin: '0'}}><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></svg></span> <span data-i18n="smart_label_section_title">{window.i18n?.t('smart_label_section_title') || 'Règles de correspondance bancaire'}</span></h3>
                     <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                         <button id="btnSmartLabelsAutomations" className="btn btn-secondary" style={{padding: '4px 10px', fontSize: '12px', borderRadius: '6px', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '6px'}} onClick={() => actions.openAutomationsModal()} title={window.i18n?.t('smart_label_automations_title') || 'Paramètres des automatismes de catégorisation'}>
                             <span data-i18n="smart_label_automations_btn">{window.i18n?.t('smart_label_automations_btn') || 'Automatismes'}</span>
                         </button>
-                        <span id="smartLabelsCountBadge" className="badge" style={{background: 'rgba(99, 102, 241, 0.12)', color: 'var(--accent)', fontSize: '12px', fontWeight: '700', padding: '2px 8px', borderRadius: '10px'}}>
+                        <span id="smartLabelsCountBadge" className="badge" style={{background: 'rgba(var(--accent-rgb),  0.12)', color: 'var(--accent)', fontSize: '12px', fontWeight: '700', padding: '2px 8px', borderRadius: '10px'}}>
                             {mappings.length} {mappings.length > 1 ? window.i18n?.t('smart_label_rules_plural') || 'règles' : window.i18n?.t('smart_label_rules_singular') || 'règle'}
                         </span>
                     </div>

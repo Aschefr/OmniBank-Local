@@ -46,7 +46,7 @@ function SecurityForm({dialog,settings,t}:Props & {dialog:SecurityDialog}) {
     return <div id={deleting ? 'masterProfileDeleteModal' : 'masterProfilePinConfigModal'} role="dialog" aria-modal="true" aria-labelledby="profileSecurityTitle"
         className="modal-overlay" style={{display:'flex',background:'rgba(0,0,0,.4)',backdropFilter:'blur(4px)',zIndex:10005}}
         onKeyDown={event => {if (event.key === 'Escape' && !pending) {event.stopPropagation(); close();}}}>
-        <form onSubmit={event => {event.preventDefault();void submit();}} style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderRadius:16,width:deleting?400:380,maxWidth:'94vw',padding:24,color:'var(--text-main)'}}>
+        <form onSubmit={event => {event.preventDefault();void submit();}} style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderRadius:10,width:deleting?400:380,maxWidth:'94vw',padding:24,color:'var(--text-main)'}}>
             <h3 id="profileSecurityTitle">{deleting ? '⚠️' : '🔒'} {title}</h3>
             {deleting ? <p id="masterProfileDeleteSub">{t('profiles_delete_with_name').replace('{name}',dialog.name)}</p> : <>
                 {dialog.hasPin && <label style={{display:'block',marginBottom:14}}>{t('profiles_pin_current')}

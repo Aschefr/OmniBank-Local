@@ -207,7 +207,7 @@ body.theme-titanium-light .gantt-popover {
     .rec-table tbody {
         background: var(--bg-surface);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
+        border-radius: 8px;
         overflow: hidden;
     }
 

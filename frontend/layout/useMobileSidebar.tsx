@@ -12,9 +12,13 @@ export function useMobileSidebar() {
             event.preventDefault();
             setOpen(false);
         }
+        // Un changement d'écran hors du menu (retour arrière, lien) referme la page « Plus »
+        const close = () => setOpen(false);
         window.addEventListener(dismissMobileSidebar, dismiss);
+        window.addEventListener('hashchange', close);
         return () => {
             window.removeEventListener(dismissMobileSidebar, dismiss);
+            window.removeEventListener('hashchange', close);
             document.body.style.overflow = previous;
         };
     }, [open]);

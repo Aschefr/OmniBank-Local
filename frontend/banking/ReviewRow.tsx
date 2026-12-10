@@ -28,7 +28,7 @@ function RowActions({tx,statement,actions,labels}:Props) {
     return <>
         {!tx.already_reconciled && (tx.is_reconciled ?
             <button className="btn-action-icon" style={{color:'#f59e0b'}} onClick={()=>actions.unlinkReviewRow(id)} title={t('bank_sync_unlink_tooltip')}><span>⛓️‍💥</span></button> :
-            !dismissed && <button className="btn-action-icon" style={{color:'var(--accent, #6366f1)'}} onClick={()=>actions.openLinkFromReview(id)} title={t('bank_sync_relink_tooltip')}><span>🔗</span></button>)}
+            !dismissed && <button className="btn-action-icon" style={{color:'var(--accent, var(--accent))'}} onClick={()=>actions.openLinkFromReview(id)} title={t('bank_sync_relink_tooltip')}><span>🔗</span></button>)}
         {dismissed || tx._excluded ? <button className="btn btn-secondary review-restore-btn" style={{fontSize:12,padding:'2px 8px',borderRadius:6,height:24,display:'inline-flex',alignItems:'center',gap:4,color:'var(--accent)'}}
             onClick={()=>actions.restoreReviewRow(id)} title={t('bank_sync_btn_restore')}><span>↩️</span> <span>{t('bank_sync_btn_restore')}</span></button> :
             <button className="btn-action-del" onClick={()=>actions.removeTxRow(id)} title={t('bank_sync_ignore_row_tooltip')}>✕</button>}

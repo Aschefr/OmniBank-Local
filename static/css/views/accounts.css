@@ -68,7 +68,7 @@
 .acc-list-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     overflow: hidden;
 }
 
@@ -418,7 +418,7 @@
     overflow-y: auto;
     background: var(--bg-surface);
     border-top: 1px solid var(--border-color);
-    border-radius: 14px 14px 0 0;
+    border-radius: 9px 9px 0 0;
     padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
 }
 

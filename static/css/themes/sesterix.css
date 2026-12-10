@@ -1,0 +1,2168 @@
+/**
+ * Sesterix — socle visuel : sombre graphite ou clair albâtre, couleur du profil en accent.
+ * Chargé en dernier : redéfinit les variables et les pièces communes (menus, en-tête, boutons, titres).
+ * L'accent (--accent, --accent-button, --accent-ink…) est posé par app.applyProfileTheme().
+ */
+
+/* ─── Couleurs : clair albâtre (par défaut) ─── */
+body.theme-sx {
+    --bg-base: #f5f2ec;
+    --bg-body: #f5f2ec;
+    --bg-main: #f5f2ec;
+    --bg-surface: #ffffff;
+    --bg-card: #ffffff;
+    --bg-input: #efebe4;
+    --bg-sidebar: #efebe4;
+    --bg-secondary: #efebe4;
+    --bg-hover: rgba(60, 45, 30, 0.04);
+    --bg-surface-hover: rgba(60, 45, 30, 0.04);
+    --bg-card-hover: #faf8f4;
+    --text-main: #1c1917;
+    --text-color: #1c1917;
+    --text-muted: #625c56;
+    --border-color: #e4ded3;
+    --border-subtle: rgba(60, 45, 30, 0.07);
+    --success: #15803d;
+    --danger: #b91c1c;
+    --warning: #c2410c;
+    --color-income: #15803d;
+    --color-expense-fixed: #b91c1c;
+    --color-expense-var: #c2410c;
+    --color-transfer: #0e7490;
+    --shadow-sm: 0 1px 2px rgba(60, 45, 30, 0.06), 0 0 0 1px rgba(60, 45, 30, 0.05);
+    --shadow-md: 0 8px 24px rgba(60, 45, 30, 0.10);
+    --shadow-lg: 0 16px 40px rgba(60, 45, 30, 0.16);
+    --bg-reconciled: transparent;
+    --text-reconciled: #57534e;
+    --accent-gradient: linear-gradient(90deg, var(--accent-fill, var(--accent)), var(--accent-fill, var(--accent)));
+    --accent-glow: rgba(var(--accent-rgb), 0.14);
+    --primary: var(--accent);
+    --primary-color: var(--accent);
+    --sx-active: #ffffff;
+    --sx-pill: rgba(28, 25, 23, 0.07);
+    --sx-font-display: 'Manrope', 'Inter', sans-serif;
+}
+
+/* ─── Couleurs : sombre graphite ─── */
+body.theme-sx.theme-dark {
+    --bg-base: #121519;
+    --bg-body: #121519;
+    --bg-main: #121519;
+    --bg-surface: #1a1f25;
+    --bg-card: #1a1f25;
+    --bg-input: #232931;
+    --bg-sidebar: #161a1f;
+    --bg-secondary: #232931;
+    --bg-hover: rgba(255, 255, 255, 0.04);
+    --bg-surface-hover: rgba(255, 255, 255, 0.04);
+    --bg-card-hover: #20262d;
+    --text-main: #eef1f4;
+    --text-color: #eef1f4;
+    --text-muted: #9aa3ae;
+    --border-color: #2a3038;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --success: #7cc49e;
+    --danger: #ef7d72;
+    --warning: #e8956b;
+    --color-income: #7cc49e;
+    --color-expense-fixed: #ef7d72;
+    --color-expense-var: #e8956b;
+    --color-transfer: #6fb6d6;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
+    --bg-reconciled: transparent;
+    --text-reconciled: #b4bcc6;
+    --sx-active: rgba(255, 255, 255, 0.07);
+    --sx-pill: rgba(255, 255, 255, 0.09);
+}
+
+/* ─── Typographie : Manrope pour les titres de page ─── */
+.theme-sx .view-header-title {
+    font-family: var(--sx-font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+/* ─── Boutons : l'accent plein porte une encre lisible (sombre sur l'or, blanc sur les teintes foncées) ─── */
+.theme-sx .btn-primary {
+    color: var(--accent-ink, #ffffff);
+    box-shadow: none;
+}
+.theme-sx .btn-primary:hover {
+    color: var(--accent-ink, #ffffff);
+}
+
+/* ─── En-tête : plus de bandeau coloré, fond de page ─── */
+.theme-sx .app-header {
+    border-top: none;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-base);
+}
+
+/* ─── Écrans larges : menu latéral, en-tête réduit aux actions ─── */
+.sx-side {
+    display: none;
+}
+
+@media (min-width: 769px) {
+    .theme-sx .app-container {
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+    }
+    .theme-sx .app-container > .demo-banner {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .theme-sx .sx-side {
+        grid-column: 1;
+        grid-row: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 16px 12px 12px;
+        background: var(--bg-sidebar);
+        border-right: 1px solid var(--border-subtle);
+        scrollbar-width: thin;
+    }
+    .theme-sx .app-header {
+        grid-column: 2;
+        grid-row: 1;
+        justify-content: flex-end;
+        padding: 8px 24px;
+        border-bottom: none;
+    }
+    .theme-sx .app-header > div:first-child,
+    .theme-sx .app-header .main-nav {
+        display: none !important;
+    }
+    .theme-sx .app-body {
+        grid-column: 2;
+        grid-row: 3;
+        min-height: 0;
+    }
+    .theme-sx .app-main {
+        padding-top: 8px;
+    }
+
+    /* Le résumé des comptes ne reste qu'à côté du Journal, à droite */
+    .theme-sx .app-sidebar {
+        order: 2;
+        border-right: none;
+        border-left: 1px solid var(--border-subtle);
+        background: var(--bg-base);
+    }
+    .theme-sx:not([data-view="dashboard"]) .app-sidebar {
+        display: none;
+    }
+
+    /* Sélecteur de profil rangé au pied du menu latéral */
+    .theme-sx #profileSelector {
+        position: fixed;
+        left: 12px;
+        bottom: 12px;
+        width: 212px;
+        z-index: 1001;
+    }
+    .theme-sx #profileSelector #profileBtn {
+        width: 100% !important;
+        max-width: none !important;
+        height: 46px !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+        padding: 0 12px !important;
+        border: none !important;
+        border-radius: 8px !important;
+        background: var(--bg-input) !important;
+        color: var(--text-main) !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+    .theme-sx #profileSelector .profile-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: left;
+    }
+    .theme-sx #profileSelector #profileDropdown {
+        top: auto;
+        bottom: calc(100% + 6px);
+        left: 0;
+        right: auto;
+        width: 100%;
+    }
+    .theme-sx .sx-side-profile-slot {
+        height: 46px;
+    }
+}
+
+.sx-side-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 6px 18px;
+}
+.sx-side-home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-main);
+    font: 800 19px/1 var(--sx-font-display);
+    letter-spacing: -0.02em;
+    cursor: pointer;
+}
+.sx-side-home img {
+    width: 30px;
+    height: 30px;
+}
+.sx-side-version {
+    padding: 2px 5px;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    cursor: pointer;
+}
+.sx-side-version:hover {
+    background: var(--bg-surface-hover);
+}
+.sx-side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.sx-side-group {
+    padding: 16px 12px 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+.sx-side-foot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+}
+.theme-sx .nav-btn.sx-side-link {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+}
+.theme-sx .nav-btn.sx-side-link .nav-ico {
+    width: 19px;
+    height: 19px;
+}
+.theme-sx .nav-btn.sx-side-link:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-main);
+}
+.theme-sx .nav-btn.sx-side-link.active {
+    background: var(--sx-active);
+    color: var(--text-main);
+    font-weight: 600;
+    border-bottom: none;
+    box-shadow: none;
+}
+.theme-sx:not(.theme-dark) .nav-btn.sx-side-link.active {
+    box-shadow: 0 1px 2px rgba(60, 45, 30, 0.08);
+}
+.theme-sx .nav-btn.sx-side-link.active .nav-ico {
+    color: var(--accent);
+}
+.sx-side-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sx-side-badge {
+    padding: 1px 8px;
+    border-radius: 8px;
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+}
+.sx-side-badge.is-new {
+    background: var(--accent-button);
+    color: var(--accent-ink, #ffffff);
+}
+
+/* ─── Téléphone : en-tête mince, menu du bas à pastille ─── */
+@media (max-width: 768px) {
+    .theme-sx #mobileMenuBtn {
+        display: none !important;
+    }
+    .theme-sx .mobile-tabbar {
+        --tabbar-h: calc(66px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+        height: var(--tabbar-h);
+        border-top: 1px solid var(--border-subtle);
+        background: var(--bg-surface);
+    }
+    .theme-sx .mobile-tabbar .tabbar-btn {
+        gap: 4px;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+    .theme-sx .tabbar-pill {
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 30px;
+        border-radius: 9px;
+        transition: background 0.2s ease;
+    }
+    .theme-sx .mobile-tabbar .tabbar-btn.active {
+        color: var(--text-main);
+        font-weight: 600;
+    }
+    .theme-sx .mobile-tabbar .tabbar-btn.active .tabbar-pill {
+        background: var(--sx-pill);
+        color: var(--accent);
+    }
+}
+
+@media (min-width: 769px) {
+    .theme-sx:not(.theme-dark) #profileSelector #profileBtn {
+        background: #ffffff !important;
+        box-shadow: 0 1px 2px rgba(60, 45, 30, 0.08) !important;
+    }
+}
+
+/* ─── Cockpit : grand Reste à vivre, À faire, tuiles, Le point, Enveloppes ─── */
+.theme-sx .overview-main-title,
+.theme-sx .sx-card-title {
+    font-family: var(--sx-font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+.theme-sx .overview-root.cockpit-active .cockpit-container {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    animation: none;
+}
+.theme-sx #ovCockpitGauges,
+.theme-sx #ovCockpitCards {
+    display: contents;
+}
+.theme-sx .sx-hero { grid-column: span 8; order: 1; }
+.theme-sx .sx-todo { grid-column: span 4; order: 2; }
+.theme-sx .sx-tile-expenses { grid-column: span 3; order: 3; }
+.theme-sx .sx-tile-cadence { grid-column: span 3; order: 4; }
+.theme-sx .sx-tile-accounts,
+.theme-sx .sx-tile-projection,
+.theme-sx .sx-tile-audit { grid-column: span 3; order: 5; }
+.theme-sx .cockpit-container > #ovPoint { grid-column: span 8; order: 7; max-width: none; }
+.theme-sx .cockpit-container:not(:has(.sx-envs)) > #ovPoint { grid-column: 1 / -1; }
+.theme-sx .sx-envs { grid-column: span 4; order: 8; }
+.theme-sx .cockpit-container > .cockpit-tracking-container { grid-column: 1 / -1; order: 9; }
+.theme-sx .cockpit-container > .cockpit-forecast-container { grid-column: 1 / -1; order: 10; }
+
+@media (min-width: 769px) and (max-width: 1180px) {
+    .theme-sx .sx-hero { grid-column: span 7; }
+    .theme-sx .sx-todo { grid-column: span 5; }
+    .theme-sx .sx-tile-expenses,
+    .theme-sx .sx-tile-cadence,
+    .theme-sx .sx-tile-accounts,
+    .theme-sx .sx-tile-projection,
+    .theme-sx .sx-tile-audit { grid-column: span 6; }
+    .theme-sx .cockpit-container > #ovPoint,
+    .theme-sx .sx-envs { grid-column: 1 / -1; }
+}
+@media (max-width: 768px) {
+    .theme-sx .overview-root.cockpit-active .cockpit-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .theme-sx .sx-hero,
+    .theme-sx .sx-todo,
+    .theme-sx .cockpit-container > #ovPoint,
+    .theme-sx .sx-envs { grid-column: 1 / -1; }
+    .theme-sx .sx-tile-expenses,
+    .theme-sx .sx-tile-cadence,
+    .theme-sx .sx-tile-accounts,
+    .theme-sx .sx-tile-projection,
+    .theme-sx .sx-tile-audit { grid-column: span 1; }
+}
+
+.theme-sx .sx-card,
+.theme-sx .cockpit-container > #ovPoint {
+    min-width: 0;
+    padding: 20px 22px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    box-shadow: none;
+    box-sizing: border-box;
+}
+.theme-sx:not(.theme-dark) .sx-card,
+.theme-sx:not(.theme-dark) .cockpit-container > #ovPoint {
+    border-color: transparent;
+    box-shadow: var(--shadow-sm);
+}
+.theme-sx .sx-tile.clickable {
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+.theme-sx .sx-tile.clickable:hover {
+    border-color: var(--border-color);
+}
+.theme-sx .sx-tile.clickable:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.sx-tile-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+.sx-tile-label .cockpit-card-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+}
+.sx-tile-value {
+    margin: 10px 0 6px;
+    color: var(--text-main);
+    font: 800 26px/1.1 var(--sx-font-display);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+.sx-tile-value.text-red { color: var(--danger); }
+.sx-tile-value.text-green { color: var(--success); }
+.sx-amount-small {
+    margin-left: 1px;
+    color: var(--text-muted);
+    font-size: 0.62em;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+.theme-sx .sx-card .cockpit-gauge-detail,
+.sx-tile-sub {
+    margin: 2px 0 0;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 400;
+}
+.theme-sx .sx-card .cockpit-gauge-provisional {
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.theme-sx .sx-hero {
+    padding: 24px 28px;
+}
+.sx-hero .sx-tile-label {
+    font-size: 14px;
+}
+.sx-hero-amount {
+    margin: 12px 0 10px;
+    color: var(--text-main);
+    font: 800 60px/1 var(--sx-font-display);
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+}
+.sx-hero-amount .sx-amount-small {
+    font-size: 0.5em;
+}
+.sx-hero-amount.is-negative,
+.sx-hero-amount.is-negative .sx-amount-small {
+    color: var(--danger);
+}
+.sx-hero-until {
+    color: var(--text-muted);
+    font-size: 15px;
+}
+.sx-hero-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: 12.5px;
+}
+.theme-sx .sx-hero-foot .cockpit-gauge-detail {
+    margin: 0;
+}
+.sx-bar {
+    position: relative;
+    display: block;
+    height: 6px;
+    margin-top: 20px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--bg-input);
+}
+.sx-bar-fill,
+.sx-bar-planned {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 3px;
+    background: var(--accent-fill, var(--accent));
+}
+.sx-bar-planned {
+    opacity: 0.35;
+}
+.sx-hero.is-warning .sx-bar-fill,
+.sx-hero.is-warning .sx-bar-planned { background: var(--warning); }
+.sx-hero.is-danger .sx-bar-fill,
+.sx-hero.is-danger .sx-bar-planned { background: var(--danger); }
+.sx-tile-bar {
+    height: 4px;
+    margin-top: 14px;
+}
+.sx-tile-expenses .sx-bar-fill,
+.sx-tile-expenses .sx-bar-planned {
+    background: var(--text-muted);
+}
+.sx-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+.sx-status::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.sx-status.status-green { color: var(--success); }
+.sx-status.status-orange { color: var(--warning); }
+.sx-status.status-red { color: var(--danger); }
+
+.sx-card-title {
+    margin: 0 0 8px;
+    color: var(--text-main);
+    font-size: 16px;
+}
+.sx-todo-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 0;
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.sx-todo-row:first-child {
+    border-top: none;
+}
+.sx-todo-ico {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-muted);
+}
+.sx-todo-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.sx-todo-title {
+    color: var(--text-main);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+.sx-todo-sub {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+.sx-todo-count {
+    min-width: 26px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+}
+.sx-todo-caret {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+.sx-todo-row:hover .sx-todo-title {
+    color: var(--accent);
+}
+.sx-todo-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+.sx-todo-empty {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.sx-env-row {
+    display: block;
+    width: 100%;
+    padding: 8px 0;
+    border: none;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.sx-env-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+}
+.sx-env-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sx-env-amt {
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+.sx-env-amt strong {
+    color: var(--text-main);
+}
+.sx-env-row .sx-bar {
+    height: 4px;
+    margin-top: 7px;
+}
+.sx-env-row .sx-bar-fill { background: var(--text-muted); }
+.sx-env-row.is-near .sx-bar-fill { background: var(--warning); }
+.sx-env-row.is-over .sx-bar-fill { background: var(--danger); }
+.sx-env-row.is-over .sx-env-amt strong { color: var(--danger); }
+.sx-env-row:hover .sx-env-name { color: var(--accent); }
+
+.theme-sx .cockpit-container > #ovPoint .ov-point-title {
+    font-family: var(--sx-font-display);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: none;
+}
+.theme-sx .sx-card div.privacy-blur {
+    display: block;
+}
+.theme-sx .sx-card-title {
+    text-transform: none;
+}
+
+/* ─── Journal : lignes neutres, rond « à pointer », résumé de droite en cartes ─── */
+.sx-header-add {
+    display: none;
+}
+@media (max-width: 1024px) {
+    .theme-sx .mobile-fab {
+        display: none !important;
+    }
+    .theme-sx .sx-header-add {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        order: 9;
+        margin-left: auto;
+    }
+    /* « Période », « ⋯ » et « + Opération » groupés à droite du titre */
+    .theme-sx #timelineHeader .mobile-period-toggle:not([hidden]) ~ .sx-header-add { margin-left: 0; }
+}
+
+.theme-sx .data-table tr.non-recurrent-row,
+.theme-sx .data-table tr.recurrent-row {
+    background-color: transparent;
+}
+.theme-sx .data-table tr.non-recurrent-row::after {
+    background: transparent;
+    box-shadow: none;
+}
+.theme-sx .mobile-card-table tbody tr.reconciled-row {
+    opacity: 1;
+}
+.theme-sx .recon-date-link {
+    color: var(--text-muted);
+}
+
+/* À pointer : sur ordinateur un petit bouton « ✓ Rapprocher » teinté ; sur téléphone un rond coché discret */
+.theme-sx .recon-btn-unmatched {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+    filter: none;
+    transform: none;
+}
+.theme-sx .recon-btn-unmatched:hover,
+.theme-sx .recon-btn-unmatched:focus-visible {
+    background: var(--accent-button, var(--accent));
+    color: var(--accent-ink, #fff);
+    box-shadow: none;
+    filter: none;
+    transform: none;
+}
+@media (max-width: 1024px) {
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched {
+        width: 30px !important;
+        min-width: 30px !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 !important;
+        border: 1.5px solid var(--accent-fill, var(--accent)) !important;
+        border-radius: 50% !important;
+        background: transparent !important;
+        color: transparent !important;
+        font-size: 0 !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched::before {
+        content: '✓';
+        color: var(--accent);
+        font-size: 15px;
+        font-weight: 700;
+        opacity: .6;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched:active {
+        background: var(--accent-button, var(--accent)) !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched:active::before {
+        color: var(--accent-ink, #fff);
+        opacity: 1;
+    }
+    .theme-sx .mobile-card-table tbody tr[data-id] {
+        margin-bottom: 8px;
+        border: 1px solid var(--border-subtle);
+        box-shadow: none;
+    }
+    .theme-sx:not(.theme-dark) .mobile-card-table tbody tr[data-id] {
+        border-color: transparent;
+        box-shadow: var(--shadow-sm);
+    }
+}
+
+/* Actions de ligne : « Modifier » + « ⋯ », discrètes, nettes au survol de la ligne */
+@media (min-width: 769px) {
+    .theme-sx .timeline-table .row-actions-group {
+        display: inline-flex;
+        gap: 4px;
+        justify-content: flex-end;
+        opacity: 0.55;
+        transition: opacity 0.15s ease;
+    }
+    .theme-sx .timeline-table tr:hover .row-actions-group,
+    .theme-sx .timeline-table .row-actions-group:focus-within,
+    .theme-sx .timeline-table .row-actions-group:has([aria-expanded="true"]) {
+        opacity: 1;
+    }
+    .theme-sx .timeline-table .row-actions-group .btn-action-icon {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .theme-sx .timeline-table .row-actions-group .btn-action-icon:hover,
+    .theme-sx .timeline-table .row-actions-group .btn-action-icon[aria-expanded="true"] {
+        background: var(--bg-surface-hover);
+        border-color: var(--border-color);
+        color: var(--text-main);
+    }
+    /* Les libellés et badges se coupent avec « … » plutôt que d'élargir le tableau */
+    .theme-sx .timeline-table td:is(.col-date, .col-desc, .col-cat, .col-depuis, .col-vers, .col-type) { overflow: hidden; text-overflow: ellipsis; }
+    .theme-sx .timeline-table .account-badge .acc-badge-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Tableau en ordinateur : marges de cellule réduites pour que tout tienne sans barre de défilement */
+@media (min-width: 1025px) {
+    .theme-sx .timeline-table th:not(.col-marker),
+    .theme-sx .timeline-table tbody tr[data-id] > td:not(.row-marker) { padding-left: 10px !important; padding-right: 10px !important; }
+}
+
+/* Menu « ⋯ » d'une opération (posé au-dessus de la page) */
+.theme-sx .row-actions-menu {
+    z-index: 3000;
+    min-width: 220px;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md, 0 10px 30px -10px rgba(0, 0, 0, 0.5));
+}
+.theme-sx .row-actions-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.theme-sx .row-actions-menu button .ico { color: var(--text-muted); flex: none; }
+.theme-sx .row-actions-menu button:hover,
+.theme-sx .row-actions-menu button:focus-visible { background: var(--bg-surface-hover); outline: none; }
+.theme-sx .row-actions-menu button.is-danger,
+.theme-sx .row-actions-menu button.is-danger .ico { color: var(--color-expense, #ef4444); }
+.theme-sx .row-actions-menu button:disabled { opacity: 0.5; cursor: default; }
+
+/* Barre de période (bas du Journal) : neutre, bouton à l'accent */
+.theme-sx .paycheck-widget-inner {
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    box-shadow: var(--shadow-md);
+}
+.theme-sx .pay-period-active .paycheck-widget-title {
+    color: var(--accent);
+}
+.theme-sx .paycheck-widget-actions .btn-primary {
+    background: var(--accent-button, var(--accent));
+    color: var(--accent-ink, #fff);
+    box-shadow: none;
+}
+.theme-sx .paycheck-nav-arrows {
+    background: var(--bg-input);
+}
+
+/* Résumé de droite du Journal : cartes neutres, libellés en casse normale */
+.theme-sx .app-sidebar {
+    gap: 14px;
+    padding: 20px 18px;
+}
+.theme-sx .app-sidebar h3 {
+    margin-bottom: 8px;
+    color: var(--text-main);
+    font: 800 15px/1.2 var(--sx-font-display);
+    letter-spacing: -0.01em;
+    text-transform: none;
+}
+.theme-sx .app-sidebar .account-item {
+    border-bottom: 1px solid var(--border-subtle);
+}
+.theme-sx .app-sidebar .stat-box {
+    margin-bottom: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 10px;
+    background: var(--bg-surface) !important;
+    box-shadow: none;
+    transform: none;
+}
+.theme-sx:not(.theme-dark) .app-sidebar .stat-box {
+    border-color: transparent !important;
+    box-shadow: var(--shadow-sm);
+}
+.theme-sx .app-sidebar .stat-label {
+    color: var(--text-muted) !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0;
+    text-transform: none !important;
+}
+.theme-sx .app-sidebar .stat-value {
+    font-family: var(--sx-font-display);
+    font-size: 22px;
+    letter-spacing: -0.02em;
+}
+.theme-sx #valUnreconciled,
+.theme-sx #valPlannedExpenses {
+    color: var(--text-main) !important;
+}
+.theme-sx #nextPayBox .stat-label {
+    color: var(--text-muted) !important;
+}
+
+.theme-sx .cockpit-container > .cockpit-tracking-container,
+.theme-sx .cockpit-container > .cockpit-forecast-container {
+    max-width: none;
+    margin: 0;
+}
+.theme-sx .data-table th {
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* En-tête : icônes au trait dans des carrés arrondis discrets */
+.theme-sx .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn) {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+}
+.theme-sx .header-actions button:not(#notifMenu *):not(#themeMenu *):not(#langMenu *):not(.user-switcher-btn):not(#userSwitcherMenu *):not(.notif-action-btn):not(#langToggleBtn):not(.profile-badge):not(#profileBtn):hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-main);
+}
+.theme-sx .header-actions button.toggle-active {
+    background: var(--accent-subtle);
+    color: var(--accent);
+}
+.theme-sx #notifCountBadge {
+    background: var(--accent-button, var(--accent)) !important;
+    color: var(--accent-ink, #fff) !important;
+}
+
+/* ─── Page « Plus » (téléphone) : le tiroir devient une page pleine au-dessus du menu du bas ─── */
+.sx-more { display: none; }
+@media (max-width: 768px) {
+    .theme-sx .app-sidebar,
+    body.overview-fullscreen.theme-sx .app-sidebar.mobile-open {
+        left: 0 !important;
+        right: 0;
+        top: calc(52px + var(--safe-top, 0px)) !important;
+        bottom: calc(66px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+        width: auto !important;
+        max-width: none !important;
+        z-index: 850 !important;
+        padding: 18px 16px 28px !important;
+        background: var(--bg-body) !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        overflow-y: auto;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(8px);
+        transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+    }
+    /* Le Cockpit a sa propre règle (plus précise) pour le tiroir : la répéter ici, sinon « Plus » reste invisible */
+    .theme-sx .app-sidebar.mobile-open,
+    body.overview-fullscreen.theme-sx .app-sidebar.mobile-open {
+        display: block !important;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition: opacity .18s ease, transform .18s ease;
+    }
+    .theme-sx .sidebar-overlay { display: none !important; }
+    .theme-sx .mobile-sidebar-header,
+    .theme-sx .app-sidebar .sidebar-accounts-card,
+    .theme-sx .app-sidebar .sidebar-stats > .stat-box,
+    .theme-sx .app-sidebar #sidebarBudgetBars { display: none !important; }
+    .theme-sx .app-sidebar .mobile-nav { display: block !important; margin: 0 !important; }
+    .theme-sx .sx-more { display: block; }
+    .theme-sx .sx-more-title {
+        font: 800 30px/1.1 var(--sx-font-display);
+        letter-spacing: -.02em;
+        color: var(--text-main);
+        margin: 4px 4px 18px;
+        text-transform: none;
+    }
+    /* Le menu du bas suit la page Plus quand elle est ouverte */
+    body:has(.app-sidebar.mobile-open) .mobile-tabbar .tabbar-btn.active { color: var(--text-muted); font-weight: 500; }
+    body:has(.app-sidebar.mobile-open) .mobile-tabbar .tabbar-btn.active .tabbar-pill { background: transparent; color: inherit; }
+    .theme-sx .mobile-tabbar .tabbar-more[aria-expanded="true"] { color: var(--text-main); font-weight: 600; }
+    .theme-sx .mobile-tabbar .tabbar-more[aria-expanded="true"] .tabbar-pill { background: var(--sx-pill); color: var(--accent); }
+    /* Le sélecteur de profil d'en-tête passe dans la page Plus */
+    .theme-sx .app-header #profileSelector { display: none !important; }
+}
+.theme-sx .sx-more-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+}
+.theme-sx .sx-more-heading {
+    font: 600 13px/1.3 var(--font-body, inherit);
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    margin: 22px 6px 8px;
+}
+.theme-sx .sx-more-me {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+}
+.theme-sx .sx-more-avatar {
+    flex: 0 0 auto;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: 800 19px/1 var(--sx-font-display);
+    color: #16130c;
+}
+.theme-sx .sx-more-me-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.theme-sx .sx-more-me-text strong {
+    font: 800 17px/1.2 var(--sx-font-display);
+    color: var(--text-main);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.theme-sx .sx-more-me-text span { font-size: 13px; color: var(--text-muted); }
+.theme-sx .sx-more-me .btn { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.theme-sx .sx-more-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.theme-sx .sx-more-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.theme-sx .sx-more-chip.is-add { color: var(--text-muted); font-weight: 500; }
+.theme-sx .sx-more-dot { width: 10px; height: 10px; border-radius: 50%; }
+.theme-sx .sx-more-tools {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 12px 6px;
+}
+.theme-sx .sx-more-tool {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 2px;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 10px;
+}
+.theme-sx .sx-more-tool-ico {
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: var(--sx-pill);
+    color: var(--text-main);
+}
+.theme-sx .sx-more-tool-ico .nav-ico { width: 22px; height: 22px; }
+.theme-sx .sx-more-tool.active { color: var(--text-main); font-weight: 600; }
+.theme-sx .sx-more-tool.active .sx-more-tool-ico { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent-fill); }
+.theme-sx .sx-more-list { padding: 0; overflow: hidden; }
+.theme-sx .sx-more-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    background: none;
+    color: var(--text-main);
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+}
+.theme-sx .sx-more-row:last-child { border-bottom: 0; }
+.theme-sx .sx-more-row-ico {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: var(--sx-pill);
+    color: var(--text-muted);
+}
+.theme-sx .sx-more-row-label { flex: 1; min-width: 0; font-weight: 600; }
+.theme-sx .sx-more-caret { color: var(--text-muted); }
+.theme-sx .sx-more-seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 9px;
+    background: var(--sx-pill);
+}
+.theme-sx .sx-more-seg button {
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.theme-sx .sx-more-seg button[aria-pressed="true"] { background: var(--bg-surface); color: var(--text-main); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.theme-sx .sx-more-select {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 14px;
+}
+.theme-sx .sx-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 auto;
+    width: 46px;
+    height: 28px;
+    border-radius: 14px;
+    background: var(--sx-pill);
+    border: 1px solid var(--border-color);
+    position: relative;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+.theme-sx .sx-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: transform .15s ease, background .15s ease;
+}
+.theme-sx .sx-switch:checked { background: var(--accent-fill); border-color: var(--accent-fill); }
+.theme-sx .sx-switch:checked::after { transform: translateX(18px); background: var(--accent-ink); }
+@media (max-width: 768px) {
+    .theme-sx .app-sidebar .mobile-nav > a { margin: 18px 6px 0 !important; color: var(--text-muted) !important; font-size: 12.5px !important; }
+}
+
+/* ─── Titres de page : Manrope, sans pictogramme (comme les maquettes) ─── */
+.theme-sx .view-header h2,
+.theme-sx .view-header .view-header-title,
+.theme-sx .view-header-title {
+    font-family: var(--sx-font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: none;
+}
+.theme-sx .view-title-ico { display: none; }
+.theme-sx .sx-short { display: none; }
+@media (max-width: 768px) {
+    .theme-sx .view-header h2,
+    .theme-sx .view-header .view-header-title,
+    .theme-sx .view-header-title { font-size: 26px !important; }
+    .theme-sx .sx-long { display: none; }
+    .theme-sx .sx-short { display: inline; }
+}
+
+/* ─── Budgets ─── */
+.theme-sx .bv-tone-ok { --tone: var(--text-muted); }
+.theme-sx .bv-total--head.bv-tone-ok { --tone: var(--accent-fill); }
+.theme-sx .bv-env-pace { background: var(--text-main); opacity: .55; }
+.theme-sx .bv-total--head h3 { font-family: var(--sx-font-display); font-weight: 800; }
+.theme-sx .bv-total--head .bv-total-figures strong { font: 800 20px/1.1 var(--sx-font-display); letter-spacing: -.01em; }
+.theme-sx .bv-env {
+    border-color: var(--border-subtle);
+    border-radius: 10px;
+    padding: 11px 14px;
+}
+.theme-sx .bv-env:hover { border-color: var(--border-color); background: var(--bg-surface-hover); }
+.theme-sx .bv-env.bv-tone-over,
+.theme-sx .bv-env.bv-tone-over:hover { border-color: var(--border-subtle); }
+.theme-sx .bv-env-name strong { font-size: 14px; }
+.theme-sx .bv-env-figures { font-size: 13px; }
+.theme-sx .bv-env.bv-tone-over .bv-env-figures strong { color: var(--danger); }
+.theme-sx .bv-env-actions { opacity: .45; transition: opacity .15s ease; }
+.theme-sx .bv-env:hover .bv-env-actions,
+.theme-sx .bv-env:focus-within .bv-env-actions { opacity: 1; }
+/* Bandeau de l'Auto-Pilote des budgets : neutre, sans dégradé ni liseré */
+.theme-sx .budget-suggestions-strip {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-left-width: 1px !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+.theme-sx .budget-suggestions-strip::before { display: none !important; }
+.theme-sx .budget-suggestions-strip .btn-primary {
+    background: var(--accent-subtle) !important;
+    color: var(--accent) !important;
+    border-color: transparent !important;
+}
+.theme-sx .budget-suggestions-strip .btn-primary:hover { background: var(--accent-button) !important; color: var(--accent-ink) !important; }
+@media (max-width: 768px) {
+    .theme-sx .bv-header { flex-wrap: nowrap; }
+    .theme-sx .bv-header-actions { width: auto; flex-wrap: nowrap; }
+    .theme-sx .bv-tools { flex: 0 0 auto; }
+    .theme-sx .bv-tools-btn { width: 40px; padding: 0; justify-content: center; }
+    .theme-sx .bv-tools-btn > span, .theme-sx .bv-tools-btn > svg:last-child { display: none; }
+    .theme-sx .bv-tools-menu { left: auto; right: 0; }
+    .theme-sx .bv-btn-new { flex: 0 0 auto; padding: 0 14px; }
+    /* Une seule carte, lignes séparées */
+    .theme-sx .bv-env-list {
+        gap: 0;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .theme-sx .bv-env-list > .bv-env {
+        border: 0;
+        border-bottom: 1px solid var(--border-subtle);
+        border-radius: 0;
+        background: none;
+        padding: 13px 14px;
+    }
+    .theme-sx .bv-env-list > .bv-env:last-child { border-bottom: 0; }
+}
+@media (min-width: 769px) {
+    .theme-sx .view-header h2,
+    .theme-sx .view-header .view-header-title,
+    .theme-sx .view-header-title { font-size: 24px !important; }
+}
+
+/* ─── Comptes ─── */
+.theme-sx .sx-acc-total { margin: 4px 0 22px; }
+.theme-sx .sx-acc-total-label { display: block; font-size: 13.5px; color: var(--text-muted); margin-bottom: 4px; }
+.theme-sx .sx-acc-total-amount {
+    display: block;
+    font: 800 44px/1.05 var(--sx-font-display);
+    letter-spacing: -.025em;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+.theme-sx .sx-acc-total-amount .sx-amount-small { font-size: .55em; color: var(--text-muted); }
+.theme-sx .sx-acc-split { display: flex; gap: 4px; height: 6px; margin: 14px 0 10px; max-width: 640px; }
+.theme-sx .sx-acc-split span { border-radius: 999px; min-width: 6px; }
+.theme-sx .sx-acc-split-a, .theme-sx .sx-acc-key-a { background: var(--text-muted); }
+.theme-sx .sx-acc-split-s, .theme-sx .sx-acc-key-s { background: var(--accent-fill); }
+.theme-sx .sx-acc-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 13px; color: var(--text-muted); }
+.theme-sx .sx-acc-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
+.theme-sx .sx-acc-legend b { color: var(--text-main); font-weight: 700; margin-left: 2px; }
+.theme-sx .acc-list-card { border-color: var(--border-subtle) !important; border-radius: 12px !important; }
+.theme-sx .acc-t th { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.theme-sx .acc-group-tr td { background: transparent; padding-top: 14px; }
+.theme-sx .acc-group-title { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 600; }
+.theme-sx .acc-sect-title { text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; }
+.theme-sx .acc-row td:first-child { box-shadow: none; }
+.theme-sx .sx-acc-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.theme-sx .sx-acc-text { min-width: 0; }
+.theme-sx .sx-acc-av {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font: 800 14px/1 var(--sx-font-display);
+    color: var(--acc-color);
+    background: color-mix(in srgb, var(--acc-color) 18%, transparent);
+}
+.theme-sx .acc-row .acc-ib.acc-desk { opacity: .45; transition: opacity .15s ease; }
+.theme-sx .acc-row:hover .acc-ib.acc-desk, .theme-sx .acc-row:focus-within .acc-ib.acc-desk { opacity: 1; }
+@media (max-width: 768px) {
+    .theme-sx .acc-head { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between; flex-wrap: nowrap !important; gap: 10px; }
+    .theme-sx .acc-new-icon-btn { display: none !important; }
+    .theme-sx .acc-head-actions { display: flex; flex-wrap: nowrap; gap: 8px; width: auto; }
+    .theme-sx .acc-head .acc-head-actions .btn.acc-new-btn { display: inline-flex !important; width: auto; padding: 0 14px; }
+    .theme-sx .acc-head-actions > .btn.acc-import-btn { width: 40px; padding: 0; }
+    .theme-sx .acc-import-btn > span { display: none; }
+    .theme-sx .sx-acc-total-amount { font-size: 40px; }
+    .theme-sx .acc-list-card .acc-t td.acc-col-name { padding-left: 12px; }
+}
+
+/* ─── Titres de section et d'en-têtes de tableau : casse normale partout ─── */
+.theme-sx #mainContent h3,
+.theme-sx #mainContent th { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* ─── Auto-Pilote ─── */
+.theme-sx .ap-collapsible-card,
+.theme-sx .ap-kpi-panel,
+.theme-sx .ap-role-card {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+.theme-sx .ap-collapsible-title,
+.theme-sx .ap-feed-heading h3,
+.theme-sx .ap-kpi-panel-title { font-family: var(--sx-font-display); font-weight: 800; }
+.theme-sx .ap-kpi-label,
+.theme-sx .ap-hero-switch-state { text-transform: none !important; letter-spacing: 0 !important; }
+.theme-sx .ap-review-confirm {
+    background: var(--accent-subtle) !important;
+    color: var(--accent) !important;
+    border-color: transparent !important;
+}
+.theme-sx .ap-review-confirm:hover { background: var(--accent-button) !important; color: var(--accent-ink) !important; }
+.theme-sx .ap-review-edit {
+    background: var(--sx-pill) !important;
+    color: var(--text-main) !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+}
+.theme-sx .ap-review-edit:hover { background: var(--bg-surface-hover) !important; border-color: var(--border-color) !important; }
+@media (max-width: 768px) {
+    .theme-sx .ap-header-bar .view-header-title-group p { display: none; }
+}
+
+/* ─── Configuration ─── */
+.theme-sx .config-card {
+    border-color: var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: none;
+}
+.theme-sx .config-card h3 { font-family: var(--sx-font-display); font-weight: 800; }
+.theme-sx .config-card h3 .config-h-icon,
+.theme-sx .config-header-bar .config-h-icon { display: none; }
+.theme-sx .config-tab-btn {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+}
+.theme-sx .config-tab-btn:hover { background: var(--sx-active); border-color: transparent; }
+.theme-sx .config-tab-btn.active {
+    color: var(--text-main);
+    background: var(--sx-active);
+    border-color: transparent;
+    box-shadow: none;
+}
+.theme-sx .config-tab-btn.active .config-tab-icon { color: var(--accent); }
+.theme-sx:not(.theme-dark) .config-tab-btn.active { background: var(--bg-surface); box-shadow: 0 1px 2px rgba(41, 37, 36, .08); }
+@media (min-width: 1100px) {
+    body.theme-sx[data-view="config"] #mainContent {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        column-gap: 28px;
+        align-content: start;
+    }
+    body.theme-sx[data-view="config"] #settingsControls { display: contents; }
+    body.theme-sx[data-view="config"] .config-header-bar { grid-column: 1 / -1; }
+    body.theme-sx[data-view="config"] .config-tabs-bar {
+        grid-column: 1;
+        grid-row: 2 / span 40;
+        align-self: start;
+        position: sticky;
+        top: 12px;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 2px;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        overflow: visible;
+    }
+    body.theme-sx[data-view="config"] .config-tab-btn { width: 100%; justify-content: flex-start; padding: 9px 12px; white-space: normal; text-align: left; }
+    body.theme-sx[data-view="config"] .config-tab-pane { grid-column: 2; min-width: 0; }
+}
+/* Cartes de thème : aperçu d'abord, puis nom et pastille de choix */
+.theme-sx .theme-card { border-radius: 12px; border-width: 1px; padding: 10px 10px 12px; gap: 10px; background: var(--bg-surface); }
+.theme-sx .theme-card:hover { transform: none; box-shadow: none; border-color: var(--border-color); }
+.theme-sx .theme-card.active { background: var(--bg-surface); border-color: var(--accent-fill); box-shadow: 0 0 0 1px var(--accent-fill); }
+.theme-sx .theme-card-ui-mockup { order: -1; border-radius: 8px; }
+.theme-sx .theme-mockup-dots,
+.theme-sx .theme-mockup-badge,
+.theme-sx .theme-card-icon { display: none; }
+.theme-sx .theme-card-header { padding: 0 4px; }
+.theme-sx .theme-card-desc { margin: -4px 4px 0; font-size: 12.5px; }
+.theme-sx .theme-card-radio.active { border-color: var(--accent-fill); background: var(--accent-fill); }
+.theme-sx .theme-mockup-auto {
+    background: linear-gradient(90deg, #15181d 0 50%, #f6f3ee 50% 100%) !important;
+    border-color: var(--border-subtle) !important;
+}
+.theme-sx .theme-mockup-auto .theme-mockup-main,
+.theme-sx .theme-mockup-auto .theme-mockup-sidebar { visibility: hidden; }
+@media (max-width: 768px) {
+    .theme-sx .theme-config-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+    .theme-sx .theme-card { padding: 6px 6px 10px; }
+    .theme-sx .theme-card-title { font-size: 13px; }
+    .theme-sx .theme-card-desc { display: none; }
+    .theme-sx .theme-mockup-card-sub, .theme-sx .theme-mockup-card-label, .theme-sx .theme-mockup-card-val { display: none; }
+    .theme-sx .theme-mockup-card { min-height: 34px; }
+}
+
+/* ─── Logo : la pièce seule, ronde, sans fond carré ─── */
+.theme-sx .app-logo-img { border-radius: 0 !important; box-shadow: none !important; background: none !important; object-fit: contain; }
+
+/* ─── Fenêtres (modales) : même surface que les cartes, titres Manrope, libellés en casse normale ─── */
+.theme-sx .modal-overlay { background: rgba(8, 10, 13, 0.62); }
+.theme-sx:not(.theme-dark) .modal-overlay { background: rgba(48, 40, 30, 0.36); }
+.theme-sx .modal {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px !important;
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.5) !important;
+}
+.theme-sx .modal h2,
+.theme-sx .modal h3,
+.theme-sx .modal-header h2,
+.theme-sx .modal-header h3 {
+    font-family: var(--sx-font-display);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-transform: none;
+}
+.theme-sx .modal-header,
+.theme-sx .automations-modal-header {
+    background: var(--bg-surface) !important;
+    border-bottom-color: var(--border-subtle) !important;
+}
+.theme-sx .modal-header-icon-badge,
+.theme-sx .modal-header-icon-badge.badge-accent {
+    background: var(--bg-input);
+    border-color: transparent;
+}
+.theme-sx .modal .input-label,
+.theme-sx .modal label.input-label {
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+}
+.theme-sx .modal .op-inferred-type-badge {
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    border-radius: 6px !important;
+    font-size: 12px !important;
+}
+.theme-sx #operationModal [style*="border-top: 1px solid var(--border-color)"],
+.theme-sx #operationModal .op-modal-footer { border-color: var(--border-subtle) !important; }
+
+/* Saisie d'opération : listes Depuis / Vers / Catégorie en liste simple (lignes à plat, sélection teintée) */
+@media (min-width: 769px) {
+    .theme-sx #operationModal select.inline-input[size] {
+        padding: 3px !important;
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 8px !important;
+        background: var(--bg-input) !important;
+        font-size: 13px !important;
+    }
+    .theme-sx #operationModal select.inline-input[size] option {
+        margin: 0 !important;
+        padding: 5px 10px !important;
+        border-radius: 5px !important;
+        background: transparent !important;
+        color: var(--text-main) !important;
+        font-weight: 500;
+    }
+    .theme-sx #operationModal select.inline-input[size] option:hover {
+        background: var(--bg-surface) !important;
+    }
+    .theme-sx #operationModal select.inline-input[size] option:checked,
+    .theme-sx #operationModal select.inline-input[size]:focus option:checked {
+        --sx-sel: color-mix(in srgb, var(--accent-fill, var(--accent)) 20%, var(--bg-input));
+        background: var(--sx-sel) linear-gradient(0deg, var(--sx-sel) 0%, var(--sx-sel) 100%) !important;
+        color: var(--text-main) !important;
+        -webkit-text-fill-color: var(--text-main);
+        font-weight: 650;
+    }
+}
+
+/* ─── Résumé des comptes : bouton dans l'en-tête, sur toutes les pages (ordinateur).
+   Ouvert, il s'affiche par-dessus la page ; à côté du Journal sur grand écran, il reste affiché d'office. ─── */
+.theme-sx #sxSummaryToggle { display: none !important; }
+@media (min-width: 769px) {
+    .theme-sx #sxSummaryToggle { display: inline-flex !important; }
+    .theme-sx .app-sidebar:not(.sx-summary-open) { display: none; }
+    .theme-sx .app-sidebar.sx-summary-open,
+    .theme-sx:not([data-view="dashboard"]) .app-sidebar.sx-summary-open,
+    body.overview-fullscreen.theme-sx .app-sidebar.sx-summary-open {
+        display: flex !important;
+        position: fixed;
+        top: 52px;
+        right: 0;
+        bottom: 0;
+        width: 300px;
+        min-width: 0;
+        z-index: 900;
+        background: var(--bg-body);
+        box-shadow: -18px 0 40px -20px rgba(0, 0, 0, 0.45);
+    }
+}
+@media (min-width: 1440px) {
+    .theme-sx[data-view="dashboard"] #sxSummaryToggle { display: none !important; }
+    .theme-sx[data-view="dashboard"] .app-sidebar,
+    .theme-sx[data-view="dashboard"] .app-sidebar.sx-summary-open {
+        display: flex;
+        position: static;
+        width: 260px;
+        box-shadow: none;
+        background: var(--bg-base);
+    }
+}
+
+/* Téléphone : ronds de rapprochement ramenés à 30 px (rapproché = coche verte discrète) */
+@media (max-width: 1024px) {
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link {
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        border-width: 1.5px !important;
+        opacity: .75;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link::before { font-size: 15px !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn.ledger-review {
+        width: 30px !important;
+        min-width: 30px !important;
+        height: 30px !important;
+        min-height: 30px !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn.ledger-review .ico { width: 15px; height: 15px; }
+}
+
+/* Cap sur la prochaine période : les 4 montants passent à la ligne au lieu de déborder */
+@media (min-width: 769px) {
+    .theme-sx .cockpit-forecast-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .theme-sx .cockpit-forecast-kpi-card { min-width: 0; }
+    .theme-sx .cockpit-forecast-kpi-label,
+    .theme-sx .cockpit-forecast-kpi-sub { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (min-width: 769px) and (max-width: 1180px) {
+    .theme-sx .cockpit-forecast-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ─── Auto-Pilote sur ordinateur : une seule colonne, comme les autres pages ───
+   En-tête court, un bandeau d'état sobre, la performance en ligne de chiffres,
+   puis la revue et le journal d'audit en pleine largeur. */
+@media (min-width: 769px) {
+    .theme-sx .autopilot-container { max-width: 1180px !important; }
+    .theme-sx .ap-header-bar .sx-long { display: none !important; }
+    .theme-sx .ap-header-bar .sx-short { display: inline !important; }
+    .theme-sx .ap-header-bar .view-header-title-group p { display: none !important; }
+    .theme-sx .ap-header-bar { gap: 14px !important; margin-bottom: 18px !important; }
+
+    /* Bandeau d'état : boutons, relevé auto et interrupteur sur une ligne, sans cadres lumineux */
+    .theme-sx .autopilot-container .autopilot-header-toolbar {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px !important;
+        width: 100%;
+        padding: 0 !important;
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    .theme-sx .autopilot-toolbar-group {
+        padding: 0 !important;
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        gap: 8px !important;
+    }
+    .theme-sx .ap-header-btn {
+        height: 38px;
+        background: var(--sx-pill, var(--bg-input));
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-size: 13px;
+    }
+    .theme-sx .ap-header-btn:hover { transform: none; border-color: var(--border-color); color: var(--text-main); }
+    .theme-sx #apActiveBriquesBadge { background: var(--bg-surface) !important; color: var(--text-muted) !important; border: 0 !important; }
+    .theme-sx .bank-sync-auto-sync-widget-slot {
+        height: 38px !important;
+        border-radius: 8px !important;
+        border: 1px solid var(--border-subtle) !important;
+        background: var(--bg-surface) !important;
+        box-shadow: none !important;
+        color: var(--text-main) !important;
+    }
+    .theme-sx .bank-sync-auto-sync-widget-slot.is-locked-warning {
+        border-color: color-mix(in srgb, var(--color-warning, #f59e0b) 45%, transparent) !important;
+    }
+
+    .theme-sx .ap-hero-master-switch,
+    .theme-sx .ap-hero-master-switch.is-inactive,
+    .theme-sx .ap-hero-master-switch.is-active,
+    .theme-sx .ap-hero-master-switch.is-active[class*="preset-"] {
+        margin-left: auto;
+        height: 46px;
+        background: var(--bg-surface) !important;
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+    .theme-sx .ap-hero-master-switch:hover { border-color: var(--border-color) !important; }
+    .theme-sx .ap-hero-master-switch .ap-hero-switch-knob { box-shadow: none !important; }
+    .theme-sx .ap-hero-master-switch .ap-hero-switch-dot { box-shadow: none !important; }
+    .theme-sx .ap-hero-master-switch .ap-hero-switch-title { font-weight: 700; }
+    .theme-sx .ap-hero-master-switch .ap-cylon-scanner-slot,
+    .theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-cylon-scanner-slot {
+        background: var(--bg-input) !important;
+        border: 1px solid var(--border-subtle) !important;
+        box-shadow: none !important;
+        border-radius: 7px !important;
+    }
+    .theme-sx .ap-cylon-label,
+    .theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-cylon-label {
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+        font-size: 11.5px !important;
+        color: var(--text-muted) !important;
+        text-shadow: none !important;
+    }
+    .theme-sx .ap-cylon-time {
+        font-family: inherit !important;
+        font-size: 12.5px !important;
+        letter-spacing: 0 !important;
+        text-shadow: none !important;
+    }
+
+    /* Une colonne */
+    .theme-sx #apCockpitLayout { grid-template-columns: minmax(0, 1fr) !important; gap: 18px !important; }
+    .theme-sx .ap-left-column, .theme-sx .ap-right-column { gap: 18px !important; }
+
+    /* Performance : six chiffres sur une ligne, l'état du coffre et du dernier relevé en pied */
+    .theme-sx .ap-kpi-panel {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        row-gap: 14px;
+        padding: 16px 20px !important;
+    }
+    .theme-sx .ap-kpi-panel-header { grid-column: 1 / -1; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+    .theme-sx .ap-kpi-panel-icon,
+    .theme-sx .ap-kpi-panel-subtitle { display: none !important; }
+    .theme-sx .ap-kpi-panel-title { font-size: 15px !important; margin: 0 !important; }
+    .theme-sx .ap-kpi-panel .ap-hero-kpi-grid,
+    .theme-sx .ap-kpi-panel .ap-sec-kpi-grid { display: contents !important; }
+    .theme-sx .ap-kpi-panel .ap-hero-kpi-card,
+    .theme-sx .ap-kpi-panel .ap-sec-kpi-item {
+        display: flex !important;
+        flex-direction: column;
+        align-items: flex-start !important;
+        justify-content: flex-start;
+        gap: 2px;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0 16px !important;
+        background: none !important;
+        border: 0 !important;
+        border-left: 1px solid var(--border-subtle) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        text-align: left !important;
+    }
+    .theme-sx .ap-kpi-panel .ap-hero-kpi-card:first-child { padding-left: 0 !important; border-left: 0 !important; }
+    .theme-sx .ap-kpi-panel .ap-kpi-label,
+    .theme-sx .ap-kpi-panel .ap-sec-kpi-label {
+        order: 0;
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
+        color: var(--text-muted) !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+    }
+    .theme-sx .ap-kpi-panel .ap-hero-kpi-val,
+    .theme-sx .ap-kpi-panel .ap-sec-kpi-val {
+        order: 1;
+        font-family: var(--sx-font-display) !important;
+        font-weight: 800 !important;
+        font-size: 22px !important;
+        line-height: 1.2;
+        color: var(--text-main) !important;
+        text-shadow: none !important;
+    }
+    .theme-sx .ap-kpi-panel .ap-kpi-sub { order: 2; font-size: 12px !important; color: var(--text-muted) !important; }
+    .theme-sx .ap-kpi-panel .ap-kpi-status-list {
+        grid-column: 1 / -1;
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: 6px 28px;
+        margin: 0 !important;
+        padding: 12px 0 0 !important;
+        border-top: 1px solid var(--border-subtle) !important;
+    }
+    .theme-sx .ap-kpi-panel .ap-kpi-status-row { display: flex !important; gap: 8px; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+    .theme-sx .ap-kpi-panel .ap-kpi-status-label { color: var(--text-muted); font-size: 12.5px; }
+    .theme-sx .ap-kpi-panel .ap-kpi-status-val { font-size: 12.5px; font-weight: 600; }
+
+    /* Revue : carte neutre (plus de liseré ambré) */
+    .theme-sx #apReviewSection { border-color: var(--border-subtle) !important; background: var(--bg-surface) !important; }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+    .theme-sx .ap-kpi-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .theme-sx .ap-kpi-panel .ap-sec-kpi-item:nth-child(2) { padding-left: 0 !important; border-left: 0 !important; }
+    .theme-sx .ap-hero-master-switch { margin-left: 0; }
+}
+@media (min-width: 769px) {
+    .theme-sx .ap-kpi-panel .ap-kpi-status-list { flex-direction: row !important; }
+    .theme-sx .ap-kpi-panel .ap-kpi-status-row { justify-content: flex-start !important; width: auto !important; }
+}
+/* Revue : cartes Valider / Éditer dès que la place manque pour un tableau lisible */
+@container apReviewQueue (max-width: 900px) {
+    .theme-sx .ap-review-desktop-table { display: none !important; }
+    .theme-sx .ap-review-mobile-cards { display: flex !important; flex-direction: column; gap: 12px; }
+}
+
+/* ─── Mode compact : le Cockpit se resserre aussi (même contenu, moins d'air) ─── */
+body.compact-mode.theme-sx .overview-root.cockpit-active .cockpit-container { gap: 10px; }
+body.compact-mode.theme-sx .sx-card,
+body.compact-mode.theme-sx .cockpit-container > #ovPoint { padding: 13px 16px; }
+body.compact-mode.theme-sx .sx-hero { padding: 16px 20px; }
+body.compact-mode.theme-sx .sx-hero-amount { margin: 6px 0; font-size: 44px; }
+body.compact-mode.theme-sx .sx-hero-until { font-size: 14px; }
+body.compact-mode.theme-sx .sx-hero-foot { margin-top: 6px; }
+body.compact-mode.theme-sx .sx-card-title { margin-bottom: 4px; font-size: 15px; }
+body.compact-mode.theme-sx .sx-tile-value { margin: 6px 0 3px; font-size: 22px; }
+body.compact-mode.theme-sx .sx-todo-row { padding: 6px 0; }
+body.compact-mode.theme-sx .sx-env-row { padding: 5px 0; }
+body.compact-mode.theme-sx .cockpit-forecast-container { padding: 14px 16px !important; }
+body.compact-mode.theme-sx .cockpit-forecast-kpi-grid { gap: 8px; }
+body.compact-mode.theme-sx .cockpit-forecast-kpi-card { padding: 9px 12px; }
+@media (max-width: 768px) {
+    body.compact-mode.theme-sx .sx-hero-amount { font-size: 40px; }
+    body.compact-mode.theme-sx .sx-tile-value { font-size: 20px; }
+}
+
+/* ─── Auto-Pilote (toutes tailles) : ordre de lecture = À vérifier, puis journal d'audit, puis performance ─── */
+/* La colonne de droite se fond dans la grille pour pouvoir glisser la performance avant « Rôle et philosophie » */
+.theme-sx #apCockpitLayout { grid-template-columns: minmax(0, 1fr) !important; }
+.theme-sx #apCockpitLayout .ap-right-column { display: contents !important; }
+.theme-sx #apCockpitLayout .ap-right-column > *,
+.theme-sx #apCockpitLayout #apWorkshopMount > * { order: 3; min-width: 0; }
+.theme-sx #apCockpitLayout #apReviewSection { order: 1; }
+.theme-sx #apCockpitLayout #apDecisionCard { order: 2; }
+.theme-sx #apCockpitLayout .ap-left-column { order: 4; }
+.theme-sx #apCockpitLayout .ap-role-card-bottom { order: 5; margin-top: 0 !important; }
+/* Libellé du compte à rebours en casse de phrase */
+.theme-sx .ap-cylon-label { text-transform: none !important; letter-spacing: 0 !important; }
+@media (max-width: 768px) {
+    .theme-sx #apCockpitLayout { gap: 14px !important; }
+}
+
+@media (min-width: 769px) {
+
+    /* Performance : bandeau discret d'une ligne (libellé au-dessus du chiffre, sans sous-titres) */
+    .theme-sx .ap-kpi-panel {
+        grid-template-columns: auto repeat(6, minmax(0, 1fr));
+        align-items: center;
+        row-gap: 10px;
+        padding: 12px 18px !important;
+    }
+    .theme-sx .ap-kpi-panel-header { grid-column: 1; padding-right: 18px !important; }
+    .theme-sx .ap-kpi-panel-title { font-size: 13.5px !important; }
+    .theme-sx .ap-kpi-panel .ap-hero-kpi-card:first-child { padding-left: 16px !important; border-left: 1px solid var(--border-subtle) !important; }
+    .theme-sx .ap-kpi-panel .ap-kpi-sub { display: none !important; }
+    .theme-sx .ap-kpi-panel .ap-hero-kpi-val,
+    .theme-sx .ap-kpi-panel .ap-sec-kpi-val { font-size: 16px !important; }
+    .theme-sx .ap-kpi-panel .ap-kpi-label,
+    .theme-sx .ap-kpi-panel .ap-sec-kpi-label { font-size: 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .theme-sx .ap-kpi-panel .ap-kpi-status-list { padding-top: 9px !important; }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+    .theme-sx .ap-kpi-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .theme-sx .ap-kpi-panel-header { grid-column: 1 / -1; }
+    .theme-sx .ap-kpi-panel .ap-hero-kpi-card:first-child { padding-left: 0 !important; border-left: 0 !important; }
+}
+
+/* Rien à vérifier : la carte se réduit à une ligne */
+.theme-sx #apReviewSection:has(.ap-review-empty) .ap-collapsible-subtitle { display: none; }
+.theme-sx #apReviewSection:has(.ap-review-empty) .ap-collapsible-content { padding: 0 !important; }
+.theme-sx .ap-review-empty { padding: 12px 18px !important; text-align: left !important; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.theme-sx .ap-review-empty > div { margin: 0 !important; }
+.theme-sx .ap-review-empty > div:first-child { color: var(--success) !important; font-weight: 600; }
+
+/* ─── Auto-Pilote : un seul bloc d'état en haut (ordinateur) ───
+   Titre à gauche ; à droite l'interrupteur (état, mode, prochain relevé ou « Déverrouiller »),
+   le relevé auto, puis « Dernier relevé » et « Réglages ». Le compteur 0/12 fait doublon. */
+@media (min-width: 769px) {
+    .theme-sx .ap-header-bar { flex-direction: row !important; flex-wrap: wrap; align-items: center !important; justify-content: space-between; }
+    .theme-sx .ap-header-bar > .view-header-title-group { width: auto !important; flex: 0 1 auto; }
+    .theme-sx #apActiveBriquesBadge { display: none !important; }
+    .theme-sx .autopilot-container .autopilot-header-toolbar { width: auto; flex: 1 1 auto; justify-content: flex-end; }
+    .theme-sx .autopilot-header-toolbar > .ap-hero-master-switch { order: 0; margin-left: 0 !important; }
+    .theme-sx .autopilot-header-toolbar > .ap-toolbar-sync-group { order: 1; }
+    .theme-sx .autopilot-header-toolbar > .ap-toolbar-actions-group { order: 2; }
+}
+.theme-sx .ap-unlock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    margin-top: 1px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent-button);
+    color: var(--accent-ink, #fff);
+    font: 600 12px/1 inherit;
+    cursor: pointer;
+}
+.theme-sx .ap-unlock-btn:hover { filter: brightness(1.08); }
+
+/* Titres sans phrase d'explication */
+.theme-sx .ap-collapsible-subtitle,
+.theme-sx .ap-feed-heading p,
+.theme-sx .ap-role-card-subtitle { display: none !important; }
+.theme-sx .ap-feed-heading > span:first-child,
+.theme-sx .ap-collapsible-icon,
+.theme-sx .ap-role-card-icon { display: none !important; }
+
+/* Journal des décisions : pas d'identifiant technique de lot */
+.theme-sx .apl-batch-code { display: none !important; }
+
+/* Moins de couleurs : la couleur reste sur ce qui signale quelque chose (point d'état, confiance) */
+.theme-sx .ap-mrow-status { color: var(--text-main) !important; }
+.theme-sx .ap-mrow-status i { background: var(--text-muted); }
+.theme-sx .ap-mrow-status.badge-emerald i { background: var(--success); }
+.theme-sx .ap-mrow-status.badge-amber i { background: var(--warning); }
+.theme-sx .ap-mrow-status.badge-blue i { background: #60a5fa; }
+.theme-sx .ap-mrow-status.badge-purple i { background: #a78bfa; }
+.theme-sx #apReviewSection .account-badge {
+    background: var(--sx-pill, var(--bg-input)) !important;
+    border-color: transparent !important;
+    color: var(--text-main) !important;
+}
+.theme-sx #apReviewSection .badge:not(:has(svg)) {
+    background: var(--sx-pill, var(--bg-input)) !important;
+    border-color: transparent !important;
+    color: var(--text-main) !important;
+}
+.theme-sx #apReviewSection .badge:has(svg) {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: var(--text-muted) !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+.theme-sx #apReviewSection .badge:has(svg) svg { color: var(--warning); }
+.theme-sx .ap-role-badge-optional {
+    background: transparent !important;
+    border-color: var(--border-subtle) !important;
+    color: var(--text-muted) !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+.theme-sx .ap-summary-pill {
+    background: var(--sx-pill, var(--bg-input)) !important;
+    border-color: transparent !important;
+    color: var(--text-muted) !important;
+}
+
+/* Revue : « Valider les N » au-dessus de la liste */
+.theme-sx .ap-review-bulk {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    margin: 0 0 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-muted);
+    font-size: 12.5px;
+}
+.theme-sx .ap-review-bulk-btn { display: inline-flex !important; align-items: center; gap: 6px; }
+
+/* Auto-Pilote (téléphone) : interrupteur sans halo doré, comme sur ordinateur */
+@media (max-width: 768px) {
+    .theme-sx .ap-hero-master-switch,
+    .theme-sx .ap-hero-master-switch.is-inactive,
+    .theme-sx .ap-hero-master-switch.is-active,
+    .theme-sx .ap-hero-master-switch.is-active[class*="preset-"] {
+        background: var(--bg-surface) !important;
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+    .theme-sx .ap-hero-master-switch .ap-hero-switch-knob,
+    .theme-sx .ap-hero-master-switch .ap-hero-switch-dot { box-shadow: none !important; }
+    .theme-sx .ap-hero-master-switch .ap-cylon-scanner-slot,
+    .theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-cylon-scanner-slot {
+        background: var(--bg-input) !important;
+        border: 1px solid var(--border-subtle) !important;
+        box-shadow: none !important;
+        border-radius: 7px !important;
+    }
+    .theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-cylon-label {
+        color: var(--text-muted) !important;
+        text-shadow: none !important;
+    }
+}
+
+/* Réglages Auto-Pilote : le relevé automatique (déplacé de l'en-tête) tient sur la largeur du panneau */
+#apSettingsDrawer .ap-autosync-setting #apBankSyncGroup { display: flex !important; width: 100% !important; margin-top: 10px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+#apSettingsDrawer .ap-autosync-setting #apBankSyncGroup .bank-sync-auto-sync-widget {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+    max-width: 100%;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0 12px !important;
+    gap: 10px !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+#apSettingsDrawer .ap-autosync-setting #apBankSyncGroup .bank-sync-auto-sync-widget select { width: auto !important; min-width: 64px; flex: none !important; }
+#apSettingsDrawer .ap-autosync-setting #apBankSyncGroup .bank-sync-auto-sync-widget label { flex: none !important; }
+
+/* ─── Auto-Pilote aux couleurs du logo (indépendant de la couleur du profil) ───
+   Liseré argent → or comme le S coupé du logo, médaillon graphite cerclé d'or, mode écrit en or.
+   Le reste de la page (Valider, listes…) garde la couleur du profil : l'or reste la signature de l'Auto-Pilote. */
+.theme-sx {
+    --sx-brand-gold: #fbbf24;
+    --sx-brand-gold-mid: #f59e0b;
+    --sx-brand-gold-deep: #b45309;
+    --sx-brand-gold-text: #fbbf24;
+    --sx-brand-edge: linear-gradient(115deg, #f1f5f9 0%, #94a3b8 44%, #fbbf24 56%, #b45309 100%);
+}
+.theme-sx:not(.theme-dark) {
+    --sx-brand-gold-text: #a16207;
+    --sx-brand-edge: linear-gradient(115deg, #64748b 0%, #cbd5e1 42%, #f59e0b 58%, #b45309 100%);
+}
+body.theme-sx .ap-hero-master-switch.is-active,
+body.theme-sx .ap-hero-master-switch.is-active[class*="preset-"] {
+    background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--sx-brand-edge) border-box !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 0 18px -6px rgba(245, 158, 11, 0.30) !important;
+}
+body.theme-sx .ap-hero-master-switch.is-active .ap-hero-switch-knob,
+body.theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-hero-switch-knob {
+    background: radial-gradient(circle at 35% 30%, #3a424e, #161c24 72%) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1.5px var(--sx-brand-gold-mid) !important;
+    color: var(--sx-brand-gold) !important;
+}
+body.theme-sx .ap-hero-master-switch.is-active .ap-hero-switch-knob svg { color: var(--sx-brand-gold) !important; }
+body.theme-sx .ap-hero-master-switch.is-active .ap-hero-switch-dot,
+body.theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-hero-switch-dot { background: var(--sx-brand-gold-mid) !important; box-shadow: none !important; }
+body.theme-sx .ap-hero-master-switch.is-active .ap-hero-switch-state,
+body.theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-hero-switch-state { color: var(--sx-brand-gold-text) !important; }
+/* Lumière du « Prochain relevé » : même faisceau et même traînée, seules les teintes passent à l'or du logo */
+body.theme-sx .ap-hero-master-switch.is-active .ap-cylon-eye,
+body.theme-sx .ap-hero-master-switch.is-active[class*="preset-"] .ap-cylon-eye {
+    --ap-cylon-tail: 245, 158, 11;
+    --ap-cylon-glow: 251, 191, 36;
+    --ap-cylon-core: #fffbeb;
+}
+/* Bouton « Déverrouiller » (texte blanc ≥ 4,5:1 sur l'or foncé) */
+.theme-sx .ap-unlock-btn { background: var(--sx-brand-gold-deep) !important; color: #fff !important; }
+.theme-sx .ap-unlock-btn:hover { background: #9a4507 !important; filter: none; }
+/* Badge « 0/12 » de Réglages */
+.theme-sx #apActiveBriquesBadge {
+    background: rgba(245, 158, 11, 0.14) !important;
+    color: var(--sx-brand-gold-text) !important;
+    border-color: rgba(245, 158, 11, 0.55) !important;
+}
+/* Entrée Auto-Pilote du menu (ordinateur) et de la barre du bas (téléphone) */
+.theme-sx .nav-btn.sx-side-link.active[data-view="autopilot"] .nav-ico { color: var(--sx-brand-gold-mid); }
+@media (max-width: 768px) {
+    .theme-sx .mobile-tabbar .tabbar-btn.active[data-view="autopilot"] .tabbar-pill {
+        background: rgba(245, 158, 11, 0.14);
+        color: var(--sx-brand-gold-mid);
+    }
+}
+
+/* ─── Auto-Pilote : à l'activation, un reflet clair traverse une fois l'interrupteur et son liseré s'illumine ───
+   (le halo est porté par le reflet : l'ombre de l'interrupteur est figée par une règle !important) */
+body.theme-sx .ap-hero-master-switch.ap-switch-engaged::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 236, 179, 0.05) 44%, rgba(255, 240, 200, 0.30) 50%, rgba(255, 236, 179, 0.05) 56%, transparent 62%) no-repeat;
+    background-size: 250% 100%;
+    background-position: 130% 0;
+    pointer-events: none;
+    animation: sxSwitchSheen 1.1s ease-in-out forwards, sxSwitchGlow 1.2s ease-out;
+}
+body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
+    background-image: linear-gradient(105deg, transparent 38%, rgba(245, 158, 11, 0.04) 44%, rgba(245, 158, 11, 0.20) 50%, rgba(245, 158, 11, 0.04) 56%, transparent 62%);
+}
+@keyframes sxSwitchSheen {
+    to { background-position: -30% 0; }
+}
+@keyframes sxSwitchGlow {
+    35% { box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 26px -4px rgba(245, 158, 11, 0.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.theme-sx .ap-hero-master-switch.ap-switch-engaged::after { content: none; }
+}
+
+/* ─── Journal (téléphone) : l'état de rapprochement devient une pastille en bas à droite de la carte ───
+   Plus de colonne de ronds à droite : le libellé reprend la largeur. « À faire » = contour (cercle vide),
+   « fait » = « ✓ Rapprochée » en gris discret ; la coche est réservée à ce qui est rapproché. */
+.recon-txt-phone,
+.recon-btn > .recon-txt-phone,
+.recon-on-phone { display: none; }
+@media (max-width: 1024px) {
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id]:has(> td.col-recon .recon-btn),
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id]:has(> td.col-recon .recon-date-link) {
+        padding-right: 12px !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon,
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon:has(.recon-btn),
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon:has(.recon-date-link) {
+        position: static !important;
+        transform: none !important;
+        order: 8;
+        margin: 0 0 0 auto !important;
+        display: flex !important;
+        justify-content: flex-end;
+    }
+    /* Récurrence / pièce jointe / enveloppe : à la suite de la catégorie ; si la place manque, seule la pastille
+       passe à la ligne, toujours calée à droite */
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-mflags { margin-left: 0 !important; }
+
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon :is(.recon-btn, .recon-date-link, .recon-badge) {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 5px;
+        width: auto !important;
+        min-width: 0 !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        max-height: none !important;
+        padding: 0 10px !important;
+        border: 0 !important;
+        border-radius: 7px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        text-decoration: none !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon :is(.recon-btn, .recon-date-link, .recon-badge) span { display: inline !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon :is(.recon-btn, .recon-badge) .ico { width: 14px !important; height: 14px !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn.ledger-review {
+        width: auto !important;
+        min-width: 0 !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 10px !important;
+        border-radius: 7px !important;
+    }
+
+    /* À rapprocher : contour couleur du profil, cercle vide */
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched {
+        border: 1.5px solid var(--accent-fill, var(--accent)) !important;
+        color: var(--accent) !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched::before {
+        content: '' !important;
+        width: 10px;
+        height: 10px;
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+        opacity: 1 !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched .recon-txt { display: none !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched .recon-txt-phone { display: inline !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-unmatched:active {
+        background: var(--accent-button, var(--accent)) !important;
+        border-color: var(--accent-button, var(--accent)) !important;
+        color: var(--accent-ink, #fff) !important;
+    }
+
+    /* À vérifier (Auto-Pilote) et rapprochée à confirmer : ambre */
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon :is(.recon-btn-review, .ledger-review) {
+        background: rgba(245, 158, 11, 0.14) !important;
+        color: #fbbf24 !important;
+    }
+    .theme-sx:not(.theme-dark) .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon :is(.recon-btn-review, .ledger-review) { color: #a16207 !important; }
+
+    /* À venir à la banque, en attente en ligne, ignorée : gris */
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon :is(.recon-btn-coming, .recon-badge) {
+        background: var(--sx-pill, var(--bg-input)) !important;
+        color: var(--text-muted) !important;
+        font-weight: 600 !important;
+    }
+    /* Trouvée en banque : un appui valide → pastille pleine */
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-btn-matched {
+        background: var(--accent-button, var(--accent)) !important;
+        color: var(--accent-ink, #fff) !important;
+    }
+
+    /* Rapprochée : « ✓ Rapprochée le 04/12 », gris, sans cadre (un appui annule, comme avant) */
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link {
+        padding: 0 2px !important;
+        color: var(--text-muted) !important;
+        font-weight: 600 !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link::before { content: none !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link > .recon-mark {
+        display: inline !important;
+        color: var(--text-muted) !important;
+        font-size: 12px !important;
+        margin-right: 0 !important;
+    }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link > .recon-on-phone { display: inline !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link > .recon-date-full { display: none !important; }
+    /* Rapprochée mais à confirmer / en attente en ligne : la pastille d'état remplace la date */
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-cell-stack { display: flex; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-cell-stack > .recon-date-link { display: none !important; }
+    .theme-sx .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-cell-stack > :not(.recon-date-link) { display: inline-flex !important; }
+}

@@ -1,21 +1,5 @@
 {
   "fr": {
-    "missionCopy": {
-      "upstream": [
-        "Mode Équilibré (5)",
-        "Flux quotidien, auto-pointage et suggestions budgétaires gérés en toute sécurité sans modification structurelle.",
-        "✓ Relevés à l'import",
-        "✓ Pointage Auto (85%)",
-        "✓ 0 Automatismes Actifs"
-      ],
-      "previous": [
-        "Mode Équilibré (8)",
-        "Flux quotidien, auto-pointage et suggestions budgétaires gérés en toute sécurité sans modification structurelle.",
-        "✓ Relevés à l'import",
-        "✓ Pointage Auto (85%)",
-        "✓ 2 Automatismes Actifs"
-      ]
-    },
     "options": {
       "upstream": [
         {
@@ -300,22 +284,6 @@
     }
   },
   "en": {
-    "missionCopy": {
-      "upstream": [
-        "Balanced Mode (5)",
-        "Daily stream, auto-reconciliation, and budget suggestions safely managed without structural changes.",
-        "✓ Import sync only",
-        "✓ Auto-Reconciliation (85%)",
-        "✓ 0 Active Automations"
-      ],
-      "previous": [
-        "Balanced Mode (8)",
-        "Daily stream, auto-reconciliation, and budget suggestions safely managed without structural changes.",
-        "✓ Import sync only",
-        "✓ Auto-Reconciliation (85%)",
-        "✓ 2 Active Automations"
-      ]
-    },
     "options": {
       "upstream": [
         {

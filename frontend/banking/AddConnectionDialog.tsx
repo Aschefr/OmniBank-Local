@@ -71,7 +71,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
     return <BankDialogFrame id="addBankModal" level={10000} opacity={0.65} open labelledBy="addBankModalHeaderTitle">
         <form noValidate onSubmit={submit} onKeyDown={event => {
             if (event.key === 'Escape' && !busy) { event.stopPropagation(); close(); }
-        }} style={{background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:18,width:'95%',maxWidth:650,maxHeight:'90vh',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        }} style={{background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:10,width:'95%',maxWidth:650,maxHeight:'90vh',display:'flex',flexDirection:'column',overflow:'hidden'}}>
             <div className="modal-header">
                 <div className="modal-header-icon-badge">🏦</div>
                 <div className="modal-header-info" style={{flex:1}}>
@@ -113,7 +113,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
                         <h4>{t('bank_sync_credentials_title')}</h4>
                         <button type="button" className="btn btn-secondary" onClick={() => setBackend(null)}>{t('bank_sync_change_bank_btn')}</button>
                     </div>
-                    <p id="selectedBankBanner" style={{padding:"10px 14px",background:"rgba(99,102,241,0.1)",border:"1px solid rgba(99,102,241,0.25)",borderRadius:10,margin:"14px 0 16px",fontSize:13,fontWeight:600,color:"var(--accent)"}}>🏦 <strong>{backend.description || backend.name}</strong> ({backend.name})</p>
+                    <p id="selectedBankBanner" style={{padding:"10px 14px",background:"rgba(var(--accent-rgb), 0.1)",border:"1px solid rgba(var(--accent-rgb), 0.25)",borderRadius:10,margin:"14px 0 16px",fontSize:13,fontWeight:600,color:"var(--accent)"}}>🏦 <strong>{backend.description || backend.name}</strong> ({backend.name})</p>
                     <div style={{marginBottom:14}}>
                         <label htmlFor="connLabelInput" style={{display:"block",fontSize:13,fontWeight:600,marginBottom:6}}>{t('bank_sync_conn_label')}</label>
                         <input autoFocus type="text" id="connLabelInput" name="connectionLabel" className="input-styled" defaultValue={backend.description || backend.name} placeholder={t('bank_sync_conn_label_placeholder')}/>

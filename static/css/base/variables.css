@@ -19,13 +19,13 @@
     --bg-surface-hover: rgba(0, 0, 0, 0.025);
     --bg-card-hover: #f9fafb;
 
-    --accent: #6366f1;
-    --accent-hover: #4f46e5;
+    --accent: var(--accent);
+    --accent-hover: var(--accent-hover);
     --accent-rgb: 99, 102, 241;
-    --accent-subtle: rgba(99, 102, 241, 0.14);
-    --accent-border: rgba(99, 102, 241, 0.35);
-    --accent-glow: rgba(99, 102, 241, 0.25);
-    --accent-gradient: linear-gradient(90deg, #6366f1 0%, #a5b4fc 50%, #e0e7ff 100%);
+    --accent-subtle: rgba(var(--accent-rgb),  0.14);
+    --accent-border: rgba(var(--accent-rgb),  0.35);
+    --accent-glow: rgba(var(--accent-rgb),  0.25);
+    --accent-gradient: linear-gradient(90deg, var(--accent) 0%, var(--accent) 50%, #e0e7ff 100%);
 
     --success: #36b37e;
     --danger: #ff5630;
@@ -59,13 +59,13 @@ body.theme-dark {
     --bg-surface-hover: rgba(255, 255, 255, 0.035);
     --bg-card-hover: #293544;
 
-    --accent: #6366f1;
-    --accent-hover: #4f46e5;
+    --accent: var(--accent);
+    --accent-hover: var(--accent-hover);
     --accent-rgb: 99, 102, 241;
-    --accent-subtle: rgba(99, 102, 241, 0.18);
-    --accent-border: rgba(99, 102, 241, 0.40);
-    --accent-glow: rgba(99, 102, 241, 0.30);
-    --accent-gradient: linear-gradient(90deg, #6366f1 0%, #a5b4fc 50%, #e0e7ff 100%);
+    --accent-subtle: rgba(var(--accent-rgb),  0.18);
+    --accent-border: rgba(var(--accent-rgb),  0.40);
+    --accent-glow: rgba(var(--accent-rgb),  0.30);
+    --accent-gradient: linear-gradient(90deg, var(--accent) 0%, var(--accent) 50%, #e0e7ff 100%);
 
     --success: #36b37e;
     --danger: #ff5630;

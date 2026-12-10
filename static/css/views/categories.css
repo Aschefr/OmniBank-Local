@@ -1,7 +1,7 @@
 .cat-page .categories-type-card, .cat-page .categories-add-card, .cat-page .category-group-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 18px;
 }
 .cat-page .categories-type-card, .cat-page .categories-add-card { margin-bottom: 20px; box-shadow: var(--shadow-sm); }
@@ -27,7 +27,7 @@
 .cat-table .cat-c-actions .cat-action-btn + .cat-action-btn { margin-left: 4px; }
 .cat-table .cat-row.is-closed { opacity: 0.5; }
 .cat-table .category-empty { text-align: center; padding: 15px; }
-.category-dialog { margin: auto; padding: 0; border: 0; border-radius: 16px; background: var(--bg-surface); color: var(--text-main); max-width: calc(100vw - 24px); }
+.category-dialog { margin: auto; padding: 0; border: 0; border-radius: 10px; background: var(--bg-surface); color: var(--text-main); max-width: calc(100vw - 24px); }
 .category-dialog::backdrop { background: rgba(22, 28, 36, 0.8); }
 .phone-sheet-backdrop:has(.category-actions-sheet) { z-index: 10011; }
 .category-dialog .modal { min-width: 0; width: min(440px, calc(100vw - 24px)); padding: 0; }

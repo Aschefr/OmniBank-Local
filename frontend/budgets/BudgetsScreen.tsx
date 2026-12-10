@@ -33,7 +33,7 @@ function Header({ actions, t, back }: BudgetProps) {
                 {tools.map(([icon, label, action]) => <button key={action} type="button" role="menuitem" className={action === 'openBulkDelete' ? 'bv-tools-danger' : undefined} id={action === 'openSuggestions' ? 'budgetAiBtn' : undefined} onClick={() => { setOpen(false); actions[action](); }}>
                     <Icon name={icon} /><span>{action === 'openBudgetAutomationsModal' ? stripEmoji(t(label)) : t(label)}</span></button>)}
             </div>
-        </div><button type="button" className="btn btn-primary bv-btn-new" onClick={() => actions.showAddForm()}><Icon name="plus" /><span>{stripEmoji(t('budget_btn_new').replace(/^\+\s*/, ''))}</span></button></div>
+        </div><button type="button" className="btn btn-primary bv-btn-new" onClick={() => actions.showAddForm()}><Icon name="plus" /><span className="sx-long">{stripEmoji(t('budget_btn_new').replace(/^\+\s*/, ''))}</span><span className="sx-short">{t('sx_add_envelope')}</span></button></div>
     </div>;
 }
 

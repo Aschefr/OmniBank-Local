@@ -50,6 +50,8 @@ declare global {
         app: {
             _initUI?():Promise<void>; _uiInitialized?:boolean; showRecoveryCode?(code:string):Promise<void>;
             navigateToDiagnostics():void;
+            scrollToBudget(id:number, view?:string):Promise<void>;
+            scrollToBudgetSection(period:string, key?:string, view?:string):Promise<void>;
             _initUserSwitcher?(): void; _showUserPicker?(): Promise<void>; updateNavToggles?(): void;
             _accelerateSyncWatcher?(): void;
             currentUser?: string | null;

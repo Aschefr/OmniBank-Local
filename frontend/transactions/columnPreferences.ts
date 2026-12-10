@@ -1,7 +1,9 @@
 export const transactionColumns = {
     dateSaisie: 'col_date_entry', date: 'col_date_op', desc: 'col_description', type: 'col_type', cat: 'col_category',
-    amount: 'col_amount', recon: 'col_reconciled', budget: 'col_envelope', depuis: 'col_from', vers: 'col_to',
+    amount: 'col_amount', budget: 'col_envelope', depuis: 'col_from', vers: 'col_to',
     recurrence: 'col_recurrence', slip: 'col_slip', attachments: 'col_attachments', createdBy: 'col_created_by', modifiedBy: 'col_modified_by',
+    // Toujours en dernier, juste avant les actions
+    recon: 'col_reconciled',
 };
 export type Column = keyof typeof transactionColumns;
 export type Config = { enable_attachments?: string; enable_check_slips?: string; enable_org_mode?: boolean | string };

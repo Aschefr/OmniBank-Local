@@ -36,17 +36,17 @@
 
 .overview-mode-btn:hover {
     color: var(--text-main);
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(var(--accent-rgb),  0.08);
 }
 
 .overview-mode-btn.active {
-    background: linear-gradient(135deg, var(--accent, #6366f1) 0%, #818cf8 100%);
+    background: linear-gradient(135deg, var(--accent, var(--accent)) 0%, var(--accent) 100%);
     color: #fff;
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    box-shadow: 0 2px 8px rgba(var(--accent-rgb),  0.35);
 }
 
 .theme-dark .overview-mode-btn.active {
-    box-shadow: 0 2px 12px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 2px 12px rgba(var(--accent-rgb),  0.4);
 }
 
 /* ── Cockpit Container ─────────────────────────────────────────────────── */
@@ -92,7 +92,7 @@
     flex-direction: column;
     align-items: center;
     padding: 28px 20px 22px;
-    border-radius: 20px;
+    border-radius: 10px;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-sm);
@@ -129,7 +129,7 @@
     stroke-width: 12;
     stroke-linecap: round;
     transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.5s ease;
-    filter: drop-shadow(0 0 6px var(--cockpit-gauge-glow, rgba(99, 102, 241, 0.3)));
+    filter: drop-shadow(0 0 6px var(--cockpit-gauge-glow, rgba(var(--accent-rgb),  0.3)));
 }
 
 .cockpit-gauge-arc-planned {
@@ -158,8 +158,8 @@
 }
 
 .cockpit-gauge-arc-planned.planned-indigo {
-    stroke: #6366f1;
-    filter: drop-shadow(0 0 6px rgba(99, 102, 241, 0.35));
+    stroke: var(--accent);
+    filter: drop-shadow(0 0 6px rgba(var(--accent-rgb),  0.35));
 }
 
 /* Gauge center text */
@@ -264,7 +264,7 @@
     display: flex;
     flex-direction: column;
     padding: 20px;
-    border-radius: 18px;
+    border-radius: 10px;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-sm);
@@ -458,8 +458,8 @@
     font-size: 11.5px;
     font-weight: 600;
     color: var(--accent);
-    background: rgba(99, 102, 241, 0.1);
-    border: 1px solid rgba(99, 102, 241, 0.2);
+    background: rgba(var(--accent-rgb),  0.1);
+    border: 1px solid rgba(var(--accent-rgb),  0.2);
     margin-top: 10px;
 }
 
@@ -478,11 +478,11 @@
 
 /* Cleared / Planned Expenses gauge */
 .cockpit-gauge-card[data-gauge="expenses"] .cockpit-gauge-arc {
-    stroke: #6366f1;
-    --cockpit-gauge-glow: rgba(99, 102, 241, 0.35);
+    stroke: var(--accent);
+    --cockpit-gauge-glow: rgba(var(--accent-rgb),  0.35);
 }
 .cockpit-gauge-card[data-gauge="expenses"].gauge-green .cockpit-gauge-arc  { stroke: #10b981; --cockpit-gauge-glow: rgba(16, 185, 129, 0.35); }
-.cockpit-gauge-card[data-gauge="expenses"].gauge-indigo .cockpit-gauge-arc { stroke: #6366f1; --cockpit-gauge-glow: rgba(99, 102, 241, 0.35); }
+.cockpit-gauge-card[data-gauge="expenses"].gauge-indigo .cockpit-gauge-arc { stroke: var(--accent); --cockpit-gauge-glow: rgba(var(--accent-rgb),  0.35); }
 .cockpit-gauge-card[data-gauge="expenses"].gauge-purple .cockpit-gauge-arc { stroke: #8b5cf6; --cockpit-gauge-glow: rgba(139, 92, 246, 0.35); }
 
 /* Cadence / Pace gauge (Analog Meter) */
@@ -669,7 +669,7 @@
 
     .cockpit-gauge-card {
         padding: 20px 14px 16px;
-        border-radius: 16px;
+        border-radius: 10px;
     }
 
     .cockpit-gauge-svg {
@@ -716,7 +716,7 @@
     .cockpit-compact-card {
         padding: 16px;
         min-height: auto;
-        border-radius: 14px;
+        border-radius: 9px;
     }
 
     .cockpit-card-value {
@@ -792,7 +792,7 @@
 .cockpit-info-sheet {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 24px 24px 0 0;
+    border-radius: 12px 12px 0 0;
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
     width: 100%;
     max-width: 520px;
@@ -836,7 +836,7 @@
     font-size: 22px;
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: var(--accent-subtle);
     display: flex;
     align-items: center;
@@ -872,7 +872,7 @@
 .cockpit-info-sheet-value-card {
     background: var(--bg-body);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     padding: 14px 16px;
     display: flex;
     align-items: center;
@@ -890,7 +890,7 @@
 .cockpit-info-sheet-chart-section {
     background: var(--bg-body);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     padding: 12px 14px 10px;
     display: flex;
     flex-direction: column;
@@ -942,13 +942,13 @@
 
 .cockpit-sheet-period-btn:hover {
     color: var(--text-main);
-    background: rgba(99, 102, 241, 0.08);
+    background: rgba(var(--accent-rgb),  0.08);
 }
 
 .cockpit-sheet-period-btn.active {
-    background: var(--accent, #6366f1);
+    background: var(--accent, var(--accent));
     color: #ffffff;
-    box-shadow: 0 1px 4px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 1px 4px rgba(var(--accent-rgb),  0.3);
 }
 
 .cockpit-sheet-chart-canvas-wrapper {
@@ -992,7 +992,7 @@
     color: var(--text-muted);
     background: var(--bg-body);
     border: 1px dashed var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 12px 14px;
     white-space: pre-line;
 }
@@ -1008,7 +1008,7 @@
 .cockpit-info-sheet-btn {
     width: 100%;
     padding: 12px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: var(--accent);
     color: #ffffff;
     font-weight: 700;
@@ -1025,10 +1025,10 @@
 .cockpit-info-sheet-btn-secondary {
     width: 100%;
     padding: 10px 14px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: transparent;
     border: 1px solid var(--border-color);
-    color: var(--primary, #6366f1);
+    color: var(--primary, var(--accent));
     font-weight: 600;
     font-size: 13.5px;
     cursor: pointer;
@@ -1040,8 +1040,8 @@
 }
 
 .cockpit-info-sheet-btn-secondary:hover {
-    background: rgba(99, 102, 241, 0.08);
-    border-color: var(--primary, #6366f1);
+    background: rgba(var(--accent-rgb),  0.08);
+    border-color: var(--primary, var(--accent));
 }
 
 /* On desktop / large screens, center the sheet as a modal */
@@ -1052,7 +1052,7 @@
 
     .cockpit-info-sheet {
         max-width: 560px;
-        border-radius: 20px;
+        border-radius: 10px;
         transform: scale(0.94) translateY(20px);
         transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
     }
@@ -1073,7 +1073,7 @@
     width: 100%;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 10px;
     padding: 16px 18px;
     box-shadow: var(--shadow-sm);
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -1110,9 +1110,9 @@
     font-weight: 700;
     padding: 2px 8px;
     border-radius: 6px;
-    background: rgba(99, 102, 241, 0.12);
-    color: var(--primary, #6366f1);
-    border: 1px solid rgba(99, 102, 241, 0.25);
+    background: rgba(var(--accent-rgb),  0.12);
+    color: var(--primary, var(--accent));
+    border: 1px solid rgba(var(--accent-rgb),  0.25);
     text-transform: capitalize;
 }
 
@@ -1187,7 +1187,7 @@
 .cockpit-forecast-kpi-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 12px 14px;
     display: flex;
     flex-direction: column;
@@ -1209,8 +1209,8 @@
 
 .cockpit-forecast-kpi-card.clickable:hover {
     transform: translateY(-2px);
-    border-color: var(--primary, #6366f1);
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.12);
+    border-color: var(--primary, var(--accent));
+    box-shadow: 0 6px 18px rgba(var(--accent-rgb),  0.12);
 }
 
 .cockpit-forecast-kpi-card.clickable:active {
@@ -1281,7 +1281,7 @@
         display: block;
         background: var(--bg-card);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
+        border-radius: 8px;
         overflow: hidden;
     }
 
@@ -1420,7 +1420,7 @@
     box-sizing: border-box;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 10px;
     padding: 12px 18px;
     box-shadow: var(--shadow-sm);
 }
@@ -1518,7 +1518,7 @@
     padding: 0 2px;
     font-size: 12px;
     font-weight: 600;
-    color: var(--accent, #6366f1);
+    color: var(--accent, var(--accent));
     background: transparent;
     border: none;
     cursor: pointer;
@@ -1556,7 +1556,7 @@
     display: inline-block;
     width: 14px;
     height: 0;
-    border-top: 2.5px solid var(--accent, #6366f1);
+    border-top: 2.5px solid var(--accent, var(--accent));
 }
 
 .cockpit-tracking-key.is-forecast {
@@ -1567,6 +1567,6 @@
 @media (max-width: 768px) {
     .cockpit-tracking-container {
         padding: 10px 14px;
-        border-radius: 12px;
+        border-radius: 8px;
     }
 }

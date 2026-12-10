@@ -28,12 +28,12 @@ export function SmartLabelSandbox({actions,t}: {
         try { if (await actions.saveSandboxAsRule(response.raw,response.result)) setResponse(null); }
         finally { setPending(null); }
     }
-    return <div id="smartLabelSandbox" className="smart-label-sandbox-box" style={{marginBottom: '18px', background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%)', border: '1px solid rgba(99, 102, 241, 0.25)', borderRadius: '10px', padding: '14px 16px'}}>
+    return <div id="smartLabelSandbox" className="smart-label-sandbox-box" style={{marginBottom: '18px', background: 'linear-gradient(135deg, rgba(var(--accent-rgb),  0.05) 0%, rgba(168, 85, 247, 0.05) 100%)', border: '1px solid rgba(var(--accent-rgb),  0.25)', borderRadius: '10px', padding: '14px 16px'}}>
     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px'}}>
         <span style={{fontWeight: '700', fontSize: '13px', color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: '6px'}}>
             <span>{t('smart_label_sandbox_title')}</span>
         </span>
-        <span className="badge" style={{fontSize: '12px', fontWeight: '600', background: 'rgba(99, 102, 241, 0.12)', color: 'var(--accent)', padding: '2px 6px', borderRadius: '6px'}}>{t('smart_label_sandbox_live')}</span>
+        <span className="badge" style={{fontSize: '12px', fontWeight: '600', background: 'rgba(var(--accent-rgb),  0.12)', color: 'var(--accent)', padding: '2px 6px', borderRadius: '6px'}}>{t('smart_label_sandbox_live')}</span>
     </div>
     <p style={{fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 10px 0', lineHeight: '1.35'}}>
         {t('smart_label_sandbox_desc')}
@@ -71,7 +71,7 @@ export function SmartLabelSandbox({actions,t}: {
                 <div id="sandboxResSource" style={{marginTop: '2px'}}><SmartLabelSource result={result} gatewayLabel={t('smart_label_sandbox_gateway')}/></div>
             </div>
         </div>
-        <div id="sandboxResExplanation" style={{fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: '12px', padding: '4px 8px', background: 'rgba(99, 102, 241, 0.04)', borderLeft: '3px solid var(--accent)', borderRadius: '0 4px 4px 0'}}>{result.is_gateway ? t('smart_label_sandbox_gateway_expl') : result.explanation}</div>
+        <div id="sandboxResExplanation" style={{fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: '12px', padding: '4px 8px', background: 'rgba(var(--accent-rgb),  0.04)', borderLeft: '3px solid var(--accent)', borderRadius: '0 4px 4px 0'}}>{result.is_gateway ? t('smart_label_sandbox_gateway_expl') : result.explanation}</div>
         <div style={{display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center'}}>
             <button id="btnSaveSandboxRule" className="btn btn-primary" disabled={pending !== null} onClick={() => void save()} style={{fontSize: '12px', padding: '6px 12px', borderRadius: '6px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '6px'}}>
                 <span>💾</span> <span>{t('smart_label_sandbox_save_rule')}</span>

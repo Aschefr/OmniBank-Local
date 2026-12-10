@@ -32,7 +32,7 @@ export function RestoreSecretsDialog({profiles, errorText = '', close}: Props) {
         close(entries);
     }
     return <div style={{position:'fixed', inset:0, zIndex:100000, background:'rgba(0,0,0,0.6)', display:'flex', alignItems:'center', justifyContent:'center', padding:20}}>
-        <div role="dialog" aria-modal="true" aria-label="Profils protégés" ref={panel} style={{maxWidth:480, width:'100%', maxHeight:'90vh', overflowY:'auto', background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:16, padding:24, color:'var(--text-main)'}}>
+        <div role="dialog" aria-modal="true" aria-label="Profils protégés" ref={panel} style={{maxWidth:480, width:'100%', maxHeight:'90vh', overflowY:'auto', background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:10, padding:24, color:'var(--text-main)'}}>
             <h3 style={{margin:'0 0 8px'}}>Profils protégés</h3>
             <p style={{fontSize:13, color:'var(--text-muted)', margin:'0 0 16px'}}>Ces profils ne sont restaurés qu'avec leur code. Laissez un champ vide pour ignorer le profil : ses données actuelles sur ce serveur seront conservées.</p>
             {profiles.map(profile => <div key={profile.id} style={{textAlign:'left', padding:12, border:'1px solid var(--border-color)', borderRadius:10, marginBottom:10}}>

@@ -92,7 +92,7 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                                         const value=String(event.currentTarget.checked);
                                         setPayload(previous=>({...previous,[key]:value}));
                                     }}
-                                    style={{ marginTop:3, width:18, height:18, flexShrink:0, accentColor:driven ? '#10b981' : 'var(--accent, #6366f1)', cursor:'pointer' }}/>
+                                    style={{ marginTop:3, width:18, height:18, flexShrink:0, accentColor:driven ? '#10b981' : 'var(--accent, var(--accent))', cursor:'pointer' }}/>
                                 <span style={{ flex:1, minWidth:0 }}>
                                     <span style={{ fontSize:13, fontWeight:700, color:'var(--text-main)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:6 }}>
                                         <span style={{ display:'flex', alignItems:'center', gap:6 }}><span>{icon}</span> <span>{t('autopilot_subtoggle_' + key)}</span></span>

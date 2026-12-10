@@ -43,7 +43,7 @@ export function CleanupDialog({rescan, close, error, visible, children, ...tools
         <div className="cleanup-modal-container" role="dialog" aria-modal="true" aria-labelledby="cleanupTitle">
         <div className="cleanup-modal-header">
                     <div style={{display:'flex', alignItems:'center', gap:'12px'}}>
-                        <div style={{width:'42px', height:'42px', borderRadius:'12px', background:'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(168,85,247,0.2))', border:'1px solid rgba(99,102,241,0.4)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'22px'}}>
+                        <div style={{width:'42px', height:'42px', borderRadius:'8px', background:'linear-gradient(135deg, rgba(var(--accent-rgb), 0.2), rgba(168,85,247,0.2))', border:'1px solid rgba(var(--accent-rgb), 0.4)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'22px'}}>
                             🧹
                         </div>
                         <div>

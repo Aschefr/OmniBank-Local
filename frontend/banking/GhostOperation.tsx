@@ -44,7 +44,7 @@ export function GhostOperation(props:Props) {
     const badge:CSSProperties={fontWeight:700,padding:'2px 6px',borderRadius:4,fontSize:12,whiteSpace:mobile ? undefined : 'nowrap'};
     const badges=<>
         <span className="badge ghost-badge" style={{...badge,background:'rgba(245,158,11,0.15)',color:'#f59e0b'}}>👻 {t('ghost_badge')}</span>
-        {g.is_coming && <span className="badge coming-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'rgba(99,102,241,0.15)',color:'#6366f1'}} title={t('bank_sync_coming_tooltip')}>⏳ {t('bank_sync_coming_badge')}</span>}
+        {g.is_coming && <span className="badge coming-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'rgba(var(--accent-rgb), 0.15)',color:'var(--accent)'}} title={t('bank_sync_coming_tooltip')}>⏳ {t('bank_sync_coming_badge')}</span>}
         {g._resolves_diff && <span className="badge resolves-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'rgba(16,185,129,0.15)',color:'#10b981',border:'1px solid rgba(16,185,129,0.35)'}} title={t('bank_sync_resolves_diff_tooltip')}>🎯 {t('bank_sync_resolves_diff')}</span>}
     </>;
     const description=<>
@@ -57,7 +57,7 @@ export function GhostOperation(props:Props) {
     const account=g.account_name && <span className="account-badge" title={mobile ? undefined : g.account_name} style={{borderColor:color+'40',background:color+'18',color,...(!mobile && {...ellipsis,maxWidth:'100%',display:'inline-flex',alignItems:'center',gap:5})}}>
         <span className="acc-badge-dot" style={{background:color,flexShrink:mobile ? undefined : 0}}/>{mobile ? g.account_name : <span style={ellipsis}>{g.account_name}</span>}
     </span>;
-    const category=g.category ? <span title={mobile ? undefined : g.category} style={{background:'rgba(99,102,241,0.12)',color:'var(--accent, #6366f1)',padding:mobile ? '1px 6px' : '2px 6px',borderRadius:4,fontSize:12,fontWeight:600,...(!mobile && {...ellipsis,display:'inline-block',maxWidth:'100%'})}}>🏷️ {g.category}</span>
+    const category=g.category ? <span title={mobile ? undefined : g.category} style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent, var(--accent))',padding:mobile ? '1px 6px' : '2px 6px',borderRadius:4,fontSize:12,fontWeight:600,...(!mobile && {...ellipsis,display:'inline-block',maxWidth:'100%'})}}>🏷️ {g.category}</span>
         : <span style={{color:'var(--text-muted)',fontSize:12,fontStyle:'italic'}}>{t('no_category')}</span>;
     if(mobile) return <div id={'ghostCard_'+g.csv_id} aria-busy={mutation.pending || undefined} className="ghost-mobile-card" style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderLeft,borderRadius:10,padding:'10px 12px',display:'flex',flexDirection:'column',gap:6,boxShadow:'var(--shadow-sm)',...activity}}>
         <div style={{...align,justifyContent:'space-between'}}><div style={{...align,gap:6}}>{badges}<span style={{fontSize:12,color:'var(--text-muted)'}}>{date}</span></div>

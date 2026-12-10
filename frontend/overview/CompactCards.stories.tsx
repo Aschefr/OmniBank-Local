@@ -21,7 +21,7 @@ export const LockedBadge: StoryObj<typeof CompactCards> = {
         }
     },
     play: async ({ canvas, userEvent, args }) => {
-        const badge = canvas.getByRole('button', { name: /Verrouillé/ });
+        const badge = canvas.getByRole('button', { name: /Déverrouiller le coffre/ });
         await userEvent.click(badge);
         await expect(args.pilot?.open).toHaveBeenCalledWith(true);
         await expect(openCard).not.toHaveBeenCalled();
@@ -32,6 +32,15 @@ export const LockedBadge: StoryObj<typeof CompactCards> = {
         await userEvent.keyboard(' ');
         await userEvent.click(projection);
         await expect(openCard).toHaveBeenCalledTimes(3);
+    },
+};
+const installments = fn();
+export const TodoInstallments: StoryObj<typeof CompactCards> = {
+    args: { todo: { overdue: [{ group: 'late', text: 'En retard', title: 'Voir les échéances' }], installments } },
+    play: async ({ canvas, userEvent }) => {
+        await expect(canvas.getByRole('button', { name: /À rapprocher/ })).toBeInTheDocument();
+        await userEvent.click(canvas.getByRole('button', { name: /En retard/ }));
+        await expect(installments).toHaveBeenCalledWith('late');
     },
 };
 export const AccountBalance: StoryObj<typeof CompactCards> = {

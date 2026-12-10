@@ -9,7 +9,7 @@ import {automationCount} from './AutomationSettings';
 import {useState} from 'react';
 
 const actions = {
-    showEngagementHud:fn(), openSettingsDrawer:fn(), refresh:fn(), onCylonScannerClick:fn(),
+    openSettingsDrawer:fn(), refresh:fn(), onCylonScannerClick:fn(),
     toggleMasterSwitch:fn(),
 };
 export default {title:'Écrans/Auto-Pilote/Centre de contrôle', component:PilotShell,
@@ -21,8 +21,6 @@ export const Navigation:StoryObj<typeof PilotShell> = {
         await expect(args.actions.openSettingsDrawer).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByTitle(fr.autopilot_view_last_statement_tooltip));
         await expect(args.statement).toHaveBeenCalledOnce();
-        await userEvent.click(canvas.getByTitle(fr.autopilot_hud_tooltip));
-        await expect(args.actions.showEngagementHud).toHaveBeenCalledOnce();
         const toggle = canvas.getByRole('button', {name:fr.autopilot_review_title});
         const initial = toggle.getAttribute('aria-expanded') === 'true';
         await userEvent.click(toggle);

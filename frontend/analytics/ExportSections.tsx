@@ -126,7 +126,7 @@ export function ExportSections(props:Props) {
         const title = pageBreak ? '✂️ '+t('export_sec_page_break_card') : definitions[id].title;
         return <div key={id} data-section-id={id} draggable className={'export-section-card'+(pageBreak ? ' page-break-card' : '')+(dragging === id ? ' is-dragging' : '')}
             style={{marginBottom:10,border:pageBreak ? '1px dashed var(--accent)' : '1px solid var(--border-color)',borderRadius:8,
-                background:pageBreak ? 'rgba(99,102,241,0.04)' : 'var(--bg-surface)',overflow:'hidden',opacity:dragging === id ? 0.4 : undefined}}
+                background:pageBreak ? 'rgba(var(--accent-rgb), 0.04)' : 'var(--bg-surface)',overflow:'hidden',opacity:dragging === id ? 0.4 : undefined}}
             onDragStart={event => {
                 if (event.target instanceof Element && event.target.closest('input,button,select,textarea,label')) {event.preventDefault(); return;}
                 dragged.current = id;

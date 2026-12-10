@@ -8,14 +8,16 @@ import {DesktopThemeMenu,ThemePicker} from './ThemePicker';
 import {DesktopLanguageMenu} from '../locale/DesktopLanguageMenu';
 import {LanguagePicker} from '../LanguagePicker';
 import {HeaderDisplayControls} from './HeaderDisplayControls';
-import {useSyncExternalStore} from 'react';
-import {DesktopNavigation, MobileRouteTab, RouteButtons} from './DesktopNavigation';
+import {useState, useSyncExternalStore} from 'react';
+import {LineIcon} from './LineIcon';
+import {DesktopNavigation, MobileRouteTab, RouteButtons, SideNavigation} from './DesktopNavigation';
 import {HeaderHistoryControls} from '../history/HeaderHistoryControls';
 import {SidebarFinancialSummary} from '../accounts/SidebarFinancialSummary';
 import {SidebarOverdraft} from '../accounts/OverdraftAlert';
 import {QuickPaySettings} from '../accounts/QuickPaySettings';
 import type {ShellActions} from '../layout/shellActions';
 import {PrivacyPolicyLink} from '../settings/ServerDialog';
+import {MorePage} from './MorePage';
 
 export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app' | 'server' | 'theme'>) {
     const {revealed}=useSyncExternalStore(startupState.subscribe,startupState.snapshot);
@@ -25,12 +27,14 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
     const themeProps = {themes:theme.THEMES,selected:selectedTheme,t:(key:string) => locale.t(key),choose:(id:string) => theme.applyTheme(id)};
     const picker = {languages, selected, onSelect: (code: string) => app.setLanguage(code)};
     const [sidebarOpen, setSidebarOpen] = useMobileSidebar();
+    const [summaryOpen, setSummaryOpen] = useState(false);
     function navigate(view:string) {
         setSidebarOpen(false);
         app.loadView(view);
     }
     return <>
         <div className="app-container" style={{opacity:revealed ? 1 : 0, transition:'opacity 0.3s ease'}}>
+        <SideNavigation navigate={navigate} showChangelog={() => app.showChangelog()}/>
         <header className="app-header">
             <div style={{display: 'flex', alignItems: 'center', gap: '10px'}}>
                 <button id="mobileMenuBtn" aria-controls="sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)} className="mobile-only-btn" style={{display: 'none', fontSize: '20px', background: 'none', border: 'none', color: 'var(--text-main)', cursor: 'pointer'}}>☰</button>
@@ -40,6 +44,8 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
             <div className="header-actions">
                 <SessionHeader/>
                 <HeaderHistoryControls state={app.headerHistory} apply={action => app.applyHeaderHistory(action)} />
+                <button type="button" id="sxSummaryToggle" className={'sx-summary-toggle' + (summaryOpen ? ' toggle-active' : '')} aria-controls="sidebar" aria-pressed={summaryOpen}
+                    title={locale.t('sx_summary_toggle')} onClick={() => setSummaryOpen(!summaryOpen)}><LineIcon name="bank" size={17}/></button>
                 <NotificationCenter app={app} locale={locale}/>
                 <HeaderDisplayControls preferences={app.displayPreferences}/>
                 <DesktopThemeMenu {...themeProps}/>
@@ -49,7 +55,7 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
         <SetupWizardWorkspace/>
         <div id="sidebarOverlay" className={'sidebar-overlay' + (sidebarOpen ? ' active' : '')} onClick={() => setSidebarOpen(false)}></div>
         <div className="app-body">
-            <aside className={'app-sidebar' + (sidebarOpen ? ' mobile-open' : '')} id="sidebar">
+            <aside className={'app-sidebar' + (sidebarOpen ? ' mobile-open' : '') + (summaryOpen ? ' sx-summary-open' : '')} id="sidebar">
                 <div className="mobile-sidebar-header">
                     <div style={{display: 'flex', alignItems: 'center', gap: '9px'}}>
                         <img src="/static/img/logo.png" alt="Sesterix Logo" className="app-logo-img" style={{width: '24px', height: '24px', borderRadius: '6px'}} />
@@ -58,21 +64,10 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
                     <button id="sidebarCloseBtn" className="mobile-sidebar-close" onClick={() => setSidebarOpen(false)} data-i18n-title="mobile_drawer_close" title={translateUi("mobile_drawer_close", "Fermer le menu")}>✕</button>
                 </div>
                 <nav className="mobile-nav" style={{display: 'none', flexDirection: 'column', gap: '6px', marginBottom: '20px'}}>
-                    <div className="sidebar-section-title" data-i18n="mobile_nav_menu">{translateUi("mobile_nav_menu", "MENU")}</div>
-                    <RouteButtons mobile navigate={navigate}/>
-                    <div className="mobile-quick-actions-grid">
-                        <button id="mobileThemeBtn" onClick={() => theme.cycleTheme()} className="btn btn-secondary mobile-quick-btn" title="Changer le thème">🌓 <span data-i18n="mobile_action_theme">{translateUi("mobile_action_theme", "Thème")}</span></button>
-                        <HeaderDisplayControls preferences={app.displayPreferences} mobile/>
-                        <button onClick={() => server.openModal()} className="btn btn-secondary mobile-quick-btn" title="Connexion au serveur">📡 <span data-i18n="mobile_action_server">{translateUi("mobile_action_server", "Serveur")}</span></button>
-                    </div>
-                    <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
-                        <div className="sidebar-section-title" data-i18n="mobile_select_theme">{translateUi("mobile_select_theme", "THÈMES")}</div>
-                        <div id="mobileThemeList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}><ThemePicker {...themeProps} mobile/></div>
-                    </div>
-                    <div style={{borderTop: '1px solid var(--border-color)', margin: '12px 0 4px', paddingTop: '12px'}}>
-                        <div className="sidebar-section-title" data-i18n="mobile_select_language">{translateUi("mobile_select_language", "LANGUE")}</div>
-                        <div id="mobileLangList" style={{display: 'flex', flexDirection: 'column', gap: '4px'}}><LanguagePicker {...picker} variant="mobile"/></div>
-                    </div>
+                    <MorePage navigate={navigate} close={() => setSidebarOpen(false)} t={key => locale.t(key)}
+                        themes={theme.THEMES} theme={selectedTheme} chooseTheme={id => theme.applyTheme(id)}
+                        languages={languages} language={selected} chooseLanguage={code => app.setLanguage(code)}
+                        preferences={app.displayPreferences} openServer={() => server.openModal()}/>
                     <PrivacyPolicyLink style={{display: 'block', margin: '14px 0 4px', fontSize: '12px'}}/>
                 </nav>
                 <div className="sidebar-accounts-card" id="sidebarAccountsCard"></div>
@@ -94,10 +89,10 @@ export function ApplicationChrome({app, server, theme}: Pick<ShellActions, 'app'
             </main>
         </div>
         <nav className="mobile-tabbar" aria-label="Navigation">
-            {['overview','dashboard','autopilot','chat'].map(view=>
+            {['overview','dashboard','autopilot'].map(view=>
                 <MobileRouteTab key={view} view={view} navigate={navigate}/>)}
             <button type="button" className="tabbar-btn tabbar-more" aria-controls="sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
-                <svg className="nav-ico" aria-hidden="true"><use href="#ni-list" /></svg>
+                <span className="tabbar-pill"><svg className="nav-ico" aria-hidden="true"><use href="#ni-list" /></svg></span>
                 <span data-i18n="nav_more">{translateUi("nav_more", "Plus")}</span>
             </button>
         </nav>

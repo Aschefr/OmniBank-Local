@@ -24,6 +24,11 @@ function subscribe(listener: () => void) {
     return () => { listeners.delete(listener); };
 }
 
+/** Une banque est connectée : le réglage du relevé automatique a un sens */
+export function useAutoSyncConnected() {
+    return !!useSyncExternalStore(subscribe, () => current)?.connected;
+}
+
 export function AutoSyncSchedule({pilot, t}: {pilot?: boolean; t(key: string): string}) {
     const state = useSyncExternalStore(subscribe, () => current);
     const [pending, setPending] = useState(false);

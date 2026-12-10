@@ -48,8 +48,8 @@ function PaidMonths({excluded,change,t}:{excluded:number[]; change(next:number[]
                     aria-label={new Date(2000,m-1,1).toLocaleDateString(lang,{month:'long'})}
                     onClick={()=>change(paid ? [...excluded,m].sort((a,b)=>a-b) : excluded.filter(x=>x!==m))}
                     style={{padding:'6px 0',minHeight:32,borderRadius:6,fontSize:12.5,fontWeight:600,cursor:last ? 'not-allowed' : 'pointer',
-                        border:paid ? '1px solid rgba(99,102,241,.35)' : '1px dashed var(--border-color)',
-                        background:paid ? 'rgba(99,102,241,.1)' : 'transparent',color:paid ? 'var(--accent,#6366f1)' : 'var(--text-muted)',
+                        border:paid ? '1px solid rgba(var(--accent-rgb), .35)' : '1px dashed var(--border-color)',
+                        background:paid ? 'rgba(var(--accent-rgb), .1)' : 'transparent',color:paid ? 'var(--accent,var(--accent))' : 'var(--text-muted)',
                         textDecoration:paid ? 'none' : 'line-through'}}>
                     {new Date(2000,m-1,1).toLocaleDateString(lang,{month:'short'}).replace('.','')}</button>;
             })}
@@ -127,14 +127,14 @@ export function EditSeries({series, accounts, categories, initiallyClosed, descr
                     <span style={{fontSize:12,color:'var(--text-muted)',lineHeight:1.3}}>{t('edit_close_recurrence_hint')}</span></div>
                 <input id="edit_is_closed" type="checkbox" checked={closed} onChange={e=>setClosed(e.target.checked)} style={{width:22,height:22,flexShrink:0,cursor:'pointer'}}/>
             </label>
-            <div id="edit_preview_dates_container" style={{display:closed ? 'none' : 'flex',flexDirection:'column',gap:8,marginTop:5,padding:12,background:'rgba(99,102,241,.05)',borderRadius:8,border:'1px solid var(--border-color)'}}>
-                <span id="edit_preview_dates_title" style={{fontSize:13,fontWeight:600,color:'var(--text-muted)'}}>{prefix}<span style={{color:'var(--accent,#6366f1)',fontWeight:700}}>{Number(amount).toFixed(2).replace('.',',')} €</span>{suffix}</span>
+            <div id="edit_preview_dates_container" style={{display:closed ? 'none' : 'flex',flexDirection:'column',gap:8,marginTop:5,padding:12,background:'rgba(var(--accent-rgb), .05)',borderRadius:8,border:'1px solid var(--border-color)'}}>
+                <span id="edit_preview_dates_title" style={{fontSize:13,fontWeight:600,color:'var(--text-muted)'}}>{prefix}<span style={{color:'var(--accent,var(--accent))',fontWeight:700}}>{Number(amount).toFixed(2).replace('.',',')} €</span>{suffix}</span>
                 <div id="edit_preview_dates_list" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(85px,1fr))',gap:8,fontSize:12.5,fontWeight:500,textAlign:'center'}}>
-                    {dates.map(date=><div key={date.getTime()} style={{padding:6,background:'rgba(99,102,241,.08)',color:'var(--accent,#6366f1)',borderRadius:6,border:'1px solid rgba(99,102,241,.15)',fontWeight:600}}>
+                    {dates.map(date=><div key={date.getTime()} style={{padding:6,background:'rgba(var(--accent-rgb), .08)',color:'var(--accent,var(--accent))',borderRadius:6,border:'1px solid rgba(var(--accent-rgb), .15)',fontWeight:600}}>
                         {date.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}</div>)}</div>
             </div>
             <div className="modal-footer-pinned"><button type="button" className="btn btn-secondary" onClick={close}>{t('btn_cancel')}</button>
-                <button type="submit" className="btn btn-primary" disabled={saving} style={{background:'var(--primary-color,#6366f1)',color:'#fff'}}>{saving ? '⏳ ...' : t('btn_save')}</button></div>
+                <button type="submit" className="btn btn-primary" disabled={saving} style={{background:'var(--primary-color,var(--accent))',color:'#fff'}}>{saving ? '⏳ ...' : t('btn_save')}</button></div>
         </form>
     </SeriesDialogFrame>;
 }

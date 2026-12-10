@@ -45,7 +45,7 @@ export function SwitchPinForm({id,t,cancel,activate}:PinProps) {
     }
     return <div id="profilePinModal" className="modal-overlay" style={{display:id?'flex':'none',position:'fixed',inset:0,background:'rgba(0,0,0,.4)',backdropFilter:'blur(4px)',zIndex:10000,alignItems:'center',justifyContent:'center'}}>
         <form role="dialog" aria-modal="true" aria-labelledby="profilePinModalTitle" onSubmit={e=>{e.preventDefault();void submit();}}
-            style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderRadius:16,width:340,padding:24,boxShadow:'0 20px 25px -5px rgba(0,0,0,.3)',textAlign:'center',color:'var(--text-main)'}}>
+            style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderRadius:10,width:340,padding:24,boxShadow:'0 20px 25px -5px rgba(0,0,0,.3)',textAlign:'center',color:'var(--text-main)'}}>
             <div style={{fontSize:32,marginBottom:12}}>🔒</div>
             <h3 id="profilePinModalTitle" style={{margin:'0 0 8px',fontSize:18,fontWeight:700}}>{t('profiles_pin_enter')}</h3>
             <p id="profilePinModalSub" style={{fontSize:13,color:'var(--text-muted)',margin:'0 0 16px'}}>{t('session_unlock_hint')}</p>

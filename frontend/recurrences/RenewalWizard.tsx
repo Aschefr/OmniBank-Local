@@ -122,7 +122,7 @@ export function RenewalWizard({initialYear,series,transactions,categories,bimont
     }
     return (
             <div id="recWizardModal" role="dialog" aria-modal="true" aria-labelledby="wizardTitle" className="modal-overlay" style={{zIndex:"10000"}}>
-                <div className="modal" style={{width:"95%",maxWidth:"1200px",height:"90vh",display:"flex",flexDirection:"column",overflow:"hidden",padding:"0",borderRadius:"14px",boxShadow:"0 25px 60px -12px rgba(0,0,0,0.6)"}}>
+                <div className="modal" style={{width:"95%",maxWidth:"1200px",height:"90vh",display:"flex",flexDirection:"column",overflow:"hidden",padding:"0",borderRadius:"9px",boxShadow:"0 25px 60px -12px rgba(0,0,0,0.6)"}}>
                     <div style={{padding:"20px",background:"var(--bg-surface)",borderBottom:"1px solid var(--border-color)",display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:"0"}}>
                         <h2 id="wizardTitle" style={{margin:"0",fontSize:"20px",fontWeight:"700",letterSpacing:"-0.5px"}}>{t('wizard_title_prep')} <input type="number" id="wizardTargetYear" aria-label={t('wizard_title_prep')} value={target} style={{background:"transparent",border:"none",color:"inherit",fontSize:"inherit",fontWeight:"inherit",width:"80px",borderBottom:"2px solid var(--primary-color)",outline:"none"}} onChange={e=>changeYear(e.target.value)}/></h2>
                         <button className="btn btn-secondary" onClick={close}>❌ {t('btn_close')}</button>

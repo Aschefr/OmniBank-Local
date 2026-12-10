@@ -40,7 +40,7 @@ function CategoryChoice({ c, idx, selected, choose }: { c: MisplacedCategory; id
 
 function MismatchRow({ m, currency }: { m: Mismatch; currency: Props['currency'] }) {
     const color = m.is_safe ? '99,102,241' : '16,185,129';
-    const badgeStyle = { background: 'rgba(' + color + ',0.12)', color: m.is_safe ? '#6366f1' : '#10b981', border: '1px solid rgba(' + color + ',0.25)' };
+    const badgeStyle = { background: 'rgba(' + color + ',0.12)', color: m.is_safe ? 'var(--accent)' : '#10b981', border: '1px solid rgba(' + color + ',0.25)' };
     return <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
         <td style={{ padding: '6px 10px', color: 'var(--text-muted)', fontSize: '12px', whiteSpace: 'nowrap' }}>{m.date}</td>
         <td style={{ padding: '6px 10px', fontWeight: '600', color: 'var(--text-main)', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={m.description}>{m.description}</td>
@@ -78,7 +78,7 @@ function MismatchList({ total, mismatches, currency }: { total: number; mismatch
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'rgba(99,102,241,0.12)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.25)', fontWeight: '600' }}>
+            <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'rgba(var(--accent-rgb), 0.12)', color: 'var(--accent)', border: '1px solid rgba(var(--accent-rgb), 0.25)', fontWeight: '600' }}>
                 {transferCount} virements internes
             </span>
             <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'rgba(245,158,11,0.12)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.25)', fontWeight: '600' }}>

@@ -51,7 +51,7 @@ export function CurrencySettings({base,ready,rates,failed,t,service}: Props) {
     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', margin: '18px 0 10px 0'}}>
         <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
             <h4 style={{margin: '0', fontSize: '13.5px', fontWeight: '600'}} data-i18n="config_exchange_rates_title">{t('config_exchange_rates_title')}</h4>
-            <span id="rateCountBadge" className="badge" style={{background: 'rgba(99,102,241,0.1)', color: 'var(--primary)', fontSize: '11.5px', fontWeight: '600', padding: '2px 8px', borderRadius: '12px'}}>{t('config_rates_count').replace('{count}', String(rates.length))}</span>
+            <span id="rateCountBadge" className="badge" style={{background: 'rgba(var(--accent-rgb), 0.1)', color: 'var(--primary)', fontSize: '11.5px', fontWeight: '600', padding: '2px 8px', borderRadius: '8px'}}>{t('config_rates_count').replace('{count}', String(rates.length))}</span>
         </div>
         <button className="btn btn-secondary btn-sm" id="btnFetchOnlineRates" disabled={busy} onClick={() => void submit(() => service.fetchOnlineRates(), 'refresh')} style={{fontSize: '12px', padding: '4px 10px', display: 'inline-flex', alignItems: 'center', gap: '5px'}} data-i18n={pending === 'refresh' ? 'config_rates_refreshing' : 'config_btn_fetch_online'}>{t(pending === 'refresh' ? 'config_rates_refreshing' : 'config_btn_fetch_online')}</button>
     </div>

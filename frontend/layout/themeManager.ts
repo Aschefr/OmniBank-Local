@@ -1,52 +1,18 @@
 const subscribers = new Set<() => void>();
-// static/js/theme_manager.js — Gestionnaire de Thèmes Multi-Palettes pour OmniBank
-// Supporte les thèmes Classique (Sombre/Clair) et Executive Titanium/Albâtre
+
+// Deux thèmes (sombre graphite, clair albâtre) + « comme l'appareil ». Les anciens identifiants sont convertis.
+const LEGACY_THEMES:Record<string,string> = {'true':'dark', 'false':'light', 'titanium-dark':'dark', 'titanium-light':'light'};
+const systemDark = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
 export const themeManager = {
     THEMES: [
-        {
-            id: 'dark',
-            nameKey: 'theme_classic_dark',
-            descKey: 'theme_classic_dark_desc',
-            type: 'dark',
-            icon: '🌙',
-            bg: '#161c24',
-            surface: '#212b36',
-            accent: '#6366f1'
-        },
-        {
-            id: 'light',
-            nameKey: 'theme_classic_light',
-            descKey: 'theme_classic_light_desc',
-            type: 'light',
-            icon: '☀️',
-            bg: '#f4f6f8',
-            surface: '#ffffff',
-            accent: '#6366f1'
-        },
-        {
-            id: 'titanium-dark',
-            nameKey: 'theme_titanium_dark',
-            descKey: 'theme_titanium_dark_desc',
-            type: 'dark',
-            icon: '🌌',
-            bg: '#21252d',
-            surface: '#2a2f39',
-            accent: '#60a5fa'
-        },
-        {
-            id: 'titanium-light',
-            nameKey: 'theme_titanium_light',
-            descKey: 'theme_titanium_light_desc',
-            type: 'light',
-            icon: '🌅',
-            bg: '#f7f5f0',
-            surface: '#ffffff',
-            accent: '#c25e00'
-        }
+        {id:'dark', nameKey:'theme_dark', descKey:'theme_dark_desc', type:'dark', icon:'🌙', bg:'#121519', surface:'#1a1f25', accent:'#e7b24f'},
+        {id:'light', nameKey:'theme_light', descKey:'theme_light_desc', type:'light', icon:'☀️', bg:'#f5f2ec', surface:'#ffffff', accent:'#e7b24f'},
+        {id:'auto', nameKey:'theme_auto', descKey:'theme_auto_desc', type:'auto', icon:'🌓', bg:'#121519', surface:'#f5f2ec', accent:'#e7b24f'},
     ],
 
     currentThemeId: 'dark',
+    _systemWatch: null as MediaQueryList | null,
 
     init() {
         let savedTheme = null;
@@ -61,13 +27,19 @@ export const themeManager = {
         if (!savedTheme) {
             savedTheme = localStorage.getItem('omni_theme') || 'dark';
         }
-
-        // Backward compatibility: map legacy values
-        if (savedTheme === 'true' || savedTheme === 'dark') savedTheme = 'dark';
-        if (savedTheme === 'false' || savedTheme === 'light') savedTheme = 'light';
+        savedTheme = LEGACY_THEMES[savedTheme] || savedTheme;
 
         this.applyTheme(savedTheme, false);
+        if (!this._systemWatch && window.matchMedia) {
+            this._systemWatch = window.matchMedia('(prefers-color-scheme: dark)');
+            this._systemWatch.addEventListener?.('change', () => { if (this.currentThemeId === 'auto') this.applyTheme('auto'); });
+        }
+    },
 
+    /** Thème réellement affiché : « auto » suit l'appareil. */
+    effectiveType():'dark'|'light' {
+        if (this.currentThemeId === 'auto') return systemDark() ? 'dark' : 'light';
+        return this.currentThemeId === 'light' ? 'light' : 'dark';
     },
 
     getCurrentTheme() {
@@ -79,23 +51,15 @@ export const themeManager = {
     },
 
     applyTheme(themeId: string, notify = true) {
-        const theme = this.THEMES.find(t => t.id === themeId) || this.THEMES[0];
+        const theme = this.THEMES.find(t => t.id === (LEGACY_THEMES[themeId] || themeId)) || this.THEMES[0];
         this.currentThemeId = theme.id;
+        const dark = this.effectiveType() === 'dark';
 
         // Clean previous theme classes
         document.body.classList.remove('theme-dark', 'theme-classic-dark', 'theme-classic-light', 'theme-titanium-dark', 'theme-titanium-light');
-
-        if (theme.type === 'dark') {
-            document.body.classList.add('theme-dark');
-        }
-
-        if (theme.id === 'dark') {
-            document.body.classList.add('theme-classic-dark');
-        } else if (theme.id === 'light') {
-            document.body.classList.add('theme-classic-light');
-        } else {
-            document.body.classList.add(`theme-${theme.id}`);
-        }
+        document.body.classList.add('theme-sx', dark ? 'theme-dark' : 'theme-classic-light');
+        if (dark) document.body.classList.add('theme-classic-dark');
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 
         // Reapply active profile accent color if present
         if (window.app && window.app._activeThemeColor && typeof window.app.applyProfileTheme === 'function') {
@@ -115,7 +79,7 @@ export const themeManager = {
         subscribers.forEach(notifyTheme => notifyTheme());
 
         if (notify) {
-            const isDark = theme.type === 'dark';
+            const isDark = dark;
             window.dispatchEvent(new CustomEvent('themeChanged', { detail: { themeId: theme.id, isDark } }));
 
             if (window.SimulatorView && typeof window.SimulatorView.renderChart === 'function' && document.getElementById('simChartCanvas')) {

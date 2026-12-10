@@ -56,7 +56,7 @@ export function CsvExportDialog({translate, close, submit}: {
     }
     return <div id="exportConfigModal" className="modal-overlay" style={{display:'flex'}}>
         <div role="dialog" aria-modal="true" aria-labelledby="exportConfigTitle" className="modal"
-            style={{width:'min(450px, calc(100vw - 24px))', maxWidth:'95vw', padding:'22px', borderRadius:'14px'}}>
+            style={{width:'min(450px, calc(100vw - 24px))', maxWidth:'95vw', padding:'22px', borderRadius:'9px'}}>
             <h3 id="exportConfigTitle" style={{marginBottom:'15px', display:'flex', alignItems:'center', gap:'8px'}}>
                 ⚙️ <span>{translate('modal_export_title')}</span>
             </h3>

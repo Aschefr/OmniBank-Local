@@ -17,7 +17,7 @@ export function SeriesDialogFrame({id, danger, title, description, closeLabel, c
         style={{position:'fixed',inset:0,zIndex:10000,background:'rgba(15,23,42,.85)',backdropFilter:'blur(6px)',display:'flex',alignItems:'center',justifyContent:'center',
             overflowY:'auto',padding:'clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px)',boxSizing:'border-box'}}>
         <div className="modal" style={{width:'100%',maxWidth:danger ? 520 : 650,minWidth:0,maxHeight:'calc(100dvh - 32px)',overflowY:'auto',boxSizing:'border-box',background:'var(--bg-surface)',
-            color:'var(--text-main)',border:'1px solid var(--border-color)',borderRadius:14,boxShadow:'0 20px 50px rgba(0,0,0,.3)',padding:'clamp(16px, 3.5vw, 24px)',
+            color:'var(--text-main)',border:'1px solid var(--border-color)',borderRadius:9,boxShadow:'0 20px 50px rgba(0,0,0,.3)',padding:'clamp(16px, 3.5vw, 24px)',
             display:'flex',flexDirection:'column',gap:18,animation:'modalFadeIn .3s ease'}}>
             <div className="modal-header" style={{background:`linear-gradient(135deg,rgba(${rgb},.12) 0%,rgba(${rgb},.02) 100%),var(--bg-surface)`}}>
                 <div style={{display:'flex',alignItems:'center',gap:12,flex:1,minWidth:0}}>

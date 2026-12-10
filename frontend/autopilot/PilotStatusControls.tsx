@@ -35,9 +35,10 @@ export function LastCycle({status, t}: {status: Status | null; t: Translate}) {
     return <span id="apLastExecTime" className="ap-kpi-status-val" title={title}>{text}</span>;
 }
 
-export function MasterSwitch({status, t, change, children}: {
+export function MasterSwitch({status, t, engaged = false, change, children}: {
     status: Status | null;
     t: Translate;
+    engaged?: boolean;
     change(enabled: boolean): Promise<void> | void;
     children?: ReactNode;
 }) {
@@ -56,7 +57,7 @@ export function MasterSwitch({status, t, change, children}: {
         try { await change(!enabled); }
         finally { setPending(false); }
     }
-    return <div id="apHeroMasterSwitch" className={'ap-hero-master-switch ' + (enabled ? 'is-active preset-' + (preset ?? 'balanced') : 'is-inactive')}
+    return <div id="apHeroMasterSwitch" className={'ap-hero-master-switch ' + (enabled ? 'is-active preset-' + (preset ?? 'balanced') : 'is-inactive') + (engaged ? ' ap-switch-engaged' : '')}
         style={{position:'relative', outline:focused ? '2px solid var(--accent)' : undefined}}>
         <input type="checkbox" id="apMasterSwitch" role="switch" aria-label={t('autopilot_master_toggle')}
             title={t('autopilot_master_toggle_title')} checked={enabled} disabled={!status || pending} aria-busy={pending}

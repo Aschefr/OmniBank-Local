@@ -68,10 +68,10 @@ export const EditExistingProfile:StoryObj<typeof ProfileTools> = {
         const day=canvas.getByLabelText(en.profiles_pay_cycle_day_label);
         await userEvent.clear(day);await userEvent.type(day,'16');
         await userEvent.click(canvas.getByRole('button',{name:'🏢'}));
-        await userEvent.click(canvas.getByRole('button',{name:'#10b981'}));
+        await userEvent.click(canvas.getByRole('button',{name:'#7cc49e'}));
         await userEvent.click(canvas.getByRole('button',{name:en.btn_confirm}));
         await expect(settings.submitMasterProfileModal).toHaveBeenCalledWith('family',{
-            name:'Association',currency:'CHF',date_format:'YYYY-MM-DD',pay_cycle_day:16,icon:'🏢',color:'#10b981',
+            name:'Association',currency:'CHF',date_format:'YYYY-MM-DD',pay_cycle_day:16,icon:'🏢',color:'#7cc49e',
         });
     },
 };

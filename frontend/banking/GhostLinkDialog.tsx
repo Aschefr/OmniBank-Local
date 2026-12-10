@@ -17,8 +17,8 @@ export function GhostLinkDialog({bank}:{bank:Pick<BankActions,'saveGhostLink'>})
         close={()=>setSession(current=>current===session?null:current)}/>;
 }
 const pillStyle=(active:boolean)=>({
-    background:active?'var(--accent, #6366f1)':'var(--bg-base)',color:active?'#ffffff':'var(--text-muted)',
-    border:'1px solid '+(active?'var(--accent, #6366f1)':'var(--border-color)'),fontWeight:active?700:500,
+    background:active?'var(--accent, var(--accent))':'var(--bg-base)',color:active?'#ffffff':'var(--text-muted)',
+    border:'1px solid '+(active?'var(--accent, var(--accent))':'var(--border-color)'),fontWeight:active?700:500,
     padding:'2px 8px',borderRadius:4,fontSize:12,cursor:'pointer',
 });
 const defaults:Sources={desc:'db',amount:'online',cat:'db'};
@@ -26,7 +26,7 @@ function GhostSummary({ghost,review,t}:{ghost:PendingOperation;review:boolean;t(
     const signed=signedAmount(ghost),amount=Math.abs(Number(ghost.amount)||signed||0);
     return <><div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:8,marginBottom:6}}>
         <div style={{display:'flex',alignItems:'center',gap:6}}>
-            <span className="badge ghost-badge" style={{background:review?'rgba(99,102,241,0.2)':'rgba(245,158,11,0.2)',color:review?'#6366f1':'#f59e0b',fontWeight:700,padding:'2px 6px',borderRadius:4,fontSize:12}}>{review?'📋 '+t('bank_sync_status_to_add'):'👻 '+t('ghost_badge')}</span>
+            <span className="badge ghost-badge" style={{background:review?'rgba(var(--accent-rgb), 0.2)':'rgba(245,158,11,0.2)',color:review?'var(--accent)':'#f59e0b',fontWeight:700,padding:'2px 6px',borderRadius:4,fontSize:12}}>{review?'📋 '+t('bank_sync_status_to_add'):'👻 '+t('ghost_badge')}</span>
             <span style={{fontWeight:700,fontSize:13,color:'var(--text-main)'}}>{ghost.description}</span>
         </div><span style={{fontWeight:800,fontSize:14,color:signed>=0?'var(--accent-success, #10b981)':'var(--text-main, #f87171)'}}>{signed>=0?'+ ':'- '}{review?formatCurrency(amount):amount.toFixed(2)+' €'}</span>
     </div><div style={{display:'flex',gap:12,fontSize:12,color:'var(--text-muted)',flexWrap:'wrap'}}>
@@ -95,7 +95,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
     }
     return (
         <BankDialogFrame id="linkGhostModal" open labelledBy="linkGhostTitle" level={10250} opacity={0.75}>
-            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '680px', maxHeight: '90vh', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
+            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '680px', maxHeight: '90vh', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
             <div className="modal-header">
                 <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
                     <div className="modal-header-icon-badge">🔗</div>
@@ -107,7 +107,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
                 <button type="button" ref={closeButton} className="modal-close-btn" onClick={close} aria-label={t("btn_close")} title={t("btn_close")}>✕</button>
             </div>
             <div style={{padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px'}}>
-                <div id="linkGhostSourceSummary" style={{background: 'rgba(245, 158, 11, 0.08)', border: '1px dashed rgba(245, 158, 11, 0.35)', borderRadius: '12px', padding: '12px 16px'}}><GhostSummary ghost={model.ghost} review={!!model.review} t={t}/></div>
+                <div id="linkGhostSourceSummary" style={{background: 'rgba(245, 158, 11, 0.08)', border: '1px dashed rgba(245, 158, 11, 0.35)', borderRadius: '8px', padding: '12px 16px'}}><GhostSummary ghost={model.ghost} review={!!model.review} t={t}/></div>
                 <div>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px'}}>
                         <label style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-main)'}} htmlFor="linkGhostSearchInput" data-i18n="ghost_link_search_label">
@@ -130,7 +130,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
                     <div id="linkGhostResultsList" style={{maxHeight: '180px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '10px', background: 'var(--bg-base)', padding: '6px', display: 'flex', flexDirection: 'column', gap: '4px'}}>{results==='loading' || results==='error' ? <ListMessage error={results==='error'} message={t(results==='error'?'ghost_link_search_error':'loading')}/> :
                         <LinkTargets transactions={results} accounts={window.app?.accounts ?? []} selectedId={target?.id} select={id => void chooseTarget(id)} t={t}/>}</div>
                 </div>
-                <div id="linkGhostResolutionPanel" style={{display: target?'flex':'none', background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--accent, #6366f1)', borderRadius: '12px', padding: '14px 16px', flexDirection: 'column', gap: '14px'}}>
+                <div id="linkGhostResolutionPanel" style={{display: target?'flex':'none', background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--accent, var(--accent))', borderRadius: '8px', padding: '14px 16px', flexDirection: 'column', gap: '14px'}}>
                     <div>
                         <div style={{fontWeight: '700', fontSize: '13.5px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px'}}>
                             <span>⚖️</span> <span data-i18n="ghost_link_resolution_title">{window.i18n?.t('ghost_link_resolution_title', 'Résolution des champs avant liaison') ?? 'Résolution des champs avant liaison'}</span>

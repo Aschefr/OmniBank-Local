@@ -66,7 +66,7 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
         setExpanded(!expanded);
         if (!expanded) requestAnimationFrame(() => box.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     }
-    return <div className="cleanup-template-card" style={{ background: 'var(--bg-body)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px', flexShrink: '0' }}>
+    return <div className="cleanup-template-card" style={{ background: 'var(--bg-body)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px', flexShrink: '0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', fontWeight: '700', fontSize: '14px', color: 'var(--text-main)' }}>
                 <input type="checkbox" className="cleanup-abandoned-cb" value={tpl.id} checked={selected} onChange={event => select(event.target.checked)} style={{ width: '17px', height: '17px', accentColor: 'var(--accent)', cursor: 'pointer' }} />

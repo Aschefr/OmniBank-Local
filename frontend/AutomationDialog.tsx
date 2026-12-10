@@ -23,7 +23,7 @@ export function AutomationDialog({id,panelClass,headerClass,titleId,title,descri
         style={{ position:'fixed', inset:0, zIndex:10000, background:'rgba(15,23,42,.85)', backdropFilter:'blur(6px)', display:'flex',
             alignItems:'center', justifyContent:'center', overflowY:'auto', padding:'clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px)', boxSizing:'border-box' }}>
         <div className={"modal "+panelClass} role="dialog" aria-labelledby={titleId} style={{ width:'96%', maxWidth:640, minWidth:0, maxHeight:'min(90vh, 90dvh)',
-            display:'flex', flexDirection:'column', background:'var(--bg-surface)', color:'var(--text-main)', border:'1px solid var(--border-color)', borderRadius:14,
+            display:'flex', flexDirection:'column', background:'var(--bg-surface)', color:'var(--text-main)', border:'1px solid var(--border-color)', borderRadius:9,
             boxShadow:'var(--shadow-md)', padding:0, overflow:'hidden', animation:'modalFadeIn 0.3s ease' }}>
             <div className={['automations-modal-header',headerClass].filter(Boolean).join(' ')}>
                 <div style={{ display:'flex', alignItems:'center', gap:12, flex:1, minWidth:0 }}>

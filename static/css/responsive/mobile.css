@@ -274,7 +274,7 @@
     .mobile-card-table tbody tr {
         background: var(--bg-surface);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
+        border-radius: 8px;
         margin-bottom: 12px;
         padding: 12px;
         box-shadow: var(--shadow-sm);
@@ -694,7 +694,7 @@
 
     #timelinePaycheckWidget > .paycheck-widget-inner,
     #timelinePaycheckWidget > div {
-        border-radius: 12px !important;
+        border-radius: 8px !important;
         padding: 8px 12px 10px 12px !important;
         background: var(--bg-surface) !important;
         box-shadow: none !important;
@@ -878,9 +878,9 @@
         max-width: calc(100vw - 24px) !important;
         max-height: calc(100dvh - 32px) !important;
         margin: auto !important;
-        border-radius: 16px !important;
-        border: 1px solid rgba(99, 102, 241, 0.4) !important;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 24px rgba(99, 102, 241, 0.2) !important;
+        border-radius: 10px !important;
+        border: 1px solid rgba(var(--accent-rgb),  0.4) !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 24px rgba(var(--accent-rgb),  0.2) !important;
         background: var(--bg-surface) !important;
         overflow: hidden !important;
         display: flex !important;
@@ -1134,9 +1134,9 @@
         width: auto !important;
         max-width: calc(100vw - 24px) !important;
         max-height: calc(100dvh - 60px - max(16px, env(safe-area-inset-bottom))) !important;
-        border-radius: 16px !important;
-        border: 1px solid rgba(99, 102, 241, 0.45) !important;
-        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 24px rgba(99, 102, 241, 0.2) !important;
+        border-radius: 10px !important;
+        border: 1px solid rgba(var(--accent-rgb),  0.45) !important;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 24px rgba(var(--accent-rgb),  0.2) !important;
         z-index: 10000 !important;
         overflow: hidden !important;
         background: var(--bg-surface) !important;
@@ -1161,7 +1161,7 @@
         align-items: center !important;
         justify-content: space-between !important;
         padding: 10px 14px !important;
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.18) 0%, rgba(99, 102, 241, 0.06) 100%) !important;
+        background: linear-gradient(135deg, rgba(var(--accent-rgb),  0.18) 0%, rgba(var(--accent-rgb),  0.06) 100%) !important;
         border-bottom: 1px solid var(--border-color) !important;
         flex-shrink: 0 !important;
     }
@@ -1232,7 +1232,7 @@
         width: auto !important;
         max-width: calc(100vw - 24px) !important;
         max-height: calc(100dvh - 60px - max(16px, env(safe-area-inset-bottom))) !important;
-        border-radius: 16px !important;
+        border-radius: 10px !important;
         border: 1px solid rgba(16, 185, 129, 0.45) !important;
         box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 24px rgba(16, 185, 129, 0.25) !important;
         z-index: 10000 !important;
@@ -1738,7 +1738,7 @@ select.inline-input:focus option:checked {
     /* Rhythm Strip & Controls on Mobile */
     .overview-rhythm-strip {
         padding: 12px 14px;
-        border-radius: 14px;
+        border-radius: 9px;
         margin-bottom: 18px;
     }
 
@@ -1789,7 +1789,7 @@ select.inline-input:focus option:checked {
 
     .overview-hero-card {
         padding: 14px 16px;
-        border-radius: 16px;
+        border-radius: 10px;
         gap: 14px;
         box-sizing: border-box;
     }
@@ -1798,7 +1798,7 @@ select.inline-input:focus option:checked {
         width: 44px;
         height: 44px;
         font-size: 22px;
-        border-radius: 12px;
+        border-radius: 8px;
         flex-shrink: 0;
     }
 
@@ -1820,7 +1820,7 @@ select.inline-input:focus option:checked {
 
     .overview-main-card {
         padding: 16px 12px;
-        border-radius: 16px;
+        border-radius: 10px;
         width: 100%;
         box-sizing: border-box;
         margin-bottom: 20px;
@@ -1943,7 +1943,7 @@ select.inline-input:focus option:checked {
         padding: 12px 14px;
         background: var(--bg-base);
         border: 1px solid var(--border-color);
-        border-radius: 14px;
+        border-radius: 9px;
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
         width: 100%;
         max-width: 100%;
@@ -2042,7 +2042,7 @@ select.inline-input:focus option:checked {
 
     .overview-card {
         padding: 16px 14px;
-        border-radius: 16px;
+        border-radius: 10px;
         width: 100%;
         box-sizing: border-box;
     }
@@ -2205,9 +2205,9 @@ select.inline-input:focus option:checked {
 
 .overview-horizon-selector .ov-horizon-btn.active,
 .ov-horizon-btn.active {
-    background: var(--accent, #6366f1) !important;
+    background: var(--accent, var(--accent)) !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    box-shadow: 0 2px 8px rgba(var(--accent-rgb),  0.35);
     font-weight: 700;
 }
 
@@ -2235,7 +2235,7 @@ select.inline-input:focus option:checked {
 .overview-tab.active {
     background: var(--accent);
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 2px 8px rgba(var(--accent-rgb),  0.25);
 }
 
 .overview-tab-count {
@@ -2309,7 +2309,7 @@ select.inline-input:focus option:checked {
     overflow-y: auto;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 14px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     z-index: 100;
@@ -2712,7 +2712,7 @@ select.inline-input:focus option:checked {
     .review-filter-pill {
         padding: 4px 9px !important;
         font-size: 11px !important;
-        border-radius: 14px !important;
+        border-radius: 9px !important;
         flex-shrink: 0 !important;
     }
 
@@ -2797,7 +2797,7 @@ select.inline-input:focus option:checked {
         gap: 5px 8px !important;
         align-items: center !important;
         padding: 9px 11px !important;
-        border-radius: 12px !important;
+        border-radius: 8px !important;
         background: var(--bg-card) !important;
         border: 1px solid var(--border-color) !important;
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
@@ -3184,7 +3184,7 @@ select.inline-input:focus option:checked {
         width: 96vw !important;
         max-width: 96vw !important;
         max-height: 92dvh !important;
-        border-radius: 14px !important;
+        border-radius: 9px !important;
     }
 
     /* ── Paycheck Modals Mobile Viewport ── */
@@ -3192,7 +3192,7 @@ select.inline-input:focus option:checked {
         padding: 16px !important;
         width: calc(100vw - 20px) !important;
         max-width: 95vw !important;
-        border-radius: 14px !important;
+        border-radius: 9px !important;
     }
 
     .pay-candidates-actions {
@@ -3220,7 +3220,7 @@ select.inline-input:focus option:checked {
         width: calc(100vw - 16px) !important;
         max-width: 96vw !important;
         padding: 14px !important;
-        border-radius: 14px !important;
+        border-radius: 9px !important;
     }
 
     .mapping-card-item {
@@ -3271,14 +3271,14 @@ select.inline-input:focus option:checked {
     .budget-unified-panel {
         padding: 14px !important;
         width: calc(100vw - 16px) !important;
-        border-radius: 12px !important;
+        border-radius: 8px !important;
     }
 
     /* ── Fallback Import Modal Mobile Viewport ── */
     #importDataModal .modal {
         width: calc(100vw - 16px) !important;
         padding: 14px !important;
-        border-radius: 12px !important;
+        border-radius: 8px !important;
     }
 
     #importFiltersContainer {
@@ -3337,7 +3337,7 @@ select.inline-input:focus option:checked {
     /* ── Paramètres: Uniformisation des boutons et flex-containers ── */
     .config-card {
         padding: 16px 14px !important;
-        border-radius: 12px !important;
+        border-radius: 8px !important;
     }
 
     .config-card .btn {
@@ -3979,7 +3979,7 @@ body.theme-titanium-light .notif-card.unread {
 .bank-connection-item {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 9px;
     padding: 16px 20px;
     display: flex;
     flex-wrap: wrap;
@@ -4005,9 +4005,9 @@ body.theme-titanium-light .notif-card.unread {
 .bank-connection-icon {
     width: 44px;
     height: 44px;
-    border-radius: 12px;
-    background: rgba(99, 102, 241, 0.08);
-    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 8px;
+    background: rgba(var(--accent-rgb),  0.08);
+    border: 1px solid rgba(var(--accent-rgb),  0.2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4040,7 +4040,7 @@ body.theme-titanium-light .notif-card.unread {
     font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
-    border-radius: 20px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -4307,7 +4307,7 @@ body.theme-titanium-light .notif-card.unread {
         margin: auto !important;
         display: flex !important;
         flex-direction: column !important;
-        border-radius: 16px !important;
+        border-radius: 10px !important;
         border: 1px solid rgba(16, 185, 129, 0.45) !important;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 24px rgba(16, 185, 129, 0.22) !important;
         overflow: hidden !important;
@@ -4624,7 +4624,8 @@ button, .btn, .nav-btn, [role="button"] {
 /* ── Compact operation cards (Dashboard + Historique), <= 768px ──
    Line 1: label | amount. Line 2: date · category · account | reconcile.
    Line 3: row actions. Replaces the one-field-per-line card. */
-@media (max-width: 768px) {
+/* Journal et Historique : présentation téléphone (cartes, en-tête compact) jusqu'à 1024 px, tablette comprise */
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id] {
         display: flex !important;
         flex-wrap: wrap;
@@ -4757,7 +4758,7 @@ button, .btn, .nav-btn, [role="button"] {
 
 /* ── Dashboard + Historique header: secondary actions on one compact row, <= 768px ──
    Every action stays one tap away; icon above a short wrapped label. */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     #timelineHeader .view-header-toolbar,
     #historyHeader .view-header-toolbar {
         flex-wrap: wrap !important;
@@ -4887,7 +4888,7 @@ button, .btn, .nav-btn, [role="button"] {
     display: none !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .mobile-period-toggle:not([hidden]) {
         display: inline-flex !important;
         align-items: center;
@@ -4909,7 +4910,7 @@ button, .btn, .nav-btn, [role="button"] {
 }
 
 /* Journal / Historique filter bar: wrap and fill the width instead of a hidden horizontal scroll */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .view-filter-bar .view-filter-group {
         flex-wrap: wrap !important;
         overflow: visible !important;
@@ -4972,7 +4973,7 @@ button, .btn, .nav-btn, [role="button"] {
     display: none !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     #timelineHeader,
     #historyHeader {
         position: relative;
@@ -5020,7 +5021,7 @@ button, .btn, .nav-btn, [role="button"] {
         padding: 6px !important;
         background: var(--bg-surface);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
+        border-radius: 8px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
@@ -5111,7 +5112,7 @@ button, .btn, .nav-btn, [role="button"] {
     }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     /* "En attente" lives in the "⋯" menu; a dot on "⋯" signals pending items */
     #timelineHeader .mobile-pending-sync-btn {
         display: none !important;
@@ -5162,7 +5163,7 @@ button, .btn, .nav-btn, [role="button"] {
    Line 1: label | amount. Line 2: date · category · accounts · flags | reconcile.
    Row actions leave the card: tap the card to edit (mobile_header.js); duplicate,
    skip and delete live in the edit modal. */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id] {
         gap: 4px 8px;
         padding: 8px 12px !important;
@@ -5229,7 +5230,7 @@ button, .btn, .nav-btn, [role="button"] {
 }
 
 /* Cards with a reconcile button: the button sits at the right edge, centred on both lines */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id]:has(> td.col-recon .recon-btn) {
         position: relative;
         padding-right: 68px !important;
@@ -5296,7 +5297,7 @@ button, .btn, .nav-btn, [role="button"] {
 }
 
 /* Reconciled cards: a green check at the right edge (tap to undo, date in the tooltip) */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id]:has(> td.col-recon .recon-date-link) {
         position: relative;
         padding-right: 68px !important;
@@ -5339,7 +5340,7 @@ button, .btn, .nav-btn, [role="button"] {
 }
 
 /* Line 2 fits one line: account shown by its colour dot (full name in the edit form) */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-recon .recon-date-link > * {
         display: none !important;
     }
@@ -5382,7 +5383,7 @@ button, .btn, .nav-btn, [role="button"] {
 
 
 /* Flags: three fixed slots (recurrence, attachment, envelope) right-aligned on line 2, so they line up from card to card */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-mflags {
         display: flex !important;
         order: 7;
@@ -5409,7 +5410,7 @@ button, .btn, .nav-btn, [role="button"] {
 
 
 /* Line 2: every item on the same 24px centre line */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-date,
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-cat,
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-depuis,
@@ -5441,7 +5442,7 @@ button, .btn, .nav-btn, [role="button"] {
     }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id] {
         column-gap: 6px !important;
     }
@@ -5453,7 +5454,7 @@ button, .btn, .nav-btn, [role="button"] {
 }
 
 /* Ligne 1 : le libellé prend toute la place que le montant laisse (le montant ne réserve plus 132 px) */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-desc {
         flex: 1 1 0 !important;
     }
@@ -5575,7 +5576,7 @@ button, .btn, .nav-btn, [role="button"] {
         padding: 6px;
         background: var(--bg-surface);
         border: 1px solid var(--border-color);
-        border-radius: 12px;
+        border-radius: 8px;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
     }
 
@@ -5972,7 +5973,7 @@ button, .btn, .nav-btn, [role="button"] {
         max-width: calc(100vw - 16px) !important;
         height: auto !important;
         max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
-        border-radius: 14px !important;
+        border-radius: 9px !important;
         border: 1px solid var(--border-color) !important;
     }
 

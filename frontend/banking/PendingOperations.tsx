@@ -23,7 +23,7 @@ function BalanceStatus({balance:b,t,tp}:{balance:PendingBalance;t:Props['t'];tp:
     const base:CSSProperties={fontWeight:600,padding:'0 10px',height:26,borderRadius:6,fontSize:12,display:'inline-flex',alignItems:'center',gap:5,boxSizing:'border-box'};
     if(b.isSynced) return <span className="badge" style={{...base,background:'rgba(16,185,129,0.1)',color:'#10b981',border:'1px solid rgba(16,185,129,0.3)',gap:4}}
         title={t('bank_sync_balance_tooltip_synced')}>✓ {t('bank_sync_balance_synced')}</span>;
-    if(b.isResolvedBySync) return <button className="badge" style={{...base,background:'rgba(99,102,241,0.12)',color:'#818cf8',border:'1px solid rgba(99,102,241,0.35)',cursor:'pointer'}}
+    if(b.isResolvedBySync) return <button className="badge" style={{...base,background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent)',border:'1px solid rgba(var(--accent-rgb), 0.35)',cursor:'pointer'}}
         title={t('bank_sync_delta_resolved_by_sync_tip')} disabled={review.pending} onClick={e=>{const anchor=e.currentTarget;void review.run(()=>b.review(anchor));}}>{review.pending?<BankLoading label={t('loading')}/>:<>💡 {t('bank_sync_balance_will_sync')}</>}</button>;
     if(b.isExplainedByComing) return <span className="badge" style={{...base,background:'rgba(245,158,11,0.12)',color:'#d97706',border:'1px solid rgba(245,158,11,0.35)'}}
         title={tp('bank_sync_delta_explained_by_coming',{count:b.accComingCount ?? 0})}>⏳ {t('bank_sync_balance_explained_coming')}</span>;
@@ -42,8 +42,8 @@ const columns = [
 export function PendingOperations({header,balances,rows,actions,t,tp}:Props) {
     const hasRows=rows.length>0;
     const operations=(mobile:boolean)=>rows.map((row,i)=><GhostOperation key={row.operation.csv_id ?? i} {...row} actions={actions} mobile={mobile} t={t}/>);
-    return <div className="ghost-rows-container" style={{background:hasRows ? 'rgba(245,158,11,0.06)' : 'rgba(99,102,241,0.06)',
-        border:hasRows ? '1px dashed rgba(245,158,11,0.35)' : '1px solid rgba(99,102,241,0.25)',borderRadius:12,padding:'12px 14px',marginBottom:4}}>
+    return <div className="ghost-rows-container" style={{background:hasRows ? 'rgba(245,158,11,0.06)' : 'rgba(var(--accent-rgb), 0.06)',
+        border:hasRows ? '1px dashed rgba(245,158,11,0.35)' : '1px solid rgba(var(--accent-rgb), 0.25)',borderRadius:8,padding:'12px 14px',marginBottom:4}}>
         <PendingControls {...header} t={t}/>
         <div id="ghostBoxContent" style={header.disclosure?.collapsed ? {display:'none'} : {marginTop:10,maxHeight:'min(45vh, 400px)',overflowY:'auto',overflowX:'hidden',paddingRight:4}}>
             {balances.map((b,i)=><div key={i} className="ghost-balance-bar" style={{...align,background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:8,padding:'6px 12px',marginBottom:10,justifyContent:'space-between',gap:8,fontSize:12}}>

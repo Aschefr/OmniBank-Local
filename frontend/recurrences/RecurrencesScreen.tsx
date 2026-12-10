@@ -40,7 +40,7 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
             </div>
             <div className="rec-header-actions"><button className="btn btn-secondary rec-automations-btn" onClick={() => actions.openAutomationsModal()} title={t('rec_automations_title')} style={{ padding: '7px 14px', borderRadius: 8, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8 }}>⚙️ <span>{t('rec_automations_btn')}</span></button></div>
         </div>
-        <div className={'rec-filter-bar' + (filtersOpen ? ' mobile-filters-open' : '')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20, flexWrap: 'wrap', background: 'var(--bg-surface)', padding: '12px 20px', borderRadius: 12, border: '1px solid var(--border-color)' }}>
+        <div className={'rec-filter-bar' + (filtersOpen ? ' mobile-filters-open' : '')} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 20, flexWrap: 'wrap', background: 'var(--bg-surface)', padding: '12px 20px', borderRadius: 8, border: '1px solid var(--border-color)' }}>
             <div id="recFilterChips" className="rec-filter-chips" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <button className={'btn-filter btn-filter-reset' + (duration === 'all' && period === 'all' ? ' active' : '')} onClick={() => actions.resetAllFilters()}>{t('rec_filter_all')}</button>
                 <div className="filter-separator" />
@@ -58,7 +58,7 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
                 </div>
             </div>
         </div>
-        <div className="recurrences-main-card" style={{ background: 'var(--bg-surface)', padding: 24, borderRadius: 16, marginTop: 20, border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}>
+        <div className="recurrences-main-card" style={{ background: 'var(--bg-surface)', padding: 24, borderRadius: 10, marginTop: 20, border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
                 <button className="btn btn-secondary rec-year-button" onClick={() => actions.changeYear(-1)}>&lt;</button>
                 <h3 id="recYearDisplay" style={{ margin: 0, width: 100, textAlign: 'center', fontSize: 26, fontWeight: 700, color: 'var(--text-main)' }}>{year}</h3>

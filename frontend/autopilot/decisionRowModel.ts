@@ -68,7 +68,8 @@ function amountColor(d: FeedDecision, paired: boolean, struck: boolean) {
         paired
     )
         return normal;
-    return struck ? 'var(--text-muted)' : d.amount < 0 ? normal : positive;
+    if (struck || Math.abs(d.amount) < 0.005) return 'var(--text-muted)';
+    return d.amount < 0 ? normal : positive;
 }
 
 export function decisionRow(

@@ -7,7 +7,8 @@ const emojis = [
     "🌳","🌟","☀️","🌙","⚡","🍀"
     ];
 const presets = emojis.slice(0, 7);
-const colors = ['#6366f1','#3b82f6','#10b981','#f59e0b','#f43f5e','#ec4899','#8b5cf6','#06b6d4','#14b8a6'];
+// Couleurs bien distinctes entre profils (l'or est celle du premier profil). Pas de rouge : il se confond avec les alertes.
+const colors = ['#e7b24f','#e8956b','#7cc49e','#4fb8b0','#60a5fa','#8b8cf6','#e879b9','#a3abb5'];
 
 interface Props {
     initialIcon: string;
@@ -61,7 +62,7 @@ export function ProfileAppearance({initialIcon, initialColor, preview, change, f
                         }} maxLength={4} placeholder="Emoji..." style={{width: '64px', textAlign: 'center', padding: '6px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '14px'}} />
                         <button type="button" id="masterProfileEmojiPickerToggleBtn" ref={toggle} aria-expanded={open}
                             onClick={() => setOpen(value => !value)} title="Ouvrir le sélecteur d'emojis (ou utiliser Win + .)" style={{fontSize: '15px', width: '32px', height: '32px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.15s'}}>😊</button>
-                        <div id="masterProfileEmojiPopover" ref={popover} style={{display: open ? 'grid' : 'none', position: 'absolute', top: 'calc(100% + 6px)', right: '0', zIndex: '10050', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '10px', boxShadow: '0 15px 35px rgba(0,0,0,0.35)', width: '280px', maxHeight: '180px', overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'thin', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px'}}>
+                        <div id="masterProfileEmojiPopover" ref={popover} style={{display: open ? 'grid' : 'none', position: 'absolute', top: 'calc(100% + 6px)', right: '0', zIndex: '10050', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px', boxShadow: '0 15px 35px rgba(0,0,0,0.35)', width: '280px', maxHeight: '180px', overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'thin', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px'}}>
                             {emojis.map(value => <button type="button" key={value} onClick={() => {
                                 setIcon(value); change?.(value, color); setCustomIcon(value); setPresetIcon(''); setOpen(false);
                             }} style={{fontSize: '18px', width: '32px', height: '32px', borderRadius: '6px', border: 'none',

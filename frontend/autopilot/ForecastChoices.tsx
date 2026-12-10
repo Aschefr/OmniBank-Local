@@ -20,7 +20,7 @@ export function ForecastChoices({forecasts,select,link,t}:Choices & {t(key:strin
         finally { pending.current=false; setBusy(false); setConfirming(undefined); }
     }
     const truncate = {whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis'} as const;
-    return <div style={{background:'rgba(99,102,241,0.06)',border:'1px solid rgba(99,102,241,0.25)',borderRadius:10,padding:'12px 14px',marginBottom:14}}>
+    return <div style={{background:'rgba(var(--accent-rgb), 0.06)',border:'1px solid rgba(var(--accent-rgb), 0.25)',borderRadius:10,padding:'12px 14px',marginBottom:14}}>
         <div style={{fontSize:12,fontWeight:700,color:'var(--accent)',marginBottom:8,display:'flex',alignItems:'center',gap:6}}>
             <span style={{display:'inline-flex',alignItems:'center',color:'var(--accent)'}}><Icon name="link" size={14}/></span>
             <span data-i18n="autopilot_override_forecast_candidates_title">{t('autopilot_override_forecast_candidates_title')}</span>
@@ -30,7 +30,7 @@ export function ForecastChoices({forecasts,select,link,t}:Choices & {t(key:strin
             const choose = () => {setSelected(f.id); select(f);};
             return <div key={f.id} className="candidate-forecast-card" data-forecast-id={f.id} title={t('autopilot_override_forecast_select_title')}
                 onClick={choose} tabIndex={0} onKeyDown={e => {if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {e.preventDefault();choose();}}}
-                style={{padding:'10px 14px',background:active?'rgba(99,102,241,0.08)':'var(--bg-surface)',border:'1px solid '+(active?'var(--accent)':'var(--border-color)'),borderRadius:8,display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer',transition:'all 0.15s ease',gap:14}}>
+                style={{padding:'10px 14px',background:active?'rgba(var(--accent-rgb), 0.08)':'var(--bg-surface)',border:'1px solid '+(active?'var(--accent)':'var(--border-color)'),borderRadius:8,display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer',transition:'all 0.15s ease',gap:14}}>
                 <div style={{flex:1,minWidth:0}}><div style={{...truncate,fontWeight:600,fontSize:13,color:'var(--text-main)'}}>{f.description}</div>
                     <div style={{...truncate,fontSize:12,color:'var(--text-muted)',marginTop:1}}>{t('autopilot_override_forecast_candidate_due').replace('{date}',f.date_operation || f.date || '—').replace('{category}',f.category || '—')}</div>
                 </div>

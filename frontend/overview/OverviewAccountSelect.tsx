@@ -12,7 +12,7 @@ function section(type: string) {
     if (/livret|saving|epargne|épargne|pea|assurance|per|titres/i.test(type)) return 'savings';
     return 'checking';
 }
-function Dot({ color }: { color?: string }) { return <span className="overview-acc-color-dot" style={{ backgroundColor: color || '#6366f1' }} />; }
+function Dot({ color }: { color?: string }) { return <span className="overview-acc-color-dot" style={{ backgroundColor: color || 'var(--accent)' }} />; }
 function Option({ account, label, selected, choose, money }: { account?: Account; label: string; selected: boolean; choose(): void; money(n: number): string }) {
     return <div className={'overview-acc-item' + (selected ? ' selected' : '')} role="option" aria-selected={selected} tabIndex={0}
         onClick={choose} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } }}>

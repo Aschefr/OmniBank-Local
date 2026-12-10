@@ -1829,15 +1829,7 @@ async function inspect(page, view, cold = false) {
             await page.keyboard.press('Escape');
             await expect(page.locator('#apSettingsDrawer')).toBeHidden();
         }
-        await page.locator('#apStatusBadge').click();
-        const mission = page.locator('#apEngagementHud');
-        await expect(mission).toBeVisible();
-        const missionCopy = await mission.locator('#apHudStatusBadge, #apHudDesc, .ap-hud-pill').allTextContents();
-        await mission.locator('.ap-hud-close-btn').click();
-        await expect(mission).toBeHidden();
         return {
-            // The archived first pill hardcodes French even in English.
-            missionCopy: missionCopy.filter((_, i) => i !== 2).map(label => label.trim()),
             options, filterLabels, batchData, unpointMessage, reviewData:reviewData.map(label => label.trim().replace(/\s+/g, ' ')), decisionDetail: decisionDetail.replace(/\s+/g, ' ').trim(), restoreLabels: restoreLabels.map(label => label.trim()),
             metrics: await page.locator('.ap-hero-kpi-card, .ap-sec-kpi-item').evaluateAll(nodes =>
                 nodes.map(node => node.innerText.replace(/\s+/g, ' ').trim())),
@@ -1969,7 +1961,7 @@ async function inspect(page, view, cold = false) {
 
 function comparePilotBaselines(actual, archived, lang, id) {
     const reference = require('../e2e/fixtures/autopilot_upstream.json')[lang];
-    for (const key of ['missionCopy','options']) {
+    for (const key of ['options']) {
         assert.deepEqual(archived[key], reference[key].upstream, id + ' upstream ' + key);
         assert.deepEqual(actual[key], reference[key].previous, id + ' previous release ' + key);
     }

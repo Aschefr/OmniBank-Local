@@ -120,7 +120,7 @@ export function AnalyticsTable(props:TableProps & {liveWidth?:number;setLiveWidt
                     {months.map(key=><th key={key} data-year={key.slice(0,4)} data-month={key} data-col-type="month" style={{...header,whiteSpace:'nowrap'}}>{props.monthLabel(key)}</th>)}
                     {years.map(year=><th key={year} data-year={year} data-col-type="year" style={{...header,whiteSpace:'normal',lineHeight:1.2,paddingTop:fit ? 4 : 8,paddingBottom:fit ? 4 : 8,
                         borderLeft:sep,color:'var(--text-main)',background:bg,backdropFilter:fit ? undefined : 'blur(5px)'}}>TOT.<span className="year-br"/>{year}</th>)}</tr></thead>;
-    return <div data-type={type} style={{border,borderRadius:12,...(fit ? {display:'block',pageBreakInside:'auto',breakInside:'auto',marginBottom:20,'--print-table-size':fit.fontPx+'px'} : {display:'flex',flexDirection:'column'})} as CSSProperties}>
+    return <div data-type={type} style={{border,borderRadius:8,...(fit ? {display:'block',pageBreakInside:'auto',breakInside:'auto',marginBottom:20,'--print-table-size':fit.fontPx+'px'} : {display:'flex',flexDirection:'column'})} as CSSProperties}>
         <div className="analytics-card-header" style={{background:bg,borderBottom:border}}>
             <div className="analytics-card-header-top"><span className="analytics-card-title">{props.emoji} {props.title}</span>
                 <div className="analytics-card-stats"><span className="privacy-blur analytics-card-total">{t('analytics_total_period')} : {data.signed ? valueText(data.grand_total) : props.sign+props.money(data.grand_total)}</span>

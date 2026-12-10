@@ -3,10 +3,9 @@ import {useState} from 'react';
 import {WizardIcon} from './WizardSteps';
 
 const themes = [
-    {id:'dark', icon:'moon', key:'wizard_theme_dark', bg:'#161c24', accent:'#6366f1'},
-    {id:'light', icon:'sun', key:'wizard_theme_light', bg:'#f4f6f8', accent:'#6366f1'},
-    {id:'titanium-dark', icon:'moon-stars', key:'wizard_theme_titanium_dark', bg:'#21252d', accent:'#60a5fa'},
-    {id:'titanium-light', icon:'sun-horizon', key:'wizard_theme_titanium_light', bg:'#f7f5f0', accent:'#c25e00'},
+    {id:'dark', icon:'moon', key:'wizard_theme_dark', bg:'#121519', accent:'#e7b24f'},
+    {id:'light', icon:'sun', key:'wizard_theme_light', bg:'#f5f2ec', accent:'#e7b24f'},
+    {id:'auto', icon:'sun-horizon', key:'wizard_theme_auto', bg:'#121519', accent:'#f5f2ec'},
 ];
 const currencies = {
     EUR:'EUR (€) - Euro', USD:'USD ($) - Dollar US', GBP:'GBP (£) - Livre Sterling',
@@ -40,7 +39,7 @@ export function WelcomeStep(props: Props) {
     const {t} = props;
     return <div className="wizard-step-content wizard-center">
         <div className="wizard-logo-anim">
-            <img src="/static/img/logo.png" alt="Sesterix Logo" style={{width:72,height:72,borderRadius:18,objectFit:'cover',boxShadow:'0 4px 16px rgba(0,0,0,0.25)'}}/>
+            <img src="/static/img/logo-coin.svg" alt="Sesterix Logo" style={{width:72,height:72}}/>
         </div>
         <h1 className="wizard-title">{t('wizard_welcome_title')}</h1>
         <p className="wizard-subtitle">{t('wizard_welcome_desc')}</p>

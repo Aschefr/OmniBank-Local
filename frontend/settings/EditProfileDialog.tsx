@@ -1,3 +1,4 @@
+import {profileColor} from './profileColor';
 import {useState,useSyncExternalStore,type FormEvent} from 'react';
 import {ProfileAppearance} from './ProfileAppearance';
 import {ProfilePinActions} from './ProfilePinActions';
@@ -10,7 +11,7 @@ export function EditProfileDialog({settings}:{settings:Actions}) {
     return profile && <ProfileEditor key={profile.id} profile={profile} settings={settings}/>;
 }
 export function ProfileEditor({profile,settings}:{profile:Profile;settings:Actions}) {
-    const [appearance,setAppearance] = useState({icon:profile.icon || '👤',color:profile.color || '#6366f1'});
+    const [appearance,setAppearance] = useState({icon:profile.icon || '👤',color:profileColor(profile.color)});
     const [pending,setPending] = useState(false);
     const [error,setError] = useState('');
     const t = (key:string) => window.i18n.t(key);
@@ -28,7 +29,7 @@ export function ProfileEditor({profile,settings}:{profile:Profile;settings:Actio
         finally {setPending(false);}
     }
     return <div id="masterProfileModal" role="dialog" aria-modal="true" aria-labelledby="masterProfileModalTitleText" onKeyDown={event => { if (event.key === 'Escape' && !pending) settings.closeMasterProfileModal(); }} className="modal-overlay" style={{display: 'flex', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.15)', backdropFilter: 'none', zIndex: '10000', alignItems: 'center', justifyContent: 'center'}}>
-        <form onSubmit={submit} style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '16px', width: '480px', maxWidth: '94vw', maxHeight: '90vh', overflowY: 'auto', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3), 0 0 0 1px var(--accent-border)', color: 'var(--text-main)'}}>
+        <form onSubmit={submit} style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '480px', maxWidth: '94vw', maxHeight: '90vh', overflowY: 'auto', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3), 0 0 0 1px var(--accent-border)', color: 'var(--text-main)'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
                 <h3 id="masterProfileModalTitle" style={{margin: '0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)'}}>
                     <span id="masterProfileModalIcon">{profile.icon || '👤'}</span>
@@ -41,7 +42,7 @@ export function ProfileEditor({profile,settings}:{profile:Profile;settings:Actio
                 <label htmlFor="masterProfileNameInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_name_label">{t('profiles_name_label')}</label>
                 <input type="text" id="masterProfileNameInput" autoFocus name="name" defaultValue={profile.name} placeholder={t('profiles_create_name_hint')} style={{width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '14px', outline: 'none'}} />
             </div>
-            <div id="masterProfileAppearance"><ProfileAppearance fieldIds initialIcon={profile.icon || '👤'} initialColor={profile.color || '#6366f1'}
+            <div id="masterProfileAppearance"><ProfileAppearance fieldIds initialIcon={profile.icon || '👤'} initialColor={profileColor(profile.color)}
                 change={(icon,color) => setAppearance({icon,color})} preview={color => window.app?.applyProfileTheme?.(color)}/></div>
             <div className="mpf-grid2" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px'}}>
                 <div>

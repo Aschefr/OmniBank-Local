@@ -18,8 +18,8 @@ export const Mobile: Story = { args: {mobile:true} };
 
 export const MenuDismissal: Story = {
     render:args => <><DesktopThemeMenu {...args}/><button>Outside</button></>,
-    play:async ({canvas,userEvent,args}) => {
-        const toggle = canvas.getByRole('button',{name:'🌓'});
+    play:async ({canvas,canvasElement,userEvent,args}) => {
+        const toggle = canvasElement.querySelector<HTMLButtonElement>('#themeToggle')!;
         await userEvent.click(toggle);
         await userEvent.click(canvas.getByRole('button',{name:'Outside'}));
         await expect(toggle).toHaveAttribute('aria-expanded','false');

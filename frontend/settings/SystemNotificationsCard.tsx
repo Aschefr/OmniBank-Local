@@ -156,7 +156,7 @@ export function SystemNotificationsCard({t, service = systemNotificationService}
         )}
 
         {isInsecureOrUnsupported && (
-            <div style={{fontSize: '12.5px', color: 'var(--text-muted)', background: 'rgba(99,102,241,0.06)', border: '1px dashed rgba(99,102,241,0.3)', borderRadius: '8px', padding: '10px 12px'}}>
+            <div style={{fontSize: '12.5px', color: 'var(--text-muted)', background: 'rgba(var(--accent-rgb), 0.06)', border: '1px dashed rgba(var(--accent-rgb), 0.3)', borderRadius: '8px', padding: '10px 12px'}}>
                 <p style={{margin: 0}}>{t(state.channel === 'web-insecure' ? 'notif_sys_https_required' : 'notif_sys_web_unsupported')}</p>
                 {state.needsIosInstall && (
                     <p style={{margin: '6px 0 0 0'}}>{t('notif_sys_ios_pwa_hint')}</p>

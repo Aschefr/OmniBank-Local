@@ -22,7 +22,7 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
         actionStyle = {color:'#10b981',fontWeight:'600'};
     } else if (isStatementMode && tx.audit_status === 'auto_committed') {
         const label = labels.t('bank_sync_status_auto_committed').replace(/^🤖\s*/, '');
-        badge = <span className="badge" style={{...badgeLayout,background:'rgba(99, 102, 241, 0.15)',color:'var(--accent)',border:'1px solid rgba(99, 102, 241, 0.35)',fontWeight:'700'}}><span>🤖</span> <span>{label}</span></span>;
+        badge = <span className="badge" style={{...badgeLayout,background:'rgba(var(--accent-rgb),  0.15)',color:'var(--accent)',border:'1px solid rgba(var(--accent-rgb),  0.35)',fontWeight:'700'}}><span>🤖</span> <span>{label}</span></span>;
         actionText = labels.t('bank_sync_action_auto_committed');
         actionStyle = {color:'var(--accent)',fontWeight:'600'};
     } else if (isStatementMode && tx.audit_status === 'pending_review') {
@@ -53,7 +53,7 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
         if (tx.is_mirror_transfer) {
             const badgeLabel = labels.t('bank_sync_mirror_transfer_badge');
             const badgeTip = labels.t('bank_sync_mirror_transfer_tooltip');
-            badge = <span className="badge" style={{...badgeLayout,background:'rgba(99,102,241,0.12)',color:'var(--accent)',border:'1px solid rgba(99,102,241,0.3)',cursor:'help'}} title={badgeTip}><span>🔗 {badgeLabel}</span> <span style={{fontSize:'12px',opacity:'0.8'}}>ℹ️</span></span>;
+            badge = <span className="badge" style={{...badgeLayout,background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent)',border:'1px solid rgba(var(--accent-rgb), 0.3)',cursor:'help'}} title={badgeTip}><span>🔗 {badgeLabel}</span> <span style={{fontSize:'12px',opacity:'0.8'}}>ℹ️</span></span>;
             actionText = labels.t('bank_sync_mirror_transfer_action');
             actionStyle = {color:'var(--text-muted)'};
         } else if (tx.is_coming) {
@@ -83,14 +83,14 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
         }
     } else if (!isRec && tx.is_coming) {
         const badgeLabel = labels.t('bank_sync_coming_new');
-        badge = <span className="badge" style={{...badgeLayout,background:'rgba(99, 102, 241, 0.15)',color:'#6366f1',border:'1px solid rgba(99, 102, 241, 0.3)',fontWeight:'700'}}><span>{badgeLabel}</span></span>;
+        badge = <span className="badge" style={{...badgeLayout,background:'rgba(var(--accent-rgb),  0.15)',color:'var(--accent)',border:'1px solid rgba(var(--accent-rgb),  0.3)',fontWeight:'700'}}><span>{badgeLabel}</span></span>;
         actionText = labels.t('bank_sync_action_coming_new');
-        actionStyle = {color:'#6366f1'};
+        actionStyle = {color:'var(--accent)'};
     } else {
         const newLabel = labels.t('bank_sync_status_to_add');
-        badge = <span className="badge" style={{...badgeLayout,background:'var(--color-expense, #6366f1)',color:'white',fontWeight:'700'}}>{newLabel}</span>;
+        badge = <span className="badge" style={{...badgeLayout,background:'var(--color-expense, var(--accent))',color:'white',fontWeight:'700'}}>{newLabel}</span>;
         actionText = labels.t('bank_sync_action_new_operation');
-        actionStyle = {color:'var(--color-expense, #6366f1)'};
+        actionStyle = {color:'var(--color-expense, var(--accent))'};
     }
     return {badge,actionText,actionStyle};
 }
@@ -132,9 +132,9 @@ export function SmartBadge({tx,onHelp,labels}:{tx:ReviewOperation;onHelp():void;
     } else if (tx.smart_source === 'rule') {
         badgeText = labels.t('smart_review_badge_learned');
         badgeTip = labels.t('smart_review_badge_learned_tip');
-        badgeBg = 'rgba(99, 102, 241, 0.12)';
-        badgeColor = '#6366f1';
-        badgeBorder = 'rgba(99, 102, 241, 0.35)';
+        badgeBg = 'rgba(var(--accent-rgb),  0.12)';
+        badgeColor = 'var(--accent)';
+        badgeBorder = 'rgba(var(--accent-rgb),  0.35)';
     } else if (tx.smart_source === 'ai') {
         badgeText = labels.tp('smart_review_badge_ai', { confidence: conf });
         badgeTip = labels.tp('smart_review_badge_ai_tip', { confidence: conf });

@@ -19,7 +19,7 @@ select option:disabled {
 
 select optgroup {
     background-color: var(--bg-surface) !important;
-    color: var(--accent-light, #818cf8) !important;
+    color: var(--accent-light, var(--accent)) !important;
     font-weight: 700;
     font-size: 11px;
     font-style: normal;
@@ -31,7 +31,7 @@ select optgroup {
 .theme-dark select optgroup,
 body.theme-dark select optgroup {
     background-color: var(--bg-surface, #1e293b) !important;
-    color: var(--accent-light, #a5b4fc) !important;
+    color: var(--accent-light, var(--accent)) !important;
 }
 
 .theme-dark select option,
@@ -69,7 +69,7 @@ select:not([size]):not([multiple]):focus,
 select[size="1"]:focus {
     border-color: var(--accent);
     background-color: var(--bg-surface);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb),  0.18);
     outline: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23818cf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
 }
@@ -137,7 +137,7 @@ select[size]:not([size="1"]):focus option:checked {
 .input-styled:focus {
     background-color: var(--bg-surface);
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb),  0.2);
 }
 
 .input-styled::placeholder {
@@ -193,7 +193,7 @@ select.input-styled option {
     inset: 0;
     background-color: var(--border-color);
     transition: background-color .3s, border-color .3s;
-    border-radius: 20px;
+    border-radius: 10px;
     box-sizing: border-box;
 }
 

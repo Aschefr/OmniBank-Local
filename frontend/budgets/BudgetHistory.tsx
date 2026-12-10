@@ -12,7 +12,7 @@ type Tab = 'executed' | 'dismissed';
 type List<T> = T[] | null | 'error';
 function colors(type: string) {
     const rgb = type === 'recalibration' ? '99, 102, 241' : type === 'enrichment' ? '59, 130, 246' : '16, 185, 129';
-    return { background: `rgba(${rgb}, 0.15)`, color: type === 'recalibration' ? '#818cf8' : type === 'enrichment' ? '#3b82f6' : '#10b981', border: `1px solid rgba(${rgb}, 0.3)` };
+    return { background: `rgba(${rgb}, 0.15)`, color: type === 'recalibration' ? 'var(--accent)' : type === 'enrichment' ? '#3b82f6' : '#10b981', border: `1px solid rgba(${rgb}, 0.3)` };
 }
 function actionBadge(item: HistoryItem) {
     const [icon, key, label] = item.type === 'recalibration' ? ['📊', 'recalibration', 'Auto-ajustement'] :
@@ -132,7 +132,7 @@ export function BudgetHistory({ initial, executed, dismissed, change, money, clo
     const subtitle = t('budget_auto_modal_history_subtitle', 'Retrouvez ici les actions appliquées automatiquement ainsi que les suggestions écartées.');
     const clearLabel = t('budget_auto_btn_clear_history', "Vider l'historique");
     return <div id="budgetDismissedSuggestionsModal" className="modal-overlay" style={{ zIndex: 1010 }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
-        <div className="modal budget-history-modal" role="dialog" aria-modal="true" aria-labelledby="budgetHistoryTitle" style={{ width: '96%', maxWidth: 780, maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 14, boxShadow: 'var(--shadow-md)', padding: 0, overflow: 'hidden', animation: 'modalFadeIn 0.25s ease' }}>
+        <div className="modal budget-history-modal" role="dialog" aria-modal="true" aria-labelledby="budgetHistoryTitle" style={{ width: '96%', maxWidth: 780, maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 9, boxShadow: 'var(--shadow-md)', padding: 0, overflow: 'hidden', animation: 'modalFadeIn 0.25s ease' }}>
             <div className="budget-history-modal-header" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: 'clamp(14px, 3vw, 20px)', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-base)', gap: 12 }}>
                 <div style={{ flex: 1, minWidth: 0, paddingRight: 12 }}><h3 id="budgetHistoryTitle" style={{ margin: 0, fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><span>📋</span> <span>{title}</span></h3>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.4 }}>{subtitle}</div></div>

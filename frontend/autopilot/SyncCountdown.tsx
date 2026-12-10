@@ -23,10 +23,10 @@ export function CountdownDisplay({state,t,inspect,unlock}:Props & {state:Countdo
         <div className="ap-cylon-content">
             <span className="ap-cylon-label" data-i18n="autopilot_next_sync_label">{t('autopilot_next_sync_label')}</span>
             <span id="apHeroCountdownTime" className="ap-cylon-time" title={state.kind==='scheduled'?state.title:undefined}>
-                {state.kind==='locked' ? <span role="button" tabIndex={0} style={{color:'#f59e0b',fontSize:12,cursor:'pointer',fontWeight:700}}
-                    onClick={e => {e.stopPropagation();unlock();}} onKeyDown={e => {
-                        if (e.key==='Enter' || e.key===' ') {e.preventDefault();e.stopPropagation();unlock();}
-                    }} title={t('autopilot_vault_locked_title')}><Icon name="lock-simple" size={13}/> {t('autopilot_vault_locked')}</span>
+                {state.kind==='locked' ? <button type="button" className="ap-unlock-btn"
+                    onClick={e => {e.stopPropagation();unlock();}} onKeyDown={e => e.stopPropagation()}
+                    title={t('autopilot_vault_locked_title')} aria-label={t('autopilot_vault_locked_title')}>
+                    <Icon name="lock-simple" size={13}/> <span>{t('autopilot_unlock_btn')}</span></button>
                     : state.kind==='scheduled' ? state.label : state.kind==='running' ? t('autopilot_sync_running') : state.kind==='import' ? t('autopilot_sync_on_import') : '--'}
             </span>
         </div>

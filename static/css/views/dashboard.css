@@ -17,7 +17,7 @@
     align-items: center;
     gap: 14px;
     padding: 18px 20px;
-    border-radius: 18px;
+    border-radius: 10px;
     border: 1px solid var(--border-color);
     background: var(--bg-surface);
     box-shadow: var(--shadow-sm);
@@ -39,7 +39,7 @@
     font-size: 26px;
     width: 48px;
     height: 48px;
-    border-radius: 14px;
+    border-radius: 9px;
     background: var(--accent-subtle);
     display: flex;
     align-items: center;
@@ -91,7 +91,7 @@
 }
 
 
-.overview-hero-networth .overview-hero-icon { background: rgba(99, 102, 241, 0.15); }
+.overview-hero-networth .overview-hero-icon { background: rgba(var(--accent-rgb),  0.15); }
 .overview-hero-rav .overview-hero-icon { background: rgba(16, 185, 129, 0.15); }
 .overview-hero-pay .overview-hero-icon { background: rgba(59, 130, 246, 0.15); }
 .overview-hero-overdraft .overview-hero-icon { background: rgba(239, 68, 68, 0.15); }
@@ -125,7 +125,7 @@
     align-items: center;
     gap: 4px;
     padding: 3px 8px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: rgba(139, 92, 246, 0.1);
     color: #8b5cf6;
     font-size: 11.5px;
@@ -145,8 +145,8 @@
     align-items: center;
     gap: 5px;
     padding: 3px 10px;
-    border-radius: 20px;
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(99, 102, 241, 0.15));
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(var(--accent-rgb),  0.15));
     border: 1px solid rgba(139, 92, 246, 0.3);
     color: #7c3aed;
     font-size: 12px;
@@ -163,7 +163,7 @@
 .overview-rhythm-strip {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 10px;
     padding: 12px 18px;
     margin-bottom: 22px;
     box-shadow: var(--shadow-sm);
@@ -253,7 +253,7 @@
     background: var(--accent);
     color: #ffffff;
     font-weight: 700;
-    box-shadow: 0 1px 4px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 1px 4px rgba(var(--accent-rgb),  0.25);
 }
 
 .overview-rhythm-badges {
@@ -267,14 +267,14 @@
     align-items: center;
     gap: 10px;
     padding: 9px 13px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: var(--bg-hover, rgba(128, 128, 128, 0.04));
     border: 1px solid var(--border-color);
     transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .overview-rhythm-badge:hover {
-    border-color: var(--accent-border, rgba(99, 102, 241, 0.3));
+    border-color: var(--accent-border, rgba(var(--accent-rgb),  0.3));
     transform: translateY(-1px);
 }
 
@@ -291,8 +291,8 @@
 }
 
 .badge-fixed .overview-badge-dot {
-    background: #6366f1;
-    box-shadow: 0 0 6px rgba(99, 102, 241, 0.4);
+    background: var(--accent);
+    box-shadow: 0 0 6px rgba(var(--accent-rgb),  0.4);
 }
 
 .badge-var .overview-badge-dot {
@@ -364,7 +364,7 @@
 .overview-main-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 20px;
+    border-radius: 10px;
     padding: 24px 28px;
     box-shadow: var(--shadow-sm);
     margin-bottom: 28px;
@@ -399,7 +399,7 @@
     font-size: 12px;
     font-weight: 700;
     padding: 3px 10px;
-    border-radius: 20px;
+    border-radius: 10px;
     border: 1px solid var(--accent-border);
 }
 
@@ -518,7 +518,7 @@
 .overview-cat-badge {
     display: inline-block;
     padding: 3px 10px;
-    border-radius: 12px;
+    border-radius: 8px;
     font-size: 11.5px;
     font-weight: 500;
     background: var(--accent-subtle);
@@ -549,10 +549,10 @@
     font-size: 11.5px;
     font-weight: 700;
     border-radius: 6px;
-    background: var(--accent, #6366f1);
+    background: var(--accent, var(--accent));
     border: none;
     color: #ffffff;
-    box-shadow: 0 2px 6px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 2px 6px rgba(var(--accent-rgb),  0.25);
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -561,7 +561,7 @@
 
 .overview-recon-action-btn:hover {
     filter: brightness(1.12);
-    box-shadow: 0 4px 10px rgba(99, 102, 241, 0.35);
+    box-shadow: 0 4px 10px rgba(var(--accent-rgb),  0.35);
     transform: translateY(-1px);
 }
 
@@ -600,9 +600,9 @@
     font-size: 11.5px;
     font-weight: 700;
     border-radius: 6px;
-    background: rgba(99, 102, 241, 0.15);
-    color: #818cf8;
-    border: 1px solid rgba(99, 102, 241, 0.35);
+    background: rgba(var(--accent-rgb),  0.15);
+    color: var(--accent);
+    border: 1px solid rgba(var(--accent-rgb),  0.35);
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -610,8 +610,8 @@
 }
 
 .overview-coming-action-btn:hover {
-    background: rgba(99, 102, 241, 0.25);
-    border-color: rgba(99, 102, 241, 0.5);
+    background: rgba(var(--accent-rgb),  0.25);
+    border-color: rgba(var(--accent-rgb),  0.5);
     transform: translateY(-1px);
 }
 
@@ -710,7 +710,7 @@
 .overview-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 20px;
+    border-radius: 10px;
     padding: 24px 26px;
     box-shadow: var(--shadow-sm);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -984,8 +984,8 @@ body.overview-fullscreen .app-body {
     }
     .timeline-table th.col-actions,
     .timeline-table td.col-actions {
-        width: 140px !important;
-        min-width: 135px !important;
+        width: 84px !important;
+        min-width: 76px !important;
         padding-right: 12px !important;
         padding-left: 4px !important;
         text-align: right !important;
@@ -1052,8 +1052,8 @@ body.overview-fullscreen .app-body {
     transform: translateY(-1px);
 }
 #timelinePaycheckWidget { position:sticky; bottom:15px; z-index:100; width:100%; box-sizing:border-box; margin-top:15px; }
-.paycheck-widget-inner { padding:8px 16px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.12); backdrop-filter:blur(8px); transition:all .3s ease; }
-.pay-period-active { background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.3); color:var(--accent); }
+.paycheck-widget-inner { padding:8px 16px; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.12); backdrop-filter:blur(8px); transition:all .3s ease; }
+.pay-period-active { background:rgba(var(--accent-rgb), .12); border:1px solid rgba(var(--accent-rgb), .3); color:var(--accent); }
 .pay-period-history { background:rgba(107,114,128,.12); border:1px solid rgba(107,114,128,.3); color:#9ca3af; }
 .pay-period-skipped { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.35); color:#10b981; }
 .paycheck-nav-arrows { display:flex; gap:4px; align-items:center; background:rgba(0,0,0,.1); padding:4px; border-radius:8px; }

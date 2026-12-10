@@ -124,7 +124,7 @@ export function renderBudgetFeedback(host:HTMLElement,error?:string) {
         ? <p role="alert" style={{color:'#ff5630'}}>{t('title_error')} : {error}</p>
         : <div role="status" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',
             padding:'60px 20px',gap:16,color:'var(--text-muted)'}}>
-            <div aria-hidden="true" style={{width:40,height:40,border:'3px solid rgba(99,102,241,.15)',borderTopColor:'var(--accent)',borderRadius:'50%',animation:'importSpin .8s linear infinite'}}/>
+            <div aria-hidden="true" style={{width:40,height:40,border:'3px solid rgba(var(--accent-rgb), .15)',borderTopColor:'var(--accent)',borderRadius:'50%',animation:'importSpin .8s linear infinite'}}/>
             <span data-i18n="budget_loading" style={{fontSize:14,fontWeight:600,color:'var(--text-main)',animation:'importPulse 1.8s ease-in-out infinite'}}>
                 {t('budget_loading','Chargement des budgets...')}
             </span>

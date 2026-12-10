@@ -39,7 +39,7 @@ export const InspectGauge: StoryObj = {
             planned:50,variant:'planned-purple',plannedTitle:'Prévues',privateDetail:true};
         const cadence = {...ring,label:'Cadence',angle:45,labels:{avg:'6m',zero:'0m',max:'12m'},unit:' €',center:'Jour',status:'OK',
             statusClass:'',cycle:'Décembre',privateCycle:true};
-        return <GaugeCards rav={{...ring,label:'Disponible'}} expenses={{...ring,links:[{group:'late',text:'En retard',title:'Voir les échéances'}]}}
+        return <GaugeCards rav={{...ring,label:'Disponible'}} expenses={ring}
             cadence={cadence} open={openGauge} installments={openInstallments}/>;
     },
     play: async ({canvas,userEvent}) => {
@@ -50,10 +50,5 @@ export const InspectGauge: StoryObj = {
         await userEvent.keyboard(' ');
         await expect(openGauge).toHaveBeenCalledTimes(3);
         await expect(openGauge).toHaveBeenLastCalledWith('expenses');
-        const link=canvas.getByRole('link',{name:/En retard/});
-        link.focus();
-        await userEvent.keyboard('{Enter}');
-        await expect(openInstallments).toHaveBeenCalledWith('late');
-        await expect(openGauge).toHaveBeenCalledTimes(3);
     },
 };

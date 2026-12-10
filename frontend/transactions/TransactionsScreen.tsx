@@ -114,9 +114,10 @@ export function TransactionsScreen(props: TransactionsProps) {
         return () => document.removeEventListener('click', dismiss, true);
     }, [actionsOpen]);
     const [columnsOpen, setColumnsOpen] = useState(false);
-    const [mobile, setMobile] = useState(() => matchMedia('(max-width: 768px)').matches);
+    // Présentation téléphone du Journal jusqu'à 1024 px (tablette comprise), comme les cartes de VirtualTable
+    const [mobile, setMobile] = useState(() => matchMedia('(max-width: 1024px)').matches);
     useEffect(() => {
-        const query = matchMedia('(max-width: 768px)');
+        const query = matchMedia('(max-width: 1024px)');
         const resize = () => setMobile(query.matches);
         query.addEventListener('change', resize);
         return () => query.removeEventListener('change', resize);
@@ -170,6 +171,7 @@ export function TransactionsScreen(props: TransactionsProps) {
                         </button>
                         <button id="btnMobilePeriodToggle" hidden={!props.payPeriod} className={'btn btn-secondary btn-sm mobile-period-toggle' + (periodOpen ? ' is-open' : '')} aria-controls="timelinePaycheckWidget" aria-expanded={periodOpen} onClick={()=>{setPeriodOpen(!periodOpen);actions.period(!periodOpen);}}><LineIcon name="calendar-blank" /> <span>{t('label_period')}</span></button>
                     </> : <button id="btnHistoryBackToAnalytics" className={'btn btn-secondary toolbar-btn' + (drilldown ? ' visible' : '')} style={{ display: drilldown ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} title={t('btn_back')} onClick={actions.back}><span>⬅️</span> <span>{t('btn_back')}</span></button>}
+                    <button className="btn btn-primary btn-sm sx-header-add" aria-label={t('btn_add_operation')} onClick={actions.add}><LineIcon name="plus" /> <span>{t('overview_operation_short')}</span></button>
                     <button className="btn btn-secondary btn-sm mobile-actions-toggle" ref={actionsTrigger} aria-expanded={actionsOpen} aria-label={t('label_more_actions')} title={t('label_more_actions')} onClick={() => setActionsOpen(!actionsOpen)}>⋯</button>
                 </div>
                 <div className="view-header-toolbar">

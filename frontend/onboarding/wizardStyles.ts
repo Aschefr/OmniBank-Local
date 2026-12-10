@@ -8,11 +8,11 @@ export const wizardStyles = `
             .wiz-scene-title { font-weight:700; font-size:13px; color:var(--text-main); }
             .wiz-scene-desc { font-size:12px; color:var(--text-muted); margin-top:3px; line-height:1.45; }
             .wiz-scene-tag { display:inline-block; margin-top:6px; font-size:10.5px; font-weight:700; padding:2px 8px;
-                border-radius:999px; background:rgba(99,102,241,.14); color:var(--accent); }
+                border-radius:999px; background:rgba(var(--accent-rgb), .14); color:var(--accent); }
             /* In-flow strip under the header: pushes content down instead of covering it. */
             .demo-banner { flex-shrink:0; display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap;
-                justify-content:center; padding:6px 16px; background:var(--accent-subtle, rgba(99,102,241,.14));
-                border-bottom:1px solid var(--accent-border, rgba(99,102,241,.35)); color:var(--text-main); font-size:13px; }
+                justify-content:center; padding:6px 16px; background:var(--accent-subtle, rgba(var(--accent-rgb), .14));
+                border-bottom:1px solid var(--accent-border, rgba(var(--accent-rgb), .35)); color:var(--text-main); font-size:13px; }
             .demo-banner-text { line-height:1.3; }
             .demo-banner-actions { display:flex; gap:8px; }
             .demo-banner-btn { border:1px solid var(--border-color); background:var(--bg-surface, transparent); color:var(--text-main);

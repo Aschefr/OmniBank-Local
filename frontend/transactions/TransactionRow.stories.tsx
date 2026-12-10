@@ -1,6 +1,6 @@
 import {reconciliationStates} from './reconciliation';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { TransactionRow, type RowServices } from './TransactionRow';
 
@@ -25,8 +25,10 @@ export const BankMatch: Story = {
         await expect(canvas.getByText('R-22')).toBeVisible();
         await userEvent.click(canvas.getByTitle(fr.bank_badge_found_online_tooltip));
         await expect(args.s.fast).toHaveBeenCalledWith(47);
-        await userEvent.click(canvas.getByTitle(fr.tooltip_duplicate));
+        await userEvent.click(canvas.getByTitle(fr.label_more_actions));
+        await userEvent.click(within(document.body).getByRole('menuitem', {name:fr.tooltip_duplicate}));
         await expect(args.s.duplicate).toHaveBeenCalledWith(47);
+        await waitFor(() => expect(document.querySelector('.row-actions-menu')).toBeNull());
         await userEvent.click(canvas.getByTitle('facture.pdf'));
         await expect(args.s.attachmentsOpen).toHaveBeenCalledWith('facture.pdf');
     },
@@ -81,13 +83,15 @@ export const InlineActions: Story = {
 export const MobileRowActions: Story = {
     play:async ({canvas,args,userEvent}) => {
         const oldMedia=window.matchMedia;
-        window.matchMedia=query => query==='(max-width: 768px)' ? {...oldMedia.call(window,query),matches:true} as MediaQueryList : oldMedia.call(window,query);
+        window.matchMedia=query => query==='(max-width: 1024px)' ? {...oldMedia.call(window,query),matches:true} as MediaQueryList : oldMedia.call(window,query);
         try {
             await userEvent.click(canvas.getByText('Abonnement <test>'));
             await expect(args.s.edit).toHaveBeenCalledWith(47);
-            await userEvent.click(canvas.getByTitle(fr.tooltip_skip));
+            await userEvent.click(canvas.getByTitle(fr.label_more_actions));
+            await userEvent.click(within(document.body).getByRole('menuitem', {name:fr.tooltip_skip}));
             await expect(args.s.skip).toHaveBeenCalledWith(47);
-            await userEvent.click(canvas.getByTitle(fr.btn_delete));
+            await userEvent.click(canvas.getByTitle(fr.label_more_actions));
+            await userEvent.click(within(document.body).getByRole('menuitem', {name:fr.btn_delete}));
             await expect(args.s.remove).toHaveBeenCalledWith(47);
             await expect(args.s.edit).toHaveBeenCalledTimes(1);
             const edit=canvas.getByTitle(fr.tooltip_edit);
@@ -103,5 +107,26 @@ export const UpcomingBankMatch:Story = {
     play:async ({canvas,args,userEvent}) => {
         await userEvent.click(canvas.getByTitle(fr.bank_sync_coming_tooltip));
         await expect(args.s.fast).toHaveBeenCalledWith(47);
+    },
+};
+
+export const RowMenuKeyboard: Story = {
+    play:async ({canvas,args,userEvent}) => {
+        const more=canvas.getByTitle(fr.label_more_actions);
+        await userEvent.click(more);
+        const page=within(document.body);
+        await waitFor(() => expect(page.getByRole('menuitem',{name:fr.tooltip_skip})).toHaveFocus());
+        await userEvent.keyboard('{ArrowDown}');
+        await expect(page.getByRole('menuitem',{name:fr.tooltip_duplicate})).toHaveFocus();
+        await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+        await expect(page.getByRole('menuitem',{name:fr.btn_delete})).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
+        await expect(more).toHaveFocus();
+        await expect(more).toHaveAttribute('aria-expanded','false');
+        await userEvent.click(more);
+        await userEvent.click(document.body);
+        await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
+        await expect(args.s.remove).not.toHaveBeenCalled();
     },
 };

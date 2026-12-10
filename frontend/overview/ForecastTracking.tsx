@@ -27,7 +27,7 @@ function TrackingCanvas({model,label,t}: {model:TrackingChart; label:string; t(k
         const forecastByDate = Object.fromEntries(data.points.map(p => [p.date, p]));
         const dates = [...new Set([...data.points.map(p => p.date), ...data.real.map(p => p.date)])].sort();
         const styles = getComputedStyle(document.body);
-        const accent = styles.getPropertyValue('--accent').trim() || '#6366f1';
+        const accent = styles.getPropertyValue('--accent').trim() || 'var(--accent)';
         const muted = styles.getPropertyValue('--text-muted').trim() || '#94a3b8';
         const grid = styles.getPropertyValue('--border-color').trim() || 'rgba(148,163,184,0.2)';
         const band = 'rgba(148,163,184,0.14)';

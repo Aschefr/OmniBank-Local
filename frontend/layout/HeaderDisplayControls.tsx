@@ -1,6 +1,7 @@
 import {translateUi} from '../locale/translateUi';
 import {useSyncExternalStore} from 'react';
 import type {DisplayPreferences} from './displayPreferences';
+import {LineIcon} from './LineIcon';
 
 export function HeaderDisplayControls({preferences, mobile}: {preferences: DisplayPreferences; mobile?: boolean}) {
     const {compact, privacy} = useSyncExternalStore(preferences.subscribe, preferences.snapshot);
@@ -19,7 +20,7 @@ export function HeaderDisplayControls({preferences, mobile}: {preferences: Displ
             className={mobile ? 'btn btn-secondary mobile-quick-btn' : privacy ? 'toggle-active' : undefined}
             title={mobile ? 'Masquer les montants' : translateUi('tooltip_hide_amounts','Masquer les montants')} data-i18n-title={mobile ? undefined : 'tooltip_hide_amounts'}
             onClick={() => preferences.toggle('privacy')}>
-            {mobile ? <>👁️ <span data-i18n="mobile_action_privacy">{translateUi("mobile_action_privacy", "Masquer")}</span></> : privacy ? '🙈' : '👁️'}
+            {mobile ? <>👁️ <span data-i18n="mobile_action_privacy">{translateUi("mobile_action_privacy", "Masquer")}</span></> : <LineIcon name={privacy ? 'eye-slash' : 'eye'} size={17} />}
         </button>
     </>;
 }

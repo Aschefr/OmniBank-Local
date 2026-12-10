@@ -17,6 +17,8 @@ export function decisionAmount(d: AuditDecision, format: (value: number) => stri
     )
         return { text: format(-Math.abs(d.amount)), struck: true };
     const value = Math.abs(d.amount) < 0.005 ? 0 : d.amount;
+    // Décision sans montant (promotion de récurrence vide, réglage…) : un tiret plutôt qu'un « 0,00 € » vert
+    if (value === 0) return { text: '—', struck: false };
     return { text: (value > 0 ? '+' : '') + format(value), struck: false };
 }
 
@@ -148,7 +150,7 @@ export function DecisionRow({
                         <span className={'ap-mrow-status ' + d.badge}>{status}</span>
                         {score && <span className="ap-mrow-score">{score}</span>}
                         {edited(false)}
-                        <span className="ap-mrow-cat">{d.category}</span>
+                        {d.category !== '—' && <span className="ap-mrow-cat">{d.category}</span>}
                         {d.account && (
                             <span className="ap-mrow-acc" style={{ background: d.color }} title={d.account} />
                         )}
@@ -200,7 +202,7 @@ export function DecisionRow({
                     {edited(true)}
                 </span>
                 <span className="apl-cat">
-                    <span>{d.category}</span>
+                    {d.category !== '—' && <span>{d.category}</span>}
                 </span>
                 <span className="apl-acc">
                     {d.account && (

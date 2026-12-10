@@ -127,7 +127,6 @@ bank_sync	Open the diagnostics page	frontend/banking/BankSyncScreen.tsx	verified
 bank_sync	Open a connection statement	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	
 bank_sync	Start synchronization for one bank connection	frontend/banking/BankSyncScreen.tsx	verified	frontend/banking/BankSyncScreen.stories.tsx#ConnectionStates	React dispatches the selected connection. Browser stream hooks are covered in the bank dialog batch.
 bank_sync	Edit account mapping	frontend/banking/ConnectionDialogs.tsx	verified	frontend/banking/AccountMappingRows.stories.tsx#EditExistingMapping	MappingHost owns dialog state. The service closes its EventSource on completion, error, dismissal or replacement.
-autopilot	Open the engagement panel	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	PilotPage resets the mission on each open. EngagementSummary clears its animation timer on close or unmount.
 autopilot	Open the latest statement	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	
 autopilot	Open the settings drawer	frontend/autopilot/PilotShell.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#Navigation	
 autopilot	Change the master switch	frontend/autopilot/PilotStatusControls.tsx	verified	frontend/autopilot/PilotShell.stories.tsx#MasterSwitchAndRefresh	MasterSwitch owns focus, pending writes and keyboard activation. PilotShell removes refresh listeners and clears the review retry timeout on unmount.
@@ -364,6 +363,7 @@ dashboard,all_operations	Skip or restore a ledger entry	frontend/transactions/Tr
 dashboard,all_operations	Edit a ledger entry	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#MobileRowActions	
 dashboard,all_operations	Delete a ledger entry	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#MobileRowActions	
 dashboard,all_operations	Tap a mobile row outside its nested controls to edit	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#MobileRowActions	
+dashboard,all_operations	Open, browse and close the row actions menu	frontend/transactions/TransactionRow.tsx	verified	frontend/transactions/TransactionRow.stories.tsx#RowMenuKeyboard	The menu is portaled to the page, takes focus on its first item, moves with the arrow keys and closes on Escape (focus back on the trigger), Tab, outside click, scroll or resize.
 dashboard,all_operations	Scroll the virtual ledger to reveal additional rows	frontend/transactions/VirtualTable.tsx	verified	frontend/transactions/VirtualTable.stories.tsx#NativeScrollbarAndCleanup	VirtualRows releases the native scroll, window resize and media-query listeners on unmount. It cancels the animation frame and removes the highlight timer.
 dashboard,all_operations	Edit the transaction amount	frontend/transactions/OperationDialog.tsx	verified	scripts/compare_editor_review.cjs#rapidEntry	
 dashboard,all_operations	Override the exchange rate manually	frontend/transactions/useOperationEditorFields.tsx	verified	frontend/transactions/OperationDialog.stories.tsx#OriginalCurrency	
@@ -663,8 +663,6 @@ autopilot	Open mobile batch actions	frontend/autopilot/BatchCard.tsx	verified	fr
 autopilot	Select a restore point	frontend/autopilot/RestoreOptions.tsx	verified	frontend/autopilot/RestoreOptions.stories.tsx#ConfirmOrLeave	RestorePromptHost cancels on route teardown. RestoreNotice consumes the session message after a successful restore reload and clears its timer on unmount; RestoreNotice.stories.tsx#ReloadNotice.
 autopilot	Toggle replay after restoration	frontend/autopilot/RestoreOptions.tsx	verified	frontend/autopilot/RestoreOptions.stories.tsx#ChoixDuPoint	
 autopilot	Expand the rules workshop using pointer or keyboard	frontend/autopilot/RulesWorkshop.tsx	verified	frontend/autopilot/RulesWorkshop.stories.tsx#Atelier	
-autopilot	Pause the engagement display by hovering	frontend/autopilot/EngagementSummary.tsx	verified	frontend/autopilot/EngagementSummary.stories.tsx#HoverAndTimeout	EngagementSummary stops its progress timer on hover and clears it on unmount.
-autopilot	Dismiss the engagement display	frontend/autopilot/EngagementSummary.tsx	verified	frontend/autopilot/EngagementSummary.stories.tsx#Mission	
 autopilot	Set the automation threshold	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Confidence	
 autopilot	Apply the threshold to existing items	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Confidence	
 autopilot	Dismiss the autonomy drawer	frontend/autopilot/AutonomyDrawer.tsx	verified	frontend/autopilot/AutonomyDrawer.stories.tsx#Profiles	

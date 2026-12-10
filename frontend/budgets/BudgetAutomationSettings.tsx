@@ -100,7 +100,7 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                         <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>⏱️</span> <span>{t('budget_auto_schedule_title')}</span>
                         </span>
-                        <span style={{ fontSize: '12px', fontWeight: '600', padding: '2px 8px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: '600', padding: '2px 8px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                             <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }}></span>
                             {lastRunIso ? (t('budget_auto_badge_up_to_date') || 'À jour') : 'En attente d\'analyse'}
                         </span>

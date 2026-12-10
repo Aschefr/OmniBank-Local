@@ -21,7 +21,7 @@ export interface ReviewBalance {
 interface Metric {icon:string;label:string;color?:string;title?:string;click?:()=>void}
 const plainButton:CSSProperties={background:'transparent',border:0,padding:0,font:'inherit',cursor:'pointer'};
 const colors={
-    file:['rgba(99,102,241,0.12)','var(--accent)','rgba(99,102,241,0.3)'],
+    file:['rgba(var(--accent-rgb), 0.12)','var(--accent)','rgba(var(--accent-rgb), 0.3)'],
     synced:['rgba(16,185,129,0.15)','#10b981',undefined],
     resolved:['rgba(16,185,129,0.12)','#10b981','rgba(16,185,129,0.35)'],
     coming:['rgba(245,158,11,0.12)','#d97706','rgba(245,158,11,0.35)'],

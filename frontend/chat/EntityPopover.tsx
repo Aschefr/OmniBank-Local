@@ -65,7 +65,7 @@ export function EntityPopover({data,close,money,t,runAction=(run)=>run()}:{data:
 export function EntityLoading({kind,name,t}:{kind:EntityKind;name:string;t(key:string):string}) {
     return <><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10,borderBottom:'1px solid var(--border-color)',paddingBottom:8}}>
         <div style={{...ellipsis,display:'flex',alignItems:'center',gap:6,fontWeight:700,fontSize:13,color:main}}><span>{icons[kind]}</span><span title={name}>{name}</span></div>
-        <span style={{...badge,background:'rgba(99,102,241,0.15)',color:'var(--accent)',textTransform:'uppercase',fontWeight:600}}>{kind}</span></div>
+        <span style={{...badge,background:'rgba(var(--accent-rgb), 0.15)',color:'var(--accent)',textTransform:'uppercase',fontWeight:600}}>{kind}</span></div>
         <div style={{textAlign:'center',padding:'15px 0',fontSize:12,color:muted}}><ChatSpinner size={14} duration={0.7}/>
             <span style={{marginLeft:6}}>{t('budget_loading')}</span></div></>;
 }

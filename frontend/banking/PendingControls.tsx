@@ -42,7 +42,7 @@ const flex = {display:'flex',alignItems:'center',flexWrap:'wrap'} as const;
 function Counts({confirmed,coming=0,fresh,disclosure,t}:Props) {
     return <>{confirmed>0 && <><strong style={{color:'#10b981'}}>{confirmed}</strong> {t('bank_sync_ready_to_reconcile')}</>}
         {confirmed>0 && coming>0 && ' • '}
-        {coming>0 && <span style={{color:'#818cf8',fontWeight:600}}>⏳ <strong>{coming}</strong> {t('bank_sync_coming_in_banner')}</span>}
+        {coming>0 && <span style={{color:'var(--accent)',fontWeight:600}}>⏳ <strong>{coming}</strong> {t('bank_sync_coming_in_banner')}</span>}
         {(confirmed>0 || coming>0) && fresh>0 && ' • '}
         {fresh>0 && <><strong>{fresh}</strong> {t('bank_sync_pending_new')}</>}
         {disclosure?.difference && <>{(confirmed>0 || fresh>0) && ' • '}⚠️ {t('bank_sync_balance_diff')} : {disclosure.difference}</>}
@@ -77,7 +77,7 @@ export function PendingControls(props:Props) {
             {disclosure.collapsed && <span style={{fontSize:12,color:'var(--text-muted)',marginLeft:4}}><Counts {...props}/></span>}
         </button>{actions}
     </div>;
-    return <div style={{...row,background:'rgba(99, 102, 241, 0.08)',border:'1px solid rgba(99, 102, 241, 0.25)',borderRadius:12,padding:'10px 16px'}}>
+    return <div style={{...row,background:'rgba(var(--accent-rgb),  0.08)',border:'1px solid rgba(var(--accent-rgb),  0.25)',borderRadius:8,padding:'10px 16px'}}>
         <div style={{display:'flex',alignItems:'center',gap:10}}><span style={{fontSize:20}}>📥</span>
             <div><span style={{fontSize:13,fontWeight:700,color:'var(--text-main)',marginRight:6}}>{t('bank_sync_pending_box_title')} :</span>{' '}
                 <span style={{fontSize:12,color:'var(--text-muted)'}}><Counts {...props}/></span></div>

@@ -24,7 +24,7 @@ export const ProtectedProfile: StoryObj<typeof CreateProfileForm> = {
         await userEvent.click(canvas.getByRole('button', {name: '🏢'}));
         await userEvent.click(submit);
         await expect(args.create).toHaveBeenCalledWith({
-            name: 'Association', icon: '🏢', color: '#6366f1', currency: 'CHF',
+            name: 'Association', icon: '🏢', color: '#e7b24f', currency: 'CHF',
             date_format: 'DD/MM/YYYY', pay_cycle_day: 28, pin: '6831',
         });
     },

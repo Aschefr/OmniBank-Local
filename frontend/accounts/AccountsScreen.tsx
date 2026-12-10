@@ -6,6 +6,7 @@ import { AccountMenu, type AccountMenuActions } from './AccountMenu';
 import { AccountDialog, type AccountDialogProps } from './AccountDialog';
 import { ConnectionList, SyncButton, type ConnectionsProps } from '../banking/BankSyncScreen';
 import {LineIcon} from '../layout/LineIcon';
+import {SplitAmount} from '../overview/GaugeCards';
 
 export interface AccountItem {
     id: number; name: string; type: string; color?: string; is_closed: boolean;
@@ -67,11 +68,11 @@ function AccountRow({ account: a, screen, expanded, toggle }: { account: Account
         { icon: 'pencil', label: 'tooltip_edit', click: () => screen.edit(a.id) },
     ];
     return <tr className={'acc-row' + (a.is_closed ? ' is-closed' : '')} style={{ '--acc-color': a.color || '#3366ff' } as CSSProperties}>
-        <td className="acc-col-name"><div className="acc-name-line"><span className="acc-name">{a.name}</span>
+        <td className="acc-col-name"><div className="sx-acc-cell"><span className="sx-acc-av" aria-hidden="true">{(a.name || '?').slice(0, 1).toUpperCase()}</span><div className="sx-acc-text"><div className="acc-name-line"><span className="acc-name">{a.name}</span>
             {a.id === screen.mainId && <span className="acc-main-mark" title={t('acc_main_account')} aria-label={t('acc_main_account')}><AccountIcon name="star" size={12} /></span>}
             {a.is_closed && <span className="acc-closed-badge">{t('badge_closed')}</span>}</div>
             <div className="acc-sub">{parts.map((part, i) => <Fragment key={i}>{i > 0 && ' · '}{part}</Fragment>)}<span className="acc-src-inline"> · {a.sourceText}</span></div>
-        </td>
+        </div></div></td>
         <td className="acc-col-src"><span className={'acc-src acc-src-' + a.source} title={a.sourceText}><AccountIcon name={online ? 'link' : a.source === 'file' ? 'file' : 'hand'} size={13} /><span>{a.sourceText}</span></span></td>
         <td className="acc-col-num acc-init"><span className="privacy-blur">{money(a.initial_balance, currency)}</span></td>
         <td className={'acc-col-num acc-cur' + (a.balance < 0 ? ' acc-neg' : '')}><span className="privacy-blur">{money(a.balance, currency)}</span></td>
@@ -80,6 +81,25 @@ function AccountRow({ account: a, screen, expanded, toggle }: { account: Account
             <button type="button" className={'acc-ib acc-more-btn' + (expanded ? ' is-open' : '')} aria-haspopup="menu" aria-expanded={expanded} title={t('acc_more_actions')} aria-label={t('acc_more_actions')} onClick={e => toggle(e.currentTarget)}><AccountIcon name="dots" size={16} /></button>
         </div></td>
     </tr>;
+}
+
+// Total des comptes courants et d'épargne, avec leur part respective (une seule devise seulement)
+function AccountsTotal({accounts, base, t, money}: Pick<AccountsProps, 'accounts' | 'base' | 't' | 'money'>) {
+    const sum = (group: AccountItem['group']) => accountTotals(accounts.filter(a => a.group === group), base);
+    const available = sum('checking'), saved = sum('savings');
+    if (!accounts.length || available.length > 1 || saved.length > 1 || available[0].currency !== base || saved[0].currency !== base) return null;
+    const a = available[0].total, s = saved[0].total, total = Math.round((a + s) * 100) / 100;
+    const split = a >= 0 && s >= 0 && total > 0;
+    return <section className="sx-acc-total" aria-label={t('sx_acc_total')}>
+        <span className="sx-acc-total-label">{t('sx_acc_total')}</span>
+        <div className="sx-acc-total-amount privacy-blur"><SplitAmount text={money(total, base)} /></div>
+        {split && <div className="sx-acc-split" aria-hidden="true">
+            <span className="sx-acc-split-a" style={{flexGrow: a}} /><span className="sx-acc-split-s" style={{flexGrow: s}} /></div>}
+        <div className="sx-acc-legend">
+            <span><i className="sx-acc-key-a" />{t('sx_acc_available')} <b className="privacy-blur">{money(a, base)}</b></span>
+            <span><i className="sx-acc-key-s" />{t('sx_acc_savings')} <b className="privacy-blur">{money(s, base)}</b></span>
+        </div>
+    </section>;
 }
 
 export function AccountsScreen(p: AccountsProps) {
@@ -98,9 +118,10 @@ export function AccountsScreen(p: AccountsProps) {
             <button className="btn btn-primary acc-new-icon-btn" title={t('acc_new_account')} aria-label={t('acc_new_account')} onClick={p.add}><AccountIcon name="plus" size={18} /></button></div>
             <div className="acc-head-actions">
                 <SyncButton t={t} visible={p.hasConnections} run={p.sync} />
-                <button className="btn btn-secondary acc-head-btn" onClick={() => p.importFile()}><AccountIcon name="download" /><span>{t('btn_import_statement')}</span></button>
-                <button className="btn btn-primary acc-head-btn acc-new-btn" onClick={p.add}><AccountIcon name="plus" /><span>{t('acc_new_account')}</span></button>
+                <button className="btn btn-secondary acc-head-btn acc-import-btn" title={t('btn_import_statement')} onClick={() => p.importFile()}><AccountIcon name="download" /><span>{t('btn_import_statement')}</span></button>
+                <button className="btn btn-primary acc-head-btn acc-new-btn" onClick={p.add}><AccountIcon name="plus" /><span className="sx-long">{t('acc_new_account')}</span><span className="sx-short">{t('sx_add_account')}</span></button>
             </div></div>
+        <AccountsTotal accounts={p.accounts} base={p.base} t={t} money={p.money} />
         <div className="acc-sync-zone"><div className="acc-sync-row"><span id="bankSyncVaultPill" className="bank-sync-vault-wrapper" /><AutoSyncSchedule t={t}/></div><BankPendingControls t={t} compact/></div>
         <div className="accounts-table-card acc-list-card"><table className="acc-t"><thead><tr>
             {['name', 'feed', 'initial_balance', 'current_balance', 'actions'].map((key, i) => <th key={key} className={'acc-col-' + ['name','src','num','num','act'][i]}><span className={i === 4 ? 'acc-sr' : undefined}>{t('acc_th_' + key)}</span></th>)}

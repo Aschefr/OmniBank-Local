@@ -39,7 +39,7 @@ export function BudgetHighlight({children}:{children:ReactNode}) {
         const accent = getComputedStyle(element).getPropertyValue('--accent').trim() || 'currentColor';
         const active:Keyframe = {
             borderColor:accent,
-            boxShadow:envelope ? '0 0 0 2px '+accent+', 0 0 24px rgba(99,102,241,0.5)' : '0 0 0 3px '+accent+', 0 0 25px rgba(99,102,241,0.45)',
+            boxShadow:envelope ? '0 0 0 2px '+accent+', 0 0 24px rgba(var(--accent-rgb), 0.5)' : '0 0 0 3px '+accent+', 0 0 25px rgba(var(--accent-rgb), 0.45)',
             ...(envelope && !reduced ? {transform:'scale(1.02)'} : {})
         };
         const effect = element.animate([{}, {...active,offset:reduced ? 0 : 0.1}, {...active,offset:0.875}, {}],4000);

@@ -14,10 +14,10 @@ export const CustomProfile: StoryObj<typeof ProfileAppearance> = {
         await userEvent.click(canvas.getByRole('button', {name:'😊'}));
         await userEvent.click(canvas.getByRole('button', {name:'🚀'}));
         await expect(custom).toHaveValue('🚀');
-        const color = canvas.getByRole('button', {name:'#10b981'});
+        const color = canvas.getByRole('button', {name:'#7cc49e'});
         color.focus();
         await userEvent.keyboard('{Enter}');
         await expect(color).toHaveAttribute('aria-pressed','true');
-        await expect(args.preview).toHaveBeenCalledWith('#10b981');
+        await expect(args.preview).toHaveBeenCalledWith('#7cc49e');
     },
 };

@@ -1,6 +1,7 @@
 import {syncCountdown} from './SyncCountdown';
 import {controllerMethods} from '../controllerMethods';
 import {pilotPresentation} from './PilotStatusControls';
+import {describePreset} from './presets';
 import type {WidgetStatus} from '../overview/cockpitAutopilot';
 import type {PilotMetrics} from './PerformanceCounters';
 
@@ -363,8 +364,10 @@ export const pilotStatus = controllerMethods<Host>()({
         }
     },
 
-    showEngagementHud() {
-        window.app.mountedScreen?.showMission?.(this._status);
+    // Activation : un message court et un reflet doré sur l'interrupteur
+    announceEngaged() {
+        const {label} = describePreset(this._status, key => window.i18n.t(key));
+        showToast(window.i18n.tp('autopilot_toast_engaged', {mode: label}), 'success');
         pilotPresentation.current?.engage();
     },
 
@@ -375,7 +378,7 @@ export const pilotStatus = controllerMethods<Host>()({
             this._status = status;
             this.renderStatus(status);
             if (enabled) {
-                this.showEngagementHud();
+                this.announceEngaged();
             } else {
                 showToast(window.i18n ? window.i18n.t('autopilot_toast_manual_mode') : 'Mode Manuel repris — Auto-Pilote en veille', 'info');
             }

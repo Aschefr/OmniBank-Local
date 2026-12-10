@@ -93,7 +93,7 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
                                 }}>{icon && icon+' '}{t(label)}{count!==undefined && ' ('+(key==='add' ? '+' : '')+count+')'}</button>;
                         })}
                         <button className="btn btn-sm review-filter-pill" id="btnSyncToggleScores" aria-pressed={view.scores}
-                            style={{background:view.scores ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
+                            style={{background:view.scores ? 'rgba(var(--accent-rgb),  0.15)' : 'transparent',
                                 borderColor:view.scores ? 'var(--accent)' : 'var(--border-color)',
                                 color:view.scores ? 'var(--accent)' : 'var(--text-muted)',fontWeight:view.scores ? 700 : 'normal'}}
                             onClick={() => bank.toggleReviewScores()} title={window.i18n ? window.i18n.t('bank_sync_toggle_scores_tooltip') : 'Affiche le score de confiance du rapprochement automatique. Plus le score est élevé, plus la correspondance entre l\'opération bancaire et votre opération locale est fiable.'}>
@@ -123,7 +123,7 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
                     </button>
                 </div>
             </div>
-            <div id="reviewStatementBanner" style={{display:view.statement ? 'flex' : 'none', margin: '10px 24px 0 24px', padding: '10px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '500', alignItems: 'center', justifyContent: 'space-between', gap: '10px', background: 'rgba(99, 102, 241, 0.08)', border: '1px solid rgba(99, 102, 241, 0.25)', color: 'var(--text-main)'}}>
+            <div id="reviewStatementBanner" style={{display:view.statement ? 'flex' : 'none', margin: '10px 24px 0 24px', padding: '10px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '500', alignItems: 'center', justifyContent: 'space-between', gap: '10px', background: 'rgba(var(--accent-rgb),  0.08)', border: '1px solid rgba(var(--accent-rgb),  0.25)', color: 'var(--text-main)'}}>
                 <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                     <span style={{fontSize: '16px'}}>📋</span>
                     <span id="reviewStatementBannerText" data-i18n="bank_sync_statement_banner_info">{window.i18n ? window.i18n.t('bank_sync_statement_banner_info') || 'Mode Consultation : Visualisation intégrale du dernier relevé bancaire synchronisé.' : 'Mode Consultation : Visualisation intégrale du dernier relevé bancaire synchronisé.'}</span>

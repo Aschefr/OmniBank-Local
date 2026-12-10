@@ -2,7 +2,7 @@ interface Result {source:string; is_gateway?:boolean; is_manual?:boolean; confid
 const colors = {
     blue: ['rgba(14, 165, 233, 0.15)', '#0ea5e9'],
     green: ['rgba(16, 185, 129, 0.15)', '#10b981'],
-    accent: ['rgba(99, 102, 241, 0.15)', '#6366f1'],
+    accent: ['rgba(var(--accent-rgb),  0.15)', 'var(--accent)'],
     pink: ['rgba(236, 72, 153, 0.15)', '#ec4899'],
     purple: ['rgba(168, 85, 247, 0.15)', '#a855f7'],
     red: ['rgba(239, 68, 68, 0.15)', '#ef4444'],

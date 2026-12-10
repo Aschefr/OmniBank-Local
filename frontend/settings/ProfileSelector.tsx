@@ -1,3 +1,4 @@
+import {profileColor} from './profileColor';
 import {useEffect, useRef, useState,type KeyboardEvent} from 'react';
 import type {Profile} from './profiles';
 
@@ -36,7 +37,7 @@ export function ProfileSelector({profiles, activeId, translate, select, edit, cr
     }
     return <>
         <button ref={trigger} id="profileBtn" className="profile-badge" title={translate('session_switch_profile','Changer de profil')} aria-expanded={open} onClick={() => setOpen(!open)} onKeyDown={e=>{if(e.key==='Escape')setOpen(false);}}>
-            <span id="profileDot" className="profile-dot" style={{backgroundColor: active?.color || '#6366f1'}}/>
+            <span id="profileDot" className="profile-dot" style={{backgroundColor: profileColor(active?.color)}}/>
             <span id="profileName" className="profile-name">{(active ? (active.icon ? active.icon + ' ' : '') : '👤 ') + (active?.name || 'Mon Profil')}</span>
             <span className="profile-chevron">▾</span>
         </button>
@@ -48,7 +49,7 @@ export function ProfileSelector({profiles, activeId, translate, select, edit, cr
                     style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:8}}
                     onClick={() => run(() => { if (!current) select(profile); })}>
                     <div style={{display:'flex', alignItems:'center', gap:8, overflow:'hidden'}}>
-                        <span className="profile-dot" style={{backgroundColor:profile.color || '#6366f1'}}/>
+                        <span className="profile-dot" style={{backgroundColor:profileColor(profile.color)}}/>
                         <span style={{fontSize:13}}>{profile.icon || '👤'}</span>
                         <span style={{overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{profile.name}</span>
                         {current && <span style={{fontSize:10, opacity:0.6, marginLeft:4}}>✓</span>}

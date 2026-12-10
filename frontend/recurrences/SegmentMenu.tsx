@@ -29,8 +29,8 @@ export function SegmentMenu({tx, closed, automation, money, t, busy, ...actions}
         <div style={{padding:'6px 10px',borderBottom:'1px solid var(--border-color)',marginBottom:4}}>
             <div style={{fontSize:12,fontWeight:700,color:'var(--text-muted)',textTransform:'uppercase',letterSpacing:0.5,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
                 <span>{t('rec_popover_title')}</span>
-                {(adjusted || autoSkipped) && <span style={{display:'inline-block',fontSize:12,background:adjusted ? 'rgba(99,102,241,.15)' : 'rgba(245,158,11,.15)',
-                    color:adjusted ? '#6366f1' : '#f59e0b',padding:'1px 6px',borderRadius:4,marginLeft:6}}>
+                {(adjusted || autoSkipped) && <span style={{display:'inline-block',fontSize:12,background:adjusted ? 'rgba(var(--accent-rgb), .15)' : 'rgba(245,158,11,.15)',
+                    color:adjusted ? 'var(--accent)' : '#f59e0b',padding:'1px 6px',borderRadius:4,marginLeft:6}}>
                     {adjusted ? '⚡ '+t('rec_status_auto_adjusted') : '⏭️ '+t('rec_status_auto_skipped')}</span>}
             </div>
             <div style={{fontSize:12,fontWeight:600,color:'var(--text-main)',marginTop:4,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{tx.description}</div>
@@ -47,7 +47,7 @@ export function SegmentMenu({tx, closed, automation, money, t, busy, ...actions}
             {review && <Action icon="✅" label={label('confirm_recon')} onClick={actions.confirm} style={{color:'#10b981',fontWeight:700,background:'rgba(16,185,129,.08)'}}/>}
             {!reconciled && <Action icon={skipped ? '↩️' : '⏭️'} label={label(skipped ? 'unskip' : 'skip')} onClick={actions.skip}/>}
             {!skipped && <Action icon={reconciled ? '🔓' : '✅'} label={label(reconciled ? 'unreconcile' : 'reconcile')} onClick={actions.reconcile}/>}
-            {adjusted && <Action icon="↩️" label={label('restore_forecast')} onClick={actions.restore} style={{color:'#6366f1',fontWeight:600}}/>}
+            {adjusted && <Action icon="↩️" label={label('restore_forecast')} onClick={actions.restore} style={{color:'var(--accent)',fontWeight:600}}/>}
             <Action icon="✏️" label={label('edit')} onClick={actions.edit}/>
             {closed !== undefined && <Action icon={closed ? '🔓' : '🛑'} label={label(closed ? 'reopen_sub' : 'close_sub')} onClick={actions.toggleClosed}/>}
         </div>

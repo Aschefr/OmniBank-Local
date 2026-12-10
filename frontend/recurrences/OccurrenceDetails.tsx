@@ -10,7 +10,7 @@ export interface OccurrenceDetailsProps {
     propagate(id:number):void;undo():void;restore(id:number):void;t:T;
 }
 const badges={
-    adjusted:['⚡','rec_status_auto_adjusted','rgba(99,102,241,0.18)','#6366f1','rgba(99,102,241,0.3)'],
+    adjusted:['⚡','rec_status_auto_adjusted','rgba(var(--accent-rgb), 0.18)','var(--accent)','rgba(var(--accent-rgb), 0.3)'],
     autoSkipped:['⏭️','rec_status_auto_skipped','rgba(245,158,11,0.18)','#f59e0b','rgba(245,158,11,0.3)'],
     review:['⚠️','rec_gantt_status_needs_review','rgba(245,158,11,0.18)','#f59e0b','rgba(245,158,11,0.35)'],
     reconciled:['✅','rec_gantt_status_reconciled','rgba(54,179,126,0.15)','var(--success)'],
@@ -44,7 +44,7 @@ function OccurrenceRow({tx,props}:{tx:Occurrence;props:OccurrenceDetailsProps}) 
                     textDecoration:skipped ? 'line-through' : undefined,whiteSpace:'nowrap'}}>{icon} {label}</span></div>
         <div>{old!==undefined ? <button className="btn btn-danger" style={rowButton} onClick={props.undo}>Annuler (Retour à {new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(old)})</button> :
             modified && !reconciled ? <button className="btn btn-primary" style={rowButton} onClick={()=>props.propagate(tx.id)} data-i18n="btn_propagate_down">{props.t('btn_propagate_down')}</button> :
-            adjusted && <button className="btn btn-secondary" style={{...rowButton,color:'#6366f1',fontWeight:600}} onClick={()=>props.restore(tx.id)}>↩️ {props.t('rec_action_restore_short')}</button>}</div></div>;
+            adjusted && <button className="btn btn-secondary" style={{...rowButton,color:'var(--accent)',fontWeight:600}} onClick={()=>props.restore(tx.id)}>↩️ {props.t('rec_action_restore_short')}</button>}</div></div>;
 }
 export function OccurrenceDetails(props:OccurrenceDetailsProps) {
     const {transactions,t,closed,saved}=props;

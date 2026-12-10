@@ -1,3 +1,4 @@
+import {profileColor, DEFAULT_PROFILE_COLOR} from './settings/profileColor';
 import {requestDiagnosticsFocus} from './diagnostics/DiagnosticsPanel';
 import {startupState} from './layout/startupState';
 import {navigationDisplay} from './layout/NavigationPresentation';
@@ -78,7 +79,7 @@ export class App {
     accounts:NonNullable<Window['app']['accounts']> = []; currentUser:string | null = null;
     mountedScreen:Mounted | null = null; navigate?:ReturnType<typeof startNavigation>;
     _staleSyncButtonChecks = 0; _bootTime = 0;
-    _appVersion?:string; _appVersionLoaded = false; _uiInitialized = false;
+    _appVersion?:string; _appVersionLoaded = false; _uiInitialized = false; _activeThemeColor?:string;
     currentView = 'dashboard';
     restoreProfileView:boolean;
     constructor() {
@@ -103,47 +104,41 @@ export class App {
     }
 
     applyProfileTheme(colorHex:string) {
-        if (!colorHex || !colorHex.startsWith('#')) colorHex = '#6366f1';
-
+        // Couleur du profil = accent de l'interface. Les barres et repères gardent la couleur exacte ; les boutons pleins
+        // portent du texte blanc sur une version approfondie de la couleur ; la version « texte » de l'accent est
+        // éclaircie (thème sombre) ou foncée (thème clair) jusqu'à 4,5:1 sur les surfaces.
+        colorHex = profileColor(colorHex);
+        if (!/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(colorHex)) colorHex = DEFAULT_PROFILE_COLOR;
         let hex = colorHex.replace('#', '');
-        if (hex.length === 3) {
-            hex = hex.split('').map(c => c + c).join('');
-        }
-        const r = parseInt(hex.substring(0, 2), 16) || 99;
-        const g = parseInt(hex.substring(2, 4), 16) || 102;
-        const b = parseInt(hex.substring(4, 6), 16) || 241;
-
-        const darkR = Math.max(0, Math.floor(r * 0.85));
-        const darkG = Math.max(0, Math.floor(g * 0.85));
-        const darkB = Math.max(0, Math.floor(b * 0.85));
-        const hoverHex = `#${darkR.toString(16).padStart(2, '0')}${darkG.toString(16).padStart(2, '0')}${darkB.toString(16).padStart(2, '0')}`;
-
-        const lightR = Math.min(255, Math.floor(r + (255 - r) * 0.45));
-        const lightG = Math.min(255, Math.floor(g + (255 - g) * 0.45));
-        const lightB = Math.min(255, Math.floor(b + (255 - b) * 0.45));
-
-        const highlightR = Math.min(255, Math.floor(r + (255 - r) * 0.75));
-        const highlightG = Math.min(255, Math.floor(g + (255 - g) * 0.75));
-        const highlightB = Math.min(255, Math.floor(b + (255 - b) * 0.75));
-
-        // Boutons principaux : le texte reste blanc, le fond fonce juste assez pour rester lisible (4,5:1)
-        const luminance = (red:number, green:number, blue:number) => {
-            const [lr, lg, lb] = [red, green, blue].map(c => {
+        if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+        const base = [0, 2, 4].map(i => parseInt(hex.substring(i, i + 2), 16));
+        const luminance = (parts:number[]) => {
+            const [lr, lg, lb] = parts.map(c => {
                 const v = c / 255;
                 return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
             });
             return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
         };
-        const toHex = (parts:number[]) => `#${parts.map(c => Math.floor(c).toString(16).padStart(2, '0')).join('')}`;
-        const forWhiteText = (red:number, green:number, blue:number) => {
-            let k = 1;
-            while (k > 0 && 1.05 / (luminance(red * k, green * k, blue * k) + 0.05) < 4.5) k -= 0.01;
-            return [red * k, green * k, blue * k];
+        const ratio = (a:number[], b:number[]) => {
+            const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+            return (x + 0.05) / (y + 0.05);
         };
-        const buttonParts = forWhiteText(r, g, b);
-        const buttonHex = toHex(buttonParts);
-        const buttonHoverHex = toHex(buttonParts.map(c => c * 0.85));
-        const lightButtonHex = toHex(forWhiteText(darkR, darkG, darkB));
+        const toHex = (parts:number[]) => `#${parts.map(c => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+        const toward = (parts:number[], target:number, step:number) => parts.map(c => c + (target - c) * step);
+        const readable = (surface:number[], target:number) => {
+            let step = 0, parts = base;
+            while (ratio(parts, surface) < 4.5 && step < 1) { step += 0.04; parts = toward(base, target, step); }
+            return parts;
+        };
+        // Boutons pleins : texte blanc, fond approfondi juste assez pour 4,5:1 (les couleurs claires deviennent plus soutenues)
+        const white = [255, 255, 255];
+        let deepStep = 0, deep = base;
+        while (ratio(deep, white) < 4.5 && deepStep < 1) { deepStep += 0.02; deep = toward(base, 0, deepStep); }
+        const ink = '#ffffff';
+        const textDark = readable([26, 31, 37], 255), textLight = readable([255, 255, 255], 0);
+        const fill = toHex(base), button = toHex(deep), buttonHover = toHex(deep.map(c => c * 0.88));
+        const rgb = base.join(', ');
+        this._activeThemeColor = colorHex;
 
         let styleEl = document.getElementById('dynamicProfileThemeStyle');
         if (!styleEl) {
@@ -151,31 +146,29 @@ export class App {
             styleEl.id = 'dynamicProfileThemeStyle';
             document.head.appendChild(styleEl);
         }
-
+        const common = `
+                --accent-fill: ${fill} !important;
+                --accent-button: ${button} !important;
+                --accent-button-hover: ${buttonHover} !important;
+                --accent-ink: ${ink} !important;
+                --accent-rgb: ${rgb} !important;
+                --accent-border: rgba(${rgb}, 0.4) !important;`;
         styleEl.textContent = `
-            :root, body, .theme-dark, body.theme-dark, body.theme-classic-dark, body.theme-classic-light, body.theme-titanium-dark, body.theme-titanium-light, .theme-titanium-dark, .theme-titanium-light {
-                --accent: ${colorHex} !important;
-                --accent-hover: ${hoverHex} !important;
-                --accent-button: ${buttonHex} !important;
-                --accent-button-hover: ${buttonHoverHex} !important;
-                --accent-rgb: ${r}, ${g}, ${b} !important;
-                --accent-subtle: rgba(${r}, ${g}, ${b}, 0.18) !important;
-                --accent-border: rgba(${r}, ${g}, ${b}, 0.35) !important;
-                --color-primary: ${colorHex} !important;
-                --color-primary-hover: ${hoverHex} !important;
-                --color-primary-light: ${hoverHex} !important;
+            :root, body, body.theme-dark, body.theme-sx.theme-dark {${common}
+                --accent: ${toHex(textDark)} !important;
+                --accent-hover: ${toHex(toward(textDark, 255, 0.15))} !important;
+                --accent-subtle: rgba(${rgb}, 0.15) !important;
+                --color-primary: ${toHex(textDark)} !important;
+                --color-primary-hover: ${toHex(textDark)} !important;
+                --color-primary-light: ${toHex(textDark)} !important;
             }
-            .theme-light, body.theme-light, body.theme-ios-glass {
-                --accent: ${hoverHex} !important;
-                --accent-hover: ${hoverHex} !important;
-                --accent-button: ${lightButtonHex} !important;
-                --accent-button-hover: ${lightButtonHex} !important;
-                --accent-rgb: ${r}, ${g}, ${b} !important;
-                --accent-subtle: rgba(${r}, ${g}, ${b}, 0.12) !important;
-                --accent-border: rgba(${r}, ${g}, ${b}, 0.3) !important;
-                --color-primary: ${hoverHex} !important;
-                --color-primary-hover: ${hoverHex} !important;
-                --color-primary-light: ${hoverHex} !important;
+            body.theme-sx:not(.theme-dark), body.theme-classic-light {${common}
+                --accent: ${toHex(textLight)} !important;
+                --accent-hover: ${toHex(toward(textLight, 0, 0.15))} !important;
+                --accent-subtle: rgba(${rgb}, 0.18) !important;
+                --color-primary: ${toHex(textLight)} !important;
+                --color-primary-hover: ${toHex(textLight)} !important;
+                --color-primary-light: ${toHex(textLight)} !important;
             }
         `;
     }
@@ -219,6 +212,7 @@ export class App {
             if (version && version !== '?') {
                 this._appVersion = version;
                 this.renderHeaderBrand();
+                window.dispatchEvent(new CustomEvent('sx-app-version', {detail: version}));
                 this._appVersionLoaded = true;
                 window.LicenseManager?.notifyIfBlocked();
                 // Auto-show changelog after update (one-time per version)
@@ -697,6 +691,7 @@ export class App {
         }
         const navView = viewName;
         this.currentView = viewName;
+        document.body.dataset.view = viewName;
 
         if (window.ErrorReporter && typeof window.ErrorReporter.recordBreadcrumb === 'function') {
             window.ErrorReporter.recordBreadcrumb('NAV', `Navigated to view: ${viewName}`);
@@ -821,7 +816,7 @@ export class App {
                 },
                 review: {
                     money: formatCurrency, date: formatDate,
-                    validate: id => pilot.validateReviewItem(id), edit: id => pilot.openReviewModal(id),
+                    validate: id => pilot.validateReviewItem(id), validateMany: ids => pilot.validateReviewItems(ids), edit: id => pilot.openReviewModal(id),
                     link: (id, forecast) => pilot.linkReviewItem(id, forecast),
                     statement: () => window.BankSyncView?.openLastStatementModal(),
                 },

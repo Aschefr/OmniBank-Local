@@ -55,7 +55,7 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
     }
     return (
         <BankDialogFrame id="balanceAdjustModal" open={true} labelledBy="balanceAdjustModalTitle" level={10200} opacity={0.7}>
-            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '18px', width: '95%', maxWidth: '580px', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
+            <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '580px', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
             <div className="modal-header">
                 <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
                     <div className="modal-header-icon-badge">⚖️</div>
@@ -72,7 +72,7 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
                         diffLabel={t('bank_sync_balance_diff')} bankLabel={t('modal_adjust_header_bank_bal')} localLabel={t('modal_adjust_header_local_bal')}/>
                 </div>
                 <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
-                    <div style={{background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'border-color 0.2s'}}>
+                    <div style={{background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'border-color 0.2s'}}>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <div style={{fontWeight: '700', fontSize: '14px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px'}}>
                                 <span>🎯</span> <span data-i18n="modal_adjust_opt_initial_title">{window.i18n?.t('modal_adjust_opt_initial_title', 'Ajuster le solde initial (Recommandé)') ?? 'Ajuster le solde initial (Recommandé)'}</span>
@@ -86,12 +86,12 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
                             {buttonTitle('modal_adjust_opt_initial_btn')}
                         </button>
                     </div>
-                    <div style={{background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px'}}>
+                    <div style={{background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px'}}>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <div style={{fontWeight: '700', fontSize: '14px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px'}}>
                                 <span>📝</span> <span data-i18n="modal_adjust_opt_tx_title">{window.i18n?.t('modal_adjust_opt_tx_title', 'Créer une écriture d\'intérêts ou régularisation') ?? 'Créer une écriture d\'intérêts ou régularisation'}</span>
                             </div>
-                            <span className="badge" data-i18n="modal_adjust_badge_recorded" style={{background: 'rgba(99, 102, 241, 0.15)', color: '#6366f1', fontWeight: '700', fontSize: '12px', padding: '2px 6px', borderRadius: '4px'}}>{window.i18n?.t('modal_adjust_badge_recorded', 'Comptabilisé') ?? 'Comptabilisé'}</span>
+                            <span className="badge" data-i18n="modal_adjust_badge_recorded" style={{background: 'rgba(var(--accent-rgb),  0.15)', color: 'var(--accent)', fontWeight: '700', fontSize: '12px', padding: '2px 6px', borderRadius: '4px'}}>{window.i18n?.t('modal_adjust_badge_recorded', 'Comptabilisé') ?? 'Comptabilisé'}</span>
                         </div>
                         <p data-i18n="modal_adjust_opt_tx_desc" style={{margin: '0', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.4'}}>
                             {window.i18n?.t('modal_adjust_opt_tx_desc', 'Enregistre une opération rapprochée du montant exact (idéal pour les intérêts annuels de livrets d\'épargne ou frais bancaires).') ?? 'Enregistre une opération rapprochée du montant exact (idéal pour les intérêts annuels de livrets d\'épargne ou frais bancaires).'}

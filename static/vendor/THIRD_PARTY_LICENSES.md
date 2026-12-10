@@ -11,6 +11,7 @@ Ces composants restent régis par leurs licences open-source respectives (permis
 | Composant | Version | Auteur / Projet | Licence |
 |---|---|---|---|
 | **Inter (Font)** | 5.1.0 | Rasmus Andersson / The Inter Project Authors | SIL Open Font License 1.1 (OFL-1.1) |
+| **Manrope (Font, ExtraBold)** | 4.505 | Mikhail Sharanda / The Manrope Project Authors | SIL Open Font License 1.1 (OFL-1.1) |
 | **Chart.js** | 4.5.1 | Chart.js Contributors | MIT License |
 | **Hammer.js** | 2.0.8 | Jorik Tangelder | MIT License |
 | **chartjs-plugin-zoom** | 2.2.0 | chartjs-plugin-zoom Contributors | MIT License |
@@ -51,9 +52,10 @@ SOFTWARE.
 
 ## 2. SIL Open Font License (OFL-1.1)
 
-Applicable à : **Inter Font**
+Applicable à : **Inter Font**, **Manrope Font**
 
 Copyright (c) 2016-2024 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 
 ```text
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

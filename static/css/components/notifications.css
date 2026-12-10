@@ -214,7 +214,7 @@
 }
 
 .notif-group-header:hover {
-    background: rgba(99, 102, 241, 0.07);
+    background: rgba(var(--accent-rgb),  0.07);
     color: var(--text-main);
 }
 
@@ -253,12 +253,12 @@
 
 .notif-card.unread {
     border-left: 4px solid var(--accent);
-    background: rgba(99, 102, 241, 0.03);
+    background: rgba(var(--accent-rgb),  0.03);
     cursor: pointer;
 }
 
 .notif-card.unread:hover {
-    background: rgba(99, 102, 241, 0.06);
+    background: rgba(var(--accent-rgb),  0.06);
 }
 
 .notif-card.archived {
@@ -352,8 +352,8 @@
     font-size: 12.5px !important;
     font-weight: 600 !important;
     border-radius: 8px !important;
-    border: 1px solid rgba(99, 102, 241, 0.3) !important;
-    background: rgba(99, 102, 241, 0.08) !important;
+    border: 1px solid rgba(var(--accent-rgb),  0.3) !important;
+    background: rgba(var(--accent-rgb),  0.08) !important;
     color: var(--accent) !important;
     cursor: pointer !important;
     white-space: nowrap !important;
@@ -366,7 +366,7 @@
 }
 
 #notifMenu .btn-notif-archive:hover {
-    background: rgba(99, 102, 241, 0.18) !important;
+    background: rgba(var(--accent-rgb),  0.18) !important;
 }
 
 #notifMenu .btn-notif-unarchive {
@@ -426,7 +426,7 @@
 .review-modal-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 18px;
+    border-radius: 10px;
     width: 96%;
     max-width: 1550px;
     height: 92vh;
@@ -555,7 +555,7 @@
 }
 
 .review-mode-tab.active {
-    background: rgba(99, 102, 241, 0.12);
+    background: rgba(var(--accent-rgb),  0.12);
     border-color: var(--accent);
     border-bottom: 2px solid var(--accent);
     color: var(--accent);
@@ -734,7 +734,7 @@
     font-weight: 700;
     padding: 8px 20px;
     border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb),  0.3);
 }
 
 /* ─── Global Top Progress Bar (Responsive & Mobile-safe) ─── */

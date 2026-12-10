@@ -41,7 +41,7 @@ function TransferRow({ tx, t, money, validate }: Pick<PendingTransferProps, 't' 
 
 export function PendingTransfers({items, t, money, validate, close}: PendingTransferProps) {
     return <div id="pendingCrossModal" className="modal-overlay" style={{ display:'flex', position:'fixed', inset:0, width:'100%', height:'100%', background:'rgba(0,0,0,.3)', backdropFilter:'blur(3px)', zIndex:10000, alignItems:'center', justifyContent:'center' }}>
-        <div role="dialog" aria-modal="true" aria-labelledby="pendingTransferTitle" style={{ background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:12, width:'90%', maxWidth:480, padding:20, boxShadow:'0 10px 30px rgba(0,0,0,.3)', color:'var(--text-main)' }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="pendingTransferTitle" style={{ background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:8, width:'90%', maxWidth:480, padding:20, boxShadow:'0 10px 30px rgba(0,0,0,.3)', color:'var(--text-main)' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
                 <h3 id="pendingTransferTitle" style={{ margin:0, fontSize:16, fontWeight:700 }}>{t('cross_profile_pending_title')}</h3>
                 <button type="button" aria-label={t('btn_close')} onClick={close} style={{ background:'none', border:'none', fontSize:18, cursor:'pointer', color:'var(--text-muted)' }}>✕</button>

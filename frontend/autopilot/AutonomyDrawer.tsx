@@ -1,4 +1,5 @@
 import { describePreset, presets } from './presets';
+import { AutoSyncSchedule, useAutoSyncConnected } from '../banking/AutoSyncSchedule';
 import { useEffect, useRef, useState } from 'react';
 import { automationCount, AutomationSettings, Icon, type AutomationProps } from './AutomationSettings';
 
@@ -80,6 +81,7 @@ function Threshold({ value, preview, save, apply, t }: Pick<Props, 'preview' | '
 }
 
 export function AutonomyDrawer({ open, close, status, t, change, preview, save, apply, preset }: Props) {
+    const bankConnected = useAutoSyncConnected();
     const [pending, setPending] = useState<Preset | null>(null);
     const list = useRef<HTMLDivElement>(null);
     const { active, count, label } = describePreset(status, t);
@@ -104,6 +106,8 @@ export function AutonomyDrawer({ open, close, status, t, change, preview, save, 
                 <p>{t('autopilot_drawer_subtitle')}</p></div><button className="btn btn-secondary btn-sm" onClick={close} aria-label={t('autopilot_drawer_close')}>✕</button></header>
             <div className="ap-drawer-body">
                 <Threshold value={status?.threshold ?? 85} {...{ t, preview, save, apply }}/>
+                {bankConnected && <section className="ap-settings-card ap-autosync-setting"><div className="ap-settings-row"><div><h4><Icon name="clock" size={14}/>{t('autopilot_drawer_autosync_title')}</h4>
+                    <p>{t('autopilot_drawer_autosync_subtitle')}</p></div></div><AutoSyncSchedule t={t} pilot/></section>}
                 <section className="ap-settings-card"><div className="ap-settings-row"><h4><Icon name="shield-check" size={14}/>{t('autopilot_preset_title')}</h4>
                     <span id="apCurrentPresetBadge" className="badge" style={{color: active.color, background: 'rgba('+active.rgb+',0.15)', border: '1px solid '+active.color}}>
                         {label}</span></div>
