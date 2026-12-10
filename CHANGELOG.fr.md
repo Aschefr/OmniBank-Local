@@ -4,6 +4,8 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Applis mobiles : le geste et le bouton retour d'Android fonctionnent désormais comme dans les autres applis. Ils ferment d'abord la fenêtre, le menu ou la page « Plus » ouverts, puis reviennent à la page précédente, et ne quittent Sesterix que depuis le Cockpit. Avant, le retour quittait l'appli ou sautait au Journal depuis n'importe quelle page. Sur iPhone, un balayage depuis le bord gauche de l'écran fait de même, sauf qu'il reste dans l'appli sur le Cockpit.
+- Téléphones : tirer vers le bas en haut d'une page actualise ses chiffres (Cockpit, Journal, Comptes et les autres pages, sauf l'assistant). Seules les données affichées sont rechargées, jamais la page entière, et aucun relevé bancaire n'est lancé. Le geste est inactif quand une fenêtre ou la page « Plus » est ouverte.
 - Android : les notifications système ne s'arrêtent plus quand Sesterix est balayée des applis récentes. Fermer l'appli ainsi effaçait la relève en arrière-plan : plus aucune notification n'arrivait avant la prochaine ouverture.
 - Android : quand Android bloque les données mobiles en arrière-plan pour Sesterix, les notifications système n'arrivent qu'en Wi-Fi. La carte des notifications le signale désormais et ouvre le réglage pour les réactiver.
 - Récurrences : la fenêtre de modification a une ligne « Mois prélevés ». Un mois éteint n'a pas de prévision : une taxe payée sur dix mois ou une cantine fermée l'été ne laisse plus de prévision vide à sauter. Éteindre un mois retire ses prévisions à venir ; le rallumer les fait revenir.

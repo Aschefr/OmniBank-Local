@@ -24,6 +24,7 @@ import type {ReviewItem} from './autopilot/ReviewQueue';
 import type {LedgerTransaction,RowServices} from './transactions/TransactionRow';
 import type {Profile} from './settings/profiles';
 import {SimulatorController, mountAnalytics, mountAutopilotPage, mountBudgets, mountCategories, mountChat, mountHistory, mountLedgerTable, mountSettings, mountTransactions, startNavigation} from './main';
+import {startPullToRefresh} from './layout/pullToRefresh';
 
 interface ShellBindings {
     LicenseManager: typeof import('./settings/licenseManager').licenseManager;
@@ -77,6 +78,7 @@ export class App {
     config:Config = {}; profiles:Profile[] = []; activeProfileId = '';
     accounts:NonNullable<Window['app']['accounts']> = []; currentUser:string | null = null;
     mountedScreen:Mounted | null = null; navigate?:ReturnType<typeof startNavigation>;
+    stopPullToRefresh?: () => void;
     _staleSyncButtonChecks = 0; _bootTime = 0;
     _appVersion?:string; _appVersionLoaded = false; _uiInitialized = false;
     currentView = 'dashboard';
@@ -385,6 +387,8 @@ export class App {
         const savedView = ProfileStorage.get('omni_current_view') || 'overview';
         this.navigate = startNavigation(savedView,
             name => this.resolveView(name), name => this.renderView(name), this.restoreProfileView);
+        this.stopPullToRefresh?.();
+        this.stopPullToRefresh = startPullToRefresh(() => this.refreshAll(), {skip: () => this.currentView === 'chat'});
 
         // Horodatage d'initialisation pour éviter les faux rebonds visibilitychange au premier affichage mobile
         this._bootTime = Date.now();

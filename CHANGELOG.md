@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Mobile apps: the Android back gesture and back button now work like in other apps. They first close the open window, menu or the "More" page, then return to the previous page, and only leave Sesterix from the Cockpit. Before, back left the app or jumped to the Journal from any page. On iPhone, a swipe from the left edge of the screen does the same, except that it stays in the app on the Cockpit.
+- Phones: pull down at the top of a page to refresh its figures (Cockpit, Journal, Accounts and the other pages, except the assistant). It reloads the data shown, never the whole page, and never fetches a bank statement. It stays off while a window or the "More" page is open.
 - Android: system notifications no longer stop after Sesterix is swiped away from recent apps. Closing the app that way erased the background check, so no notification arrived until the app was opened again.
 - Android: when Android blocks background mobile data for Sesterix, system notifications only arrive on Wi-Fi. The notifications card now says so and opens the setting to turn it back on.
 - Recurrences: the edit window has a "Months with a payment" row. A month switched off gets no forecast, so a tax paid over ten months or a canteen closed in summer no longer leaves an empty forecast to skip. Switching a month off removes its upcoming forecasts; switching it back on brings them back.
