@@ -1574,6 +1574,8 @@ body.theme-sx.theme-dark {
         display: flex !important;
         position: fixed;
         top: 52px;
+        /* mobile.css range le tiroir hors écran (left: -100%) jusqu'à 1024 px : sans ce left, le panneau s'ouvrait invisible */
+        left: auto;
         right: 0;
         bottom: 0;
         width: 300px;
@@ -1581,6 +1583,11 @@ body.theme-sx.theme-dark {
         z-index: 900;
         background: var(--bg-body);
         box-shadow: -18px 0 40px -20px rgba(0, 0, 0, 0.45);
+    }
+    /* Jusqu'à 1024 px, le tiroir téléphone montre son en-tête (✕ qui ne ferme pas le résumé) et ses liens : pas dans le résumé */
+    .theme-sx .app-sidebar.sx-summary-open:not(.mobile-open) > .mobile-sidebar-header,
+    .theme-sx .app-sidebar.sx-summary-open:not(.mobile-open) > .mobile-nav {
+        display: none !important;
     }
 }
 @media (min-width: 1440px) {

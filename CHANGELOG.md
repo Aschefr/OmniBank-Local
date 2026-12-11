@@ -68,6 +68,8 @@ All notable changes to this project will be documented in this file.
 - Mobile apps: a link to the privacy policy now appears on the server connection screen and in the menu.
 - Assistant chat: your own messages now sit in a light tint of the accent colour with normal text, instead of a solid accent block with white text that was too loud.
 - Journal and History on phones and tablets: amounts are larger (16 px, bold) so they stand out from the label instead of looking cramped at the same size.
+- Computer windows between 769 and 1024 px wide: the account summary button in the header opens the panel again on the right (it opened off screen), without the phone menu's header and links.
+- Categories on a computer: category names get the free width of each card (the Status column only takes its badge), so names such as "Loisirs & Sorties" or "Remboursements" are no longer cut off.
 
 ## [1.16.1] - 2026-12-07
 

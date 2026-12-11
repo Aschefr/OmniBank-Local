@@ -22,6 +22,9 @@
 .cat-table { width: 100%; }
 .cat-table .cat-c-actions, .cat-table .cat-col-actions { text-align: right; white-space: nowrap; }
 .cat-table .cat-col-actions { width: 120px; }
+/* Colonnes à largeur fixe (table-layout: fixed) : Statut prend juste son badge (« Clôturée » 64 px), le nom garde le reste */
+.cat-table th:nth-child(2) { width: 84px; }
+.cat-table th:nth-child(2), .cat-table td:nth-child(2) { padding-left: 8px; padding-right: 8px; }
 .cat-table .cat-c-actions { overflow: visible; }
 .cat-table td.cat-c-name { padding-left: 10px; }
 .cat-table .cat-c-actions .cat-action-btn + .cat-action-btn { margin-left: 4px; }
