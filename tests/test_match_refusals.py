@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from app.models import Account, Base, Transaction
 from app.services.bank_sync.import_engine import re_evaluate_preview_data
 from app.services.bank_sync.match_refusals import load_refusals, remember_refusals
-from app.services.reconciliation_engine import match_statement_lines
+from app.services.reconciliation_engine import match_statement_lines, matched_line_category
 
 
 @pytest.fixture
@@ -69,3 +69,9 @@ def test_refusal_is_forgotten_once_the_line_is_reconciled(db):
     remember_refusals(db, [])
     assert load_refusals(db) == {}
 
+
+def test_review_shows_the_category_of_the_matched_operation_unless_chosen_by_hand():
+    match = {"id": 1, "category": "Loisirs"}
+    assert matched_line_category({"category": "Dépenses diverses"}, match) == "Loisirs"
+    assert matched_line_category({"category": "Sport", "smart_is_manual": True}, match) == "Sport"
+    assert matched_line_category({"category": "Sport"}, {"id": 1, "category": None}) == "Sport"

@@ -1036,6 +1036,14 @@ def reserve_deviant_matches(
             break
 
 
+def matched_line_category(line: Dict[str, Any], match: Dict[str, Any]) -> Optional[str]:
+    """Catégorie montrée dans le sas pour une ligne rapprochée : celle de l'opération en base, qui est gardée au
+    pointage, sauf si l'utilisateur a choisi lui-même la catégorie de la ligne."""
+    if line.get("smart_is_manual") and line.get("category"):
+        return line["category"]
+    return match.get("category") or line.get("category")
+
+
 def _line_date(line: Dict[str, Any]) -> Optional[date]:
     raw = line.get("date_operation")
     if not raw:

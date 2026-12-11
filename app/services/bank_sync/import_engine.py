@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.services.chat.ollama_client import get_ollama_config
 from app.services.finance_engine import calculate_balances
 from app.services.bank_sync.match_refusals import load_refusals, merge_refusals
-from app.services.reconciliation_engine import match_statement_lines
+from app.services.reconciliation_engine import match_statement_lines, matched_line_category
 from app.services.smart_label_service import resolve_smart_labels_batch
 
 logger = logging.getLogger(__name__)
@@ -94,8 +94,8 @@ def re_evaluate_preview_data(db: Session, preview_data: Dict[str, Any], use_ai_f
                     tx_copy["collision_detected"] = bool(rec_info.get("collision_detected"))
                     tx_copy["is_amount_deviant"] = bool(rec_info.get("is_amount_deviant"))
                     tx_copy["original_forecast_amount"] = rec_info.get("original_forecast_amount")
+                    tx_copy["category"] = matched_line_category(tx, rec_info)
                     if rec_info.get("category"):
-                        tx_copy["category"] = tx_copy.get("category") or rec_info.get("category")
                         tx_copy["db_category"] = rec_info.get("category")
                     if rec_info.get("type"):
                         tx_copy["type"] = rec_info.get("type")

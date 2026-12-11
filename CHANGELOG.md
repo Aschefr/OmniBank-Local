@@ -77,6 +77,7 @@ All notable changes to this project will be documented in this file.
 - Bank sync: when two forecasts of the same amount fit a bank line equally well, the Auto-Pilot no longer links the line to one of them at random; it waits in the statement review so the right one can be chosen.
 - CSV and AI imports: when two imported lines could take the same forecast, the one with the closest amount gets it, as the online sync already did (before, the first line of the file took it).
 - Statement review: a forecast unlinked by hand from a bank line is no longer offered again for that line, at the next sync, by the Auto-Pilot or on another device (it used to be remembered only by the browser that unlinked it, until the next sync).
+- Statement review: a matched line shows the category of the operation it is matched with, which is the one kept when saving, unless the category was chosen by hand in the review (the list could show one category and save another).
 
 ## [1.16.1] - 2026-12-07
 

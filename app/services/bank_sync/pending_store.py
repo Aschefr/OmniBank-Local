@@ -242,7 +242,7 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
     Garantit l'unicité stricte par compte en conservant systématiquement la version la plus récente.
     """
     global _PENDING_SYNC_DATA
-    from app.services.reconciliation_engine import match_statement_lines
+    from app.services.reconciliation_engine import match_statement_lines, matched_line_category
     from app.services.bank_sync.match_refusals import load_refusals
     from datetime import date, timedelta
     total_matches = 0
@@ -400,8 +400,7 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
                     tx_copy["db_description"] = rec_info.get("description")
                     tx_copy["db_category"] = rec_info.get("category")
                     tx_copy["db_type"] = rec_info.get("type")
-                    if rec_info.get("category"):
-                        tx_copy["category"] = rec_info.get("category")
+                    tx_copy["category"] = matched_line_category(tx, rec_info)
                     if rec_info.get("type"):
                         tx_copy["type"] = rec_info.get("type")
                     tx_copy["match_score"] = rec_info.get("match_score", 0)
