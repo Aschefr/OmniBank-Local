@@ -165,10 +165,11 @@ export const operationForm = controllerMethods<FormState>()({
         if (!this.currentTxId) return;
         const idToDelete = this.currentTxId;
         try {
-            await API.del(`/api/transactions/${idToDelete}`);
+            const res = await API.del<{action_id?:number}>(`/api/transactions/${idToDelete}`);
             this.close();
             await refreshAfterDeletion();
-            showToast(window.i18n.t('form_tx_deleted') || 'Opération supprimée', 'success');
+            // Même message que la suppression depuis la ligne : « Annuler » rétablit l'opération
+            showUndoToast(window.i18n.t('form_tx_deleted') || 'Opération supprimée', res?.action_id, () => void refreshAfterDeletion());
         } catch(e) {
             showInlineMessage(window.i18n.t('title_error'), errorMessage(e));
         }

@@ -20,6 +20,8 @@ export interface DescriptionProps {
 export function OperationDescription({ history, placeholder, customSuggestions, onMatch, original, value, onChange }: DescriptionProps) {
     const [localValue, setLocalValue] = useState('');
     const picked = useRef('');
+    // Texte pour lequel Échap a déjà refermé les suggestions : l'Échap suivant ferme la fenêtre
+    const dismissed = useRef<string | null>(null);
     const [query, setQuery] = useState('');
     const names = Object.keys(history);
     const matches = query ? names.filter(name => {
@@ -40,7 +42,15 @@ export function OperationDescription({ history, placeholder, customSuggestions, 
             placeholder={placeholder} list={customSuggestions ? undefined : 'descList'} autoComplete="off"
             style={{ width:'100%', fontSize:13, padding:'8px 10px', borderRadius:6, border:'1px solid var(--border-color)', backgroundColor:'var(--bg-input)' }}
             onChange={event => enter(event.currentTarget.value)} onBlur={() => setQuery('')}
-            onKeyDown={event => { if (event.key === 'Escape') setQuery(''); }} />
+            onKeyDown={event => {
+                if (event.key !== 'Escape') return;
+                // Des suggestions s'affichent (liste maison ou liste du navigateur) : ce premier Échap ne referme qu'elles
+                const text = (value ?? localValue).trim().toLowerCase();
+                const suggesting = customSuggestions ? matches.length > 0
+                    : !!text && names.some(name => { const lower = name.toLowerCase(); return lower !== text && lower.includes(text); });
+                if (suggesting && dismissed.current !== text) { event.preventDefault(); dismissed.current = text; }
+                setQuery('');
+            }} />
         {customSuggestions ? matches.length > 0 && <div id="descSuggestBox" style={{ position:'absolute', left:0, right:0, zIndex:50,
             maxHeight:220, overflowY:'auto', background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:8,
             boxShadow:'var(--shadow-sm)', marginTop:2 }}>

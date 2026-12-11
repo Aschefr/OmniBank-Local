@@ -3,12 +3,14 @@ import {LineIcon} from '../layout/LineIcon';
 
 export interface AccountTab {name:string;pending:number;suspicious:boolean;unassigned:boolean;color?:string}
 export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active:number;select(index:number):void}) {
-    const label=(tab:AccountTab)=><>{tab.suspicious ? <LineIcon name="shield-check"/> : tab.unassigned ? <LineIcon name="warning"/> : null}{(tab.suspicious || tab.unassigned) && ' '}{tab.name}</>;
-    if(tabs.length===1) return <span style={{fontWeight:700,fontSize:13,color:tabs[0].suspicious ? 'var(--danger)' : 'var(--text-main)'}}>{label(tabs[0])}</span>;
+    // Pastille à la couleur du compte, comme dans le Journal et sur téléphone
+    const label=(tab:AccountTab)=><>{tab.suspicious ? <LineIcon name="shield-check"/> : tab.unassigned ? <LineIcon name="warning"/> : <i className="review-acc-dot"/>}{(tab.suspicious || tab.unassigned) && ' '}{tab.name}</>;
+    const accent=(tab:AccountTab)=>({'--acc':tab.color || 'var(--accent)'}) as CSSProperties;
+    if(tabs.length===1) return <span className="review-acc-single" style={{...accent(tabs[0]),fontWeight:700,fontSize:13,color:tabs[0].suspicious ? 'var(--danger)' : 'var(--text-main)'}}>{label(tabs[0])}</span>;
     return tabs.map((tab,i)=>{
         const selected=active===i;
-        return <button key={i} aria-pressed={selected} className={'btn btn-sm '+(selected ? 'btn-primary' : 'btn-secondary')} onClick={()=>select(i)}
-            style={{padding:'4px 12px',fontSize:12,borderRadius:8,display:'inline-flex',alignItems:'center',...(tab.suspicious && {borderColor:'var(--danger)',color:'var(--danger)'})}}>
+        return <button key={i} aria-pressed={selected} className="btn btn-sm review-acc-tab" onClick={()=>select(i)}
+            style={{...accent(tab),padding:'4px 12px',fontSize:12,borderRadius:8,display:'inline-flex',alignItems:'center',...(tab.suspicious && {borderColor:'var(--danger)',color:'var(--danger)'})}}>
             <span style={{display:'inline-flex',alignItems:'center'}}>{label(tab)}</span>{tab.pending>0 && <span className="review-tab-count" style={{alignSelf:'center',lineHeight:1.4,background:selected ? 'rgba(255,255,255,0.25)' : 'rgba(217,119,6,0.2)',color:selected ? '#fff' : '#d97706',
                 padding:'1px 6px',borderRadius:10,fontSize:12,marginLeft:6,fontWeight:700}}>{tab.pending}</span>}
         </button>;

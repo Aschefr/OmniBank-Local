@@ -48,6 +48,22 @@ export function OperationDialog({form, open}: Props) {
         window.addEventListener('categoriesUpdated', onCategoriesUpdated);
         return () => window.removeEventListener('categoriesUpdated', onCategoriesUpdated);
     }, [fields.open, open, form.loadCategories]);
+    // Échap ferme la fenêtre comme « Annuler », à la manière des autres fenêtres. On laisse passer ce qui
+    // s'en sert déjà (liste de suggestions, choix de catégorie, « cette fois / toutes », fenêtre posée par-dessus).
+    useEffect(() => {
+        if (!(open ?? fields.open)) return;
+        const escape = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            const {saving, propagation, creatingCategory} = adapter.read();
+            if (saving || propagation || creatingCategory) return;
+            const modal = document.getElementById('operationModal');
+            const focus = document.activeElement;
+            if (modal && focus && focus !== document.body && !modal.contains(focus)) return;
+            form.close();
+        };
+        window.addEventListener('keydown', escape);
+        return () => window.removeEventListener('keydown', escape);
+    }, [fields.open, open, adapter, form]);
     const reviewing = !!fields.reviewContext;
     const title = fields.ghost ? 'ghost_validation_header' : reviewing ? 'autopilot_override_modal_title' : 'form_title';
     const reviewLabel = services.t(reviewing ? 'autopilot_btn_toggle_mode_active' : 'autopilot_btn_toggle_mode');

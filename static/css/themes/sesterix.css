@@ -728,6 +728,45 @@ body.theme-sx.theme-dark {
 .theme-sx .mobile-card-table tbody tr.reconciled-row {
     opacity: 1;
 }
+/* Journal : ce qui est rapproché s'efface (texte et pastilles en retrait, le montant et la coche restent lisibles),
+   ce qui attend d'être rapproché garde le texte plein et un trait doré à gauche. Le gras ne marque plus les
+   dépenses variables : il brouillait cette lecture (la colonne Type le dit déjà). */
+.theme-sx .data-table tr.non-recurrent-row td,
+.theme-sx .data-table tr.non-recurrent-row td .desc-text {
+    font-weight: 400;
+}
+.theme-sx .data-table tr.reconciled-row td:not(.col-amount):not(.col-recon) {
+    color: var(--text-muted) !important;
+}
+.theme-sx .data-table tr.reconciled-row :is(.account-badge, .cat-badge, .budget-badge) {
+    opacity: 0.6;
+}
+@media (min-width: 1025px) {
+    .theme-sx .data-table tr.to-reconcile-row {
+        position: relative;
+    }
+    .theme-sx .data-table tr.to-reconcile-row::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 4px;
+        bottom: 4px;
+        width: 3px;
+        border-radius: 0 2px 2px 0;
+        background: var(--accent-button, var(--accent));
+        box-shadow: none;
+        pointer-events: none;
+        z-index: 1;
+    }
+}
+@media (max-width: 1024px) {
+    .theme-sx .mobile-card-table tbody tr[data-id].to-reconcile-row {
+        box-shadow: inset 3px 0 0 var(--accent-button, var(--accent));
+    }
+    .theme-sx:not(.theme-dark) .mobile-card-table tbody tr[data-id].to-reconcile-row {
+        box-shadow: inset 3px 0 0 var(--accent-button, var(--accent)), var(--shadow-sm);
+    }
+}
 .theme-sx .recon-date-link {
     color: var(--text-muted);
 }
@@ -1874,11 +1913,7 @@ body.compact-mode.theme-sx .cockpit-forecast-kpi-card { padding: 9px 12px; }
 .theme-sx .ap-mrow-status.badge-amber i { background: var(--warning); }
 .theme-sx .ap-mrow-status.badge-blue i { background: #60a5fa; }
 .theme-sx .ap-mrow-status.badge-purple i { background: #a78bfa; }
-.theme-sx #apReviewSection .account-badge {
-    background: var(--sx-pill, var(--bg-input)) !important;
-    border-color: transparent !important;
-    color: var(--text-main) !important;
-}
+/* Comptes de la revue Auto-Pilote : leur couleur propre, comme dans le Journal (pas de pastille neutre) */
 .theme-sx #apReviewSection .badge:not(:has(svg)) {
     background: var(--sx-pill, var(--bg-input)) !important;
     border-color: transparent !important;
@@ -2548,7 +2583,7 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
     border-color: transparent !important;
 }
 /* États choisis qui posaient du blanc sur l'or clair : même or soutenu que le bouton principal */
-.theme-sx :is(.btn-filter.active, .chat-variant-tab.active, .cockpit-sheet-period-btn.active, .notif-tab-btn.active, .account-badge.active, .account-badge[aria-pressed=true], .analytics-mode-toggle button[aria-pressed=true], #budgetDismissedSuggestionsModal button[aria-pressed=true]) {
+.theme-sx :is(.btn-filter.active, .chat-variant-tab.active, .cockpit-sheet-period-btn.active, .notif-tab-btn.active, .account-badge-all[aria-pressed=true], .analytics-mode-toggle button[aria-pressed=true], #budgetDismissedSuggestionsModal button[aria-pressed=true]) {
     background: var(--accent-button, var(--accent)) !important;
     border-color: transparent !important;
     color: var(--accent-ink, #fff) !important;

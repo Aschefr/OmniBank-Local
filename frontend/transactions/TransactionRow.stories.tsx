@@ -130,3 +130,25 @@ export const RowMenuKeyboard: Story = {
         await expect(args.s.remove).not.toHaveBeenCalled();
     },
 };
+
+// Trait doré (thème Sesterix) : seulement ce qui attend d'être rapproché maintenant. Une ligne rapprochée,
+// datée dans le futur ou annoncée « à venir » par la banque ne le porte pas.
+export const DueRowsMarked: Story = {
+    play: async ({canvasElement}) => {
+        const {createRoot} = await import('react-dom/client');
+        const {flushSync} = await import('react-dom');
+        const cases: [string, Partial<typeof meta.args.tx> & {reconciliation_date?: string}, string, boolean][] = [
+            ['passée, à rapprocher', {date_operation:'2026-01-05'}, 'unmatched', true],
+            ['passée, rapprochée', {date_operation:'2026-01-05', reconciliation_date:'2026-01-06'}, 'reconciled', false],
+            ['passée, annoncée à venir', {date_operation:'2026-01-05'}, 'match_coming', false],
+            ['future', {date_operation:'2099-01-05'}, 'unmatched', false],
+        ];
+        for (const [label, change, state, marked] of cases) {
+            const host = document.createElement('tbody');
+            canvasElement.append(Object.assign(document.createElement('table'), {className:'data-table'}));
+            canvasElement.lastElementChild!.append(host);
+            flushSync(() => createRoot(host).render(<TransactionRow s={{...services, reconciliationState:() => state}} tx={{...meta.args.tx, ...change}}/>));
+            await expect(host.querySelector('tr')!.classList.contains('to-reconcile-row'), label).toBe(marked);
+        }
+    },
+};

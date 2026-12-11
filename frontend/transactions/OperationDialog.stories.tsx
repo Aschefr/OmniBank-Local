@@ -495,3 +495,14 @@ export const SupportingRecords: StoryObj<typeof OperationDialog> = {
         await expect(canvas.getByText('9|archives/facture.pdf|Bi-Monthly|4|10|25')).toBeVisible();
     },
 };
+
+// Échap ferme la fenêtre comme « Annuler » (comme les autres fenêtres), sauf pendant un enregistrement
+const escapeClose = fn();
+export const EscapeCloses: StoryObj<typeof OperationDialog> = {
+    args: {...ClearReconciliationDate.args, form: {...ClearReconciliationDate.args!.form!, close: escapeClose}},
+    play: async ({canvasElement, userEvent}) => {
+        canvasElement.querySelector<HTMLInputElement>('#op_amount')!.focus();
+        await userEvent.keyboard('{Escape}');
+        await expect(escapeClose).toHaveBeenCalledOnce();
+    },
+};

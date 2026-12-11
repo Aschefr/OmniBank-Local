@@ -30,6 +30,14 @@ export function isPastUnreconciled(tx?: DatedTransaction | null) {
     return opDateStr < todayStr;
 }
 
+/** À rapprocher dès maintenant : pas encore rapprochée et datée d'aujourd'hui ou avant (une échéance future attend sa date). */
+export function isDueUnreconciled(tx?: DatedTransaction | null) {
+    if (!tx || tx.reconciliation_date || tx.is_skipped || !tx.date_operation) return false;
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    return String(tx.date_operation).substring(0, 10) <= todayStr;
+}
+
 export function renderDateWithStatus(tx?: DatedTransaction | null, overrideFormat?: string) {
     const formatted = formatDate(tx ? tx.date_operation : null, overrideFormat);
     if (tx && isPastUnreconciled(tx)) {

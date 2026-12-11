@@ -17,10 +17,12 @@ export const AdjustOrFilter:StoryObj<typeof ReviewSummary>={
 
 const select=fn();
 export const AccountSelection:StoryObj<typeof ReviewSummary>={
-    render:()=><ReviewAccountTabs tabs={[{name:'Courant',pending:2,suspicious:false,unassigned:false},
+    render:()=><ReviewAccountTabs tabs={[{name:'Courant',pending:2,suspicious:false,unassigned:false,color:'#36b37e'},
         {name:'Relevé <B>',pending:0,suspicious:true,unassigned:true}]} active={0} select={select}/>,
     play:async({canvas,userEvent})=>{
         await expect(canvas.getByRole('button',{pressed:true})).toHaveTextContent('Courant2');
+        // La couleur du compte porte l'onglet (pastille et état choisi)
+        await expect(canvas.getByRole('button',{pressed:true}).style.getPropertyValue('--acc')).toBe('#36b37e');
         const account=canvas.getByRole('button',{name:/Relevé <B>/});
         account.focus();
         await userEvent.keyboard('{Enter}');

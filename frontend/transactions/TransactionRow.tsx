@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import type { ComponentPropsWithoutRef, MouseEvent } from 'react';
 import {LineIcon} from '../layout/LineIcon';
+import {isDueUnreconciled} from '../common/format';
 
 export interface LedgerTransaction {
     id:number; amount:number; type:string; date_operation:string; date_saisie?:string; description?:string; category?:string;
@@ -100,10 +101,12 @@ export function TransactionRow({tx,anchor,s,highlight}: {tx:LedgerTransaction;an
     const crossStatus = !journal && tx.cross_profile_status;
     const openAttachment = () => { if (tx.attachments) s.attachmentsOpen(tx.attachments); };
     const singleAttachment = tx.attachments && !tx.attachments.includes(',');
+    // Trait doré du thème Sesterix : ce qui attend d'être rapproché maintenant (pas ce que la banque annonce « à venir »)
+    const toReconcile = isDueUnreconciled(tx) && s.reconciliationState(tx) !== 'match_coming';
     return <tr aria-busy={pending || undefined} style={pending ? {opacity:.5} : undefined} onClick={event => {
         if (!pending && window.matchMedia('(max-width: 1024px)').matches && event.target instanceof Element &&
             !event.target.closest('button, a, input, select, label, [role="button"]')) s.edit(tx.id);
-    }} data-id={tx.id} id={anchor} className={[highlight, tx.reconciliation_date && 'reconciled-row', tx.is_skipped && 'skipped-row', recurring ? 'recurrent-row' : 'non-recurrent-row'].filter(Boolean).join(' ')}>
+    }} data-id={tx.id} id={anchor} className={[highlight, tx.reconciliation_date && 'reconciled-row', tx.is_skipped && 'skipped-row', toReconcile && 'to-reconcile-row', recurring ? 'recurrent-row' : 'non-recurrent-row'].filter(Boolean).join(' ')}>
         <td className="row-marker"/><td className="col-dateSaisie" data-label={t('dl_date_entry')}>{s.date(tx.date_saisie)}</td>
         <td className="col-date" data-label={t('dl_date_op')}>{s.overdue(tx) ? <span className="date-past-unreconciled" title={t('ledger_overdue')}>{s.date(tx.date_operation)}</span> : s.date(tx.date_operation)}</td>
         <td className="col-desc" data-label={t('dl_description')} title={tx.description || ''}><span className="desc-text">{tx.description}</span>
