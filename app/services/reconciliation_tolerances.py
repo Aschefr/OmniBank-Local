@@ -21,12 +21,13 @@ ALREADY_RECONCILED_BANK_LINE_DAYS = 7
 
 # ── « Même créancier, montant changé » ──────────────────────────────────────────────────────────────────────────
 # Échéance de récurrence à ± 7 jours, au nom proche (texte ≥ 20), au montant entre prévu ÷ 10 et prévu × 10.
-# Jusqu'à × 3 la liaison est sûre ; de × 3 à × 5, à vérifier ; au-delà de × 5, simple suggestion.
+# Score : texte + date + montant, le montant valant 40 points s'il est identique, moins 30 × |ln(réel ÷ prévu)|
+# (× 3 et ÷ 3 coûtent pareil : +40 % → 30 pts, × 3 → 7, × 5 → -8).
 DEVIANT_DAYS = 7
 DEVIANT_MIN_TEXT_SCORE = 20
 DEVIANT_MAX_FACTOR = 10.0
-DEVIANT_STANDARD_FACTOR = 3.0
-DEVIANT_EXTREME_FACTOR = 5.0
+DEVIANT_AMOUNT_POINTS = 40
+DEVIANT_POINTS_PER_LOG_RATIO = 30
 
 # Rattachement d'une opération à une récurrence sur le seul nom du marchand : montant à 25 % près
 NAME_MATCH_AMOUNT_TOLERANCE = 0.25

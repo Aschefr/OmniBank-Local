@@ -499,51 +499,35 @@ def process_incoming_batch(
                             f"already_reconciled={is_already}, collision={collision}"
                         )
 
-                        # Si l'opération en face est déjà pointée dans le passé :
-                        # une charge récurrente du mois précédent (écart > 2j pour coming ou > 7j pour confirmed, ou score < threshold)
-                        # ne doit pas être prise pour un doublon bloquant
-                        is_past_cycle = False
+                        # « Déjà pointée » : le moteur a déjà écarté l'opération d'un autre mois (fenêtre unique, voir
+                        # reconciliation_tolerances). Une correspondance retenue (60 et plus, sans collision) est liée
+                        # comme au premier passage : le seuil de l'Auto-Pilote décide ensuite « sûre » ou « à vérifier »
                         if is_already:
-                            matched_tx = db.query(Transaction).filter(Transaction.id == rec_info["id"]).first()
-                            if matched_tx and matched_tx.date_operation:
-                                delta_days = abs((op_d - matched_tx.date_operation).days)
-                                max_allowed = 2 if tx.get("is_coming") else 7
-                                if delta_days > max_allowed or score < threshold:
-                                    is_past_cycle = True
-                                    logger.info(
-                                        f"[AutoPilot] → Ignoré (cycle passé) : delta_jours={delta_days} > {max_allowed}, score={score:.1f} < seuil={threshold}"
-                                    )
-
-                        if not is_past_cycle:
-                            if is_already:
-                                tx["is_reconciled"] = True
-                                tx["already_reconciled"] = True
-                                tx["matched_db_id"] = rec_info["id"]
-                                tx["match_score"] = score
-                                tx["collision_detected"] = rec_info.get("collision_detected", False)
-                            else:
-                                auto_commit_allowed = bool(rec_info.get("auto_committed", True))
-                                if auto_commit_allowed:
-                                    batch_matched_ids.add(rec_info["id"])
-                                    tx["is_reconciled"] = True
-                                    tx["already_reconciled"] = False
-                                    tx["matched_db_id"] = rec_info["id"]
-                                    tx["match_score"] = score
-                                    tx["collision_detected"] = rec_info.get("collision_detected", False)
-                                    tx["is_amount_deviant"] = rec_info.get("is_amount_deviant", False)
-                                    tx["original_forecast_amount"] = rec_info.get("original_forecast_amount")
-                                    tx["is_mirror_transfer"] = rec_info.get("is_mirror_transfer", False)
-                                    tx["is_orphan_transfer_link"] = rec_info.get("is_orphan_transfer_link", False)
-                                    tx["orphan_account_id"] = rec_info.get("orphan_account_id")
-                                else:
-                                    # Rapprochement suggéré / récurrence fluctuante :
-                                    # Ne pas forcer l'auto-rapprochement direct, mais mémoriser le candidat
-                                    # pour orienter la transaction vers la Review Queue avec score modéré.
-                                    tx["is_reconciled"] = False
-                                    tx["suggested_forecast_id"] = rec_info["id"]
-                                    tx["suggested_match_score"] = score
-                                    tx["is_amount_deviant"] = rec_info.get("is_amount_deviant", False)
-                                    tx["original_forecast_amount"] = rec_info.get("original_forecast_amount")
+                            tx["is_reconciled"] = True
+                            tx["already_reconciled"] = True
+                            tx["matched_db_id"] = rec_info["id"]
+                            tx["match_score"] = score
+                            tx["collision_detected"] = collision
+                        elif score >= 60 and not collision:
+                            batch_matched_ids.add(rec_info["id"])
+                            tx["is_reconciled"] = True
+                            tx["already_reconciled"] = False
+                            tx["matched_db_id"] = rec_info["id"]
+                            tx["match_score"] = score
+                            tx["collision_detected"] = collision
+                            tx["is_amount_deviant"] = rec_info.get("is_amount_deviant", False)
+                            tx["original_forecast_amount"] = rec_info.get("original_forecast_amount")
+                            tx["is_mirror_transfer"] = rec_info.get("is_mirror_transfer", False)
+                            tx["is_orphan_transfer_link"] = rec_info.get("is_orphan_transfer_link", False)
+                            tx["orphan_account_id"] = rec_info.get("orphan_account_id")
+                        else:
+                            # Collision ou correspondance faible : pas de liaison, mais le candidat oriente la ligne vers
+                            # la revue avec un score modéré
+                            tx["is_reconciled"] = False
+                            tx["suggested_forecast_id"] = rec_info["id"]
+                            tx["suggested_match_score"] = score
+                            tx["is_amount_deviant"] = rec_info.get("is_amount_deviant", False)
+                            tx["original_forecast_amount"] = rec_info.get("original_forecast_amount")
     except Exception as rec_eval_err:
         logger.debug(f"[AutoPilot] Évaluation réconciliation non appliquée: {rec_eval_err}")
 

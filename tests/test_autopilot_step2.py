@@ -106,7 +106,6 @@ def test_t2_1_high_confidence_auto_reconciliation(test_db):
     assert rec_info["id"] == 101
     assert rec_info["match_score"] >= 90
     assert rec_info["collision_detected"] is False
-    assert rec_info["auto_committed"] is True
 
     # 3. Exécuter l'ingestion via AutoPilotService
     preview_data = {
@@ -194,9 +193,8 @@ def test_t2_2_suggested_match_arbitration_zone(test_db):
 
     assert rec_info is not None
     assert rec_info["id"] == 102
+    # Retenue mais sous le seuil de l'Auto-Pilote (85 par défaut) : liée « à vérifier »
     assert 60 <= rec_info["match_score"] < 85
-    assert rec_info["suggested_match"] is True
-    assert rec_info["auto_committed"] is False
 
     preview_data = {
         "accounts": [
@@ -361,8 +359,6 @@ def test_t2_4_anti_collision_without_textual_discriminant(test_db):
 
     assert rec_info is not None
     assert rec_info["collision_detected"] is True
-    assert rec_info["suggested_match"] is True
-    assert rec_info["auto_committed"] is False
 
     preview_data = {
         "accounts": [
@@ -742,7 +738,6 @@ def test_autopilot_coming_to_confirmed_transition_with_acronym(test_db):
     assert rec_info is not None
     assert rec_info["id"] == 802
     assert rec_info["match_score"] >= 85
-    assert rec_info["auto_committed"] is True
 
     preview = {
         "accounts": [

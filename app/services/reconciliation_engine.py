@@ -4,6 +4,7 @@ Extrait de csv_parser.py pour éliminer la dépendance inversée service -> rout
 et servir de brique unifiée au mode Auto-Pilote.
 """
 import logging
+import math
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Set, Tuple
 from sqlalchemy.orm import Session
@@ -82,6 +83,16 @@ def deviant_amount_score(expected: float, actual: float) -> int:
     if expected <= 0:
         return 0
     return max(-30, 30 - round(abs(actual - expected) / expected * 100))
+
+
+def deviant_amount_confidence(expected: float, actual: float) -> int:
+    """Part du montant dans le score d'une liaison « montant changé » (-30 à 40 pts) : 40 comme un montant exact,
+    puis de moins en moins à mesure que le montant s'éloigne, autant à la hausse qu'à la baisse (× 3 compte comme ÷ 3) :
+    +5 % → 39, +40 % → 30, × 2,5 → 13, × 3 → 7, × 5 ou -80 % → -8. Avec un nom et une date qui concordent, une facture
+    jusqu'à × 3 reste liée (à vérifier) ; au-delà de × 4 ce n'est plus qu'une suggestion."""
+    if expected <= 0 or actual <= 0:
+        return 0
+    return max(-30, round(tol.DEVIANT_AMOUNT_POINTS - tol.DEVIANT_POINTS_PER_LOG_RATIO * abs(math.log(actual / expected))))
 
 
 def compute_temporal_score(candidate_dt, bank_dt) -> int:
@@ -433,8 +444,8 @@ def check_reconciliation(
       - Montant exact (+/- 0.01 €) : 40 pts
       - Proximité temporelle (delta asymétrique) : 0 à 35 pts
       - Similarité textuelle marchand (SmartLabelService) : 0 à 25 pts
-    Gère également la double échelle (suggéré >= 60 vs auto-commit >= 85),
-    l'anti-collision sur montants homonymes, les virements internes et orphelins.
+    Retenu dès 60 ; « sûr » ou « à vérifier » se décide ensuite au seuil de l'Auto-Pilote.
+    Gère l'anti-collision sur montants homonymes, les virements internes et orphelins.
     """
     if tx_date is None or tx_amount is None:
         return None
@@ -507,9 +518,7 @@ def check_reconciliation(
                 "type": exact_csv_match.type,
                 "already_reconciled": is_already,
                 "match_score": 100,
-                "collision_detected": False,
-                "suggested_match": False,
-                "auto_committed": not is_already
+                "collision_detected": False
             }
 
     if exact_only:
@@ -609,9 +618,7 @@ def check_reconciliation(
                 "already_reconciled": True,
                 "is_mirror_transfer": is_mirror,
                 "match_score": recon_score,
-                "collision_detected": recon_collision,
-                "suggested_match": (60 <= recon_score < 85) or recon_collision,
-                "auto_committed": False
+                "collision_detected": recon_collision
             }
         return None
 
@@ -667,9 +674,7 @@ def check_reconciliation(
                 "type": op_match.type,
                 "already_reconciled": False,
                 "match_score": op_score,
-                "collision_detected": op_collision,
-                "suggested_match": (60 <= op_score < 85) or op_collision,
-                "auto_committed": op_score >= 85 and not op_collision
+                "collision_detected": op_collision
             }
         return None
 
@@ -767,7 +772,9 @@ def check_reconciliation(
             # Le montant le plus proche l'emporte : plusieurs prévisions d'un même créancier (les assurances d'une
             # banque, sous un seul libellé) ne se départagent ni par le libellé ni par la date
             amount_score = deviant_amount_score(exp_amt, act_amt)
-            valid_matches.append((cand, exp_amt, act_amt, txt_score + tmp_score + amount_score))
+            amount_conf = deviant_amount_confidence(exp_amt, act_amt)
+            valid_matches.append((cand, exp_amt, act_amt, txt_score + tmp_score + amount_score,
+                                  {"texte": txt_score, "date": tmp_score, "montant": amount_conf}))
 
         if not valid_matches:
             return None
@@ -775,20 +782,12 @@ def check_reconciliation(
         # Trier par score décroissant
         valid_matches.sort(key=lambda x: x[3], reverse=True)
         collision = (len(valid_matches) > 1 and (valid_matches[0][3] - valid_matches[1][3]) < 10)
-        best_cand, best_exp, best_act, _total = valid_matches[0]
+        best_cand, best_exp, best_act, _total, parts = valid_matches[0]
 
-        # Ratio <= 3.0 : auto-liaison directe (score 90).
-        # De ×3 à ×5 (facture avec hors-forfait) : rattachée, à vérifier. Au-delà de ×5, seulement une suggestion, sous
-        # le seuil où l'Auto-Pilote rattache (60) : un achat de 8,40 € ne remplace plus de lui-même une prévision de 64 €
-        is_standard_deviant = ((best_exp / tol.DEVIANT_STANDARD_FACTOR) <= best_act <= (best_exp * tol.DEVIANT_STANDARD_FACTOR))
-        is_extreme_deviant = not ((best_exp / tol.DEVIANT_EXTREME_FACTOR) <= best_act <= (best_exp * tol.DEVIANT_EXTREME_FACTOR))
-        if is_standard_deviant:
-            final_score = 90 if not collision else 65
-        elif not is_extreme_deviant:
-            final_score = 70 if not collision else 60
-        else:
-            final_score = 55 if not collision else 50
-        should_auto_commit = is_standard_deviant and not collision
+        # Le tri départage les prévisions d'un même créancier par l'écart de montant (le plus proche gagne) ; le score
+        # rendu se lit comme celui d'un montant exact : texte + date + montant, le montant perdant un point par 2 %
+        # d'écart. C'est le seuil de l'Auto-Pilote qui décide ensuite « sûre » ou « à vérifier »
+        final_score = max(0, min(100, parts["texte"] + parts["date"] + parts["montant"]))
 
         return {
             "id": best_cand.id,
@@ -800,10 +799,9 @@ def check_reconciliation(
             "original_forecast_amount": best_exp,
             "actual_amount": best_act,
             "amount_gap": abs(best_act - best_exp) / best_exp,
+            "score_detail": parts,
             "match_score": final_score,
-            "collision_detected": collision,
-            "suggested_match": not should_auto_commit,
-            "auto_committed": should_auto_commit
+            "collision_detected": collision
         }
 
     # Recherche des candidats parmi les prédictions non pointées et les opérations déjà pointées
@@ -872,9 +870,7 @@ def check_reconciliation(
                 "already_reconciled": True,
                 "is_mirror_transfer": True,
                 "match_score": mirror_score,
-                "collision_detected": mirror_collision,
-                "suggested_match": False,
-                "auto_committed": False
+                "collision_detected": mirror_collision
             }
 
     # 3. Recherche d'un virement orphelin inter-comptes (Auto-linking)
@@ -935,9 +931,7 @@ def check_reconciliation(
                 "orphan_account_id": other_acc_id,
                 "orphan_account_name": other_acc_name,
                 "match_score": orphan_score,
-                "collision_detected": orphan_collision,
-                "suggested_match": (60 <= orphan_score < 85) or orphan_collision,
-                "auto_committed": orphan_score >= 85 and not orphan_collision
+                "collision_detected": orphan_collision
             }
 
     return None

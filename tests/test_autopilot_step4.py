@@ -359,7 +359,7 @@ def test_autopilot_benchmark_end_to_end_4_months(test_db):
             credit = float(row["Crédit"])
             raw_amt = debit if debit != 0.0 else credit
             tx_items.append({
-                "csv_id": f"{filename}_{idx}",
+                "csv_id": f"csv_{filename}_{idx}",
                 "date_operation": str(row["Date"]),
                 "date": str(row["Date"]),
                 "raw_description": str(row["Libellé"]),

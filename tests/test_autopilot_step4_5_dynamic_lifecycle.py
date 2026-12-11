@@ -182,9 +182,10 @@ def test_t4_5_1_deviant_recurrence_auto_linking(db_session):
     assert tx_sep.amount == 14.99
     assert tx_sep.reconciliation_date is None
 
-    # Log de décision consigné
+    # Log de décision consigné : × 2,4 reste lié, mais à vérifier (score sous le seuil par défaut)
+    assert tx_aug.needs_review is True
     log = db_session.query(AutopilotDecisionLog).filter(
-        AutopilotDecisionLog.action == "AUTO_RECONCILED_DEVIANT"
+        AutopilotDecisionLog.action == "AUTO_RECONCILED_DEVIANT_PENDING_REVIEW"
     ).first()
     assert log is not None
     assert "35.99" in log.raw_snapshot

@@ -78,6 +78,7 @@ All notable changes to this project will be documented in this file.
 - CSV and AI imports: when two imported lines could take the same forecast, the one with the closest amount gets it, as the online sync already did (before, the first line of the file took it).
 - Statement review: a forecast unlinked by hand from a bank line is no longer offered again for that line, at the next sync, by the Auto-Pilot or on another device (it used to be remembered only by the browser that unlinked it, until the next sync).
 - Statement review: a matched line shows the category of the operation it is matched with, which is the one kept when saving, unless the category was chosen by hand in the review (the list could show one category and save another).
+- Auto-Pilot: a bank line whose amount differs from its recurring forecast now gets a real confidence score (name, date and how far the amount moved, up or down) instead of a fixed 90 or 70, and your certainty threshold alone decides whether the link is sure or to review. A small rise (+3 to +7 %) stays sure, a bill up to about three times the forecast is linked to review, and a much larger or much smaller amount (a 10 € purchase against a 50 € subscription) is only suggested. A match found on a second look, between 60 and your threshold, is now linked to review like on the first pass instead of only being suggested.
 
 ## [1.16.1] - 2026-12-07
 

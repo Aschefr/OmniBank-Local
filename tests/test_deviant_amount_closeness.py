@@ -80,7 +80,8 @@ def test_each_insurance_takes_the_forecast_with_the_closest_amount(db, forecasts
     results = _statement(db, [70.90, 8.40, 50.70, 23.10])
     linked = [db.get(Transaction, r["id"]).amount if r else None for r in results]
     assert linked == [68.00, 8.00, 48.00, 22.50]
-    assert all(r["auto_committed"] for r in results)
+    # Hausse de quelques pour cent, même libellé : au-dessus du seuil par défaut de l'Auto-Pilote (85), sans collision
+    assert all(r["match_score"] >= 85 and not r["collision_detected"] for r in results)
 
 
 def test_closest_amount_wins_for_a_single_line(db, forecasts):
@@ -133,3 +134,12 @@ def test_a_forecast_far_off_in_amount_loses_even_with_a_better_label_or_date(db,
     db.commit()
     results = _statement(db, [50.70])
     assert db.get(Transaction, results[0]["id"]).amount == 68.00
+
+
+def test_changed_amount_weighs_the_same_up_and_down():
+    from app.services.reconciliation_engine import deviant_amount_confidence
+    assert deviant_amount_confidence(20.0, 20.0) == 40
+    assert deviant_amount_confidence(10.0, 30.0) == deviant_amount_confidence(30.0, 10.0) == 7
+    assert deviant_amount_confidence(15.0, 21.0) == 30          # +40 % : reste liée à vérifier avec nom et date
+    assert deviant_amount_confidence(50.0, 10.0) == -8          # -80 % (÷ 5) : plus liée
+    assert deviant_amount_confidence(10.0, 1000.0) == -30       # plancher

@@ -265,7 +265,8 @@ def test_fluctuating_recurrence_confirmed_debit_points_forecast(db_session):
     db_session.add_all([rule, forecast])
     db_session.commit()
 
-    # Facture réelle débitée de 160.00 € (régularisation hivernale / forte fluctuation > facteur 3)
+    # Facture réelle débitée de 225.00 € (régularisation hivernale, × 4,5) : trop loin de la prévision pour être liée
+    # seule, elle part en revue avec la prévision proposée
     preview_data = {
         "accounts": [{
             "account_id": 1,
@@ -275,8 +276,8 @@ def test_fluctuating_recurrence_confirmed_debit_points_forecast(db_session):
                     "date_operation": "2026-10-16",
                     "description": "EDF",
                     "raw_description": "PRLV SEPA EDF CLIENT 874628",
-                    "amount": 160.00,
-                    "raw_amount": -160.00,
+                    "amount": 225.00,
+                    "raw_amount": -225.00,
                     "is_reconciled": False,
                     "already_reconciled": False,
                     "matched_db_id": None,
@@ -311,8 +312,8 @@ def test_fluctuating_recurrence_confirmed_debit_points_forecast(db_session):
     )
 
     db_session.refresh(forecast)
-    assert forecast.amount == 160.00
-    assert "Auto-ajusté : 50.00 € → 160.00 €" in (forecast.comment or "")
+    assert forecast.amount == 225.00
+    assert "Auto-ajusté : 50.00 € → 225.00 €" in (forecast.comment or "")
     assert forecast.csv_id == "woob_cragr_00099887761_edf_oct"
     assert forecast.reconciliation_date is not None
     assert forecast.needs_review is False
