@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.services.chat.ollama_client import get_ollama_config
 from app.services.finance_engine import calculate_balances
+from app.services.bank_sync.match_refusals import load_refusals, merge_refusals
 from app.services.reconciliation_engine import match_statement_lines
 from app.services.smart_label_service import resolve_smart_labels_batch
 
@@ -32,16 +33,8 @@ def re_evaluate_preview_data(db: Session, preview_data: Dict[str, Any], use_ai_f
 
     dismissed_tx_map = get_dismissed_transactions(db)
 
-    # Extraction des overrides utilisateur
-    rejected_by_csv = {}
-    for rm in (preview_data.get("rejected_matches") or []):
-        csv = rm.get("csv_id")
-        db_id = rm.get("db_id")
-        if csv and db_id:
-            try:
-                rejected_by_csv.setdefault(csv, set()).add(int(db_id))
-            except (ValueError, TypeError):
-                pass
+    # Extraction des overrides utilisateur : refus envoyés par le sas, plus ceux déjà gardés côté serveur
+    rejected_by_csv = merge_refusals(load_refusals(db), preview_data.get("rejected_matches"))
 
     force_by_csv = {}
     for fm in (preview_data.get("force_matches") or []):

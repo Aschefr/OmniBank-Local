@@ -459,6 +459,8 @@ def process_incoming_batch(
     # 2.B Évaluation du rapprochement pour les transactions non encore annotées
     try:
         from app.services.reconciliation_engine import match_statement_lines
+        from app.services.bank_sync.match_refusals import load_refusals
+        refusals = load_refusals(db)
         for acc in preview_data.get("accounts", []):
             acc_id = acc.get("account_id")
             to_match = [tx for tx in acc.get("transactions", [])
@@ -482,7 +484,7 @@ def process_incoming_batch(
                     lines.append({"date_operation": op_d.isoformat(), "raw_amount": raw_amt, "raw_description": lbl,
                                   "description": lbl, "csv_id": tx.get("csv_id")})
                 recs = match_statement_lines(db, lines, acc_id, set(batch_matched_ids), is_coming=coming_flag,
-                                             require_account=False)
+                                             excluded_by_csv=refusals, require_account=False)
                 for tx, line, rec_info in zip(group, lines, recs):
                     raw_amt = line["raw_amount"]
                     op_d = date.fromisoformat(line["date_operation"])

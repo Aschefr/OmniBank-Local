@@ -76,6 +76,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Auto-Pilote en thème clair : le compte à rebours du prochain relevé est de nouveau lisible (il était blanc sur le cadran clair).
 - Synchronisation bancaire : quand deux prévisions de même montant conviennent aussi bien à une ligne de la banque, l'Auto-Pilote ne la lie plus au hasard à l'une d'elles ; elle attend dans la revue du relevé pour que la bonne soit choisie.
 - Imports CSV et IA : quand deux lignes importées peuvent prendre la même prévision, c'est celle dont le montant est le plus proche qui la reçoit, comme le faisait déjà la synchronisation en ligne (avant, la première ligne du fichier la prenait).
+- Revue du relevé : une prévision déliée à la main d'une ligne de la banque n'est plus reproposée pour cette ligne, ni au relevé suivant, ni par l'Auto-Pilote, ni sur un autre appareil (seul le navigateur qui l'avait déliée s'en souvenait, jusqu'au relevé suivant).
 
 ## [1.16.1] - 2026-12-07
 

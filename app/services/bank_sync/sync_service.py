@@ -450,6 +450,7 @@ class BankSyncService:
             l'attendre au lieu d'abandonner (sinon le relevé interactif qui suit en envoie une seconde).
         """
         from app.services.reconciliation_engine import match_statement_lines
+        from app.services.bank_sync.match_refusals import load_refusals
 
         if not master_password:
             raise Exception("Coffre-fort verrouillé : veuillez déverrouiller votre coffre pour synchroniser vos comptes.")
@@ -596,6 +597,8 @@ class BankSyncService:
             logger.info(f"[BankSync] '{connection.label}' : connexion + liste des comptes en {time.time() - _t_start:.1f}s")
 
             matched_ids_global = set()
+            # Prévisions refusées à la main dans le sas pour une ligne : jamais reproposées
+            refusals = load_refusals(db)
             accounts_preview = []
             from app.services.finance_engine import calculate_balances
             balances_reconciled = calculate_balances(db, only_reconciled=True)
@@ -767,7 +770,8 @@ class BankSyncService:
                 coming_raw.sort(key=lambda x: x.get("tx_date_obj") or date.min)
 
                 # ── PASSE 1 : Matching des opérations confirmées (historique) en priorité ──
-                history_rec = match_statement_lines(db, history_raw, local_acc.id, matched_ids_global)
+                history_rec = match_statement_lines(db, history_raw, local_acc.id, matched_ids_global,
+                                                    excluded_by_csv=refusals)
 
                 for i, item in enumerate(history_raw):
                     raw_amount = item["raw_amount"]
@@ -824,7 +828,8 @@ class BankSyncService:
                     })
 
                 # ── PASSE 2 : Matching des opérations à venir (en attente bancaire) ──
-                coming_rec = match_statement_lines(db, coming_raw, local_acc.id, matched_ids_global, is_coming=True)
+                coming_rec = match_statement_lines(db, coming_raw, local_acc.id, matched_ids_global, is_coming=True,
+                                                   excluded_by_csv=refusals)
 
                 for i, item in enumerate(coming_raw):
                     raw_amount = item["raw_amount"]

@@ -201,8 +201,11 @@ def update_pending_sync_endpoint(data: Dict[str, Any], db: Session = Depends(get
 def re_evaluate_preview_endpoint(data: Dict[str, Any], db: Session = Depends(get_db)):
     """
     Re-calcule dynamiquement en direct le statut de rapprochement d'un aperçu bancaire
-    par rapport à l'état actuel de la base SQLite.
+    par rapport à l'état actuel de la base SQLite. Garde les refus de liaison envoyés par le sas, pour le relevé
+    suivant et les autres appareils.
     """
+    from app.services.bank_sync.match_refusals import remember_refusals
+    remember_refusals(db, (data or {}).get("rejected_matches"))
     return re_evaluate_preview_data(db, data)
 
 

@@ -243,6 +243,7 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
     """
     global _PENDING_SYNC_DATA
     from app.services.reconciliation_engine import match_statement_lines
+    from app.services.bank_sync.match_refusals import load_refusals
     from datetime import date, timedelta
     total_matches = 0
     total_confirmed_matches = 0
@@ -253,6 +254,7 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
     matches_by_tx_id = {}
     discrepancies_by_tx_id = {}  # db_tx_id -> state discrepancy pending item (reconciled locally, pending online)
     matched_ids_global = set()
+    refusals = load_refusals(db)
 
     # Vérifier l'existence de connexions valides
     valid_conns = db.query(BankConnection).all()
@@ -371,7 +373,8 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
         def _evaluate_scheduler_tx_list(tx_list, is_coming_flag):
             nonlocal total_matches, total_confirmed_matches, total_coming_matches, total_discrepancies, total_new
             result_list = []
-            rec_results = match_statement_lines(db, tx_list, local_acc_id, matched_ids_global, is_coming=is_coming_flag)
+            rec_results = match_statement_lines(db, tx_list, local_acc_id, matched_ids_global, is_coming=is_coming_flag,
+                                                excluded_by_csv=refusals)
 
             for i, tx in enumerate(tx_list):
                 tx_copy = dict(tx)
