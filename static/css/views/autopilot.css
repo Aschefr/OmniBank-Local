@@ -3611,6 +3611,8 @@ summary.ap-role-card-header::after {
 .ap-review-desktop-table .ap-review-confirm { padding: 5px 9px; font-size: 12px; color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 8%, transparent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ap-review-card .ap-review-edit { padding: 7px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .ap-review-desktop-table .ap-review-edit { padding: 5px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ap-review-card .ap-review-unlink { padding: 7px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.ap-review-desktop-table .ap-review-unlink { padding: 5px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ap-review-ai-banner { display:flex; align-items:center; gap:10px; margin-bottom:10px; padding:10px 14px; border-radius:10px; background:rgba(var(--accent-rgb), .08); border:1px solid rgba(var(--accent-rgb), .25); font-size:12.5px; color:var(--text-main); line-height:1.4; }
 .ap-review-ai-banner > span:first-child { display:inline-flex; color:var(--accent); animation:syncPulseIcon 1.6s ease-in-out infinite; }
 .ap-review-link-prompt { display:inline-flex; align-items:center; justify-content:center; gap:5px; background:color-mix(in srgb, var(--success) 12%, transparent); padding:2px 7px; border-radius:6px; border:1px solid color-mix(in srgb, var(--success) 30%, transparent); flex-shrink:0; white-space:nowrap; }

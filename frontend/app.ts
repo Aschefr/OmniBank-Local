@@ -822,6 +822,7 @@ export class App {
                     money: formatCurrency, date: formatDate,
                     validate: id => pilot.validateReviewItem(id), validateMany: ids => pilot.validateReviewItems(ids), edit: id => pilot.openReviewModal(id),
                     link: (id, forecast) => pilot.linkReviewItem(id, forecast),
+                    unlink: (decision, manual) => manual ? pilot.unlinkManualForecast(decision) : pilot.rollbackDecision(decision),
                     statement: () => window.BankSyncView?.openLastStatementModal(),
                 },
                 change: (key, enabled) => pilot.toggleSubtoggle(key, enabled),

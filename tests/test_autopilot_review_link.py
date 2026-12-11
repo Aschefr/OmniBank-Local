@@ -391,3 +391,25 @@ def test_link_review_preserves_recurrence_forecast(review_test_db, client):
     assert fc1.confidence_score is None
 
 
+
+
+def test_review_item_carries_the_link_to_undo(review_test_db):
+    """Une ligne de la banque rattachée à une prévision, en attente de vérification, se délie depuis « À vérifier »."""
+    import json
+    from app.models import AutopilotDecisionLog
+    db = review_test_db
+    linked = Transaction(id=10, description="Abonnement Annuel", raw_description="BOUTIQUE EN LIGNE SA", amount=8.4,
+                         type="expense_fixed", category="Abonnement loisir", date_operation=date(2026, 12, 19),
+                         from_account_id=1, needs_review=True, confidence_score=70)
+    alone = Transaction(id=11, description="Achat", amount=12.0, type="expense_var", category="Abonnement loisir",
+                        date_operation=date(2026, 12, 18), from_account_id=1, needs_review=True)
+    db.add_all([linked, alone])
+    db.add(AutopilotDecisionLog(batch_id="lot-test", decision_type="reconciliation", action="LINKED_COMING_PENDING_REVIEW",
+                                entity_type="transaction", entity_id=10, account_id=1, confidence_score=70,
+                                raw_snapshot=json.dumps({"bank_tx": {"raw_amount": -8.4}, "original_amount": 64.0})))
+    db.commit()
+    items = {i["id"]: i for i in get_review_queue(db)}
+    decision = db.query(AutopilotDecisionLog).one()
+    assert (items[10]["unlink_decision_id"], items[10]["unlink_manual"]) == (decision.id, False)
+    assert items[10]["forecast_amount"] == 64.0
+    assert items[11]["unlink_decision_id"] is None

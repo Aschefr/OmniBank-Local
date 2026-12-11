@@ -147,11 +147,15 @@ def compute_text_score(
                 mappings = db.query(BankLabelMapping).filter(
                     BankLabelMapping.is_ignored == False
                 ).all()
+                # Une règle de l'utilisateur ne rapproche que de ce qu'elle vise : son nom dans celui de la prévision,
+                # ou exactement sa catégorie. Sa catégorie lue dans un nom (« Boutique » dans « Boutique - Abonnement Annuel »)
+                # faisait prendre tout achat chez ce marchand pour l'abonnement annuel.
+                cand_cat = normalize_raw_label(candidate_cat or "").upper().strip()
                 for m in mappings:
                     if m.raw_pattern and m.raw_pattern.upper() in norm_bank:
-                        clean_m = (m.clean_description or "").upper()
-                        cat_m = (m.category or "").upper()
-                        if (clean_m and clean_m in norm_cand) or (cat_m and cat_m in norm_cand):
+                        clean_m = normalize_raw_label(m.clean_description or "").upper().strip()
+                        cat_m = normalize_raw_label(m.category or "").upper().strip()
+                        if (clean_m and clean_m in norm_cand) or (cat_m and cat_m == cand_cat):
                             return 25
             except Exception:
                 pass
@@ -783,8 +787,16 @@ def check_reconciliation(
         best_cand, best_exp, best_act, total_sc, is_direct_clean = valid_matches[0]
 
         # Pour un match marchand direct et ratio <= 3.0 : auto-liaison directe (score 90).
+        # De ×3 à ×5 (facture avec hors-forfait) : rattachée, à vérifier. Au-delà de ×5, seulement une suggestion, sous
+        # le seuil où l'Auto-Pilote rattache (60) : un achat de 8,40 € ne remplace plus de lui-même une prévision de 64 €
         is_standard_deviant = ((best_exp / 3.0) <= best_act <= (best_exp * 3.0))
-        final_score = (90 if not collision else 65) if is_standard_deviant else (70 if not collision else 60)
+        is_extreme_deviant = not ((best_exp / 5.0) <= best_act <= (best_exp * 5.0))
+        if is_standard_deviant:
+            final_score = 90 if not collision else 65
+        elif not is_extreme_deviant:
+            final_score = 70 if not collision else 60
+        else:
+            final_score = 55 if not collision else 50
         should_auto_commit = is_standard_deviant and not collision
 
         return {

@@ -19,6 +19,8 @@ export interface ReviewItem {
     category?: string;
     bank_amount?: number;
     forecast_amount?: number;
+    unlink_decision_id?: number | null;
+    unlink_manual?: boolean;
     ai_pending?: boolean;
     candidate_forecasts?: Forecast[];
 }
@@ -31,6 +33,8 @@ export interface ReviewProps {
     validate(id: number): Promise<void>;
     validateMany?(ids: number[]): Promise<void>;
     link(id: number, forecast: number): Promise<void>;
+    /** Défait la liaison à une prévision proposée par l'Auto-Pilote (même geste que « Délier » dans son journal) */
+    unlink?(decision: number, manual: boolean): Promise<void>;
     edit(id: number): void;
     statement(): void;
 }
@@ -38,6 +42,7 @@ const icons: Record<string, [string, number]> = {
     check: ['check', 14],
     edit: ['pencil-simple', 14],
     link: ['link', 14],
+    unlink: ['arrow-counter-clockwise', 14],
     alertCircle: ['warning-circle', 16],
     pending: ['sparkle', 13],
     banner: ['sparkle', 17],
@@ -83,7 +88,7 @@ interface RowProps extends Omit<ReviewProps, 'items' | 'failed' | 'statement'> {
     busy: boolean;
     submitOnce(id: number, operation: () => Promise<void>): Promise<void>;
 }
-function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, submitOnce }: RowProps) {
+function ReviewRow({ item, mobile, t, money, date, validate, link, unlink, edit, busy, submitOnce }: RowProps) {
     const [confirmingId, setConfirmingId] = useState<number | null>(null);
     async function submit(operation: () => Promise<void>) {
         try {
@@ -148,6 +153,18 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                     <ReviewIcon name="check" /> <span>{t('autopilot_review_btn_confirm')}</span>
                 </>
             )}
+        </button>
+    );
+    const decision = item.unlink_decision_id;
+    const unlinkButton = unlink && decision != null && (
+        <button
+            type="button"
+            className="btn btn-secondary btn-sm ap-review-unlink"
+            disabled={busy}
+            onClick={() => void submit(() => unlink(decision, !!item.unlink_manual))}
+            title={t(item.unlink_manual ? 'autopilot_feed_btn_unlink_manual_title' : 'autopilot_feed_btn_unlink_title')}
+        >
+            <ReviewIcon name="unlink" /> <span>{t('autopilot_feed_btn_unlink')}</span>
         </button>
     );
     const editButton = (
@@ -387,6 +404,7 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                         }}
                     >
                         {confirmButton}
+                        {unlinkButton}
                         {editButton}
                     </div>
                 </div>
@@ -616,6 +634,7 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                     }}
                 >
                     {confirmButton}
+                    {unlinkButton}
                     {editButton}
                 </div>
             </td>
@@ -627,6 +646,7 @@ const BULK_MIN_CONFIDENCE = 70;
 
 export function ReviewQueue(props: ReviewProps) {
     const { items, t, failed } = props;
+    const hasUnlink = Boolean(props.unlink && items?.some(item => item.unlink_decision_id != null));
     const inFlight = useRef(new Set<number>());
     const [busyItems, setBusyItems] = useState<ReadonlySet<number>>(() => new Set());
     const [bulkBusy, setBulkBusy] = useState(false);
@@ -715,6 +735,7 @@ export function ReviewQueue(props: ReviewProps) {
                     </button>
                 </div>
             )}
+            {/* « Délier » ajoute un troisième bouton : la colonne s'élargit pour que « Éditer » reste visible */}
             <div className="ap-review-wrapper" style={{ width: '100%', overflowX: 'auto', scrollbarWidth: 'thin' }}>
                 <table
                     className="table ap-review-desktop-table"
@@ -779,7 +800,7 @@ export function ReviewQueue(props: ReviewProps) {
                             </th>
                             <th
                                 className="ap-col-actions"
-                                style={{ padding: '8px 12px', textAlign: 'right', width: '175px', minWidth: '175px' }}
+                                style={{ padding: '8px 12px', textAlign: 'right', width: hasUnlink ? '265px' : '175px', minWidth: hasUnlink ? '265px' : '175px' }}
                                 data-i18n="autopilot_review_th_actions"
                             >
                                 {t('autopilot_review_th_actions')}

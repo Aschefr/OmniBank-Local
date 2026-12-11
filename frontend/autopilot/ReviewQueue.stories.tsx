@@ -107,3 +107,37 @@ export const ToutValider: StoryObj<typeof ReviewQueue> = {
         await expect(args.validate).not.toHaveBeenCalled();
     },
 };
+
+export const LiaisonADelier: StoryObj<typeof ReviewQueue> = {
+    args: {
+        unlink: fn(async () => {}),
+        items: [
+            {
+                id: 7,
+                date_operation: '2026-12-19',
+                amount: 8.4,
+                type: 'expense_fixed',
+                bank_amount: 8.4,
+                forecast_amount: 64,
+                description: 'Abonnement Annuel',
+                raw_description: 'BOUTIQUE EN LIGNE SA',
+                confidence_score: 70,
+                unlink_decision_id: 41,
+                unlink_manual: false,
+            },
+        ],
+    },
+    play: async ({ canvas, args, userEvent }) => {
+        // Une liaison proposée se refuse là où elle est montrée, comme « Délier » dans le journal
+        await userEvent.click(canvas.getAllByRole('button', { name: fr.autopilot_feed_btn_unlink })[0]);
+        await expect(args.unlink).toHaveBeenCalledWith(41, false);
+        await expect(args.validate).not.toHaveBeenCalled();
+    },
+};
+
+export const SansLiaisonPasDeDelier: StoryObj<typeof ReviewQueue> = {
+    args: { unlink: fn(async () => {}) },
+    play: async ({ canvas }) => {
+        await expect(canvas.queryByRole('button', { name: fr.autopilot_feed_btn_unlink })).toBeNull();
+    },
+};

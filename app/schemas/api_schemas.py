@@ -546,6 +546,8 @@ class AutopilotReviewItem(BaseModel):
     amount: float
     bank_amount: Optional[float] = None
     forecast_amount: Optional[float] = None
+    unlink_decision_id: Optional[int] = None  # décision de liaison à une prévision, à défaire par « Délier »
+    unlink_manual: bool = False
     type: str
     category: Optional[str] = None
     account_id: Optional[int] = None

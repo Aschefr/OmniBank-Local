@@ -2877,6 +2877,13 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
     return results[:limit]
 
 
+def _snapshot_has(raw_snapshot: Optional[str], key: str) -> bool:
+    try:
+        return bool(json.loads(raw_snapshot or "{}").get(key))
+    except (ValueError, AttributeError):
+        return False
+
+
 def _reconciled_amounts(raw_snapshot: Optional[str]) -> tuple:
     """(montant bancaire, montant prévu) d'un rapprochement, d'après sa décision. (None, None) si la décision ne le dit pas."""
     try:
@@ -2917,6 +2924,8 @@ def get_review_queue(db: Session, profile_id: Optional[str] = None) -> List[Dict
 
     # Montants du rapprochement : ceux de la ligne bancaire et de la prévision, qui peuvent différer
     amounts_by_tx = {}
+    # Liaison à une prévision qu'on peut défaire depuis la liste (« Délier ») : id de la décision, liaison manuelle ou non
+    unlink_by_tx = {}
     if recon_entity_ids:
         recon_logs = db.query(AutopilotDecisionLog).filter(
             AutopilotDecisionLog.entity_id.in_(recon_entity_ids),
@@ -2925,6 +2934,11 @@ def get_review_queue(db: Session, profile_id: Optional[str] = None) -> List[Dict
         ).order_by(AutopilotDecisionLog.id).all()
         for log in recon_logs:
             amounts_by_tx[log.entity_id] = _reconciled_amounts(log.raw_snapshot)
+            manual = log.action == "LINKED_MANUAL" or _snapshot_has(log.raw_snapshot, "manual_linked_forecast")
+            if manual or log.action in ("LINKED_COMING", "LINKED_COMING_PENDING_REVIEW"):
+                unlink_by_tx[log.entity_id] = (log.id, manual)
+            else:
+                unlink_by_tx.pop(log.entity_id, None)
 
     ai_pending = set()
     if txs:
@@ -2955,6 +2969,8 @@ def get_review_queue(db: Session, profile_id: Optional[str] = None) -> List[Dict
             "amount": t.amount,
             "bank_amount": bank_amount,
             "forecast_amount": forecast_amount,
+            "unlink_decision_id": unlink_by_tx.get(t.id, (None, False))[0],
+            "unlink_manual": unlink_by_tx.get(t.id, (None, False))[1],
             "type": t.type,
             "category": t.category,
             "account_id": acc_id,
