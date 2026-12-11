@@ -200,7 +200,8 @@ export const budgetCore = controllerMethods<BudgetHost>()({
     },
 
     _buildStatusUrl(type: Filter) {
-        return budgetStatusUrl(type, this.customPeriod, this.cycleOffset, this.yearlyYear);
+        // Rafraîchi après un import sans que la page Budgets ait été ouverte : l'année n'est pas encore posée
+        return budgetStatusUrl(type, this.customPeriod, this.cycleOffset, this.yearlyYear || new Date().getFullYear());
     },
 
     async loadAllStatuses() {

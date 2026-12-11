@@ -65,7 +65,7 @@ def test_known_sinks_stay_escaped():
         "../../frontend/transactions/TransactionRow.tsx": ['<span className="desc-text">{tx.description}</span>'],
         "../../frontend/notifications/NoticeList.tsx": [">{n.title}</span>", 'className="notif-card-content">{n.content}</div>'],
         "../../frontend/budgets/EnvelopeCards.tsx": ["<strong>{card.name}</strong>", '<mark className="bv-changed-cat">{c}</mark>'],
-        "../../frontend/banking/BankSyncScreen.tsx": [">{conn.label}</h4>", "⚠️ {error}</div>"],
+        "../../frontend/banking/BankSyncScreen.tsx": [">{conn.label}</h4>", '<LineIcon name="warning"/> {error}</div>'],
         "../../frontend/history/HistoryScreen.tsx": ['className="col-history-detail">{r.detail}</td>'],
         "../../frontend/common/ToastStack.tsx": ["{icon}</span> {message}</span>"],
     }

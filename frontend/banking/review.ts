@@ -105,7 +105,8 @@ export const bankReview = controllerMethods<Host & Cache>()({
             this.statementData = options.statementData;
         } else {
             try {
-                const url = (connId && connId !== -1)
+                // Relevé importé (« csv_import » ou -1) : pas de connexion, donc le dernier relevé tous comptes
+                const url = (typeof connId === 'number' && connId > 0)
                     ? `/api/bank-sync/last-statement?conn_id=${connId}`
                     : '/api/bank-sync/last-statement';
                 const st = await API.get<Preview>(url);

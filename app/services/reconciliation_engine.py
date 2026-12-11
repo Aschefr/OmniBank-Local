@@ -582,9 +582,10 @@ def check_reconciliation(
             if cand_dt:
                 # Une saisie manuelle pointée peut précéder son débit de plusieurs semaines (30 jours). Une opération
                 # déjà liée à une autre ligne de la banque ne l'est qu'à quelques jours près : au-delà, c'est l'abonnement
-                # d'un autre mois, et la ligne bancaire serait absorbée sans compter dans le solde
+                # d'un autre mois, et la ligne bancaire serait absorbée sans compter dans le solde. Une ligne de relevé
+                # importé (csv_) compte autant qu'une ligne de la synchronisation en ligne (woob_)
                 delta_days = abs((target_dt - cand_dt).days)
-                linked_to_bank_line = bool(recon_match.csv_id and str(recon_match.csv_id).startswith("woob_"))
+                linked_to_bank_line = bool(recon_match.csv_id and str(recon_match.csv_id).startswith(("woob_", "csv_")))
                 max_days = 2 if is_coming else (7 if linked_to_bank_line else 30)
                 if delta_days > max_days:
                     logger.debug(f"[Reconciliation] Candidat déjà pointé écarté car delta={delta_days}j > {max_days}j")
