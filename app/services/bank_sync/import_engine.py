@@ -10,10 +10,9 @@ from typing import Any, Dict
 
 from sqlalchemy.orm import Session
 
-from app.models import Transaction
 from app.services.chat.ollama_client import get_ollama_config
 from app.services.finance_engine import calculate_balances
-from app.services.reconciliation_engine import check_reconciliation, reserve_deviant_matches, reserve_exact_amount_matches
+from app.services.reconciliation_engine import match_statement_lines
 from app.services.smart_label_service import resolve_smart_labels_batch
 
 logger = logging.getLogger(__name__)
@@ -74,63 +73,13 @@ def re_evaluate_preview_data(db: Session, preview_data: Dict[str, Any], use_ai_f
 
         def _evaluate_tx_list(tx_list, is_coming_flag):
             result_list = []
-            rec_results = [None] * len(tx_list)
+            rec_results = match_statement_lines(db, tx_list, local_acc_id, matched_ids_global, is_coming=is_coming_flag,
+                                                excluded_by_csv=rejected_by_csv, forced_by_csv=force_by_csv)
 
-            # Passe 0 & 1 : Forçages manuels et correspondances exactes par csv_id en priorité absolue
-            for i, tx in enumerate(tx_list):
-                csv_id = tx.get("csv_id")
-                # Passe 0 : Forcer le match si spécifié manuellement par l'utilisateur
-                if csv_id and csv_id in force_by_csv:
-                    forced_db_id = force_by_csv[csv_id]
-                    forced_tx = db.query(Transaction).filter(Transaction.id == forced_db_id).first()
-                    if forced_tx:
-                        rec_results[i] = {
-                            "id": forced_db_id,
-                            "description": forced_tx.description,
-                            "category": forced_tx.category,
-                            "type": forced_tx.type,
-                            "already_reconciled": bool(forced_tx.reconciliation_date),
-                            "match_score": 100
-                        }
-                        matched_ids_global.add(forced_db_id)
-                        continue
-
-                tx_date_str = tx.get("date_operation")
-                raw_amount = tx.get("raw_amount")
-                if tx_date_str and raw_amount is not None and local_acc_id and csv_id:
-                    try:
-                        tx_date = date.fromisoformat(str(tx_date_str)[:10])
-                        local_excluded = set(matched_ids_global)
-                        if csv_id and csv_id in rejected_by_csv:
-                            local_excluded |= rejected_by_csv[csv_id]
-
-                        rec_info = check_reconciliation(
-                            db,
-                            tx_date,
-                            float(raw_amount),
-                            matched_ids=local_excluded,
-                            account_id=local_acc_id,
-                            is_coming=is_coming_flag,
-                            bank_label=tx.get("raw_description") or tx.get("description"),
-                            csv_id=csv_id,
-                            exact_only=True
-                        )
-                        if rec_info and rec_info.get("id"):
-                            rec_results[i] = rec_info
-                            matched_ids_global.add(rec_info.get("id"))
-                    except Exception as err:
-                        logger.warning(f"[BankSync] Erreur passe 1 exact matching: {err}")
-
-            if local_acc_id:
-                reserve_exact_amount_matches(db, tx_list, rec_results, matched_ids_global, local_acc_id, is_coming=is_coming_flag, excluded_by_csv=rejected_by_csv)
-                reserve_deviant_matches(db, tx_list, rec_results, matched_ids_global, local_acc_id, is_coming=is_coming_flag, excluded_by_csv=rejected_by_csv)
-
-            # Passe 2 : Prédictions, rapprochements flous et règles métier pour les opérations restantes
             for i, tx in enumerate(tx_list):
                 tx_copy = dict(tx)
                 tx_copy["is_coming"] = is_coming_flag
                 tx_date_str = tx.get("date_operation")
-                raw_amount = tx.get("raw_amount")
                 csv_id = tx.get("csv_id")
 
                 is_dismissed = bool(csv_id and csv_id in dismissed_tx_map)
@@ -138,28 +87,6 @@ def re_evaluate_preview_data(db: Session, preview_data: Dict[str, Any], use_ai_f
                 tx_copy["is_auto_dismissed"] = False
 
                 rec_info = rec_results[i]
-                if rec_info is None and tx_date_str and raw_amount is not None and local_acc_id:
-                    try:
-                        tx_date = date.fromisoformat(str(tx_date_str)[:10])
-                        local_excluded = set(matched_ids_global)
-                        if csv_id and csv_id in rejected_by_csv:
-                            local_excluded |= rejected_by_csv[csv_id]
-
-                        rec_info = check_reconciliation(
-                            db,
-                            tx_date,
-                            float(raw_amount),
-                            matched_ids=local_excluded,
-                            account_id=local_acc_id,
-                            is_coming=is_coming_flag,
-                            bank_label=tx.get("raw_description") or tx.get("description"),
-                            csv_id=csv_id,
-                            exact_only=False
-                        )
-                        if rec_info and rec_info.get("id"):
-                            matched_ids_global.add(rec_info.get("id"))
-                    except Exception as err:
-                        logger.warning(f"[BankSync] Erreur passe 2 re-matching preview tx: {err}")
 
                 if rec_info:
                     tx_copy["is_reconciled"] = True
@@ -171,6 +98,7 @@ def re_evaluate_preview_data(db: Session, preview_data: Dict[str, Any], use_ai_f
                     tx_copy["matched_db_id"] = rec_info.get("id")
                     tx_copy["db_description"] = rec_info.get("description")
                     tx_copy["match_score"] = rec_info.get("match_score", 0)
+                    tx_copy["collision_detected"] = bool(rec_info.get("collision_detected"))
                     tx_copy["is_amount_deviant"] = bool(rec_info.get("is_amount_deviant"))
                     tx_copy["original_forecast_amount"] = rec_info.get("original_forecast_amount")
                     if rec_info.get("category"):
@@ -188,6 +116,7 @@ def re_evaluate_preview_data(db: Session, preview_data: Dict[str, Any], use_ai_f
                         tx_copy.pop("type", None)
                     tx_copy["db_category"] = None
                     tx_copy["db_type"] = None
+                    tx_copy["collision_detected"] = False
                     tx_copy["is_amount_deviant"] = False
                     tx_copy["original_forecast_amount"] = None
                     tx_copy["is_reconciled"] = False

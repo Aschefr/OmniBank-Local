@@ -74,6 +74,8 @@ All notable changes to this project will be documented in this file.
 - Computer windows between 769 and 1024 px wide: the account summary button in the header opens the panel again on the right (it opened off screen), without the phone menu's header and links.
 - Categories on a computer: category names get the free width of each card (the Status column only takes its badge), so names such as "Loisirs & Sorties" or "Remboursements" are no longer cut off.
 - Auto-Pilot in the light theme: the countdown to the next sync is readable again (it was white on the light dial).
+- Bank sync: when two forecasts of the same amount fit a bank line equally well, the Auto-Pilot no longer links the line to one of them at random; it waits in the statement review so the right one can be chosen.
+- CSV and AI imports: when two imported lines could take the same forecast, the one with the closest amount gets it, as the online sync already did (before, the first line of the file took it).
 
 ## [1.16.1] - 2026-12-07
 

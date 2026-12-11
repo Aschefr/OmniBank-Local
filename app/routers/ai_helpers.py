@@ -240,33 +240,33 @@ async def import_csv_ai(
             else:
                 parsed_txs = [parsed_txs]
             
-        from app.services.reconciliation_engine import check_reconciliation
+        from app.services.reconciliation_engine import match_statement_lines
         from datetime import datetime
         results = []
-        matched_ids = []
+        lines = []
         for tx in parsed_txs:
+            line = {}
             try:
                 amt = float(tx.get('amount', 0))
                 tx_date_str = tx.get('date')
+                tx_date = None
                 if tx_date_str:
                     try:
                         tx_date = datetime.strptime(tx_date_str, "%Y-%m-%d").date()
                     except ValueError:
                         tx_date = None
-                else:
-                    tx_date = None
-                    
                 bank_lbl = tx.get('description', '') or tx.get('raw_description', '')
-                matched_info = check_reconciliation(
-                    db,
-                    tx_date,
-                    amt,
-                    matched_ids,
-                    bank_label=bank_lbl
-                )
-                if matched_info:
-                    matched_ids.append(matched_info["id"])
-                
+                line = {"date_operation": tx_date.isoformat() if tx_date else None, "raw_amount": amt,
+                        "raw_description": bank_lbl, "description": bank_lbl}
+            except Exception:
+                pass
+            lines.append(line)
+        try:
+            matches = match_statement_lines(db, lines, None, set(), require_account=False)
+        except Exception:
+            matches = [None] * len(parsed_txs)
+        for tx, matched_info in zip(parsed_txs, matches):
+            try:
                 tx['is_reconciled'] = bool(matched_info)
                 tx['already_reconciled'] = matched_info["already_reconciled"] if matched_info else False
                 tx['matched_db_id'] = matched_info["id"] if matched_info else None

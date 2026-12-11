@@ -103,7 +103,24 @@ def heuristic_parse(df):
 
     return date_col, amount_col, desc_col
 
-from app.services.reconciliation_engine import check_reconciliation
+from app.services.reconciliation_engine import check_reconciliation, match_statement_lines  # noqa: F401 (réexporté par app/routers/csv_parser.py)
+
+
+def _match_fields(match_info) -> dict:
+    """Champs de rapprochement d'une ligne importée, à partir de la correspondance trouvée (ou None)."""
+    return {
+        "db_description": match_info["description"] if match_info else None,
+        "is_reconciled": match_info is not None,
+        "already_reconciled": match_info["already_reconciled"] if match_info else False,
+        "is_mirror_transfer": match_info.get("is_mirror_transfer", False) if match_info else False,
+        "is_orphan_transfer_link": match_info.get("is_orphan_transfer_link", False) if match_info else False,
+        "orphan_account_id": match_info.get("orphan_account_id") if match_info else None,
+        "orphan_account_name": match_info.get("orphan_account_name") if match_info else None,
+        "matched_db_id": match_info["id"] if match_info else None,
+        "match_score": match_info.get("match_score", 0) if match_info else 0,
+        "is_amount_deviant": bool(match_info and match_info.get("is_amount_deviant")),
+        "original_forecast_amount": match_info.get("original_forecast_amount") if match_info else None,
+    }
 
 
 def check_import_alerts(db, account_id: int, parsed_txs: list):
@@ -651,19 +668,6 @@ def extract_all_sections_parsed(
             parsed_date_val = row['_parsed_date']
             date_str = parsed_date_val.strftime("%Y-%m-%d") if not pd.isna(parsed_date_val) else None
 
-            match_info = None
-            if not pd.isna(parsed_date_val) and db is not None:
-                match_info = check_reconciliation(
-                    db,
-                    parsed_date_val,
-                    amt,
-                    matched_ids=matched_ids_global,
-                    account_id=target_acc_id,
-                    bank_label=desc
-                )
-                if match_info and match_info.get("id"):
-                    matched_ids_global.add(match_info["id"])
-
             attachments = None
             if 'Documents joints' in df.columns and not pd.isna(row['Documents joints']):
                 v = str(row['Documents joints']).strip()
@@ -693,25 +697,25 @@ def extract_all_sections_parsed(
                 "date_operation": date_str,
                 "description": desc,
                 "raw_description": desc,
-                "db_description": match_info["description"] if match_info else None,
                 "amount": abs(amt),
                 "raw_amount": amt,
-                "is_reconciled": match_info is not None,
-                "already_reconciled": match_info["already_reconciled"] if match_info else False,
-                "is_mirror_transfer": match_info.get("is_mirror_transfer", False) if match_info else False,
-                "is_orphan_transfer_link": match_info.get("is_orphan_transfer_link", False) if match_info else False,
-                "orphan_account_id": match_info.get("orphan_account_id") if match_info else None,
-                "orphan_account_name": match_info.get("orphan_account_name") if match_info else None,
-                "matched_db_id": match_info["id"] if match_info else None,
-                "match_score": match_info.get("match_score", 0) if match_info else 0,
-                "is_amount_deviant": bool(match_info and match_info.get("is_amount_deviant")),
-                "original_forecast_amount": match_info.get("original_forecast_amount") if match_info else None,
+                **_match_fields(None),
                 "category": None,
                 "is_coming": False,
                 "attachments": attachments,
                 "check_slip_number": check_slip_number,
                 "smart_suggested": False
             })
+
+        if db is not None:
+            # Le relevé entier d'un coup : les montants exacts d'abord, puis les montants changés arbitrés entre lignes.
+            # Sans l'empreinte de la ligne importée, comme avant (elle n'est pas une ligne de la banque en ligne)
+            lines = [{"date_operation": t["date_operation"], "raw_amount": t["raw_amount"],
+                      "raw_description": t["raw_description"]} for t in tx_results]
+            matches = match_statement_lines(db, lines, target_acc_id, matched_ids_global, require_account=False)
+            for t, match_info in zip(tx_results, matches):
+                if match_info:
+                    t.update(_match_fields(match_info))
 
         alerts = check_import_alerts(db, target_acc_id, tx_results) if (db and target_acc_id) else {}
 

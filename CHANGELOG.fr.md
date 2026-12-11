@@ -74,6 +74,8 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Fenêtres d'ordinateur de 769 à 1024 px de large : le bouton du résumé des comptes dans l'en-tête ouvre de nouveau le panneau à droite (il s'ouvrait hors de l'écran), sans l'en-tête ni les liens du menu téléphone.
 - Catégories sur ordinateur : le nom des catégories prend la largeur libre de chaque carte (la colonne Statut ne garde que la place de son badge), et des noms comme « Loisirs & Sorties » ou « Remboursements » ne sont plus coupés.
 - Auto-Pilote en thème clair : le compte à rebours du prochain relevé est de nouveau lisible (il était blanc sur le cadran clair).
+- Synchronisation bancaire : quand deux prévisions de même montant conviennent aussi bien à une ligne de la banque, l'Auto-Pilote ne la lie plus au hasard à l'une d'elles ; elle attend dans la revue du relevé pour que la bonne soit choisie.
+- Imports CSV et IA : quand deux lignes importées peuvent prendre la même prévision, c'est celle dont le montant est le plus proche qui la reçoit, comme le faisait déjà la synchronisation en ligne (avant, la première ligne du fichier la prenait).
 
 ## [1.16.1] - 2026-12-07
 

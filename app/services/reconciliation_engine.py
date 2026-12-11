@@ -1034,3 +1034,112 @@ def reserve_deviant_matches(
             pending += [j for _g, j, _r in claimants[1:]]
         if not pending:
             break
+
+
+def _line_date(line: Dict[str, Any]) -> Optional[date]:
+    raw = line.get("date_operation")
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(str(raw)[:10])
+    except (ValueError, TypeError):
+        return None
+
+
+def match_statement_lines(
+    db: Session,
+    lines: List[Dict[str, Any]],
+    account_id: Optional[int],
+    matched_ids: Set[int],
+    is_coming: bool = False,
+    excluded_by_csv: Optional[Dict[str, Set[int]]] = None,
+    forced_by_csv: Optional[Dict[str, int]] = None,
+    require_account: bool = True
+) -> List[Optional[Dict[str, Any]]]:
+    """
+    Rapproche les lignes d'un relevé (débits passés, ou annonces) d'un même compte avec la base, dans l'ordre :
+      0. liaison imposée à la main (`forced_by_csv`) ;
+      1. empreinte bancaire (la ligne est déjà en base) ;
+      2. montant exact, servi d'abord à tout le relevé ;
+      3. montant changé, arbitré sur tout le relevé ;
+      4. le reste du moteur (virements, déjà pointée hors empreinte…), ligne par ligne.
+    `excluded_by_csv` : prévisions refusées à la main pour une ligne. `require_account` : sans compte local, seules
+    les liaisons imposées valent (sas) ; sinon le moteur cherche sur tous les comptes (imports). Remplit `matched_ids`
+    en place ; rend une correspondance (ou None) par ligne.
+    """
+    results: List[Optional[Dict[str, Any]]] = [None] * len(lines)
+    excluded_by_csv = excluded_by_csv or {}
+    bank_label = lambda line: line.get("raw_description") or line.get("description")
+
+    for i, line in enumerate(lines):
+        csv_id = line.get("csv_id")
+        if forced_by_csv and csv_id and csv_id in forced_by_csv:
+            forced_db_id = forced_by_csv[csv_id]
+            forced_tx = db.query(Transaction).filter(Transaction.id == forced_db_id).first()
+            if forced_tx:
+                results[i] = {
+                    "id": forced_db_id,
+                    "description": forced_tx.description,
+                    "category": forced_tx.category,
+                    "type": forced_tx.type,
+                    "already_reconciled": bool(forced_tx.reconciliation_date),
+                    "match_score": 100
+                }
+                matched_ids.add(forced_db_id)
+                continue
+
+        line_dt = _line_date(line)
+        if line_dt and line.get("raw_amount") is not None and (account_id or not require_account) and csv_id:
+            try:
+                rec_info = check_reconciliation(
+                    db,
+                    line_dt,
+                    float(line["raw_amount"]),
+                    matched_ids=set(matched_ids) | excluded_by_csv.get(csv_id, set()),
+                    account_id=account_id,
+                    is_coming=is_coming,
+                    bank_label=bank_label(line),
+                    csv_id=csv_id,
+                    exact_only=True
+                )
+            except Exception as err:
+                logger.warning(f"[Reconciliation] Erreur sur la passe des empreintes: {err}")
+                continue
+            if rec_info and rec_info.get("id"):
+                results[i] = rec_info
+                matched_ids.add(rec_info["id"])
+
+    if require_account and not account_id:
+        return results
+
+    reserve_exact_amount_matches(db, lines, results, matched_ids, account_id, is_coming=is_coming,
+                                 excluded_by_csv=excluded_by_csv)
+    reserve_deviant_matches(db, lines, results, matched_ids, account_id, is_coming=is_coming,
+                            excluded_by_csv=excluded_by_csv)
+
+    for i, line in enumerate(lines):
+        if results[i] is not None:
+            continue
+        line_dt = _line_date(line)
+        if not line_dt or line.get("raw_amount") is None:
+            continue
+        csv_id = line.get("csv_id")
+        try:
+            rec_info = check_reconciliation(
+                db,
+                line_dt,
+                float(line["raw_amount"]),
+                matched_ids=set(matched_ids) | excluded_by_csv.get(csv_id, set()),
+                account_id=account_id,
+                is_coming=is_coming,
+                bank_label=bank_label(line),
+                csv_id=csv_id,
+                exact_only=False
+            )
+        except Exception as err:
+            logger.warning(f"[Reconciliation] Erreur sur la passe générale: {err}")
+            continue
+        if rec_info and rec_info.get("id"):
+            results[i] = rec_info
+            matched_ids.add(rec_info["id"])
+    return results

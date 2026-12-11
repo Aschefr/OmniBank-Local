@@ -458,11 +458,15 @@ def process_incoming_batch(
 
     # 2.B Évaluation du rapprochement pour les transactions non encore annotées
     try:
-        from app.services.reconciliation_engine import check_reconciliation
+        from app.services.reconciliation_engine import match_statement_lines
         for acc in preview_data.get("accounts", []):
             acc_id = acc.get("account_id")
-            for tx in acc.get("transactions", []):
-                if not tx.get("is_reconciled") and tx.get("matched_db_id") is None:
+            to_match = [tx for tx in acc.get("transactions", [])
+                        if not tx.get("is_reconciled") and tx.get("matched_db_id") is None]
+            for coming_flag in (False, True):
+                group = [tx for tx in to_match if bool(tx.get("is_coming", False)) == coming_flag]
+                lines = []
+                for tx in group:
                     raw_amt = float(tx.get("raw_amount") if tx.get("raw_amount") is not None else (tx.get("amount") or 0.0))
                     op_d_str = tx.get("date_operation") or tx.get("date")
                     op_d = date.today()
@@ -475,17 +479,14 @@ def process_incoming_batch(
                             except ValueError:
                                 pass
                     lbl = tx.get("raw_description") or tx.get("description") or ""
-                    c_id = tx.get("csv_id")
-                    rec_info = check_reconciliation(
-                        db,
-                        tx_date=op_d,
-                        tx_amount=raw_amt,
-                        account_id=acc_id,
-                        is_coming=bool(tx.get("is_coming", False)),
-                        bank_label=lbl,
-                        csv_id=c_id,
-                        matched_ids=batch_matched_ids
-                    )
+                    lines.append({"date_operation": op_d.isoformat(), "raw_amount": raw_amt, "raw_description": lbl,
+                                  "description": lbl, "csv_id": tx.get("csv_id")})
+                recs = match_statement_lines(db, lines, acc_id, set(batch_matched_ids), is_coming=coming_flag,
+                                             require_account=False)
+                for tx, line, rec_info in zip(group, lines, recs):
+                    raw_amt = line["raw_amount"]
+                    op_d = date.fromisoformat(line["date_operation"])
+                    lbl = line["raw_description"]
                     if rec_info and rec_info.get("id"):
                         is_already = bool(rec_info.get("already_reconciled", False))
                         score = float(rec_info.get("match_score", 0) or 0)

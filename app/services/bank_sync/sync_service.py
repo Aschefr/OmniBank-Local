@@ -449,7 +449,7 @@ class BankSyncService:
         wait_in_background : relevé sans fenêtre ; si la banque envoie une demande de validation sur le téléphone,
             l'attendre au lieu d'abandonner (sinon le relevé interactif qui suit en envoie une seconde).
         """
-        from app.services.reconciliation_engine import check_reconciliation, reserve_deviant_matches, reserve_exact_amount_matches
+        from app.services.reconciliation_engine import match_statement_lines
 
         if not master_password:
             raise Exception("Coffre-fort verrouillé : veuillez déverrouiller votre coffre pour synchroniser vos comptes.")
@@ -767,45 +767,11 @@ class BankSyncService:
                 coming_raw.sort(key=lambda x: x.get("tx_date_obj") or date.min)
 
                 # ── PASSE 1 : Matching des opérations confirmées (historique) en priorité ──
-                history_rec = [None] * len(history_raw)
-                for i, item in enumerate(history_raw):
-                    if item.get("csv_id"):
-                        rec_info = check_reconciliation(
-                            db,
-                            item["tx_date_obj"],
-                            item["raw_amount"],
-                            matched_ids=matched_ids_global,
-                            account_id=local_acc.id,
-                            is_coming=False,
-                            bank_label=item.get("raw_description") or item.get("description"),
-                            csv_id=item.get("csv_id"),
-                            exact_only=True
-                        )
-                        if rec_info and rec_info.get("id"):
-                            history_rec[i] = rec_info
-                            matched_ids_global.add(rec_info.get("id"))
-
-                reserve_exact_amount_matches(db, history_raw, history_rec, matched_ids_global, local_acc.id)
-                reserve_deviant_matches(db, history_raw, history_rec, matched_ids_global, local_acc.id)
+                history_rec = match_statement_lines(db, history_raw, local_acc.id, matched_ids_global)
 
                 for i, item in enumerate(history_raw):
-                    tx_date = item["tx_date_obj"]
                     raw_amount = item["raw_amount"]
                     rec_info = history_rec[i]
-                    if rec_info is None:
-                        rec_info = check_reconciliation(
-                            db,
-                            tx_date,
-                            raw_amount,
-                            matched_ids=matched_ids_global,
-                            account_id=local_acc.id,
-                            is_coming=False,
-                            bank_label=item.get("raw_description") or item.get("description"),
-                            csv_id=item.get("csv_id"),
-                            exact_only=False
-                        )
-                        if rec_info and rec_info.get("id"):
-                            matched_ids_global.add(rec_info.get("id"))
 
                     is_reconciled = False
                     already_reconciled = False
@@ -845,6 +811,7 @@ class BankSyncService:
                         "matched_db_id": matched_id,
                         "db_description": db_desc,
                         "match_score": match_score,
+                        "collision_detected": bool(rec_info and rec_info.get("collision_detected")),
                         "is_amount_deviant": bool(rec_info and rec_info.get("is_amount_deviant")),
                         "original_forecast_amount": rec_info.get("original_forecast_amount") if rec_info else None,
                         "category": rec_cat,
@@ -857,45 +824,11 @@ class BankSyncService:
                     })
 
                 # ── PASSE 2 : Matching des opérations à venir (en attente bancaire) ──
-                coming_rec = [None] * len(coming_raw)
-                for i, item in enumerate(coming_raw):
-                    if item.get("csv_id"):
-                        rec_info = check_reconciliation(
-                            db,
-                            item["tx_date_obj"],
-                            item["raw_amount"],
-                            matched_ids=matched_ids_global,
-                            account_id=local_acc.id,
-                            is_coming=True,
-                            bank_label=item.get("raw_description") or item.get("description"),
-                            csv_id=item.get("csv_id"),
-                            exact_only=True
-                        )
-                        if rec_info and rec_info.get("id"):
-                            coming_rec[i] = rec_info
-                            matched_ids_global.add(rec_info.get("id"))
-
-                reserve_exact_amount_matches(db, coming_raw, coming_rec, matched_ids_global, local_acc.id, is_coming=True)
-                reserve_deviant_matches(db, coming_raw, coming_rec, matched_ids_global, local_acc.id, is_coming=True)
+                coming_rec = match_statement_lines(db, coming_raw, local_acc.id, matched_ids_global, is_coming=True)
 
                 for i, item in enumerate(coming_raw):
-                    tx_date = item["tx_date_obj"]
                     raw_amount = item["raw_amount"]
                     rec_info = coming_rec[i]
-                    if rec_info is None:
-                        rec_info = check_reconciliation(
-                            db,
-                            tx_date,
-                            raw_amount,
-                            matched_ids=matched_ids_global,
-                            account_id=local_acc.id,
-                            is_coming=True,
-                            bank_label=item.get("raw_description") or item.get("description"),
-                            csv_id=item.get("csv_id"),
-                            exact_only=False
-                        )
-                        if rec_info and rec_info.get("id"):
-                            matched_ids_global.add(rec_info.get("id"))
 
                     is_reconciled = False
                     already_reconciled = False
@@ -935,6 +868,7 @@ class BankSyncService:
                         "matched_db_id": matched_id,
                         "db_description": db_desc,
                         "match_score": match_score,
+                        "collision_detected": bool(rec_info and rec_info.get("collision_detected")),
                         "is_amount_deviant": bool(rec_info and rec_info.get("is_amount_deviant")),
                         "original_forecast_amount": rec_info.get("original_forecast_amount") if rec_info else None,
                         "category": rec_cat,

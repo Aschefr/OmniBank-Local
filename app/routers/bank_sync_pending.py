@@ -27,7 +27,7 @@ from app.services.bank_sync_scheduler import (
     save_pending_sync_data,
 )
 from app.services.history_service import record_action, snapshot_entity
-from app.services.reconciliation_engine import check_reconciliation
+from app.services.reconciliation_engine import match_statement_lines
 from app.services.smart_label_service import resolve_smart_labels_batch
 from app.services import stats_cache
 
@@ -68,15 +68,8 @@ def get_last_statement_endpoint(conn_id: Optional[int] = None, db: Session = Dep
                             except Exception:
                                 pass
                         if tx_d:
-                            corrected_rec = check_reconciliation(
-                                db,
-                                tx_d,
-                                raw_amt,
-                                account_id=acc_id,
-                                is_coming=bool(tx.get("is_coming")),
-                                bank_label=tx.get("raw_description") or tx.get("description"),
-                                csv_id=tx.get("csv_id")
-                            )
+                            corrected_rec = match_statement_lines(db, [{**tx, "raw_amount": raw_amt}], acc_id, set(),
+                                                                  is_coming=bool(tx.get("is_coming")))[0]
                             if corrected_rec and corrected_rec.get("id"):
                                 new_id = corrected_rec["id"]
                                 tx["matched_db_id"] = new_id

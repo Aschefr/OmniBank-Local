@@ -242,7 +242,7 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
     Garantit l'unicité stricte par compte en conservant systématiquement la version la plus récente.
     """
     global _PENDING_SYNC_DATA
-    from app.services.reconciliation_engine import check_reconciliation, reserve_deviant_matches, reserve_exact_amount_matches
+    from app.services.reconciliation_engine import match_statement_lines
     from datetime import date, timedelta
     total_matches = 0
     total_confirmed_matches = 0
@@ -371,45 +371,14 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
         def _evaluate_scheduler_tx_list(tx_list, is_coming_flag):
             nonlocal total_matches, total_confirmed_matches, total_coming_matches, total_discrepancies, total_new
             result_list = []
-            rec_results = [None] * len(tx_list)
+            rec_results = match_statement_lines(db, tx_list, local_acc_id, matched_ids_global, is_coming=is_coming_flag)
 
-            # Passe 1 : Correspondances exactes par empreinte bancaire (csv_id) en priorité absolue
-            for i, tx in enumerate(tx_list):
-                tx_date_str = tx.get("date_operation")
-                raw_amount = tx.get("raw_amount")
-                csv_id = tx.get("csv_id")
-                if tx_date_str and raw_amount is not None and local_acc_id and csv_id:
-                    try:
-                        tx_date = date.fromisoformat(str(tx_date_str)[:10])
-                        rec_info = check_reconciliation(
-                            db,
-                            tx_date,
-                            raw_amount,
-                            matched_ids=matched_ids_global,
-                            account_id=local_acc_id,
-                            is_coming=is_coming_flag,
-                            bank_label=tx.get("raw_description") or tx.get("description"),
-                            csv_id=csv_id,
-                            exact_only=True
-                        )
-                        if rec_info and rec_info.get("id"):
-                            rec_results[i] = rec_info
-                            matched_ids_global.add(rec_info.get("id"))
-                    except Exception as err:
-                        logger.warning(f"[BankScheduler] Erreur passe 1 exact matching: {err}")
-
-            if local_acc_id:
-                reserve_exact_amount_matches(db, tx_list, rec_results, matched_ids_global, local_acc_id, is_coming=is_coming_flag)
-                reserve_deviant_matches(db, tx_list, rec_results, matched_ids_global, local_acc_id, is_coming=is_coming_flag)
-
-            # Passe 2 : Prédictions, rapprochements flous et règles métier pour les opérations restantes
             for i, tx in enumerate(tx_list):
                 tx_copy = dict(tx)
                 tx_copy["is_coming"] = is_coming_flag
                 tx_copy["connection_id"] = conn_id
                 tx_copy["connection_label"] = conn_label
                 tx_date_str = tx.get("date_operation")
-                raw_amount = tx.get("raw_amount")
                 csv_id = tx.get("csv_id")
 
                 is_dismissed = bool(csv_id and csv_id in dismissed_tx_map)
@@ -417,25 +386,6 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
                 tx_copy["is_auto_dismissed"] = False
 
                 rec_info = rec_results[i]
-                if rec_info is None and tx_date_str and raw_amount is not None and local_acc_id:
-                    try:
-                        tx_date = date.fromisoformat(str(tx_date_str)[:10])
-                        rec_info = check_reconciliation(
-                            db,
-                            tx_date,
-                            raw_amount,
-                            matched_ids=matched_ids_global,
-                            account_id=local_acc_id,
-                            is_coming=is_coming_flag,
-                            bank_label=tx.get("raw_description") or tx.get("description"),
-                            csv_id=csv_id,
-                            exact_only=False
-                        )
-                        if rec_info and rec_info.get("id"):
-                            matched_ids_global.add(rec_info.get("id"))
-                    except Exception as err:
-                        tx_kind = "coming" if is_coming_flag else "pending"
-                        logger.warning(f"[BankScheduler] Erreur passe 2 re-matching {tx_kind} tx: {err}")
 
                 if rec_info:
                     tx_copy["is_reconciled"] = True
@@ -452,9 +402,11 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
                     if rec_info.get("type"):
                         tx_copy["type"] = rec_info.get("type")
                     tx_copy["match_score"] = rec_info.get("match_score", 0)
+                    tx_copy["collision_detected"] = bool(rec_info.get("collision_detected"))
                     tx_copy["is_amount_deviant"] = bool(rec_info.get("is_amount_deviant"))
                     tx_copy["original_forecast_amount"] = rec_info.get("original_forecast_amount")
                 else:
+                    tx_copy["collision_detected"] = False
                     tx_copy["is_amount_deviant"] = False
                     tx_copy["original_forecast_amount"] = None
                     tx_copy["is_reconciled"] = False
