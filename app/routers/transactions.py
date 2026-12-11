@@ -327,14 +327,17 @@ def update_transaction(tx_id: int, tx_update: TransactionUpdate, propagate: bool
             old_template_snapshot = snapshot_entity(template)
 
         # Update all future instances belonging to the same recurrence
-        future_txs = db.query(Transaction).filter(
+        # Une échéance déjà rapprochée garde ce que la banque a confirmé (montant, comptes…) :
+        # seuls le libellé et la catégorie, qui relèvent du classement, la suivent
+        classing_keys = propagatable_keys & {'description', 'category'}
+        future_txs = [ftx for ftx in db.query(Transaction).filter(
             Transaction.recurrence_id == db_tx.recurrence_id,
             Transaction.date_operation > db_tx.date_operation
-        ).all()
+        ).all() if ftx.reconciliation_date is None or classing_keys]
         old_future_snapshots = [snapshot_entity(ftx) for ftx in future_txs]
 
         for ftx in future_txs:
-            for key in propagatable_keys:
+            for key in (classing_keys if ftx.reconciliation_date else propagatable_keys):
                 if hasattr(ftx, key):
                     setattr(ftx, key, update_data[key])
             if ftx.from_account_id and ftx.to_account_id:

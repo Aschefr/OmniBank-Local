@@ -24,7 +24,8 @@ interface ScheduledTransaction {
     recurrence_day_2?: number | null;
 }
 
-export function initialSchedule(tx: ScheduledTransaction | undefined, previous: Frequency = 'Weekly', bimonthly = false): Schedule {
+// Mensuel par défaut, comme pour une opération existante rendue récurrente (le dernier choix est ensuite gardé)
+export function initialSchedule(tx: ScheduledTransaction | undefined, previous: Frequency = 'Monthly', bimonthly = false): Schedule {
     const linked = Boolean(tx?.recurrence_id);
     let frequency = previous;
     if (tx?.is_bimonthly) frequency = 'Bi-Monthly';

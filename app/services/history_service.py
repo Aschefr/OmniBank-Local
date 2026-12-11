@@ -217,6 +217,45 @@ def restore_state(entity, state_dict, db=None):
         for cat_name in state_dict["_categories"]:
             db.add(BudgetCategory(budget_id=entity.id, category_name=cat_name))
 
+# Échéances d'une série effacées par un geste (modifier, clore, supprimer la série) : Annuler les rend telles
+# qu'elles étaient (montant « cette fois » compris) au lieu de les régénérer au montant de la série.
+PURGED_KEY = "_purged_occurrences"
+KEPT_KEY = "_kept_occurrences"
+
+
+def remember_purge(db, snapshot: dict, template_id: int, purged_query) -> None:
+    """Note dans l'état d'avant les échéances non rapprochées que le geste va effacer, et celles qu'il garde."""
+    purged = purged_query.all()
+    purged_ids = {tx.id for tx in purged}
+    snapshot[PURGED_KEY] = [snapshot_entity(tx) for tx in purged]
+    snapshot[KEPT_KEY] = [tx.id for tx in db.query(Transaction).filter(
+        Transaction.recurrence_id == template_id, Transaction.reconciliation_date == None).all()
+        if tx.id not in purged_ids]
+
+
+def _drop_unkept_occurrences(db, template_id: int, state: dict) -> None:
+    kept = set(state.get(KEPT_KEY) or [])
+    for tx in db.query(Transaction).filter(Transaction.recurrence_id == template_id,
+                                            Transaction.reconciliation_date == None).all():
+        if tx.id not in kept:
+            db.delete(tx)
+    db.flush()
+
+
+def restore_purged_occurrences(db, template_id: int, state: dict) -> bool:
+    """Annuler : retire ce qui a été régénéré depuis et remet les échéances effacées. Faux pour une action d'avant."""
+    if PURGED_KEY not in (state or {}):
+        return False
+    _drop_unkept_occurrences(db, template_id, state)
+    for snap in state[PURGED_KEY]:
+        tx = Transaction()
+        keep_id = snap.get("id") is not None and db.get(Transaction, snap["id"]) is None
+        restore_state(tx, snap if keep_id else {k: v for k, v in snap.items() if k != "id"}, db)
+        db.add(tx)
+    db.flush()
+    return True
+
+
 _ACTION_GROUP = contextvars.ContextVar("omnibank_action_group", default=None)
 # Vrai pendant Annuler / Rétablir : ce qu'ils écrivent n'est pas une nouvelle action et ne vide pas la pile à rétablir
 _REPLAYING = contextvars.ContextVar("omnibank_history_replaying", default=False)
@@ -511,6 +550,8 @@ def undo_action(db, action: ActionHistory, _in_group: bool = False):
 
         elif action.entity_type == "recurrence_template":
             db.flush()
+            # Modification ou clôture : les échéances effacées reviennent à l'identique
+            restore_purged_occurrences(db, action.entity_id, prev_state)
             prev_closed = prev_state.get("is_closed")
             new_state_dict = json.loads(action.new_state) if action.new_state else {}
             new_closed = new_state_dict.get("is_closed")
@@ -583,8 +624,9 @@ def undo_action(db, action: ActionHistory, _in_group: bool = False):
         if action.entity_type == "category":
             warning = "category_delete_warning"
         elif action.entity_type == "recurrence_template":
-            # Automatically generate transactions for this restored template
+            # Les échéances d'avant la suppression reviennent telles quelles, la génération comble le reste
             db.flush()
+            restore_purged_occurrences(db, action.entity_id, prev_state)
             from app.routers.recurrences import generate_recurrences
             generate_recurrences(template_id=action.entity_id, db=db)
             warning = None  # No warning needed since they are generated automatically
@@ -728,7 +770,13 @@ def redo_action(db, action: ActionHistory):
             prev_closed = prev_state_dict.get("is_closed")
             new_closed = new_state.get("is_closed")
 
-            if action.action_type == "CLOSE" or (new_closed is True and prev_closed is False):
+            if PURGED_KEY in prev_state_dict:
+                # Rétablir refait l'effacement du geste, puis la génération pour une série encore ouverte
+                _drop_unkept_occurrences(db, action.entity_id, prev_state_dict)
+                if not new_closed:
+                    from app.routers.recurrences import generate_recurrences
+                    generate_recurrences(template_id=action.entity_id, db=db)
+            elif action.action_type == "CLOSE" or (new_closed is True and prev_closed is False):
                 # Redoing CLOSE / closure update -> template closed -> purge future unreconciled transactions
                 db.query(Transaction).filter(
                     Transaction.recurrence_id == action.entity_id,
