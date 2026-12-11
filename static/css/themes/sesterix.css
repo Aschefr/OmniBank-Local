@@ -1838,6 +1838,8 @@ body.compact-mode.theme-sx .cockpit-forecast-kpi-card { padding: 9px 12px; }
 .theme-sx #apCockpitLayout .ap-role-card-bottom { order: 5; margin-top: 0 !important; }
 /* Libellé du compte à rebours en casse de phrase */
 .theme-sx .ap-cylon-label { text-transform: none !important; letter-spacing: 0 !important; }
+/* Le cadran est clair en thème clair : le compte à rebours prend la couleur du texte au lieu du blanc d'origine */
+.theme-sx .ap-cylon-time { color: var(--text-main) !important; }
 @media (max-width: 768px) {
     .theme-sx #apCockpitLayout { gap: 14px !important; }
 }
