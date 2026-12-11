@@ -68,6 +68,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Applis mobiles : un lien vers la politique de confidentialité apparaît sur l'écran de connexion au serveur et dans le menu.
 - Chat de l'assistant : vos propres messages s'affichent désormais sur une teinte légère de la couleur d'accent, avec le texte habituel, au lieu d'un aplat d'accent avec du texte blanc trop criard.
 - Journal et Historique sur téléphone et tablette : les montants sont plus grands (16 px, en gras) et ressortent à côté du libellé au lieu de paraître tassés à la même taille.
+- Fenêtres d'ordinateur de 769 à 1024 px de large : le bouton du résumé des comptes dans l'en-tête ouvre de nouveau le panneau à droite (il s'ouvrait hors de l'écran), sans l'en-tête ni les liens du menu téléphone.
 
 ## [1.16.1] - 2026-12-07
 
