@@ -16,12 +16,13 @@ from sqlalchemy.orm import Session
 
 from app.models import Account, AutopilotDecisionLog, Transaction
 from app.services.history_service import record_action, snapshot_entity
+from app.services import reconciliation_tolerances as tol
 
 logger = logging.getLogger(__name__)
 
 TRANSFER_CATEGORY = "Virement interne"
-MAX_DAYS_APART = 15
-REVIEW_DAYS_APART = 3  # au-delà, la paire est gardée mais à vérifier
+MAX_DAYS_APART = tol.TRANSFER_DAYS
+REVIEW_DAYS_APART = tol.TRANSFER_REVIEW_DAYS  # au-delà, la paire est gardée mais à vérifier
 _LOAN_WORDS = ("prêt", "pret", "emprunt", "loan", "crédit", "credit")
 # Nom donné par une règle de l'utilisateur : on le garde. Un nom venu de l'historique, non : l'historique ne
 # propose que des dépenses et des revenus, jamais un virement (« iCloud Camille » pour « WEB MARTIN CAMILLE »).
@@ -57,7 +58,7 @@ def pair_internal_transfers(db: Session, created: List[Tuple[Transaction, Autopi
             (in_tx, in_dec) for in_tx, in_dec in ins
             if in_tx.id not in used
             and in_tx.to_account_id != out_tx.from_account_id
-            and abs(float(in_tx.amount or 0) - float(out_tx.amount or 0)) < 0.01
+            and abs(float(in_tx.amount or 0) - float(out_tx.amount or 0)) < tol.SAME_AMOUNT_EPSILON
             and abs((in_tx.date_operation - out_tx.date_operation).days) <= MAX_DAYS_APART
         ]
         if not candidates:
@@ -152,7 +153,7 @@ def release_weak_matches_for_batch_mirrors(db: Session, accounts: list) -> int:
     released = 0
     for out_acc, out_amt, out_date, out_tx in outs:
         candidates = [line for line in ins if id(line[3]) not in used and line[0] != out_acc
-                      and abs(line[1] + out_amt) < 0.01 and abs((line[2] - out_date).days) <= MAX_DAYS_APART]
+                      and abs(line[1] + out_amt) < tol.SAME_AMOUNT_EPSILON and abs((line[2] - out_date).days) <= MAX_DAYS_APART]
         if not candidates:
             continue
         in_line = min(candidates, key=lambda line: abs((line[2] - out_date).days))

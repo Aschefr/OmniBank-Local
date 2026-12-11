@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Account, RecurrenceTemplate, Transaction, AutopilotDecisionLog, GlobalConfig
 from app.services.smart_label_service import normalize_raw_label
+from app.services.reconciliation_tolerances import NAME_MATCH_AMOUNT_TOLERANCE, SKIP_HOLD_AMOUNT_FACTOR
 from app.services.history_service import record_action, snapshot_entity
 from app.services import stats_cache
 
@@ -103,9 +104,6 @@ def template_matches_labels(db: Session, tpl: RecurrenceTemplate, txs: List[Tran
     if known:
         return bool(known & words)
     return bool(label_words(tpl.description) & words)
-
-
-NAME_MATCH_AMOUNT_TOLERANCE = 0.25
 
 
 def _close_amount(amount: float, template_amount: Optional[float]) -> bool:
@@ -716,11 +714,6 @@ def propagate_recurrence_update(db: Session, template_id: int):
     db.expire_all()
     from app.routers.recurrences import generate_recurrences
     generate_recurrences(template_id=template_id, db=db)
-
-
-# Une opération du sas non rattachée ne retient une échéance que si son montant
-# reste dans ce facteur (16 € retenu par 8 à 32 €, pas par un achat de 3 €).
-SKIP_HOLD_AMOUNT_FACTOR = 2.0
 
 
 def auto_skip_limit_date(d: date, frequency: Optional[str]) -> date:

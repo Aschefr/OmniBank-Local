@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from app.models import Account, RecurrenceTemplate, Transaction
+from app.services import reconciliation_tolerances as tol
 
 logger = logging.getLogger(__name__)
 
@@ -443,7 +444,7 @@ def check_reconciliation(
     except (ValueError, TypeError):
         return None
 
-    epsilon = 0.01
+    epsilon = tol.SAME_AMOUNT_EPSILON
     is_credit = (raw_val > 0)
 
     # Clause de filtre par compte et par sens de flux (crédit vs débit)
@@ -523,8 +524,8 @@ def check_reconciliation(
             # elle ne peut correspondre à une opération déjà pointée que si le pointage ou l'opération
             # a eu lieu dans un intervalle temporel ultra-resserré (max 2 jours).
             # Une opération pointée il y a plus de 2 jours (ex: 13 jours) est une opération passée distincte.
-            start_op_limit_c = tx_date - timedelta(days=2)
-            end_op_limit_c = tx_date + timedelta(days=2)
+            start_op_limit_c = tx_date - timedelta(days=tol.ALREADY_RECONCILED_COMING_DAYS)
+            end_op_limit_c = tx_date + timedelta(days=tol.ALREADY_RECONCILED_COMING_DAYS)
             recon_query = db.query(Transaction).filter(
                 Transaction.reconciliation_date != None,
                 Transaction.amount >= abs_amount - epsilon,
@@ -533,10 +534,10 @@ def check_reconciliation(
                 Transaction.date_operation <= end_op_limit_c
             )
         else:
-            start_recon = tx_date - timedelta(days=30)
-            end_recon = tx_date + timedelta(days=30)
-            start_op_limit = tx_date - timedelta(days=30)
-            end_op_limit = tx_date + timedelta(days=30)
+            start_recon = tx_date - timedelta(days=tol.ALREADY_RECONCILED_DAYS)
+            end_recon = tx_date + timedelta(days=tol.ALREADY_RECONCILED_DAYS)
+            start_op_limit = tx_date - timedelta(days=tol.ALREADY_RECONCILED_DAYS)
+            end_op_limit = tx_date + timedelta(days=tol.ALREADY_RECONCILED_DAYS)
             recon_query = db.query(Transaction).filter(
                 Transaction.reconciliation_date != None,
                 Transaction.amount >= abs_amount - epsilon,
@@ -590,7 +591,8 @@ def check_reconciliation(
                 # importé (csv_) compte autant qu'une ligne de la synchronisation en ligne (woob_)
                 delta_days = abs((target_dt - cand_dt).days)
                 linked_to_bank_line = bool(recon_match.csv_id and str(recon_match.csv_id).startswith(("woob_", "csv_")))
-                max_days = 2 if is_coming else (7 if linked_to_bank_line else 30)
+                max_days = (tol.ALREADY_RECONCILED_COMING_DAYS if is_coming else
+                            (tol.ALREADY_RECONCILED_BANK_LINE_DAYS if linked_to_bank_line else tol.ALREADY_RECONCILED_DAYS))
                 if delta_days > max_days:
                     logger.debug(f"[Reconciliation] Candidat déjà pointé écarté car delta={delta_days}j > {max_days}j")
                     return None
@@ -616,11 +618,11 @@ def check_reconciliation(
     # 2. Recherche d'une prédiction non pointée / transaction planifiée
     def _find_unreconciled_prediction():
         if is_coming:
-            start_op = tx_date - timedelta(days=7)
-            end_op = tx_date + timedelta(days=7)
+            start_op = tx_date - timedelta(days=tol.EXACT_FORECAST_COMING_DAYS)
+            end_op = tx_date + timedelta(days=tol.EXACT_FORECAST_COMING_DAYS)
         else:
-            start_op = tx_date - timedelta(days=30)
-            end_op = tx_date + timedelta(days=3)
+            start_op = tx_date - timedelta(days=tol.EXACT_FORECAST_DAYS_BEFORE)
+            end_op = tx_date + timedelta(days=tol.EXACT_FORECAST_DAYS_AFTER)
 
         op_query = db.query(Transaction).filter(
             Transaction.reconciliation_date == None,
@@ -685,8 +687,8 @@ def check_reconciliation(
 
         # Chercher des prévisions non pointées issues d'une récurrence
         # Fenêtre temporelle : tx_date +/- 7 jours
-        start_op = tx_date - timedelta(days=7)
-        end_op = tx_date + timedelta(days=7)
+        start_op = tx_date - timedelta(days=tol.DEVIANT_DAYS)
+        end_op = tx_date + timedelta(days=tol.DEVIANT_DAYS)
 
         op_query = db.query(Transaction).filter(
             Transaction.reconciliation_date == None,
@@ -735,7 +737,7 @@ def check_reconciliation(
             # prévision (« Assurance - Prot. juridique » face à « 0765432 MUTUELLE DU NORD »). Pris pour toutes les
             # prévisions, sinon celle dont le nom ressemble moins au libellé gagne des points sur les autres.
             txt_score = max(txt_score, known_bank_label_score(db, cand.recurrence_id, bank_label, known_labels_cache))
-            if txt_score < 20:
+            if txt_score < tol.DEVIANT_MIN_TEXT_SCORE:
                 # Vérifier aussi si clean merchants concordent nettement
                 try:
                     from app.services.recurrence_detector import get_clean_merchant
@@ -747,26 +749,15 @@ def check_reconciliation(
                         continue
                 except Exception:
                     continue
-            # Déterminer si les clean merchants correspondent directement (même marque)
-            is_direct_clean_match = False
-            try:
-                from app.services.recurrence_detector import get_clean_merchant
-                cm_cand = get_clean_merchant(cand.description)
-                cm_bank = get_clean_merchant(bank_label)
-                if cm_cand and cm_bank and (cm_cand.upper() == cm_bank.upper() or cm_cand.upper() in cm_bank.upper() or cm_bank.upper() in cm_cand.upper()):
-                    is_direct_clean_match = True
-            except Exception:
-                pass
 
-            # Tolérance de montant assouplie pour factures fluctuantes / hors-forfait (facteur 5, ou 10 si affinité forte)
+            # Tolérance de montant assouplie pour factures fluctuantes / hors-forfait (le nom est proche à ce stade)
             exp_amt = abs(float(cand.amount or 0.0))
             act_amt = abs_amount
             if exp_amt <= 0 or act_amt <= 0:
                 continue
 
-            max_factor = 10.0 if txt_score >= 20 else 5.0
-            min_allowed = exp_amt / max_factor
-            max_allowed = exp_amt * max_factor
+            min_allowed = exp_amt / tol.DEVIANT_MAX_FACTOR
+            max_allowed = exp_amt * tol.DEVIANT_MAX_FACTOR
             if not (min_allowed <= act_amt <= max_allowed):
                 continue
             if amount_paid_to_other_payee(db, cand, bank_label, act_amt, target_dt):
@@ -776,7 +767,7 @@ def check_reconciliation(
             # Le montant le plus proche l'emporte : plusieurs prévisions d'un même créancier (les assurances d'une
             # banque, sous un seul libellé) ne se départagent ni par le libellé ni par la date
             amount_score = deviant_amount_score(exp_amt, act_amt)
-            valid_matches.append((cand, exp_amt, act_amt, txt_score + tmp_score + amount_score, is_direct_clean_match))
+            valid_matches.append((cand, exp_amt, act_amt, txt_score + tmp_score + amount_score))
 
         if not valid_matches:
             return None
@@ -784,13 +775,13 @@ def check_reconciliation(
         # Trier par score décroissant
         valid_matches.sort(key=lambda x: x[3], reverse=True)
         collision = (len(valid_matches) > 1 and (valid_matches[0][3] - valid_matches[1][3]) < 10)
-        best_cand, best_exp, best_act, total_sc, is_direct_clean = valid_matches[0]
+        best_cand, best_exp, best_act, _total = valid_matches[0]
 
-        # Pour un match marchand direct et ratio <= 3.0 : auto-liaison directe (score 90).
+        # Ratio <= 3.0 : auto-liaison directe (score 90).
         # De ×3 à ×5 (facture avec hors-forfait) : rattachée, à vérifier. Au-delà de ×5, seulement une suggestion, sous
         # le seuil où l'Auto-Pilote rattache (60) : un achat de 8,40 € ne remplace plus de lui-même une prévision de 64 €
-        is_standard_deviant = ((best_exp / 3.0) <= best_act <= (best_exp * 3.0))
-        is_extreme_deviant = not ((best_exp / 5.0) <= best_act <= (best_exp * 5.0))
+        is_standard_deviant = ((best_exp / tol.DEVIANT_STANDARD_FACTOR) <= best_act <= (best_exp * tol.DEVIANT_STANDARD_FACTOR))
+        is_extreme_deviant = not ((best_exp / tol.DEVIANT_EXTREME_FACTOR) <= best_act <= (best_exp * tol.DEVIANT_EXTREME_FACTOR))
         if is_standard_deviant:
             final_score = 90 if not collision else 65
         elif not is_extreme_deviant:
@@ -837,8 +828,8 @@ def check_reconciliation(
 
     # 2.B : Si aucun match libre, vérifier si c'est le pendant miroir d'un virement interne
     # (soit déjà apparié dans ce même lot dans matched_ids, soit déjà rapproché sur l'autre compte)
-    start_mirror = tx_date - timedelta(days=15)
-    end_mirror = tx_date + timedelta(days=15)
+    start_mirror = tx_date - timedelta(days=tol.TRANSFER_DAYS)
+    end_mirror = tx_date + timedelta(days=tol.TRANSFER_DAYS)
     base_mirror_query = db.query(Transaction).filter(
         Transaction.date_operation >= start_mirror,
         Transaction.date_operation <= end_mirror,
@@ -888,8 +879,8 @@ def check_reconciliation(
 
     # 3. Recherche d'un virement orphelin inter-comptes (Auto-linking)
     if account_id:
-        start_orphan = tx_date - timedelta(days=15)
-        end_orphan = tx_date + timedelta(days=15)
+        start_orphan = tx_date - timedelta(days=tol.TRANSFER_DAYS)
+        end_orphan = tx_date + timedelta(days=tol.TRANSFER_DAYS)
 
         raw_num = float(tx_amount)
         if raw_num < 0:

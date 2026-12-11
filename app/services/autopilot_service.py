@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.services.history_service import grouped_action, record_action, snapshot_entity
 from app.services import stats_cache
+from app.services import reconciliation_tolerances as tol
 from app.services.bank_sync_scheduler import (
     save_pending_sync_data,
     save_last_statement_snapshot,
@@ -930,12 +931,12 @@ def process_incoming_batch(
 
                     # 2. Recherche par montant exact (-30j / +7j)
                     if not suspected_dup:
-                        d_start = op_date - timedelta(days=30)
-                        d_end = op_date + timedelta(days=7)
+                        d_start = op_date - timedelta(days=tol.POSSIBLE_DUPLICATE_DAYS_BEFORE)
+                        d_end = op_date + timedelta(days=tol.POSSIBLE_DUPLICATE_DAYS_AFTER)
                         dup_q = db.query(Transaction).filter(
                             Transaction.reconciliation_date == None,
-                            Transaction.amount >= amt - 0.01,
-                            Transaction.amount <= amt + 0.01,
+                            Transaction.amount >= amt - tol.SAME_AMOUNT_EPSILON,
+                            Transaction.amount <= amt + tol.SAME_AMOUNT_EPSILON,
                             Transaction.date_operation >= d_start,
                             Transaction.date_operation <= d_end
                         )
@@ -961,8 +962,8 @@ def process_incoming_batch(
 
                     # 3. Recherche par affinité marchande récurrente fluctuante (-7j / +7j)
                     if not suspected_dup:
-                        d_start_rec = op_date - timedelta(days=7)
-                        d_end_rec = op_date + timedelta(days=7)
+                        d_start_rec = op_date - timedelta(days=tol.POSSIBLE_DUPLICATE_DEVIANT_DAYS)
+                        d_end_rec = op_date + timedelta(days=tol.POSSIBLE_DUPLICATE_DEVIANT_DAYS)
                         fluct_q = db.query(Transaction).filter(
                             Transaction.reconciliation_date == None,
                             Transaction.date_operation >= d_start_rec,
@@ -991,7 +992,8 @@ def process_incoming_batch(
                             # Même marchand mais montant sans rapport (un achat de 81,70 € face à un abonnement de 9,95 €) :
                             # ce n'est pas la même opération
                             cand_amt = abs(float(cand.amount or 0.0))
-                            if not (cand_amt > 0 and cand_amt / 3.0 <= amt <= cand_amt * 3.0):
+                            factor = tol.POSSIBLE_DUPLICATE_AMOUNT_FACTOR
+                            if not (cand_amt > 0 and cand_amt / factor <= amt <= cand_amt * factor):
                                 continue
                             has_rec = (cand.recurrence_id is not None)
                             txt_sc = 0
@@ -1000,7 +1002,8 @@ def process_incoming_batch(
                                 txt_sc = compute_text_score(cand.description, raw_bank_lbl, candidate_cat=cand.category, db=db)
                             except Exception:
                                 pass
-                            if txt_sc >= 20 or (has_rec and txt_sc >= 15):
+                            if (txt_sc >= tol.POSSIBLE_DUPLICATE_MIN_TEXT_SCORE
+                                    or (has_rec and txt_sc >= tol.POSSIBLE_DUPLICATE_RECURRENCE_MIN_TEXT_SCORE)):
                                 suspected_dup = cand
                                 break
 
@@ -2720,8 +2723,8 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
     if not acc_id or not tx.date_operation:
         return []
 
-    start_d = tx.date_operation - timedelta(days=30)
-    end_d = tx.date_operation + timedelta(days=15)
+    start_d = tx.date_operation - timedelta(days=tol.REVIEW_DAYS_BEFORE)
+    end_d = tx.date_operation + timedelta(days=tol.REVIEW_DAYS_AFTER)
 
     is_exp = (tx.type != "income")
 
@@ -2789,7 +2792,8 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
         rel_diff = (amt_diff / max_amt) if max_amt > 0 else 0.0
 
         # Montant au centime près (autorise les libellés bancaires opaques comme passerelles PayPal/Stripe)
-        has_exact_amount = (amt_diff <= 0.05) or (c.recurrence_id is not None and amt_diff <= 0.20)
+        has_exact_amount = ((amt_diff <= tol.REVIEW_EXACT_AMOUNT_EPSILON)
+                            or (c.recurrence_id is not None and amt_diff <= tol.REVIEW_RECURRENCE_EXACT_AMOUNT_EPSILON))
 
         # Affinité textuelle (sous-chaîne significative, tokens partagés hors passerelles, ou score sémantique)
         _gateway_noise = {
@@ -2813,7 +2817,7 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
         try:
             from app.services.reconciliation_engine import compute_text_score
             text_sc = compute_text_score(c.description, tx.raw_description or tx.description, candidate_cat=c.category, db=db)
-            has_semantic_match = (text_sc >= 8)
+            has_semantic_match = (text_sc >= tol.REVIEW_MIN_TEXT_SCORE)
         except Exception:
             pass
 
@@ -2830,7 +2834,7 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
         if not has_exact_amount and tied_to_other_bank_line(c, tx.raw_description or tx.description, own_csv_ids, db=db):
             # Prévision déjà rattachée à une autre ligne de la banque, au libellé sans rapport
             continue
-        if not has_exact_amount and tx_gateway and rel_diff > 0.35:
+        if not has_exact_amount and tx_gateway and rel_diff > tol.REVIEW_MAX_GAP_RATIO:
             # Libellé de passerelle (PayPal) : il a payé tout et n'importe quoi, seul un montant proche désigne la
             # prévision (un paiement de 118,40 € n'est pas l'abonnement à 2,99 € payé par PayPal)
             continue
@@ -2844,7 +2848,7 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
             is_valid_candidate = True
         elif has_known_bank_label:
             is_valid_candidate = True
-        elif has_text_affinity and (rel_diff <= 0.35 or amt_diff <= 15.00):
+        elif has_text_affinity and (rel_diff <= tol.REVIEW_MAX_GAP_RATIO or amt_diff <= tol.REVIEW_MAX_GAP_EUROS):
             # Même marchand/motif identifié avec montant variable ou ajusté
             is_valid_candidate = True
         elif has_text_affinity and not generic_only and (c.recurrence_id is not None or has_semantic_match):
@@ -3344,7 +3348,8 @@ def validate_review_transaction(
     # vérifier si une prévision récurrente évidente existe sur la même date/montant pour la lier.
     if not force_keep_current:
         cands = find_candidate_forecasts_for_tx(db, tx, limit=1)
-        if cands and cands[0]["recurrence_id"] is not None and cands[0]["amt_diff"] <= 0.05:
+        if (cands and cands[0]["recurrence_id"] is not None
+                and cands[0]["amt_diff"] <= tol.REVIEW_EXACT_AMOUNT_EPSILON):
             return link_review_transaction(
                 db,
                 tx_id=tx_id,
