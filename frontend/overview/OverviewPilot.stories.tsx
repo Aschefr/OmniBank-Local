@@ -19,8 +19,8 @@ export const ReviewDecisions:StoryObj<typeof OverviewPilot> = {
         await waitFor(()=>expect(canvas.getByRole('dialog')).toBeVisible());
         await expect(canvas.getByText('99+')).toBeVisible();
         await expect(canvas.getByText('Budget <local>')).toBeVisible();
-        await expect(canvas.getByText('10.01 ➔')).toBeVisible();
-        await userEvent.click(canvas.getByRole('checkbox'));
+        await expect(canvas.getByText('10.01 →')).toBeVisible();
+        await userEvent.click(canvas.getByRole('switch'));
         await expect(args.toggle).toHaveBeenCalledOnce();
         await userEvent.click(canvas.getByRole('button',{name:/Centre de Contrôle/i}));
         await expect(args.navigate).toHaveBeenCalledOnce();
@@ -44,5 +44,24 @@ export const DesktopHover:StoryObj<typeof OverviewPilot> = {
         await waitFor(() => expect(canvas.getByRole('dialog')).toBeVisible());
         await userEvent.unhover(trigger);
         await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull(), {timeout:3000});
+    },
+};
+export const BudgetProposalStates:StoryObj<typeof OverviewPilot> = {
+    play:async ({canvas,userEvent}) => {
+        overviewPilot.current?.update({is_enabled:true,threshold:85},[
+            {id:1,decision_type:'budget_creation_suggestion',action:'AUTO_COMMIT',label:'Loisirs',amount:80},
+            {id:2,decision_type:'budget_creation_suggestion',action:'SUGGESTED',label:'Cadeaux',amount:40},
+            {id:3,decision_type:'budget_creation_suggestion',action:'EXPIRED',label:'Shopping',amount:52.19},
+            {id:4,decision_type:'budget_recalibration',action:'DISMISSED',label:'Sport',amount:0},
+        ]);
+        await userEvent.click(await canvas.findByTitle(fr.overview_autopilot_btn_active));
+        await waitFor(()=>expect(canvas.getByRole('dialog')).toBeVisible());
+        await expect(canvas.getByText(fr.autopilot_action_budget_created)).toBeVisible();
+        await expect(canvas.getByText(fr.autopilot_action_budget_proposal_pending)).toBeVisible();
+        await expect(canvas.getByText(fr.autopilot_action_budget_proposal_expired)).toBeVisible();
+        await expect(canvas.getByText(fr.autopilot_action_budget_recalib_dismissed)).toBeVisible();
+        // Une proposition non appliquée n'affiche pas un « + » vert comme une rentrée d'argent
+        await expect(canvas.getByText('52.19')).toBeVisible();
+        await expect(canvas.queryByText('+52.19')).toBeNull();
     },
 };

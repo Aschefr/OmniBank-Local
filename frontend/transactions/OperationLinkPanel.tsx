@@ -78,7 +78,7 @@ export function OperationLinkPanel({ search, save, current, t }: Props) {
                 </div>
                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTarget(null)}>{t('btn_cancel')}</button>
-                    <button type="button" className="btn btn-primary btn-sm" id="op_link_confirm_btn" disabled={busy} onClick={submit} style={{ background: 'var(--accent)', color: 'white', border: 'none', fontWeight: '700' }}>
+                    <button type="button" className="btn btn-primary btn-sm" id="op_link_confirm_btn" disabled={busy} onClick={submit} style={{ fontWeight: '700' }}>
                         {busy ? '⏳ Liaison en cours...' : '🔗 Confirmer la liaison'}
                     </button>
                 </div>

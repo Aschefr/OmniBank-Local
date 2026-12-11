@@ -41,7 +41,7 @@ export function SeriesActions({reconciled, t, edit, locate, detach}: SeriesActio
     const button = {whiteSpace:'nowrap', fontSize:12, padding:'4px 10px', borderRadius:6, cursor:'pointer', fontWeight:600} as const;
     return <>
         <p style={{fontSize:12, color:'var(--text-muted)', margin:0, lineHeight:1.3, flex:'1 1 220px'}}>{t('hint_recurrence_edit')}</p>
-        <button type="button" style={{...button, border:'1px solid var(--primary-color, var(--accent))', background:'var(--primary-color, var(--accent))', color:'white'}} onClick={edit}>{t('btn_edit_recurrence')}</button>
+        <button type="button" style={{...button, border:'1px solid var(--accent-button, var(--accent))', background:'var(--accent-button, var(--accent))', color:'white'}} onClick={edit}>{t('btn_edit_recurrence')}</button>
         <button type="button" style={{...button, border:'1px solid var(--accent)', background:'transparent', color:'var(--accent)'}} onClick={locate}>{t('btn_go_recurrences')}</button>
         {reconciled && <button type="button" id="op_rec_detach_btn" style={{...button, border:'1px solid var(--border-color)', background:'transparent', color:'var(--text-muted)'}}
             title={t('form_detach_recurrence_title')} onClick={detach}>{t('form_detach_recurrence_btn')}</button>}

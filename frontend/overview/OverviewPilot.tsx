@@ -2,6 +2,7 @@ import {createRef, useEffect, useImperativeHandle, useRef, useState, type ReactN
 import {countdownLabel} from '../autopilot/status';
 import type {WidgetDecision, WidgetStatus} from './cockpitAutopilot';
 import {LineIcon} from '../layout/LineIcon';
+import {budgetProposalKind} from '../autopilot/decisionRowModel';
 
 type Translate=(key:string)=>string;
 interface Props {t:Translate; money(value:number):string; toggle():Promise<void>; refresh():Promise<void>; expire():void; navigate():void}
@@ -40,89 +41,99 @@ function PilotDecision({d,t,money}:{d:WidgetDecision;t:Translate;money:Props['mo
     let badgeClass = 'badge-blue';
     let typeLabel = t('autopilot_action_committed') || 'Saisie directe';
     let tooltipText = '';
-    let icon = '✨';
+    let icon = 'sparkle';
 
     if (d.decision_type === 'reconciliation' || d.decision_type === 'reconcile') {
         if (d.action === 'LINKED_COMING' || d.action === 'LINKED_COMING_PENDING_REVIEW') {
             badgeClass = 'badge-amber';
             typeLabel = t('autopilot_action_linked_coming') || 'Opération à venir liée';
             tooltipText = t('autopilot_action_linked_coming_desc') || 'L\'opération prévisionnelle a été rattachée à l\'annonce bancaire à venir.';
-            icon = '⏳';
+            icon = 'hourglass';
         } else if (d.action === 'AUTO_RECONCILED_DEVIANT') {
             badgeClass = 'badge-emerald';
             typeLabel = t('autopilot_action_deviant_confirmed') || 'Rapprochement ajusté';
             tooltipText = t('autopilot_action_deviant_confirmed_desc') || 'Le débit effectif a été pointé et le montant ajusté.';
-            icon = '⚡';
+            icon = 'lightning';
         } else {
             badgeClass = 'badge-emerald';
             typeLabel = t('autopilot_action_reconciled_confirmed') || 'Rapprochement confirmé';
             tooltipText = t('autopilot_action_reconciled_confirmed_desc') || 'Le débit effectif a été pointé et rapproché.';
-            icon = '⚡';
+            icon = 'check-circle';
         }
     } else if (d.action === 'AUTO_SKIPPED_UNRECONCILED' || d.decision_type === 'recurrence_skip') {
         badgeClass = 'badge-slate';
         typeLabel = t('autopilot_action_recurrence_skipped') || 'Échéance ignorée';
         tooltipText = t('autopilot_action_recurrence_skipped_desc') || 'Échéance récurrente non débitée après 30 jours : ignorée pour préserver l\'exactitude du solde.';
-        icon = '⊝';
+        icon = 'skip-forward';
     } else if (d.action === 'AUTO_CLOSED_SKIPPED' || d.decision_type === 'recurrence_close') {
         badgeClass = 'badge-slate';
         typeLabel = t('autopilot_action_recurrence_closed') || 'Abonnement clôturé';
         tooltipText = t('autopilot_action_recurrence_closed_desc') || 'Modèle de récurrence clôturé automatiquement après 3 échéances consécutives non prélevées.';
-        icon = '🔒';
+        icon = 'lock-simple';
     } else if (d.decision_type === 'recurrence_promotion' && d.details && d.details.decision_reason === 'first_month_fixed') {
         badgeClass = 'badge-purple';
         typeLabel = t('autopilot_action_first_month_recurrence') || 'Récurrence (1er mois)';
         tooltipText = t('autopilot_action_first_month_recurrence_desc') || '';
-        icon = '🔄';
+        icon = 'repeat';
     } else if (d.decision_type === 'recurrence' || d.decision_type === 'recurrence_promoted' || d.decision_type === 'recurrence_promotion') {
         badgeClass = 'badge-purple';
         typeLabel = t('autopilot_action_promoted') || 'Récurrence';
-        icon = '🔄';
+        icon = 'repeat';
     } else if (d.decision_type === 'recurrence_hike') {
         badgeClass = 'badge-purple';
         typeLabel = t('autopilot_action_hike') || 'Hausse propagée';
-        icon = '🔄';
+        icon = 'repeat';
     } else if (d.decision_type === 'budget_recurrence_sync') {
         badgeClass = 'badge-amber';
         typeLabel = t('autopilot_action_budget_synced') || 'Budget synchronisé';
         tooltipText = t('autopilot_action_budget_synced_desc') || 'Enveloppe budgétaire automatiquement mise à jour suite à l\'ajustement ou la promotion d\'une récurrence.';
-        icon = '🎯';
+        icon = 'target';
     } else if (d.decision_type === 'budget_enrichment_suggestion') {
         badgeClass = 'badge-amber';
         typeLabel = t('autopilot_action_budget_enriched') || 'Catégorie rattachée';
         tooltipText = t('autopilot_action_budget_enriched_desc') || 'Nouvelle catégorie de dépense récurrente intégrée automatiquement à une enveloppe budgétaire existante.';
-        icon = '🎯';
-    } else if (d.decision_type === 'budget' || d.decision_type === 'budget_adjustment' || d.decision_type === 'budget_suggestion') {
-        badgeClass = 'badge-amber';
-        typeLabel = t('autopilot_action_budget_recalibrated') || 'Budget';
-        icon = '🎯';
+        icon = 'target';
+    } else if (budgetProposalKind(d)) {
+        const kind = budgetProposalKind(d)!;
+        badgeClass = /_(dismissed|expired)$/.test(kind) ? 'badge-slate' : 'badge-amber';
+        typeLabel = t('autopilot_action_' + kind);
+        icon = 'target';
     } else if (d.decision_type === 'transfer_link') {
         badgeClass = 'badge-blue';
         typeLabel = t('autopilot_action_transfer_linked') || 'Virement lié';
         tooltipText = t('autopilot_action_transfer_linked_desc') || 'Virement interne détecté et automatiquement rapproché entre vos comptes.';
-        icon = '🔄';
+        icon = 'link';
     } else if (d.action === 'AUTO_COMMIT_COMING') {
         badgeClass = 'badge-blue';
         typeLabel = t('autopilot_action_coming_detected') || 'Débit à venir';
         tooltipText = t('autopilot_action_coming_detected_desc') || 'Opération bancaire à venir annoncée par la banque.';
-        icon = '⏳';
+        icon = 'hourglass';
     }
 
     let amount:ReactNode='';
     let color='text-main';
-    if (badgeClass==='badge-slate') {
+    const proposal=budgetProposalKind(d);
+    if (badgeClass==='badge-slate' && !proposal) {
         amount=<span style={{textDecoration:'line-through',opacity:0.65}}>-{money(Math.abs(d.amount))}</span>;
         color='text-muted';
     } else if (d.decision_type==='budget_recurrence_sync' && d.details?.old_amount!==undefined && d.details.new_amount!==undefined) {
-        amount=<><span style={{fontSize:11,opacity:0.7}}>{money(d.details.old_amount)} ➔</span> {money(d.details.new_amount)}</>;
-    } else if (d.amount!=null) {
+        amount=<><span style={{fontSize:11,opacity:0.7}}>{money(d.details.old_amount)} →</span> {money(d.details.new_amount)}</>;
+    } else if (proposal && proposal!=='budget_created' && proposal!=='budget_recalibrated' && d.amount!=null && Math.abs(d.amount)>=0.005) {
+        amount=money(Math.abs(d.amount));
+        color=badgeClass==='badge-slate' ? 'text-muted' : 'text-main';
+    } else if (d.amount!=null && Math.abs(d.amount)>=0.005) {
         amount=(d.amount>0?'+':'')+money(d.amount);
         if (d.amount>0 && d.decision_type!=='transfer_link') color='text-green';
+    } else {
+        amount='—';
+        color='text-muted';
     }
-    return <div className="ov-ap-decision-card"><div className="ov-ap-decision-left">
-        <div className={'ov-ap-decision-badge '+badgeClass} title={tooltipText}><span>{icon}</span>{' '}<span>{typeLabel}</span></div>
+    const tone=badgeClass.replace('badge-','');
+    const category=d.category && d.category!=='—' ? d.category : '';
+    return <div className={'ov-ap-decision-card is-'+tone}><span className="ov-ap-decision-ico" aria-hidden="true"><LineIcon name={icon} size={16}/></span>
+        <div className="ov-ap-decision-left">
         <span className="ov-ap-decision-label" title={d.label || ''}>{d.label || 'Opération'}</span>
-        {d.category && <span className="ov-ap-decision-cat">{d.category}</span>}</div>
+        <span className="ov-ap-decision-cat"><span className={'ov-ap-decision-badge '+badgeClass} title={tooltipText}>{typeLabel}</span>{category && <> · {category}</>}</span></div>
         <div className="ov-ap-decision-right"><span className={'ov-ap-decision-amount '+color+' privacy-blur'}>{amount}</span>
         <span className="ov-ap-decision-time">{d.created_at && relativeTime(d.created_at)}</span></div></div>;
 }
@@ -194,32 +205,33 @@ export function OverviewPilot({t,money,toggle,expire,refresh,navigate}:Props) {
         <div id="ovAutopilotBackdrop" className={'ov-autopilot-backdrop'+(open && window.innerWidth<=768?' active':'')}
             style={{display:open && window.innerWidth<=768?'block':'none'}} onClick={close}/>
         <div id="ovAutopilotPopover" className={'overview-autopilot-popover'+(open?' active':'')} role="dialog" style={{display:open?'block':'none'}} onMouseEnter={keep} onMouseLeave={schedule}>
-            {!model ? <div className="ov-ap-popover-body" style={{padding:16,textAlign:'center',color:'var(--text-muted)'}}>⏳ {t('loading')}</div> : <>
+            {!model ? <div className="ov-ap-popover-body" style={{padding:16,textAlign:'center',color:'var(--text-muted)'}}><LineIcon name="hourglass" size={14}/> {t('loading')}</div> : <>
             <div className="ov-ap-popover-header"><div className="ov-ap-popover-title-row">
                 <div className="ov-ap-popover-title"><PilotIcon size={16}/><span>{t('overview_autopilot_popover_title')}</span></div>
                 <div className="ov-ap-toggle-switch-wrapper"><span className={'ov-ap-status-pill '+(enabled?'is-active':'is-inactive')}>{t(enabled?'autopilot_status_active':'autopilot_status_inactive')}</span>
-                    <label className="ov-ap-switch" title={enabled?'Désactiver':'Activer'}><input type="checkbox" id="ovApQuickToggle" checked={enabled} disabled={saving}
+                    <label className="ov-ap-switch" title={enabled?'Désactiver':'Activer'}><input type="checkbox" role="switch" aria-label={t('overview_autopilot_popover_title')} id="ovApQuickToggle" checked={enabled} disabled={saving}
                         onChange={async()=>{setSaving(true);try{await toggle();}finally{setSaving(false);}}}/><span className="ov-ap-slider"/></label>
-                    <button type="button" className="ov-ap-close-btn" onClick={close} title={t('btn_close')} aria-label={t('btn_close')}>✕</button>
+                    <button type="button" className="ov-ap-close-btn" onClick={close} title={t('btn_close')} aria-label={t('btn_close')}><LineIcon name="x" size={16}/></button>
                 </div></div>
                 <div className="ov-ap-timing-grid"><div className="ov-ap-timing-card">
-                    <div className="ov-ap-timing-label"><span>⏱️</span><span>{t('overview_autopilot_last_exec')}</span></div>
+                    <div className="ov-ap-timing-label"><LineIcon name="clock-counter-clockwise" size={15}/><span>{t('overview_autopilot_last_exec')}</span></div>
                     <div className="ov-ap-timing-value" title={last?new Date(last).toLocaleString():''}>{last?<>{relativeTime(last)} <span style={{opacity:0.75,fontSize:10}}>({new Date(last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})</span></>
                         :<span style={muted}>{t('overview_autopilot_no_past_exec')}</span>}</div></div>
-                    <div className="ov-ap-timing-card"><div className="ov-ap-timing-label"><span>⏳</span><span>{t('overview_autopilot_next_exec')}</span></div>
+                    <div className="ov-ap-timing-card"><div className="ov-ap-timing-label"><LineIcon name="clock" size={15}/><span>{t('overview_autopilot_next_exec')}</span></div>
                     <div className="ov-ap-timing-value" id="ovApNextTimingValue">{enabled && status?.bank_auto_sync_enabled && model.end!=null ? <>
-                        <span id="ovApNextCountdownBadge" className="ov-ap-countdown-badge">⏳ {remaining<=0?t('overview_autopilot_next_exec_imminent'):countdownLabel(remaining,true)}</span>
-                        {!status.vault_unlocked && <span style={{fontSize:9.5,color:'#f59e0b',display:'block',marginTop:2}} title={t('overview_autopilot_next_exec_vault_locked')}>⚠️ {t('autopilot_vault_locked')}</span>}</>
-                        :<span style={muted}>{enabled?'⚡ '+t('overview_autopilot_next_exec_ondemand'):'⏸️ '+t('overview_autopilot_btn_inactive')}</span>}</div></div></div>
-                <div className="ov-ap-popover-sub" style={{marginTop:8}}><span>🎯 {t('overview_autopilot_tolerance')} : <strong>{Math.round(status?.threshold || 85)}%</strong></span></div>
+                        <span id="ovApNextCountdownBadge" className="ov-ap-countdown-badge">{remaining<=0?t('overview_autopilot_next_exec_imminent'):countdownLabel(remaining,true)}</span>
+                        {!status.vault_unlocked && <span style={{fontSize:9.5,color:'#f59e0b',display:'block',marginTop:2}} title={t('overview_autopilot_next_exec_vault_locked')}><LineIcon name="lock-simple" size={11}/> {t('autopilot_vault_locked')}</span>}</>
+                        :<span style={muted}>{t(enabled?'overview_autopilot_next_exec_ondemand':'overview_autopilot_btn_inactive')}</span>}</div></div>
+                    <div className="ov-ap-timing-card"><div className="ov-ap-timing-label"><LineIcon name="target" size={15}/><span>{t('overview_autopilot_tolerance')}</span></div>
+                    <div className="ov-ap-timing-value">{Math.round(status?.threshold || 85)} %</div></div></div>
             </div>
-            <div className="ov-ap-popover-body"><div className="ov-ap-section-title"><span>⚡ {t('overview_autopilot_recent_actions')}</span>
+            <div className="ov-ap-popover-body"><div className="ov-ap-section-title"><span>{t('overview_autopilot_recent_actions')}</span>
                 {model.decisions.length>0 && <span className="ov-ap-actions-count">{model.decisions.length}</span>}</div>
                 {model.decisions.length ? model.decisions.map((d,index)=><PilotDecision key={d.id ?? index} d={d} t={t} money={money}/>)
-                    : <div className="ov-ap-empty-state"><div className="ov-ap-empty-icon">{enabled?'🛡️':'💤'}</div>
+                    : <div className="ov-ap-empty-state"><div className="ov-ap-empty-icon"><LineIcon name={enabled?'shield-check':'moon'} size={26}/></div>
                         <div className="ov-ap-empty-text">{t(enabled?'overview_autopilot_no_actions_active':'overview_autopilot_no_actions_inactive')}</div></div>}
             </div>
             <div className="ov-ap-popover-footer"><button type="button" className="ov-ap-footer-btn" onClick={()=>{close();navigate();}}>
-                <span>⚙️ {t('overview_autopilot_open_center')}</span><span className="ov-ap-footer-arrow">➔</span></button></div></>}
+                <span className="ov-ap-footer-text"><LineIcon name="sliders-horizontal" size={16}/>{t('overview_autopilot_open_center')}</span><LineIcon name="caret-right" size={16} className="ov-ap-footer-arrow"/></button></div></>}
         </div></div>;
 }

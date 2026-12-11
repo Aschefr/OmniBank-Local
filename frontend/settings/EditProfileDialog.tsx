@@ -1,8 +1,9 @@
 import {profileColor} from './profileColor';
-import {useState,useSyncExternalStore,type FormEvent} from 'react';
+import {useState,useSyncExternalStore,type CSSProperties,type FormEvent} from 'react';
 import {ProfileAppearance} from './ProfileAppearance';
 import {ProfilePinActions} from './ProfilePinActions';
 import {profileWorkspace} from './profileWorkspace';
+import {LineIcon} from '../layout/LineIcon';
 import type {Profile} from './profiles';
 import type {ShellActions} from '../layout/shellActions';
 type Actions = Pick<ShellActions['settings'],'closeMasterProfileModal'|'submitMasterProfileModal'|'_showManagePinModal'|'downloadCurrentProfileBackup'>;
@@ -15,6 +16,7 @@ export function ProfileEditor({profile,settings}:{profile:Profile;settings:Actio
     const [pending,setPending] = useState(false);
     const [error,setError] = useState('');
     const t = (key:string) => window.i18n.t(key);
+    const close = () => { if (!pending) settings.closeMasterProfileModal(); };
     async function submit(event:FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (pending) return;
@@ -28,65 +30,70 @@ export function ProfileEditor({profile,settings}:{profile:Profile;settings:Actio
         } catch (cause) {setError(cause instanceof Error ? cause.message : t('msg_save_error'));}
         finally {setPending(false);}
     }
-    return <div id="masterProfileModal" role="dialog" aria-modal="true" aria-labelledby="masterProfileModalTitleText" onKeyDown={event => { if (event.key === 'Escape' && !pending) settings.closeMasterProfileModal(); }} className="modal-overlay" style={{display: 'flex', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.15)', backdropFilter: 'none', zIndex: '10000', alignItems: 'center', justifyContent: 'center'}}>
-        <form onSubmit={submit} style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '480px', maxWidth: '94vw', maxHeight: '90vh', overflowY: 'auto', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3), 0 0 0 1px var(--accent-border)', color: 'var(--text-main)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px'}}>
-                <h3 id="masterProfileModalTitle" style={{margin: '0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)'}}>
-                    <span id="masterProfileModalIcon">{profile.icon || '👤'}</span>
-                    <span id="masterProfileModalTitleText" data-i18n="profiles_edit_modal_title">{t('profiles_edit_modal_title')}</span>
-                </h3>
-                <button type="button" disabled={pending} onClick={() => settings.closeMasterProfileModal()} style={{background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '18px', cursor: 'pointer', padding: '4px'}}>✕</button>
-            </div>
-            <div id="masterProfileModalIntro" style={{fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.5', background: 'var(--accent-subtle)', border: '1px solid var(--accent-border)', padding: '10px 12px', borderRadius: '8px', marginBottom: '16px'}} data-i18n="profiles_modal_intro">{t('profiles_modal_intro')}</div>
-            <div style={{marginBottom: '16px'}}>
-                <label htmlFor="masterProfileNameInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_name_label">{t('profiles_name_label')}</label>
-                <input type="text" id="masterProfileNameInput" autoFocus name="name" defaultValue={profile.name} placeholder={t('profiles_create_name_hint')} style={{width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '14px', outline: 'none'}} />
-            </div>
-            <div id="masterProfileAppearance"><ProfileAppearance fieldIds initialIcon={profile.icon || '👤'} initialColor={profileColor(profile.color)}
-                change={(icon,color) => setAppearance({icon,color})} preview={color => window.app?.applyProfileTheme?.(color)}/></div>
-            <div className="mpf-grid2" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px'}}>
-                <div>
-                    <label htmlFor="masterProfileCurrencySelect" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_currency_label">{t('profiles_currency_label')}</label>
-                    <select id="masterProfileCurrencySelect" name="currency" defaultValue={profile.currency || 'EUR'} style={{width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '13px'}}>
-                        <option value="EUR">€ (EUR)</option>
-                        <option value="USD">$ (USD)</option>
-                        <option value="GBP">£ (GBP)</option>
-                        <option value="CHF">CHF (Swiss Franc)</option>
-                        <option value="CAD">$ (CAD)</option>
-                    </select>
+    return <div id="masterProfileModal" role="dialog" aria-modal="true" aria-labelledby="masterProfileModalTitle" onKeyDown={event => { if (event.key === 'Escape') close(); }} className="modal-overlay mpf-overlay">
+        <form onSubmit={submit} className="modal mpf-modal">
+            <div className="modal-header">
+                <div className="modal-header-info">
+                    <h3 id="masterProfileModalTitle" className="modal-header-title">{t('profiles_edit_modal_title')}</h3>
+                    <div id="masterProfileModalIntro" className="modal-header-desc">{t('profiles_modal_intro')}</div>
                 </div>
-                <div>
-                    <label htmlFor="masterProfileDateFormatSelect" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_date_format_label">{t('profiles_date_format_label')}</label>
-                    <select id="masterProfileDateFormatSelect" name="date_format" defaultValue={profile.date_format || 'DD/MM/YYYY'} style={{width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '13px'}}>
-                        <option value="DD/MM/YYYY" data-i18n="date_fmt_ddmmyyyy">{t('date_fmt_ddmmyyyy')}</option>
-                        <option value="YYYY-MM-DD" data-i18n="date_fmt_yyyymmdd">{t('date_fmt_yyyymmdd')}</option>
-                        <option value="MM/DD/YYYY" data-i18n="date_fmt_mmddyyyy">{t('date_fmt_mmddyyyy')}</option>
-                    </select>
-                </div>
+                <button type="button" className="modal-close-btn" aria-label={t('btn_close')} disabled={pending} onClick={close}>✕</button>
             </div>
-            <div style={{marginBottom: '18px'}}>
-                <label htmlFor="masterProfilePayCycleDayInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}} data-i18n="profiles_pay_cycle_day_label">{t('profiles_pay_cycle_day_label')}</label>
-                <input type="number" id="masterProfilePayCycleDayInput" min="1" max="31" name="pay_cycle_day" defaultValue={profile.pay_cycle_day || 28} style={{width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', fontSize: '13px'}} />
-            </div>
-            <div id="masterProfileEditExtraSection" style={{borderTop: '1px solid var(--border-color)', paddingTop: '14px', marginBottom: '18px'}}>
-                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px'}}>
-                    <div>
-                        <div style={{fontSize: '12px', fontWeight: '600', color: 'var(--text-main)'}} data-i18n="profiles_pin_section_label">{t('profiles_pin_section_label')}</div>
-                        <div id="masterProfilePinStatusText" style={{fontSize: '11px', color: 'var(--text-muted)'}}>{t(profile.has_pin?'profiles_pin_status_protected':'profiles_pin_status_none')}</div>
+            <div className="mpf-body">
+                <div className="mpf-identity">
+                    <span id="masterProfileModalIcon" className="mpf-avatar" aria-hidden="true" style={{'--pc': appearance.color} as CSSProperties}>{appearance.icon}</span>
+                    <div className="mpf-field mpf-name">
+                        {/* Sur téléphone, pas de focus d'office : le clavier cacherait la moitié de la page */}
+                        <label htmlFor="masterProfileNameInput">{t('profiles_name_label')}</label>
+                        <input type="text" id="masterProfileNameInput" autoFocus={!window.matchMedia?.('(max-width: 768px)').matches} name="name" defaultValue={profile.name} placeholder={t('profiles_create_name_hint')} />
                     </div>
-                    <div id="masterProfileInlinePinBtnGroup" style={{display:'flex',gap:8}}><ProfilePinActions hasPin={!!profile.has_pin} translate={t} manage={() => {
+                </div>
+                <div id="masterProfileAppearance"><ProfileAppearance fieldIds initialIcon={profile.icon || '👤'} initialColor={profileColor(profile.color)}
+                    change={(icon,color) => setAppearance({icon,color})} preview={color => window.app?.applyProfileTheme?.(color)}/></div>
+                <div className="mpf-grid2">
+                    <div className="mpf-field">
+                        <label htmlFor="masterProfileCurrencySelect">{t('profiles_currency_label')}</label>
+                        <select id="masterProfileCurrencySelect" name="currency" defaultValue={profile.currency || 'EUR'}>
+                            <option value="EUR">€ (EUR)</option>
+                            <option value="USD">$ (USD)</option>
+                            <option value="GBP">£ (GBP)</option>
+                            <option value="CHF">CHF (Swiss Franc)</option>
+                            <option value="CAD">$ (CAD)</option>
+                        </select>
+                    </div>
+                    <div className="mpf-field">
+                        <label htmlFor="masterProfileDateFormatSelect">{t('profiles_date_format_label')}</label>
+                        <select id="masterProfileDateFormatSelect" name="date_format" defaultValue={profile.date_format || 'DD/MM/YYYY'}>
+                            <option value="DD/MM/YYYY">{t('date_fmt_ddmmyyyy')}</option>
+                            <option value="YYYY-MM-DD">{t('date_fmt_yyyymmdd')}</option>
+                            <option value="MM/DD/YYYY">{t('date_fmt_mmddyyyy')}</option>
+                        </select>
+                    </div>
+                </div>
+                <div className="mpf-field mpf-payday">
+                    <label htmlFor="masterProfilePayCycleDayInput">{t('profiles_pay_cycle_day_label')}</label>
+                    <input type="number" id="masterProfilePayCycleDayInput" min="1" max="31" inputMode="numeric" name="pay_cycle_day" defaultValue={profile.pay_cycle_day || 28} />
+                </div>
+                <div id="masterProfileEditExtraSection" className="mpf-group">
+                    <div className="mpf-pin">
+                        <LineIcon name={profile.has_pin ? 'lock-simple' : 'lock-simple-open'} size={18} />
+                        <div className="mpf-pin-text">
+                            <div className="mpf-pin-title">{t('profiles_pin_section_label')}</div>
+                            <div id="masterProfilePinStatusText" className="mpf-pin-status">{t(profile.has_pin?'profiles_pin_status_protected':'profiles_pin_status_none')}</div>
+                        </div>
+                    </div>
+                    <div id="masterProfileInlinePinBtnGroup" className="mpf-pin-actions"><ProfilePinActions hasPin={!!profile.has_pin} translate={t} manage={() => {
                         settings.closeMasterProfileModal(); settings._showManagePinModal(profile.id,!!profile.has_pin);
-                    }}/>
-                    </div>
+                    }}/></div>
+                    <button type="button" id="masterProfileQuickExportBackupBtn" className="btn btn-secondary mpf-export" onClick={() => settings.downloadCurrentProfileBackup()}>
+                        <LineIcon name="download-simple" size={16} />{t('profiles_backup_quick_export')}
+                    </button>
                 </div>
-                <div style={{display: 'flex', justifyContent: 'flex-end'}}>
-                    <button type="button" id="masterProfileQuickExportBackupBtn" className="btn btn-secondary" style={{fontSize: '12px', padding: '6px 12px'}} onClick={() => settings.downloadCurrentProfileBackup()} data-i18n="profiles_backup_quick_export">{t('profiles_backup_quick_export')}</button>
-                </div>
+                <div id="masterProfileError" role="alert" className="mpf-error" hidden={!error}><LineIcon name="warning-circle" size={16} />{error}</div>
             </div>
-            <div id="masterProfileError" role="alert" style={{display: error ? 'block' : 'none', color: '#ef4444', fontSize: '12px', marginBottom: '12px', background: 'rgba(239,68,68,0.1)', padding: '8px 12px', borderRadius: '6px'}}>{error}</div>
-            <div style={{display: 'flex', gap: '10px', justifyContent: 'flex-end'}}>
-                <button type="button" disabled={pending} className="btn btn-secondary" onClick={() => settings.closeMasterProfileModal()} data-i18n="btn_cancel">{t('btn_cancel')}</button>
-                <button className="btn btn-primary" id="masterProfileSubmitBtn" type="submit" disabled={pending} data-i18n="btn_confirm">{t('btn_confirm')}</button>
+            <div className="modal-footer-pinned">
+                <button type="button" disabled={pending} className="btn btn-secondary" onClick={close}>{t('btn_cancel')}</button>
+                <button className="btn btn-primary" id="masterProfileSubmitBtn" type="submit" disabled={pending}>{t('btn_save')}</button>
             </div>
         </form>
     </div>;

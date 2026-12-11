@@ -7,14 +7,14 @@ export const EditPayment:StoryObj<typeof EditSeries> = {
     args:{accounts:[{id:3,name:'Checking'},{id:4,name:'Savings'}]},
     play:async({canvas,userEvent,args})=>{
         const field=(key:string)=>canvas.getByLabelText(args.t(key));
-        for(const [key,value] of [['col_description','New transfer'],['col_amount','-89.21'],['wizard_th_day','22']]){
+        for(const [key,value] of [['edit_rec_label','New transfer'],['col_amount','-89.21'],['wizard_th_day','22']]){
             await userEvent.clear(field(key));
             await userEvent.type(field(key),value);
         }
         await userEvent.selectOptions(field('col_type'),'transfer');
-        await userEvent.selectOptions(field('label_from'),'3');
-        await userEvent.selectOptions(field('label_to'),'4');
-        await userEvent.click(canvas.getByRole('checkbox'));
+        await userEvent.selectOptions(field('edit_rec_from'),'3');
+        await userEvent.selectOptions(field('edit_rec_to'),'4');
+        await userEvent.click(canvas.getByRole('switch'));
         await userEvent.click(canvas.getByRole('button',{name:args.t('btn_save')}));
         await expect(args.save).toHaveBeenCalledWith(expect.objectContaining({description:'New transfer',amount:-89.21,day_of_month:22,
             from_account_id:3,to_account_id:4,type:'transfer',is_closed:true}));
@@ -32,14 +32,15 @@ export default {
 export const ChangeFrequency:StoryObj<typeof EditSeries> = {
     play:async ({canvas,userEvent,args}) => {
         const field=(key:string)=>canvas.getByLabelText(args.t(key));
-        await expect(field('col_month_of_year')).toBeDisabled();
+        await expect(canvas.queryByLabelText(args.t('col_month_of_year'))).toBeNull();
+        await expect(canvas.queryByLabelText(args.t('edit_rec_to'))).toBeNull();
         await userEvent.selectOptions(field('wizard_th_frequency'),'Yearly');
         await userEvent.selectOptions(field('col_month_of_year'),'2');
-        await userEvent.type(field('col_max_occurrences'),'2');
+        await userEvent.type(field('edit_rec_limit'),'2');
         await userEvent.selectOptions(field('col_type'),'income');
         await expect(field('col_category')).toHaveValue('');
         await userEvent.selectOptions(field('col_category'),'Salary');
-        await userEvent.selectOptions(field('label_to'),'3');
+        await userEvent.selectOptions(field('edit_rec_to'),'3');
         await userEvent.click(canvas.getByRole('button',{name:args.t('btn_save')}));
         await expect(args.save).toHaveBeenCalledWith(expect.objectContaining({amount:-100.05,category:'Salary',type:'income',to_account_id:3,
             frequency:'Yearly',month_of_year:2,max_occurrences:2}));

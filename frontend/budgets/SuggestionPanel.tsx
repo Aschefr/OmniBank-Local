@@ -1,6 +1,7 @@
 import {BudgetIcon as Icon} from './BudgetIcon';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {CommittedInput} from '../CommittedInput';
+import {LineIcon} from '../layout/LineIcon';
 import {createPortal} from 'react-dom';
 import type {budgetSuggestions,Panel,Proposal} from './suggestions';
 
@@ -34,14 +35,14 @@ function ProposalRow({proposal:p,index,actions,t,money}:Pick<Props,'actions'|'t'
         <div className="sg-main"><div className="sg-line">
             {p.targetId || (p.decisionId && p.kind!=='creation') ? <span className="sg-name">{name}</span> :
                 <CommittedInput type="text" className="sg-name-input" value={p.name} maxLength={60} aria-label={t('sg_name')} onCommit={v=>{actions.renameSuggestion(index,v);return p.name;}}/>}
-            <label className="sg-amount privacy-blur"><span className="sr-only">{label}</span>{p.kind==='addition' && <span aria-hidden="true">+</span>}
+            <label className="sg-amount privacy-blur"><span className="sr-only sg-amount-label">{label}</span>{p.kind==='addition' && <span aria-hidden="true">+</span>}
                 <CommittedInput type="number" inputMode="decimal" min="0" step="1" value={String(p.amount)} onCommit={v=>{actions.setSuggestionAmount(index,v);return String(p.amount);}}/>
                 <span className="sg-unit">{t(annual ? 'sg_unit_year' : 'sg_unit_month')}</span></label>
         </div><div className="sg-meta privacy-blur">{meta}{p.exceptional && ' · '+t('sg_meta_oneoff')}</div>
-        {p.categories.length>0 && <ul className="sg-cats">{p.categories.map(c=><li key={c} className="sg-cat"><span>{c}</span><span className="sg-cat-amt privacy-blur">{money(p.catAmounts[c] || 0)}</span>
+        {p.categories.length>0 && !(p.categories.length===1 && p.categories[0].toLowerCase()===name.toLowerCase()) && <ul className="sg-cats">{p.categories.map(c=><li key={c} className="sg-cat"><span>{c}</span><span className="sg-cat-amt privacy-blur">{money(p.catAmounts[c] || 0)}</span>
             {!p.decisionId && <button type="button" className="sg-cat-x" aria-label={t('sg_remove_cat',{cat:c})} onClick={()=>actions.removeSuggestionCategory(index,c)}><Icon name="close" size={12}/></button>}</li>)}</ul>}
         {hint && <p className="sg-hint">{hint}</p>}
-        {!!p.decisionId && <button type="button" className="sg-link sg-dismiss" onClick={()=>actions.dismissSuggestion(index)}>{t('sg_dismiss')}</button>}</div>
+        {!!p.decisionId && <button type="button" className="sg-link sg-dismiss" onClick={()=>actions.dismissSuggestion(index)}><LineIcon name="x-circle" className="sg-dismiss-ico"/>{t('sg_dismiss')}</button>}</div>
     </li>;
 }
 

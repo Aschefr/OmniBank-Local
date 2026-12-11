@@ -1,5 +1,5 @@
 import type {Meta,StoryObj} from '@storybook/react-vite';
-import {expect,fn} from 'storybook/test';
+import {expect,fn,within} from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import {SetupSummary,DemoBanner} from './SetupSummary';
 
@@ -12,7 +12,9 @@ export default {
 
 export const LaunchWithStatement:StoryObj<typeof SetupSummary> = {
     play:async ({canvas,args,userEvent}) => {
-        await expect(canvas.getByText(fr.wizard_recap_ai_on)).toBeVisible();
+        // « Activé » figure aussi dans le bloc Auto-Pilote : on vise le bloc Assistant IA
+        const ai = canvas.getByRole('heading',{name:fr.wizard_recap_ai}).closest<HTMLElement>('.wizard-recap-section')!;
+        await expect(within(ai).getByText(fr.wizard_recap_ai_on)).toBeVisible();
         await expect(canvas.getByText('Courant <USD>')).toBeVisible();
         await expect(canvas.getByText('12,34 $')).toBeVisible();
         await userEvent.click(canvas.getByRole('button',{name:fr.wizard_btn_launch_sync}));

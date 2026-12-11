@@ -26,3 +26,14 @@ export const CoveredCashflow:StoryObj<typeof HealthBadge> = {
         await expect(labels[0].title).not.toBe(labels[1].title);
     }
 };
+
+export const LineIconInsteadOfEmoji:StoryObj<typeof HealthBadge> = {
+    render:()=> <HealthBadge model={{organization:false,provisionalTip:'',stats:{rest_to_live:12}}}
+        t={key=>(fr as Record<string,string>)[key]} money={amount=>amount.toFixed(2)}/>,
+    play:async({canvasElement})=>{
+        const badge=canvasElement.querySelector<HTMLElement>('.overview-health-badge')!;
+        await expect(badge.querySelector('svg.line-ico')).not.toBeNull();
+        await expect(badge.textContent).toBe(fr.overview_health_ok.replace(/^\p{Extended_Pictographic}️?\s*/u,''));
+        await expect(/\p{Extended_Pictographic}/u.test(badge.textContent ?? '')).toBe(false);
+    }
+};

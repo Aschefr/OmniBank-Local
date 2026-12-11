@@ -2,15 +2,11 @@ import {useEffect, useRef, useState, useSyncExternalStore, type CSSProperties} f
 import type {ShellActions} from '../layout/shellActions';
 import {serverDialogSession, type FoundServer} from './serverConfig';
 import {ServerResults} from './ServerResults';
+import {LineIcon} from '../layout/LineIcon';
 
 type Server = ShellActions['server'];
 type Status = {kind: 'working' | 'error' | 'success' | 'empty'; text: string};
-const statusColors = {
-    working: ['rgba(51, 102, 255, 0.15)', 'var(--accent)'],
-    error: ['rgba(239, 68, 68, 0.15)', '#ef4444'],
-    success: ['rgba(54, 179, 126, 0.15)', 'var(--success)'],
-    empty: ['rgba(245, 158, 11, 0.15)', '#f59e0b'],
-};
+const statusIcons = {error: 'warning-circle', success: 'check-circle', empty: 'info'} as const;
 
 export function OfflineDemoBanner({server, t = translate}: Pick<ShellActions, 'server'> & {t?: Translate}) {
     const demo = useSyncExternalStore(serverDialogSession.subscribe, server.isDemoMode);
@@ -96,8 +92,8 @@ export function ServerConnectionForm({server, initial, t = translate}: {
         const found = await server.discoverServers(host.trim(), port.trim() || '8434', request);
         if (!isCurrent(request)) return;
         setServers(found);
-        setStatus(found.length ? {kind: 'success', text: t('server_connection_found', {count: found.length})}
-            : {kind: 'empty', text: t('server_connection_none')});
+        // La liste des serveurs trouvés se suffit : pas de message en double au-dessus
+        setStatus(found.length ? null : {kind: 'empty', text: t('server_connection_none')});
     }
 
     useEffect(() => {
@@ -110,63 +106,61 @@ export function ServerConnectionForm({server, initial, t = translate}: {
         };
     }, [initial]);
 
-    return <>
-        <div id="serverConfigModal" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); server.closeModal(); } }} role="dialog" aria-modal="true" aria-labelledby="serverConfigTitle" className="modal-overlay" style={{display: 'flex', position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(6px)', zIndex: '99998', alignItems: 'center', justifyContent: 'center'}}>
-        <div style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '440px', maxWidth: '92vw', padding: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)', color: 'var(--text-main)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px'}}>
-                <h3 id="serverConfigTitle" style={{margin: '0', fontSize: '18px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-main)'}}>
-                    <span aria-hidden="true">📡</span> <span>{t('server_connection_title')}</span>
-                </h3>
-                <button aria-label={t('btn_close')} onClick={() => server.closeModal()} style={{background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '18px', cursor: 'pointer'}}>✕</button>
-            </div>
-            <p style={{fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 16px 0', lineHeight: '1.5'}}>
-                {t('server_connection_help')}
-            </p>
-            <div style={{marginBottom: '14px'}}>
-                <label htmlFor="serverHostInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}}>{t('server_connection_host')}</label>
-                <input ref={hostInput} type="text" id="serverHostInput" value={host} onChange={event => setHost(event.currentTarget.value)} placeholder={t('server_connection_placeholder')} style={{width: '100%', fontSize: '14px', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} />
-            </div>
-            <div style={{marginBottom: '16px'}}>
-                <label htmlFor="serverPortInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '6px'}}>{t('server_connection_port')}</label>
-                <input type="number" id="serverPortInput" placeholder="8434" value={port} onChange={event => setPort(event.currentTarget.value)} style={{width: '100%', fontSize: '14px', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} />
-            </div>
-            <details open={hasCf || undefined} style={{marginBottom: '16px', fontSize: '12.5px', color: 'var(--text-muted)'}}>
-                <summary style={{cursor: 'pointer', fontWeight: '600', marginBottom: '8px'}}>{t('server_cf_access_title')}</summary>
-                <p style={{margin: '0 0 10px 0', fontSize: '12px', lineHeight: '1.45'}}>{t('server_cf_access_desc')}</p>
-                <div style={{marginBottom: '10px'}}>
-                    <label htmlFor="serverCfClientIdInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '4px'}}>{t('server_cf_client_id')}</label>
-                    <input type="text" id="serverCfClientIdInput" autoComplete="off" value={cfClientId} onChange={event => setCfClientId(event.currentTarget.value)} placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.access" style={{width: '100%', fontSize: '13px', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} />
+    return <div id="serverConfigModal" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); server.closeModal(); } }} role="dialog" aria-modal="true" aria-labelledby="serverConfigTitle" className="modal-overlay srv-overlay">
+        <div className="modal srv-modal">
+            <div className="modal-header">
+                <div className="modal-header-info">
+                    <h3 id="serverConfigTitle" className="modal-header-title">{t('server_connection_title')}</h3>
+                    <div className="modal-header-desc">{t('server_connection_help')}</div>
                 </div>
-                <div>
-                    <label htmlFor="serverCfClientSecretInput" style={{display: 'block', fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '4px'}}>{t('server_cf_client_secret')}</label>
-                    <input type="password" id="serverCfClientSecretInput" autoComplete="off" value={cfClientSecret} onChange={event => setCfClientSecret(event.currentTarget.value)} placeholder="••••••••" style={{width: '100%', fontSize: '13px', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)'}} />
+                <button type="button" className="modal-close-btn" aria-label={t('btn_close')} onClick={() => server.closeModal()}>✕</button>
+            </div>
+            <div className="srv-body">
+                <div className="srv-field">
+                    <label htmlFor="serverHostInput">{t('server_connection_host')}</label>
+                    <input ref={hostInput} type="text" id="serverHostInput" value={host} onChange={event => setHost(event.currentTarget.value)} placeholder={t('server_connection_placeholder')} />
                 </div>
-            </details>
-            <div id="serverConfigStatus" role="status" style={{display: status ? undefined : 'none', fontSize: '13px', padding: '10px 12px', borderRadius: '8px', marginBottom: '16px',
-                background: status && statusColors[status.kind][0] || undefined, color: status && statusColors[status.kind][1] || undefined}}>{status?.text}</div>
-            <div id="discoveredServersContainer" style={{marginBottom: '16px', display: servers === undefined ? 'none' : undefined}}>
-                <span style={{display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px'}}>{t('server_connection_results')}</span>
-                <div id="discoveredServersList" style={{display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '140px', overflowY: 'auto'}}>
-                    {servers !== undefined && <ServerResults servers={servers} t={t} connect={(ip, detectedPort) => {
-                        setHost(ip);
-                        setPort(detectedPort);
-                        void connect(true, ip, detectedPort);
-                    }} />}
+                <div className="srv-field">
+                    <label htmlFor="serverPortInput">{t('server_connection_port')}</label>
+                    <input type="number" id="serverPortInput" placeholder="8434" value={port} onChange={event => setPort(event.currentTarget.value)} />
+                </div>
+                <details className="srv-cf" open={hasCf || undefined}>
+                    <summary><LineIcon name="caret-right" size={14} />{t('server_cf_access_title')}</summary>
+                    <p>{t('server_cf_access_desc')}</p>
+                    <div className="srv-field">
+                        <label htmlFor="serverCfClientIdInput">{t('server_cf_client_id')}</label>
+                        <input type="text" id="serverCfClientIdInput" autoComplete="off" value={cfClientId} onChange={event => setCfClientId(event.currentTarget.value)} placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.access" />
+                    </div>
+                    <div className="srv-field">
+                        <label htmlFor="serverCfClientSecretInput">{t('server_cf_client_secret')}</label>
+                        <input type="password" id="serverCfClientSecretInput" autoComplete="off" value={cfClientSecret} onChange={event => setCfClientSecret(event.currentTarget.value)} placeholder="••••••••" />
+                    </div>
+                </details>
+                <button type="button" className="btn btn-secondary srv-detect" onClick={() => discover()}><LineIcon name="magnifying-glass" size={16} />{t('server_connection_detect')}</button>
+                <div id="serverConfigStatus" role="status" className={'srv-status' + (status ? ' is-' + status.kind : '')} hidden={!status}>
+                    {status && (status.kind === 'working' ? <span className="sxr-spin" aria-hidden="true" /> : <LineIcon name={statusIcons[status.kind]} size={16} />)}
+                    <span>{status?.text}</span>
+                </div>
+                <div id="discoveredServersContainer" className="srv-found" hidden={servers === undefined}>
+                    <span className="srv-found-title">{t('server_connection_results')}</span>
+                    <div id="discoveredServersList" className="srv-list">
+                        {servers !== undefined && <ServerResults servers={servers} t={t} connect={(ip, detectedPort) => {
+                            setHost(ip);
+                            setPort(detectedPort);
+                            void connect(true, ip, detectedPort);
+                        }} />}
+                    </div>
+                </div>
+                <div className="srv-more">
+                    <button type="button" className="btn btn-secondary srv-demo" onClick={() => server.enableDemoMode()}><LineIcon name="sparkle" size={16} />{t('server_connection_demo')}</button>
+                    <button type="button" className="btn srv-forget" onClick={() => server.resetLocalAppData()}><LineIcon name="trash" size={16} />{t('server_connection_forget')}</button>
+                    <PrivacyPolicyLink t={t} style={{display: 'block', textAlign: 'center', marginTop: '4px', fontSize: '12.5px'}} />
                 </div>
             </div>
-            <div style={{display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px'}}>
-                <button className="btn btn-secondary" style={{fontSize: '12px', padding: '8px 12px'}} onClick={() => discover()}>{t('server_connection_detect')}</button>
-                <div style={{display: 'flex', gap: '8px', marginLeft: 'auto'}}>
-                    <button className="btn btn-secondary" style={{fontSize: '13px'}} onClick={() => connect(false)}>{t('server_connection_test')}</button>
-                    <button className="btn btn-primary" style={{fontSize: '13px'}} onClick={() => connect(true)}>{t('btn_save')}</button>
-                </div>
-            </div>
-            <div style={{marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border-color)'}}>
-                <button className="btn btn-secondary" style={{width: '100%', fontSize: '12.5px', padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', borderStyle: 'dashed'}} onClick={() => server.enableDemoMode()}>{t('server_connection_demo')}</button>
-                <button className="btn btn-secondary" style={{width: '100%', marginTop: '8px', fontSize: '12px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)'}} onClick={() => server.resetLocalAppData()}>{t('server_connection_forget')}</button>
-                <PrivacyPolicyLink t={t} style={{display: 'block', textAlign: 'center', marginTop: '12px', fontSize: '12px'}} />
+            <div className="modal-footer-pinned">
+                <button type="button" className="btn btn-secondary" onClick={() => connect(false)}>{t('server_connection_test')}</button>
+                <button type="button" className="btn btn-primary" onClick={() => connect(true)}>{t('btn_save')}</button>
             </div>
         </div>
-    </div>
-    </>;
+    </div>;
 }

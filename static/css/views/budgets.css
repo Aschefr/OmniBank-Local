@@ -1301,4 +1301,5 @@
 /* Panneau de suggestions : proposition ciblée depuis une enveloppe, bouton « Écarter » */
 .sg-item--focus { background: var(--accent-subtle); transition: background 0.6s ease-out; }
 .sg-dismiss { margin-top: 2px; color: var(--text-muted); }
+.sg-dismiss-ico { display: none; }
 .sg-dismiss:hover { color: var(--danger); }

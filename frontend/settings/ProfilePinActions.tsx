@@ -6,13 +6,12 @@ interface Props {
 }
 
 export function ProfilePinActions({hasPin, translate, manage}: Props) {
-    const style = {fontSize: 12, padding: '4px 8px'};
     return <>
-        <button type="button" className="btn btn-secondary" style={style} onClick={manage}>
-            {hasPin ? translate('profiles_btn_change_pin', '✏️ Modifier PIN') : translate('profiles_btn_set_pin', '🔒 Configurer un PIN')}
+        <button type="button" className="btn btn-secondary" onClick={manage}>
+            {hasPin ? translate('profiles_btn_change_pin', 'Modifier le PIN') : translate('profiles_btn_set_pin', 'Configurer un PIN')}
         </button>
-        {hasPin && <button type="button" className="btn btn-danger" style={style} onClick={manage}>
-            {translate('profiles_btn_remove_pin', '🗑️ Supprimer PIN')}
+        {hasPin && <button type="button" className="btn btn-danger" onClick={manage}>
+            {translate('profiles_btn_remove_pin', 'Supprimer le PIN')}
         </button>}
     </>;
 }

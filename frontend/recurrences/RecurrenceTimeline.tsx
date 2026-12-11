@@ -97,7 +97,7 @@ export function RecurrenceTimeline(screen: TimelineProps) {
                             return <MonthSegment key={m} row={row} screen={screen} radius={radius} txs={(groups[m] ?? []).sort((a,b) => a.date_operation.localeCompare(b.date_operation))} />;
                         })}</div>
                     </div>
-                    <div id={'details_row_' + row.id} style={{ display: expanded.has(row.id) ? undefined : 'none', background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border-color)' }}>
+                    <div id={'details_row_' + row.id} className="gantt-details" style={{ display: expanded.has(row.id) ? undefined : 'none', background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border-color)' }}>
                         <div style={{ padding: '15px 20px' }}><div id={'details_content_' + row.id}>{expanded.has(row.id) && screen.details && <OccurrenceDetails {...screen.details(row.id)}/>}</div></div>
                     </div>
                 </Fragment>;

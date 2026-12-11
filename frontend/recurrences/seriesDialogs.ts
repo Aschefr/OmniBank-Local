@@ -58,6 +58,20 @@ export const seriesDialogs = controllerMethods<SeriesEditorHost>()({
             },
         },this.effects?.signal);
     },
+
+    // Rétablie : disparue lors du découpage des modules (v1.0.83), le bouton Supprimer l'appelait sans effet
+    async deleteTemplate(templateId: number) {
+        if (!await showInlineConfirm(window.i18n.t('title_deletion'), window.i18n.t('confirm_delete_template'))) return;
+        try {
+            const res = await API.del<{action_id?: number}>(`/api/recurrences/${templateId}`);
+            await window.app.refreshSidebar();
+            await this.loadData();
+            showUndoToast(window.i18n.t('msg_template_deleted'), res.action_id, () => this.loadData());
+        } catch (e) {
+            console.error(e);
+            showToast(window.i18n.t('rec_delete_error'), "error");
+        }
+    },
     
 
     async openEditModal(templateId: number, forceIsClosedState?: boolean) {

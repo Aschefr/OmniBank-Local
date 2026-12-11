@@ -257,6 +257,11 @@
 .gantt-header, .gantt-row {
     min-width: 860px;
 }
+/* Le détail déplié suit la zone visible quand les mois ont défilé de côté */
+.gantt-details {
+    position: sticky;
+    left: 0;
+}
 .gantt-mobile-swipe-hint {
     display: none;
 }

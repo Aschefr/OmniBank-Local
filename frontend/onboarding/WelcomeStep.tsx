@@ -11,7 +11,7 @@ const currencies = {
     EUR:'EUR (€) - Euro', USD:'USD ($) - Dollar US', GBP:'GBP (£) - Livre Sterling',
     CHF:'CHF - Franc Suisse', CAD:'CAD (CA$) - Dollar Canadien', JPY:'JPY (¥) - Yen Japonais',
 };
-const labelStyle = {fontSize:11, fontWeight:'bold', color:'var(--text-muted)', textTransform:'uppercase'} as const;
+const labelStyle = {fontSize:12.5, fontWeight:600, color:'var(--text-muted)'} as const;
 interface Props {
     initialTheme:string; initialCurrency:string; initialOrg:boolean;
     t(key:string):string;
@@ -47,7 +47,7 @@ export function WelcomeStep(props: Props) {
             <button key={id} className={'wizard-lang-btn' + (id === lang ? ' active' : '')} aria-pressed={id === lang}
                 disabled={busy} onClick={() => changeLanguage(id)}><span className={'fi fi-'+flag}/> {name}</button>)}</div>
         <div style={{marginTop:18,width:'100%',maxWidth:440}}>
-            <label style={{...labelStyle,letterSpacing:0.5}}>{t('wizard_theme_title') || "Thème d'affichage"}</label>
+            <label style={labelStyle}>{t('wizard_theme_title') || "Thème d'affichage"}</label>
             <div className="wizard-theme-picker">{themes.map(item =>
                 <button type="button" key={item.id} aria-pressed={theme === item.id} style={{font:'inherit',textAlign:'inherit',color:'inherit'}}
                     className={'wizard-theme-card'+(theme === item.id ? ' active' : '')}

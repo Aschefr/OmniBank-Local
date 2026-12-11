@@ -39,7 +39,7 @@ export function ForecastChoices({forecasts,select,link,t}:Choices & {t(key:strin
                     <span className="candidate-forecast-btn-wrap" style={{display:'inline-flex',alignItems:'center'}}>
                         {confirming===f.id ? <ForecastLinkPrompt t={t} busy={busy} confirm={() => void submit(f.id)} cancel={() => setConfirming(undefined)}/>
                             : <button type="button" className="btn btn-primary btn-sm" disabled={busy}
-                                style={{fontSize:12,fontWeight:700,padding:'5px 12px',display:'inline-flex',alignItems:'center',gap:4,background:'var(--accent)',color:'white',border:'none',borderRadius:6,cursor:'pointer'}}
+                                style={{fontSize:12,fontWeight:700,padding:'5px 12px',display:'inline-flex',alignItems:'center',gap:4,background:'var(--accent-button, var(--accent))',color:'white',border:'none',borderRadius:6,cursor:'pointer'}}
                                 onClick={e => { e.stopPropagation();setConfirming(f.id); }}><Icon name="link" size={14}/><span>{t('autopilot_review_btn_link_short')}</span></button>}
                     </span>
                 </div>

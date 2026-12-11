@@ -16,7 +16,7 @@ export const ProtectedProfile: StoryObj<typeof CreateProfileForm> = {
         await userEvent.click(submit);
         await expect(canvas.getByRole('alert')).toHaveTextContent(fr.msg_name_required);
         await userEvent.type(canvas.getByLabelText(fr.profiles_name_label), 'Association');
-        await userEvent.click(canvas.getByRole('checkbox'));
+        await userEvent.click(canvas.getByRole('switch'));
         await userEvent.click(submit);
         await expect(canvas.getByRole('alert')).toHaveTextContent(fr.profiles_create_pin_invalid);
         await userEvent.type(canvas.getByPlaceholderText(fr.profiles_create_pin_hint), '6831');
@@ -36,8 +36,8 @@ export const DateCycleAndCancel: StoryObj<typeof CreateProfileForm> = {
         const day = canvas.getByLabelText(fr.profiles_pay_cycle_day_label);
         await userEvent.clear(day);
         await userEvent.type(day,'12');
-        await userEvent.click(canvas.getByRole('checkbox'));
-        await userEvent.click(canvas.getByRole('checkbox'));
+        await userEvent.click(canvas.getByRole('switch'));
+        await userEvent.click(canvas.getByRole('switch'));
         await userEvent.click(canvas.getByRole('button',{name:fr.profiles_btn_create}));
         await expect(args.create).toHaveBeenCalledWith(expect.objectContaining({date_format:'YYYY-MM-DD',pay_cycle_day:12}));
         await expect(args.create).not.toHaveBeenCalledWith(expect.objectContaining({pin:expect.any(String)}));

@@ -1,6 +1,8 @@
 import type {CSSProperties} from 'react';
 import {CommittedInput} from '../CommittedInput';
 import {occurrenceFlags,type Occurrence} from './series';
+import {usePhoneLayout} from '../layout/usePhoneLayout';
+import {OccurrencesPhone} from './OccurrencesPhone';
 type T=(key:string)=>string;
 type AutoSkip={detailedTip:string;shortBadgeText:string}|null;
 export interface OccurrenceDetailsProps {
@@ -8,6 +10,8 @@ export interface OccurrenceDetailsProps {
     auto(tx:Occurrence):AutoSkip;save():void;edit():void;toggleClosed():void;remove():void;segment(tx:number,el:HTMLElement):void;
     change(id:number,patch:Partial<Pick<Occurrence,'amount'|'date_operation'>>):void;
     propagate(id:number):void;undo():void;restore(id:number):void;t:T;
+    /** Actions de la fiche téléphone (mêmes que le menu de l'échéance) */
+    skip?(id:number):void;reconcile?(id:number):void;confirm?(id:number):void;openOperation?(id:number):void;
 }
 const badges={
     adjusted:['⚡','rec_status_auto_adjusted','rgba(var(--accent-rgb), 0.18)','var(--accent)','rgba(var(--accent-rgb), 0.3)'],
@@ -21,15 +25,21 @@ const badges={
 const inputStyle:CSSProperties={textAlign:'center',fontSize:13};
 const rowButton:CSSProperties={padding:5,fontSize:12,width:'100%',whiteSpace:'normal'};
 const grid:CSSProperties={display:'grid',gridTemplateColumns:'1fr 1fr 110px 140px',gap:10};
-function OccurrenceRow({tx,props}:{tx:Occurrence;props:OccurrenceDetailsProps}) {
+/** État d'une échéance : le même calcul sert au tableau (ordinateur) et à la liste du téléphone. */
+export function occurrenceStatus(tx:Occurrence,props:Pick<OccurrenceDetailsProps,'auto'|'t'>) {
     const {skipped,reconciled,adjusted,autoSkipped}=occurrenceFlags(tx);
-    const disabled=skipped || reconciled, modified=props.modified.has(tx.id);
+    const disabled=skipped || reconciled;
     const auto=!disabled && !adjusted ? props.auto(tx) : null;
-    const status=adjusted ? 'adjusted' : autoSkipped ? 'autoSkipped' : reconciled ? (tx.needs_review ? 'review' : 'reconciled') : skipped ? 'skipped' : auto ? 'auto' : 'pending';
-    const [icon,key,background,color,border]=badges[status];
+    const status:keyof typeof badges=adjusted ? 'adjusted' : autoSkipped ? 'autoSkipped' : reconciled ? (tx.needs_review ? 'review' : 'reconciled') : skipped ? 'skipped' : auto ? 'auto' : 'pending';
     const confidence=Math.round(tx.confidence_score || 0);
-    const label=auto ? auto.shortBadgeText : props.t(key)+(status==='review' ? ' ('+confidence+'%)' : '');
+    const label=auto ? auto.shortBadgeText : props.t(badges[status][1])+(status==='review' ? ' ('+confidence+'%)' : '');
     const tip=adjusted || autoSkipped ? tx.comment : status==='review' ? props.t('autopilot_review_reconciled_tip').replace('{conf}',String(confidence)) : auto?.detailedTip;
+    return {status,label,tip,disabled,skipped,reconciled,adjusted};
+}
+function OccurrenceRow({tx,props}:{tx:Occurrence;props:OccurrenceDetailsProps}) {
+    const {status,label,tip,disabled,skipped,reconciled,adjusted}=occurrenceStatus(tx,props);
+    const modified=props.modified.has(tx.id);
+    const [icon,,background,color,border]=badges[status];
     const old=props.last?.txId===tx.id ? props.last.oldAmount : undefined;
     return <div className="rec-instance-row" style={{...grid,alignItems:'center',background:skipped ? 'rgba(100,116,139,0.05)' : modified ? 'rgba(51,102,255,0.05)' : reconciled ? 'var(--bg-base)' : 'var(--bg-surface)',
         padding:8,borderRadius:8,border:'1px solid var(--border-color)',opacity:disabled ? 0.6 : undefined}}>
@@ -48,6 +58,8 @@ function OccurrenceRow({tx,props}:{tx:Occurrence;props:OccurrenceDetailsProps}) 
 }
 export function OccurrenceDetails(props:OccurrenceDetailsProps) {
     const {transactions,t,closed,saved}=props;
+    const phone=usePhoneLayout(768);
+    if(phone) return <OccurrencesPhone {...props}/>;
     if(!transactions.length) return <div style={{textAlign:'center',padding:20,color:'var(--text-muted)'}}>{t('msg_no_operations_this_year')}</div>;
     const dirty=transactions.some(tx=>props.modified.has(tx.id));
     return <><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:15}}>

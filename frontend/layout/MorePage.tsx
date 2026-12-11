@@ -69,7 +69,7 @@ export function MorePage(props:Props) {
 
         <h3 className="sx-more-heading">{label(t, 'sx_more_settings', 'Réglages')}</h3>
         <div className="sx-more-card sx-more-list">
-            <div className="sx-more-row">
+            <div className="sx-more-row sx-more-row-seg">
                 <span className="sx-more-row-ico"><LineIcon name="palette" size={18} /></span>
                 <span className="sx-more-row-label">{label(t, 'sx_more_appearance', 'Apparence')}</span>
                 <span className="sx-more-seg" role="group">

@@ -43,7 +43,7 @@ export function CloseSeries({description, today, monthEnd, t, close, save}: Prop
                     </label>)}
                     <div id="close_custom_date_container" style={{display:choice === 'custom' ? 'block' : 'none',marginTop:5,paddingLeft:28}}>
                         <input type="date" id="close_custom_date_input" aria-label={t('rec_close_option_custom')} value={custom} disabled={saving} onChange={e => setCustom(e.target.value)}
-                            className="inline-input" style={{padding:'8px 12px',borderRadius:6,border:'1px solid var(--border-color)',background:'var(--bg-base)',color:'inherit',width:'100%'}}/>
+                            className="inline-input" style={{padding:'8px 12px',borderRadius:6,width:'100%'}}/>
                     </div>
                 </div>
                 <div className="modal-footer-pinned"><button type="button" className="btn btn-secondary" disabled={saving} onClick={cancel}>{t('btn_cancel')}</button>

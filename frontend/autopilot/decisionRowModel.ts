@@ -24,6 +24,23 @@ const shortLabels: Record<string, string> = {
     recurrence_attached: 'recurrence_attached',
 };
 
+// Propositions budgétaires : l'étiquette suit l'état réel (appliquée, proposée, écartée, expirée)
+const budgetProposals: Record<string, [string, string]> = {
+    budget_creation_suggestion: ['budget_created', 'budget_proposal'],
+    budget_recalibration: ['budget_recalibrated', 'budget_recalib'],
+    budget_suggestion: ['budget_recalibrated', 'budget_recalib'],
+    budget_adjustment: ['budget_recalibrated', 'budget_recalib'],
+    budget: ['budget_recalibrated', 'budget_recalib'],
+};
+export function budgetProposalKind(d: Pick<AuditDecision, 'decision_type' | 'action'>): string | null {
+    const kinds = budgetProposals[d.decision_type];
+    if (!kinds) return null;
+    if (d.action === 'SUGGESTED') return kinds[1] + '_pending';
+    if (d.action === 'DISMISSED') return kinds[1] + '_dismissed';
+    if (d.action === 'EXPIRED') return kinds[1] + '_expired';
+    return kinds[0];
+}
+
 function classify(d: FeedDecision): [string, string] {
     const { action, decision_type: type, details } = d;
     if (action === 'LINKED_MANUAL' || details?.manual_linked_forecast) return ['emerald', 'linked_forecast_done'];
@@ -46,8 +63,8 @@ function classify(d: FeedDecision): [string, string] {
     if (type === 'recurrence_hike') return ['purple', 'hike'];
     if (type === 'budget_recurrence_sync') return ['amber', 'budget_synced'];
     if (type === 'budget_enrichment_suggestion') return ['amber', 'budget_enriched'];
-    if (['budget', 'budget_adjustment', 'budget_suggestion'].includes(type)) return ['amber', 'budget_recalibrated'];
-    if (type === 'budget_creation_suggestion') return ['amber', 'budget_created'];
+    const proposal = budgetProposalKind(d);
+    if (proposal) return [/_(dismissed|expired)$/.test(proposal) ? 'slate' : 'amber', proposal];
     if (type === 'transfer_link' || details?.decision_reason === 'internal_transfer_same_statement')
         return ['blue', 'transfer_linked'];
     return ['blue', action === 'AUTO_COMMIT_COMING' ? 'coming_detected' : 'committed'];
@@ -69,6 +86,9 @@ function amountColor(d: FeedDecision, paired: boolean, struck: boolean) {
     )
         return normal;
     if (struck || Math.abs(d.amount) < 0.005) return 'var(--text-muted)';
+    const proposal = budgetProposalKind(d);
+    if (proposal && proposal !== 'budget_created' && proposal !== 'budget_recalibrated')
+        return /_(dismissed|expired)$/.test(proposal) ? 'var(--text-muted)' : normal;
     return d.amount < 0 ? normal : positive;
 }
 
@@ -99,7 +119,7 @@ export function decisionRow(
         badge: d.is_undone ? 'badge-slate' : 'badge-' + color,
         tooltip:
             desc === key + '_desc' ||
-            ['committed', 'promoted', 'hike', 'budget_recalibrated', 'budget_created'].includes(kind)
+            ['committed', 'promoted', 'hike', 'budget_recalibrated', 'budget_created'].includes(kind) || kind.startsWith('budget_proposal') || kind.startsWith('budget_recalib_')
                 ? full
                 : desc.replace('{name}', d.details?.template_description ?? ''),
         score: paired || d.confidence_score == null ? null : Math.round(d.confidence_score),

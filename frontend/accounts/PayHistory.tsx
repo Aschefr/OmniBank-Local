@@ -65,7 +65,7 @@ export function PayHistory({rows, lang, t, date, money, define, restore, reject}
                 <td style={{...muted, fontStyle:'italic'}}>{t('msg_no_salary_detected')}</td>
                 <td style={{...amount, color:'var(--text-muted)'}}>-</td>
                 <td style={centered}><button title={t('btn_define_salary')} onClick={() => define(tx.logical_period)}
-                    style={{cursor:'pointer', background:'var(--accent)', border:'none', color:'white', borderRadius:4, padding:'3px 8px', fontWeight:'bold', fontSize:11}}>➕ {t('btn_define_salary')}</button></td>
+                    style={{cursor:'pointer', background:'var(--accent-button, var(--accent))', border:'none', color:'white', borderRadius:4, padding:'3px 8px', fontWeight:'bold', fontSize:11}}>➕ {t('btn_define_salary')}</button></td>
             </>;
         } else if (tx.is_override) {
             cells = <>

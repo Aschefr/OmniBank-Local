@@ -1,5 +1,6 @@
 import {FloatingHeader,useFloatingHeader} from '../layout/FloatingHeader';
 import {OccurrenceDetails} from './OccurrenceDetails';
+import {LineIcon} from '../layout/LineIcon';
 import { type CSSProperties } from 'react';
 import type { TimelineProps } from './RecurrenceTimeline';
 
@@ -52,6 +53,7 @@ function RecurrenceRow({ row, screen }: { row: Row; screen: TableProps }) {
             <td className="rec-c-chevron" style={center}><span id={'chevron_' + id} style={{ display: 'inline-block', transition: 'transform 0.2s ease', transform: expanded.has(id) ? 'rotate(90deg)' : 'rotate(0deg)', fontSize: 12, color: 'var(--text-muted)', cursor: 'pointer' }}>❯</span></td>
             <td data-label={t('col_description')} className="rec-c-desc" style={{ padding: 12, fontWeight: 600, color: 'var(--text-main)', fontSize: 14 }}>{description}</td>
             <td data-label={t('col_category')} className="rec-c-cat" style={{ padding: '6px 12px' }} onClick={e => e.stopPropagation()}>
+                <span className="rec-phone-only rec-cat-pill" aria-hidden="true"><span>{category || t('opt_no_category')}</span><LineIcon name="caret-down" /></span>
                 <select className="inline-input" value={category || ''} onChange={e => screen.changeCategory(e.currentTarget, id)}
                     style={{ padding: '4px 8px', borderRadius: 6, fontSize: 13, width: '100%', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', cursor: 'pointer' }}>
                     <option value="">{t('opt_no_category')}</option>

@@ -1,7 +1,7 @@
 import type {CSSProperties} from 'react';
 import {LineIcon} from '../layout/LineIcon';
 
-interface AccountTab {name:string;pending:number;suspicious:boolean;unassigned:boolean}
+export interface AccountTab {name:string;pending:number;suspicious:boolean;unassigned:boolean;color?:string}
 export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active:number;select(index:number):void}) {
     const label=(tab:AccountTab)=><>{tab.suspicious ? <LineIcon name="shield-check"/> : tab.unassigned ? <LineIcon name="warning"/> : null}{(tab.suspicious || tab.unassigned) && ' '}{tab.name}</>;
     if(tabs.length===1) return <span style={{fontWeight:700,fontSize:13,color:tabs[0].suspicious ? '#ef4444' : 'var(--text-main)'}}>{label(tabs[0])}</span>;
@@ -18,6 +18,8 @@ export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active
 export interface ReviewBalance {
     kind:'file'|'synced'|'resolved'|'coming'|'difference';
     title:string; text:string; adjust?:()=>void; adjustTitle?:string; adjustLabel?:string;
+    // Montants bruts pour la présentation téléphone (le texte ci-dessus reste celui de l'ordinateur)
+    bank?:number; local?:number; delta?:number; note?:string;
 }
 interface Metric {icon:string;label:string;color?:string;title?:string;click?:()=>void}
 const plainButton:CSSProperties={background:'transparent',border:0,padding:0,font:'inherit',cursor:'pointer'};

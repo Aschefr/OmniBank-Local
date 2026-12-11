@@ -3,13 +3,15 @@ import type {OccurrenceDetailsProps} from './OccurrenceDetails';
 import {controllerMethods} from '../controllerMethods';
 import type {Occurrence, Series} from './series';
 type Draft = Pick<Occurrence, 'amount' | 'date_operation'>;
-interface DetailsHost {
+export interface DetailsHost {
     effects?: RecurrenceEffects;
     allTransactions: Occurrence[]; templates: Series[]; selectedYear: number; currentViewMode: string;
     expandedTemplateIds: Set<number>; drafts: Map<number, Draft>;
     saveStates: Map<number, 'saving' | 'saved'>;
     openEditModal(id:number):void; reopenTemplate(id:number):void; showCloseModal(id:number):void;
     deleteTemplate(id:number):void; showSegmentPopover(id:number,template:number,anchor:HTMLElement):void;
+    toggleSkipInDetails(id:number,template:number):Promise<void>; toggleReconciliationInDetails(id:number,template:number):Promise<void>;
+    confirmReconciliation(id:number,template:number):Promise<void> | void; openEditForTx(id:number):void;
     refreshScreen():void;
     loadData(): Promise<void>;
     getAutoSkipStatus(tx: Occurrence, template?: Series): {detailedTip: string; shortBadgeText: string} | null;
@@ -49,6 +51,8 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
             },
             propagate: id => this.propagate(id), undo: () => this.undoPropagate(templateId),
             restore: id => this.restoreForecastAmount(id),
+            skip: id => this.toggleSkipInDetails(id, templateId), reconcile: id => this.toggleReconciliationInDetails(id, templateId),
+            confirm: id => this.confirmReconciliation(id, templateId), openOperation: id => this.openEditForTx(id),
         };
     },
     async toggleSkipInDetails(txId: number, templateId: number) {

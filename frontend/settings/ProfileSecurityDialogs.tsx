@@ -41,7 +41,7 @@ function SecurityForm({dialog,settings,t}:Props & {dialog:SecurityDialog}) {
         } finally {setPending(false);}
     }
     const deleting = dialog.kind === 'delete';
-    const inputStyle = {width:'100%',fontSize:18,letterSpacing:4,textAlign:'center' as const,padding:8,borderRadius:8,border:'1px solid var(--border-color)',background:'var(--bg-base)',color:'var(--text-main)'};
+    const inputStyle = {width:'100%',fontSize:18,letterSpacing:4,textAlign:'center' as const,padding:8,borderRadius:8};
     const title = t(deleting ? 'profiles_delete' : dialog.hasPin ? 'profiles_pin_modify' : 'profiles_pin_configure');
     return <div id={deleting ? 'masterProfileDeleteModal' : 'masterProfilePinConfigModal'} role="dialog" aria-modal="true" aria-labelledby="profileSecurityTitle"
         className="modal-overlay" style={{display:'flex',background:'rgba(0,0,0,.4)',backdropFilter:'blur(4px)',zIndex:10005}}

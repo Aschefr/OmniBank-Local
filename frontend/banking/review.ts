@@ -1,6 +1,6 @@
 import {statementReviewState} from './statementReviewState';
 import {ghostLink} from './GhostLinkDialog';
-import type {ReviewBalance} from './ReviewSummary';
+import type {AccountTab, ReviewBalance} from './ReviewSummary';
 import {categoryPicker} from '../categories/categoryPicker';
 import {controllerMethods} from '../controllerMethods';
 import {errorMessage} from './vault';
@@ -329,7 +329,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
         const data=statement ? this.statementData : null;
         const date=data?.updated_at ? new Date(data.updated_at) : null;
         statementReviewState.update({
-            statement, date:date && Number.isFinite(date.getTime()) ? date.toLocaleString() : '',
+            statement, date:date && Number.isFinite(date.getTime()) ? date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : '',
             stats:data ? {total:data.total_count ?? 0,reconciled:data.auto_reconciled_count ?? 0,
                 committed:data.auto_committed_count ?? 0,pending:data.pending_count ?? 0} : null,
         });
@@ -645,10 +645,11 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
         const accounts = this.previewData.accounts;
         const label = window.i18n.t('th_account');
-        const tabs = accounts.map(acc=>({
+        const tabs:AccountTab[] = accounts.map(acc=>({
             name:acc.account_name || (accounts.length>1 && acc.section_title) || label,
             suspicious:Boolean(acc.is_suspicious_statement && !acc._suspicious_dismissed),
             unassigned:!acc.account_id,pending:(acc.transactions || []).filter(tx=>!ignoredInReview(tx)).length,
+            color:window.app?.accounts?.find(a=>a.id==acc.account_id)?.color || undefined,
         }));
         if (!tabs.length) tabs.push({name:label,suspicious:false,unassigned:true,pending:0});
         statementReviewState.update({tabs:{tabs,active:this.currentAccountIndex,select:index=>this.switchAccountTab(index)}});
@@ -1140,12 +1141,12 @@ export const bankReview = controllerMethods<Host & Cache>()({
             // Mode Import CSV — badge solde fichier
             const fileBalance = this.previewData?._fileBalance;
             if (fileBalance != null) {
-                balance={kind:'file',title:t('import_file_balance_tooltip'),text:'📊 '+t('import_file_balance')+' : '+formatCurrency(Number(fileBalance))};
+                balance={kind:'file',title:t('import_file_balance_tooltip'),text:'📊 '+t('import_file_balance')+' : '+formatCurrency(Number(fileBalance)),bank:Number(fileBalance)};
             }
         } else if (currentAcc && typeof currentAcc.bank_balance === 'number' && typeof currentAcc.local_reconciled_balance === 'number') {
             const delta = Math.round((currentAcc.bank_balance - currentAcc.local_reconciled_balance) * 100) / 100;
             if (Math.abs(delta) < 0.005) {
-                balance={kind:'synced',title:t('bank_sync_balance_tooltip_synced'),text:'🟢 '+t('bank_sync_balance_synced')+' ('+formatCurrency(currentAcc.bank_balance)+')'};
+                balance={kind:'synced',title:t('bank_sync_balance_tooltip_synced'),text:'🟢 '+t('bank_sync_balance_synced')+' ('+formatCurrency(currentAcc.bank_balance)+')',bank:currentAcc.bank_balance};
             } else {
                 const diffFormatted = (delta > 0 ? '+' : '') + formatCurrency(delta);
 
@@ -1169,10 +1170,13 @@ export const bankReview = controllerMethods<Host & Cache>()({
                 const isExplainedByComing = !isResolvedBySync && accComing > 0 && Math.abs(Math.abs(accComingAmount) - Math.abs(delta)) < 0.01;
 
                 let explanationText = '';
+                let note = '';
                 if (isResolvedBySync) {
-                    explanationText = ` • ${window.i18n ? window.i18n.t('bank_sync_delta_resolved_by_sync') || 'Sera résolu par la validation des opérations.' : 'Sera résolu par la validation des opérations.'}`;
+                    note = window.i18n ? window.i18n.t('bank_sync_delta_resolved_by_sync') || 'Sera résolu par la validation des opérations.' : 'Sera résolu par la validation des opérations.';
+                    explanationText = ` • ${note}`;
                 } else if (isExplainedByComing) {
-                    explanationText = ` • ${window.i18n ? window.i18n.tp('bank_sync_delta_explained_by_coming', { count: accComing }) : `Correspond aux ${accComing} opération(s) en attente en ligne.`}`;
+                    note = window.i18n ? window.i18n.tp('bank_sync_delta_explained_by_coming', { count: accComing }) : `Correspond aux ${accComing} opération(s) en attente en ligne.`;
+                    explanationText = ` • ${note}`;
                 }
 
                 const bank=currentAcc.bank_balance, local=currentAcc.local_reconciled_balance;
@@ -1183,6 +1187,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
                     text:`${t('bank_sync_balance_diff')} : ${diffFormatted} (${t('bank_review_bank')} : ${formatCurrency(bank)} • ${t('bank_sync_reconciled_word')} : ${formatCurrency(local)})${explanationText}`,
                     adjust:!isResolvedBySync && !isExplainedByComing ? ()=>this.openBalanceAdjustModal(currentAcc.account_id ?? null,currentAcc.account_name || t('th_account'),bank,local,delta) : undefined,
                     adjustLabel:t('bank_sync_balance_adjust_btn'),adjustTitle:t('bank_sync_balance_adjust_tooltip'),
+                    bank,local,delta,note,
                 };
             }
         }

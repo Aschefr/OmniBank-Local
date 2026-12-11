@@ -4,33 +4,26 @@ import {useEffect, useRef, useSyncExternalStore} from 'react';
 import {statementReviewState} from './statementReviewState';
 import {BankDialogFrame, type BankDialogProps} from './BankDialogFrame';
 import {LineIcon} from '../layout/LineIcon';
+import {usePhoneLayout} from '../layout/usePhoneLayout';
+import {StatementReviewPhone} from './StatementReviewPhone';
+import {filterVisible, reviewFilters} from './reviewPhone';
 
 export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
     const view=useSyncExternalStore(statementReviewState.subscribe,statementReviewState.read);
     const t=(key:string)=>window.i18n.t(key);
+    const phone=usePhoneLayout();
     const desktop=useRef<HTMLInputElement>(null);
     const mobile=useRef<HTMLInputElement>(null);
     useEffect(()=>{
         for (const input of [desktop.current,mobile.current]) if(input) input.indeterminate=view.master==='some';
     },[view.master]);
-    const categories=[
-        ['Pending','pending','bank_sync_filter_pending','lightning','pending'],
-        ['All','all','bank_sync_filter_all','','both'],
-        ['AutoReconciled','auto_reconciled','bank_sync_filter_auto_reconciled','robot','statement'],
-        ['AutoCommitted','auto_committed','bank_sync_filter_auto_committed','robot','statement'],
-        ['Add','add','bank_sync_filter_add','','pending'],
-        ['Reconcile','reconcile','bank_sync_filter_reconcile','','pending'],
-        ['Coming','coming','bank_sync_filter_coming','hourglass','pending'],
-        ['AlreadyInDb','already_in_db','bank_sync_filter_already_in_db','check-circle','statement'],
-        ['Ignored','ignored','bank_sync_status_already_processed_short','','pending'],
-    ];
     const backgrounds:Record<string,string>={pending:'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
         coming:'#d97706',auto_reconciled:'#10b981',already_in_db:'#0ea5e9'};
     const master={checked:view.master==='all',disabled:view.statement,onChange:(event:React.ChangeEvent<HTMLInputElement>)=>bank.toggleCheckAll(event.currentTarget.checked)};
     return <>
         <BankDialogFrame id="bankSyncReviewModal" level={10060} opacity={0.75} open={view.open} labelledBy="reviewModalTitle" className={'review-modal-overlay mode-'+(view.statement ? 'statement' : 'pending')}>
             <datalist id="bankSyncDescList">{view.descriptions.map(value=><option key={value} value={value}/>)}</datalist>
-        <div className="review-modal-card">
+        {phone ? <StatementReviewPhone view={view} bank={bank} aiEnabled={aiEnabled}/> : <div className="review-modal-card">
             <div className="review-modal-header">
                 <div>
                     <h3 id="reviewModalTitle" className="review-modal-title">
@@ -80,10 +73,9 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
                             <LineIcon name={view.aiBusy ? 'hourglass' : 'sparkle'}/> <span>{t(view.aiBusy ? 'smart_review_ai_btn_running' : 'bank_categorize_all_ai')}</span>
                         </button>
                         <span className="review-filter-label" id="lblReviewFilterLabel" data-i18n="bank_sync_filter_label">{window.i18n.t('bank_sync_filter_label')}</span>
-                        {categories.map(([suffix,key,label,icon,mode])=>{
+                        {reviewFilters.map(([suffix,key,label,icon,mode])=>{
                             const active=view.filter===key;
-                            const visible=(mode==='both' || (mode==='statement')===view.statement) &&
-                                (key!=='coming' || !!view.filterCounts.coming) && !(key==='coming' && view.csv);
+                            const visible=filterVisible(key,mode,view.statement,view.csv,view.filterCounts);
                             const count=view.filterCounts[key];
                             return <button key={key} type="button" className="btn btn-sm review-filter-pill" id={'btnSyncFilter'+suffix}
                                 aria-pressed={active} onClick={()=>bank.setReviewFilter(key)} style={{
@@ -182,7 +174,7 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
                     </button>
                 </div>
             </div>
-        </div>
+        </div>}
         </BankDialogFrame>
     </>;
 }

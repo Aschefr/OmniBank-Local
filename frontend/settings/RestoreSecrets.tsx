@@ -16,7 +16,7 @@ interface Props {
     close(value: RestoreSecrets | null): void;
 }
 
-const inputStyle = {width:'100%', padding:'8px 10px', borderRadius:8, border:'1px solid var(--border-color)', background:'var(--bg-base)', color:'var(--text-main)', marginTop:6};
+const inputStyle = {width:'100%', padding:'8px 10px', borderRadius:8, marginTop:6};
 
 export function RestoreSecretsDialog({profiles, errorText = '', close}: Props) {
     const panel = useRef<HTMLDivElement>(null);
