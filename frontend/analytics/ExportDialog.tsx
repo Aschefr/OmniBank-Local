@@ -29,7 +29,7 @@ interface DialogProps {
     close():void;
 }
 
-const heading:CSSProperties = {marginBottom:8,color:'var(--text-muted)',fontSize:11,textTransform:'uppercase'};
+const heading:CSSProperties = {marginBottom:8,color:'var(--text-muted)',fontSize:11};
 const periodButton:CSSProperties = {padding:'6px 14px',border:'none',background:'none',cursor:'pointer',fontSize:13,outline:'none',transition:'all 0.2s'};
 const row:CSSProperties = {display:'flex',alignItems:'center',gap:10};
 

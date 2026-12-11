@@ -141,13 +141,13 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
                 {/* COLONNE DROITE (1fr) : Tables et Données */}
                 <div className="ap-right-column" style={{display: "flex", flexDirection: "column", gap: "20px", minWidth: "0"}}>
                     {/* Section 2.5 : Opérations à vérifier (Revue manuelle) */}
-                    <div ref={section} id="apReviewSection" className={collapsed ? "ap-collapsible-card collapsed" : "ap-collapsible-card"} style={{border: "1px solid rgba(245, 158, 11, 0.35)", background: "var(--bg-card, var(--bg-surface))"}}>
+                    <div ref={section} id="apReviewSection" className={collapsed ? "ap-collapsible-card collapsed" : "ap-collapsible-card"} style={{border: "1px solid color-mix(in srgb, var(--warning) 35%, transparent)", background: "var(--bg-card, var(--bg-surface))"}}>
                         <div className="ap-collapsible-header" role="button" tabIndex={0} aria-expanded={!collapsed} aria-controls="apReviewContent" aria-labelledby="apReviewTitle"
                             onClick={toggleReview} onKeyDown={event => {
                                 if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleReview(); }
                             }}>
                             <div className="ap-collapsible-title-group">
-                                <span className="ap-collapsible-icon" style={{color: "#f59e0b"}}><Icon name="warning-circle" size={16} /></span>
+                                <span className="ap-collapsible-icon" style={{color: "var(--warning)"}}><Icon name="warning-circle" size={16} /></span>
                                 <div>
                                     <h3 id="apReviewTitle" className="ap-collapsible-title" data-i18n="autopilot_review_title">
                                         {t('autopilot_review_title')}
@@ -159,8 +159,8 @@ export function PilotShell({actions,statement,t,reviewRef,panels}:PilotShellProp
                             </div>
                             <div className="ap-collapsible-actions">
                                 <span id="apReviewSummaryPill" className="ap-summary-pill" style={{
-                                    background:reviewCount === 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.15)',
-                                    color:reviewCount === 0 ? '#10b981' : '#f59e0b', border:'1px solid '+(reviewCount === 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)')}}>
+                                    background:reviewCount === 0 ? 'color-mix(in srgb, var(--success) 12%, transparent)' : 'color-mix(in srgb, var(--warning) 15%, transparent)',
+                                    color:reviewCount === 0 ? 'var(--success)' : 'var(--warning)', border:'1px solid '+(reviewCount === 0 ? 'color-mix(in srgb, var(--success) 30%, transparent)' : 'color-mix(in srgb, var(--warning) 30%, transparent)')}}>
                                     {reviewCount === null ? t('autopilot_review_pill_initial') : t('autopilot_review_count_badge').replace('{count}', String(reviewCount))}
                                 </span>
                                 <span id="apReviewChevron" className="ap-chevron">▾</span>

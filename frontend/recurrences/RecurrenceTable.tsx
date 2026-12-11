@@ -25,8 +25,8 @@ const headers = [
 
 const badgeColors: Record<string, [string, string]> = {
     monthly: ['51,102,255', 'var(--accent)'], yearly: ['139,92,246', '#8b5cf6'],
-    weekly: ['245,158,11', '#f59e0b'], quarterly: ['14,165,233', '#0ea5e9'], 'semi-annually': ['236,72,153', '#ec4899'],
-    closed: ['100,116,139', '#64748b'], active: ['16,185,129', '#10b981'],
+    weekly: ['245,158,11', 'var(--warning)'], quarterly: ['14,165,233', '#0ea5e9'], 'semi-annually': ['236,72,153', '#ec4899'],
+    closed: ['100,116,139', '#64748b'], active: ['16,185,129', 'var(--success)'],
 };
 
 function Badge({ kind, label }: { kind: string; label: string }) {

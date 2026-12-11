@@ -24,8 +24,8 @@ select optgroup {
     font-size: 11px;
     font-style: normal;
     padding: 8px 10px 4px 10px;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
 }
 
 .theme-dark select optgroup,
@@ -222,9 +222,9 @@ select.input-styled option {
 /* ─── Section: Keep-open save confirmation animation (Lines 4085-4096) ─── */
 /* ── Keep-open save confirmation animation ────────────────────────── */
 @keyframes saveConfirm {
-    0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); background: var(--accent); }
-    30%  { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.3); background: #10b981; }
-    60%  { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15); background: #10b981; }
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 70%, transparent); background: var(--accent); }
+    30%  { box-shadow: 0 0 0 8px color-mix(in srgb, var(--success) 30%, transparent); background: var(--success); }
+    60%  { box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 15%, transparent); background: var(--success); }
     100% { box-shadow: 0 4px 14px rgba(0, 112, 243, 0.4); background: var(--accent); }
 }
 

@@ -1,12 +1,12 @@
 interface Result {source:string; is_gateway?:boolean; is_manual?:boolean; confidence?:number}
 const colors = {
     blue: ['rgba(14, 165, 233, 0.15)', '#0ea5e9'],
-    green: ['rgba(16, 185, 129, 0.15)', '#10b981'],
+    green: ['color-mix(in srgb, var(--success) 15%, transparent)', 'var(--success)'],
     accent: ['rgba(var(--accent-rgb),  0.15)', 'var(--accent)'],
     pink: ['rgba(236, 72, 153, 0.15)', '#ec4899'],
     purple: ['rgba(168, 85, 247, 0.15)', '#a855f7'],
-    red: ['rgba(239, 68, 68, 0.15)', '#ef4444'],
-    amber: ['rgba(245, 158, 11, 0.15)', '#d97706'],
+    red: ['color-mix(in srgb, var(--danger) 15%, transparent)', 'var(--danger)'],
+    amber: ['color-mix(in srgb, var(--warning) 15%, transparent)', '#d97706'],
     muted: ['rgba(107, 114, 128, 0.15)', 'var(--text-muted)'],
 };
 function badge(result: Result, gatewayLabel: string): [keyof typeof colors, string] {

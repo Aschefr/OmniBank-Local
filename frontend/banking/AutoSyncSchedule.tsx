@@ -48,10 +48,10 @@ export function AutoSyncSchedule({pilot, t}: {pilot?: boolean; t(key: string): s
             ' is-' + (warning ? 'locked-warning' : active ? 'active' : 'disabled')}
         title={t('bank_sync_auto_sync_'+tooltip+'_tooltip').replace('{interval}',String(interval))}
         style={{display:connected ? 'inline-flex' : 'none', height:pilot ? 40 : 36, alignItems:'center', gap:8, padding:'0 12px',
-            background:warning ? 'rgba(245,158,11,0.12)' : active ? 'rgba(16,185,129,0.08)' : 'var(--bg-card)',
-            border:warning ? '1.5px dashed #f59e0b' : active ? '1px solid rgba(16,185,129,0.4)' : '1px solid var(--border-color)',
-            borderRadius:9, fontSize:12, fontWeight:600, color:warning ? '#f59e0b' : active ? 'var(--text-main)' : 'var(--text-muted)',
-            boxSizing:'border-box', boxShadow:warning ? '0 0 12px rgba(245,158,11,0.15)' : '0 1px 3px rgba(0,0,0,0.08)',
+            background:warning ? 'color-mix(in srgb, var(--warning) 12%, transparent)' : active ? 'color-mix(in srgb, var(--success) 8%, transparent)' : 'var(--bg-card)',
+            border:warning ? '1.5px dashed var(--warning)' : active ? '1px solid color-mix(in srgb, var(--success) 40%, transparent)' : '1px solid var(--border-color)',
+            borderRadius:9, fontSize:12, fontWeight:600, color:warning ? 'var(--warning)' : active ? 'var(--text-main)' : 'var(--text-muted)',
+            boxSizing:'border-box', boxShadow:warning ? '0 0 12px color-mix(in srgb, var(--warning) 15%, transparent)' : '0 1px 3px rgba(0,0,0,0.08)',
             transition:'all 0.25s ease'}}>
         {connected && state && <AutoSyncFields active={active} warning={warning} interval={interval} t={t} disabled={pending}
             toggle={enabled => void save(() => state.actions.toggleAutoSync(enabled))}

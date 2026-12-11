@@ -238,9 +238,9 @@ function MemoryEditor({sessionId,t}:{sessionId:number|null;t(key:string):string}
             <table className="table" style={{ width: '100%', borderCollapse: 'collapse', background: 'rgba(255,255,255,0.01)', borderRadius: '8px' }}>
                 <thead>
                     <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                        <th style={{ textAlign: 'left', padding: '10px', fontSize: '11px', fontWeight: 'bold', color: 'var(--accent)', textTransform: 'uppercase' }} data-i18n="config_ai_memory_col_key">{t('config_ai_memory_col_key')}</th>
-                        <th style={{ textAlign: 'left', padding: '10px', fontSize: '11px', fontWeight: 'bold', color: 'var(--accent)', textTransform: 'uppercase' }} data-i18n="config_ai_memory_col_value">{t('config_ai_memory_col_value')}</th>
-                        <th style={{ textAlign: 'left', padding: '10px', fontSize: '11px', fontWeight: 'bold', color: 'var(--accent)', textTransform: 'uppercase' }} data-i18n="config_ai_memory_col_scope">{t('config_ai_memory_col_scope')}</th>
+                        <th style={{ textAlign: 'left', padding: '10px', fontSize: '11px', fontWeight: 'bold', color: 'var(--accent)' }} data-i18n="config_ai_memory_col_key">{t('config_ai_memory_col_key')}</th>
+                        <th style={{ textAlign: 'left', padding: '10px', fontSize: '11px', fontWeight: 'bold', color: 'var(--accent)' }} data-i18n="config_ai_memory_col_value">{t('config_ai_memory_col_value')}</th>
+                        <th style={{ textAlign: 'left', padding: '10px', fontSize: '11px', fontWeight: 'bold', color: 'var(--accent)' }} data-i18n="config_ai_memory_col_scope">{t('config_ai_memory_col_scope')}</th>
                         <th style={{ textAlign: 'right', padding: '10px' }}></th>
                     </tr>
                 </thead>

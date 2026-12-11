@@ -37,7 +37,7 @@ function NoticeCard({notice:n,actions:p}:{notice:NoticeCardData;actions:Props}) 
                 {archived ? <>
                     <button className="btn-notif-unarchive notif-action-btn" title={t('notif_btn_unarchive')} onClick={() => p.restore(n.id)}>{t('notif_btn_unarchive')}</button>
                     <button id={'delete-notif-btn-'+n.id} className="btn-notif-del-perm notif-action-btn" title={t('notif_btn_delete_perm')}
-                        style={confirm ? {background:'#ff5630',color:'white',border:'1px solid #ff5630'} : undefined}
+                        style={confirm ? {background:'var(--danger)',color:'white',border:'1px solid var(--danger)'} : undefined}
                         onClick={() => {if (confirm) p.remove(n.id); else setConfirm(true);}}>{confirm ? (p.lang === 'en' ? 'Confirm?' : 'Confirmer ?') : '🗑️'}</button>
                 </> : <button className="btn-notif-archive notif-action-btn" title={t('notif_btn_archive')} onClick={() => p.archive(n.id)}>{t('notif_btn_archive')}</button>}
             </div>
@@ -47,20 +47,20 @@ function NoticeCard({notice:n,actions:p}:{notice:NoticeCardData;actions:Props}) 
 function TransferCard({tx,p}:{tx:PendingTransfer;p:Props}) {
     const btn = {fontSize:12,padding:'0 12px',borderRadius:8,height:32};
     const amt = Math.abs(tx.amount || 0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
-    return <div className="notif-card" style={{borderLeft:'4px solid #10b981',background:'rgba(16,185,129,0.04)'}}>
+    return <div className="notif-card" style={{borderLeft:'4px solid var(--success)',background:'color-mix(in srgb, var(--success) 4%, transparent)'}}>
         <div className="notif-card-header">
-            <span style={{fontWeight:700,fontSize:13,color:'#10b981',display:'inline-flex',alignItems:'center',gap:4}}><span>🔀</span> <span>{p.t('cross_profile_notif_title')}</span></span>
+            <span style={{fontWeight:700,fontSize:13,color:'var(--success)',display:'inline-flex',alignItems:'center',gap:4}}><span>🔀</span> <span>{p.t('cross_profile_notif_title')}</span></span>
             <span className="notif-card-date">{tx.date_operation}</span>
         </div>
         <div style={{fontSize:12.5,marginTop:6,lineHeight:1.4,color:'var(--text-main)'}}>
             <div><strong>{tx.from_account_name || 'Autre compte'}</strong> ➔ <strong>{tx.to_account_name || 'Ce compte'}</strong></div>
-            <div style={{fontSize:13.5,fontWeight:800,color:'#10b981',marginTop:4}}>+{amt} €</div>
+            <div style={{fontSize:13.5,fontWeight:800,color:'var(--success)',marginTop:4}}>+{amt} €</div>
             {tx.origin_subject && <div style={{fontSize:11.5,color:'var(--text-muted)',marginTop:3,fontStyle:'italic'}}>« {tx.origin_subject} »</div>}
         </div>
         <div style={{display:'flex',gap:8,justifyContent:'flex-end',alignItems:'center',marginTop:10}} onClick={e => e.stopPropagation()}>
             <button className="btn btn-secondary btn-sm" style={btn} onClick={p.details}>{p.t('cross_profile_btn_details')}</button>
-            <button className="btn btn-primary btn-sm" style={{...btn,padding:'0 14px',background:'#10b981'}} onClick={() => p.transfer(tx.cross_profile_link_id,'accept')}>{p.t('cross_profile_btn_accept')}</button>
-            <button className="btn btn-secondary btn-sm" style={{...btn,color:'#ef4444'}} onClick={() => p.transfer(tx.cross_profile_link_id,'reject')}>{p.t('cross_profile_btn_reject')}</button>
+            <button className="btn btn-primary btn-sm" style={{...btn,padding:'0 14px',background:'var(--success)'}} onClick={() => p.transfer(tx.cross_profile_link_id,'accept')}>{p.t('cross_profile_btn_accept')}</button>
+            <button className="btn btn-secondary btn-sm" style={{...btn,color:'var(--danger)'}} onClick={() => p.transfer(tx.cross_profile_link_id,'reject')}>{p.t('cross_profile_btn_reject')}</button>
         </div>
     </div>;
 }

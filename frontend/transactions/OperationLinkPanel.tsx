@@ -15,7 +15,7 @@ function CandidateRow({ candidate: c, selected, t, choose }: { candidate: LinkCa
         <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
             <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.description}</div>
             <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 1 }}>📅 {c.date_operation?.slice(0, 10) || '—'} • 🏷️ {c.category || t('no_category')}
-                {c.holds_bank_line && <span title={t('link_candidate_held_tip')} style={{ fontSize: 10.5, fontWeight: 600, color: '#f59e0b', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: 4, padding: '1px 5px', marginLeft: 6, whiteSpace: 'nowrap' }}>
+                {c.holds_bank_line && <span title={t('link_candidate_held_tip')} style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)', borderRadius: 4, padding: '1px 5px', marginLeft: 6, whiteSpace: 'nowrap' }}>
                     {t('link_candidate_held').replace('{amount}', Number(c.amount || 0).toFixed(2) + ' €')}</span>}</div></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}><span style={{ fontWeight: 700, fontSize: 12.5, color: 'var(--accent)' }}>{shownAmount(c).toFixed(2)} €</span>
             <button type="button" aria-pressed={selected} className={'btn btn-sm ' + (selected ? 'btn-primary' : 'btn-secondary')} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 4 }}>{selected ? '✓ Choisi' : 'Choisir'}</button></div></div>;
@@ -63,7 +63,7 @@ export function OperationLinkPanel({ search, save, current, t }: Props) {
             <div id="op_link_results" style={{ maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {state === 'ready' && candidates.length ? candidates.map(c => <CandidateRow key={c.id} candidate={c} selected={c.id === target?.id} t={t} choose={() => {
                     setSource(current()); setTarget(c);
-                }} />) : <div style={{ textAlign: 'center', padding: state === 'ready' ? 14 : 12, color: state === 'error' ? '#ef4444' : 'var(--text-muted)', fontSize: 11.5 }}>
+                }} />) : <div style={{ textAlign: 'center', padding: state === 'ready' ? 14 : 12, color: state === 'error' ? 'var(--danger)' : 'var(--text-muted)', fontSize: 11.5 }}>
                     {state === 'error' ? 'Erreur de recherche' : state === 'loading' ? 'Chargement des opérations non pointées...' : t('ghost_link_no_results')}</div>}
             </div>
             <div id="op_link_confirm_box" ref={confirmation} style={{ display: target ? "block" : "none", marginTop: '10px', padding: '10px 12px', borderRadius: '8px', background: 'rgba(var(--accent-rgb),  0.08)', border: '1px solid var(--accent)' }}>

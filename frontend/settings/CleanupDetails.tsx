@@ -51,7 +51,7 @@ export function ZeroedDetail({count,groups,currency,apply}:ZeroedProps) {
             {groups.map(g=><div key={g.transactions[0]?.id ?? g.template_description} style={{background:'var(--bg-body)',border:'1px solid var(--border-color)',borderRadius:10,overflow:'hidden'}}>
                 <div style={{padding:'10px 14px',background:'var(--bg-surface)',borderBottom:'1px solid var(--border-color)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
                     <strong style={{fontSize:13,color:'var(--text-main)'}}>🔄 {g.template_description}</strong>
-                    <span style={{fontSize:12,color:'#10b981',fontWeight:700}}>{g.fallback_amount != null && '→ Reprise à ' + currency(g.fallback_amount)}</span></div>
+                    <span style={{fontSize:12,color:'var(--success)',fontWeight:700}}>{g.fallback_amount != null && '→ Reprise à ' + currency(g.fallback_amount)}</span></div>
                 <div>{g.transactions.map(tx=><label key={tx.id} style={{display:'flex',alignItems:'center',gap:10,padding:'6px 12px',fontSize:12,cursor:'pointer'}}>
                     <input type="checkbox" className="cleanup-zeroed-cb" value={tx.id} checked={!unchecked.includes(tx.id)} style={{accentColor:'var(--accent)'}}
                         onChange={e=>setUnchecked(e.target.checked ? unchecked.filter(id=>id!==tx.id) : [...unchecked,tx.id])}/>
@@ -99,7 +99,7 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
                     <div style={{ padding: '10px 14px', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span>🔄</span>
                         <strong style={{ fontSize: '13px', color: 'var(--text-main)' }}>{group.template_description}</strong>
-                        {group.is_closed && <span style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', marginLeft: '8px' }}>Clôturé</span>}
+                        {group.is_closed && <span style={{ background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', marginLeft: '8px' }}>Clôturé</span>}
                         <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--text-muted)' }}>{group.transactions.length} op.</span>
                     </div>
                     <div>{group.transactions.map(tx => (
@@ -116,7 +116,7 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
         </div>
 
         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-            <div style={{ fontSize: '12px', color: '#ef4444' }}>
+            <div style={{ fontSize: '12px', color: 'var(--danger)' }}>
                 ⚠️ Les opérations rapprochées ne sont jamais supprimées.
             </div>
             <CleanupButton id="btnApplyOrphans" icon="🗑️" danger disabled={!selected.length}
@@ -130,6 +130,6 @@ export function CleanupStatus({error}:{error?:string}) {
     return error === undefined
         ? <div role="status" style={{display:'flex',alignItems:'center',justifyContent:'center',height:180,color:'var(--text-muted)',fontSize:13,gap:8}}>
             <span>⏳</span> <span>Chargement de l'outil...</span></div>
-        : <div role="alert" style={{padding:20,color:'#ef4444',background:'rgba(239,68,68,0.1)',borderRadius:10,border:'1px solid rgba(239,68,68,0.25)'}}>
+        : <div role="alert" style={{padding:20,color:'var(--danger)',background:'color-mix(in srgb, var(--danger) 10%, transparent)',borderRadius:10,border:'1px solid color-mix(in srgb, var(--danger) 25%, transparent)'}}>
             <strong>Erreur de chargement :</strong> {error}</div>;
 }

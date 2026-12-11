@@ -41,7 +41,7 @@ export function OperationSchedule({value, bimonthly, t, change, separateDays}: S
         </label>
         <div id="op_rec_options" style={{display:value.enabled ? 'flex' : 'none', alignItems:'center', gap:8}}>
             <span id="op_rec_limit_badge" data-i18n={badge} style={{fontSize:12, padding:'4px 8px', borderRadius:6, fontWeight:'bold', backgroundColor:'rgba('+rgb+',0.15)',
-                color:limited ? '#f59e0b' : '#10b981', minWidth:60, textAlign:'center', border:'1px solid rgba('+rgb+',0.25)', whiteSpace:'nowrap'}}>{t(badge)}</span>
+                color:limited ? 'var(--warning)' : 'var(--success)', minWidth:60, textAlign:'center', border:'1px solid rgba('+rgb+',0.25)', whiteSpace:'nowrap'}}>{t(badge)}</span>
             <input type="number" id="op_rec_limit" className="inline-input" min={1} placeholder={t('ph_rec_limit')} title={t('tooltip_rec_limit')} style={{...inputStyle, width:100}}
                 value={value.limit} onChange={e => change({limit:e.target.value})}/>
             <select id="op_rec_freq" className="inline-input" aria-label={t('label_recurring_op')} style={{...inputStyle, width:130}} value={value.frequency}

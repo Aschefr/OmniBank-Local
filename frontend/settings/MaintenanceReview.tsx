@@ -65,14 +65,14 @@ export function RecurrenceReview({ kind, count, groups, t, money, closeTemplate,
             <style>{'.maintenance-review-row:hover{background:var(--review-hover)}.wizard-close-tpl-btn:hover{background:var(--danger-color)!important;color:white!important}'}</style>
             <Summary kind={kind} count={count} t={t} />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t(orphan ? 'maintenance_orphan_select_label' : 'maintenance_convert_zeroed_select_label')}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>{t(orphan ? 'maintenance_orphan_select_label' : 'maintenance_convert_zeroed_select_label')}</span>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--primary-color)' }}>
                     <input type="checkbox" id={kind + 'SelectAll'} checked={ids.length > 0 && chosen.length === ids.length} onChange={e => setUnchecked(new Set(e.target.checked ? [] : ids))} />
                     {t(orphan ? 'wizard_tooltip_select_all' : 'maintenance_convert_zeroed_select_all')}</label></div>
             {visible.map(group => <div key={group.template_id} id={orphan ? undefined : 'wizard-group-' + group.template_id} style={{ marginBottom: 12, border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden' }}>
                 <div style={{ padding: '10px 14px', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 14 }}>🔄</span><strong style={{ fontSize: 13 }}>{group.template_description}</strong>
-                    {orphan && group.is_closed && <span style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', padding: '2px 8px', borderRadius: 4, fontSize: 12, fontWeight: 700, marginLeft: 8 }}>{t('badge_closed')}</span>}
+                    {orphan && group.is_closed && <span style={{ background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)', padding: '2px 8px', borderRadius: 4, fontSize: 12, fontWeight: 700, marginLeft: 8 }}>{t('badge_closed')}</span>}
                     {!orphan && group.fallback_amount != null && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--success-color)', fontWeight: 500 }}>→ {money(group.fallback_amount)}</span>}
                     <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>{group.transactions.length} {orphan ? 'op.' : t('maintenance_convert_zeroed_ops')}</span>
                     {!orphan && <button type="button" className="wizard-close-tpl-btn" data-tpl-id={group.template_id} data-tpl-name={group.template_description}
@@ -80,7 +80,7 @@ export function RecurrenceReview({ kind, count, groups, t, money, closeTemplate,
                         style={{ marginLeft: 8, background: 'none', border: '1px solid var(--danger-color)', color: 'var(--danger-color)', borderRadius: 6, padding: '3px 10px', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, transition: 'all .15s', whiteSpace: 'nowrap' }}>
                         {closing === group.template_id ? '⏳...' : '🚫 ' + t('maintenance_close_recurrence')}</button>}
                 </div>
-                <div style={{ padding: 0 }}>{group.transactions.map(tx => <label key={tx.id} className="maintenance-review-row" style={{ '--review-hover': orphan ? 'rgba(239,68,68,0.04)' : 'rgba(var(--accent-rgb), 0.04)', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderBottom: '1px solid var(--border-color)', cursor: 'pointer', transition: 'background 0.15s' } as React.CSSProperties}>
+                <div style={{ padding: 0 }}>{group.transactions.map(tx => <label key={tx.id} className="maintenance-review-row" style={{ '--review-hover': orphan ? 'color-mix(in srgb, var(--danger) 4%, transparent)' : 'rgba(var(--accent-rgb), 0.04)', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderBottom: '1px solid var(--border-color)', cursor: 'pointer', transition: 'background 0.15s' } as React.CSSProperties}>
                     <input type="checkbox" className={kind + '-tx-cb'} value={tx.id} checked={!unchecked.has(tx.id)} style={{ width: 16, height: 16, flexShrink: 0 }}
                         onChange={e => { const checked = e.target.checked; setUnchecked(prev => { const next = new Set(prev); if (checked) next.delete(tx.id); else next.add(tx.id); return next; }); }} />
                     <span style={{ flex: 1, fontSize: 12, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -89,8 +89,8 @@ export function RecurrenceReview({ kind, count, groups, t, money, closeTemplate,
                         <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{tx.category}</span>
                         <span style={{ fontWeight: 700, minWidth: 80, textAlign: 'right' }}>{money(tx.amount)}</span>
                     </span></label>)}</div></div>)}
-            {orphan && <div style={{ padding: 10, background: 'rgba(239,68,68,0.06)', borderRadius: 8, border: '1px solid rgba(239,68,68,0.2)', marginTop: 8 }}>
-                <p style={{ fontSize: 12, color: '#ef4444', margin: 0, fontWeight: 500 }}>⚠️ {t('maintenance_orphan_warning')}</p></div>}
+            {orphan && <div style={{ padding: 10, background: 'color-mix(in srgb, var(--danger) 6%, transparent)', borderRadius: 8, border: '1px solid color-mix(in srgb, var(--danger) 20%, transparent)', marginTop: 8 }}>
+                <p style={{ fontSize: 12, color: 'var(--danger)', margin: 0, fontWeight: 500 }}>⚠️ {t('maintenance_orphan_warning')}</p></div>}
         </div>
     </ReviewFrame>;
 }

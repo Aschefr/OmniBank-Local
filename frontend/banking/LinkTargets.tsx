@@ -31,7 +31,7 @@ export function LinkTargets({transactions, accounts, selectedId, select, t}:Prop
             <span style={{display:'flex',flexDirection:'column',gap:2,overflow:'hidden',flex:1}}>
                 <span style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
                     <span style={{fontWeight:700,fontSize:12.5,color:'var(--text-main)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{tx.description}</span>
-                    <span style={{fontSize:12,background:reconciled ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',color:reconciled ? '#10b981' : '#ef4444',padding:'1px 5px',borderRadius:4,fontWeight:700}}>
+                    <span style={{fontSize:12,background:reconciled ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--danger) 15%, transparent)',color:reconciled ? 'var(--success)' : 'var(--danger)',padding:'1px 5px',borderRadius:4,fontWeight:700}}>
                         {reconciled ? '🟢 ' + t('ghost_link_status_reconciled') : '⚪ ' + t('ghost_link_status_unreconciled')}
                     </span>
                     {account && <span className="account-badge" style={{borderColor:color+'40',background:color+'18',color,fontSize:12,padding:'1px 6px',height:20}}>
@@ -49,5 +49,5 @@ export function LinkTargets({transactions, accounts, selectedId, select, t}:Prop
 }
 
 export function ListMessage({message,error,empty}:{message:string;error?:boolean;empty?:boolean}) {
-    return <div role="status" style={{padding:empty ? 14 : 12,textAlign:'center',color:error ? '#ef4444' : 'var(--text-muted)',fontSize:12}}>{message}</div>;
+    return <div role="status" style={{padding:empty ? 14 : 12,textAlign:'center',color:error ? 'var(--danger)' : 'var(--text-muted)',fontSize:12}}>{message}</div>;
 }

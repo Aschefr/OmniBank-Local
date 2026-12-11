@@ -6,34 +6,34 @@
 /* 1. Foundation & Design Tokens */
 @import url('./base/variables.css?v=82');
 @import url('./base/reset.css?v=82');
-@import url('./base/layout.css?v=100');
+@import url('./base/layout.css?v=101');
 
 /* 2. Reusable UI Components */
-@import url('./components/buttons.css?v=83');
-@import url('./components/forms.css?v=84');
-@import url('./components/modals.css?v=115');
-@import url('./components/tables.css?v=86');
+@import url('./components/buttons.css?v=84');
+@import url('./components/forms.css?v=85');
+@import url('./components/modals.css?v=116');
+@import url('./components/tables.css?v=87');
 @import url('./components/badges.css?v=82');
-@import url('./components/category_picker.css?v=82');
+@import url('./components/category_picker.css?v=83');
 @import url('./components/phone_list.css?v=1');
 @import url('./components/gateway_note.css?v=2');
 @import url('./components/pull_refresh.css?v=1');
-@import url('./components/notifications.css?v=95');
+@import url('./components/notifications.css?v=96');
 
 /* 3. View-Specific Layouts */
-@import url('./views/dashboard.css?v=84');
+@import url('./views/dashboard.css?v=85');
 @import url('./views/analytics.css?v=110');
 @import url('./views/analytics_trends.css?v=4');
-@import url('./views/budgets.css?v=128');
-@import url('./views/bank_sync.css?v=84');
+@import url('./views/budgets.css?v=129');
+@import url('./views/bank_sync.css?v=85');
 @import url('./views/recurrences.css?v=101');
-@import url('./views/chat.css?v=83');
-@import url('./views/settings.css?v=106');
+@import url('./views/chat.css?v=84');
+@import url('./views/settings.css?v=107');
 @import url('./views/categories.css?v=2');
-@import url('./views/history.css?v=1');
-@import url('./views/accounts.css?v=2');
-@import url('./views/autopilot.css?v=105');
-@import url('./views/cockpit.css?v=94');
+@import url('./views/history.css?v=2');
+@import url('./views/accounts.css?v=3');
+@import url('./views/autopilot.css?v=106');
+@import url('./views/cockpit.css?v=95');
 @import url('./views/overview_point.css?v=4');
 
 /* 4. Themes & Overrides */
@@ -42,9 +42,9 @@
 @import url('./themes/executive_overrides.css?v=85');
 
 /* 5. Responsive & Media Queries */
-@import url('./responsive/mobile.css?v=120');
+@import url('./responsive/mobile.css?v=121');
 @import url('./responsive/mobile-headers.css?v=5');
 @import url('./responsive/print.css?v=82');
 
 /* 6. Sesterix : thÃ¨me sombre graphite / clair albÃ¢tre (en dernier) */
-@import url('./themes/sesterix.css?v=84');
+@import url('./themes/sesterix.css?v=85');

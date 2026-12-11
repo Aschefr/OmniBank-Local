@@ -220,7 +220,7 @@ export function OverviewPilot({t,money,toggle,expire,refresh,navigate}:Props) {
                     <div className="ov-ap-timing-card"><div className="ov-ap-timing-label"><LineIcon name="clock" size={15}/><span>{t('overview_autopilot_next_exec')}</span></div>
                     <div className="ov-ap-timing-value" id="ovApNextTimingValue">{enabled && status?.bank_auto_sync_enabled && model.end!=null ? <>
                         <span id="ovApNextCountdownBadge" className="ov-ap-countdown-badge">{remaining<=0?t('overview_autopilot_next_exec_imminent'):countdownLabel(remaining,true)}</span>
-                        {!status.vault_unlocked && <span style={{fontSize:9.5,color:'#f59e0b',display:'block',marginTop:2}} title={t('overview_autopilot_next_exec_vault_locked')}><LineIcon name="lock-simple" size={11}/> {t('autopilot_vault_locked')}</span>}</>
+                        {!status.vault_unlocked && <span style={{fontSize:9.5,color:'var(--warning)',display:'block',marginTop:2}} title={t('overview_autopilot_next_exec_vault_locked')}><LineIcon name="lock-simple" size={11}/> {t('autopilot_vault_locked')}</span>}</>
                         :<span style={muted}>{t(enabled?'overview_autopilot_next_exec_ondemand':'overview_autopilot_btn_inactive')}</span>}</div></div>
                     <div className="ov-ap-timing-card"><div className="ov-ap-timing-label"><LineIcon name="target" size={15}/><span>{t('overview_autopilot_tolerance')}</span></div>
                     <div className="ov-ap-timing-value">{Math.round(status?.threshold || 85)} %</div></div></div>

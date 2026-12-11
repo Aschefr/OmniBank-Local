@@ -72,7 +72,7 @@ export function PayHistory({rows, lang, t, date, money, define, restore, reject}
                 <td style={cell}>{date(tx.date)}{' '}<span style={{display:'inline-block', background:'linear-gradient(135deg, #f59e0b, #d97706)', color:'#fff', fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:4, verticalAlign:'middle', marginLeft:4}}>🔧 {t('pay_history_override_label')}</span></td>
                 <td style={{...muted, fontStyle:'italic'}}><button onClick={() => restore(tx.amount === 0 && tx.description === 'Période forcée')}
                     style={{cursor:'pointer', fontSize:11, background:'none', border:'1px solid var(--border-color)', color:'var(--text-main)', borderRadius:4, padding:'3px 6px'}}>🔄 {t('btn_restore_default')}</button></td>
-                <td style={{...amount, color:'#f59e0b'}}>{money(tx.amount ?? 0)}</td><td style={centered}>-</td>
+                <td style={{...amount, color:'var(--warning)'}}>{money(tx.amount ?? 0)}</td><td style={centered}>-</td>
             </>;
         } else {
             cells = <>

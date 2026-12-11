@@ -100,8 +100,8 @@
         font-size: 11.5px !important;
         font-weight: 700 !important;
         color: var(--text-muted) !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.5px !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
         margin-bottom: 8px !important;
         display: flex;
         align-items: center;
@@ -430,9 +430,9 @@
         content: attr(data-label);
         font-size: 10px;
         font-weight: 700;
-        text-transform: uppercase;
+        text-transform: none;
         color: var(--text-muted);
-        letter-spacing: 0.4px;
+        letter-spacing: 0;
         flex-shrink: 0;
         margin-right: 10px;
     }
@@ -956,8 +956,8 @@
     .smart-labels-automations-modal,
     .budget-automations-modal,
     #recurrenceAutomationsModal .modal {
-        border: 1px solid rgba(16, 185, 129, 0.45) !important;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 24px rgba(16, 185, 129, 0.22) !important;
+        border: 1px solid color-mix(in srgb, var(--success) 45%, transparent) !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 24px color-mix(in srgb, var(--success) 22%, transparent) !important;
     }
 
     /* Modal header gradient for automations */
@@ -967,7 +967,7 @@
     #recurrenceAutomationsModal .modal > div:first-child,
     .automations-modal-header,
     .budget-automations-modal-header {
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.04) 100%) !important;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--success) 15%, transparent) 0%, color-mix(in srgb, var(--success) 4%, transparent) 100%) !important;
         border-bottom: 1px solid var(--border-color) !important;
     }
 
@@ -1233,8 +1233,8 @@
         max-width: calc(100vw - 24px) !important;
         max-height: calc(100dvh - 60px - max(16px, env(safe-area-inset-bottom))) !important;
         border-radius: 10px !important;
-        border: 1px solid rgba(16, 185, 129, 0.45) !important;
-        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 24px rgba(16, 185, 129, 0.25) !important;
+        border: 1px solid color-mix(in srgb, var(--success) 45%, transparent) !important;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 0 24px color-mix(in srgb, var(--success) 25%, transparent) !important;
         z-index: 10000 !important;
         overflow: hidden !important;
         background: var(--bg-surface) !important;
@@ -1249,7 +1249,7 @@
 
     .ov-ap-popover-header {
         flex-shrink: 0 !important;
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(16, 185, 129, 0.05) 100%) !important;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--success) 18%, transparent) 0%, color-mix(in srgb, var(--success) 5%, transparent) 100%) !important;
         border-bottom: 1px solid var(--border-color) !important;
         padding: 12px 14px !important;
     }
@@ -2131,7 +2131,7 @@ select.inline-input:focus option:checked {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .date-past-unreconciled {
-    color: #f59e0b !important;
+    color: var(--warning) !important;
     font-weight: 600 !important;
     display: inline-flex;
     align-items: center;
@@ -2140,7 +2140,7 @@ select.inline-input:focus option:checked {
 
 .date-past-unreconciled::before {
     content: "•";
-    color: #f59e0b;
+    color: var(--warning);
     font-size: 14px;
     line-height: 1;
 }
@@ -2257,13 +2257,13 @@ select.inline-input:focus option:checked {
     white-space: nowrap;
     cursor: pointer;
     transition: all 0.2s ease;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1.5px solid #10b981;
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    border: 1.5px solid var(--success);
     color: #059669;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.12);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--success) 12%, transparent);
     max-width: 100%;
     box-sizing: border-box;
 }
@@ -2278,23 +2278,23 @@ select.inline-input:focus option:checked {
 }
 
 .overview-bulk-btn:hover {
-    background: #10b981;
+    background: var(--success);
     color: #ffffff;
-    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--success) 35%, transparent);
     transform: translateY(-1px);
 }
 
 .theme-dark .overview-bulk-btn {
-    background: rgba(16, 185, 129, 0.16);
-    border: 1.5px solid #10b981;
+    background: color-mix(in srgb, var(--success) 16%, transparent);
+    border: 1.5px solid var(--success);
     color: #34d399;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
 .theme-dark .overview-bulk-btn:hover {
-    background: #10b981;
+    background: var(--success);
     color: #ffffff;
-    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .overview-bulk-tooltip {
@@ -2351,7 +2351,7 @@ select.inline-input:focus option:checked {
 }
 
 .overview-tt-date {
-    color: #f59e0b;
+    color: var(--warning);
     font-weight: 600;
 }
 
@@ -2452,7 +2452,7 @@ select.inline-input:focus option:checked {
 }
 
 .overview-top3-amt {
-    color: #ef4444;
+    color: var(--danger);
     font-weight: 700;
 }
 
@@ -2806,8 +2806,8 @@ select.inline-input:focus option:checked {
     }
 
     .review-tx-row.is-coming {
-        background: rgba(245, 158, 11, 0.04) !important;
-        border-left: 3px solid #f59e0b !important;
+        background: color-mix(in srgb, var(--warning) 4%, transparent) !important;
+        border-left: 3px solid var(--warning) !important;
     }
 
     .review-cell-check {
@@ -4048,19 +4048,19 @@ body.theme-titanium-light .notif-card.unread {
     flex-shrink: 0;
 }
 .bank-connection-status-badge.is-error {
-    background: rgba(239, 68, 68, 0.12);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.25);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
 }
 .bank-connection-status-badge.is-warning {
-    background: rgba(245, 158, 11, 0.12);
-    color: #f59e0b;
-    border: 1px solid rgba(245, 158, 11, 0.30);
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
+    color: var(--warning);
+    border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
 }
 .bank-connection-status-badge.is-connected {
-    background: rgba(16, 185, 129, 0.12);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
 }
 
 .bank-connection-meta {
@@ -4084,8 +4084,8 @@ body.theme-titanium-light .notif-card.unread {
 }
 
 .bank-sync-count-tag {
-    background: rgba(16, 185, 129, 0.12);
-    color: #10b981;
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
     font-weight: 700;
     padding: 1px 8px;
     border-radius: 6px;
@@ -4095,12 +4095,12 @@ body.theme-titanium-light .notif-card.unread {
 .bank-connection-error-box {
     margin-top: 8px;
     padding: 8px 12px;
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.22);
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger) 22%, transparent);
     border-radius: 8px;
     font-size: 11.5px;
     line-height: 1.45;
-    color: #ef4444;
+    color: var(--danger);
     width: 100%;
     box-sizing: border-box;
 }
@@ -4108,8 +4108,8 @@ body.theme-titanium-light .notif-card.unread {
 .bank-connection-warning-box {
     margin-top: 8px;
     padding: 8px 12px;
-    background: rgba(245, 158, 11, 0.08);
-    border: 1px solid rgba(245, 158, 11, 0.25);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
     border-radius: 8px;
     font-size: 11.5px;
     line-height: 1.45;
@@ -4177,7 +4177,7 @@ body.theme-titanium-light .notif-card.unread {
 
 .bank-conn-btn.btn-delete {
     padding: 0 10px !important;
-    color: #ef4444 !important;
+    color: var(--danger) !important;
 }
 
 /* ── RESPONSIVE MOBILE ET PETITS ÉCRANS (< 768px) ── */
@@ -4308,8 +4308,8 @@ body.theme-titanium-light .notif-card.unread {
         display: flex !important;
         flex-direction: column !important;
         border-radius: 10px !important;
-        border: 1px solid rgba(16, 185, 129, 0.45) !important;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 24px rgba(16, 185, 129, 0.22) !important;
+        border: 1px solid color-mix(in srgb, var(--success) 45%, transparent) !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 24px color-mix(in srgb, var(--success) 22%, transparent) !important;
         overflow: hidden !important;
     }
 
@@ -5141,7 +5141,7 @@ button, .btn, .nav-btn, [role="button"] {
         min-width: 22px;
         padding: 1px 7px;
         border-radius: 11px;
-        background: #f59e0b;
+        background: var(--warning);
         color: #111;
         font-size: 12px;
         font-weight: 700;
@@ -5160,7 +5160,7 @@ button, .btn, .nav-btn, [role="button"] {
         width: 9px;
         height: 9px;
         border-radius: 50%;
-        background: #f59e0b;
+        background: var(--warning);
     }
 }
 
@@ -5336,7 +5336,7 @@ button, .btn, .nav-btn, [role="button"] {
         width: 44px;
         height: 44px;
         border-radius: 50%;
-        border: 1px solid rgba(16, 185, 129, 0.45);
+        border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
         font-size: 0 !important;
     }
 
@@ -5344,7 +5344,7 @@ button, .btn, .nav-btn, [role="button"] {
         content: "✓";
         font-size: 20px;
         font-weight: 700;
-        color: #10b981;
+        color: var(--success);
     }
 
     /* The review state is shown by the 🔍 button on the right */

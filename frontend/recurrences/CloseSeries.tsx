@@ -23,7 +23,7 @@ export function CloseSeries({description, today, monthEnd, t, close, save}: Prop
         ['custom', t('rec_close_option_custom')],
     ];
     return <SeriesDialogFrame id="closeSubscriptionModal" danger title={t('rec_close_title')} description={description} closeLabel={t('btn_close')} close={cancel}>
-            <div style={{fontSize:13,color:'var(--text-main)',lineHeight:1.5,background:'rgba(245,158,11,.08)',borderLeft:'4px solid #f59e0b',padding:12,borderRadius:6}}>{t('rec_close_explanation')}</div>
+            <div style={{fontSize:13,color:'var(--text-main)',lineHeight:1.5,background:'color-mix(in srgb, var(--warning) 8%, transparent)',borderLeft:'4px solid var(--warning)',padding:12,borderRadius:6}}>{t('rec_close_explanation')}</div>
             <form id="closeSubscriptionForm" style={{display:'flex',flexDirection:'column',gap:15}} onSubmit={async event => {
                 event.preventDefault();
                 if (pending.current) return;

@@ -533,7 +533,7 @@ export const StreamControls:Story = {
             chatActivity.updateUsage(true,{used:75,limit:100,num_ctx:256});
             await waitFor(() => expect(canvas.getAllByText(fr.chat_compressing_in_progress)[0]).toBeVisible());
             chatActivity.updateUsage(false,{used:90,limit:100,num_ctx:256});
-            await waitFor(() => expect(canvas.getByText(/:\s*90\s?%/)).toHaveStyle({color:'#ef4444'}));
+            await waitFor(() => expect(canvas.getByText(/:\s*90\s?%/)).toHaveStyle({color:getComputedStyle(document.body).getPropertyValue('--danger').trim()}));
             finish(true);
             await waitFor(() => expect(input).toHaveFocus());
             await expect(input).toBeEnabled();

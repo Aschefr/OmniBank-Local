@@ -40,12 +40,12 @@ export function GhostOperation(props:Props) {
     const amount=(raw>=0 ? '+ ' : '- ')+Math.abs(parseFloat(String(g.amount)) || raw || 0).toFixed(2)+' €';
     const amountColor=raw>=0 ? 'var(--accent-success, #10b981)' : 'var(--text-main, #f87171)';
     const date=g.date_operation?.slice(0,10);
-    const borderLeft=g._resolves_diff ? '3px solid #10b981' : '3px dashed #f59e0b';
+    const borderLeft=g._resolves_diff ? '3px solid var(--success)' : '3px dashed var(--warning)';
     const badge:CSSProperties={fontWeight:700,padding:'2px 6px',borderRadius:4,fontSize:12,whiteSpace:mobile ? undefined : 'nowrap'};
     const badges=<>
-        <span className="badge ghost-badge" style={{...badge,background:'rgba(245,158,11,0.15)',color:'#f59e0b'}}>👻 {t('ghost_badge')}</span>
+        <span className="badge ghost-badge" style={{...badge,background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'var(--warning)'}}>👻 {t('ghost_badge')}</span>
         {g.is_coming && <span className="badge coming-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'rgba(var(--accent-rgb), 0.15)',color:'var(--accent)'}} title={t('bank_sync_coming_tooltip')}>⏳ {t('bank_sync_coming_badge')}</span>}
-        {g._resolves_diff && <span className="badge resolves-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'rgba(16,185,129,0.15)',color:'#10b981',border:'1px solid rgba(16,185,129,0.35)'}} title={t('bank_sync_resolves_diff_tooltip')}>🎯 {t('bank_sync_resolves_diff')}</span>}
+        {g._resolves_diff && <span className="badge resolves-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'color-mix(in srgb, var(--success) 15%, transparent)',color:'var(--success)',border:'1px solid color-mix(in srgb, var(--success) 35%, transparent)'}} title={t('bank_sync_resolves_diff_tooltip')}>🎯 {t('bank_sync_resolves_diff')}</span>}
     </>;
     const description=<>
         <div style={{...align,gap:mobile ? 4 : 6,minWidth:mobile ? undefined : 0}}>
@@ -65,7 +65,7 @@ export function GhostOperation(props:Props) {
         <div style={{fontSize:13,fontWeight:600,color:'var(--text-main)',lineHeight:1.3}}>{description}</div>
         <div style={{...align,gap:6,flexWrap:'wrap',fontSize:12}}>{account}{category}</div><GhostActionsRow {...actionProps}/>
     </div>;
-    return <tr id={'ghostRow_'+g.csv_id} aria-busy={mutation.pending || undefined} className="ghost-row" style={{background:g._resolves_diff ? 'rgba(16,185,129,0.05)' : 'rgba(245,158,11,0.04)',borderLeft,transition:'background 0.15s ease',...activity}}>
+    return <tr id={'ghostRow_'+g.csv_id} aria-busy={mutation.pending || undefined} className="ghost-row" style={{background:g._resolves_diff ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'color-mix(in srgb, var(--warning) 4%, transparent)',borderLeft,transition:'background 0.15s ease',...activity}}>
         <td className="ghost-col-status" style={cell}><div style={{...align,gap:4,flexWrap:'wrap'}}>{badges}</div></td>
         <td className="ghost-col-date" style={{...cell,whiteSpace:'nowrap',color:'var(--text-muted)'}}>{date}</td>
         <td className="ghost-col-desc" style={{...cell,fontWeight:600,color:'var(--text-main)',overflow:'hidden'}}>{description}</td>

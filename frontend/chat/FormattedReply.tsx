@@ -109,7 +109,7 @@ export function FormattedReply({msg,actions,t}:{msg:Message;actions:ReplyActions
                     setThinkingOpen(open => !open);
                 }
             }}><span>{reply.think.title}</span></summary><div className="ai-think-content" dangerouslySetInnerHTML={{__html:reply.think.html}}/></details>}
-        {reply.error!==undefined ? <div className="ai-error-box" style={{padding:'12px 16px',background:'rgba(239,68,68,0.08)',border:'1px solid rgba(239,68,68,0.3)',borderRadius:8,color:'#ef4444',display:'flex',alignItems:'start',gap:10}}>
+        {reply.error!==undefined ? <div className="ai-error-box" style={{padding:'12px 16px',background:'color-mix(in srgb, var(--danger) 8%, transparent)',border:'1px solid color-mix(in srgb, var(--danger) 30%, transparent)',borderRadius:8,color:'var(--danger)',display:'flex',alignItems:'start',gap:10}}>
             <span style={{fontSize:18,lineHeight:1}}>⚠️</span><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13,marginBottom:4}} data-i18n="chat_request_failed">{t('chat_request_failed')}</div>
             <div style={{fontSize:12,opacity:0.9}}>{reply.error}</div></div></div> : reply.text!==undefined ? reply.text : <EntityMarkup html={reply.html} badges={reply.badges}/>}
         {reply.cards.map(card=><Recommendation key={card.id} card={card} actions={actions} t={t}/>)}

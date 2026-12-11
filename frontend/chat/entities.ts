@@ -277,9 +277,9 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
         const isYearly = (budget?.period === 'yearly') || (snapshot?.period === 'yearly');
         const isFuture = snapshot?.is_future || (y > now.getFullYear() || (y === now.getFullYear() && m > (now.getMonth() + 1)));
 
-        let barColor = '#10b981';
-        if (pct >= 100) barColor = '#ef4444';
-        else if (pct >= 80) barColor = '#f59e0b';
+        let barColor = 'var(--success)';
+        if (pct >= 100) barColor = 'var(--danger)';
+        else if (pct >= 80) barColor = 'var(--warning)';
 
         const spentLabel=isFuture ? window.i18n.t('chat_entity_committed_planned') : isYearly ? 'Dépensé (Exercice)' : window.i18n.t('chat_entity_spent');
         return {kind:'budget',name:budgetName,budget:{pct,color:barColor,annual:isYearly,future:isFuture,historical:isHistorical,year:y,month:m},
@@ -406,10 +406,10 @@ export const chatEntities = controllerMethods<Host & Pick<typeof chatMessageCont
 
         const accounts=[fromAcc,toAcc].filter(Boolean).join(' ➔ ');
         return {kind:'transaction',name:desc,tag:'Opération',date:isHistorical ? snapshotDate : undefined,fields:[
-            {label:'Montant',value:(amount>0 ? '+' : '-')+formatEntityAmount(Math.abs(amount)),weight:700,color:amount>0 ? '#10b981' : '#ef4444'},
+            {label:'Montant',value:(amount>0 ? '+' : '-')+formatEntityAmount(Math.abs(amount)),weight:700,color:amount>0 ? 'var(--success)' : 'var(--danger)'},
             ...(dateOp ? [{label:'Date opération',value:dateOp}] : []),...(category ? [{label:'Catégorie',value:category}] : []),
             ...(accounts ? [{label:'Compte',value:accounts,weight:500}] : []),
-            {label:'État',value:isReconciled ? '✓ Rapprochée' : '⏳ Non pointée',weight:500,color:isReconciled ? '#10b981' : '#f59e0b'}],
+            {label:'État',value:isReconciled ? '✓ Rapprochée' : '⏳ Non pointée',weight:500,color:isReconciled ? 'var(--success)' : 'var(--warning)'}],
             actions:[{label:"🔍 Voir dans l'historique",run:()=>this.navigateToTransaction(txId || snapshot?.id || 0,desc,dateOp)}]};
     },
 

@@ -46,7 +46,7 @@ export function AllocationForm({accounts,hosted,inline,submit,close,t,money}:All
         style={inline ? {padding:'6px 14px',fontSize:12} : undefined} disabled={pending} onClick={()=>void save(sign)}>{inline && (sign===1 ? '↑ ' : '↓ ')}{t(sign===1 ? 'budget_savings_deposit' : 'budget_savings_withdrawal')}</button>)}
         {close && <button type="button" className="btn btn-secondary" style={{padding:'6px 10px',fontSize:12}} aria-label={t('btn_close')} onClick={close}>✕</button>}</>;
     if(!inline) return <div className="bv-detail-alloc">{fields}<div className="bv-detail-alloc-actions">{buttons}</div></div>;
-    return <div id="allocationInlineForm" style={{display:'flex',flexDirection:'column',gap:10,padding:12,marginTop:8,background:'var(--bg-surface)',border:'1px solid rgba(245,158,11,0.3)',borderRadius:8}}
+    return <div id="allocationInlineForm" style={{display:'flex',flexDirection:'column',gap:10,padding:12,marginTop:8,background:'var(--bg-surface)',border:'1px solid color-mix(in srgb, var(--warning) 30%, transparent)',borderRadius:8}}
         onClick={e=>e.stopPropagation()}><div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>{fields}</div><div style={{display:'flex',gap:8,justifyContent:'flex-end',alignItems:'center'}}>{buttons}</div></div>;
 }
 

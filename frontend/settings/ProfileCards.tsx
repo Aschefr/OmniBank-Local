@@ -32,7 +32,7 @@ export function ProfileCards({profiles, activeId, translate:t, switchProfile, ed
                 <div style={{fontSize:12,color:'var(--text-muted)',marginBottom:12}}>
                     {profile.id === 'default' && <span data-i18n="profiles_default" style={{display:'inline-block',marginRight:6}}>{t('profiles_default')}</span>}{' '}
                     <span>🔒 PIN: {t(profile.has_pin ? 'profiles_pin_enabled' : 'profiles_pin_none')}</span>
-                    {active && profile.has_pin && !profile.has_recovery_code && <div style={{marginTop:6,color:'#f59e0b'}}>⚠️ {t('profiles_recovery_missing')}</div>}
+                    {active && profile.has_pin && !profile.has_recovery_code && <div style={{marginTop:6,color:'var(--warning)'}}>⚠️ {t('profiles_recovery_missing')}</div>}
                 </div>
             </div>
             <div className="config-profile-actions" style={{display:'flex',gap:6,flexWrap:'wrap',borderTop:'1px solid var(--border-color)',paddingTop:10,marginTop:8}}>

@@ -137,7 +137,7 @@ export function useReportChoices(options:ReportPreferences | undefined, handle?:
         .map(field => <ReportFontSize key={field} field={field} size={field === 'title' ? titleSize : tableSize} t={t}
             changeSize={(_,value) => {(field === 'title' ? setTitleSize : setTableSize)(value);options.changeSize(field,value);}}/>);
     const annual = <>
-        <div style={{marginBottom:12}}><h5 style={{marginBottom:6,color:'var(--text-muted)',fontSize:11,textTransform:'uppercase'}}>{t('export_annual_totals_section')}</h5>
+        <div style={{marginBottom:12}}><h5 style={{marginBottom:6,color:'var(--text-muted)',fontSize:11}}>{t('export_annual_totals_section')}</h5>
             <div style={{display:'flex',gap:16,flexWrap:'wrap'}}>{options.years.map(year => <label key={year} style={{...optionLabel,gap:6}}>
                 <input type="checkbox" className="export-year-total-cb" value={year} checked={selectedYears.includes(year)} onChange={e => {
                     setYears(e.currentTarget.checked ? [...selectedYears,year] : selectedYears.filter(item => item !== year));update();

@@ -27,10 +27,10 @@ export function SegmentMenu({tx, closed, automation, money, t, busy, ...actions}
     const confidence = Math.round(tx.confidence_score || 0);
     return <>
         <div style={{padding:'6px 10px',borderBottom:'1px solid var(--border-color)',marginBottom:4}}>
-            <div style={{fontSize:12,fontWeight:700,color:'var(--text-muted)',textTransform:'uppercase',letterSpacing:0.5,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+            <div style={{fontSize:12,fontWeight:700,color:'var(--text-muted)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
                 <span>{t('rec_popover_title')}</span>
-                {(adjusted || autoSkipped) && <span style={{display:'inline-block',fontSize:12,background:adjusted ? 'rgba(var(--accent-rgb), .15)' : 'rgba(245,158,11,.15)',
-                    color:adjusted ? 'var(--accent)' : '#f59e0b',padding:'1px 6px',borderRadius:4,marginLeft:6}}>
+                {(adjusted || autoSkipped) && <span style={{display:'inline-block',fontSize:12,background:adjusted ? 'rgba(var(--accent-rgb), .15)' : 'color-mix(in srgb, var(--warning) 15%, transparent)',
+                    color:adjusted ? 'var(--accent)' : 'var(--warning)',padding:'1px 6px',borderRadius:4,marginLeft:6}}>
                     {adjusted ? '⚡ '+t('rec_status_auto_adjusted') : '⏭️ '+t('rec_status_auto_skipped')}</span>}
             </div>
             <div style={{fontSize:12,fontWeight:600,color:'var(--text-main)',marginTop:4,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{tx.description}</div>
@@ -44,7 +44,7 @@ export function SegmentMenu({tx, closed, automation, money, t, busy, ...actions}
         </div>
         <fieldset disabled={busy} style={{border:0,margin:0,padding:0,minWidth:0}}>
         <div style={{display:'flex',flexDirection:'column',gap:2}}>
-            {review && <Action icon="✅" label={label('confirm_recon')} onClick={actions.confirm} style={{color:'#10b981',fontWeight:700,background:'rgba(16,185,129,.08)'}}/>}
+            {review && <Action icon="✅" label={label('confirm_recon')} onClick={actions.confirm} style={{color:'var(--success)',fontWeight:700,background:'color-mix(in srgb, var(--success) 8%, transparent)'}}/>}
             {!reconciled && <Action icon={skipped ? '↩️' : '⏭️'} label={label(skipped ? 'unskip' : 'skip')} onClick={actions.skip}/>}
             {!skipped && <Action icon={reconciled ? '🔓' : '✅'} label={label(reconciled ? 'unreconcile' : 'reconcile')} onClick={actions.reconcile}/>}
             {adjusted && <Action icon="↩️" label={label('restore_forecast')} onClick={actions.restore} style={{color:'var(--accent)',fontWeight:600}}/>}

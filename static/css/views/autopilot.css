@@ -97,8 +97,8 @@
 .ap-kpi-panel-title {
     font-size: 12.5px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    text-transform: none;
+    letter-spacing: 0;
     margin: 0;
     color: var(--text-main);
     line-height: 1.2;
@@ -139,8 +139,8 @@
     font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    text-transform: none;
+    letter-spacing: 0;
 }
 
 .ap-hero-kpi-val {
@@ -151,7 +151,7 @@
 }
 
 .ap-hero-kpi-emerald .ap-hero-kpi-val {
-    color: #10b981;
+    color: var(--success);
 }
 
 .ap-hero-kpi-accent .ap-hero-kpi-val {
@@ -305,9 +305,9 @@
 
 .ap-badge-undone {
     font-size: 12px;
-    background: rgba(239, 68, 68, 0.15);
-    color: #ef4444;
-    border: 1px solid #ef4444;
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    color: var(--danger);
+    border: 1px solid var(--danger);
     padding: 2px 6px;
     border-radius: 4px;
 }
@@ -697,11 +697,11 @@ body.theme-classic-light .ap-decision-row:hover {
     background: linear-gradient(135deg, #059669 0%, #10b981 50%, #06b6d4 100%);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--success) 35%, transparent), 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
 .overview-autopilot-btn.is-active:hover {
-    box-shadow: 0 0 22px rgba(16, 185, 129, 0.6), 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--success) 60%, transparent), 0 4px 12px rgba(0, 0, 0, 0.3);
     transform: translateY(-1px);
     border-color: rgba(255, 255, 255, 0.5);
 }
@@ -769,7 +769,7 @@ body.theme-classic-light .ap-decision-row:hover {
 
 /* Unseen Review Badge (ambre attentif au lieu de rouge alarmant) */
 .overview-autopilot-badge {
-    background: #f59e0b;
+    background: var(--warning);
     color: #ffffff;
     font-size: 12px;
     font-weight: 700;
@@ -868,9 +868,9 @@ body.theme-classic-light .ap-decision-row:hover {
 }
 
 .ov-ap-status-pill.is-active {
-    background: rgba(16, 185, 129, 0.15);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
 }
 
 .ov-ap-status-pill.is-inactive {
@@ -900,8 +900,8 @@ body.theme-classic-light .ap-decision-row:hover {
 .ov-ap-timing-label {
     font-size: 12px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted, #94a3b8);
     display: flex;
     align-items: center;
@@ -921,11 +921,11 @@ body.theme-classic-light .ap-decision-row:hover {
     font-family: monospace;
     font-size: 12px;
     font-weight: 700;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.12);
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
     padding: 2px 6px;
     border-radius: 6px;
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
     display: inline-block;
 }
 
@@ -972,7 +972,7 @@ body.theme-classic-light .ap-decision-row:hover {
 
 .ov-ap-switch input:checked + .ov-ap-slider {
     background: linear-gradient(135deg, #10b981, #059669);
-    box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--success) 50%, transparent);
 }
 
 .ov-ap-switch input:checked + .ov-ap-slider:before {
@@ -1034,8 +1034,8 @@ body.theme-light .ov-ap-popover-body::-webkit-scrollbar-thumb:hover {
 .ov-ap-section-title {
     font-size: 12px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted, #94a3b8);
     margin-bottom: 10px;
     display: flex;
@@ -1091,8 +1091,8 @@ body.theme-light .ov-ap-popover-body::-webkit-scrollbar-thumb:hover {
 }
 
 .ov-ap-decision-badge.badge-emerald {
-    background: rgba(16, 185, 129, 0.15);
-    color: #10b981;
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    color: var(--success);
 }
 
 .ov-ap-decision-badge.badge-blue {
@@ -1106,7 +1106,7 @@ body.theme-light .ov-ap-popover-body::-webkit-scrollbar-thumb:hover {
 }
 
 .ov-ap-decision-badge.badge-amber {
-    background: rgba(245, 158, 11, 0.15);
+    background: color-mix(in srgb, var(--warning) 15%, transparent);
     color: #fbbf24;
 }
 
@@ -1149,7 +1149,7 @@ body.theme-light .ov-ap-popover-body::-webkit-scrollbar-thumb:hover {
 }
 
 .ov-ap-decision-amount.text-green {
-    color: #10b981;
+    color: var(--success);
 }
 
 .ov-ap-decision-amount.text-main {
@@ -1345,8 +1345,8 @@ body.theme-light .ov-ap-popover-body::-webkit-scrollbar-thumb:hover {
 .ap-override-label {
     font-size: 12px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted);
     margin: 0;
 }
@@ -1667,14 +1667,14 @@ body.theme-titanium-light .ap-override-rule-card {
 /* State: Active - Mode Équilibré (8/15 • Émeraude Boréal) */
 .ap-hero-master-switch.is-active,
 .ap-hero-master-switch.is-active.preset-balanced {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 182, 212, 0.14) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.65);
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.25), 0 2px 8px rgba(0, 0, 0, 0.12);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--success) 22%, transparent) 0%, rgba(6, 182, 212, 0.14) 100%);
+    border: 1px solid color-mix(in srgb, var(--success) 65%, transparent);
+    box-shadow: 0 0 20px color-mix(in srgb, var(--success) 25%, transparent), 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .ap-hero-master-switch.is-active.preset-balanced:hover {
-    border-color: rgba(16, 185, 129, 0.9);
-    box-shadow: 0 0 28px rgba(16, 185, 129, 0.45), 0 4px 14px rgba(0, 0, 0, 0.18);
+    border-color: color-mix(in srgb, var(--success) 90%, transparent);
+    box-shadow: 0 0 28px color-mix(in srgb, var(--success) 45%, transparent), 0 4px 14px rgba(0, 0, 0, 0.18);
     transform: translateY(-1px);
 }
 
@@ -1682,16 +1682,16 @@ body.theme-titanium-light .ap-override-rule-card {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.65);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--success) 65%, transparent);
 }
 
 .ap-hero-master-switch.is-active.preset-balanced .ap-hero-switch-dot {
-    background: #10b981;
-    box-shadow: 0 0 8px #10b981;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
 }
 
 .ap-hero-master-switch.is-active.preset-balanced .ap-hero-switch-state {
-    color: #10b981;
+    color: var(--success);
 }
 
 /* State: Active - Autonomie Totale (15/15 • Cyber Violet & Cyan Électrique) */
@@ -1853,8 +1853,8 @@ body.theme-titanium-light .ap-override-rule-card {
     font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    text-transform: none;
+    letter-spacing: 0;
     line-height: 1.2;
     transition: color 0.2s ease;
 }
@@ -1870,11 +1870,11 @@ body.theme-titanium-light .ap-override-rule-card {
     padding: 3px 12px 3px 10px;
     margin-left: 6px;
     background: rgba(15, 23, 42, 0.75);
-    border: 1px solid rgba(16, 185, 129, 0.45);
+    border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
     border-radius: 8px;
     overflow: hidden;
     min-width: 142px;
-    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 0 14px rgba(16, 185, 129, 0.18);
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 0 14px color-mix(in srgb, var(--success) 18%, transparent);
     animation: fadeIn 0.25s ease;
     box-sizing: border-box;
 }
@@ -1984,9 +1984,9 @@ body.theme-titanium-light .ap-override-rule-card {
 .ap-cylon-label {
     font-size: 12px;
     font-weight: 800;
-    letter-spacing: 0.8px;
+    letter-spacing: 0;
     color: #34d399;
-    text-transform: uppercase;
+    text-transform: none;
     line-height: 1.1;
 }
 
@@ -1997,7 +1997,7 @@ body.theme-titanium-light .ap-override-rule-card {
     color: #ffffff;
     letter-spacing: 0.3px;
     line-height: 1.2;
-    text-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--success) 50%, transparent);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -2294,13 +2294,13 @@ body.theme-titanium-light .ap-preset-btn {
 }
 
 .ap-preset-active-full {
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.15);
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 15%, transparent);
 }
 
 .ap-preset-active-custom {
-    color: #f59e0b;
-    background: rgba(245, 158, 11, 0.15);
+    color: var(--warning);
+    background: color-mix(in srgb, var(--warning) 15%, transparent);
 }
 
 .ap-preset-btn-desc {
@@ -2420,8 +2420,8 @@ summary.ap-role-card-header::after {
 .ap-role-card-title {
     font-size: 12px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    text-transform: none;
+    letter-spacing: 0;
     margin: 0;
     color: var(--text-main);
     line-height: 1.2;
@@ -2439,12 +2439,12 @@ summary.ap-role-card-header::after {
     font-weight: 700;
     padding: 2px 7px;
     border-radius: 6px;
-    background: rgba(16, 185, 129, 0.12);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
     white-space: nowrap;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
+    text-transform: none;
+    letter-spacing: 0;
 }
 
 .ap-role-quote {
@@ -2801,7 +2801,7 @@ summary.ap-role-card-header::after {
         overflow-y: auto !important;
         z-index: 1000 !important;
         margin: 0 !important;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 25px rgba(16, 185, 129, 0.15) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 25px color-mix(in srgb, var(--success) 15%, transparent) !important;
     }
 }
 
@@ -3596,8 +3596,8 @@ summary.ap-role-card-header::after {
 .ap-automation-label { font-size:12.5px; font-weight:600; margin-bottom:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .ap-automation-description { font-size:12px; color:var(--text-muted); line-height:1.35; }
 .ap-automation-option .switch { margin:0; flex-shrink:0; }
-.ap-automation-driven.badge { font-size:12px; font-weight:700; padding:1px 6px; border-radius:4px; background:rgba(16,185,129,.15); color:#10b981; border:1px solid rgba(16,185,129,.3); }
-.ap-automation-option .ap-driven-slider { background-color:#10b981 !important; }
+.ap-automation-driven.badge { font-size:12px; font-weight:700; padding:1px 6px; border-radius:4px; background:color-mix(in srgb, var(--success) 15%, transparent); color:var(--success); border:1px solid color-mix(in srgb, var(--success) 30%, transparent); }
+.ap-automation-option .ap-driven-slider { background-color:var(--success) !important; }
 .ap-feed-header { padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
 .ap-feed-heading { display: flex; align-items: center; gap: 10px; }
 .ap-feed-heading h3 { font-size: 15px; margin: 0 0 2px; font-weight: 700; color: var(--text-main); }
@@ -3607,16 +3607,16 @@ summary.ap-role-card-header::after {
 .ap-feed-filters-bar .btn { font-size: 12px; padding: 4px 10px; }
 #apPaginationBar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted); }
 
-.ap-review-card .ap-review-confirm { padding: 7px 12px; font-size: 12px; color: #10b981; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-.ap-review-desktop-table .ap-review-confirm { padding: 5px 9px; font-size: 12px; color: #10b981; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ap-review-card .ap-review-confirm { padding: 7px 12px; font-size: 12px; color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 8%, transparent); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.ap-review-desktop-table .ap-review-confirm { padding: 5px 9px; font-size: 12px; color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 8%, transparent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ap-review-card .ap-review-edit { padding: 7px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .ap-review-desktop-table .ap-review-edit { padding: 5px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ap-review-ai-banner { display:flex; align-items:center; gap:10px; margin-bottom:10px; padding:10px 14px; border-radius:10px; background:rgba(var(--accent-rgb), .08); border:1px solid rgba(var(--accent-rgb), .25); font-size:12.5px; color:var(--text-main); line-height:1.4; }
 .ap-review-ai-banner > span:first-child { display:inline-flex; color:var(--accent); animation:syncPulseIcon 1.6s ease-in-out infinite; }
-.ap-review-link-prompt { display:inline-flex; align-items:center; justify-content:center; gap:5px; background:rgba(16,185,129,.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(16,185,129,.3); flex-shrink:0; white-space:nowrap; }
-.ap-review-link-prompt > span { font-size:12px; font-weight:600; color:#10b981; white-space:nowrap; }
+.ap-review-link-prompt { display:inline-flex; align-items:center; justify-content:center; gap:5px; background:color-mix(in srgb, var(--success) 12%, transparent); padding:2px 7px; border-radius:6px; border:1px solid color-mix(in srgb, var(--success) 30%, transparent); flex-shrink:0; white-space:nowrap; }
+.ap-review-link-prompt > span { font-size:12px; font-weight:600; color:var(--success); white-space:nowrap; }
 .ap-review-link-prompt .btn { font-size:12px; padding:2px 6px; border-radius:4px; cursor:pointer; line-height:1.2; white-space:nowrap; }
-.ap-review-link-prompt .btn-success { font-weight:700; padding:2px 7px; background:#10b981; color:white; border:none; }
+.ap-review-link-prompt .btn-success { font-weight:700; padding:2px 7px; background:var(--success); color:white; border:none; }
 
 @media (max-width: 1024px) {
     .ap-cockpit-layout {

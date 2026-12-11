@@ -51,7 +51,7 @@
 .btn-danger {
     background: var(--danger);
     color: #ffffff;
-    box-shadow: 0 8px 16px 0 rgba(255, 86, 48, 0.24);
+    box-shadow: 0 8px 16px 0 color-mix(in srgb, var(--danger) 24%, transparent);
 }
 
 .btn-danger:hover {

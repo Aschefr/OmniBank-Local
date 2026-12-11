@@ -71,7 +71,7 @@ export function OllamaSetup({initialUrl,initialEnabled,configuredModel,t,found,l
                 {status === 'empty' && <span className="wizard-status-error"><WizardIcon name="x-circle" size={15}/> {t('wizard_ai_url_empty')}</span>}
                 {status === 'loading' && <span className="wizard-status-loading"><WizardIcon name="hourglass" size={15}/> {t('wizard_ai_testing')}</span>}
                 {status === 'ready' && <span className="wizard-status-ok"><WizardIcon name="check-circle" size={15}/> {hasModels ? found(models.length) : t('wizard_ai_no_models')}</span>}
-                {status === 'failed' && <div style={{fontSize:12,color:'var(--text-muted)',lineHeight:1.4,padding:8,background:'rgba(255,86,48,0.08)',borderRadius:8,border:'1px solid rgba(255,86,48,0.2)'}}>
+                {status === 'failed' && <div style={{fontSize:12,color:'var(--text-muted)',lineHeight:1.4,padding:8,background:'color-mix(in srgb, var(--danger) 8%, transparent)',borderRadius:8,border:'1px solid color-mix(in srgb, var(--danger) 20%, transparent)'}}>
                     <div style={{color:'var(--danger)',fontWeight:700,marginBottom:4}}><WizardIcon name="x-circle" size={15}/> {t('wizard_ai_ollama_not_found')}</div>
                     <div>{t('wizard_ai_install_hint')}</div>
                 </div>}

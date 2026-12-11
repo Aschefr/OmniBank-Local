@@ -1201,7 +1201,7 @@ export const bankReview = controllerMethods<Host & Cache>()({
 
             const statementMetrics=[
                 {count:accTxs.length,icon:'clipboard-text',key:'bank_review_statement_count',title:t('bank_review_statement_title')},
-                {count:countAutoRec,icon:'robot',key:'bank_review_auto_reconciled',color:'#10b981'},
+                {count:countAutoRec,icon:'robot',key:'bank_review_auto_reconciled',color:'var(--success)'},
                 {count:countAutoCom,icon:'robot',key:'bank_review_auto_recorded',color:'var(--accent)'},
                 {count:countPending,icon:'lightning',key:'bank_review_pending',color:'#d97706'},
                 {count:countAlready,icon:'check-circle',key:'bank_review_already',color:'var(--text-muted)'},

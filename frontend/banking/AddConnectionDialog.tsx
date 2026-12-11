@@ -128,7 +128,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
                             <input id="connMasterPwInput" name="masterPassword" type="password" className="input-styled" placeholder={t('bank_sync_master_pw_field')} autoComplete={existing ? 'current-password' : 'new-password'}/>
                         </>}
                     </div>
-                    {error && <div id="addBankErrorMsg" role="alert" style={{marginTop:10,padding:'8px 12px',border:'1px solid rgba(239,68,68,0.25)',borderRadius:8}}>
+                    {error && <div id="addBankErrorMsg" role="alert" style={{marginTop:10,padding:'8px 12px',border:'1px solid color-mix(in srgb, var(--danger) 25%, transparent)',borderRadius:8}}>
                         {error.report ? <ConnectionError message={error.message} report={error.report} close={close} t={t}/> : error.message}
                     </div>}
                 </fieldset>}

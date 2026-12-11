@@ -51,7 +51,7 @@ export function SwitchPinForm({id,t,cancel,activate}:PinProps) {
             <p id="profilePinModalSub" style={{fontSize:13,color:'var(--text-muted)',margin:'0 0 16px'}}>{t('session_unlock_hint')}</p>
             <input ref={field} type="password" id="profilePinInput" value={pin} onChange={e=>setPin(e.currentTarget.value)} maxLength={10} placeholder="••••" aria-label={t('profiles_pin_enter')}
                 style={{width:'100%',fontSize:24,letterSpacing:8,textAlign:'center',padding:'10px 12px',border:'1px solid var(--border-color)',borderRadius:10,background:'var(--bg-base)',color:'var(--text-main)',marginBottom:12}}/>
-            <div id="profilePinError" role="alert" style={{display:error?'block':'none',color:'#ef4444',fontSize:12,marginBottom:12}}>{error}</div>
+            <div id="profilePinError" role="alert" style={{display:error?'block':'none',color:'var(--danger)',fontSize:12,marginBottom:12}}>{error}</div>
             <div style={{display:'flex',gap:10}}><button disabled={busy} type="button" className="btn btn-secondary" style={{flex:1}} onClick={cancel}>{t('btn_cancel')}</button>
                 <button className="btn btn-primary" disabled={busy} style={{flex:1}}>{t('btn_confirm')}</button></div>
         </form>

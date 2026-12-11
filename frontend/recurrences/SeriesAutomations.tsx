@@ -24,12 +24,12 @@ function OptionCard({option,checked,driven,standby,disabled=false,change,t,child
     const [key,prefix,icon] = switches[option];
     const nested = option === 'closeSeries';
     return <div id={'box_'+key} style={{...(nested ? {marginTop:10,marginLeft:'clamp(6px,1.8vw,14px)',borderLeft:'2px dashed var(--border-color)',paddingLeft:'clamp(6px,1.5vw,10px)'} :
-        {padding:option === 'skip' || option === 'hike' ? '11px 12px' : 12,borderRadius:8,border:driven ? '1.5px solid rgba(16,185,129,.45)' : '1px solid var(--border-color)',
-            background:driven ? 'rgba(16,185,129,.05)' : 'var(--bg-base)',boxShadow:driven ? '0 0 12px rgba(16,185,129,.08)' : 'none'}),
+        {padding:option === 'skip' || option === 'hike' ? '11px 12px' : 12,borderRadius:8,border:driven ? '1.5px solid color-mix(in srgb, var(--success) 45%, transparent)' : '1px solid var(--border-color)',
+            background:driven ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'var(--bg-base)',boxShadow:driven ? '0 0 12px color-mix(in srgb, var(--success) 8%, transparent)' : 'none'}),
         transition:'all .2s ease',opacity:disabled ? .45 : 1,pointerEvents:disabled ? 'none' : 'auto'}}>
         <div style={{display:'flex',alignItems:'flex-start',gap:nested ? 10 : 12}}>
             <input type="checkbox" id={'cfg_'+key} checked={checked} disabled={disabled} onChange={change}
-                style={{marginTop:3,width:nested ? 17 : 18,height:nested ? 17 : 18,flexShrink:0,accentColor:driven ? '#10b981' : primary,cursor:'pointer'}}/>
+                style={{marginTop:3,width:nested ? 17 : 18,height:nested ? 17 : 18,flexShrink:0,accentColor:driven ? 'var(--success)' : primary,cursor:'pointer'}}/>
             <div style={{flex:1,minWidth:0}}>
                 <label htmlFor={'cfg_'+key} style={{opacity:standby ? 0.6 : undefined,display:'block',margin:0,cursor:'pointer'}}>
                     <span style={{fontSize:nested ? 12.5 : 13,fontWeight:700,color:'var(--text-main)',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6}}>

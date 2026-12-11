@@ -173,7 +173,7 @@ export function SystemNotificationsCard({t, service = systemNotificationService}
                 )}
 
                 {state.enabled && state.backgroundDataRestricted && (
-                    <div className="config-bg-data-warning" style={{fontSize: '12.5px', border: '1px solid rgba(245,158,11,0.45)', background: 'rgba(245,158,11,0.08)', borderRadius: '8px', padding: '10px 12px', marginBottom: '10px'}}>
+                    <div className="config-bg-data-warning" style={{fontSize: '12.5px', border: '1px solid color-mix(in srgb, var(--warning) 45%, transparent)', background: 'color-mix(in srgb, var(--warning) 8%, transparent)', borderRadius: '8px', padding: '10px 12px', marginBottom: '10px'}}>
                         <p style={{margin: 0}}>{t('notif_sys_bg_data_off')}</p>
                         <div className="config-btn-row" style={{marginTop: '8px'}}>
                             <button

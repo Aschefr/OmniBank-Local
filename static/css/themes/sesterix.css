@@ -2431,6 +2431,12 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
 @keyframes sx-page-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .theme-sx .modal-overlay > .modal { animation: none !important; } }
 
+/* Étape 4 du relevé : anciens noms de couleurs encore lus par des composants (avec une valeur de repli
+   rouge/vert/ambre écrite en dur) → couleurs du thème */
+.theme-sx {
+    --danger-color: var(--danger); --success-color: var(--success); --warning-color: var(--warning);
+    --color-danger: var(--danger); --color-success: var(--success); --color-warning: var(--warning);
+}
 /* ─── Étape 3 du relevé : plus de « carte à bord or » ───
    Ordinateur : l'enveloppe et les fenêtres de budgets gardaient un bord or ; même filet discret que les autres. */
 .theme-sx :is(.budget-unified-panel, .bv-modal-panel) { border-color: var(--border-subtle) !important; border-radius: 12px !important; }

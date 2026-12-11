@@ -15,7 +15,7 @@ import {originalCurrencies} from './operationCurrency';
 import type {operationForm} from './formController';
 
 const typeColors: Record<string, string> = {
-    income: '#10b981', transfer: '#3b82f6', expense_var: '#f59e0b', expense_fixed: '#ef4444',
+    income: 'var(--success)', transfer: '#3b82f6', expense_var: 'var(--warning)', expense_fixed: 'var(--danger)',
 };
 
 interface Props {
@@ -113,8 +113,8 @@ export function OperationDialog({form, open}: Props) {
                 </div>
                 <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0', whiteSpace: 'nowrap'}}>
                     <button type="button" id="op_autopilot_toggle_btn" className={'btn btn-sm '+(reviewing ? 'btn-primary' : 'btn-secondary')} aria-controls="op_link_container" aria-pressed={reviewing} onClick={toggleReview} style={{display: fields.reviewSource ? 'inline-flex' : 'none', background: reviewing ? 'rgba(var(--accent-rgb), 0.2)' : 'transparent', borderColor: reviewing ? 'var(--accent)' : 'var(--border-color)', color: reviewing ? 'var(--accent)' : 'var(--text-muted)', fontSize: '12px', fontWeight: '600', padding: '3px 8px', borderRadius: '6px', whiteSpace: 'nowrap', gap: '4px', alignItems: 'center'}} title="Basculer le mode Auto-Pilote pour lier cette opération ou apprendre une règle">🤖 <span id="op_autopilot_toggle_btn_text">{reviewLabel}</span></button>
-                    <div id="op_autopilot_badge" className="badge" style={{display: reviewing ? 'inline-block' : 'none', background: 'rgba(var(--accent-rgb), 0.2)', color: 'var(--accent)', border: '1px solid rgba(var(--accent-rgb), 0.4)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap', flexShrink: '0'}}>🤖 Auto-Pilote</div>
-                    <div id="op_inferred_type_display" className="op-inferred-type-badge" style={{backgroundColor: typeColors[fields.type] ?? 'var(--text-muted)', color: 'white', padding: '4px 12px', borderRadius: '10px', fontSize: '12px', fontWeight: '600', letterSpacing: '0.3px', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: '0'}}>{fields.typeLabel}</div>
+                    <div id="op_autopilot_badge" className="badge" style={{display: reviewing ? 'inline-block' : 'none', background: 'rgba(var(--accent-rgb), 0.2)', color: 'var(--accent)', border: '1px solid rgba(var(--accent-rgb), 0.4)', fontSize: '12px', fontWeight: '700', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap', flexShrink: '0'}}>🤖 Auto-Pilote</div>
+                    <div id="op_inferred_type_display" className="op-inferred-type-badge" style={{backgroundColor: typeColors[fields.type] ?? 'var(--text-muted)', color: 'white', padding: '4px 12px', borderRadius: '10px', fontSize: '12px', fontWeight: '600', whiteSpace: 'nowrap', flexShrink: '0'}}>{fields.typeLabel}</div>
                     {(open ?? fields.open) && <OperationMenu items={menuItems} />}
                     <button type="button" id="op_m_close" className="btn btn-secondary op-m-only" onClick={() => form.close()} data-i18n-title="btn_close" title={translateUi("btn_close", "Fermer")}><span aria-hidden="true">✕</span></button>
                 </div>
@@ -123,7 +123,7 @@ export function OperationDialog({form, open}: Props) {
             <div className="op-modal-grid" style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
                 <div className="op-form-grid-2 op-m-main" style={{display: 'grid', gridTemplateColumns: '1fr 140px', gap: '12px'}}>
                     <div>
-                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_description" htmlFor="op_desc">{translateUi("label_description", "Description*")}</label>
+                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)'}} data-i18n="label_description" htmlFor="op_desc">{translateUi("label_description", "Description*")}</label>
                         <div id="operationDescriptionMount">
                             <OperationDescription value={fields.description} onChange={adapter.setDescription}
                                 history={fields.history} original={fields.original} placeholder={services.t('ph_description')}
@@ -132,7 +132,7 @@ export function OperationDialog({form, open}: Props) {
                         </div>
                     </div>
                     <div>
-                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_amount" data-i18n="label_amount">{translateUi("label_amount", "Montant*")}</label>
+                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)'}} htmlFor="op_amount" data-i18n="label_amount">{translateUi("label_amount", "Montant*")}</label>
                         <div style={{display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--bg-input)', padding: '0 10px 0 0', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
                             <input type="number" id="op_amount" className="inline-input" step="0.01" inputMode="decimal" value={fields.amount} onChange={event => adapter.updateAmount(event.target.value)} style={{flex: '1', fontSize: '15px', fontWeight: '700', border: 'none', background: 'transparent', padding: '8px 10px'}} placeholder="0.00" />
                             <span id="op_amount_curr_symbol" style={{fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)'}}>{fields.symbol}</span>
@@ -144,7 +144,7 @@ export function OperationDialog({form, open}: Props) {
                 </div>
                 <div id="op_foreign_currency_box" style={{display: fields.foreign ? 'block' : 'none', background: 'var(--bg-input)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', marginTop: '-6px'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', fontSize: '12px', color: 'var(--text-muted)'}}>
-                        <label htmlFor="op_original_currency" style={{fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.3px'}} data-i18n="op_foreign_currency_title">{translateUi("op_foreign_currency_title", "Saisie en Devise Étrangère")}</label>
+                        <label htmlFor="op_original_currency" style={{fontWeight: '700'}} data-i18n="op_foreign_currency_title">{translateUi("op_foreign_currency_title", "Saisie en Devise Étrangère")}</label>
                         <span id="op_rate_info_text" role="status">{fields.rateError ? services.t('error_loading') : ''}</span>
                     </div>
                     <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
@@ -164,7 +164,7 @@ export function OperationDialog({form, open}: Props) {
                 <div className="op-form-grid-2 op-m-accounts" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px'}}>
                     <div>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_from_account" data-i18n="label_from">{translateUi("label_from", "Depuis")}</label>
+                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)'}} htmlFor="op_from_account" data-i18n="label_from">{translateUi("label_from", "Depuis")}</label>
                             <button type="button" className="btn btn-secondary" style={{padding: '1px 6px', fontSize: '12px', borderRadius: '10px', lineHeight: '1.4'}} onClick={() => adapter.selectAccount('from', '')} data-i18n="btn_deselect">{translateUi("btn_deselect", "Désélectionner")}</button>
                         </div>
                         <select id="op_from_account" className="inline-input" size={isMobile ? undefined : 4} style={{width: '100%', height: '110px', borderRadius: '6px', padding: '4px', fontSize: '12px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)', overflowY: 'auto'}} value={fields.from} onChange={event => adapter.selectAccount('from', event.target.value)}>
@@ -174,7 +174,7 @@ export function OperationDialog({form, open}: Props) {
                     </div>
                     <div>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_to_account" data-i18n="label_to">{translateUi("label_to", "Vers")}</label>
+                            <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)'}} htmlFor="op_to_account" data-i18n="label_to">{translateUi("label_to", "Vers")}</label>
                             <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
                                 <label id="op_cross_profile_toggle_wrapper" style={{display: fields.profiles.length ? 'inline-flex' : 'none', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', padding: '1px 8px', borderRadius: '10px', lineHeight: '1.4', border: '1px solid var(--border-color)', borderColor: fields.cross ? 'rgba(var(--accent-rgb),  0.4)' : undefined, background: fields.cross ? 'rgba(var(--accent-rgb),  0.2)' : 'var(--bg-surface)', color: fields.cross ? 'var(--accent)' : 'var(--text-muted)', transition: 'all 0.2s ease', userSelect: 'none', margin: '0'}}>
                                     <input type="checkbox" id="op_cross_profile_toggle" aria-controls="op_cross_profile_container" checked={fields.cross} onChange={event => adapter.setCross(event.target.checked)} style={{margin: 0, accentColor: 'var(--accent)'}} />
@@ -194,7 +194,7 @@ export function OperationDialog({form, open}: Props) {
                         </div>
                     </div>
                 </div>
-                <div id="op_cross_profile_warning" style={{display: fields.cross ? 'block' : 'none', fontSize: '12px', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', padding: '6px 10px', borderRadius: '6px', marginTop: '6px'}}>
+                <div id="op_cross_profile_warning" style={{display: fields.cross ? 'block' : 'none', fontSize: '12px', color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)', padding: '6px 10px', borderRadius: '6px', marginTop: '6px'}}>
                     {services.pendingWarning(fields.recipient?.name ?? '')}
                 </div>
                 <div id="opScheduleMount" className="op-m-adv" style={{background: 'var(--bg-input)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}><OperationSchedule value={fields.schedule} bimonthly={fields.bimonthly} t={services.t} change={adapter.changeSchedule} separateDays/></div>
@@ -204,7 +204,7 @@ export function OperationDialog({form, open}: Props) {
                 <div id="op_bimonthly_days_container" className="op-m-adv" style={{background: 'var(--bg-sidebar)', padding: '15px', borderRadius: '8px', marginTop: '-10px'}}><OperationScheduleDays value={fields.schedule} change={adapter.changeSchedule} t={services.t}/></div>
                 <div className="op-m-cat">
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-                        <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} data-i18n="label_category">{translateUi("label_category", "Catégorie")}</label>
+                        <label className="input-label" style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)'}} data-i18n="label_category">{translateUi("label_category", "Catégorie")}</label>
                         <div style={{display: 'flex', gap: '5px', alignItems: 'center'}}>
                             <input type="text" id="op_category_search" className="inline-input" data-i18n-placeholder="ph_search" placeholder={translateUi("ph_search", "Rechercher...")} style={{padding: '3px 8px', fontSize: '12px', borderRadius: '10px', width: '90px', border: '1px solid var(--border-color)', background: 'var(--bg-input)'}} value={fields.categorySearch} onChange={event => adapter.setCategorySearch(event.currentTarget.value)} />
                             <button id="op_autocat_btn" className="btn btn-secondary" style={{display: fields.categoryAiEnabled ? 'inline-block' : 'none', padding: '2px 7px', fontSize: '12px', borderRadius: '10px'}} disabled={fields.categoryBusy} onClick={() => form.autoCategorizeCurrent()} data-i18n-title="tooltip_ai_autocat" title={translateUi("tooltip_ai_autocat", "Auto-catégorisation par IA")}>{fields.categoryBusy ? '⏳' : '✨ IA'}</button>
@@ -233,7 +233,7 @@ export function OperationDialog({form, open}: Props) {
                 <div className="op-m-sep" style={{borderTop: '1px solid var(--border-color)', margin: '2px 0'}}></div>
                 <div className="op-form-grid-2 op-m-dates" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px'}}>
                     <div>
-                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_date" data-i18n="label_planned_debit_date">{translateUi("label_planned_debit_date", "Date prélèvement")}</label>
+                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)'}} htmlFor="op_date" data-i18n="label_planned_debit_date">{translateUi("label_planned_debit_date", "Date prélèvement")}</label>
                         <input type="date" id="op_date" value={fields.operationDate} onChange={event => adapter.setDates({operationDate: event.currentTarget.value})} className="inline-input" style={{width: '100%', borderRadius: '6px', padding: '8px 10px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)'}} />
                         <div style={{display: 'flex', gap: '4px', marginTop: '4px', width: '100%'}}>
                             <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.stepDate('operationDate', -1)} type="button">◀</button>
@@ -243,7 +243,7 @@ export function OperationDialog({form, open}: Props) {
                         <input type="hidden" id="op_date_saisie" value={fields.entryDate} />
                     </div>
                     <div className="op-m-adv">
-                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px'}} htmlFor="op_recon_date" data-i18n="label_reconciliation_date">{translateUi("label_reconciliation_date", "Date rapprochement")}</label>
+                        <label className="input-label" style={{display: 'block', fontSize: '12px', fontWeight: '700', marginBottom: '4px', color: 'var(--text-muted)'}} htmlFor="op_recon_date" data-i18n="label_reconciliation_date">{translateUi("label_reconciliation_date", "Date rapprochement")}</label>
                         <input type="date" id="op_recon_date" value={fields.reconciliationDate} onChange={event => adapter.setDates({reconciliationDate: event.currentTarget.value})} className="inline-input" style={{width: '100%', borderRadius: '6px', padding: '8px 10px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-input)'}} />
                         <div style={{display: 'flex', gap: '4px', marginTop: '4px', width: '100%'}}>
                             <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.stepDate('reconciliationDate', -1)} type="button">◀</button>
@@ -252,7 +252,7 @@ export function OperationDialog({form, open}: Props) {
                             <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px', color: 'var(--color-expense)'}} onClick={() => adapter.setDates({reconciliationDate: ''})} type="button" title="Effacer la date">✕</button>
                             <button className="btn btn-secondary" style={{flex: '1', borderRadius: '6px', padding: '2px 0', fontWeight: '600', fontSize: '12px'}} onClick={() => adapter.setDates({reconciliationDate: new Date().toISOString().split('T')[0]})} data-i18n-title="tooltip_reconcile_today" title={translateUi("tooltip_reconcile_today", "Rapprocher aujourd'hui")}>✓</button>
                         </div>
-                        <div id="op_recon_discrepancy_alert" style={{display: fields.discrepancy ? 'block' : 'none', marginTop: '6px', fontSize: '12px', color: '#d97706', background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '6px', padding: '6px 8px', lineHeight: '1.3'}}>⚠️ <strong>{services.t('bank_badge_discrepancy')} :</strong> {services.t('form_reconciled_pending_discrepancy_info')}</div>
+                        <div id="op_recon_discrepancy_alert" style={{display: fields.discrepancy ? 'block' : 'none', marginTop: '6px', fontSize: '12px', color: '#d97706', background: 'color-mix(in srgb, var(--warning) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)', borderRadius: '6px', padding: '6px 8px', lineHeight: '1.3'}}>⚠️ <strong>{services.t('bank_badge_discrepancy')} :</strong> {services.t('form_reconciled_pending_discrepancy_info')}</div>
                     </div>
                 </div>
                 <div id="op_optional_container" className="op-form-grid-2 op-m-adv" style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px'}}>
@@ -299,7 +299,7 @@ export function OperationDialog({form, open}: Props) {
                         </label>
                         <button id="op_clear_after_save_container" type="button" onClick={adapter.toggleClearAfterSave} aria-pressed={fields.clearAfterSave} style={{display: fields.keepOpen && !reviewing ? 'inline-flex' : 'none', height: '22px', padding: '0 9px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'transparent', fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.2s', fontWeight: '500'}} title="Vider automatiquement les champs après chaque enregistrement">{(fields.clearAfterSave ? '✓ ' : '✕ ') + services.t('form_clear_after_save')}</button>
                     </div>
-                    <button id="op_undo_last_btn" className="btn" style={{display: showDelete ? 'inline-flex' : 'none', height: '26px', padding: '0 10px', fontSize: '12px', borderRadius: '6px', whiteSpace: 'nowrap', color: editing ? '#ef4444' : '#f59e0b', border: editing ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(245,158,11,0.35)', background: confirmDelete ? 'rgba(239,68,68,0.12)' : editing ? 'transparent' : 'rgba(245,158,11,0.06)', alignSelf: 'flex-start'}} onClick={undoOrDelete}>{deleteLabel}</button>
+                    <button id="op_undo_last_btn" className="btn" style={{display: showDelete ? 'inline-flex' : 'none', height: '26px', padding: '0 10px', fontSize: '12px', borderRadius: '6px', whiteSpace: 'nowrap', color: editing ? 'var(--danger)' : 'var(--warning)', border: editing ? '1px solid color-mix(in srgb, var(--danger) 30%, transparent)' : '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', background: confirmDelete ? 'color-mix(in srgb, var(--danger) 12%, transparent)' : editing ? 'transparent' : 'color-mix(in srgb, var(--warning) 6%, transparent)', alignSelf: 'flex-start'}} onClick={undoOrDelete}>{deleteLabel}</button>
                 </div>
                 <div style={{flex: '1'}}></div>
                 <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexShrink: '0'}}>

@@ -24,7 +24,7 @@ export function BankDeleteDialog({cancel, confirm, t}: {
                 <button ref={closeButton} className="btn btn-secondary" style={{flex: '1'}} onClick={cancel} data-i18n="bank_sync_btn_cancel">
                     {t('bank_sync_btn_cancel')}
                 </button>
-                <button className="btn btn-danger" style={{flex: '1', fontWeight: '700', background: '#ef4444', color: 'white'}} onClick={confirm} data-i18n="bank_sync_delete_confirm_btn">
+                <button className="btn btn-danger" style={{flex: '1', fontWeight: '700', background: 'var(--danger)', color: 'white'}} onClick={confirm} data-i18n="bank_sync_delete_confirm_btn">
                     {t('bank_sync_delete_confirm_btn')}
                 </button>
             </div>

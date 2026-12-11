@@ -128,7 +128,7 @@ export function DecisionFeed({
             <div className="ap-feed-body-container" style={{ padding: '18px 20px' }}>
                 <div id="apDecisionsFeed" style={{ minHeight: 200 }}>
                     {batches === 'failed' ? (
-                        <div style={{ textAlign: 'center', padding: 30, color: '#ef4444' }}>
+                        <div style={{ textAlign: 'center', padding: 30, color: 'var(--danger)' }}>
                             {t('autopilot_feed_error')}
                         </div>
                     ) : batches === null ? (

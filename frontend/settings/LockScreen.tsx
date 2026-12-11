@@ -73,7 +73,7 @@ export function SessionLockForm({request,t,activate,recover}:Props) {
             <div id="lockScreenRecoverForm" style={{display: recovery ? 'block' : 'none', marginTop: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '16px', textAlign: 'left'}}>
                 <p style={{fontWeight: '700', fontSize: '14px', margin: '0 0 6px 0', color: 'var(--text-main)'}}>{t('session_reset_pin')}</p>
                 <p style={{fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 12px 0'}}>{t('session_recovery_hint')}</p>
-                <input type="text" id="lockScreenRecoveryCode" ref={codeInput} value={code} onChange={e => setCode(e.currentTarget.value)} autoComplete="off" spellCheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" style={{width: '100%', fontFamily: 'monospace', fontSize: '16px', letterSpacing: '2px', textAlign: 'center', padding: '10px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', marginBottom: '10px', textTransform: 'uppercase'}} />
+                <input type="text" id="lockScreenRecoveryCode" ref={codeInput} value={code} onChange={e => setCode(e.currentTarget.value)} autoComplete="off" spellCheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" style={{width: '100%', fontFamily: 'monospace', fontSize: '16px', textAlign: 'center', padding: '10px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', marginBottom: '10px'}} />
                 <input type="password" id="lockScreenRecoverNewPin" value={newPin} onChange={e => setNewPin(e.currentTarget.value)} maxLength={10} placeholder={t('session_new_pin_hint')} style={{width: '100%', fontSize: '14px', textAlign: 'center', padding: '10px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', color: 'var(--text-main)', marginBottom: '12px'}} onKeyDown={event => { if (event.key === 'Enter') void resetPin(); }} />
                 <div style={{display: 'flex', gap: '10px'}}>
                     <button disabled={busy} className="btn btn-secondary" style={{flex: '1'}} onClick={() => {setRecovery(false);setError('');setPin('');}}>{t('btn_back')}</button>
@@ -81,7 +81,7 @@ export function SessionLockForm({request,t,activate,recover}:Props) {
                 </div>
                 <p style={{fontSize: '11px', color: 'var(--text-muted)', margin: '12px 0 0 0'}}>{t('session_recovery_command')} <code>python -m app.reset_pin</code> (Docker · <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).</p>
             </div>
-            <div id="lockScreenError" role="alert" style={{display: error ? 'block' : 'none', color: '#ef4444', fontSize: '12px', background: 'rgba(239,68,68,0.1)', padding: '8px 12px', borderRadius: '6px', marginTop: '12px'}}>{error}</div>
+            <div id="lockScreenError" role="alert" style={{display: error ? 'block' : 'none', color: 'var(--danger)', fontSize: '12px', background: 'color-mix(in srgb, var(--danger) 10%, transparent)', padding: '8px 12px', borderRadius: '6px', marginTop: '12px'}}>{error}</div>
         </div>
     </div>
     </>;

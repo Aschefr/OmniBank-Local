@@ -71,14 +71,14 @@
 }
 
 .notif-action-btn.btn-danger {
-    color: #ff5630 !important;
-    background: rgba(255, 86, 48, 0.08) !important;
-    border-color: rgba(255, 86, 48, 0.2) !important;
+    color: var(--danger) !important;
+    background: color-mix(in srgb, var(--danger) 8%, transparent) !important;
+    border-color: color-mix(in srgb, var(--danger) 20%, transparent) !important;
 }
 
 .notif-action-btn.btn-danger:hover {
-    background: rgba(255, 86, 48, 0.16) !important;
-    border-color: rgba(255, 86, 48, 0.4) !important;
+    background: color-mix(in srgb, var(--danger) 16%, transparent) !important;
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent) !important;
 }
 
 .notif-tabs {
@@ -402,9 +402,9 @@
     font-size: 13px !important;
     font-weight: 600 !important;
     border-radius: 8px !important;
-    border: 1px solid rgba(239, 68, 68, 0.25) !important;
-    background: rgba(239, 68, 68, 0.06) !important;
-    color: #ef4444 !important;
+    border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent) !important;
+    background: color-mix(in srgb, var(--danger) 6%, transparent) !important;
+    color: var(--danger) !important;
     cursor: pointer !important;
     white-space: nowrap !important;
     gap: 4px !important;
@@ -416,7 +416,7 @@
 }
 
 #notifMenu .btn-notif-del-perm:hover {
-    background: rgba(239, 68, 68, 0.15) !important;
+    background: color-mix(in srgb, var(--danger) 15%, transparent) !important;
 }
 
 /* ════════════════════════════════════════════════════════════════════════════ */

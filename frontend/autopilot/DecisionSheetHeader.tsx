@@ -73,9 +73,9 @@ export function DecisionSheetHeader({ row, t }: { row: DecisionRowData; t: Trans
             style={{
                 ...inline,
                 gap: 3,
-                background: 'rgba(16,185,129,.12)',
-                color: '#10b981',
-                border: '1px solid rgba(16,185,129,.3)',
+                background: 'color-mix(in srgb, var(--success) 12%, transparent)',
+                color: 'var(--success)',
+                border: '1px solid color-mix(in srgb, var(--success) 30%, transparent)',
                 fontSize: 12,
                 padding: '1px 6px',
                 borderRadius: 4,

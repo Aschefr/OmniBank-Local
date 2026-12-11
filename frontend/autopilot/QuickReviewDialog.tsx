@@ -37,7 +37,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
     );
     if (data.phase !== 'ready') return (
         <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', width: '90%', maxWidth: '440px', padding: '20px', textAlign: 'center'}}>
-                    <div style={{color: '#ef4444', fontWeight: '700', marginBottom: '8px'}}>Erreur</div>
+                    <div style={{color: 'var(--danger)', fontWeight: '700', marginBottom: '8px'}}>Erreur</div>
                     <div style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '14px'}}>Impossible de charger les détails de l'opération.</div>
                     <button className="btn btn-secondary btn-sm" onClick={() => close()}>Fermer</button>
                 </div>
@@ -57,7 +57,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                                 <span>🔍</span>
                                 <span>{window.i18n ? window.i18n.t('autopilot_quick_review_title') : 'Vérifier le rapprochement'}</span>
                             </h3>
-                            <span className="badge" style={{background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.35)', fontWeight: '700', fontSize: '11px', padding: '2px 7px', borderRadius: '6px'}}>
+                            <span className="badge" style={{background: 'color-mix(in srgb, var(--warning) 15%, transparent)', color: 'var(--warning)', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', fontWeight: '700', fontSize: '11px', padding: '2px 7px', borderRadius: '6px'}}>
                                 Score : {conf}%
                             </span>
                         </div>
@@ -65,7 +65,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                     </div>
                     <div style={{background: 'var(--bg-base)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', marginBottom: '12px'}}>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px'}}>
-                            <span style={{fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '600', textTransform: 'uppercase'}}>Opération enregistrée</span>
+                            <span style={{fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '600'}}>Opération enregistrée</span>
                             <span className="privacy-blur" style={{fontWeight: '800', fontSize: '15px', color: amtColor}}>{amtStr}</span>
                         </div>
                         <div style={{fontWeight: '700', fontSize: '13.5px', color: 'var(--text-main)'}}>{tx.description || ''}</div>
@@ -102,7 +102,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                             <button className="btn btn-secondary btn-sm" style={{fontSize: '12px', padding: '6px 12px'}} onClick={() => close()}>
                                 Annuler
                             </button>
-                            <button className="btn btn-success btn-sm" style={{background: '#10b981', border: 'none', color: 'white', fontWeight: '700', fontSize: '12px', padding: '6px 14px', display: 'inline-flex', alignItems: 'center', gap: '5px'}} disabled={pending !== null} onClick={() => submit('validate', validate)}>
+                            <button className="btn btn-success btn-sm" style={{background: 'var(--success)', border: 'none', color: 'white', fontWeight: '700', fontSize: '12px', padding: '6px 14px', display: 'inline-flex', alignItems: 'center', gap: '5px'}} disabled={pending !== null} onClick={() => submit('validate', validate)}>
                                 {pending === 'validate' ? '...' : <>✓ {bestCandidate ? (window.i18n ? window.i18n.t('autopilot_review_btn_confirm_standalone') : 'Valider telle quelle') : (window.i18n ? window.i18n.t('autopilot_review_btn_confirm') : 'Valider')}</>}
                             </button>
                         </div>

@@ -18,7 +18,7 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
                 <p className="wizard-step-desc">{t('wizard_profile_desc') || 'Nommez votre espace et protégez vos données financières locales.'}</p>
                 <div className="wizard-profile-card">
                     <div className="wizard-form-field">
-                        <label htmlFor="wizProfileName" style={{fontSize: '11.5px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase'}}>
+                        <label htmlFor="wizProfileName" style={{fontSize: '11.5px', fontWeight: '700', color: 'var(--text-muted)'}}>
                             {t('wizard_profile_name_label') || 'Nom du profil maître'}
                         </label>
                         <input type="text" id="wizProfileName" className="wizard-input" value={draft.name} onChange={e => setDraft({...draft,name:e.currentTarget.value})} placeholder={t('wizard_profile_name_ph') || 'ex: Finances Personnelles, Foyer...'} />
@@ -175,7 +175,7 @@ export function OperationGuide({actions, t}: Common) {
                             </div>
                         </div>
                         <div className="wizard-recon-badge">
-                            <span className="wizard-recon-badge-icon" style={{background: 'rgba(255,86,48,0.15)', color: 'var(--danger)'}}><WizardIcon name="warning" size={16}/></span>
+                            <span className="wizard-recon-badge-icon" style={{background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)'}}><WizardIcon name="warning" size={16}/></span>
                             <div>
                                 <strong>{t('wizard_badge_unreconciled')}</strong>
                                 <p>{t('wizard_badge_unreconciled_desc')}</p>

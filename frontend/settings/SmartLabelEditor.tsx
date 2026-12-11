@@ -51,11 +51,11 @@ export function SmartLabelEditor({mapping,categories,t,save,close}: {
         </div>
         <div style={{padding: '20px 24px', overflowY: 'auto', flex: '1', display: 'flex', flexDirection: 'column', gap: '14px'}}>
             <div>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', marginBottom: '4px', textTransform: 'uppercase'}}>{t('smart_label_edit_raw')}</label>
+                <label style={{display: 'block', fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', marginBottom: '4px'}}>{t('smart_label_edit_raw')}</label>
                 <div id="smartLabelEditRaw" style={{fontFamily: 'monospace', fontSize: '12px', fontWeight: '700', padding: '8px 12px', background: 'var(--bg-base)', borderRadius: '6px', border: '1px solid var(--border-color)', color: 'var(--text-main)', wordBreak: 'break-all'}}>{mapping.raw_pattern}</div>
             </div>
             <div>
-                <label style={{display: 'block', fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', marginBottom: '4px', textTransform: 'uppercase'}}>{t('smart_label_edit_clean')}</label>
+                <label style={{display: 'block', fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', marginBottom: '4px'}}>{t('smart_label_edit_clean')}</label>
                 <input type="text" id="smartLabelEditClean" ref={cleanInput} aria-label={t('smart_label_edit_clean')} value={clean} onChange={event => setClean(event.currentTarget.value)} className="inline-input" style={{width: '100%', fontSize: '13px', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-color)'}} placeholder={t('smart_label_clean_placeholder')} />
             </div>
             <div>
@@ -65,7 +65,7 @@ export function SmartLabelEditor({mapping,categories,t,save,close}: {
                 </label>
                 <div id="smartLabelEditCatWrap" style={{display: multi ? 'none' : 'block',transition: 'opacity 0.2s ease'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px'}}>
-                        <label style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase'}}>{t('smart_label_edit_cat')}</label>
+                        <label style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)'}}>{t('smart_label_edit_cat')}</label>
                         <span id="smartLabelEditCatBadge" style={{fontSize: '12px', fontWeight: '600', color: 'var(--text-muted)'}}>{t('smart_label_edit_cat_matches').replace('{count}', String(matches.length))}</span>
                     </div>
                     <div style={{position: 'relative', marginBottom: '6px'}}>

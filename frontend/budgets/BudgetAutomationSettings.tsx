@@ -28,7 +28,7 @@ function OllamaStatus({ available, configured, probe }: { available: boolean; co
     }, [available, configured, probe]);
     const text = !available ? t('budget_auto_engine_ai_disabled') : !configured ? t('budget_auto_engine_ai_unconfigured') :
         online === null ? "⏳ Connexion à l'IA..." : online ? '🟢 ' + t('budget_auto_engine_ai_online') : '🟠 ' + t('budget_auto_engine_ai_offline');
-    const color = online === null ? 'var(--text-muted)' : online ? '#10b981' : '#f59e0b';
+    const color = online === null ? 'var(--text-muted)' : online ? 'var(--success)' : 'var(--warning)';
     const rgb = online === null ? '148,163,184' : online ? '16,185,129' : '245,158,11';
     return <span id="ollama_status_badge" style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 4, background: 'rgba(' + rgb + ',0.15)', color, whiteSpace: 'nowrap' }}>{text}</span>;
 }
@@ -36,13 +36,13 @@ function SettingToggle({ id, label, checked, change, driven, icon, warning, disa
     id: string; label: string; checked: boolean; change(value: boolean): void; driven: boolean; icon?: string; warning?: string; disabled?: boolean;
 }) {
     return <label style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', cursor: 'pointer', margin: '0' }}>
-        <input type="checkbox" id={id} disabled={disabled} checked={checked} onChange={event => change(event.target.checked)} style={{ marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: driven ? '#10b981' : 'var(--accent)', cursor: 'pointer' }} />
+        <input type="checkbox" id={id} disabled={disabled} checked={checked} onChange={event => change(event.target.checked)} style={{ marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: driven ? 'var(--success)' : 'var(--accent)', cursor: 'pointer' }} />
         <div style={{ flex: '1', minWidth: '0' }}>
             <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>{icon && <span>{icon}</span>} <span>{t('autopilot_subtoggle_' + id.replace(/^cfg_/, ''))}</span></span>
                 {icon ? driven && <DrivenBadge t={t} size={12} /> : <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     {driven && <DrivenBadge t={t} size={12} />}
-                    <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 4, background: 'rgba(245,158,11,0.15)', color: '#f59e0b', whiteSpace: 'nowrap' }}>{t('budget_auto_badge_autonomous')}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 4, background: 'color-mix(in srgb, var(--warning) 15%, transparent)', color: 'var(--warning)', whiteSpace: 'nowrap' }}>{t('budget_auto_badge_autonomous')}</span>
                 </div>}
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px', lineHeight: '1.4' }}>
@@ -100,8 +100,8 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                         <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>⏱️</span> <span>{t('budget_auto_schedule_title')}</span>
                         </span>
-                        <span style={{ fontSize: '12px', fontWeight: '600', padding: '2px 8px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }}></span>
+                        <span style={{ fontSize: '12px', fontWeight: '600', padding: '2px 8px', borderRadius: '8px', background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--success)', display: 'inline-block' }}></span>
                             {lastRunIso ? (t('budget_auto_badge_up_to_date') || 'À jour') : 'En attente d\'analyse'}
                         </span>
                     </div>
@@ -122,7 +122,7 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                     </div>
                 </div>
 
-                <div style={{ padding: '13px 14px', borderRadius: '10px', border: isEnableCreationAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isEnableCreationAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)', boxShadow: isEnableCreationAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', display: 'flex', flexDirection: 'column', gap: '12px', transition: 'all 0.2s ease' }}>
+                <div style={{ padding: '13px 14px', borderRadius: '10px', border: isEnableCreationAp ? '1.5px solid color-mix(in srgb, var(--success) 45%, transparent)' : '1px solid var(--border-color)', background: isEnableCreationAp ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'var(--bg-base)', boxShadow: isEnableCreationAp ? '0 0 12px color-mix(in srgb, var(--success) 8%, transparent)' : 'none', display: 'flex', flexDirection: 'column', gap: '12px', transition: 'all 0.2s ease' }}>
                     <SettingToggle id="cfg_enable_budget_creation_suggestions" label="budget_auto_enable_creation" checked={isEnableCreation} change={setCreation} driven={isEnableCreationAp} icon="✨" />
 
                     <div id="branch_auto_create" style={{ marginLeft: 'clamp(8px, 2vw, 16px)', borderLeft: `2px solid ${isEnableCreation ? 'var(--accent)' : 'var(--border-color)'}`, paddingLeft: 'clamp(8px, 2vw, 14px)', display: 'flex', flexDirection: 'column', gap: '10px', transition: 'opacity 0.2s ease, border-color 0.2s ease' }}>
@@ -161,17 +161,17 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                             </div>
                         </div>
 
-                        <div id="box_auto_create_budget_envelopes" style={{ ...dependency(isEnableCreation), padding: '10px 12px', borderRadius: '8px', border: isAutoCreateAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isAutoCreateAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-surface)', boxShadow: isAutoCreateAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', transition: 'all 0.2s ease' }}>
+                        <div id="box_auto_create_budget_envelopes" style={{ ...dependency(isEnableCreation), padding: '10px 12px', borderRadius: '8px', border: isAutoCreateAp ? '1.5px solid color-mix(in srgb, var(--success) 45%, transparent)' : '1px solid var(--border-color)', background: isAutoCreateAp ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'var(--bg-surface)', boxShadow: isAutoCreateAp ? '0 0 12px color-mix(in srgb, var(--success) 8%, transparent)' : 'none', transition: 'all 0.2s ease' }}>
                             <SettingToggle id="cfg_auto_create_budget_envelopes" label="budget_auto_create" checked={isAutoCreate} change={setAutoCreate} driven={isAutoCreateAp} disabled={!isEnableCreation} />
                         </div>
                     </div>
                 </div>
 
-                <div style={{ padding: '13px 14px', borderRadius: '10px', border: isEnableRecalibAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isEnableRecalibAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-base)', boxShadow: isEnableRecalibAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', display: 'flex', flexDirection: 'column', gap: '12px', transition: 'all 0.2s ease' }}>
+                <div style={{ padding: '13px 14px', borderRadius: '10px', border: isEnableRecalibAp ? '1.5px solid color-mix(in srgb, var(--success) 45%, transparent)' : '1px solid var(--border-color)', background: isEnableRecalibAp ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'var(--bg-base)', boxShadow: isEnableRecalibAp ? '0 0 12px color-mix(in srgb, var(--success) 8%, transparent)' : 'none', display: 'flex', flexDirection: 'column', gap: '12px', transition: 'all 0.2s ease' }}>
                     <SettingToggle id="cfg_enable_budget_recalibration_suggestions" label="budget_auto_enable_recalib" checked={isEnableRecalib} change={setRecalib} driven={isEnableRecalibAp} icon="📊" />
 
                     <div id="branch_auto_apply" style={{ marginLeft: 'clamp(8px, 2vw, 16px)', borderLeft: `2px solid ${isEnableRecalib ? 'var(--accent)' : 'var(--border-color)'}`, paddingLeft: 'clamp(8px, 2vw, 14px)', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'opacity 0.2s ease, border-color 0.2s ease' }}>
-                        <div id="box_auto_apply_budget_suggestions" style={{ ...dependency(isEnableRecalib), padding: '10px 12px', borderRadius: '8px', border: isAutoApplyAp ? '1.5px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border-color)', background: isAutoApplyAp ? 'rgba(16, 185, 129, 0.05)' : 'var(--bg-surface)', boxShadow: isAutoApplyAp ? '0 0 12px rgba(16, 185, 129, 0.08)' : 'none', transition: 'all 0.2s ease' }}>
+                        <div id="box_auto_apply_budget_suggestions" style={{ ...dependency(isEnableRecalib), padding: '10px 12px', borderRadius: '8px', border: isAutoApplyAp ? '1.5px solid color-mix(in srgb, var(--success) 45%, transparent)' : '1px solid var(--border-color)', background: isAutoApplyAp ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'var(--bg-surface)', boxShadow: isAutoApplyAp ? '0 0 12px color-mix(in srgb, var(--success) 8%, transparent)' : 'none', transition: 'all 0.2s ease' }}>
                             <SettingToggle id="cfg_auto_apply_budget_suggestions" label="budget_auto_apply" checked={isAutoApply} change={setAutoApply} driven={isAutoApplyAp} disabled={!isEnableRecalib} warning="budget_auto_apply_warning" />
                         </div>
                     </div>

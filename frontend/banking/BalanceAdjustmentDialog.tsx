@@ -77,7 +77,7 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
                             <div style={{fontWeight: '700', fontSize: '14px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px'}}>
                                 <span>🎯</span> <span data-i18n="modal_adjust_opt_initial_title">{window.i18n?.t('modal_adjust_opt_initial_title', 'Ajuster le solde initial (Recommandé)') ?? 'Ajuster le solde initial (Recommandé)'}</span>
                             </div>
-                            <span className="badge" data-i18n="modal_adjust_badge_no_entry" style={{background: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: '700', fontSize: '12px', padding: '2px 6px', borderRadius: '4px'}}>{window.i18n?.t('modal_adjust_badge_no_entry', 'Sans écriture') ?? 'Sans écriture'}</span>
+                            <span className="badge" data-i18n="modal_adjust_badge_no_entry" style={{background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', fontWeight: '700', fontSize: '12px', padding: '2px 6px', borderRadius: '4px'}}>{window.i18n?.t('modal_adjust_badge_no_entry', 'Sans écriture') ?? 'Sans écriture'}</span>
                         </div>
                         <p data-i18n="modal_adjust_opt_initial_desc" style={{margin: '0', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.4'}}>
                             {window.i18n?.t('modal_adjust_opt_initial_desc', 'Ajuste le solde de départ du compte sans créer d\'opération fictive ni fausser vos graphiques de dépenses et budgets.') ?? 'Ajuste le solde de départ du compte sans créer d\'opération fictive ni fausser vos graphiques de dépenses et budgets.'}

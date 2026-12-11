@@ -21,12 +21,12 @@ function CategoryChoice({ c, idx, selected, choose }: { c: MisplacedCategory; id
             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{c.total_txs} op. • {c.templates_count} modèle(s)</span>
         </div>
 
-        <div style={{ fontSize: '12px', color: '#f59e0b', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '6px', padding: '6px 10px' }}>
+        <div style={{ fontSize: '12px', color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)', borderRadius: '6px', padding: '6px 10px' }}>
             ⚠️ {c.reason}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '2px', fontSize: '12px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: '700', color: '#10b981' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: '700', color: 'var(--success)' }}>
                 <input type="radio" name={'cleanup_misplaced_' + idx} value={c.suggested_type} checked={selected === c.suggested_type} onChange={() => choose(c.suggested_type)} data-cat={c.name} />
                 <span>Reclasser en « {typeLabel(c.suggested_type)} » (recommandé)</span>
             </label>
@@ -39,8 +39,8 @@ function CategoryChoice({ c, idx, selected, choose }: { c: MisplacedCategory; id
 }
 
 function MismatchRow({ m, currency }: { m: Mismatch; currency: Props['currency'] }) {
-    const color = m.is_safe ? '99,102,241' : '16,185,129';
-    const badgeStyle = { background: 'rgba(' + color + ',0.12)', color: m.is_safe ? 'var(--accent)' : '#10b981', border: '1px solid rgba(' + color + ',0.25)' };
+    const color = m.is_safe ? 'var(--accent)' : 'var(--success)';
+    const badgeStyle = { background: 'color-mix(in srgb, ' + color + ' 12%, transparent)', color, border: '1px solid color-mix(in srgb, ' + color + ' 25%, transparent)' };
     return <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
         <td style={{ padding: '6px 10px', color: 'var(--text-muted)', fontSize: '12px', whiteSpace: 'nowrap' }}>{m.date}</td>
         <td style={{ padding: '6px 10px', fontWeight: '600', color: 'var(--text-main)', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={m.description}>{m.description}</td>
@@ -81,15 +81,15 @@ function MismatchList({ total, mismatches, currency }: { total: number; mismatch
             <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'rgba(var(--accent-rgb), 0.12)', color: 'var(--accent)', border: '1px solid rgba(var(--accent-rgb), 0.25)', fontWeight: '600' }}>
                 {transferCount} virements internes
             </span>
-            <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'rgba(245,158,11,0.12)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.25)', fontWeight: '600' }}>
+            <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'color-mix(in srgb, var(--warning) 12%, transparent)', color: 'var(--warning)', border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)', fontWeight: '600' }}>
                 {subtypeCount} sous-types (fixes vs variables)
             </span>
-            <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'rgba(16,185,129,0.12)', color: '#10b981', border: '1px solid rgba(16,185,129,0.25)', fontWeight: '600' }}>
+            <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', border: '1px solid color-mix(in srgb, var(--success) 25%, transparent)', fontWeight: '600' }}>
                 🛡️ {conflictCount} conflits de sens protégés
             </span>
         </div>
 
-        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.45', background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: '6px', padding: '8px 10px' }}>
+        <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.45', background: 'color-mix(in srgb, var(--success) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 20%, transparent)', borderRadius: '6px', padding: '8px 10px' }}>
             🛡️ <strong>Sanctuarisation des flux :</strong> Le sens réel de vos flux d'argent (débits/crédits) est inviolable. Une dépense réelle associée par erreur à une catégorie de recettes (par exemple un remboursement fait à un ami) ne sera <em>JAMAIS</em> transformée en recette.
         </div>
 

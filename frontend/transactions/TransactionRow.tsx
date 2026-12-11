@@ -56,7 +56,7 @@ function Reconciliation({tx,s}: {tx:LedgerTransaction;s:RowServices}) {
         const discrepancy = state === 'reconciled_discrepancy';
         const date = <InlineRowAction className="recon-date-link" onClick={() => s.reconcile(tx.id)}
             title={t('tooltip_cancel_reconciliation')}>
-            {!discrepancy && <span className="recon-mark" style={{color:review ? '#f59e0b' : '#10b981',fontWeight:700,marginRight:4,fontSize:11}}>{review ? '⚠️' : '✔'}</span>}
+            {!discrepancy && <span className="recon-mark" style={{color:review ? 'var(--warning)' : 'var(--success)',fontWeight:700,marginRight:4,fontSize:11}}>{review ? '⚠️' : '✔'}</span>}
             {/* Téléphone : « ✓ Rapprochée » (une deuxième date sur la carte prêtait à confusion) */}
             <span className="recon-on-phone" aria-hidden="true">{t('ledger_reconciled_chip')}</span>
             <span className="recon-date-full">{s.date(tx.reconciliation_date)}</span></InlineRowAction>;

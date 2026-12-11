@@ -2,8 +2,8 @@ import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {removeToast, subscribeToasts, toastSnapshot, type ToastNotice} from './toastState';
 
 const palette = {
-    success: ['rgba(16,185,129,0.15)', '#10b981', '✅'],
-    error: ['rgba(255,86,48,0.15)', '#ff5630', '❌'],
+    success: ['color-mix(in srgb, var(--success) 15%, transparent)', 'var(--success)', '✅'],
+    error: ['color-mix(in srgb, var(--danger) 15%, transparent)', 'var(--danger)', '❌'],
     info: ['rgba(var(--accent-rgb), 0.15)', 'var(--accent)', 'ℹ️'],
 };
 

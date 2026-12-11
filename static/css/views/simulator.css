@@ -18,8 +18,8 @@
     font-size: 11px;
     color: var(--text-muted);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    text-transform: none;
+    letter-spacing: 0;
     margin-bottom: 6px;
     display: flex;
     justify-content: space-between;
@@ -49,8 +49,8 @@
     font-weight: 600;
     white-space: normal;
 }
-.sim-badge-positive { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-.sim-badge-negative { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.sim-badge-positive { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.sim-badge-negative { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
 .sim-badge-neutral { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
 .sim-events-table th, .sim-events-table td {
     padding: 8px 10px;
@@ -234,7 +234,7 @@ span.sim-adv-stop {
     font-variant-numeric: tabular-nums;
 }
 .sim-adv-result-value.is-negative {
-    color: #ef4444;
+    color: var(--danger);
 }
 .sim-adv-effort-value {
     font-weight: 700;
@@ -642,19 +642,19 @@ span.sim-adv-stop {
 .sim-monthly-table td:last-child { color:var(--text-muted); font-size:11px; }
 .sim-monthly-table td:last-child .sim-badge { margin:0 4px 2px 0; display:inline-block; }
 .sim-monthly-table tfoot { background:var(--bg-secondary,rgba(255,255,255,.03)); font-weight:700; border-top:2px solid var(--border-color,rgba(255,255,255,.12)); }
-.sim-monthly-table .income { color:#10b981; }
-.sim-monthly-table .expense { color:#ef4444; }
-.sim-monthly-table .variable { color:#f59e0b; }
+.sim-monthly-table .income { color:var(--success); }
+.sim-monthly-table .expense { color:var(--danger); }
+.sim-monthly-table .variable { color:var(--warning); }
 .sim-monthly-table .muted { color:var(--text-muted); }
-.sim-negative-month { background:rgba(239,68,68,.08); }
+.sim-negative-month { background:color-mix(in srgb, var(--danger) 8%, transparent); }
 .sim-table-diff { font-size:9.5px; font-weight:500; opacity:.85; }
 .sim-table-variable { display:flex; justify-content:flex-end; align-items:center; gap:2px; }
 .sim-table-inflation { color:var(--text-muted); font-size:9px; opacity:.8; }
 .sim-monthly-table .sim-badge:is(.sim-minimum,.sim-overdraft,.sim-season-up,.sim-season-down) { font-size:9px; margin-left:6px; padding:1px 4px; vertical-align:middle; }
 .sim-monthly-table .sim-minimum { background:rgba(var(--accent-rgb), .15); color:var(--accent); border:1px solid rgba(var(--accent-rgb), .3); }
-.sim-monthly-table .sim-overdraft { background:rgba(239,68,68,.15); color:#ef4444; border:1px solid rgba(239,68,68,.3); }
-.sim-monthly-table .sim-season-up { background:rgba(245,158,11,.12); color:#f59e0b; border:1px solid rgba(245,158,11,.25); }
-.sim-monthly-table .sim-season-down { background:rgba(16,185,129,.12); color:#10b981; border:1px solid rgba(16,185,129,.25); }
+.sim-monthly-table .sim-overdraft { background:color-mix(in srgb, var(--danger) 15%, transparent); color:var(--danger); border:1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+.sim-monthly-table .sim-season-up { background:color-mix(in srgb, var(--warning) 12%, transparent); color:var(--warning); border:1px solid color-mix(in srgb, var(--warning) 25%, transparent); }
+.sim-monthly-table .sim-season-down { background:color-mix(in srgb, var(--success) 12%, transparent); color:var(--success); border:1px solid color-mix(in srgb, var(--success) 25%, transparent); }
 .sim-dialog.modal { max-width:95vw; max-height:90vh; border-radius:9px; box-shadow:0 25px 60px -12px rgba(0,0,0,.6); padding:0; overflow:hidden; display:flex; flex-direction:column; background:var(--bg-surface); }
 .sim-dialog-heading { display:flex; align-items:center; gap:12px; flex:1; min-width:0; }
 .sim-dialog form { display:flex; flex-direction:column; flex:1; overflow:hidden; margin:0; }
@@ -662,7 +662,7 @@ span.sim-adv-stop {
 #simEventModal .sim-dialog-body { gap:14px; }
 #simPresetsModal .sim-dialog-body { gap:12px; }
 .sim-dialog .sim-ev-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.sim-dialog .input-label { display:block; font-size:11px; font-weight:700; margin-bottom:6px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; }
+.sim-dialog .input-label { display:block; font-size:11px; font-weight:700; margin-bottom:6px; color:var(--text-muted); text-transform: none; letter-spacing: 0; }
 #simEventModal .input-label { margin-bottom:5px; }
 .sim-dialog .inline-input { width:100%; box-sizing:border-box; font-size:13px; padding:8px 10px; border-radius:6px; border:1px solid var(--border-color); background-color:var(--bg-input); color:var(--text-main); }
 #simEvType { font-size:12px; }
@@ -684,11 +684,11 @@ span.sim-adv-stop {
 .sim-chart-key i { display:inline-block; width:10px; height:3px; border-radius:2px; background:#8b5cf6; }
 .sim-chart-key .sim-swatch-baseline { background:#94a3b8; border-top:1px dashed #94a3b8; }
 .sim-chart-key .sim-swatch-confidence { height:8px; background:rgba(139,92,246,.15); border:1px solid rgba(139,92,246,.3); }
-.sim-break-fixed { background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.3); }
+.sim-break-fixed { background:color-mix(in srgb, var(--danger) 8%, transparent); border:1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
 .sim-break-advice { background:rgba(139,92,246,.08); border:1px solid rgba(139,92,246,.3); }
-.sim-break-success { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); }
+.sim-break-success { background:color-mix(in srgb, var(--success) 8%, transparent); border:1px solid color-mix(in srgb, var(--success) 30%, transparent); }
 .sim-break-title { font-size:12px; font-weight:700; color:#8b5cf6; }
-.sim-break-fixed .sim-break-title { color:#ef4444; }
+.sim-break-fixed .sim-break-title { color:var(--danger); }
 .sim-break-message { font-size:12px; color:var(--text-main); margin-top:2px; }
 .sim-break-success .sim-break-message { font-weight:600; margin-top:0; }
 .sim-sources-toggle { background:none; border:none; cursor:pointer; font-size:11px; color:var(--text-muted); padding:4px 8px; border-radius:6px; display:flex; align-items:center; gap:5px; transition:color .15s ease; }
@@ -696,7 +696,7 @@ span.sim-adv-stop {
 #simSourcesBody { overflow:hidden; transition:max-height .3s ease, opacity .25s ease; }
 .sim-sources-list { background:var(--bg-surface); border:1px solid var(--border-color); border-radius:10px; padding:8px 14px; display:flex; flex-wrap:wrap; gap:4px 14px; font-size:11px; color:var(--text-muted); }
 .sim-sources-list > span { display:flex; align-items:center; gap:4px; }
-.sim-sources-list .sim-profile-real { color:#10b981; font-weight:700; }
-.sim-sources-list .sim-profile-conservative { color:#ef4444; font-weight:700; }
+.sim-sources-list .sim-profile-real { color:var(--success); font-weight:700; }
+.sim-sources-list .sim-profile-conservative { color:var(--danger); font-weight:700; }
 .sim-sources-list .sim-profile-blend { color:var(--accent,var(--accent)); font-weight:700; }
-.sim-sources-list .sim-season-source { color:#f59e0b; font-weight:600; }
+.sim-sources-list .sim-season-source { color:var(--warning); font-weight:600; }

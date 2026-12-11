@@ -41,9 +41,9 @@ export function SidebarAccounts({accounts, stats, initialMode, persist, t, money
             </div></div>
         <div id="accountsList" className="accounts-list">{shown.map(account => <div className="account-item" key={account.id ?? account.name}>
             <span>{account.name}{loans && Boolean(account.interest_rate) && <> <span className="sidebar-account-rate">({account.interest_rate}%)</span></>}</span>
-            <strong className="privacy-blur" style={loans ? {color:'#ef4444'} : undefined}>{money(balance(account), account.currency || 'EUR')}</strong>
+            <strong className="privacy-blur" style={loans ? {color:'var(--danger)'} : undefined}>{money(balance(account), account.currency || 'EUR')}</strong>
         </div>)}</div>
         <div className="sidebar-accounts-total"><span id="sidebarTotalLabel">{t(loans ? 'sidebar_total_loans' : 'sidebar_total_liquid')}</span>
-            <strong id="valNetWorth" style={{color:loans || total < 0 ? '#ef4444' : '#10b981'}}>{money(total)}</strong></div>
+            <strong id="valNetWorth" style={{color:loans || total < 0 ? 'var(--danger)' : 'var(--success)'}}>{money(total)}</strong></div>
     </>;
 }

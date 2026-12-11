@@ -18,7 +18,7 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
         for (const input of [desktop.current,mobile.current]) if(input) input.indeterminate=view.master==='some';
     },[view.master]);
     const backgrounds:Record<string,string>={pending:'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
-        coming:'#d97706',auto_reconciled:'#10b981',already_in_db:'#0ea5e9'};
+        coming:'#d97706',auto_reconciled:'var(--success)',already_in_db:'#0ea5e9'};
     const master={checked:view.master==='all',disabled:view.statement,onChange:(event:React.ChangeEvent<HTMLInputElement>)=>bank.toggleCheckAll(event.currentTarget.checked)};
     return <>
         <BankDialogFrame id="bankSyncReviewModal" level={10060} opacity={0.75} open={view.open} labelledBy="reviewModalTitle" className={'review-modal-overlay mode-'+(view.statement ? 'statement' : 'pending')}>
@@ -95,11 +95,11 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
                     </div>
                 </div>
             </div>
-            <div id="reviewSuspiciousBanner" style={{display:view.suspicious ? 'flex' : 'none', margin: '10px 24px 0 24px', padding: '12px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '500', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.35)', color: 'var(--text-main)'}}>
+            <div id="reviewSuspiciousBanner" style={{display:view.suspicious ? 'flex' : 'none', margin: '10px 24px 0 24px', padding: '12px 16px', borderRadius: '8px', fontSize: '12px', fontWeight: '500', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'color-mix(in srgb, var(--danger) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)', color: 'var(--text-main)'}}>
                 <div style={{display: 'flex', alignItems: 'flex-start', gap: '10px'}}>
-                    <span style={{fontSize: '20px', lineHeight: '1', color: '#ef4444', display: 'inline-flex'}}><LineIcon name="shield-check"/></span>
+                    <span style={{fontSize: '20px', lineHeight: '1', color: 'var(--danger)', display: 'inline-flex'}}><LineIcon name="shield-check"/></span>
                     <div>
-                        <div style={{fontWeight: '700', color: '#ef4444', marginBottom: '2px'}}>
+                        <div style={{fontWeight: '700', color: 'var(--danger)', marginBottom: '2px'}}>
                             <span id="reviewSuspiciousTitle" data-i18n="bank_sync_guard_suspicious_title">{window.i18n ? window.i18n.t('bank_sync_guard_suspicious_title') || "Garde-fou d'intégrité activé" : "Garde-fou d'intégrité activé"}</span>
                         </div>
                         <div id="reviewSuspiciousText" style={{color: 'var(--text-muted)', fontSize: '12px', lineHeight: '1.4'}}>
@@ -130,9 +130,9 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
                     <span key={label} className="badge" style={{background:'rgba(255,255,255,.08)',fontSize:12,padding:'2px 7px',borderRadius:6}}>{label} : <strong>{value}</strong></span>)}</div>
             </div>
             <div id="reviewAiStatusBanner" style={{display:view.aiBanner ? 'flex' : 'none',
-                background:view.aiBanner?.complete ? 'rgba(16,185,129,.12)' : 'rgba(236,72,153,.12)',
-                border:view.aiBanner?.complete ? '1px solid rgba(16,185,129,.35)' : '1px solid rgba(236,72,153,.35)',
-                color:view.aiBanner?.complete ? '#10b981' : '#ec4899', margin: '0 0 10px 0', padding: '9px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', alignItems: 'center', justifyContent: 'space-between', gap: '10px', transition: 'all 0.3s ease'}}>
+                background:view.aiBanner?.complete ? 'color-mix(in srgb, var(--success) 12%, transparent)' : 'rgba(236,72,153,.12)',
+                border:view.aiBanner?.complete ? '1px solid color-mix(in srgb, var(--success) 35%, transparent)' : '1px solid rgba(236,72,153,.35)',
+                color:view.aiBanner?.complete ? 'var(--success)' : '#ec4899', margin: '0 0 10px 0', padding: '9px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: '600', alignItems: 'center', justifyContent: 'space-between', gap: '10px', transition: 'all 0.3s ease'}}>
                 <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                     <span id="reviewAiStatusIcon" style={{display:'inline-flex'}}><LineIcon name={view.aiBanner?.complete ? 'sparkle' : 'brain'}/></span>
                     <span id="reviewAiStatusText">{view.aiBanner?.text}</span>
@@ -163,7 +163,7 @@ export function StatementReviewDialog({bank, aiEnabled}: BankDialogProps) {
             <div className="review-modal-footer">
                 <div id="reviewSummaryBox" className="review-summary-box">{view.summary && <ReviewSummary {...view.summary}/>}</div>
                 <div className="review-footer-buttons" style={{display: 'flex', alignItems: 'center', gap: '10px', width: '100%', justifyContent: 'flex-end'}}>
-                    <button className="btn btn-secondary review-btn-purge" onClick={() => bank.purgePendingAndClose()} style={{color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)', fontSize: '12px', marginRight: 'auto', padding: '6px 12px', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(239, 68, 68, 0.08)'}} title={window.i18n ? window.i18n.t('bank_sync_purge_tooltip') || 'Vider le sas et supprimer toutes les suggestions en attente' : 'Vider le sas et supprimer toutes les suggestions en attente'}>
+                    <button className="btn btn-secondary review-btn-purge" onClick={() => bank.purgePendingAndClose()} style={{color: 'var(--danger)', borderColor: 'color-mix(in srgb, var(--danger) 30%, transparent)', fontSize: '12px', marginRight: 'auto', padding: '6px 12px', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'color-mix(in srgb, var(--danger) 8%, transparent)'}} title={window.i18n ? window.i18n.t('bank_sync_purge_tooltip') || 'Vider le sas et supprimer toutes les suggestions en attente' : 'Vider le sas et supprimer toutes les suggestions en attente'}>
                         <LineIcon name="trash"/> <span data-i18n="bank_sync_purge_btn">{window.i18n ? window.i18n.t('bank_sync_purge_btn') || 'Vider le sas' : 'Vider le sas'}</span>
                     </button>
                     <button className="btn btn-secondary review-btn-cancel" onClick={() => bank.closeReviewModal()} data-i18n="bank_sync_btn_cancel">

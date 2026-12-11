@@ -72,11 +72,11 @@ function classify(d: FeedDecision): [string, string] {
 
 function amountColor(d: FeedDecision, paired: boolean, struck: boolean) {
     const normal = 'var(--text-main)';
-    const positive = '#10b981';
+    const positive = 'var(--success)';
     const { decision_type: type, details } = d;
     if (type === 'budget_suggestion' && details?.suggested_amount !== undefined) {
         const delta = details.delta_pct ?? 0;
-        return delta > 0 ? positive : delta < 0 ? '#f59e0b' : normal;
+        return delta > 0 ? positive : delta < 0 ? 'var(--warning)' : normal;
     }
     if (type === 'recurrence_hike' && details?.new_amount !== undefined) return positive;
     if (

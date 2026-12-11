@@ -34,7 +34,7 @@ export function SettingsThemes({ themes, currentTheme, applyTheme, t }: Settings
                 <div className="theme-card-header"><div className="theme-card-title"><span className="theme-card-icon">{theme.icon}</span><span>{t(theme.nameKey)}</span></div>
                     <div className={'theme-card-radio' + (active ? ' active' : '')}><span className="theme-card-radio-dot" /></div></div>
                 <div className={'theme-card-ui-mockup theme-mockup-' + theme.id}><div className="theme-mockup-header"><div className="theme-mockup-dots">
-                    {['#ef4444','#f59e0b','#10b981'].map(color => <span key={color} style={{ background: color }} />)}</div><span className="theme-mockup-badge">{theme.type.toUpperCase()}</span></div>
+                    {['var(--danger)','var(--warning)','var(--success)'].map(color => <span key={color} style={{ background: color }} />)}</div><span className="theme-mockup-badge">{theme.type.toUpperCase()}</span></div>
                     <div className="theme-mockup-body"><div className="theme-mockup-sidebar">{[0,1,2].map(i => <div key={i} className={'theme-mockup-nav-item' + (!i ? ' active' : '')} />)}</div>
                         <div className="theme-mockup-main"><div className="theme-mockup-card"><div className="theme-mockup-card-label">{t('settings_theme_sample_balance')}</div><div className="theme-mockup-card-val">8 592,36 €</div>
                             <div className="theme-mockup-card-sub"><span className="theme-mockup-pill">+287,50 €</span></div></div></div></div>

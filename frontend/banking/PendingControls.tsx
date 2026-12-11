@@ -32,7 +32,7 @@ function TooltipRows({title,items,t,visible}:{title:string;items:PendingOperatio
                 <span className="overview-tt-date">{date ? (typeof formatDate==='function' ? formatDate(date) : date.slice(0,10)) : '—'}</span>
                 <span className="overview-tt-acc" title={item.account_name || '—'}>{item.account_name || '—'}</span>
                 <span className="overview-tt-desc" title={item.description || '—'}>{item.description || '—'}</span>
-                <span className="overview-tt-amt" style={{color:income ? '#10b981' : '#ef4444'}}>{typeof formatCurrency==='function' ? formatCurrency(Math.abs(amount)) : Math.abs(amount).toFixed(2)+' €'}</span>
+                <span className="overview-tt-amt" style={{color:income ? 'var(--success)' : 'var(--danger)'}}>{typeof formatCurrency==='function' ? formatCurrency(Math.abs(amount)) : Math.abs(amount).toFixed(2)+' €'}</span>
             </div>;
         })}{items.length>15 && <div className="overview-tt-more">+ {items.length-15} {t('overview_more_unreconciled_ops')}...</div>}</div>
     </div>;
@@ -40,7 +40,7 @@ function TooltipRows({title,items,t,visible}:{title:string;items:PendingOperatio
 
 const flex = {display:'flex',alignItems:'center',flexWrap:'wrap'} as const;
 function Counts({confirmed,coming=0,fresh,disclosure,t}:Props) {
-    return <>{confirmed>0 && <><strong style={{color:'#10b981'}}>{confirmed}</strong> {t('bank_sync_ready_to_reconcile')}</>}
+    return <>{confirmed>0 && <><strong style={{color:'var(--success)'}}>{confirmed}</strong> {t('bank_sync_ready_to_reconcile')}</>}
         {confirmed>0 && coming>0 && ' • '}
         {coming>0 && <span style={{color:'var(--accent)',fontWeight:600}}>⏳ <strong>{coming}</strong> {t('bank_sync_coming_in_banner')}</span>}
         {(confirmed>0 || coming>0) && fresh>0 && ' • '}
@@ -73,7 +73,7 @@ export function PendingControls(props:Props) {
             <span style={{fontSize:14,color:'var(--text-muted)'}}>{disclosure.collapsed ? '▶' : '▼'}</span>
             <span style={{fontSize:18}}>{fresh ? '👻' : '📥'}</span>
             <span style={{fontSize:13,fontWeight:700,color:'var(--text-main)'}}>{t(fresh ? 'ghost_box_title' : 'bank_sync_pending_box_title')}</span>
-            {fresh>0 && <span className="badge" style={{background:'rgba(245,158,11,0.2)',color:'#f59e0b',fontWeight:700,fontSize:12,padding:'2px 8px',borderRadius:10}}>{fresh}</span>}
+            {fresh>0 && <span className="badge" style={{background:'color-mix(in srgb, var(--warning) 20%, transparent)',color:'var(--warning)',fontWeight:700,fontSize:12,padding:'2px 8px',borderRadius:10}}>{fresh}</span>}
             {disclosure.collapsed && <span style={{fontSize:12,color:'var(--text-muted)',marginLeft:4}}><Counts {...props}/></span>}
         </button>{actions}
     </div>;

@@ -39,7 +39,7 @@ function DeleteConfirmation({group = false, confirm, close, t}: {
         onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}
         onKeyDown={event => { if (event.key === 'Escape' && !pending) close(); }}>
         <button type="button" autoFocus disabled={pending} className={group ? 'chat-group-btn-confirm' : 'chat-session-btn'}
-            style={group ? undefined : {color: '#ef4444', fontWeight: 'bold'}}
+            style={group ? undefined : {color: 'var(--danger)', fontWeight: 'bold'}}
             title={t('chat_confirm_delete')} onClick={submit}>✔️</button>
         <button type="button" disabled={pending} className={group ? 'chat-group-btn-cancel' : 'chat-session-btn'}
             title={t('chat_cancel')} onClick={close}>❌</button>

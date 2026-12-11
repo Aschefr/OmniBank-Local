@@ -8,17 +8,17 @@ export interface Template {
 }
 interface Props { count: number; templates: Template[]; currency(amount: number): string; apply(ids: number[], unlink: boolean): Promise<boolean> }
 function OperationRow({ op, kind, currency }: { op: Operation; kind: 'suspicious' | 'confirmed' | 'phantom'; currency: Props['currency'] }) {
-    if (kind === 'suspicious') return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', padding: '8px 12px', background: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid rgba(245,158,11,0.35)', fontSize: '12px' }}>
+    if (kind === 'suspicious') return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', padding: '8px 12px', background: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', fontSize: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: '12px' }}>{op.date_operation}</span>
             <strong style={{ color: 'var(--text-main)', fontSize: '12.5px' }}>{op.description}</strong>
-            <span style={{ background: 'rgba(245,158,11,0.2)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.4)', padding: '2px 7px', borderRadius: '4px', fontWeight: '700', fontSize: '12px' }}>
+            <span style={{ background: 'color-mix(in srgb, var(--warning) 20%, transparent)', color: 'var(--warning)', border: '1px solid color-mix(in srgb, var(--warning) 40%, transparent)', padding: '2px 7px', borderRadius: '4px', fontWeight: '700', fontSize: '12px' }}>
                 ⚠️ Rattachée par erreur
             </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <strong style={{ color: 'var(--text-main)', fontSize: '13px' }}>{currency(op.amount)}</strong>
-            <span style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', border: '1px solid rgba(16,185,129,0.35)', padding: '3px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' }}>
+            <span style={{ background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)', padding: '3px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' }}>
                 🛡️ Réelle • CONSERVÉE en compte
             </span>
         </div>
@@ -30,7 +30,7 @@ function OperationRow({ op, kind, currency }: { op: Operation; kind: 'suspicious
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <strong style={{ color: 'var(--text-main)', fontSize: '12.5px' }}>{currency(op.amount)}</strong>
-            <span style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', border: '1px solid rgba(16,185,129,0.25)', padding: '2px 7px', borderRadius: '4px', fontSize: '12px', fontWeight: '600' }}>
+            <span style={{ background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', border: '1px solid color-mix(in srgb, var(--success) 25%, transparent)', padding: '2px 7px', borderRadius: '4px', fontSize: '12px', fontWeight: '600' }}>
                 🛡️ Réelle • CONSERVÉE
             </span>
         </div>
@@ -41,8 +41,8 @@ function OperationRow({ op, kind, currency }: { op: Operation; kind: 'suspicious
             <span style={{ color: 'var(--text-main)', fontWeight: '500' }}>{op.description}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <strong style={{ color: '#ef4444', fontSize: '12px' }}>{currency(op.amount)}</strong>
-            <span style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)', padding: '2px 6px', borderRadius: '4px', fontSize: '12px', fontWeight: '600' }}>
+            <strong style={{ color: 'var(--danger)', fontSize: '12px' }}>{currency(op.amount)}</strong>
+            <span style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)', border: '1px solid color-mix(in srgb, var(--danger) 25%, transparent)', padding: '2px 6px', borderRadius: '4px', fontSize: '12px', fontWeight: '600' }}>
                 🗑️ Prévision non pointée (sera supprimée)
             </span>
         </div>
@@ -75,10 +75,10 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
                     {freqLabel} • {amtStr}
                 </span>
             </label>
-            {phantomCount > 0 ? <span style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.3)', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' }}>🗑️ {phantomCount} prévision(s) fantômes à purger</span> : <span style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '600' }}>0 prévision en attente</span>}
+            {phantomCount > 0 ? <span style={{ background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)', border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' }}>🗑️ {phantomCount} prévision(s) fantômes à purger</span> : <span style={{ background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '600' }}>0 prévision en attente</span>}
         </div>
 
-        <div style={{ fontSize: '12.5px', color: '#f59e0b', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '8px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ fontSize: '12.5px', color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)', borderRadius: '8px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>⚠️</span>
                 <span>{tpl.reason}</span>
@@ -91,19 +91,19 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
 
         <div ref={box} id={'cleanupInspectBox_' + tpl.id} className="cleanup-inspect-box" style={{ display: expanded ? 'flex' : 'none' }}>
 
-            <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '8px', padding: '9px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#10b981', fontWeight: '600' }}>
+            <div style={{ background: 'color-mix(in srgb, var(--success) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 30%, transparent)', borderRadius: '8px', padding: '9px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--success)', fontWeight: '600' }}>
                 <span>🛡️</span>
                 <span>Garantie d'intégrité : Aucune opération réelle confirmée n'est supprimée. Vos soldes et calculs bancaires restent 100% exacts.</span>
             </div>
 
 
             {hasSuspicious && (
-                <div style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.3)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ background: 'color-mix(in srgb, var(--warning) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: '#f59e0b', fontSize: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: 'var(--warning)', fontSize: '12px' }}>
                             <span>⚠️</span> <span>Opération(s) suspecte(s) rattachée(s) par erreur lors d'un import</span>
                         </div>
-                        <span style={{ fontSize: '12px', color: '#10b981', fontWeight: '700' }}>NE SERONT PAS SUPPRIMÉES</span>
+                        <span style={{ fontSize: '12px', color: 'var(--success)', fontWeight: '700' }}>NE SERONT PAS SUPPRIMÉES</span>
                     </div>
                     <p style={{ margin: '0 0 6px 0', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
                         Cette opération bancaire bien réelle (ex. <em>Retrait liquide</em>) a été associée par erreur à ce modèle après une longue interruption. <strong>Elle reste intacte sur votre compte</strong> : seul le lien avec le modèle est retiré pour vous permettre de clôturer la récurrence en toute sécurité.
@@ -115,12 +115,12 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
 
 
             {confirmedOps.length > 0 && (
-                <div style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.22)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ background: 'color-mix(in srgb, var(--success) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 22%, transparent)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: '#10b981', fontSize: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: 'var(--success)', fontSize: '12px' }}>
                             <span>🛡️</span> <span>Historique des opérations réelles confirmées ({confirmedOps.length})</span>
                         </div>
-                        <span style={{ fontSize: '12px', color: '#10b981', fontWeight: '700' }}>NE SERONT PAS SUPPRIMÉES</span>
+                        <span style={{ fontSize: '12px', color: 'var(--success)', fontWeight: '700' }}>NE SERONT PAS SUPPRIMÉES</span>
                     </div>
                     <p style={{ margin: '0 0 4px 0', fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
                         Ces opérations correspondent aux paiements passés réguliers. Elles sont conservées pour votre comptabilité.
@@ -132,9 +132,9 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
 
 
             {phantomOps.length > 0 && (
-                <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ background: 'color-mix(in srgb, var(--danger) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 25%, transparent)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: '#ef4444', fontSize: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: 'var(--danger)', fontSize: '12px' }}>
                             <span>🗑️</span> <span>Opérations prévisionnelles fantômes ({phantomOps.length} non pointées à supprimer)</span>
                         </div>
                         <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Générées pour les mois futurs</span>
@@ -184,7 +184,7 @@ export function AbandonedDetail({ templates, count, currency, apply }: Props) {
             </label>
 
             <CleanupButton id="btnApplyAbandoned" icon="🗑️" busy="Clôture & purge en cours..." disabled={!selected.length}
-                label={'Clôturer et purger la sélection (' + selected.length + ')'} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 26px', fontSize: '14px', fontWeight: '700', background: 'linear-gradient(135deg, #ef4444, #dc2626)', borderColor: '#dc2626', boxShadow: '0 6px 18px rgba(239,68,68,0.28)', borderRadius: '10px', cursor: 'pointer' }}
+                label={'Clôturer et purger la sélection (' + selected.length + ')'} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 26px', fontSize: '14px', fontWeight: '700', background: 'linear-gradient(135deg, #ef4444, #dc2626)', borderColor: '#dc2626', boxShadow: '0 6px 18px color-mix(in srgb, var(--danger) 28%, transparent)', borderRadius: '10px', cursor: 'pointer' }}
                 apply={() => apply(ids.filter(id => selected.includes(id)), unlink)} />
         </div>
     </div>;

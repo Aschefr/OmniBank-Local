@@ -28,9 +28,9 @@ const autoNames: Record<string, string> = {
     'Auto-Pilote': 'Automatisme (Rapprochement)',
 };
 const actionStyles: Record<string, [string, string, string]> = {
-    CREATE: ['is-success', '#10b981', 'rgba(16,185,129,0.15)'],
-    UPDATE: ['is-warning', '#f59e0b', 'rgba(245,158,11,0.15)'],
-    DELETE: ['is-danger', '#ff5630', 'rgba(255,86,48,0.15)'],
+    CREATE: ['is-success', 'var(--success)', 'color-mix(in srgb, var(--success) 15%, transparent)'],
+    UPDATE: ['is-warning', 'var(--warning)', 'color-mix(in srgb, var(--warning) 15%, transparent)'],
+    DELETE: ['is-danger', 'var(--danger)', 'color-mix(in srgb, var(--danger) 15%, transparent)'],
 };
 
 function describe(action: HistoryAction, entity: string) {

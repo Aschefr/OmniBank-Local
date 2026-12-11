@@ -90,7 +90,7 @@ export function DiagnosticsPanel({actions}: {actions: typeof diagnosticsPanel}) 
                 </div>
                 <div id="diag_preview_container" style={{display: preview === null ? 'none' : 'block', marginTop: '15px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '14px'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px'}}>
-                        <span style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase'}} data-i18n="config_diag_preview_title">{window.i18n?.t('config_diag_preview_title') || 'Aperçu du Markdown Anonymisé'}</span>
+                        <span style={{fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)'}} data-i18n="config_diag_preview_title">{window.i18n?.t('config_diag_preview_title') || 'Aperçu du Markdown Anonymisé'}</span>
                         <button className="btn btn-sm btn-secondary" onClick={refresh} style={{fontSize: '12px', padding: '2px 8px'}}>🔄 <span data-i18n="config_diag_refresh_preview">{window.i18n?.t('config_diag_refresh_preview') || 'Rafraîchir'}</span></button>
                     </div>
                     <pre id="diag_preview_content" style={{maxHeight: '250px', overflowY: 'auto', fontFamily: 'monospace', fontSize: '12px', lineHeight: '1.4', color: '#e2e8f0', margin: '0', whiteSpace: 'pre-wrap', wordBreak: 'break-all'}}>{preview}</pre>

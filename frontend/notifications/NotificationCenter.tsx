@@ -81,7 +81,7 @@ export function NotificationPanel({app, locale, data, aiReady}:{app:Actions; loc
                 </div>
                 <div id="notifArchivedActions" className="notif-header-actions" style={{display:archived ? 'flex' : 'none'}}>
                     <a id="clearArchivesBtn" href="#" className="notif-action-btn btn-danger" title={t('notif_btn_clear_archives')}
-                        style={{display:data.archived.length ? 'inline-flex' : 'none', ...(confirmClear && {color:'#ef4444',fontWeight:700})}}
+                        style={{display:data.archived.length ? 'inline-flex' : 'none', ...(confirmClear && {color:'var(--danger)',fontWeight:700})}}
                         onClick={e => {e.preventDefault(); if (confirmClear) app.clearConfirmedArchives(); setConfirmClear(!confirmClear);}}>
                         {confirmClear ? t('notif_btn_clear_archives_confirm') : <><span>🗑️</span> <span>{t('notif_btn_clear_archives')}</span></>}
                     </a>

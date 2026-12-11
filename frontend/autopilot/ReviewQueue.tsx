@@ -109,7 +109,7 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
     const gap = item.bank_amount != null &&
         item.forecast_amount != null &&
         Math.abs(item.bank_amount - item.forecast_amount) >= 0.005 && (
-            <div className="privacy-blur" style={{ fontSize: 12, fontWeight: 600, color: '#f59e0b', marginTop: 3 }}>
+            <div className="privacy-blur" style={{ fontSize: 12, fontWeight: 600, color: 'var(--warning)', marginTop: 3 }}>
                 {t('autopilot_review_bank_vs_forecast')
                     .replace('{bank}', money(item.bank_amount))
                     .replace('{forecast}', money(item.forecast_amount))}
@@ -364,9 +364,9 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                         <span
                             className="badge"
                             style={{
-                                background: 'rgba(245, 158, 11, 0.12)',
-                                color: '#f59e0b',
-                                border: '1px solid rgba(245, 158, 11, 0.3)',
+                                background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
+                                color: 'var(--warning)',
+                                border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)',
                                 fontWeight: '700',
                                 fontSize: '12px',
                                 display: 'inline-flex',
@@ -587,9 +587,9 @@ function ReviewRow({ item, mobile, t, money, date, validate, link, edit, busy, s
                 <span
                     className="badge"
                     style={{
-                        background: 'rgba(245, 158, 11, 0.12)',
-                        color: '#f59e0b',
-                        border: '1px solid rgba(245, 158, 11, 0.3)',
+                        background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
+                        color: 'var(--warning)',
+                        border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)',
                         fontWeight: '700',
                         fontSize: '12px',
                         padding: '3px 6px',
@@ -658,7 +658,7 @@ export function ReviewQueue(props: ReviewProps) {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '8px',
-                        color: '#10b981',
+                        color: 'var(--success)',
                         fontWeight: '600',
                     }}
                 >
@@ -732,8 +732,6 @@ export function ReviewQueue(props: ReviewProps) {
                                 textAlign: 'left',
                                 color: 'var(--text-muted)',
                                 fontSize: '12px',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
                                 borderBottom: '1px solid var(--border-color)',
                             }}
                         >

@@ -53,21 +53,21 @@ export function SmartLabelSandbox({actions,t}: {
         </div>
         <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', fontSize: '12px', marginBottom: '10px'}}>
             <div style={{background: 'var(--bg-base)', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
-                <div style={{fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700'}}>{t('smart_label_sandbox_res_raw')}</div>
+                <div style={{fontSize: '12px', color: 'var(--text-muted)', fontWeight: '700'}}>{t('smart_label_sandbox_res_raw')}</div>
                 <div id="sandboxResRaw" style={{fontFamily: 'monospace', fontWeight: '600', color: 'var(--text-main)', wordBreak: 'break-all', marginTop: '2px'}}>{result.raw_label || response.raw}</div>
             </div>
             <div style={{background: 'var(--bg-base)', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
-                <div style={{fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700'}}>{t('smart_label_sandbox_res_name')}</div>
+                <div style={{fontSize: '12px', color: 'var(--text-muted)', fontWeight: '700'}}>{t('smart_label_sandbox_res_name')}</div>
                 <div id="sandboxResName" style={{fontWeight: '700', color: 'var(--accent)', marginTop: '2px'}}>{result.description || response.raw}</div>
             </div>
             <div style={{background: 'var(--bg-base)', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
-                <div style={{fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700'}}>{t('smart_label_sandbox_res_cat')}</div>
+                <div style={{fontSize: '12px', color: 'var(--text-muted)', fontWeight: '700'}}>{t('smart_label_sandbox_res_cat')}</div>
                 <div id="sandboxResCat" style={{fontWeight: '600', color: 'var(--text-main)', marginTop: '2px'}}>{result.is_multi_category ? <span className="badge" style={{background:'rgba(168,85,247,0.15)',color:'#a855f7',fontWeight:700}}>🔀 {t('smart_label_multi_category')}</span>
-                        : result.category ? <span className="badge" style={{background:'rgba(16,185,129,0.15)',color:'#10b981',fontWeight:700}}>🏷️ {result.category}</span>
+                        : result.category ? <span className="badge" style={{background:'color-mix(in srgb, var(--success) 15%, transparent)',color:'var(--success)',fontWeight:700}}>🏷️ {result.category}</span>
                         : <span style={{color:'var(--text-muted)',fontStyle:'italic'}}>{t('smart_label_no_cat')}</span>}</div>
             </div>
             <div style={{background: 'var(--bg-base)', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
-                <div style={{fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: '700'}}>{t('smart_label_sandbox_res_source')}</div>
+                <div style={{fontSize: '12px', color: 'var(--text-muted)', fontWeight: '700'}}>{t('smart_label_sandbox_res_source')}</div>
                 <div id="sandboxResSource" style={{marginTop: '2px'}}><SmartLabelSource result={result} gatewayLabel={t('smart_label_sandbox_gateway')}/></div>
             </div>
         </div>

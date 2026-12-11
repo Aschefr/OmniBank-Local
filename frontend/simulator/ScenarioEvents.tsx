@@ -21,7 +21,7 @@ function EventRow({ event, account, controls }: { event: SimulationEvent; accoun
     const income = event.event_type === 'one_off_income' || event.event_type === 'recurring_income';
     const percent = event.event_type === 'percentage_adjustment';
     const amount = event.amount.toLocaleString('fr-FR', { minimumFractionDigits: percent ? 1 : 2, maximumFractionDigits: 2 });
-    const color = income ? '#10b981' : percent ? '#f59e0b' : '#ef4444';
+    const color = income ? 'var(--success)' : percent ? 'var(--warning)' : 'var(--danger)';
     return <tr>
         <td style={{ width: 36, verticalAlign: 'middle' }}>
             <label className="sim-switch"><input type="checkbox" aria-label={event.label} checked={event.is_active}

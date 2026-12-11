@@ -13,7 +13,7 @@ type Tab = 'executed' | 'dismissed';
 type List<T> = T[] | null | 'error';
 function colors(type: string) {
     const rgb = type === 'recalibration' ? '99, 102, 241' : type === 'enrichment' ? '59, 130, 246' : '16, 185, 129';
-    return { background: `rgba(${rgb}, 0.15)`, color: type === 'recalibration' ? 'var(--accent)' : type === 'enrichment' ? '#3b82f6' : '#10b981', border: `1px solid rgba(${rgb}, 0.3)` };
+    return { background: `rgba(${rgb}, 0.15)`, color: type === 'recalibration' ? 'var(--accent)' : type === 'enrichment' ? '#3b82f6' : 'var(--success)', border: `1px solid rgba(${rgb}, 0.3)` };
 }
 function actionBadge(item: HistoryItem) {
     const [icon, key, label] = item.type === 'recalibration' ? ['📊', 'recalibration', 'Auto-ajustement'] :
@@ -139,7 +139,7 @@ export function BudgetHistory({ initial, executed, dismissed, change, money, clo
                     <div className="modal-header-desc">{subtitle}</div></div>
                 <div className="budget-history-tools">
                     {active === 'dismissed' && Array.isArray(items) && items.length > 0 && <button type="button" id="btnClearDismissedHistory" className="btn btn-secondary btn-sm" onClick={() => mutate()} disabled={pending !== null}
-                        style={{ fontSize: 12, padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--danger-color, #ef4444)', borderColor: confirm ? 'rgba(239,68,68,0.8)' : 'rgba(239,68,68,0.3)', background: confirm ? 'rgba(239,68,68,0.15)' : undefined }} title={clearLabel}>
+                        style={{ fontSize: 12, padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--danger-color, #ef4444)', borderColor: confirm ? 'color-mix(in srgb, var(--danger) 80%, transparent)' : 'color-mix(in srgb, var(--danger) 30%, transparent)', background: confirm ? 'color-mix(in srgb, var(--danger) 15%, transparent)' : undefined }} title={clearLabel}>
                         <LineIcon name={pending === 'clear' ? 'hourglass' : confirm ? 'warning' : 'trash'} /> <span>{pending === 'clear' ? 'Purge...' : confirm ? 'Confirmer la purge ?' : clearLabel}</span></button>}
                     </div>
                 <button type="button" className="modal-close-btn" onClick={close} aria-label={t('btn_close', 'Fermer')} title={t('btn_close', 'Fermer')}>✕</button></div>

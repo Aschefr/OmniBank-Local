@@ -10,7 +10,7 @@ export interface PopoverData {
     budget?:{pct:number;color:string;annual:boolean;future:boolean;historical:boolean;year:number;month:number};
 }
 const icons={budget:'🏷️',account:'🏦',category:'🛒',recurrence:'🔄',transaction:'💳'};
-const tags={budget:['',''],account:['#3b82f6','rgba(59,130,246,0.15)'],category:['#f59e0b','rgba(245,158,11,0.15)'],
+const tags={budget:['',''],account:['#3b82f6','rgba(59,130,246,0.15)'],category:['var(--warning)','color-mix(in srgb, var(--warning) 15%, transparent)'],
     recurrence:['#a855f7','rgba(168,85,247,0.15)'],transaction:['#06b6d4','rgba(6,182,212,0.15)']};
 const muted='var(--text-muted)',main='var(--text-main)';
 const badge:CSSProperties={fontSize:10,padding:'2px 6px',borderRadius:4,whiteSpace:'nowrap'};
@@ -35,7 +35,7 @@ function RecentOperations({items,detailed,money,title}:{items:AmountRow[];detail
                 {detailed ? <div style={{display:'flex',flexDirection:'column',maxWidth:180,overflow:'hidden'}}>
                     <span style={{...ellipsis,fontWeight:500}} title={item.description}>{item.description}</span><span style={{fontSize:9,color:muted}}>{item.date_operation || item.date}</span></div> :
                     <span style={{...ellipsis,maxWidth:180}} title={item.description}>{item.description}</span>}
-                <span style={{fontWeight:600,color:item.is_income ? '#10b981' : '#ef4444',whiteSpace:detailed ? 'nowrap' : undefined}}>{item.is_income ? '+' : '-'}{money(Math.abs(item.amount))}</span></div>)}</div></div>;
+                <span style={{fontWeight:600,color:item.is_income ? 'var(--success)' : 'var(--danger)',whiteSpace:detailed ? 'nowrap' : undefined}}>{item.is_income ? '+' : '-'}{money(Math.abs(item.amount))}</span></div>)}</div></div>;
 }
 
 export function EntityPopover({data,close,money,t,runAction=(run)=>run()}:{data:PopoverData;close():void;money:Format;t(key:string):string;runAction?(run:()=>void):void}) {

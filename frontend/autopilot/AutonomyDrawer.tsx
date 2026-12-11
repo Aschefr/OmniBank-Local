@@ -98,7 +98,7 @@ export function AutonomyDrawer({ open, close, status, t, change, preview, save, 
     }
     function focusSwitches() {
         list.current?.scrollIntoView({behavior:'smooth', block:'start'});
-        list.current?.animate([{boxShadow:'0 0 16px rgba(245,158,11,.25)'}, {boxShadow:'none'}], {duration:1200});
+        list.current?.animate([{boxShadow:'0 0 16px color-mix(in srgb, var(--warning) 25%, transparent)'}, {boxShadow:'none'}], {duration:1200});
     }
     return <div id="apSettingsDrawer" className="modal-overlay" style={{display:open ? 'flex' : 'none'}} onClick={event => { if (event.target === event.currentTarget) close(); }}>
         <div className="ap-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="apDrawerTitle">

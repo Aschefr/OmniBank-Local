@@ -23,7 +23,7 @@ export function BackupStatusPanel({data,t,copy,download}:Props) {
             <div style={{fontSize:12,color:'var(--text-muted)',marginTop:5,fontStyle:'italic'}}>🔒 {t('config_auto_backup_path_hint')}</div>
         </div>}
         {files.length > 0 && <>
-            <div style={{fontSize:12,fontWeight:600,color:'var(--text-muted)',textTransform:'uppercase',marginBottom:6}}>{t('config_auto_backup_available')}</div>
+            <div style={{fontSize:12,fontWeight:600,color:'var(--text-muted)',marginBottom:6}}>{t('config_auto_backup_available')}</div>
             <div style={{display:'flex',flexDirection:'column',gap:4}}>{files.map(file =>
                 <div key={file.filename} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'6px 10px',background:'var(--bg-main)',borderRadius:6,border:'1px solid var(--border-color)',fontSize:12}}>
                     <span>📦 {file.filename} <span style={{color:'var(--text-muted)'}}>({new Date(file.created).toLocaleString()} — {size(file.size_bytes)})</span></span>

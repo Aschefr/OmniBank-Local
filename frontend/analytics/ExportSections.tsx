@@ -153,7 +153,7 @@ export function ExportSections(props:Props) {
                 <div style={{display:'flex',gap:4,alignItems:'center'}}>
                     {[-1,1].map(delta => <button key={delta} type="button" className="btn btn-secondary" style={{fontSize:10,padding:'2px 6px'}}
                         onClick={() => move(id,delta)} title={t(delta < 0 ? 'export_move_up' : 'export_move_down')}>{delta < 0 ? '▲' : '▼'}</button>)}
-                    {pageBreak && <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'2px 8px',marginLeft:4,color:'#ef4444',borderColor:'rgba(239,68,68,0.3)'}}
+                    {pageBreak && <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'2px 8px',marginLeft:4,color:'var(--danger)',borderColor:'color-mix(in srgb, var(--danger) 30%, transparent)'}}
                         title={t('btn_delete')} onClick={() => changeOrder(order.filter(item => item !== id))}>🗑️</button>}
                     {body && <button type="button" className="btn btn-secondary" aria-label={title} aria-expanded={!folded[id]} style={{fontSize:11,padding:'2px 8px',marginLeft:4}} onClick={() => toggle(id)}>
                         <span id={'sec_chev_'+id}>{folded[id] ? '▶' : '▼'}</span></button>}

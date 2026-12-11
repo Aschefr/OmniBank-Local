@@ -143,7 +143,7 @@
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 .budget-suggestions-strip {
-    background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.1) 0%, rgba(16, 185, 129, 0.07) 100%);
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.1) 0%, color-mix(in srgb, var(--success) 7%, transparent) 100%);
     border: 1px solid rgba(var(--accent-rgb), 0.25);
     border-left: 4px solid var(--accent);
     border-radius: 10px;
@@ -269,12 +269,12 @@
 
 .budget-strip-btn-dismiss:hover {
     opacity: 1;
-    border-color: rgba(239, 68, 68, 0.4) !important;
-    color: #ef4444 !important;
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent) !important;
+    color: var(--danger) !important;
 }
 
 .budget-strip-btn-dismiss:hover svg {
-    color: #ef4444;
+    color: var(--danger);
 }
 
 .budget-strip-btn-review {
@@ -331,8 +331,8 @@
 /* ─── Surveillance Active Permanente ────────────────────────────────────────── */
 
 .budget-strip-active-monitoring {
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.02) 100%) !important;
-    border: 1px solid rgba(16, 185, 129, 0.25) !important;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--success) 8%, transparent) 0%, color-mix(in srgb, var(--success) 2%, transparent) 100%) !important;
+    border: 1px solid color-mix(in srgb, var(--success) 25%, transparent) !important;
     border-left: 4px solid var(--success-color, #10b981) !important;
 }
 
@@ -343,22 +343,22 @@
     background-color: var(--success-color, #10b981);
     display: inline-block;
     flex-shrink: 0;
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 70%, transparent);
     animation: pulseMonitoring 2s infinite ease-in-out;
 }
 
 @keyframes pulseMonitoring {
     0% {
         transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 70%, transparent);
     }
     70% {
         transform: scale(1.1);
-        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+        box-shadow: 0 0 0 6px color-mix(in srgb, var(--success) 0%, transparent);
     }
     100% {
         transform: scale(0.95);
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 0%, transparent);
     }
 }
 
@@ -467,13 +467,13 @@
 /* Auto-Pilote Budgets : Info-Bulles, Badges et Détails des Sommes */
 
 .net-plus {
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.15);
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 15%, transparent);
 }
 
 .net-minus {
-    color: #ef4444;
-    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
 }
 
 .autopilot-info-icon {
@@ -887,7 +887,7 @@
 .bv-detail-error { margin: 0; font-size: 12.5px; color: var(--danger); }
 
 .bv-ops-title {
-    margin: 18px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted);
+    margin: 18px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text-muted);
 }
 .bv-ops { list-style: none; margin: 0; padding: 0; }
 .bv-op {
@@ -959,7 +959,7 @@
 }
 .bv-cat-group-title {
     position: sticky; top: 0; z-index: 1; padding: 9px 0 5px; background: var(--bg-base);
-    font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted);
+    font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text-muted);
 }
 .bv-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 2px 12px; }
 .bv-cat-opt { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 6px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }

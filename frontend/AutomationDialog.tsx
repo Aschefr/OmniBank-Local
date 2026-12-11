@@ -3,7 +3,7 @@ type Translate = (key:string)=>string;
 
 export function DrivenBadge({ t, size=10 }: { t: Translate; size?:number }) {
     return <span className="badge" title={t('autopilot_badge_driven_hint')} style={{ fontSize:size, fontWeight:700, padding:'2px 7px',
-        borderRadius:4, background:'rgba(16,185,129,.15)', color:'#10b981', border:'1px solid rgba(16,185,129,.3)',
+        borderRadius:4, background:'color-mix(in srgb, var(--success) 15%, transparent)', color:'var(--success)', border:'1px solid color-mix(in srgb, var(--success) 30%, transparent)',
         display:'inline-flex', alignItems:'center', gap:4 }}>🤖 {t('autopilot_badge_driven')}</span>;
 }
 

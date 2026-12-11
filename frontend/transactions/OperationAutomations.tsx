@@ -42,8 +42,8 @@ function ActionRow({ action, t }: { action: Action; t: Translate }) {
     return <div style={{ padding:'8px 10px', borderRadius:8, background:'var(--bg-base)', border:'1px solid var(--border-color)', display:'flex', flexDirection:'column', gap:4, fontSize:11.5, boxSizing:'border-box' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, minWidth:0 }}>
             <div style={{ display:'flex', alignItems:'center', gap:6, minWidth:0, flex:1 }}>
-                <span style={{ fontSize:9.5, fontWeight:700, padding:'2px 6px', borderRadius:4, background:reconcile ? 'rgba(16,185,129,.12)' : 'rgba(59,130,246,.12)',
-                    color:reconcile ? '#10b981' : 'var(--accent, #3b82f6)', whiteSpace:'nowrap', flexShrink:0, display:'inline-flex', alignItems:'center', gap:3 }}>
+                <span style={{ fontSize:9.5, fontWeight:700, padding:'2px 6px', borderRadius:4, background:reconcile ? 'color-mix(in srgb, var(--success) 12%, transparent)' : 'rgba(59,130,246,.12)',
+                    color:reconcile ? 'var(--success)' : 'var(--accent, #3b82f6)', whiteSpace:'nowrap', flexShrink:0, display:'inline-flex', alignItems:'center', gap:3 }}>
                     <span>{reconcile ? '🔄' : '⚡'}</span> <span>{t(reconcile ? 'op_auto_recon_badge' : 'op_auto_commit_badge')}</span>
                 </span>
                 <span title={title} style={{ ...truncate, fontWeight:600, color:'var(--text-main)' }}>{title}</span>
@@ -84,15 +84,15 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                     {switches.map(([key, prefix, icon]) => {
                         const checked = payload[key] === 'true';
                         const driven = active && config[key] === 'true';
-                        return <div key={key} style={{ padding:'12px 14px', borderRadius:10, border:driven ? '1.5px solid rgba(16,185,129,.45)' : '1px solid var(--border-color)',
-                            background:driven ? 'rgba(16,185,129,.05)' : 'var(--bg-base)', boxShadow:driven ? '0 0 12px rgba(16,185,129,.08)' : 'none', transition:'all .2s ease' }}>
+                        return <div key={key} style={{ padding:'12px 14px', borderRadius:10, border:driven ? '1.5px solid color-mix(in srgb, var(--success) 45%, transparent)' : '1px solid var(--border-color)',
+                            background:driven ? 'color-mix(in srgb, var(--success) 5%, transparent)' : 'var(--bg-base)', boxShadow:driven ? '0 0 12px color-mix(in srgb, var(--success) 8%, transparent)' : 'none', transition:'all .2s ease' }}>
                             <label style={{ display:'flex', alignItems:'flex-start', gap:12, cursor:'pointer', margin:0 }}>
                                 <input type="checkbox" id={'cfg_' + key} name={key} checked={checked}
                                     onChange={event=>{
                                         const value=String(event.currentTarget.checked);
                                         setPayload(previous=>({...previous,[key]:value}));
                                     }}
-                                    style={{ marginTop:3, width:18, height:18, flexShrink:0, accentColor:driven ? '#10b981' : 'var(--accent, var(--accent))', cursor:'pointer' }}/>
+                                    style={{ marginTop:3, width:18, height:18, flexShrink:0, accentColor:driven ? 'var(--success)' : 'var(--accent, var(--accent))', cursor:'pointer' }}/>
                                 <span style={{ flex:1, minWidth:0 }}>
                                     <span style={{ fontSize:13, fontWeight:700, color:'var(--text-main)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:6 }}>
                                         <span style={{ display:'flex', alignItems:'center', gap:6 }}><span>{icon}</span> <span>{t('autopilot_subtoggle_' + key)}</span></span>

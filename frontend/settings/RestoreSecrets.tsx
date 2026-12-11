@@ -42,7 +42,7 @@ export function RestoreSecretsDialog({profiles, errorText = '', close}: Props) {
                 {profile.needs_new_pin && <input type="password" autoComplete="off" data-new-pin={profile.id} aria-label={'Nouveau code PIN — ' + profile.name}
                     maxLength={10} style={inputStyle} placeholder="Nouveau code PIN pour ce profil"/>}
             </div>)}
-            {errorText && <div role="alert" style={{color:'#ef4444',fontSize:12,background:'rgba(239,68,68,0.1)',padding:'8px 12px',borderRadius:6,marginBottom:12}}>{errorText}</div>}
+            {errorText && <div role="alert" style={{color:'var(--danger)',fontSize:12,background:'color-mix(in srgb, var(--danger) 10%, transparent)',padding:'8px 12px',borderRadius:6,marginBottom:12}}>{errorText}</div>}
             <div style={{display:'flex',gap:10}}>
                 <button className="btn btn-secondary" style={{flex:1}} onClick={() => close(null)}>Annuler</button>
                 <button className="btn btn-primary" style={{flex:1}} onClick={submit}>Restaurer</button>

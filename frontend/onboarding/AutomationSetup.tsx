@@ -36,7 +36,7 @@ export function AutomationSetup(p:Props) {
                             className={'wizard-preset-card'+(name === 'balanced' ? '' : ' '+name+'-preset')+(p.preset === name ? ' active' : '')}
                             onClick={() => p.choose(name)} onKeyDown={e => {if (e.key === 'Enter' || e.key === ' ') {e.preventDefault(); p.choose(name);}}}>
                             <span className="wizard-preset-badge" id={custom ? 'wizPresetCustomBadge' : undefined}
-                                style={custom ? {background:'rgba(245,158,11,0.15)',color:'#f59e0b',border:'1px solid rgba(245,158,11,0.35)'} : undefined}>
+                                style={custom ? {background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'var(--warning)',border:'1px solid color-mix(in srgb, var(--warning) 35%, transparent)'} : undefined}>
                                 <WizardIcon name={custom ? 'wrench' : full ? 'lightning' : 'shield-check'} size={12}/>{' '}
                                 {custom ? <span id="wizPresetCustomActiveCount">{count}</span> : full ? automationCount : p.balancedCount}/{automationCount} • {custom ? t('wizard_preset_tailored') : full ? 'Max' : t('wizard_entry_recommended')}
                             </span>

@@ -15,8 +15,8 @@ export interface OccurrenceDetailsProps {
 }
 const badges={
     adjusted:['⚡','rec_status_auto_adjusted','rgba(var(--accent-rgb), 0.18)','var(--accent)','rgba(var(--accent-rgb), 0.3)'],
-    autoSkipped:['⏭️','rec_status_auto_skipped','rgba(245,158,11,0.18)','#f59e0b','rgba(245,158,11,0.3)'],
-    review:['⚠️','rec_gantt_status_needs_review','rgba(245,158,11,0.18)','#f59e0b','rgba(245,158,11,0.35)'],
+    autoSkipped:['⏭️','rec_status_auto_skipped','color-mix(in srgb, var(--warning) 18%, transparent)','var(--warning)','color-mix(in srgb, var(--warning) 30%, transparent)'],
+    review:['⚠️','rec_gantt_status_needs_review','color-mix(in srgb, var(--warning) 18%, transparent)','var(--warning)','color-mix(in srgb, var(--warning) 35%, transparent)'],
     reconciled:['✅','rec_gantt_status_reconciled','rgba(54,179,126,0.15)','var(--success)'],
     skipped:['⏭️','rec_gantt_status_skipped','rgba(145,158,171,0.15)','var(--text-muted)'],
     auto:['⚙️','','rgba(139,92,246,0.15)','#8b5cf6','rgba(139,92,246,0.35)'],

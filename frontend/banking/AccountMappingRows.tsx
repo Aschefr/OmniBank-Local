@@ -28,7 +28,7 @@ function BulkChoices({rows,free,submit,t}:BulkProps) {
                 }}/>
             <span style={{flex:1,minWidth:0}}><span style={{display:'block',fontWeight:700,fontSize:13,color:'var(--text-main)'}}>{row.name}</span>
                 <span style={{display:'block',fontSize:12,color:'var(--text-muted)'}}>{row.description}</span></span>
-            <span style={{fontSize:12.5,fontWeight:700,whiteSpace:'nowrap',color:row.negative ? '#ef4444' : '#10b981'}}>{row.amount}</span>
+            <span style={{fontSize:12.5,fontWeight:700,whiteSpace:'nowrap',color:row.negative ? 'var(--danger)' : 'var(--success)'}}>{row.amount}</span>
         </label>)}</div>
         <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',paddingTop:4}}>
             <button type="button" id="mappingBulkBtn" className="btn btn-primary" onClick={()=>void draft.run(()=>submit(rows.filter(row=>selected.has(row.id)),{...draft.mapping}))} disabled={!count || draft.busy} style={{fontSize:13,padding:'8px 14px',borderRadius:8,fontWeight:700}}>
@@ -56,7 +56,7 @@ function MappingCard({remote:r,detected,linked,locals,create,t}:RowProps) {
             <div className="mapping-account-info"><div style={{fontWeight:700,fontSize:14,color:'var(--text-main)'}}>{r.label}</div>
                 <div style={{fontSize:12,color:'var(--text-muted)',display:'flex',gap:10,marginTop:2,flexWrap:'wrap'}}>
                     <span>{t('bank_sync_lbl_type')}: <strong>{r.type}</strong></span><span>{t('bank_sync_lbl_number')}: <strong>{r.id}</strong></span>
-                    <span>{t('bank_sync_lbl_balance')}: <strong style={{color:r.balance < 0 ? '#ef4444' : '#10b981'}}>{r.balance >= 0 && '+'}{r.balance.toFixed(2)} {r.currency || '€'}</strong></span>
+                    <span>{t('bank_sync_lbl_balance')}: <strong style={{color:r.balance < 0 ? 'var(--danger)' : 'var(--success)'}}>{r.balance >= 0 && '+'}{r.balance.toFixed(2)} {r.currency || '€'}</strong></span>
                 </div>
             </div>
             <div className="mapping-card-controls" style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>

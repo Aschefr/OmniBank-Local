@@ -23,7 +23,7 @@ function ScenarioMenu({ scenario, controls }: { scenario: Scenario; controls: Si
         <div className={'sim-scenario-dropdown' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
             <button onClick={() => controls.duplicateScenario(scenario.id)}>📋 {controls.t('sim_btn_duplicate')}</button>
             <button onClick={() => controls.openEditScenarioModal(scenario.id)}>✏️ {controls.t('sim_btn_edit')}</button>
-            <button style={{ color: '#ef4444' }} onClick={() => controls.deleteScenario(scenario.id)}>🗑️ {controls.t('sim_btn_delete')}</button>
+            <button style={{ color: 'var(--danger)' }} onClick={() => controls.deleteScenario(scenario.id)}>🗑️ {controls.t('sim_btn_delete')}</button>
         </div>
     </div>;
 }

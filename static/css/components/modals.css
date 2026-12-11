@@ -52,7 +52,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.02) 100%), var(--bg-surface);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--success) 12%, transparent) 0%, color-mix(in srgb, var(--success) 2%, transparent) 100%), var(--bg-surface);
 }
 
 .modal-header-icon-badge {
@@ -60,8 +60,8 @@
     height: 38px;
     min-width: 38px;
     border-radius: 10px;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -75,8 +75,8 @@
 }
 
 .modal-header-icon-badge.badge-danger {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.3);
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 .modal-header-info {
@@ -196,8 +196,8 @@
 }
 
 .wizard-skip-btn:hover {
-    background: rgba(255, 86, 48, 0.15);
-    border-color: rgba(255, 86, 48, 0.4);
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
     color: var(--danger);
 }
 
@@ -540,8 +540,8 @@
 .wizard-form-field label {
     font-size: 11px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted);
 }
 
@@ -587,7 +587,7 @@
 .wizard-star-btn.active {
     opacity: 1;
     filter: none;
-    color: #f59e0b;
+    color: var(--warning);
 }
 
 .wizard-account-card:hover {
@@ -612,7 +612,7 @@
 }
 
 .wizard-btn-remove {
-    background: rgba(255, 86, 48, 0.1);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
     color: var(--danger);
     border: none;
     width: 28px;
@@ -703,7 +703,7 @@
 }
 
 .wizard-schema-from {
-    background: rgba(255, 86, 48, 0.15);
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
     color: var(--danger);
     padding: 4px 10px;
     border-radius: 6px;
@@ -769,7 +769,7 @@
 }
 
 .wizard-type-tag.expense-fixed {
-    background: rgba(255, 86, 48, 0.12);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
     color: var(--color-expense-fixed);
 }
 
@@ -1060,15 +1060,15 @@
 }
 
 .wizard-preset-card.active.full-preset {
-    border-color: #10b981;
-    background: rgba(16, 185, 129, 0.08);
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.15);
+    border-color: var(--success);
+    background: color-mix(in srgb, var(--success) 8%, transparent);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--success) 15%, transparent);
 }
 
 .wizard-preset-card.active.custom-preset {
-    border-color: #f59e0b;
-    background: rgba(245, 158, 11, 0.08);
-    box-shadow: 0 0 16px rgba(245, 158, 11, 0.15);
+    border-color: var(--warning);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--warning) 15%, transparent);
 }
 
 .wizard-preset-badge {
@@ -1087,13 +1087,13 @@
 }
 
 .wizard-preset-card.active.full-preset .wizard-preset-badge {
-    background: rgba(16, 185, 129, 0.2);
-    color: #10b981;
+    background: color-mix(in srgb, var(--success) 20%, transparent);
+    color: var(--success);
 }
 
 .wizard-preset-card.active.custom-preset .wizard-preset-badge {
-    background: rgba(245, 158, 11, 0.2);
-    color: #f59e0b;
+    background: color-mix(in srgb, var(--warning) 20%, transparent);
+    color: var(--warning);
 }
 
 .wizard-preset-name {
@@ -1176,8 +1176,8 @@
 .wizard-subtoggle-group-title {
     font-size: 11px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted);
     margin-bottom: 6px;
     display: flex;
@@ -1273,8 +1273,8 @@
 
 .wizard-schema-label {
     font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted);
     font-weight: 700;
 }
@@ -1465,8 +1465,8 @@
     font-size: 11px;
     font-weight: 600;
     color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
+    text-transform: none;
+    letter-spacing: 0;
 }
 
 /* Wizard Entry Grid */
@@ -1739,7 +1739,7 @@
     color: var(--success);
 }
 .license-badge.inactive {
-    background: rgba(255, 86, 48, 0.15);
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
     color: var(--danger);
 }
 .license-status {
@@ -2171,8 +2171,8 @@ body.theme-titanium-light .config-tab-btn.active {
 .input-label {
     font-size: 12px !important;
     font-weight: 600 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.4px !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
     color: var(--text-muted) !important;
 }
 
@@ -2279,9 +2279,9 @@ body.theme-titanium-light .data-table th {
 }
 
 .btn-delete-rate:hover {
-    background: rgba(239, 68, 68, 0.15) !important;
-    color: #ef4444 !important;
-    border-color: rgba(239, 68, 68, 0.3) !important;
+    background: color-mix(in srgb, var(--danger) 15%, transparent) !important;
+    color: var(--danger) !important;
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent) !important;
 }
 
 .rates-table tr:last-child {
@@ -2356,14 +2356,14 @@ body.theme-titanium-light .data-table th {
 }
 
 .cleanup-status-banner.status-warning {
-    background: rgba(245, 158, 11, 0.08);
-    border-color: rgba(245, 158, 11, 0.3);
+    background: color-mix(in srgb, var(--warning) 8%, transparent);
+    border-color: color-mix(in srgb, var(--warning) 30%, transparent);
     color: var(--text-main);
 }
 
 .cleanup-status-banner.status-ok {
-    background: rgba(16, 185, 129, 0.08);
-    border-color: rgba(16, 185, 129, 0.3);
+    background: color-mix(in srgb, var(--success) 8%, transparent);
+    border-color: color-mix(in srgb, var(--success) 30%, transparent);
     color: var(--text-main);
 }
 
@@ -2457,16 +2457,16 @@ body.theme-titanium-light .data-table th {
 }
 
 .cleanup-badge-ok {
-    background: rgba(16, 185, 129, 0.12);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
 }
 
 .cleanup-badge-warning {
-    background: rgba(245, 158, 11, 0.15);
-    color: #f59e0b;
-    border: 1px solid rgba(245, 158, 11, 0.4);
-    box-shadow: 0 0 8px rgba(245, 158, 11, 0.2);
+    background: color-mix(in srgb, var(--warning) 15%, transparent);
+    color: var(--warning);
+    border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--warning) 20%, transparent);
 }
 
 @keyframes cleanupScanPulse {
@@ -2594,8 +2594,8 @@ body.theme-titanium-light .data-table th {
 .toast-action:hover { background: rgba(255,255,255,0.3); }
 .toast-report { background: rgba(255,86,48,0.2); border: 1px solid rgba(255,86,48,0.5); color: #ff5630; padding: 4px 8px; transition: all 0.2s ease; }
 .toast-report:hover { background: rgba(255,86,48,0.35); }
-.toast-undo { background: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #f59e0b; padding: 4px 10px; transition: background 0.2s; }
-.toast-undo:hover { background: rgba(245,158,11,0.35); }
+.toast-undo { background: color-mix(in srgb, var(--warning) 20%, transparent); border: 1px solid var(--warning); color: var(--warning); padding: 4px 10px; transition: background 0.2s; }
+.toast-undo:hover { background: color-mix(in srgb, var(--warning) 35%, transparent); }
 
 /* ─── Fenêtres Auto-Pilote : état de l'interrupteur général ─── */
 .automations-switch {
@@ -2615,7 +2615,7 @@ body.theme-titanium-light .data-table th {
 }
 .automations-switch.is-active {
     border-left: 3px solid var(--success, #10b981);
-    background: rgba(16, 185, 129, 0.07);
+    background: color-mix(in srgb, var(--success) 7%, transparent);
 }
 .automations-switch-icon { flex-shrink: 0; font-size: 14px; }
 .automations-switch-dot {

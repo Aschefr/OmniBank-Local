@@ -13,14 +13,14 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
     let actionStyle:CSSProperties={};
     if (isStatementMode && tx.audit_needs_review) {
         const label = labels.t('bank_sync_status_pending_review').replace(/^⚡\s*/, '');
-        badge = <span className="badge" style={{...badgeLayout,background:'rgba(245, 158, 11, 0.15)',color:'#d97706',border:'1px solid rgba(245, 158, 11, 0.35)',fontWeight:'700'}}><LineIcon name="lightning"/> <span>{label}</span></span>;
+        badge = <span className="badge" style={{...badgeLayout,background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'#d97706',border:'1px solid color-mix(in srgb, var(--warning) 35%, transparent)',fontWeight:'700'}}><LineIcon name="lightning"/> <span>{label}</span></span>;
         actionText = labels.t('bank_sync_action_pending_review');
         actionStyle = {color:'#d97706',fontWeight:'600'};
     } else if (isStatementMode && tx.audit_status === 'auto_reconciled') {
         const label = labels.t('bank_sync_status_auto_reconciled').replace(/^🤖\s*/, '');
-        badge = <span className="badge" style={{...badgeLayout,background:'rgba(16, 185, 129, 0.15)',color:'#10b981',border:'1px solid rgba(16, 185, 129, 0.35)',fontWeight:'700'}}><LineIcon name="robot"/> <span>{label}</span></span>;
+        badge = <span className="badge" style={{...badgeLayout,background:'color-mix(in srgb, var(--success) 15%, transparent)',color:'var(--success)',border:'1px solid color-mix(in srgb, var(--success) 35%, transparent)',fontWeight:'700'}}><LineIcon name="robot"/> <span>{label}</span></span>;
         actionText = labels.t('bank_sync_action_auto_reconciled');
-        actionStyle = {color:'#10b981',fontWeight:'600'};
+        actionStyle = {color:'var(--success)',fontWeight:'600'};
     } else if (isStatementMode && tx.audit_status === 'auto_committed') {
         const label = labels.t('bank_sync_status_auto_committed').replace(/^🤖\s*/, '');
         badge = <span className="badge" style={{...badgeLayout,background:'rgba(var(--accent-rgb),  0.15)',color:'var(--accent)',border:'1px solid rgba(var(--accent-rgb),  0.35)',fontWeight:'700'}}><LineIcon name="robot"/> <span>{label}</span></span>;
@@ -28,7 +28,7 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
         actionStyle = {color:'var(--accent)',fontWeight:'600'};
     } else if (isStatementMode && tx.audit_status === 'pending_review') {
         const label = labels.t('bank_sync_status_arbitrage').replace(/^⚡\s*/, '');
-        badge = <span className="badge" style={{...badgeLayout,background:'rgba(245, 158, 11, 0.15)',color:'#d97706',border:'1px solid rgba(245, 158, 11, 0.35)',fontWeight:'700'}}><LineIcon name="lightning"/> <span>{label}</span></span>;
+        badge = <span className="badge" style={{...badgeLayout,background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'#d97706',border:'1px solid color-mix(in srgb, var(--warning) 35%, transparent)',fontWeight:'700'}}><LineIcon name="lightning"/> <span>{label}</span></span>;
         actionText = labels.t('review_action_pending');
         actionStyle = {color:'#d97706',fontWeight:'600'};
     } else if (tx.is_dismissed || (isStatementMode && tx.audit_status === 'dismissed')) {
@@ -40,9 +40,9 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
     } else if (tx.is_auto_dismissed || (isStatementMode && tx.audit_status === 'auto_dismissed')) {
         const badgeLabel = labels.t('bank_sync_status_conformed_ignored');
         const badgeTip = labels.t('bank_sync_conformed_balance_tip');
-        badge = <span className="badge" style={{...badgeLayout,background:'rgba(16, 185, 129, 0.12)',color:'#10b981',border:'1px solid rgba(16, 185, 129, 0.35)',fontWeight:'600',cursor:'help'}} title={badgeTip}>{badgeLabel}</span>;
+        badge = <span className="badge" style={{...badgeLayout,background:'color-mix(in srgb, var(--success) 12%, transparent)',color:'var(--success)',border:'1px solid color-mix(in srgb, var(--success) 35%, transparent)',fontWeight:'600',cursor:'help'}} title={badgeTip}>{badgeLabel}</span>;
         actionText = labels.t('bank_sync_action_conformed_ignored');
-        actionStyle = {color:'#10b981'};
+        actionStyle = {color:'var(--success)'};
     } else if (isRec && tx.is_orphan_transfer_link) {
         const targetName = tx.orphan_account_name || 'autre compte';
         const badgeLabel = labels.t('bank_sync_orphan_transfer_badge');
@@ -60,7 +60,7 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
         } else if (tx.is_coming) {
             const badgeLabel = labels.t('bank_sync_discrepancy_badge');
             const badgeTip = labels.t('bank_sync_discrepancy_tooltip');
-            badge = <span className="badge" style={{...badgeLayout,background:'rgba(245, 158, 11, 0.15)',color:'#d97706',border:'1px solid rgba(245, 158, 11, 0.35)',fontWeight:'700',cursor:'help'}} title={badgeTip}><LineIcon name="hourglass"/> <span>{badgeLabel}</span></span>;
+            badge = <span className="badge" style={{...badgeLayout,background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'#d97706',border:'1px solid color-mix(in srgb, var(--warning) 35%, transparent)',fontWeight:'700',cursor:'help'}} title={badgeTip}><LineIcon name="hourglass"/> <span>{badgeLabel}</span></span>;
             actionText = labels.t('bank_sync_discrepancy_action');
             actionStyle = {color:'#d97706',fontWeight:'500'};
         } else {
@@ -73,7 +73,7 @@ export function reviewStatus(tx:ReviewOperation,isStatementMode:boolean,labels:R
         if (tx.is_coming) {
             const badgeLabel = labels.t('bank_sync_coming_to_reconcile');
             const badgeTip = labels.t('bank_sync_coming_to_reconcile_tooltip');
-            badge = <span className="badge" style={{...badgeLayout,background:'rgba(245, 158, 11, 0.15)',color:'#d97706',border:'1px solid rgba(245, 158, 11, 0.35)',fontWeight:'700',cursor:'help'}} title={badgeTip}><span>{badgeLabel}</span></span>;
+            badge = <span className="badge" style={{...badgeLayout,background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'#d97706',border:'1px solid color-mix(in srgb, var(--warning) 35%, transparent)',fontWeight:'700',cursor:'help'}} title={badgeTip}><span>{badgeLabel}</span></span>;
             actionText = labels.t('bank_sync_action_coming_matched');
             actionStyle = {color:'#d97706',fontWeight:'500'};
         } else {
@@ -121,9 +121,9 @@ export function SmartBadge({tx,onHelp,labels}:{tx:ReviewOperation;onHelp():void;
         badgeText = labels.t('smart_review_badge_manual');
         badgeIcon = 'shield-check';
         badgeTip = labels.t('smart_review_badge_manual_tip');
-        badgeBg = 'rgba(16, 185, 129, 0.12)';
-        badgeColor = '#10b981';
-        badgeBorder = 'rgba(16, 185, 129, 0.35)';
+        badgeBg = 'color-mix(in srgb, var(--success) 12%, transparent)';
+        badgeColor = 'var(--success)';
+        badgeBorder = 'color-mix(in srgb, var(--success) 35%, transparent)';
     } else if (tx.smart_is_multi_category || tx.smart_source === 'multi_category') {
         badgeText = labels.t('smart_review_badge_multi');
         badgeIcon = 'list-bullets';
@@ -135,9 +135,9 @@ export function SmartBadge({tx,onHelp,labels}:{tx:ReviewOperation;onHelp():void;
         badgeText = labels.t('smart_review_badge_provisional');
         badgeIcon = 'warning';
         badgeTip = labels.t('smart_review_badge_provisional_tip');
-        badgeBg = 'rgba(245, 158, 11, 0.12)';
+        badgeBg = 'color-mix(in srgb, var(--warning) 12%, transparent)';
         badgeColor = '#d97706';
-        badgeBorder = 'rgba(245, 158, 11, 0.35)';
+        badgeBorder = 'color-mix(in srgb, var(--warning) 35%, transparent)';
     } else if (tx.smart_source === 'rule') {
         badgeText = labels.t('smart_review_badge_learned');
         badgeIcon = 'robot';

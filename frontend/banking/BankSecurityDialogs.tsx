@@ -83,7 +83,7 @@ export function BankSecurityDialogs({bank}: BankDialogProps) {
                     <option value="30" data-i18n="bank_vault_remember_days_30">{window.i18n ? window.i18n.t('bank_vault_remember_days_30') : '30 jours'}</option>
                 </select>
             </div>
-            <div id="masterPwModalError" role="alert" style={{display: error ? 'block' : 'none', color: '#ef4444', fontSize: '12px', marginBottom: '14px', background: 'rgba(239,68,68,0.1)', padding: '8px', borderRadius: '8px'}}>{error}</div>
+            <div id="masterPwModalError" role="alert" style={{display: error ? 'block' : 'none', color: 'var(--danger)', fontSize: '12px', marginBottom: '14px', background: 'color-mix(in srgb, var(--danger) 10%, transparent)', padding: '8px', borderRadius: '8px'}}>{error}</div>
             <div style={{display: 'flex', gap: '10px'}}>
                 <button className="btn btn-secondary" style={{flex: '1'}} ref={cancelButton} type="button" onClick={cancel} data-i18n="bank_sync_btn_cancel">
                     {window.i18n.t('bank_sync_btn_cancel')}

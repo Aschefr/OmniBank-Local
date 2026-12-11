@@ -34,7 +34,7 @@ export function TransferDestination({profiles, t, accounts, changed}: TransferDe
         return () => { active = false; };
     }, [current, profileName, profileId, accountId, changed]);
 
-    const label = { fontSize:12, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase' } as const;
+    const label = { fontSize:12, fontWeight:600, color:'var(--text-muted)' } as const;
     const select = { width:'100%', borderRadius:6, padding:4, fontSize:12, border:'1px solid var(--border-color)', backgroundColor:'var(--bg-input)' };
     return <>
         <div><label htmlFor="op_target_profile" className="input-label" style={label}>{t('cross_profile_target')}</label>

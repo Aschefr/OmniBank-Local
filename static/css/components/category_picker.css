@@ -48,15 +48,15 @@
 }
 
 .cat-picker-color-dot.type-expense_var {
-    background-color: #f59e0b;
+    background-color: var(--warning);
 }
 
 .cat-picker-color-dot.type-expense_fixed {
-    background-color: #ef4444;
+    background-color: var(--danger);
 }
 
 .cat-picker-color-dot.type-income {
-    background-color: #10b981;
+    background-color: var(--success);
 }
 
 .cat-picker-color-dot.type-transfer {
@@ -264,26 +264,26 @@
 .cat-picker-item-type-badge {
     font-size: 9px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
+    text-transform: none;
+    letter-spacing: 0;
     padding: 1px 5px;
     border-radius: 4px;
     opacity: 0.85;
 }
 
 .cat-picker-item-type-badge.type-expense_var {
-    background: rgba(245, 158, 11, 0.15);
-    color: #f59e0b;
+    background: color-mix(in srgb, var(--warning) 15%, transparent);
+    color: var(--warning);
 }
 
 .cat-picker-item-type-badge.type-expense_fixed {
-    background: rgba(239, 68, 68, 0.15);
-    color: #ef4444;
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    color: var(--danger);
 }
 
 .cat-picker-item-type-badge.type-income {
-    background: rgba(16, 185, 129, 0.15);
-    color: #10b981;
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    color: var(--success);
 }
 
 .cat-picker-item-type-badge.type-transfer {
@@ -347,7 +347,7 @@
 }
 
 .cat-picker-clear-btn:hover {
-    color: #ef4444;
+    color: var(--danger);
 }
 
 /* 3. Direction Pills for Review & Table rows */
@@ -364,15 +364,15 @@
 }
 
 .direction-pill.direction-debit {
-    background: rgba(239, 68, 68, 0.12);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.28);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
 }
 
 .direction-pill.direction-credit {
-    background: rgba(16, 185, 129, 0.12);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.28);
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 28%, transparent);
 }
 
 .direction-pill.direction-transfer {

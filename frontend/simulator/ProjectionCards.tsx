@@ -24,7 +24,7 @@ function Card({ title, badge, amount, formatted, children, border }: {
 }) {
     return <div className="sim-card" style={{ borderLeft: border }}>
         <div className="sim-card-title"><span>{title}</span>{badge}</div>
-        <div className="sim-card-val" style={{ color: amount < 0 ? '#ef4444' : 'var(--text-main)' }}>{formatted}</div>
+        <div className="sim-card-val" style={{ color: amount < 0 ? 'var(--danger)' : 'var(--text-main)' }}>{formatted}</div>
         <div className="sim-card-sub">{children}</div>
     </div>;
 }
@@ -41,7 +41,7 @@ export function ProjectionCards({ data, t }: { data: Projection | null; t: (key:
             {t('sim_kpi_baseline')} <strong>{money(data.baseline_final_balance)}</strong>
         </Card>
         <Card title={t('sim_kpi_min_cash_overdraft')} amount={data.min_simulated_balance} formatted={money(data.min_simulated_balance)}
-            border={'3px solid ' + (risk ? '#ef4444' : '#10b981')}
+            border={'3px solid ' + (risk ? 'var(--danger)' : 'var(--success)')}
             badge={<span className={'sim-badge sim-badge-' + (risk ? 'negative' : 'positive')}>
                 {risk ? '🚨 ' + t('sim_kpi_overdraft_detected').replace('{date}', data.first_overdraft_date ?? '') : '✅ ' + t('sim_kpi_overdraft_safe')}
             </span>}>

@@ -4,11 +4,11 @@ import {LineIcon} from '../layout/LineIcon';
 export interface AccountTab {name:string;pending:number;suspicious:boolean;unassigned:boolean;color?:string}
 export function ReviewAccountTabs({tabs,active,select}:{tabs:AccountTab[];active:number;select(index:number):void}) {
     const label=(tab:AccountTab)=><>{tab.suspicious ? <LineIcon name="shield-check"/> : tab.unassigned ? <LineIcon name="warning"/> : null}{(tab.suspicious || tab.unassigned) && ' '}{tab.name}</>;
-    if(tabs.length===1) return <span style={{fontWeight:700,fontSize:13,color:tabs[0].suspicious ? '#ef4444' : 'var(--text-main)'}}>{label(tabs[0])}</span>;
+    if(tabs.length===1) return <span style={{fontWeight:700,fontSize:13,color:tabs[0].suspicious ? 'var(--danger)' : 'var(--text-main)'}}>{label(tabs[0])}</span>;
     return tabs.map((tab,i)=>{
         const selected=active===i;
         return <button key={i} aria-pressed={selected} className={'btn btn-sm '+(selected ? 'btn-primary' : 'btn-secondary')} onClick={()=>select(i)}
-            style={{padding:'4px 12px',fontSize:12,borderRadius:8,display:'inline-flex',alignItems:'center',...(tab.suspicious && {borderColor:'#ef4444',color:'#ef4444'})}}>
+            style={{padding:'4px 12px',fontSize:12,borderRadius:8,display:'inline-flex',alignItems:'center',...(tab.suspicious && {borderColor:'var(--danger)',color:'var(--danger)'})}}>
             <span style={{display:'inline-flex',alignItems:'center'}}>{label(tab)}</span>{tab.pending>0 && <span className="review-tab-count" style={{alignSelf:'center',lineHeight:1.4,background:selected ? 'rgba(255,255,255,0.25)' : 'rgba(217,119,6,0.2)',color:selected ? '#fff' : '#d97706',
                 padding:'1px 6px',borderRadius:10,fontSize:12,marginLeft:6,fontWeight:700}}>{tab.pending}</span>}
         </button>;
@@ -25,10 +25,10 @@ interface Metric {icon:string;label:string;color?:string;title?:string;click?:()
 const plainButton:CSSProperties={background:'transparent',border:0,padding:0,font:'inherit',cursor:'pointer'};
 const colors={
     file:['rgba(var(--accent-rgb), 0.12)','var(--accent)','rgba(var(--accent-rgb), 0.3)'],
-    synced:['rgba(16,185,129,0.15)','#10b981',undefined],
-    resolved:['rgba(16,185,129,0.12)','#10b981','rgba(16,185,129,0.35)'],
-    coming:['rgba(245,158,11,0.12)','#d97706','rgba(245,158,11,0.35)'],
-    difference:['rgba(239,68,68,0.12)','#ef4444','rgba(239,68,68,0.3)'],
+    synced:['color-mix(in srgb, var(--success) 15%, transparent)','var(--success)',undefined],
+    resolved:['color-mix(in srgb, var(--success) 12%, transparent)','var(--success)','color-mix(in srgb, var(--success) 35%, transparent)'],
+    coming:['color-mix(in srgb, var(--warning) 12%, transparent)','#d97706','color-mix(in srgb, var(--warning) 35%, transparent)'],
+    difference:['color-mix(in srgb, var(--danger) 12%, transparent)','var(--danger)','color-mix(in srgb, var(--danger) 30%, transparent)'],
 } as const;
 function BalanceBadge({balance:b}:{balance:ReviewBalance}) {
     const [background,color,border]=colors[b.kind];
@@ -36,7 +36,7 @@ function BalanceBadge({balance:b}:{balance:ReviewBalance}) {
     return <span style={{borderLeft:'1px solid var(--border-color)',paddingLeft:12,marginLeft:4}}>
         <span className="badge" title={b.title} style={{background,color,border:border && '1px solid '+border,fontWeight:700,padding:b.kind==='synced' ? '2px 8px' : '3px 10px',
             borderRadius:6,fontSize:12,display:'inline-flex',alignItems:'center',gap:4}}>
-            <span>{icon && <><LineIcon name={icon}/>{' '}</>}{b.text}</span>{b.adjust && <button type="button" onClick={b.adjust} title={b.adjustTitle} style={{...plainButton,color:'inherit',background:'rgba(239,68,68,0.2)',padding:'1px 5px',borderRadius:3,fontSize:12,marginLeft:6}}>{b.adjustLabel}</button>}
+            <span>{icon && <><LineIcon name={icon}/>{' '}</>}{b.text}</span>{b.adjust && <button type="button" onClick={b.adjust} title={b.adjustTitle} style={{...plainButton,color:'inherit',background:'color-mix(in srgb, var(--danger) 20%, transparent)',padding:'1px 5px',borderRadius:3,fontSize:12,marginLeft:6}}>{b.adjustLabel}</button>}
         </span>
     </span>;
 }

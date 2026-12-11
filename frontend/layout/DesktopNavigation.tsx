@@ -23,7 +23,7 @@ type Navigate = (view:string) => void;
 function RouteLabel({route, iconId}: {route:Route; iconId?:string}) {
     const {alert,tooltip}=routePresentation(route.view,useNavigationView());
     return <><svg className="nav-ico" id={iconId} aria-hidden="true" {...(tooltip && {title:tooltip})}
-        style={alert ? {color:'#f59e0b',filter:'drop-shadow(0 0 3px rgba(245, 158, 11, 0.6))'} : undefined}>
+        style={alert ? {color:'var(--warning)',filter:'drop-shadow(0 0 3px color-mix(in srgb, var(--warning) 60%, transparent))'} : undefined}>
         {tooltip && <title>{tooltip}</title>}
         <use href={'#ni-'+route.icon}/></svg>
         <span data-i18n={route.key}>{window.i18n?.t(route.key) || route.label}</span></>;
