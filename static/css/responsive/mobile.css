@@ -373,6 +373,17 @@
         max-width: none !important;
     }
 
+    .rec-search-wrapper .rec-search-box {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .rec-search-wrapper #recurrenceSearch.rec-search-input {
+        height: 40px;
+    }
+
     .mobile-card-table tr.rec-details-row:not([style*="display: none"]),
     .mobile-card-table td.rec-details-cell {
         display: block !important;

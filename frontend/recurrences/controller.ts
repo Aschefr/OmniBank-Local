@@ -7,7 +7,7 @@ import type {RecurrencesProps} from './RecurrencesScreen';
 import type {TimelineProps} from './RecurrenceTimeline';
 import type {TableProps} from './RecurrenceTable';
 import type {Series, Occurrence} from './series';
-import {recurrenceSummary} from './recurrenceSummary';
+import {recurrenceSummary, seriesSearchFields} from './recurrenceSummary';
 import {mountRecurrences} from '../main';
 type DisplaySeries = ReturnType<typeof recurrenceSummary<Series>>['rows'][number];
 type SeriesHost = RecurrencesProps['actions'] & {
@@ -160,14 +160,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
             
             // Text search
             if (q) {
-                const fields = [
-                    t.description,
-                    t.category ?? '',
-                    t.frequency,
-                    t.displayAmount != null ? t.displayAmount.toString() : '',
-                    t.displayAmount != null ? t.displayAmount.toFixed(2) : ''
-                ];
-                if (!window.permissiveMatch(fields, q)) {
+                if (!window.permissiveMatch(seriesSearchFields(t), q)) {
                     return false;
                 }
             }

@@ -381,3 +381,18 @@ body.theme-titanium-light .gantt-popover {
         box-shadow: none !important;
     }
 }
+
+/* Recherche des récurrences : loupe, croix pour effacer, bordure dorée tant qu'un filtre est actif.
+   Hors de la règle générale des champs du thème Sesterix, qui la fondait dans la barre */
+.rec-search-box { position: relative; flex: 0 1 auto; width: 320px; min-width: 200px; }
+/* Ordinateur et tablette : recherche et Tableau/Chronogramme restent sur une ligne */
+@media (min-width: 769px) { .rec-search-wrapper { flex-wrap: nowrap !important; } }
+.rec-search-box .rec-search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); display: inline-flex; font-size: 15px; color: var(--text-muted); pointer-events: none; }
+#recurrenceSearch.rec-search-input { height: 38px; margin: 0; padding: 0 34px 0 34px; font-size: 13.5px; background: var(--bg-surface); border: 1px solid color-mix(in srgb, var(--text-muted) 55%, transparent); border-radius: 8px; }
+#recurrenceSearch.rec-search-input::placeholder { color: var(--text-muted); opacity: 1; }
+#recurrenceSearch.rec-search-input:hover { border-color: var(--text-muted); }
+#recurrenceSearch.rec-search-input:focus { border-color: var(--accent-button, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-button, var(--accent)) 22%, transparent); outline: none; }
+.rec-search-box.has-query #recurrenceSearch.rec-search-input { border-color: var(--accent-button, var(--accent)); }
+.rec-search-box:focus-within .rec-search-icon, .rec-search-box.has-query .rec-search-icon { color: var(--accent-button, var(--accent)); }
+.rec-search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.rec-search-clear:hover { color: var(--text-main); background: color-mix(in srgb, var(--text-main) 8%, transparent); }

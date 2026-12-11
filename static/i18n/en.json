@@ -3069,7 +3069,7 @@
   "ph_initial_balance": "Initial Balance (€)",
   "ph_rec_limit": "Max count (opt.)",
   "ph_search": "Search...",
-  "ph_search_recurrence": "Filter recurrences...",
+  "ph_search_recurrence": "Name, category, amount",
   "ph_user_name": "User name",
   "print_chart_expenses_breakdown": "Expenses Breakdown",
   "print_chart_monthly_compare": "Monthly Comparison Income vs Expenses",

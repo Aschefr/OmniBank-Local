@@ -49,7 +49,11 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
                 {frequencies.map(value => <button key={value} data-filter-period={value} className={'btn-filter btn-filter-period' + (period === value ? ' active' : '')} onClick={() => actions.setPeriodFilter(value)}>{t('rec_' + value) || value}</button>)}
             </div>
             <div className="rec-search-wrapper" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <input id="recurrenceSearch" className="inline-input" placeholder={t('ph_search_recurrence')} value={query} onChange={event => { setQuery(event.currentTarget.value); actions.applyFilter(event.currentTarget.value); }} style={{ minWidth: 140, flex: 1, margin: 0 }} />
+                <div className={'rec-search-box' + (query ? ' has-query' : '')}>
+                    <span className="rec-search-icon" aria-hidden="true"><LineIcon name="magnifying-glass" /></span>
+                    <input id="recurrenceSearch" className="inline-input rec-search-input" aria-label={t('ph_search_recurrence')} placeholder={t('ph_search_recurrence')} value={query} onChange={event => { setQuery(event.currentTarget.value); actions.applyFilter(event.currentTarget.value); }} />
+                    {query && <button type="button" className="rec-search-clear" aria-label={t('btn_clear')} onClick={() => { setQuery(''); actions.applyFilter(''); }}><LineIcon name="x" /></button>}
+                </div>
                 <button type="button" className="btn btn-secondary rec-filters-toggle" onClick={() => setFiltersOpen(!filtersOpen)} aria-expanded={filtersOpen} aria-controls="recFilterChips"><span>{t('label_filters')}</span> <span className="mobile-filters-count" hidden={!activeFilters}>{activeFilters}</span></button>
                 <div className="rec-view-toggle" style={{ display: 'flex', background: 'var(--bg-base)', padding: 3, borderRadius: 8, border: '1px solid var(--border-color)' }}>
                     {(['table','timeline'] as const).map(value => <button key={value} id={value === 'table' ? 'viewModeTable' : 'viewModeTimeline'} className={'btn-view-toggle' + (mode === value ? ' active' : '')} onClick={() => actions.setViewMode(value)}>

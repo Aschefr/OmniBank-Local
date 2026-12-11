@@ -2505,7 +2505,7 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
    5. Un seul voile derrière les fenêtres.
    Les !important battent les styles écrits dans les composants. Les champs volontairement transparents
    (filtres en pastille, noms modifiables en place, grand montant de la saisie) sont laissés tels quels. */
-.theme-sx :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]), select, textarea, .category-picker-trigger):not(.filter-pill-select):not(.sg-name-input):not(.sync-desc):not(#wizardTargetYear):not(#op_amount):not(.sxr-input) {
+.theme-sx :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]), select, textarea, .category-picker-trigger):not(.filter-pill-select):not(.sg-name-input):not(.sync-desc):not(#wizardTargetYear):not(#op_amount):not(.sxr-input):not(.rec-search-input) {
     background-color: var(--bg-input) !important;
     border-width: 1px;
     border-style: solid;

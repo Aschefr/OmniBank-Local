@@ -5,7 +5,8 @@ import { expect, fn } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { RecurrencesScreen } from './RecurrencesScreen';
 
-import { recurrenceSummary } from './recurrenceSummary';
+import { recurrenceSummary, seriesSearchFields } from './recurrenceSummary';
+import { permissiveMatch } from '../common/format';
 
 const summary = recurrenceSummary([{ id: 1, amount: -300.15 }, { id: 2, amount: -300.15 }],
     [1, 2, 3, 4].map(month => ({ recurrence_id: month % 2 + 1, amount: -300.15, date_operation: '2026-0' + month + '-01',
@@ -67,5 +68,25 @@ export const CleanupOnLeave: StoryObj<typeof RecurrencesScreen> = {
         await expect(document.querySelector('[role="dialog"]')).toBeNull();
         await expect(stale).not.toHaveBeenCalled();
         await expect(save).not.toHaveBeenCalled();
+    },
+};
+
+// La croix efface le filtre ; un montant payé un mois de l'année (« 14 » pour 14,99 €) retrouve sa série,
+// même si son dernier montant est différent (série « Abonnement Mobile », données inventées)
+export const SearchClearAndYearAmounts: StoryObj<typeof RecurrencesScreen> = {
+    play: async ({ canvas, args, userEvent }) => {
+        const search = canvas.getByPlaceholderText(fr.ph_search_recurrence);
+        await expect(canvas.queryByRole('button', { name: fr.btn_clear })).toBeNull();
+        await userEvent.type(search, '14');
+        await userEvent.click(canvas.getByRole('button', { name: fr.btn_clear }));
+        await expect(args.actions.applyFilter).toHaveBeenLastCalledWith('');
+        await expect(search).toHaveValue('');
+        const { rows } = recurrenceSummary([{ id: 7, amount: 20.99, description: 'Abonnement Mobile', category: 'Telecoms', frequency: 'Monthly' }],
+            [['2026-08-20', 14.99], ['2026-09-20', 39.99], ['2026-11-20', 20.99]].map(([date, amount]) =>
+                ({ recurrence_id: 7, amount: amount as number, date_operation: date as string, reconciliation_date: date as string })), 2026);
+        const fields = seriesSearchFields(rows[0]);
+        await expect(permissiveMatch(fields, '14')).toBe(true);
+        await expect(permissiveMatch(fields, '39,99')).toBe(true);
+        await expect(permissiveMatch(fields, '55')).toBe(false);
     },
 };

@@ -3069,7 +3069,7 @@
   "ph_initial_balance": "Solde Initial (€)",
   "ph_rec_limit": "Nbr max (opt.)",
   "ph_search": "Rechercher...",
-  "ph_search_recurrence": "Filtrer les récurrences...",
+  "ph_search_recurrence": "Nom, catégorie, montant",
   "ph_user_name": "Nom de l'utilisateur",
   "print_chart_expenses_breakdown": "Répartition des Dépenses",
   "print_chart_monthly_compare": "Comparatif Mensuel Recettes vs Dépenses",
