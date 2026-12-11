@@ -63,6 +63,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Docker : une installation qui utilise encore l'ancienne image `aschefr/omnibank-local` indique, dans les Nouveautés et dans Réglages → Général, comment passer à `aschefr/sesterix` avant l'arrêt de cette image fin mars 2027.
 - Applis mobiles : le mode démo hors ligne, disponible sans serveur, affiche de nouveau un jeu de données complet sur tous les écrans. Les modifications n'y sont pas enregistrées, et l'assistant explique qu'il fonctionne sur votre propre serveur.
 - Applis mobiles : un lien vers la politique de confidentialité apparaît sur l'écran de connexion au serveur et dans le menu.
+- Chat de l'assistant : vos propres messages s'affichent désormais sur une teinte légère de la couleur d'accent, avec le texte habituel, au lieu d'un aplat d'accent avec du texte blanc trop criard.
 
 ## [1.16.1] - 2026-12-07
 

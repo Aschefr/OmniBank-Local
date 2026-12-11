@@ -63,6 +63,7 @@ All notable changes to this project will be documented in this file.
 - Docker: an installation still running the former `aschefr/omnibank-local` image shows, in What's new and in Settings → General, how to switch to `aschefr/sesterix` before that image stops at the end of March 2027.
 - Mobile apps: the offline demo mode, available without a server, again shows a complete sample dataset on every screen. Changes made there are not saved, and the assistant explains that it runs on your own server.
 - Mobile apps: a link to the privacy policy now appears on the server connection screen and in the menu.
+- Assistant chat: your own messages now sit in a light tint of the accent colour with normal text, instead of a solid accent block with white text that was too loud.
 
 ## [1.16.1] - 2026-12-07
 

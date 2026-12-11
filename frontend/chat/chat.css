@@ -596,9 +596,11 @@ body.in-chat-view .app-main {
     word-break: break-word;
     overflow-wrap: anywhere;
 }
+/* Teinte légère de l'accent du profil : un aplat plein avec du texte blanc était trop criard */
 .chat-bubble.user {
-    background: var(--accent);
-    color: #fff;
+    background: rgba(var(--accent-rgb), 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
+    color: var(--text-main);
     border-bottom-right-radius: 4px;
 }
 .chat-bubble.user.pending {
@@ -1097,12 +1099,12 @@ body.theme-dark .chat-bubble.ai code:not(pre code) {
     outline: none;
 }
 .chat-bubble.user .edit-textarea {
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.4);
+    color: var(--text-main);
+    border-color: var(--border-color);
 }
 .chat-bubble.user .edit-textarea:focus {
-    border-color: #fff;
-    background: rgba(0, 0, 0, 0.1);
+    border-color: var(--accent);
+    background: var(--bg-surface);
 }
 .chat-bubble.ai .edit-textarea {
     color: var(--text-color);
