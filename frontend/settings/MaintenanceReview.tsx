@@ -6,7 +6,7 @@ export interface MaintenanceTransaction { id: number; date_operation: string; de
 export interface RecurrenceGroup { template_id: number; template_description: string; transactions: MaintenanceTransaction[]; is_closed?: boolean; fallback_amount?: number | null }
 type Kind = 'orphan' | 'convert';
 export function ReviewFrame({ title, children, busy, finish, t }: { title: string; children: ReactElement; busy?: boolean; finish(ok: boolean): void; t(key: string): string }) {
-    return <InlineDialog open dialog={{ kind: 'confirm', title, message: children, busy, finish, okLabel: t('btn_confirm'), cancelLabel: t('btn_cancel') }} />;
+    return <InlineDialog open dialog={{ kind: 'confirm', page: true, title, message: children, busy, finish, okLabel: t('btn_confirm'), cancelLabel: t('btn_cancel') }} />;
 }
 export function askReview<T>(build: (finish: (value: T | null) => void) => ReactElement) {
     return new Promise<T | null>(resolve => {

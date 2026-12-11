@@ -47,10 +47,12 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
     return <div id="exportPdfModal" className="modal-overlay" role="dialog" aria-modal="true" aria-label={t('export_modal_title')} style={{display:'flex',zIndex:10000}}
         onClick={event => {if (event.target === event.currentTarget) close();}}>
         <div className="modal export-modal-split" style={{display:'flex',flexDirection:'column'}}>
-            <div style={{...row,justifyContent:'space-between',marginBottom:12,paddingBottom:10,borderBottom:'1px solid var(--border-color)',flexWrap:'wrap'}}>
-                <div style={row}><h3 style={{margin:0}}>{t('export_modal_title')}</h3>
-                    {org && <span className="badge" style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent)',fontSize:11,fontWeight:700,padding:'2px 8px',borderRadius:8,border:'1px solid rgba(var(--accent-rgb), 0.3)'}}>🏛️ {t('export_badge_org_mode')}</span>}
-                </div>
+            <div className="modal-header export-modal-header">
+                <div className="modal-header-info"><h3 className="modal-header-title">{t('export_modal_title')}
+                    {org && <span className="badge" style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent)',fontSize:11,fontWeight:700,padding:'2px 8px',borderRadius:8,border:'1px solid rgba(var(--accent-rgb), 0.3)'}}>🏛️ {t('export_badge_org_mode')}</span>}</h3></div>
+                <button type="button" className="modal-close-btn" onClick={close} aria-label={t('export_modal_cancel')}>✕</button>
+            </div>
+            <div className="export-modal-tools">
                 <div style={{...row,gap:8,flexWrap:'wrap'}}>
                     <span style={{fontSize:11,color:'var(--text-muted)',fontWeight:600}}>{t('export_models_caption')}</span>
                     {(org ? ['ag','ledger'] : ['personal','detailed']).map(name => {
@@ -65,7 +67,6 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
                         className={'btn btn-secondary btn-sm'+(pane === name ? ' active' : '')} style={{fontSize:11,padding:'3px 8px'}}
                         onClick={() => { setPane(name); if (name === 'preview') refreshPreview(); }}>{t('export_preview_tab_'+name)}</button>)}
                 </div>
-                <button className="btn btn-secondary" style={{padding:'4px 8px',border:'none',fontSize:16,marginLeft:'auto'}} onClick={close} aria-label={t('export_modal_cancel')}>✕</button>
             </div>
             <div className="export-modal-body-split">
                 <div id="exportConfigPane" className={'export-config-pane ' + (pane === 'config' ? 'active-pane' : 'hidden-pane')}
@@ -116,12 +117,10 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
                 </div>
                 <ReportPaper handle={paperHandle} visible={pane === 'preview'} t={t}/>
             </div>
-            <div className="modal-actions" style={{marginTop:12,paddingTop:10,borderTop:'1px solid var(--border-color)',display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
-                <div style={{fontSize:11,color:'var(--text-muted)'}}>{t('export_modal_hint')}</div>
-                <div style={{display:'flex',gap:10}}>
-                    <button className="btn btn-secondary" onClick={close}>{t('export_modal_cancel')}</button>
-                    <button className="btn btn-primary" disabled={printing} onClick={requestPrint}>{printing ? '⏳...' : '🖨️ '+t('export_modal_print')}</button>
-                </div>
+            <div className="modal-footer-pinned export-modal-footer">
+                <div className="export-modal-hint">{t('export_modal_hint')}</div>
+                <button className="btn btn-secondary" onClick={close}>{t('export_modal_cancel')}</button>
+                <button className="btn btn-primary" disabled={printing} onClick={requestPrint}>{printing ? '⏳...' : '🖨️ '+t('export_modal_print')}</button>
             </div>
         </div>
     </div>;

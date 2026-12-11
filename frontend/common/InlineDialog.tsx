@@ -18,6 +18,8 @@ type Confirmation = Common & {
     message: string | HTMLElement | ReactElement;
     busy?:boolean;
     focusOnOpen?: boolean;
+    /** Longue revue (listes, choix) : page entière sur téléphone, avec ✕ et barre de boutons en bas. */
+    page?: boolean;
     finish(value: boolean): void;
 };
 type Dialog = Prompt | Confirmation;
@@ -47,6 +49,7 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
     }, [open, focusOnOpen]);
     const prompt = dialog.kind === 'prompt';
     const prefix = prompt ? 'prompt' : 'confirm';
+    const page = dialog.kind !== 'prompt' && !!dialog.page;
     const accept = () => {
         if (dialog.kind === 'prompt') dialog.finish(value);
         else dialog.finish(true);
@@ -60,8 +63,13 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
             }
         }}
         style={{display: open ? 'flex' : 'none', zIndex: prompt ? 10001 : 10100}}>
-        <div className="modal" style={prompt ? undefined : {maxWidth: 650}}>
-            <h3 id={prefix + 'Title'}>{dialog.title}</h3>
+        <div className={page ? 'modal inline-review-modal' : 'modal'} style={prompt ? undefined : {maxWidth: 650}}>
+            {page
+                ? <div className="modal-header">
+                    <div className="modal-header-info"><h3 id={prefix + 'Title'} className="modal-header-title">{dialog.title}</h3></div>
+                    <button type="button" className="modal-close-btn" aria-label={dialog.cancelLabel} disabled={!!dialog.busy} onClick={() => dialog.finish(false)}>✕</button>
+                </div>
+                : <h3 id={prefix + 'Title'}>{dialog.title}</h3>}
             {dialog.kind === 'prompt'
                 ? <div style={{margin: '15px 0'}}>
                     <input id="promptInput" className="inline-input" type={dialog.inputType}
@@ -70,7 +78,7 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
                         onKeyDown={event => { if (event.key === 'Enter') accept(); }}/>
                 </div>
                 : <Message value={dialog.message} />}
-            <div className="modal-actions">
+            <div className={page ? 'modal-footer-pinned' : 'modal-actions'}>
                 {dialog.kind !== 'message' && <button ref={cancel} disabled={dialog.kind === 'confirm' && dialog.busy} id={prefix + 'Cancel'} className="btn btn-secondary"
                     onClick={() => dialog.kind === 'prompt' ? dialog.finish(null) : dialog.finish(false)}>
                     {dialog.cancelLabel}

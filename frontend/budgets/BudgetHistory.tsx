@@ -134,14 +134,15 @@ export function BudgetHistory({ initial, executed, dismissed, change, money, clo
     const clearLabel = t('budget_auto_btn_clear_history', "Vider l'historique");
     return <div id="budgetDismissedSuggestionsModal" className="modal-overlay" style={{ zIndex: 1010 }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
         <div className="modal budget-history-modal" role="dialog" aria-modal="true" aria-labelledby="budgetHistoryTitle" style={{ width: '96%', maxWidth: 780, maxHeight: '85vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 9, boxShadow: 'var(--shadow-md)', padding: 0, overflow: 'hidden', animation: 'modalFadeIn 0.25s ease' }}>
-            <div className="budget-history-modal-header" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: 'clamp(14px, 3vw, 20px)', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-base)', gap: 12 }}>
-                <div style={{ flex: 1, minWidth: 0, paddingRight: 12 }}><h3 id="budgetHistoryTitle" style={{ margin: 0, fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}><LineIcon name="clock-counter-clockwise" /> <span>{title}</span></h3>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.4 }}>{subtitle}</div></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <div className="modal-header budget-history-modal-header">
+                <div className="modal-header-info"><h3 id="budgetHistoryTitle" className="modal-header-title"><LineIcon name="clock-counter-clockwise" /> <span>{title}</span></h3>
+                    <div className="modal-header-desc">{subtitle}</div></div>
+                <div className="budget-history-tools">
                     {active === 'dismissed' && Array.isArray(items) && items.length > 0 && <button type="button" id="btnClearDismissedHistory" className="btn btn-secondary btn-sm" onClick={() => mutate()} disabled={pending !== null}
                         style={{ fontSize: 12, padding: '5px 10px', display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--danger-color, #ef4444)', borderColor: confirm ? 'rgba(239,68,68,0.8)' : 'rgba(239,68,68,0.3)', background: confirm ? 'rgba(239,68,68,0.15)' : undefined }} title={clearLabel}>
                         <LineIcon name={pending === 'clear' ? 'hourglass' : confirm ? 'warning' : 'trash'} /> <span>{pending === 'clear' ? 'Purge...' : confirm ? 'Confirmer la purge ?' : clearLabel}</span></button>}
-                    <button type="button" className="budget-review-close-btn" onClick={close} aria-label={t('btn_close', 'Fermer')} title={t('btn_close', 'Fermer')}>✕</button></div></div>
+                    </div>
+                <button type="button" className="modal-close-btn" onClick={close} aria-label={t('btn_close', 'Fermer')} title={t('btn_close', 'Fermer')}>✕</button></div>
             <div style={{ display: 'flex', gap: 8, padding: '10px 16px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-surface)' }}>
                 {(['executed', 'dismissed'] as const).map(tab => {
                     const rows = tab === 'executed' ? history : items;

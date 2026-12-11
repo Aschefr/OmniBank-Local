@@ -122,12 +122,12 @@ export function RenewalWizard({initialYear,series,transactions,categories,bimont
     }
     return (
             <div id="recWizardModal" role="dialog" aria-modal="true" aria-labelledby="wizardTitle" className="modal-overlay" style={{zIndex:"10000"}}>
-                <div className="modal" style={{width:"95%",maxWidth:"1200px",height:"90vh",display:"flex",flexDirection:"column",overflow:"hidden",padding:"0",borderRadius:"9px",boxShadow:"0 25px 60px -12px rgba(0,0,0,0.6)"}}>
-                    <div style={{padding:"20px",background:"var(--bg-surface)",borderBottom:"1px solid var(--border-color)",display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:"0"}}>
-                        <h2 id="wizardTitle" style={{margin:"0",fontSize:"20px",fontWeight:"700",letterSpacing:"-0.5px"}}>{t('wizard_title_prep')} <input type="number" id="wizardTargetYear" aria-label={t('wizard_title_prep')} value={target} style={{background:"transparent",border:"none",color:"inherit",fontSize:"inherit",fontWeight:"inherit",width:"80px",borderBottom:"2px solid var(--primary-color)",outline:"none"}} onChange={e=>changeYear(e.target.value)}/></h2>
-                        <button className="btn btn-secondary" onClick={close}>❌ {t('btn_close')}</button>
+                <div className="modal rec-wizard-modal" style={{width:"95%",maxWidth:"1200px",height:"90vh",display:"flex",flexDirection:"column",overflow:"hidden",padding:"0",borderRadius:"9px",boxShadow:"0 25px 60px -12px rgba(0,0,0,0.6)"}}>
+                    <div className="modal-header">
+                        <h2 id="wizardTitle" className="modal-header-title">{t('wizard_title_prep')} <input type="number" id="wizardTargetYear" aria-label={t('wizard_title_prep')} value={target} style={{background:"transparent",border:"none",color:"inherit",fontSize:"inherit",fontWeight:"inherit",width:"80px",borderBottom:"2px solid var(--primary-color)",outline:"none"}} onChange={e=>changeYear(e.target.value)}/></h2>
+                        <button type="button" className="modal-close-btn" onClick={close} aria-label={t('btn_close')} title={t('btn_close')}>✕</button>
                     </div>
-                    <div style={{padding:"15px 20px",background:"var(--bg-sidebar)",borderBottom:"1px solid var(--border-color)",display:"flex",gap:"20px",alignItems:"center",flexWrap:"wrap",justifyContent:"space-between",flexShrink:"0"}}>
+                    <div className="rec-wizard-tools">
                         <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
                             <span style={{fontWeight:"600",fontSize:"14px"}}>{t('wizard_ref_year_label')} :</span>
                             <select id="wizardRefYearSelect" aria-label={t('wizard_ref_year_label')} className="inline-input" style={{padding:"6px 12px",borderRadius:"6px",fontWeight:"bold",width:"100px"}} value={reference} onChange={e=>selectReference(e.target.value)}>
@@ -136,7 +136,7 @@ export function RenewalWizard({initialYear,series,transactions,categories,bimont
                         </div>
                         <button className="btn btn-secondary" style={{padding:"8px 16px",fontSize:"13px"}} onClick={reset}>{t('wizard_btn_reset')}</button>
                     </div>
-                    <div style={{flex:"1",overflowY:"auto",padding:"20px",background:"var(--bg-base)"}}>
+                    <div className="rec-wizard-body">
                         <table style={{width:"100%",borderCollapse:"collapse",background:"var(--bg-surface)",borderRadius:"8px",overflow:"hidden",boxShadow:"var(--shadow-sm)"}}>
                             <thead>
                                 <tr style={{background:"rgba(0,0,0,0.05)",textAlign:"left"}}>
@@ -159,9 +159,9 @@ export function RenewalWizard({initialYear,series,transactions,categories,bimont
                             <button className="btn btn-secondary" onClick={addRow}>{t('wizard_btn_add_recurrence')}</button>
                         </div>
                     </div>
-                    <div style={{padding:"20px",background:"var(--bg-surface)",borderTop:"1px solid var(--border-color)",display:"flex",justifyContent:"flex-end",gap:"15px",flexShrink:"0"}}>
-                        <button className="btn btn-secondary" style={{padding:"15px 30px",fontWeight:"bold",fontSize:"16px"}} disabled={saving} onClick={()=>submit(false)}>{t('wizard_btn_save_close')}</button>
-                        <button className="btn btn-primary" style={{padding:"15px 30px",fontWeight:"bold",fontSize:"16px",background:"linear-gradient(135deg, #6c5ce7, #a29bfe)",border:"none"}} disabled={saving} onClick={()=>submit(true)}>{saving ? '⏳ '+t('loading') : t('wizard_btn_validate')}</button>
+                    <div className="modal-footer-pinned">
+                        <button className="btn btn-secondary" disabled={saving} onClick={()=>submit(false)}>{t('wizard_btn_save_close')}</button>
+                        <button className="btn btn-primary" disabled={saving} onClick={()=>submit(true)}>{saving ? '⏳ '+t('loading') : t('wizard_btn_validate')}</button>
                     </div>
                 </div>
             </div>

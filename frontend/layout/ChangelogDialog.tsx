@@ -92,29 +92,25 @@ export function ChangelogDialog({load = loadChangelog, loadLegacy = loadLegacyIm
                     close();
                 }
             }}>
-            <div style={{padding:'24px 28px 16px',borderBottom:'1px solid var(--border-color)',background:'var(--bg-surface)',flexShrink:0}}>
-                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',width:'100%'}}>
-                    <div style={{display:'flex',alignItems:'center',gap:12}}>
-                        <div className="changelog-badge" style={{width:40,height:40,borderRadius:8,background:'rgba(var(--accent-rgb), 0.14)',color:'var(--accent)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20}}><LineIcon name="sparkle" size={20}/></div>
-                        <div>
-                            <h3 ref={title} tabIndex={-1} id="changelogTitle" style={{margin:0,fontSize:17,fontWeight:700,letterSpacing:'-0.3px'}}>
-                                {translate('changelog_title','Nouveautés')}
-                            </h3>
-                            <span id="changelogVersion" style={{fontSize:12,color:'var(--text-muted)'}}>
-                                {data && `v${request.version || data.version || '?'}`}
-                            </span>
-                        </div>
-                    </div>
-                    <button type="button" className="changelog-dismiss" aria-label={closeLabel} onClick={close}>✕</button>
+            <div className="modal-header changelog-header">
+                <div className="changelog-badge"><LineIcon name="sparkle" size={20}/></div>
+                <div className="modal-header-info">
+                    <h3 ref={title} tabIndex={-1} id="changelogTitle" className="modal-header-title">
+                        {translate('changelog_title','Nouveautés')}
+                    </h3>
+                    <span id="changelogVersion" className="modal-header-desc">
+                        {data && `v${request.version || data.version || '?'}`}
+                    </span>
                 </div>
+                <button type="button" className="modal-close-btn" aria-label={closeLabel} onClick={close}>✕</button>
             </div>
             <div id="changelogBody" aria-busy={!data} style={{padding:'24px 28px',overflowY:'auto',flex:1,fontSize:14,lineHeight:1.7,color:'var(--text-color)'}}>
                 {data ? <><LegacyImageNotice load={loadLegacy}/><ChangelogBody data={data}/></> : <div style={{textAlign:'center',padding:20,color:'var(--text-muted)'}}>
                     <div className="loading-spinner" style={{margin:'0 auto 10px'}}/>
                 </div>}
             </div>
-            <div style={{padding:'14px 28px',borderTop:'1px solid var(--border-color)',background:'var(--bg-surface)',flexShrink:0,display:'flex',justifyContent:'flex-end'}}>
-                <button type="button" className="btn btn-primary" onClick={close} style={{borderRadius:8,padding:'8px 24px',fontWeight:600,fontSize:13}}>
+            <div className="modal-footer-pinned">
+                <button type="button" className="btn btn-primary" onClick={close}>
                     {closeLabel}
                 </button>
             </div>

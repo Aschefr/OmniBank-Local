@@ -11,7 +11,7 @@
 /* 2. Reusable UI Components */
 @import url('./components/buttons.css?v=83');
 @import url('./components/forms.css?v=84');
-@import url('./components/modals.css?v=114');
+@import url('./components/modals.css?v=115');
 @import url('./components/tables.css?v=86');
 @import url('./components/badges.css?v=82');
 @import url('./components/category_picker.css?v=82');
@@ -47,4 +47,4 @@
 @import url('./responsive/print.css?v=82');
 
 /* 6. Sesterix : thÃ¨me sombre graphite / clair albÃ¢tre (en dernier) */
-@import url('./themes/sesterix.css?v=83');
+@import url('./themes/sesterix.css?v=84');

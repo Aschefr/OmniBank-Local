@@ -2431,6 +2431,66 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
 @keyframes sx-page-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .theme-sx .modal-overlay > .modal { animation: none !important; } }
 
+/* ─── Étape 3 du relevé : plus de « carte à bord or » ───
+   Ordinateur : l'enveloppe et les fenêtres de budgets gardaient un bord or ; même filet discret que les autres. */
+.theme-sx :is(.budget-unified-panel, .bv-modal-panel) { border-color: var(--border-subtle) !important; border-radius: 12px !important; }
+.theme-sx .bv-modal-overlay { background: rgba(8, 10, 13, 0.62) !important; }
+.theme-sx .bv-modal-header h3 { text-transform: none; letter-spacing: -0.01em; }
+.theme-sx:not(.theme-dark) .bv-modal-overlay { background: rgba(48, 40, 30, 0.36) !important; }
+@media (max-width: 768px) {
+    /* Une ancienne règle téléphone posait un bord or et un halo sur toute fenêtre restée en carte
+       (questions courtes : confirmations, choix de portée d'une série, action proposée par l'assistant). */
+    .theme-sx .modal-overlay:not(#bankSyncReviewModal) .modal,
+    .theme-sx .bv-modal-overlay .bv-modal-panel {
+        border: 1px solid var(--border-subtle) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.5) !important;
+    }
+    /* Actions groupées et préférences des budgets : même page que les autres fenêtres */
+    .theme-sx .bv-modal-overlay {
+        padding: var(--safe-top, 0px) 0 0 !important;
+        background: var(--bg-body) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+    }
+    .theme-sx .bv-modal-overlay .bv-modal-panel {
+        width: 100% !important; max-width: none !important;
+        height: 100% !important; max-height: none !important;
+        margin: 0 !important; padding: 0 16px !important; gap: 14px;
+        border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+        background: var(--bg-body) !important;
+        animation: sx-page-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .theme-sx .bv-modal-header { flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 2px; padding: 0; border-bottom: 0; }
+    .theme-sx .bv-modal-header > .bv-icon-btn { order: -1; align-self: flex-start; margin-left: -12px; width: 44px; height: 44px; }
+    .theme-sx .bv-modal-header h3,
+    .theme-sx .bv-bulk .bv-modal-header h3 {
+        font-family: var(--sx-font-display); font-weight: 800; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; text-transform: none;
+    }
+    .theme-sx .bv-modal-footer,
+    .theme-sx #budgetUnifiedModal .bv-form-foot {
+        position: sticky; bottom: 0; z-index: 1;
+        margin-top: auto;
+        padding: 12px 0 calc(12px + var(--safe-bottom, 0px));
+        background: var(--bg-body);
+        border-top: 1px solid var(--border-subtle);
+        box-shadow: 0 0 0 100vmax var(--bg-body);
+        clip-path: inset(0 -100vmax);
+    }
+    .theme-sx .bv-modal-footer .btn,
+    .theme-sx #budgetUnifiedModal .bv-form-actions .btn { flex: 1 1 0; height: 46px; min-height: 46px; border-radius: 10px !important; font-size: 15px; }
+    /* Fenêtres sans marge intérieure propre : la page leur donne la sienne */
+    .theme-sx #budgetDismissedSuggestionsModal > .modal { padding: 0 16px !important; }
+    .theme-sx #changelogModal #changelogBody { padding: 4px 0 16px !important; }
+    .theme-sx #changelogModal .changelog-badge { display: none; }
+    .theme-sx .export-modal-hint { display: none; }
+    .theme-sx .rec-wizard-tools { padding: 4px 0 12px; background: transparent; border-bottom: 0; gap: 10px; }
+    .theme-sx .rec-wizard-body { padding: 0; background: transparent; overflow: visible; overflow-x: auto; flex: none; }
+    .theme-sx .rec-wizard-modal .modal-footer-pinned .btn { white-space: normal !important; min-width: 0 !important; height: auto !important; padding: 10px 12px !important; }
+}
+
 /* ═══ Socle commun (relevé de cohérence 12-10) ═══════════════════════════════════════════════
    1. Un champ est toujours un ton au-dessus de ce qui l'entoure : --bg-input, filet très léger, anneau or au focus.
    2. Dans les fenêtres : 40 px de haut, arrondi 8 px, texte 15 px ; 16 px sur téléphone (pas de zoom à la saisie sur iPhone).

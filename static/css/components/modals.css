@@ -1695,23 +1695,7 @@
 /* ─── Section: Phase 10: License modal (Lines 4326-4391) ─── */
 /* ── Phase 10: License Modal ──────────────────────────────────────── */
 .license-modal {
-    max-width: 420px;
-    text-align: center;
-}
-.license-modal-icon {
-    font-size: 48px;
-    margin-bottom: 12px;
-    animation: userPickerBounce 0.6s ease;
-}
-.license-modal h2 {
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
-.license-modal-desc {
-    font-size: 13px;
-    color: var(--text-muted);
-    margin-bottom: 20px;
+    max-width: 440px;
 }
 .license-modal-form {
     text-align: left;
@@ -1832,15 +1816,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-}
-.license-contract-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-.license-contract-head h3 {
-    margin: 0;
 }
 .license-contract-body {
     overflow-y: auto;
@@ -2622,21 +2597,6 @@ body.theme-titanium-light .data-table th {
 .toast-undo { background: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #f59e0b; padding: 4px 10px; transition: background 0.2s; }
 .toast-undo:hover { background: rgba(245,158,11,0.35); }
 
-.changelog-dismiss {
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    font-size: 20px;
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 8px;
-    transition: background 0.2s;
-}
-
-.changelog-dismiss:hover {
-    background: var(--bg-base);
-}
-
 /* ─── Fenêtres Auto-Pilote : état de l'interrupteur général ─── */
 .automations-switch {
     display: flex;
@@ -2879,3 +2839,37 @@ body.theme-titanium-light .data-table th {
     .pa-colors { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; padding: 4px; }
     .pa-colors .profile-color-swatch, .pa-custom-color { width: 100%; height: auto; aspect-ratio: 1; }
 }
+
+/* ─── Fenêtres passées sur la structure commune (étape 3 du relevé de cohérence, 12-11) ───
+   En-tête .modal-header (titre + ✕) et barre .modal-footer-pinned : sur téléphone, le modèle « page »
+   de sesterix.css s'applique. Sur ordinateur, ces fenêtres gardent leur marge intérieure : l'en-tête
+   et la barre n'ajoutent ni fond ni filet. */
+:is(.export-modal-split, .license-modal, .license-contract-modal, .inline-review-modal, .budget-unified-panel) > .modal-header {
+    padding: 0 0 14px;
+    background: transparent;
+    border-bottom: 0;
+    align-items: flex-start;
+}
+.budget-unified-panel > .modal-header { padding-bottom: 0; margin-bottom: 14px; align-items: center; }
+:is(.export-modal-split, .license-modal, .inline-review-modal) > .modal-footer-pinned {
+    padding: 16px 0 0;
+    margin-top: 8px;
+    background: transparent;
+    border-top: 0;
+}
+.export-modal-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.export-modal-hint { margin-right: auto; font-size: 11px; color: var(--text-muted); }
+.budget-history-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.changelog-header { justify-content: flex-start; }
+.changelog-badge {
+    width: 40px; height: 40px; flex: none; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(var(--accent-rgb), 0.14); color: var(--accent);
+}
+.rec-wizard-tools {
+    padding: 15px 20px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border-color);
+    display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: space-between; flex-shrink: 0;
+}
+.rec-wizard-body { flex: 1; overflow-y: auto; padding: 20px; background: var(--bg-base); }
+.inline-review-modal fieldset { border: 1px solid var(--border-subtle, var(--border-color)); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; }
+.inline-review-modal fieldset label { display: flex; align-items: center; gap: 8px; padding: 4px 0; }

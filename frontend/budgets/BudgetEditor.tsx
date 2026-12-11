@@ -210,14 +210,14 @@ export function BudgetEditor({ actions, t, org }: EditorProps) {
         onClick={event => { if (event.target === event.currentTarget) close(); }}>
         <div className={'modal budget-unified-panel' + (view.mode === 'form' ? ' is-split' : '')}
             role="dialog" aria-modal="true" aria-labelledby="budgetUnifiedTitle">
-            <div className="bv-unified-head"><h3 id="budgetUnifiedTitle">{title}</h3>
+            <div className="modal-header bv-unified-head"><div className="modal-header-info"><h3 id="budgetUnifiedTitle" className="modal-header-title">{title}</h3></div>
                 <div className="bv-unified-head-actions">
                     <button type="button" id="budgetUnifiedEditBtn" className="btn btn-secondary bv-btn-compact"
                         hidden={view.mode !== 'detail'} onClick={() => actions.showEditSection()}>
                         <Icon name="pencil" size={14} /><span>{t('tooltip_edit')}</span></button>
-                    <button type="button" className="bv-icon-btn" onClick={close} aria-label={t('btn_close')} title={t('btn_close')}>
-                        <Icon name="close" size={18} /></button>
                 </div>
+                <button type="button" className="modal-close-btn" onClick={close} aria-label={t('btn_close')} title={t('btn_close')}>
+                    <Icon name="close" size={18} /></button>
             </div>
             <div id="budgetDetailSection" style={{ display: view.mode === 'detail' ? 'block' : 'none' }}>
                 <div id="budgetDetailGraph" /><div id="budgetDetailList" />

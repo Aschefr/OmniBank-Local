@@ -37,9 +37,13 @@ function LicenseForm({license}: Pick<ShellActions, 'license'>) {
 
     <div id="licenseModal" inert={contractOpen} className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="licenseTitle" style={{display: 'flex'}}>
         <form className="modal license-modal" onSubmit={submit}>
-            <div className="license-modal-icon">🔑</div>
-            <h2 id="licenseTitle" data-i18n="license_title">{t('license_title')}</h2>
-            <p className="license-modal-desc" data-i18n="license_desc">{t('license_desc')}</p>
+            <div className="modal-header">
+                <div className="modal-header-info">
+                    <h2 id="licenseTitle" className="modal-header-title">{t('license_title')}</h2>
+                    <p className="modal-header-desc">{t('license_desc')}</p>
+                </div>
+                <button type="button" className="modal-close-btn" disabled={pending} onClick={() => license.close()} aria-label={t('btn_close')}>✕</button>
+            </div>
             <div className="license-modal-form">
                 <div className="license-field">
                     <label htmlFor="licenseEmail" data-i18n="license_email">{t('license_email')}</label>
@@ -59,9 +63,9 @@ function LicenseForm({license}: Pick<ShellActions, 'license'>) {
                 </div>
                 <div id="licenseError" role="alert" style={{display: error ? undefined : 'none', color: 'var(--danger)', fontSize: '12px', fontWeight: '500', marginTop: '4px'}}>{error}</div>
             </div>
-            <div style={{display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '20px'}}>
-                <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => license.close()} data-i18n="btn_cancel">{t('btn_cancel')}</button>
-                <button className="btn btn-primary" id="licenseActivateBtn" disabled={pending} data-i18n="license_btn_activate">{t('license_btn_activate')}</button>
+            <div className="modal-footer-pinned">
+                <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => license.close()}>{t('btn_cancel')}</button>
+                <button className="btn btn-primary" id="licenseActivateBtn" disabled={pending}>{t('license_btn_activate')}</button>
             </div>
         </form>
     </div>
@@ -83,9 +87,9 @@ function LicenseContract({license}: Pick<ShellActions, 'license'>) {
     return <div id="licenseContractModal" className="modal-overlay" role="dialog" aria-modal="true"
         aria-labelledby="licenseContractTitle" style={{display: 'flex', zIndex: '10003'}}>
         <div className="modal license-contract-modal">
-            <div className="license-contract-head">
-                <h3 id="licenseContractTitle">{t('license_contract_title')}</h3>
-                <button className="btn btn-secondary" onClick={() => license.closeContract()}>{t('btn_close')}</button>
+            <div className="modal-header">
+                <div className="modal-header-info"><h3 id="licenseContractTitle" className="modal-header-title">{t('license_contract_title')}</h3></div>
+                <button type="button" className="modal-close-btn" onClick={() => license.closeContract()} aria-label={t('btn_close')}>✕</button>
             </div>
             <p className="license-hint">{t('license_contract_lang_note')}</p>
             {contract.html !== undefined
