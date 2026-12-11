@@ -15,7 +15,7 @@ export default {
 
 export const ReadAndReview:StoryObj<typeof NoticeList> = {
     play:async ({canvas,args,userEvent}) => {
-        await userEvent.click(canvas.getByRole('button',{name:'🔍 '+fr.notif_btn_examine}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.notif_btn_examine}));
         await expect(args.act).toHaveBeenCalledWith(47);
         await expect(args.read).not.toHaveBeenCalled();
         await userEvent.click(canvas.getByText('Compte <personnel>'));

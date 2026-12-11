@@ -27,7 +27,7 @@ function Step({step,automation,mode}:{step:number;mode:EntryMode;automation:Retu
             initialCurrency={window.appBaseCurrency || 'EUR'} language={window.i18n.lang} t={t}
             setLanguage={lang => wizard._setLang(lang)} applyTheme={id => wizard._applyTheme(id)}
             start={(currency,org) => wizard._saveStepWelcome(currency,org)}/>;
-        case 1: return <ProfileSecurity {...common} profileName={wizard._activeProfileName}/>;
+        case 1: return <ProfileSecurity {...common} profileName={wizard._activeProfileName} hasPin={wizard._activeProfileHasPin} autoBackup={wizard._autoBackup}/>;
         case 2: return <AccountsStep {...wizard._accountStepProps(mode)}/>;
         case 3: return wizard._orgMode
             ? <OrganizationMembers members={organizationMembers} t={t} notify={showToast} navigate={navigate}/>

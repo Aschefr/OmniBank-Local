@@ -19,7 +19,7 @@ export function OverviewScreen({ actions, t, sync, tracking, accounts, money, he
             <div className="overview-header-main">
                 <div className="overview-title-group">
                     <h2 className="overview-main-title"><LineIcon name="gauge" size={20} className="view-title-ico" /> <span data-i18n="nav_cockpit">{t('nav_cockpit')}</span></h2>
-                    <div id="ovOrgTag" className="overview-org-tag" style={{ display: 'none' }}>🏢 <span data-i18n="overview_org_badge">{t('overview_org_badge')}</span></div>
+                    <div id="ovOrgTag" className="overview-org-tag" style={{ display: 'none' }}><LineIcon name="buildings"/> <span data-i18n="overview_org_badge">{t('overview_org_badge')}</span></div>
                     <HealthBadge model={health} t={t} money={money}/>
                 </div>
             </div>

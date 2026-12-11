@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {translateUi} from '../locale/translateUi';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
@@ -21,7 +22,7 @@ export function SessionHeader() {
             role="dialog" aria-modal="true" aria-labelledby="userPickerTitle"
             style={{display:'flex',opacity:chosen ? 0 : 1,transition:'opacity .3s'}}>
             <div className="user-picker-container">
-                <div className="user-picker-logo" aria-hidden="true">🏢</div>
+                <div className="user-picker-logo" aria-hidden="true"><LineIcon name="buildings"/></div>
                 <h1 id="userPickerTitle">{translateUi('user_picker_title','Qui êtes-vous ?')}</h1>
                 <p id="userPickerSubtitle" className="user-picker-subtitle">{translateUi('user_picker_subtitle','Sélectionnez votre profil pour continuer')}</p>
                 <div id="userPickerBadges" className="user-picker-badges" data-session-picker={chosen ? 'leaving':'open'}>
@@ -46,7 +47,7 @@ export function SwitchPinForm({id,t,cancel,activate}:PinProps) {
     return <div id="profilePinModal" className="modal-overlay" style={{display:id?'flex':'none',position:'fixed',inset:0,background:'rgba(0,0,0,.4)',backdropFilter:'blur(4px)',zIndex:10000,alignItems:'center',justifyContent:'center'}}>
         <form role="dialog" aria-modal="true" aria-labelledby="profilePinModalTitle" onSubmit={e=>{e.preventDefault();void submit();}}
             style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderRadius:10,width:340,padding:24,boxShadow:'0 20px 25px -5px rgba(0,0,0,.3)',textAlign:'center',color:'var(--text-main)'}}>
-            <div style={{fontSize:32,marginBottom:12}}>🔒</div>
+            <div style={{fontSize:32,marginBottom:12}}><LineIcon name="lock-simple"/></div>
             <h3 id="profilePinModalTitle" style={{margin:'0 0 8px',fontSize:18,fontWeight:700}}>{t('profiles_pin_enter')}</h3>
             <p id="profilePinModalSub" style={{fontSize:13,color:'var(--text-muted)',margin:'0 0 16px'}}>{t('session_unlock_hint')}</p>
             <input ref={field} type="password" id="profilePinInput" value={pin} onChange={e=>setPin(e.currentTarget.value)} maxLength={10} placeholder="••••" aria-label={t('profiles_pin_enter')}
@@ -62,7 +63,7 @@ export function SessionSwitchDialogs({activate}:{activate:PinProps['activate']})
     const t=(key:string)=>window.i18n?.t(key) ?? key;
     return <><SwitchPinForm key={pinFor || ''} id={pinFor} t={t} cancel={()=>sessionHeader.update({pinFor:null})} activate={activate}/>
         {switching && <div role="status" aria-live="polite" style={{position:'fixed',inset:0,background:'var(--bg-base, #0b1120)',zIndex:100000,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'0 24px',textAlign:'center'}}>
-            <div aria-hidden="true" style={{fontSize:42,marginBottom:16,animation:'pulse 1.5s infinite ease-in-out'}}>💼</div>
+            <div aria-hidden="true" style={{fontSize:42,marginBottom:16,animation:'pulse 1.5s infinite ease-in-out'}}></div>
             <div style={{fontSize:18,fontWeight:700,color:'var(--text-main, #f8fafc)',marginBottom:8}}>{t('loader_switching_profile_title')}</div>
             <div style={{fontSize:13,color:'var(--text-muted, #94a3b8)',maxWidth:340}}>{t('loader_switching_profile_sub')}</div>
             <div className="import-spinner" aria-hidden="true" style={{marginTop:22,width:34,height:34,borderWidth:3}}/>

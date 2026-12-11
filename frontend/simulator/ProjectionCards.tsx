@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import { signed } from './amounts';
 import type { ReactNode } from 'react';
 
@@ -43,7 +44,7 @@ export function ProjectionCards({ data, t }: { data: Projection | null; t: (key:
         <Card title={t('sim_kpi_min_cash_overdraft')} amount={data.min_simulated_balance} formatted={money(data.min_simulated_balance)}
             border={'3px solid ' + (risk ? 'var(--danger)' : 'var(--success)')}
             badge={<span className={'sim-badge sim-badge-' + (risk ? 'negative' : 'positive')}>
-                {risk ? '🚨 ' + t('sim_kpi_overdraft_detected').replace('{date}', data.first_overdraft_date ?? '') : '✅ ' + t('sim_kpi_overdraft_safe')}
+                <IconText text={risk ? '🚨 ' + t('sim_kpi_overdraft_detected').replace('{date}', data.first_overdraft_date ?? '') : '✅ ' + t('sim_kpi_overdraft_safe')}/>
             </span>}>
             {t('sim_kpi_min_date')} <strong>{data.min_simulated_date || '--'}</strong>
             {risk && !!data.max_overdraft_amount && <> · {t('sim_kpi_max_overdraft_prefix')} <strong>-{money(data.max_overdraft_amount)}</strong></>}

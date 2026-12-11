@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import { useEffect, useState } from 'react';
 import type { AccountItem } from './AccountsScreen';
 
@@ -33,11 +34,11 @@ export function SidebarAccounts({accounts, stats, initialMode, persist, t, money
     }
     return <>
         <div className="sidebar-accounts-heading"><h3 id="sidebarAccountsTitle">
-            <span id="sidebarAccountsIcon">{loans ? '📑' : '🏦'}</span> <span id="sidebarAccountsLabel">{t(loans ? 'sidebar_loans' : 'sidebar_accounts')}</span></h3>
+            <span id="sidebarAccountsIcon">{loans ? <LineIcon name="file-text"/> : <LineIcon name="bank"/>}</span> <span id="sidebarAccountsLabel">{t(loans ? 'sidebar_loans' : 'sidebar_accounts')}</span></h3>
             <div id="sidebarAccountsNav" style={{display:hasLoans ? 'flex' : 'none'}}>
-                <button id="sidebarAccPrevBtn" className="btn btn-secondary btn-sm" onClick={toggle} title={t('sidebar_previous_panel')}>◀</button>
+                <button id="sidebarAccPrevBtn" className="btn btn-secondary btn-sm" onClick={toggle} title={t('sidebar_previous_panel')}><LineIcon name="caret-left"/></button>
                 <span id="sidebarAccModeBadge">{loans ? '2/2' : hasLoans ? '1/2' : '1/1'}</span>
-                <button id="sidebarAccNextBtn" className="btn btn-secondary btn-sm" onClick={toggle} title={t('sidebar_next_panel')}>▶</button>
+                <button id="sidebarAccNextBtn" className="btn btn-secondary btn-sm" onClick={toggle} title={t('sidebar_next_panel')}><LineIcon name="caret-right"/></button>
             </div></div>
         <div id="accountsList" className="accounts-list">{shown.map(account => <div className="account-item" key={account.id ?? account.name}>
             <span>{account.name}{loans && Boolean(account.interest_rate) && <> <span className="sidebar-account-rate">({account.interest_rate}%)</span></>}</span>

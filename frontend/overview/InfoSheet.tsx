@@ -1,3 +1,4 @@
+import {EmojiIcon} from '../layout/IconText';
 import {ChartPeriods} from './ChartPeriods';
 import {createRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -46,7 +47,7 @@ export function InfoSheet({t}:{t(key:string):string}) {
         <div className="cockpit-info-sheet" role="dialog" aria-modal="true" aria-labelledby="ovSheetTitle">
             <div className="cockpit-info-sheet-handle"/>
             <div className="cockpit-info-sheet-header"><div className="cockpit-info-sheet-title-group">
-                <span className="cockpit-info-sheet-icon" id="ovSheetIcon">{tile.icon || 'ℹ️'}</span>
+                <span className="cockpit-info-sheet-icon" id="ovSheetIcon"><EmojiIcon emoji={tile.icon || 'ℹ️'}/></span>
                 <span className="cockpit-info-sheet-title" id="ovSheetTitle">{tile.title}</span></div>
                 <button className="cockpit-info-sheet-close" id="ovSheetCloseBtn" aria-label={t('btn_close')} onClick={close}>✕</button></div>
             <div className="cockpit-info-sheet-value-card" id="ovSheetValueCard"><div>

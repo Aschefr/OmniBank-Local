@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {createRef, useImperativeHandle, useEffect, useRef, useState, type FormEvent} from 'react';
 import {BankDialogFrame} from './BankDialogFrame';
 import {ConnectionError} from './ConnectionFeedback';
@@ -73,7 +75,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
             if (event.key === 'Escape' && !busy) { event.stopPropagation(); close(); }
         }} style={{background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:10,width:'95%',maxWidth:650,maxHeight:'90vh',display:'flex',flexDirection:'column',overflow:'hidden'}}>
             <div className="modal-header">
-                <div className="modal-header-icon-badge">🏦</div>
+                <div className="modal-header-icon-badge"><LineIcon name="bank"/></div>
                 <div className="modal-header-info" style={{flex:1}}>
                     <h3 id="addBankModalHeaderTitle" className="modal-header-title">{t('bank_link_modal_title')}</h3>
                     <div className="modal-header-desc">{t('bank_link_choose_method_desc')}</div>
@@ -87,7 +89,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
                         {(['online','file'] as const).map(method =>
                             <button key={method} type="button" className="bank-method-card"
                                 onClick={method === 'file' ? importFile : () => { setQuery(''); setChoosingBank(true); }}>
-                                <span className="bank-method-heading"><span aria-hidden="true">{method === 'file' ? '📄' : '⚡'}</span>
+                                <span className="bank-method-heading"><span aria-hidden="true"><IconText text={method === 'file' ? '📄' : '⚡'}/></span>
                                     <span className={'bank-method-badge '+method}>{t('bank_link_method_'+method+'_badge')}</span></span>
                                 <strong>{t('bank_link_method_'+method+'_title')}</strong>
                                 <span className="bank-method-description">{t('bank_link_method_'+method+'_desc')}</span>
@@ -103,7 +105,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
                     <input type="search" id="bankSearchInput" autoFocus className="input-styled" placeholder={t('bank_sync_search_placeholder')} value={query} onChange={event => setQuery(event.currentTarget.value)}/>
                     <div id="backendsGrid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:10,maxHeight:240,overflowY:'auto',marginTop:14}}>
                         {visibleBanks.map(bank => <button type="button" key={bank.name} className="btn btn-secondary backend-card" onClick={() => { setError(undefined); setBackend(bank); }}>
-                            🏦 {bank.description || bank.name}
+                            <LineIcon name="bank"/> {bank.description || bank.name}
                         </button>)}
                         {!visibleBanks.length && <div>{t('bank_sync_no_banks_found')}</div>}
                     </div>
@@ -113,7 +115,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
                         <h4>{t('bank_sync_credentials_title')}</h4>
                         <button type="button" className="btn btn-secondary" onClick={() => setBackend(null)}>{t('bank_sync_change_bank_btn')}</button>
                     </div>
-                    <p id="selectedBankBanner" style={{padding:"10px 14px",background:"rgba(var(--accent-rgb), 0.1)",border:"1px solid rgba(var(--accent-rgb), 0.25)",borderRadius:10,margin:"14px 0 16px",fontSize:13,fontWeight:600,color:"var(--accent)"}}>🏦 <strong>{backend.description || backend.name}</strong> ({backend.name})</p>
+                    <p id="selectedBankBanner" style={{padding:"10px 14px",background:"rgba(var(--accent-rgb), 0.1)",border:"1px solid rgba(var(--accent-rgb), 0.25)",borderRadius:10,margin:"14px 0 16px",fontSize:13,fontWeight:600,color:"var(--accent)"}}><LineIcon name="bank"/> <strong>{backend.description || backend.name}</strong> ({backend.name})</p>
                     <div style={{marginBottom:14}}>
                         <label htmlFor="connLabelInput" style={{display:"block",fontSize:13,fontWeight:600,marginBottom:6}}>{t('bank_sync_conn_label')}</label>
                         <input autoFocus type="text" id="connLabelInput" name="connectionLabel" className="input-styled" defaultValue={backend.description || backend.name} placeholder={t('bank_sync_conn_label_placeholder')}/>
@@ -122,7 +124,7 @@ export function AddConnectionDialog({banks, unlocked, existing, days, t, matches
                         <CredentialFields fields={backend.fields ?? []} t={t}/>
                     </div>
                     <div id="masterPwSection" style={{marginTop:20,paddingTop:18,borderTop:'1px dashed var(--border-color)'}}>
-                        {unlocked ? <p>🔓 <strong>{t('bank_vault_unlocked_status').replace('{days}', String(days))}</strong><br/>{t('bank_sync_security_unlocked_desc')}</p> : <>
+                        {unlocked ? <p><LineIcon name="lock-simple-open"/> <strong>{t('bank_vault_unlocked_status').replace('{days}', String(days))}</strong><br/>{t('bank_sync_security_unlocked_desc')}</p> : <>
                             <label htmlFor="connMasterPwInput" style={{display:"block",fontSize:13,fontWeight:700,marginBottom:4}}>{t('bank_sync_master_pw_title')}</label>
                             <p style={{fontSize:12,color:'var(--text-muted)',margin:'0 0 8px',lineHeight:1.4}}>{t(existing ? 'bank_sync_enter_master_pw' : 'bank_sync_master_pw_desc')}</p>
                             <input id="connMasterPwInput" name="masterPassword" type="password" className="input-styled" placeholder={t('bank_sync_master_pw_field')} autoComplete={existing ? 'current-password' : 'new-password'}/>

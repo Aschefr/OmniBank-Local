@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {api} from '../common/api';
 import {useState} from 'react';
 import {WizardIcon} from './WizardSteps';
@@ -67,8 +68,9 @@ export function WelcomeStep(props: Props) {
             </select>
         </div>
         <div className="wizard-org-toggle" hidden={api.isAndroidApp()}>
-            <label className="wizard-ai-toggle-row" style={{justifyContent:'center', gap:14}}>
-                <WizardIcon name="buildings" size={18}/><span>{t('wizard_org_mode')}</span>
+            <label className="wizard-ai-toggle-row">
+                <WizardIcon name="buildings" size={18}/><span className="org-mode-label"><span>{t('wizard_org_mode')}</span>
+                    <span className="org-license-chip"><LineIcon name="key"/> {t('org_mode_license_chip')}</span></span>
                 <div className="wizard-toggle"><input type="checkbox" id="wizOrgToggle" checked={org} onChange={event => setOrg(event.target.checked)}/>
                     <span className="wizard-toggle-slider"/></div>
             </label>

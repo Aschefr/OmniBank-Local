@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {switchedCount} from '../autopilot/automationRules';
 import {automationCount,automationGroups} from '../autopilot/AutomationSettings';
 import {WizardIcon} from './WizardSteps';
@@ -23,10 +24,10 @@ export function AutomationSetup(p:Props) {
             <div className="wizard-ap-header">
                 <div><div className="wizard-ap-title"><WizardIcon name="robot" size={18}/> <span>{t('autopilot_wizard_title')}</span></div>
                     <div className="wizard-ap-desc">{t('autopilot_wizard_desc')}</div></div>
-                <div className="wizard-toggle" style={{flexShrink:0,marginLeft:12}}>
+                <label className="wizard-toggle" style={{flexShrink:0,marginLeft:12}}>
                     <input type="checkbox" id="wizAutopilotToggle" aria-label={t('autopilot_wizard_title')} checked={p.enabled} onChange={e => p.enable(e.currentTarget.checked)}/>
                     <span className="wizard-toggle-slider"/>
-                </div>
+                </label>
             </div>
             <div id="wizAutopilotBody" className="wizard-ap-body" style={{display:p.enabled ? 'flex' : 'none'}}>
                 <div className="wizard-presets-grid">
@@ -54,7 +55,7 @@ export function AutomationSetup(p:Props) {
                     <button type="button" className="wizard-accordion-btn" aria-expanded={p.open} onClick={p.expand}>
                         <span style={{display:'flex',alignItems:'center',gap:6}}><WizardIcon name="gear-six" size={15}/> <span>{t('autopilot_wizard_customize_btn')}</span>{' '}
                             <span id="wizSubtoggleCountBadge" className="wizard-preset-badge" style={{fontSize:10}}>{count}/{automationCount}</span></span>{' '}
-                        <span id="wizAccordionIcon">{p.open ? '▲' : '▼'}</span>
+                        <span id="wizAccordionIcon" style={{display:'inline-flex',transform:p.open ? 'rotate(180deg)' : undefined}}><LineIcon name="caret-down"/></span>
                     </button>
                     <div id="wizSubtogglesContainer" className="wizard-accordion-content" style={{display:p.open ? 'flex' : 'none',marginTop:8}}>
                         {automationGroups.map(group => <div className="wizard-subtoggle-group" key={group.category}>
@@ -73,7 +74,7 @@ export function AutomationSetup(p:Props) {
         <OllamaSetup {...p.ollama} change={change}/>
         <p className="wizard-hint">{t('wizard_ai_optional')}</p>
         <div className="wizard-nav">
-            <button className="wizard-btn-ghost" onClick={p.back}>← {t('wizard_btn_back')}</button>
+            <button className="wizard-btn-ghost wizard-btn-back" data-wizard-back onClick={p.back}><LineIcon name="caret-left"/> {t('wizard_btn_back')}</button>
             <button className="wizard-btn-ghost" onClick={p.skip}>{t('wizard_btn_skip_ai')}</button>
             <button className="wizard-btn-primary" onClick={() => p.save(draft.current)}>{t('wizard_btn_next')} →</button>
         </div>

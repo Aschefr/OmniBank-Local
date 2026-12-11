@@ -17,7 +17,7 @@ export const Banner:StoryObj<typeof PendingControls> = {
         await expect(canvas.getByText('+ 1 '+fr.overview_more_unreconciled_ops+'...')).toBeInTheDocument();
         await userEvent.click(canvas.getByRole('button',{name:new RegExp(fr.bank_sync_purge_btn)}));
         await expect(args.purge).toHaveBeenCalledOnce();
-        await userEvent.click(canvas.getByRole('button',{name:/⚡/}));
+        await userEvent.click(canvas.getByRole('button',{name:new RegExp(fr.bank_btn_reconcile_confirmed)}));
         await expect(args.reconcile).toHaveBeenCalledOnce();
     },
 };
@@ -27,10 +27,10 @@ export const CollapsedReview:StoryObj<typeof PendingControls> = {
     play:async ({args,canvas,userEvent})=>{
         const toggle=canvas.getByRole('button',{expanded:false});
         await expect(toggle).toHaveTextContent('-0.25 €');
-        const review=canvas.getByRole('button',{name:/📋/});
+        const review=canvas.getByRole('button',{name:new RegExp(fr.bank_sync_pending_review_btn)});
         await userEvent.click(review);
         await expect(args.review).toHaveBeenCalledWith(review);
-        await userEvent.click(canvas.getByRole('button',{name:/📥/}));
+        await userEvent.click(canvas.getByRole('button',{name:new RegExp(fr.ghost_commit_all)}));
         await expect(args.commit).toHaveBeenCalledOnce();
         await expect(args.disclosure!.toggle).not.toHaveBeenCalled();
         toggle.focus();
@@ -44,7 +44,7 @@ const pendingReview=fn(()=>new Promise<void>(resolve=>{finishReview=resolve;}));
 export const LoadingReview:StoryObj<typeof PendingControls>={
     args:{review:pendingReview},
     play:async({canvas,userEvent})=>{
-        const button=canvas.getByRole('button',{name:/📋/});
+        const button=canvas.getByRole('button',{name:new RegExp(fr.bank_sync_pending_review_btn)});
         button.focus();await userEvent.keyboard('{Enter}');
         try {
             await expect(button).toBeDisabled();await expect(button).toHaveTextContent(fr.loading);
@@ -57,7 +57,7 @@ export const LoadingReview:StoryObj<typeof PendingControls>={
 
 export const InspectBulkDetails:StoryObj<typeof PendingControls>={
     play:async({canvas,userEvent})=>{
-        const reconcile=canvas.getByRole('button',{name:/⚡/}),commit=canvas.getByRole('button',{name:/📥/});
+        const reconcile=canvas.getByRole('button',{name:new RegExp(fr.bank_btn_reconcile_confirmed)}),commit=canvas.getByRole('button',{name:new RegExp(fr.ghost_commit_all)});
         await userEvent.hover(reconcile);
         await expect(within(canvas.getByRole('tooltip')).getByText('Tram 0')).toBeVisible();
         await userEvent.unhover(reconcile);

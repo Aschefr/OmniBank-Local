@@ -53,7 +53,7 @@ export const BrowseAndPurge: Story = {
         await expect(args.services.undo).toHaveBeenCalledWith(1);
         const purge = canvas.getByRole('button',{name:fr.history_purge_btn});
         await userEvent.click(purge);
-        await expect(canvas.getByRole('button',{name:fr.btn_cancel})).toHaveFocus();
+        await expect(within(canvas.getByRole('dialog')).getByRole('button',{name:fr.btn_cancel})).toHaveFocus();
         await userEvent.keyboard('{Escape}');
         await expect(args.services.purge).not.toHaveBeenCalled();
         await expect(purge).toHaveFocus();

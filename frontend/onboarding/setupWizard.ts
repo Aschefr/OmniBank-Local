@@ -34,6 +34,9 @@ export const setupWizard = {
     _selectedTheme: 'dark',
     _activeProfileId: 'default',
     _activeProfileName: '',
+    // Retour sur l'étape Profil : le PIN déjà posé et le choix de sauvegarde restent affichés
+    _activeProfileHasPin: false,
+    _autoBackup: true,
     get overlay() {return wizardSurface.current?.open ?? false;},
 
     get automation() {return wizardSurface.current?.automation ?? defaultAutomation();},
@@ -78,13 +81,15 @@ export const setupWizard = {
 
         // 4. Récupérer le profil maître actif
         try {
-            const pData = await API.get<{active_profile_id:string; profiles:{id:string;name:string}[]}>('/api/profiles/');
+            const pData = await API.get<{active_profile_id:string; profiles:{id:string;name:string;has_pin?:boolean}[]}>('/api/profiles/');
             this._activeProfileId = pData.active_profile_id || 'default';
             const prof = (pData.profiles || []).find(p => p.id === this._activeProfileId);
             this._activeProfileName = prof ? prof.name : 'Finances Personnelles';
+            this._activeProfileHasPin = Boolean(prof?.has_pin);
         } catch (e) {
             this._activeProfileId = 'default';
             this._activeProfileName = 'Finances Personnelles';
+            this._activeProfileHasPin = false;
         }
 
         // 5. Thème actuel
@@ -93,9 +98,13 @@ export const setupWizard = {
         // 6. Charger l'état actuel de l'Auto-Pilote
         let automation = defaultAutomation();
         try {
-            const status = await API.get<{enabled:boolean;preset:string;threshold:number;subtoggles:Record<string,boolean>}>('/api/autopilot/status');
-            automation = {...automation,enabled:status.enabled !== false,preset:status.preset || 'balanced',
-                threshold:status.threshold || 85,toggles:{...status.subtoggles}};
+            const status = await API.get<{is_enabled?:boolean;preset?:string;threshold?:number;managed_subtoggles?:Record<string,boolean>}>('/api/autopilot/status');
+            // Premier passage (aucun compte) : l'assistant propose le réglage recommandé ;
+            // assistant relancé plus tard : il reprend l'Auto-Pilote tel qu'il est enregistré
+            if (this.createdAccounts.length) {
+                automation = {...automation,enabled:status.is_enabled === true,preset:status.preset || 'balanced',
+                    threshold:status.threshold || 85,toggles:{...status.managed_subtoggles}};
+            }
         } catch { /* utiliser le profil équilibré */ }
 
         wizardSurface.current?.show(automation);
@@ -179,8 +188,9 @@ export const setupWizard = {
         const pinConfirm = draft.pinConfirm.trim();
         const {pinEnabled,autoBackup} = draft;
 
-        // Validation PIN si activé
-        if (pinEnabled) {
+        // Validation PIN si activé (un PIN déjà posé ne se redemande pas)
+        const newPin = pinEnabled && !this._activeProfileHasPin;
+        if (newPin) {
             if (!pin || pin.length < 4 || pin.length > 6 || !/^\d+$/.test(pin)) {
                 showToast(window.i18n.t('wizard_profile_pin_len_error') || 'Le code PIN doit comporter entre 4 et 6 chiffres.', 'error');
                 return;
@@ -202,10 +212,11 @@ export const setupWizard = {
         }
 
         // Sauvegarder le code PIN
-        if (pinEnabled && pin) {
+        if (newPin && pin) {
             try {
                 const pinRes = await API.post<{session_token?:string;recovery_code?:string}>(`/api/profiles/${this._activeProfileId}/pin`, { pin });
                 if (pinRes && pinRes.session_token) API.setSessionToken(pinRes.session_token);
+                this._activeProfileHasPin = true;
                 if (pinRes && pinRes.recovery_code && window.app && window.app.showRecoveryCode) {
                     await window.app.showRecoveryCode(pinRes.recovery_code);
                 }
@@ -216,6 +227,7 @@ export const setupWizard = {
         }
 
         // Sauvegarder l'auto-backup
+        this._autoBackup = autoBackup;
         try {
             await API.post('/api/config/', {
                 auto_backup_enabled: autoBackup ? 'true' : 'false',
@@ -237,6 +249,8 @@ export const setupWizard = {
             bankLoaded:this._bankLoaded, linked:this._hasLinkedBank(), t:(key:string) => window.i18n.t(key), money:formatCurrency,
             changeMode:(mode:EntryMode) => {
                 wizardSurface.current?.changeMode(mode);
+                // Démo chargée puis autre choix : ses données ne doivent pas se mêler à la vraie configuration
+                if (mode !== 'demo' && this._demoSeeded) void this._dropDemo();
                 if (mode === 'sync') void this._refreshBankPanel();
             },
             connect:() => this._openBankConnect(), map:(id:number) => this._openBankMapping(id),
@@ -248,6 +262,9 @@ export const setupWizard = {
     _refreshAccountStep() {
         this._renderStep();
     },
+
+    // « Import de relevés » choisi dans la fenêtre de connexion : l'outil d'import s'ouvre à la fin de l'assistant
+    _importAfterWizard() {wizardSurface.current?.changeMode('import');},
 
     _t(key: string, fallback: string) {
         const v = window.i18n.t(key);
@@ -340,9 +357,8 @@ export const setupWizard = {
             base_pay_type: isBimonthly ? 'bimonthly' : 'monthly',
             enable_bimonthly: isBimonthly ? 'true' : 'false'
         };
-        if (amount) {
-            configData.base_pay_amount = parseFloat(amount).toFixed(2);
-        }
+        // Montant vidé : l'ancien montant ne doit pas rester enregistré
+        configData.base_pay_amount = amount ? parseFloat(amount).toFixed(2) : '';
         if (isBimonthly && day2) {
             configData.base_pay_day_2 = day2.toString();
         } else {
@@ -351,6 +367,8 @@ export const setupWizard = {
 
         try {
             await API.post('/api/config/', configData);
+            // L'étape relit window.app.config : sans cette copie, un retour réaffichait les valeurs par défaut
+            if (window.app) window.app.config = {...(window.app.config || {}), ...configData};
         } catch (e) {
             console.error('[SetupWizard] Erreur sauvegarde jour & montant paie', e);
         }
@@ -463,6 +481,23 @@ export const setupWizard = {
             t:(key:string) => window.i18n.t(key), launch:() => sync && linked ? this._launchWithFirstStatement() : this.dismiss(),
             seedDemo:() => this._seedDemoAndLaunch(),
         };
+    },
+
+    // Retire uniquement les données de la démo (manifeste côté serveur), sans confirmation : elles viennent d'être créées
+    async _dropDemo() {
+        try {
+            const headers = Object.assign({ 'Content-Type': 'application/json' }, API._getCommonHeaders ? API._getCommonHeaders() : {}, { 'X-Confirm-Danger': 'reset-demo' });
+            await API.post('/api/setup/reset-demo', undefined, { headers });
+            this._demoSeeded = false;
+            const accounts = await API.get<Account[]>('/api/accounts/');
+            this.createdAccounts = (accounts || []).filter(a => !a.is_closed);
+            const mainAcc = await API.get<{id:number} | null>('/api/stats/main_account').catch(() => null);
+            this._mainAccountId = mainAcc?.id || null;
+            this._refreshAccountStep();
+            showToast(this._t('demo_banner_reset_done', 'Données de démonstration supprimées.'), 'info');
+        } catch (e) {
+            console.error('[SetupWizard] Erreur retrait démo', e);
+        }
     },
 
     async _seedDemo() {

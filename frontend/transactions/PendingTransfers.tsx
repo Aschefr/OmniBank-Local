@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import { useState } from 'react';
 
 export interface PendingTransfer {
@@ -27,10 +28,10 @@ function TransferRow({ tx, t, money, validate }: Pick<PendingTransferProps, 't' 
     }
     return <div style={{ background:'var(--bg-base)', border:'1px solid var(--border-color)', borderRadius:10, padding:12, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
         <div>
-            <div style={{ fontWeight:700, fontSize:13, color:'var(--text-main)', marginBottom:2 }}>{'↔ ' + (tx.cross_profile_label || t('cross_profile_transfer'))}</div>
+            <div style={{ fontWeight:700, fontSize:13, color:'var(--text-main)', marginBottom:2 }}><LineIcon name="arrows-left-right"/> {(tx.cross_profile_label || t('cross_profile_transfer'))}</div>
             <div style={{ fontSize:12, color:'var(--text-muted)' }}>{tx.description + ' • ' + tx.date_operation}</div>
             <div style={{ fontSize:14, fontWeight:800, color:'var(--success)', marginTop:4 }}>{'+' + money(tx.amount)}</div>
-            {!!tx.original_amount && tx.original_currency && <div style={{ fontSize:11, fontWeight:500, color:'var(--accent)', marginTop:2 }}>{'🌐 ' + money(tx.original_amount, tx.original_currency)}</div>}
+            {!!tx.original_amount && tx.original_currency && <div style={{ fontSize:11, fontWeight:500, color:'var(--accent)', marginTop:2 }}><LineIcon name="globe"/> {money(tx.original_amount, tx.original_currency)}</div>}
         </div>
         <div style={{ display:'flex', gap:6 }}>
             <button type="button" className="btn btn-primary" disabled={pending} style={{ padding:'6px 10px', fontSize:12 }} onClick={() => decide('accept')}>{t('cross_profile_accept')}</button>

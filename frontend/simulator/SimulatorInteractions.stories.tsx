@@ -172,7 +172,7 @@ export const ScenarioLifecycle: StoryObj<typeof ConnectedStory> = {
         const dialog = () => within(canvas.getByRole('dialog'));
         async function menuAction(name: string) {
             await userEvent.click(canvas.getByTitle(fr.sim_scenario_actions));
-            await userEvent.click(canvas.getByRole('button', {name: new RegExp(name)}));
+            await userEvent.click(canvas.getAllByRole('button', {name: new RegExp(name)}).find(button => button.textContent?.includes(name))!);
         }
         await userEvent.click(canvas.getByRole('button', {name: new RegExp(fr.sim_btn_presets)}));
         await expect(canvas.getByRole('dialog')).toHaveAccessibleName(fr.sim_modal_presets_title);

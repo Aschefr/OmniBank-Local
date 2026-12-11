@@ -1,3 +1,4 @@
+import {EmojiIcon} from '../layout/IconText';
 import { useEffect, useRef, useState } from 'react';
 import {LineIcon} from '../layout/LineIcon';
 type Account = NonNullable<Window['app']['accounts']>[number];
@@ -49,7 +50,7 @@ export function OverviewAccountSelect({ model, t, money, choose }: { model?: Ove
             {sections.map(group => {
                 const members = accounts.filter(a => section(a.type || '') === group.id);
                 return members.length > 0 && <div key={group.id} className="overview-acc-group"><div className="overview-acc-group-header">
-                    <span className="overview-acc-group-icon">{group.icon}</span> <span>{t(group.key)}</span></div>
+                    <span className="overview-acc-group-icon"><EmojiIcon emoji={group.icon}/></span> <span>{t(group.key)}</span></div>
                     <div className="overview-acc-group-items">{members.map(a => <Option key={a.id} account={a} label={a.name}
                         selected={a === selected} choose={() => select(String(a.id))} money={money} />)}</div></div>;
             })}

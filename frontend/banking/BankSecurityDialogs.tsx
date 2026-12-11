@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {createRef,useEffect,useImperativeHandle,useRef,useState,type FormEvent} from 'react';
 import {useBankDialogFocus} from './useBankDialogFocus';
 import {containerRoot} from '../containerRoot';
@@ -53,7 +54,7 @@ export function BankSecurityDialogs({bank}: BankDialogProps) {
         <div id="bankSyncCooldownHost" />
         <BankDialogFrame id="masterPasswordModal" level={10200} opacity={0.7} open={!!prompt} labelledBy="masterPwModalTitle">
             {prompt && <form onSubmit={submit} style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '440px', padding: '24px', textAlign: 'center', boxShadow: '0 25px 50px rgba(0,0,0,0.5)'}}>
-            <div style={{fontSize: '40px', marginBottom: '12px'}}>🔐</div>
+            <div style={{fontSize: '40px', marginBottom: '12px'}}><LineIcon name="lock-simple"/></div>
             <h3 id="masterPwModalTitle" style={{margin: '0 0 8px 0', fontSize: '18px', fontWeight: '700', color: 'var(--text-main)'}}>
                 {prompt.title}
             </h3>
@@ -62,7 +63,7 @@ export function BankSecurityDialogs({bank}: BankDialogProps) {
             </p>
             <div id="masterPwModalNotice" style={{display: prompt.serverUnlocked ? 'block' : 'none', marginBottom: '14px', padding: '10px 14px', background: 'rgba(var(--accent-rgb),  0.12)', border: '1px solid rgba(var(--accent-rgb),  0.3)', borderRadius: '10px', fontSize: '12px', lineHeight: '1.45', color: 'var(--text-main)', textAlign: 'left'}}>
                 <div style={{fontWeight: '700', color: 'var(--accent, var(--accent))', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px'}}>
-                    <span>🌐</span> <span id="masterPwModalNoticeTitle" data-i18n="bank_sync_vault_server_active_title">{window.i18n ? window.i18n.t('bank_sync_vault_server_active_title') || 'Coffre-fort actif sur le serveur' : 'Coffre-fort actif sur le serveur'}</span>
+                    <span><LineIcon name="globe"/></span> <span id="masterPwModalNoticeTitle" data-i18n="bank_sync_vault_server_active_title">{window.i18n ? window.i18n.t('bank_sync_vault_server_active_title') || 'Coffre-fort actif sur le serveur' : 'Coffre-fort actif sur le serveur'}</span>
                 </div>
                 <div id="masterPwModalNoticeDesc" style={{color: 'var(--text-muted)'}} data-i18n="bank_sync_vault_server_active_desc">
                     {window.i18n ? window.i18n.t('bank_sync_vault_server_active_desc') || 'Votre coffre est déjà déverrouillé sur le serveur (les relevés automatiques fonctionnent). Veuillez vous authentifier sur cet appareil avec votre mot de passe maître pour autoriser les actions manuelles depuis ce poste.' : 'Votre coffre est déjà déverrouillé sur le serveur (les relevés automatiques fonctionnent). Veuillez vous authentifier sur cet appareil avec votre mot de passe maître pour autoriser les actions manuelles depuis ce poste.'}
@@ -94,7 +95,7 @@ export function BankSecurityDialogs({bank}: BankDialogProps) {
             </div>
             <div style={{marginTop: '14px', textAlign: 'center', borderTop: '1px dashed var(--border-color)', paddingTop: '10px'}}>
                 <button type="button" onClick={() => { bank._cancelMasterPw(); bank.resetVault(); }} style={{fontSize: '12px', color: 'var(--text-muted)', textDecoration: 'underline', cursor: 'pointer', background:'none', border:0}}>
-                    🔑 <span data-i18n="bank_sync_reset_vault_link">{window.i18n.t('bank_sync_reset_vault_link')}</span>
+                    <LineIcon name="key"/> <span data-i18n="bank_sync_reset_vault_link">{window.i18n.t('bank_sync_reset_vault_link')}</span>
                 </button>
             </div>
         </form>}
@@ -118,7 +119,7 @@ export function BankSyncCooldown({operationCount, elapsedSeconds, remainingMinut
         : time.format(-elapsedSeconds, 'second');
     return <BankDialogFrame id="bankSyncCooldownModal" level={10150} opacity={0.7} open labelledBy="bankSyncCooldownTitle">
         <div style={{background:'var(--bg-card)',border:'1px solid var(--border-color)',borderRadius:10,width:'95%',maxWidth:480,padding:26,textAlign:'center'}}>
-            <div style={{fontSize:42,marginBottom:12}}>⏳</div>
+            <div style={{fontSize:42,marginBottom:12}}><LineIcon name="hourglass"/></div>
             <h3 id="bankSyncCooldownTitle">{t('bank_sync_cooldown_title')}</h3>
             <p id="cooldownModalMsg">{t('bank_sync_cooldown_msg')}<br/><strong>{elapsed} · {time.format(remainingMinutes, 'minute')}</strong></p>
             <div style={{display:'flex',flexDirection:'column',gap:10}}>

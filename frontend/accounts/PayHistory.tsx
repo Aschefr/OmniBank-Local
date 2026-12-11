@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties} from 'react';
 
 export interface PayHistoryEntry {
@@ -65,13 +66,13 @@ export function PayHistory({rows, lang, t, date, money, define, restore, reject}
                 <td style={{...muted, fontStyle:'italic'}}>{t('msg_no_salary_detected')}</td>
                 <td style={{...amount, color:'var(--text-muted)'}}>-</td>
                 <td style={centered}><button title={t('btn_define_salary')} onClick={() => define(tx.logical_period)}
-                    style={{cursor:'pointer', background:'var(--accent-button, var(--accent))', border:'none', color:'white', borderRadius:4, padding:'3px 8px', fontWeight:'bold', fontSize:11}}>➕ {t('btn_define_salary')}</button></td>
+                    style={{cursor:'pointer', background:'var(--accent-button, var(--accent))', border:'none', color:'white', borderRadius:4, padding:'3px 8px', fontWeight:'bold', fontSize:11}}><LineIcon name="plus"/> {t('btn_define_salary')}</button></td>
             </>;
         } else if (tx.is_override) {
             cells = <>
-                <td style={cell}>{date(tx.date)}{' '}<span style={{display:'inline-block', background:'linear-gradient(135deg, #f59e0b, #d97706)', color:'#fff', fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:4, verticalAlign:'middle', marginLeft:4}}>🔧 {t('pay_history_override_label')}</span></td>
+                <td style={cell}>{date(tx.date)}{' '}<span style={{display:'inline-block', background:'linear-gradient(135deg, #f59e0b, #d97706)', color:'#fff', fontSize:10, fontWeight:700, padding:'2px 6px', borderRadius:4, verticalAlign:'middle', marginLeft:4}}><LineIcon name="wrench"/> {t('pay_history_override_label')}</span></td>
                 <td style={{...muted, fontStyle:'italic'}}><button onClick={() => restore(tx.amount === 0 && tx.description === 'Période forcée')}
-                    style={{cursor:'pointer', fontSize:11, background:'none', border:'1px solid var(--border-color)', color:'var(--text-main)', borderRadius:4, padding:'3px 6px'}}>🔄 {t('btn_restore_default')}</button></td>
+                    style={{cursor:'pointer', fontSize:11, background:'none', border:'1px solid var(--border-color)', color:'var(--text-main)', borderRadius:4, padding:'3px 6px'}}><LineIcon name="arrows-clockwise"/> {t('btn_restore_default')}</button></td>
                 <td style={{...amount, color:'var(--warning)'}}>{money(tx.amount ?? 0)}</td><td style={centered}>-</td>
             </>;
         } else {
@@ -81,7 +82,7 @@ export function PayHistory({rows, lang, t, date, money, define, restore, reject}
                 <td style={{...centered, whiteSpace:'nowrap'}}><PayConfirmButton className="btn-reject-pay" data-txid={tx.id}
                     title={t('btn_reject_salary')} timeout={3000} prompt={t('btn_confirm')} confirm={() => tx.id != null && tx.id > 0 ? reject(tx.id) : undefined}
                     style={{cursor:'pointer', background:'none', border:'1px solid var(--border-color)', color:'var(--color-expense)', borderRadius:4, padding:'3px 8px', fontWeight:'bold', transition:'all 0.2s'}}
-                    confirmStyle={{color:'#fff', background:'var(--color-expense)', borderColor:'var(--color-expense)', fontSize:10, padding:'3px 6px'}}>❌</PayConfirmButton></td>
+                    confirmStyle={{color:'#fff', background:'var(--color-expense)', borderColor:'var(--color-expense)', fontSize:10, padding:'3px 6px'}}><LineIcon name="x"/></PayConfirmButton></td>
             </>;
         }
         return <tr key={tx.logical_period} style={{borderBottom:'1px solid var(--border-color)'}}>{cells}</tr>;

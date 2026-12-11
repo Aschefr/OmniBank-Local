@@ -12,7 +12,7 @@ export function OfflineDemoBanner({server, t = translate}: Pick<ShellActions, 's
     const demo = useSyncExternalStore(serverDialogSession.subscribe, server.isDemoMode);
     if (!demo) return null;
     return <div id="omniDemoModeBanner" style={{background:'linear-gradient(90deg,var(--accent-hover),#0ea5e9)',color:'#fff',fontSize:12,fontWeight:600,padding:'6px 14px',display:'flex',alignItems:'center',justifyContent:'center',gap:12,zIndex:9999,position:'relative'}}>
-        <span>✨ <span data-i18n="server_offline_demo">{t('server_offline_demo')}</span></span>
+        <span><LineIcon name="sparkle"/> <span data-i18n="server_offline_demo">{t('server_offline_demo')}</span></span>
         <button onClick={() => server.disableDemoMode()} data-i18n="server_offline_connect" style={{background:'rgba(255,255,255,0.2)',border:'1px solid rgba(255,255,255,0.4)',color:'#fff',borderRadius:6,padding:'2px 8px',fontSize:11,fontWeight:700,cursor:'pointer'}}>{t('server_offline_connect')}</button>
     </div>;
 }

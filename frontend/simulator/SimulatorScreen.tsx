@@ -78,7 +78,7 @@ function MonthlyFigures({ initialOpen, table, monthCount, saveOpen }: {
     return <div className="sim-card" style={{ padding: 0, overflow: 'hidden' }}>
             <div className="sim-collapsible-header" role="button" tabIndex={0} aria-expanded={tableOpen} onClick={toggleTable}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTable(); } }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ fontSize: 13 }}>📋</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ fontSize: 13 }}><LineIcon name="clipboard-text"/></span>
                     <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-main)' }}>{t('sim_table_toggle')}</span>
                     {monthCount !== undefined && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>({monthCount} {t('sim_months_suffix')})</span>}</div>
                 <span className={'sim-collapsible-chevron' + (tableOpen ? ' open' : '')} id="simTableChevron">▸</span>

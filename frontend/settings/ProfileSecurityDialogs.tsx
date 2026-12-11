@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {errorMessage} from '../banking/vault';
 import {profileSecurity,type SecurityDialog} from './profileSecurity';
@@ -47,7 +48,7 @@ function SecurityForm({dialog,settings,t}:Props & {dialog:SecurityDialog}) {
         className="modal-overlay" style={{display:'flex',background:'rgba(0,0,0,.4)',backdropFilter:'blur(4px)',zIndex:10005}}
         onKeyDown={event => {if (event.key === 'Escape' && !pending) {event.stopPropagation(); close();}}}>
         <form onSubmit={event => {event.preventDefault();void submit();}} style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderRadius:10,width:deleting?400:380,maxWidth:'94vw',padding:24,color:'var(--text-main)'}}>
-            <h3 id="profileSecurityTitle">{deleting ? '⚠️' : '🔒'} {title}</h3>
+            <h3 id="profileSecurityTitle"><IconText text={deleting ? '⚠️' : '🔒'}/> {title}</h3>
             {deleting ? <p id="masterProfileDeleteSub">{t('profiles_delete_with_name').replace('{name}',dialog.name)}</p> : <>
                 {dialog.hasPin && <label style={{display:'block',marginBottom:14}}>{t('profiles_pin_current')}
                     <input ref={node => {initial.current=node;}} style={inputStyle} id="masterProfileCurrentPinInput" type="password" maxLength={10} value={current} onChange={event => setCurrent(event.currentTarget.value)}/></label>}

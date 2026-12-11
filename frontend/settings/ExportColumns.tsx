@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, useState} from 'react';
 import {mountDialog} from '../mountDialog';
 
@@ -58,7 +59,7 @@ export function CsvExportDialog({translate, close, submit}: {
         <div role="dialog" aria-modal="true" aria-labelledby="exportConfigTitle" className="modal"
             style={{width:'min(450px, calc(100vw - 24px))', maxWidth:'95vw', padding:'22px', borderRadius:'9px'}}>
             <h3 id="exportConfigTitle" style={{marginBottom:'15px', display:'flex', alignItems:'center', gap:'8px'}}>
-                ⚙️ <span>{translate('modal_export_title')}</span>
+                <LineIcon name="gear-six"/> <span>{translate('modal_export_title')}</span>
             </h3>
             <p style={{color:'var(--text-muted)', fontSize:'13px', marginBottom:'15px'}}>{translate('modal_export_desc')}</p>
             <div id="exportColumnsContainer" style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px', marginBottom:'20px', fontSize:'14px'}}>

@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {CommittedInput} from '../CommittedInput';
 
 export interface Fact {id:number;session_id:number|null;fact_key:string;fact_value:string}
@@ -16,7 +17,7 @@ export function MemoryFacts({facts,t,save,remove}:Props) {
                 <span className="badge" style={{background:session ? 'rgba(51, 102, 255, 0.1)' : 'rgba(0, 200, 83, 0.1)',
                     color:session ? 'var(--accent)' : 'var(--color-income)',fontSize:10,padding:'2px 6px',borderRadius:4}}>
                     {t(session ? 'config_ai_memory_scope_session' : 'config_ai_memory_scope_global')}{session && ' (ID: '+fact.session_id+')'}</span></td>
-            <td className="ai-memory-cell-action"><button type="button" className="btn btn-secondary ai-memory-del-btn" onClick={()=>remove(fact.id)}>🗑️ {t('config_ai_memory_btn_delete')}</button></td>
+            <td className="ai-memory-cell-action"><button type="button" className="btn btn-secondary ai-memory-del-btn" onClick={()=>remove(fact.id)}><LineIcon name="trash"/> {t('config_ai_memory_btn_delete')}</button></td>
         </tr>;
     });
 }

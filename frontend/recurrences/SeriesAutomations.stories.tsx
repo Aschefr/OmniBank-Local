@@ -11,7 +11,7 @@ export default {title:'Écrans/Récurrences/Automatismes',component:SeriesAutoma
 export const DependentOptions:StoryObj<typeof SeriesAutomations> = {
     play:async ({canvas,userEvent,args})=>{
         const box=(prefix:string)=>canvas.getByRole('checkbox',{name:new RegExp(args.t('autopilot_subtoggle_'+prefix).slice(0,20),'i')});
-        const date=canvas.getByLabelText(/📅/);
+        const date=canvas.getByLabelText(new RegExp(en.rec_auto_promote_since_label));
         await expect(date).toBeDisabled();
         await userEvent.click(box('auto_promote_recurrences'));
         await expect(date).toBeEnabled();

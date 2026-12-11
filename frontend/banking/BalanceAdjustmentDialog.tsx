@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useBankDialogFocus} from './useBankDialogFocus';
 import {createRef,useImperativeHandle,useRef,useState} from 'react';
 import {BankDialogFrame} from './BankDialogFrame';
@@ -58,7 +59,7 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
             <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '580px', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
             <div className="modal-header">
                 <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
-                    <div className="modal-header-icon-badge">⚖️</div>
+                    <div className="modal-header-icon-badge"><LineIcon name="sliders-horizontal"/></div>
                     <div className="modal-header-info">
                         <h3 id="balanceAdjustModalTitle" className="modal-header-title" data-i18n="modal_adjust_balance_title">{window.i18n?.t('modal_adjust_balance_title', 'Ajustement du solde du compte') ?? 'Ajustement du solde du compte'}</h3>
                         <div className="modal-header-desc">Régularisation ou modification du solde initial</div>
@@ -75,7 +76,7 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
                     <div style={{background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px', transition: 'border-color 0.2s'}}>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <div style={{fontWeight: '700', fontSize: '14px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px'}}>
-                                <span>🎯</span> <span data-i18n="modal_adjust_opt_initial_title">{window.i18n?.t('modal_adjust_opt_initial_title', 'Ajuster le solde initial (Recommandé)') ?? 'Ajuster le solde initial (Recommandé)'}</span>
+                                <span><LineIcon name="target"/></span> <span data-i18n="modal_adjust_opt_initial_title">{window.i18n?.t('modal_adjust_opt_initial_title', 'Ajuster le solde initial (Recommandé)') ?? 'Ajuster le solde initial (Recommandé)'}</span>
                             </div>
                             <span className="badge" data-i18n="modal_adjust_badge_no_entry" style={{background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', fontWeight: '700', fontSize: '12px', padding: '2px 6px', borderRadius: '4px'}}>{window.i18n?.t('modal_adjust_badge_no_entry', 'Sans écriture') ?? 'Sans écriture'}</span>
                         </div>
@@ -89,7 +90,7 @@ function BalanceForm({model,save,close}:{model:AdjustmentModel;save:Save;close()
                     <div style={{background: 'var(--bg-surface, var(--bg-base))', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px'}}>
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <div style={{fontWeight: '700', fontSize: '14px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px'}}>
-                                <span>📝</span> <span data-i18n="modal_adjust_opt_tx_title">{window.i18n?.t('modal_adjust_opt_tx_title', 'Créer une écriture d\'intérêts ou régularisation') ?? 'Créer une écriture d\'intérêts ou régularisation'}</span>
+                                <span><LineIcon name="note-pencil"/></span> <span data-i18n="modal_adjust_opt_tx_title">{window.i18n?.t('modal_adjust_opt_tx_title', 'Créer une écriture d\'intérêts ou régularisation') ?? 'Créer une écriture d\'intérêts ou régularisation'}</span>
                             </div>
                             <span className="badge" data-i18n="modal_adjust_badge_recorded" style={{background: 'rgba(var(--accent-rgb),  0.15)', color: 'var(--accent)', fontWeight: '700', fontSize: '12px', padding: '2px 6px', borderRadius: '4px'}}>{window.i18n?.t('modal_adjust_badge_recorded', 'Comptabilisé') ?? 'Comptabilisé'}</span>
                         </div>

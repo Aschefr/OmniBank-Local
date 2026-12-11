@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {ChatSpinner} from './ChatSpinner';
 import type {CSSProperties} from 'react';
 
@@ -71,6 +72,6 @@ export function EntityLoading({kind,name,t}:{kind:EntityKind;name:string;t(key:s
 }
 export function EntityError({kind,name,t,history}:{kind:EntityKind;name:string;t(key:string):string;history?:()=>void}) {
     return history ? <><div style={{fontWeight:700,fontSize:13,marginBottom:8}}>{icons[kind]} {name}</div>
-        <button type="button" className="btn btn-primary" style={{width:'100%',fontSize:11}} onClick={history}>🔍 {t('chat_entity_filter_ops')}</button></> :
+        <button type="button" className="btn btn-primary" style={{width:'100%',fontSize:11}} onClick={history}><LineIcon name="magnifying-glass"/> {t('chat_entity_filter_ops')}</button></> :
         <div style={{fontSize:12,color:muted,padding:10}}>{icons[kind]} {name}</div>;
 }

@@ -1,3 +1,5 @@
+import {IconText, EmojiIcon} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {AutomationSwitch, useAutomationMaster} from '../autopilot/AutomationSwitch';
 import {AutomationDialog, DrivenBadge} from '../AutomationDialog';
 import { useEffect, useState } from 'react';
@@ -44,15 +46,15 @@ function ActionRow({ action, t }: { action: Action; t: Translate }) {
             <div style={{ display:'flex', alignItems:'center', gap:6, minWidth:0, flex:1 }}>
                 <span style={{ fontSize:9.5, fontWeight:700, padding:'2px 6px', borderRadius:4, background:reconcile ? 'color-mix(in srgb, var(--success) 12%, transparent)' : 'rgba(59,130,246,.12)',
                     color:reconcile ? 'var(--success)' : 'var(--accent, #3b82f6)', whiteSpace:'nowrap', flexShrink:0, display:'inline-flex', alignItems:'center', gap:3 }}>
-                    <span>{reconcile ? '🔄' : '⚡'}</span> <span>{t(reconcile ? 'op_auto_recon_badge' : 'op_auto_commit_badge')}</span>
+                    <span>{reconcile ? <LineIcon name="arrows-clockwise"/> : <LineIcon name="lightning"/>}</span> <span>{t(reconcile ? 'op_auto_recon_badge' : 'op_auto_commit_badge')}</span>
                 </span>
                 <span title={title} style={{ ...truncate, fontWeight:600, color:'var(--text-main)' }}>{title}</span>
             </div>
             <span style={{ fontWeight:700, fontSize:12, color:amount > 0 ? 'var(--success, #10b981)' : 'var(--text-main)', whiteSpace:'nowrap', flexShrink:0, marginLeft:6 }}>{amount >= 0 && '+'}{amount.toFixed(2)} €</span>
         </div>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, fontSize:10.5, color:'var(--text-muted)', minWidth:0 }}>
-            <span title={subtitle} style={truncate}>🏷️ {subtitle}</span>
-            {date && <span style={{ whiteSpace:'nowrap', flexShrink:0, fontSize:10, marginLeft:6 }}>🕒 {date}</span>}
+            <span title={subtitle} style={truncate}><LineIcon name="tag"/> {subtitle}</span>
+            {date && <span style={{ whiteSpace:'nowrap', flexShrink:0, fontSize:10, marginLeft:6 }}><LineIcon name="clock"/> {date}</span>}
         </div>
     </div>;
 }
@@ -95,7 +97,7 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                                     style={{ marginTop:3, width:18, height:18, flexShrink:0, accentColor:driven ? 'var(--success)' : 'var(--accent, var(--accent))', cursor:'pointer' }}/>
                                 <span style={{ flex:1, minWidth:0 }}>
                                     <span style={{ fontSize:13, fontWeight:700, color:'var(--text-main)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:6 }}>
-                                        <span style={{ display:'flex', alignItems:'center', gap:6 }}><span>{icon}</span> <span>{t('autopilot_subtoggle_' + key)}</span></span>
+                                        <span style={{ display:'flex', alignItems:'center', gap:6 }}><EmojiIcon emoji={icon}/> <span>{t('autopilot_subtoggle_' + key)}</span></span>
                                         {driven && <DrivenBadge t={t}/>}
                                     </span>
                                     <span style={{ display:'block', fontSize:12, color:'var(--text-muted)', marginTop:3, lineHeight:1.4 }}>{t(prefix + '_desc')}</span>
@@ -104,10 +106,10 @@ export function OperationAutomations({config, history, t, save, close}: Operatio
                         </div>;
                     })}
                     <div style={{ border:'1px solid var(--border-color)', borderRadius:10, padding:'12px 14px', background:'var(--bg-surface)' }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:8, fontSize:12.5, fontWeight:700, color:'var(--text-main)' }}><span>📜</span> <span>{t('op_auto_history_title')}</span></div>
+                        <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:8, fontSize:12.5, fontWeight:700, color:'var(--text-main)' }}><span><LineIcon name="file-text"/></span> <span>{t('op_auto_history_title')}</span></div>
                         <div id="opRecentAutomationsList" style={{ display:'flex', flexDirection:'column', gap:6, maxHeight:240, overflowY:'auto', paddingRight:2, scrollbarWidth:'thin' }}>
                             {items?.length ? items.map((action, i) => <ActionRow key={action.id ?? i} action={action} t={t}/>) :
-                                <div style={{ fontSize:11.5, color:'var(--text-muted)', textAlign:'center', padding:10, fontStyle:items ? 'italic' : undefined }}>{items ? t('op_auto_history_empty') : '⏳ ' + t('loading')}</div>}
+                                <div style={{ fontSize:11.5, color:'var(--text-muted)', textAlign:'center', padding:10, fontStyle:items ? 'italic' : undefined }}><IconText text={items ? t('op_auto_history_empty') : '⏳ ' + t('loading')}/></div>}
                         </div>
                     </div>
                 </div>

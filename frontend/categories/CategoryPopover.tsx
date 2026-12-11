@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {createRoot} from 'react-dom/client';
 import {createRef,useImperativeHandle,useEffect,useEffectEvent,useLayoutEffect,useRef,useState} from 'react';
 import {createPickerCategory} from './createPickerCategory';
@@ -137,7 +138,7 @@ export function CategoryPopover({session,t,select,close}:Props) {
                 </button>)}</div>}
         </div>
         <div className="cat-picker-search-wrap">
-            <span className="cat-picker-search-icon">🔍</span>
+            <span className="cat-picker-search-icon"><LineIcon name="magnifying-glass"/></span>
             <input ref={input} type="text" className="cat-picker-search-input" placeholder={t('cat_picker_search_placeholder') || 'Rechercher une catégorie...'}
                 value={searchQuery} onChange={event => {search(event.target.value);highlight(-1);}}/>
             <button className="cat-picker-search-clear" style={{display:searchQuery ? 'block':'none'}} onClick={() => {
@@ -149,7 +150,7 @@ export function CategoryPopover({session,t,select,close}:Props) {
             <PickerResults items={visibleItems} current={currentVal} highlight={highlightIndex} t={t} select={select}/>
         </div>
         <div className="cat-picker-footer"><button className="cat-picker-new-btn" onClick={() => create(activeTab)}>
-            <span>➕</span> <span>{t('cat_picker_new_category') || '+ Nouvelle catégorie...'}</span>
+            <span><LineIcon name="plus"/></span> <span>{t('cat_picker_new_category') || '+ Nouvelle catégorie...'}</span>
         </button></div>
     </div>;
 }

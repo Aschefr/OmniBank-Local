@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {createRef,useEffect,useImperativeHandle,useRef,useState} from 'react';
 import {BankDialogFrame,type BankActions} from './BankDialogFrame';
 import {LinkTargets,ListMessage,type LinkTarget} from './LinkTargets';
@@ -26,12 +28,12 @@ function GhostSummary({ghost,review,t}:{ghost:PendingOperation;review:boolean;t(
     const signed=signedAmount(ghost),amount=Math.abs(Number(ghost.amount)||signed||0);
     return <><div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:8,marginBottom:6}}>
         <div style={{display:'flex',alignItems:'center',gap:6}}>
-            <span className="badge ghost-badge" style={{background:review?'rgba(var(--accent-rgb), 0.2)':'color-mix(in srgb, var(--warning) 20%, transparent)',color:review?'var(--accent)':'var(--warning)',fontWeight:700,padding:'2px 6px',borderRadius:4,fontSize:12}}>{review?'📋 '+t('bank_sync_status_to_add'):'👻 '+t('ghost_badge')}</span>
+            <span className="badge ghost-badge" style={{background:review?'rgba(var(--accent-rgb), 0.2)':'color-mix(in srgb, var(--warning) 20%, transparent)',color:review?'var(--accent)':'var(--warning)',fontWeight:700,padding:'2px 6px',borderRadius:4,fontSize:12}}><IconText text={review?'📋 '+t('bank_sync_status_to_add'):'👻 '+t('ghost_badge')}/></span>
             <span style={{fontWeight:700,fontSize:13,color:'var(--text-main)'}}>{ghost.description}</span>
         </div><span style={{fontWeight:800,fontSize:14,color:signed>=0?'var(--accent-success, #10b981)':'var(--text-main, #f87171)'}}>{signed>=0?'+ ':'- '}{review?formatCurrency(amount):amount.toFixed(2)+' €'}</span>
     </div><div style={{display:'flex',gap:12,fontSize:12,color:'var(--text-muted)',flexWrap:'wrap'}}>
-        <span>📅 {ghost.date_operation?.slice(0,10)}</span><span>•</span><span>💳 {ghost.account_name}</span>
-        {ghost.raw_description && ghost.raw_description!==ghost.description && <><span>•</span><span style={{fontStyle:'italic'}}>🏦 {ghost.raw_description}</span></>}
+        <span><LineIcon name="calendar-blank"/> {ghost.date_operation?.slice(0,10)}</span><span>•</span><span><LineIcon name="credit-card"/> {ghost.account_name}</span>
+        {ghost.raw_description && ghost.raw_description!==ghost.description && <><span>•</span><span style={{fontStyle:'italic'}}><LineIcon name="bank"/> {ghost.raw_description}</span></>}
     </div></>;
 }
 function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankActions,'saveGhostLink'>;close():void}) {
@@ -98,7 +100,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
             <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '680px', maxHeight: '90vh', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
             <div className="modal-header">
                 <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
-                    <div className="modal-header-icon-badge">🔗</div>
+                    <div className="modal-header-icon-badge"><LineIcon name="link"/></div>
                     <div className="modal-header-info">
                         <h3 id="linkGhostTitle" className="modal-header-title" data-i18n="ghost_link_modal_title">{window.i18n?.t('ghost_link_modal_title', 'Lier l\'opération en ligne à la base de données') ?? 'Lier l\'opération en ligne à la base de données'}</h3>
                         <div className="modal-header-desc">Rapprochement manuel avec une opération existante</div>
@@ -120,7 +122,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
                     </div>
                     <div style={{position: 'relative'}}>
                         <input type="text" id="linkGhostSearchInput" className="input-styled" style={{width: '100%', fontSize: '13px', padding: '8px 12px 8px 34px', borderRadius: '8px'}} placeholder={window.i18n?.t('ghost_link_search_placeholder', 'Rechercher par libellé, catégorie ou montant (ex: 45.50)...') ?? 'Rechercher par libellé, catégorie ou montant (ex: 45.50)...'} value={query} onChange={event => setQuery(event.currentTarget.value)} />
-                        <span style={{position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', fontSize: '14px', opacity: '0.5'}}>🔍</span>
+                        <span style={{position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', fontSize: '14px', opacity: '0.5'}}><LineIcon name="magnifying-glass"/></span>
                     </div>
                 </div>
                 <div style={{display: 'flex', flexDirection: 'column', gap: '6px'}}>
@@ -184,7 +186,7 @@ function GhostForm({model,bank,close}:{model:GhostLinkModel;bank:Pick<BankAction
                     {window.i18n?.t('bank_sync_btn_cancel', 'Annuler') ?? 'Annuler'}
                 </button>
                 <button type="button" id="btnSubmitLinkGhost" className="btn btn-primary" onClick={() => void submit()} disabled={!target || selecting || saving}>
-                    <span data-i18n="ghost_link_submit_btn">{window.i18n?.t('ghost_link_submit_btn', '🔗 Lier et pointer l\'opération') ?? '🔗 Lier et pointer l\'opération'}</span>
+                    <span><IconText text={window.i18n?.t('ghost_link_submit_btn', '🔗 Lier et pointer l\'opération') ?? '🔗 Lier et pointer l\'opération'}/></span>
                 </button>
             </div>
         </div>

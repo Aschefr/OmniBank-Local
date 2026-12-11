@@ -19,7 +19,7 @@ export const KeepForecastAmount: StoryObj<typeof OperationLinkPanel> = {
         await userEvent.click(canvas.getByRole('button', { name: /Rechercher/ }));
         await userEvent.click(await canvas.findByRole('button', { name: 'Choisir' }));
         await expect(canvas.getByText('« Tram "A" <local> »')).toBeVisible();
-        await userEvent.click(canvas.getByRole('button', {name:/^Annuler$/}));
+        await userEvent.click(canvas.getAllByRole('button', {name:/^Annuler$/}).at(-1)!);
         await expect(canvas.queryByText('« Tram "A" <local> »')).toBeNull();
         await expect(args.save).not.toHaveBeenCalled();
         await userEvent.click(await canvas.findByRole('button', {name:'Choisir'}));

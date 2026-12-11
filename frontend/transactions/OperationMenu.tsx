@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import {translateUi} from '../locale/translateUi';
 import {useEffect, useRef, useState} from 'react';
 
@@ -39,7 +40,7 @@ export function OperationMenu({items}: {items: OperationCommand[]}) {
         <div ref={menu} id="op_m_menu" className="op-m-menu" hidden={!open || !items.length}>
             {items.map(item => <button type="button" key={item.id} aria-pressed={item.active}
                 className={'op-m-menu-item' + (item.danger ? ' is-danger' : '')}
-                onClick={item.run}>{item.label}</button>)}
+                onClick={item.run}><IconText text={item.label}/></button>)}
         </div>
     </>;
 }

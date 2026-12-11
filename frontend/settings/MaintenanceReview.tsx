@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import { useState, type ReactElement } from 'react';
 import { renderContainer } from '../containerRoot';
 import { InlineDialog } from '../common/InlineDialog';
@@ -18,7 +20,7 @@ export function askReview<T>(build: (finish: (value: T | null) => void) => React
 function Summary({ kind, count, t }: { kind: Kind; count: number; t(key: string): string }) {
     return kind === 'orphan' ? (<div style={{ background: 'var(--bg-surface)', borderRadius: '10px', padding: '14px', marginBottom: '14px', border: '1px solid var(--border-color)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span style={{ fontSize: '20px' }}>🔍</span>
+            <span style={{ fontSize: '20px' }}><LineIcon name="magnifying-glass"/></span>
             <strong style={{ fontSize: '14px' }}>{t('maintenance_orphan_summary')}</strong>
         </div>
         <p style={{ margin: '0', fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.5' }}>
@@ -27,7 +29,7 @@ function Summary({ kind, count, t }: { kind: Kind; count: number; t(key: string)
         </p>
     </div>) : (<div style={{ background: 'var(--bg-surface)', borderRadius: '10px', padding: '14px', marginBottom: '14px', border: '1px solid var(--border-color)', lineHeight: '1.4' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span style={{ fontSize: '20px' }}>💡</span>
+            <span style={{ fontSize: '20px' }}><LineIcon name="lightbulb"/></span>
             <strong style={{ fontSize: '14px', color: 'var(--accent)' }}>{t('maintenance_convert_zeroed_why')}</strong>
         </div>
         <p style={{ margin: '0 0 10px 0', fontSize: '13px', color: 'var(--text-muted)' }}>
@@ -71,14 +73,14 @@ export function RecurrenceReview({ kind, count, groups, t, money, closeTemplate,
                     {t(orphan ? 'wizard_tooltip_select_all' : 'maintenance_convert_zeroed_select_all')}</label></div>
             {visible.map(group => <div key={group.template_id} id={orphan ? undefined : 'wizard-group-' + group.template_id} style={{ marginBottom: 12, border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden' }}>
                 <div style={{ padding: '10px 14px', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 14 }}>🔄</span><strong style={{ fontSize: 13 }}>{group.template_description}</strong>
+                    <span style={{ fontSize: 14 }}><LineIcon name="arrows-clockwise"/></span><strong style={{ fontSize: 13 }}>{group.template_description}</strong>
                     {orphan && group.is_closed && <span style={{ background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)', padding: '2px 8px', borderRadius: 4, fontSize: 12, fontWeight: 700, marginLeft: 8 }}>{t('badge_closed')}</span>}
                     {!orphan && group.fallback_amount != null && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--success-color)', fontWeight: 500 }}>→ {money(group.fallback_amount)}</span>}
                     <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>{group.transactions.length} {orphan ? 'op.' : t('maintenance_convert_zeroed_ops')}</span>
                     {!orphan && <button type="button" className="wizard-close-tpl-btn" data-tpl-id={group.template_id} data-tpl-name={group.template_description}
                         title={t('maintenance_close_recurrence_tooltip')} disabled={closing !== null} onClick={() => closeGroup(group)}
                         style={{ marginLeft: 8, background: 'none', border: '1px solid var(--danger-color)', color: 'var(--danger-color)', borderRadius: 6, padding: '3px 10px', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, transition: 'all .15s', whiteSpace: 'nowrap' }}>
-                        {closing === group.template_id ? '⏳...' : '🚫 ' + t('maintenance_close_recurrence')}</button>}
+                        <IconText text={closing === group.template_id ? '⏳...' : '🚫 ' + t('maintenance_close_recurrence')}/></button>}
                 </div>
                 <div style={{ padding: 0 }}>{group.transactions.map(tx => <label key={tx.id} className="maintenance-review-row" style={{ '--review-hover': orphan ? 'color-mix(in srgb, var(--danger) 4%, transparent)' : 'rgba(var(--accent-rgb), 0.04)', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderBottom: '1px solid var(--border-color)', cursor: 'pointer', transition: 'background 0.15s' } as React.CSSProperties}>
                     <input type="checkbox" className={kind + '-tx-cb'} value={tx.id} checked={!unchecked.has(tx.id)} style={{ width: 16, height: 16, flexShrink: 0 }}
@@ -90,7 +92,7 @@ export function RecurrenceReview({ kind, count, groups, t, money, closeTemplate,
                         <span style={{ fontWeight: 700, minWidth: 80, textAlign: 'right' }}>{money(tx.amount)}</span>
                     </span></label>)}</div></div>)}
             {orphan && <div style={{ padding: 10, background: 'color-mix(in srgb, var(--danger) 6%, transparent)', borderRadius: 8, border: '1px solid color-mix(in srgb, var(--danger) 20%, transparent)', marginTop: 8 }}>
-                <p style={{ fontSize: 12, color: 'var(--danger)', margin: 0, fontWeight: 500 }}>⚠️ {t('maintenance_orphan_warning')}</p></div>}
+                <p style={{ fontSize: 12, color: 'var(--danger)', margin: 0, fontWeight: 500 }}><LineIcon name="warning"/> {t('maintenance_orphan_warning')}</p></div>}
         </div>
     </ReviewFrame>;
 }

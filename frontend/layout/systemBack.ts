@@ -87,6 +87,17 @@ export function handleSystemBack(): SystemBackStep {
         closeOverlay(overlay);
         return 'overlay';
     }
+    // Assistant de démarrage : le retour suit son bouton « Retour » ; sur la première page, le système réduit l'application
+    const wizard = document.getElementById('setupWizardOverlay');
+    if (wizard && shown(wizard)) {
+        const previous = [...wizard.querySelectorAll<HTMLButtonElement>('[data-wizard-back]')].filter(button => shown(button) && !button.disabled).at(-1);
+        if (previous) {
+            previous.click();
+            return 'overlay';
+        }
+        const step = window.SetupWizard?.currentStep ?? 0;
+        return step === 0 ? 'exit' : 'overlay';
+    }
     if (!window.dispatchEvent(new Event(dismissMobileSidebar, {cancelable: true}))) return 'sidebar';
     const app = window.app;
     const view = app?.currentView;

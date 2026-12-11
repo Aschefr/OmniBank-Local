@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {AutomationSwitch, useAutomationMaster} from '../autopilot/AutomationSwitch';
 import type {LearnedRule} from './smartLabels';
 import {useEffect, useRef, useState} from 'react';
@@ -43,7 +45,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
         const desc = window.i18n?.t('smart_label_automations_desc') || 'Configurez l\'auto-apprentissage des commerçants et la création autonome des catégories manquantes.';
 
     const badge = (<span className="badge" title={window.i18n?.t('autopilot_badge_driven_hint') || 'Cet automatisme est actuellement actif sous le contrôle de l\'Auto-Pilote.'} style={{fontSize: '12px', fontWeight: '700', padding: '2px 7px', borderRadius: '4px', background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', border: '1px solid color-mix(in srgb, var(--success) 30%, transparent)', display: 'inline-flex', alignItems: 'center', gap: '4px'}}>
-                🤖 {window.i18n?.t('autopilot_badge_driven') || 'Auto-Pilote'}
+                <LineIcon name="robot"/> {window.i18n?.t('autopilot_badge_driven') || 'Auto-Pilote'}
             </span>);
     return <div id="smartLabelsAutomationsModal" role="dialog" aria-modal="true" aria-label={title} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }} onClick={event => { if (event.target === event.currentTarget) close(); }} className="modal-overlay" style={{position: 'fixed', inset: '0', zIndex: '10000', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflowY: 'auto', padding: 'clamp(12px, 3vh, 24px) clamp(8px, 2vw, 16px)', boxSizing: 'border-box'}}>
 <div className="modal smart-labels-automations-modal" style={{width: '96%', maxWidth: '640px', minWidth: '0', maxHeight: 'min(90vh, 90dvh)', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '9px', boxShadow: 'var(--shadow-md)', padding: '0', overflow: 'hidden', animation: 'modalFadeIn 0.3s ease'}}>
@@ -52,7 +54,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                 <div className="automations-modal-header">
                     <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
                         <div className="modal-header-icon-badge">
-                            ⚙️
+                            <LineIcon name="gear-six"/>
                         </div>
                         <div className="modal-header-info">
                             <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
@@ -78,16 +80,16 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                                 <input type="checkbox" id="cfg_auto_create_missing_categories" checked={isCreateCats} onChange={event => setCreateCats(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isCreateCatsAp ? 'var(--success)' : 'var(--accent, var(--accent))', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
-                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>📁</span> <span>{window.i18n?.t('autopilot_subtoggle_auto_create_missing_categories') || 'Création automatique des catégories manquantes'}</span></span>
+                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span><LineIcon name="folder-simple"/></span> <span>{window.i18n?.t('autopilot_subtoggle_auto_create_missing_categories') || 'Création automatique des catégories manquantes'}</span></span>
                                         {isCreateCatsAp ? badge : ''}
                                     </div>
                                     <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px', lineHeight: '1.4'}}>
                                         {window.i18n?.t('smart_label_auto_create_cats_desc') || 'Crée automatiquement les catégories issues de vos relevés, des règles marchands ou déduites par l\'IA lorsqu\'elles n\'existent pas encore.'}
                                     </div>
                                     <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px', padding: '6px 10px', borderRadius: '6px', background: 'var(--bg-surface)', border: '1px dashed var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
-                                        <span>{window.i18n?.t('smart_label_engine_deterministic_hint') || '⚙️ Mode Déterministe : 100% hors-ligne (colonnes de relevés et règles marchands).'}</span>
+                                        <span><IconText text={window.i18n?.t('smart_label_engine_deterministic_hint') || '⚙️ Mode Déterministe : 100% hors-ligne (colonnes de relevés et règles marchands).'}/></span>
                                         <span style={{fontSize: '12px', fontWeight: '600', padding: '2px 7px', borderRadius: '4px', background: isAiEnabled ? 'rgba(var(--accent-rgb),  0.15)' : 'rgba(148, 163, 184, 0.15)', color: isAiEnabled ? 'var(--accent, var(--accent))' : 'var(--text-muted)'}}>
-                                            {isAiEnabled ? (window.i18n?.t('smart_label_engine_ai_active_hint') || '🤖 IA locale active (enrichissement sémantique)') : (window.i18n?.t('smart_label_engine_ai_disabled_hint') || '⚪ IA désactivée (mode 100% déterministe)')}
+                                            <IconText text={isAiEnabled ? (window.i18n?.t('smart_label_engine_ai_active_hint') || '🤖 IA locale active (enrichissement sémantique)') : (window.i18n?.t('smart_label_engine_ai_disabled_hint') || '⚪ IA désactivée (mode 100% déterministe)')}/>
                                         </span>
                                     </div>
                                 </div>
@@ -101,7 +103,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                                 <input type="checkbox" id="cfg_auto_assign_chameleon_fallback" checked={isChameleon} onChange={event => setChameleon(event.currentTarget.checked)} style={{marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: isChameleonAp ? 'var(--success)' : 'var(--accent, var(--accent))', cursor: 'pointer'}}/>
                                 <div style={{flex: '1', minWidth: '0'}}>
                                     <div style={{fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px'}}>
-                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span>🦎</span> <span>{window.i18n?.t('autopilot_subtoggle_auto_assign_chameleon_fallback') || 'Affectation automatique des marchands polyvalents'}</span></span>
+                                        <span style={{display: 'flex', alignItems: 'center', gap: '6px'}}><span></span> <span>{window.i18n?.t('autopilot_subtoggle_auto_assign_chameleon_fallback') || 'Affectation automatique des marchands polyvalents'}</span></span>
                                         {isChameleonAp ? badge : ''}
                                     </div>
                                     <div style={{fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px', lineHeight: '1.4'}}>
@@ -115,7 +117,7 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                         <div style={{border: '1px solid var(--border-color)', borderRadius: '10px', padding: '12px 14px', background: 'var(--bg-surface)'}}>
                             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px'}}>
                                 <span style={{fontSize: '12.5px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px'}}>
-                                    <span>📜</span> <span>{window.i18n?.t('smart_label_auto_history_title') || 'Dernières règles & catégories apprises'}</span>
+                                    <span><LineIcon name="file-text"/></span> <span>{window.i18n?.t('smart_label_auto_history_title') || 'Dernières règles & catégories apprises'}</span>
                                 </span>
                             </div>
                             <div id="smartLabelRecentAutomationsList" style={{display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '240px', overflowY: 'auto', paddingRight: '2px', scrollbarWidth: 'thin'}}>
@@ -125,11 +127,11 @@ export function SmartLabelAutomations({cfg, close, save, loadHistory}: Props) {
                                         const date = rule.created_at && new Date(rule.created_at).toLocaleString(document.documentElement.lang || undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
                                         return <div key={rule.raw_pattern+index} style={{padding:'8px 10px',borderRadius:8,background:'var(--bg-base)',border:'1px solid var(--border-color)',fontSize:12}}>
                                             <div style={{display:'flex',alignItems:'center',gap:6}}>
-                                                <span className="badge">🧠 {window.i18n.t('smart_label_learned_rule')}</span>
+                                                <span className="badge"><LineIcon name="brain"/> {window.i18n.t('smart_label_learned_rule')}</span>
                                                 <strong title={rule.raw_pattern} style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{rule.clean_label || rule.raw_pattern}</strong>
                                                 {rule.is_multi_category && <span className="badge">Multi</span>}
                                             </div>
-                                            <div style={{display:'flex',justifyContent:'space-between',gap:8,color:'var(--text-muted)'}}><span title={category}>📁 {category}</span>{date && <span>🕒 {date}</span>}</div>
+                                            <div style={{display:'flex',justifyContent:'space-between',gap:8,color:'var(--text-muted)'}}><span title={category}><LineIcon name="folder-simple"/> {category}</span>{date && <span><LineIcon name="clock"/> {date}</span>}</div>
                                         </div>;
                                     }) : <em>{window.i18n.t('smart_label_auto_history_empty')}</em>}
                             </div>

@@ -75,7 +75,7 @@ export function RecurrenceTimeline(screen: TimelineProps) {
                 })}</div>
             </div>;
     return <><FloatingHeader position={floating.position}>{heading(true)}</FloatingHeader>
-        <div className="gantt-mobile-swipe-hint"><span>👉</span> <span>{t('rec_gantt_scroll_hint')}</span></div>
+        <div className="gantt-mobile-swipe-hint"><span></span> <span>{t('rec_gantt_scroll_hint')}</span></div>
         <div ref={floating.box} className="gantt-scroll-wrapper" style={{ border: '1px solid var(--border-color)', borderRadius: 10, marginTop: 6, overflowX: 'auto', WebkitOverflowScrolling: 'touch', width: '100%' }}>
             {heading()}
             {templates.map(row => {

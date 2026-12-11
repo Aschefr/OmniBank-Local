@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -76,7 +77,7 @@ export function AccountDialog({ mode, account: a, suggestedAmount = 0, t, money,
             setBusy(true);
             try { await save(new FormData(e.currentTarget)); } finally { setBusy(false); }
         }}>
-            <div className="modal-header"><div className="modal-header-icon-badge badge-accent">{interest ? '🎁' : '💳'}</div>
+            <div className="modal-header"><div className="modal-header-icon-badge badge-accent"><LineIcon name={interest ? 'coins' : 'credit-card'}/></div>
                 <div className="modal-header-info"><h3 className="modal-header-title" id="accEditTitle">{title}</h3>
                     {!newAccount && <div className="modal-header-desc">{a.name} ({currency})</div>}</div>
                 <button type="button" disabled={busy} className="modal-close-btn" onClick={close} aria-label={t('btn_close')}>✕</button></div>

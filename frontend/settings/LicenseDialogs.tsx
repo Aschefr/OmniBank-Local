@@ -85,7 +85,7 @@ function LicenseContract({license}: Pick<ShellActions, 'license'>) {
     }, [license]);
 
     return <div id="licenseContractModal" className="modal-overlay" role="dialog" aria-modal="true"
-        aria-labelledby="licenseContractTitle" style={{display: 'flex', zIndex: '10003'}}>
+        aria-labelledby="licenseContractTitle" style={{display: 'flex'}}>
         <div className="modal license-contract-modal">
             <div className="modal-header">
                 <div className="modal-header-info"><h3 id="licenseContractTitle" className="modal-header-title">{t('license_contract_title')}</h3></div>

@@ -1,3 +1,4 @@
+import {EmojiIcon} from './IconText';
 import {LineIcon} from './LineIcon';
 import {useDismissibleMenu} from './useDismissibleMenu';
 
@@ -15,12 +16,12 @@ export function ThemePicker({mobile, themes, selected, t, choose}: Props) {
         const check = active && <span className={mobile ? 'mobile-theme-check' : 'theme-check'}>✓</span>;
         if (mobile) return <button type="button" key={theme.id} className={'mobile-theme-item' + (active ? ' active' : '')}
             aria-pressed={active} onClick={() => choose(theme.id)}>
-            <span style={{display:'flex', alignItems:'center', gap:8}}><span>{theme.icon}</span><span>{name}</span></span>{check}
+            <span style={{display:'flex', alignItems:'center', gap:8}}><EmojiIcon emoji={theme.icon}/><span>{name}</span></span>{check}
         </button>;
         return <div key={theme.id} role="button" tabIndex={0} aria-pressed={active} data-theme-id={theme.id}
             className={'theme-menu-option' + (active ? ' active' : '')} onClick={() => choose(theme.id)}
             onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(theme.id); } }}>
-            <div className="theme-option-left"><span className="theme-option-icon">{theme.icon}</span>
+            <div className="theme-option-left"><span className="theme-option-icon"><EmojiIcon emoji={theme.icon}/></span>
                 <div className="theme-option-info"><span className="theme-option-name">{name}</span></div>
             </div>{check}
         </div>;

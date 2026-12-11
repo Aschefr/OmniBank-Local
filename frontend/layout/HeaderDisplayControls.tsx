@@ -10,7 +10,7 @@ export function HeaderDisplayControls({preferences, mobile}: {preferences: Displ
             className={mobile ? 'btn btn-secondary mobile-quick-btn' : compact ? 'toggle-active' : undefined}
             title={mobile ? 'Affichage compact' : translateUi('tooltip_compact_mode','Affichage compact')} data-i18n-title={mobile ? undefined : 'tooltip_compact_mode'}
             style={mobile ? undefined : {fontSize: '15px', lineHeight: '1'}} onClick={() => preferences.toggle('compact')}>
-            {mobile ? <>📐 <span data-i18n="mobile_action_compact">{translateUi("mobile_action_compact", "Compact")}</span></> :
+            {mobile ? <><LineIcon name="sliders-horizontal"/> <span data-i18n="mobile_action_compact">{translateUi("mobile_action_compact", "Compact")}</span></> :
                 <svg id="compactIcon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                     {(compact ? [1, 5, 9, 13] : [2, 7, 12]).map(y =>
                         <rect key={y} y={y} width="16" height={compact ? 1.5 : 2.5} rx={compact ? 0.75 : 1}/>)}
@@ -20,7 +20,7 @@ export function HeaderDisplayControls({preferences, mobile}: {preferences: Displ
             className={mobile ? 'btn btn-secondary mobile-quick-btn' : privacy ? 'toggle-active' : undefined}
             title={mobile ? 'Masquer les montants' : translateUi('tooltip_hide_amounts','Masquer les montants')} data-i18n-title={mobile ? undefined : 'tooltip_hide_amounts'}
             onClick={() => preferences.toggle('privacy')}>
-            {mobile ? <>👁️ <span data-i18n="mobile_action_privacy">{translateUi("mobile_action_privacy", "Masquer")}</span></> : <LineIcon name={privacy ? 'eye-slash' : 'eye'} size={17} />}
+            {mobile ? <><LineIcon name="eye"/> <span data-i18n="mobile_action_privacy">{translateUi("mobile_action_privacy", "Masquer")}</span></> : <LineIcon name={privacy ? 'eye-slash' : 'eye'} size={17} />}
         </button>
     </>;
 }

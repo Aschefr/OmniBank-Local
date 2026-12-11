@@ -21,9 +21,9 @@ function ScenarioMenu({ scenario, controls }: { scenario: Scenario; controls: Si
         <button ref={trigger} className="btn btn-ghost btn-xs" style={{ fontSize: 16, padding: '2px 6px', lineHeight: 1 }}
             title={controls.t('sim_scenario_actions')} aria-expanded={open} onClick={() => setOpen(!open)}>⋮</button>
         <div className={'sim-scenario-dropdown' + (open ? ' open' : '')} onClick={() => setOpen(false)}>
-            <button onClick={() => controls.duplicateScenario(scenario.id)}>📋 {controls.t('sim_btn_duplicate')}</button>
-            <button onClick={() => controls.openEditScenarioModal(scenario.id)}>✏️ {controls.t('sim_btn_edit')}</button>
-            <button style={{ color: 'var(--danger)' }} onClick={() => controls.deleteScenario(scenario.id)}>🗑️ {controls.t('sim_btn_delete')}</button>
+            <button onClick={() => controls.duplicateScenario(scenario.id)}><LineIcon name="clipboard-text"/> {controls.t('sim_btn_duplicate')}</button>
+            <button onClick={() => controls.openEditScenarioModal(scenario.id)}><LineIcon name="pencil-simple"/> {controls.t('sim_btn_edit')}</button>
+            <button style={{ color: 'var(--danger)' }} onClick={() => controls.deleteScenario(scenario.id)}><LineIcon name="trash"/> {controls.t('sim_btn_delete')}</button>
         </div>
     </div>;
 }

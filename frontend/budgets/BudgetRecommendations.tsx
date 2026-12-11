@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import type {ReactNode} from 'react';
 import {renderBudgetOutlet} from './BudgetOutlet';
 import type {Notice,suggestionImpact} from './autopilot';
@@ -37,7 +38,7 @@ function RecommendationStrip(props:Props) {
         const label=t(deterministic ? 'budget_auto_det_analyzing_title' : 'budget_auto_ai_analyzing_title');
         return <div className="budget-suggestions-strip budget-strip-analyzing" role="region" aria-label={label}>
             <div className="budget-strip-left"><span className="budget-monitoring-pulse-dot" style={{background:'var(--accent)',boxShadow:'0 0 8px var(--accent)'}} title={label}/>
-                <div className="budget-strip-info"><span className="budget-strip-title" style={titleStyle}><strong style={{color:'var(--accent)'}}>{deterministic ? '⚡' : '🤖'} {label}</strong>
+                <div className="budget-strip-info"><span className="budget-strip-title" style={titleStyle}><strong style={{color:'var(--accent)'}}><LineIcon name={deterministic ? 'lightning' : 'robot'}/> {label}</strong>
                     <span style={{fontSize:12,color:'var(--text-muted)'}}>{step || t(deterministic ? 'budget_auto_det_step_grouping' : 'budget_auto_ai_analyzing_step')}</span></span></div></div>
             <div className="budget-strip-right" style={{display:'flex',alignItems:'center',gap:12}}>
                 <div className="budget-ai-progress-bar-wrap" role="progressbar" aria-label={label} aria-valuenow={percent} style={{width:130,height:7,background:'var(--border-color)',borderRadius:4,overflow:'hidden',position:'relative'}}>
@@ -68,12 +69,12 @@ function RecommendationStrip(props:Props) {
     const impactRow=(label:string,amount:ReactNode)=><div className="autopilot-tooltip-summary-row"><span className="autopilot-tooltip-cat-name">{label}</span><span className="autopilot-tooltip-cat-sum">{amount}</span></div>;
     const review=t('budget_suggestions_review_btn'),dismiss=t('budget_auto_btn_dismiss_all_month');
     return <div className="budget-suggestions-strip" role="region" aria-label={t('autopilot_budget_summary_title')}>
-        <div className="budget-strip-left"><span className="budget-strip-icon">💡</span><div className="budget-strip-info">
+        <div className="budget-strip-left"><span className="budget-strip-icon"><LineIcon name="lightbulb"/></span><div className="budget-strip-info">
             <span className="budget-strip-title"><strong>{t(count===1 ? 'budget_strip_suggestion_one' : 'budget_strip_suggestion_many',{n:count})}</strong>{' '}
                 <span className="budget-strip-sub">({[r && adjusts,c && creations].filter(Boolean).join(', ')}){lastRun}</span></span>
             <div className="autopilot-tooltip-wrapper budget-strip-tooltip-wrapper"><span className={'budget-strip-impact-pill '+signClass(net)} tabIndex={0} role="button" aria-label={t('autopilot_budget_summary_total_impact')}>
-                <span>{t('budget_strip_net')} : <span className="privacy-blur">{signed(net)}{units}</span></span><span className="autopilot-info-icon">ℹ️</span></span>
-                <div className="autopilot-tooltip-popover autopilot-summary-popover"><div className="autopilot-tooltip-title"><span>📊 {t('autopilot_budget_summary_title')}</span></div>
+                <span>{t('budget_strip_net')} : <span className="privacy-blur">{signed(net)}{units}</span></span><span className="autopilot-info-icon"><LineIcon name="info"/></span></span>
+                <div className="autopilot-tooltip-popover autopilot-summary-popover"><div className="autopilot-tooltip-title"><span><LineIcon name="chart-bar"/> {t('autopilot_budget_summary_title')}</span></div>
                     <div className="autopilot-tooltip-content">{c>0 && impactRow('✨ '+creations,<strong className="privacy-blur">+{money(impact.creationsTotal)}{units}</strong>)}
                         {r>0 && impactRow('📊 '+adjusts,<><span className="privacy-blur" style={{textDecoration:'line-through',opacity:0.7}}>{money(impact.recalibOldTotal)}</span> → <strong className="privacy-blur">{money(impact.recalibNewTotal)}</strong>{' '}
                             <span className={signClass(delta)+' privacy-blur'} style={{fontSize:12,marginLeft:4}}>({signed(delta)})</span></>)}

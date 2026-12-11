@@ -485,6 +485,21 @@
     box-shadow: 0 16px 48px rgba(51, 102, 255, 0.45);
 }
 
+/* Bouton Retour de l'assistant : un vrai bouton (contour, icône) plutôt qu'un simple texte gris */
+.wizard-btn-ghost.wizard-btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px 10px 12px;
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--text-main) 4%, transparent);
+}
+.wizard-btn-ghost.wizard-btn-back:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
 /* Nav footer */
 .wizard-nav {
     display: flex;
@@ -1295,6 +1310,40 @@
     max-width: 400px;
 }
 
+/* Assistant : titre sur toute la largeur, puis « Soumis à clé de licence » à côté de l'interrupteur */
+.wizard-org-toggle {
+    max-width: 440px;
+    padding: 14px 18px;
+}
+.wizard-org-toggle .wizard-ai-toggle-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    column-gap: 10px;
+    row-gap: 6px;
+    align-items: center;
+    text-align: left;
+}
+.wizard-org-toggle .org-mode-label { display: contents; }
+.wizard-org-toggle .org-mode-label > :first-child { grid-column: 2 / 4; grid-row: 1; }
+.wizard-org-toggle .org-license-chip { grid-column: 2; grid-row: 2; justify-self: start; }
+.wizard-org-toggle .wizard-toggle { grid-column: 3; grid-row: 2; }
+.wizard-org-toggle .wizard-hint { margin-top: 8px; }
+
+/* Étape Profil, au retour : le PIN déjà posé est signalé au lieu d'un formulaire vide */
+.wizard-pin-saved {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+    font-size: 12.5px;
+    color: var(--text-main);
+    text-align: left;
+}
+.wizard-pin-saved .line-ico { color: var(--success); flex: none; margin-top: 1px; }
+.wizard-toggle input:disabled + .wizard-toggle-slider { cursor: default; opacity: 0.7; }
+
 /* Try section */
 .wizard-try-section {
     text-align: center;
@@ -1374,8 +1423,8 @@
 /* Wizard Theme Picker */
 .wizard-theme-picker {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
     width: 100%;
     max-width: 440px;
     margin: 14px auto;
@@ -1385,7 +1434,8 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 14px;
+    padding: 10px 12px;
+    min-width: 0;
     background: var(--bg-base);
     border: 1.5px solid var(--border-color);
     border-radius: 8px;
@@ -1696,6 +1746,21 @@
 /* ── Phase 10: License Modal ──────────────────────────────────────── */
 .license-modal {
     max-width: 440px;
+}
+/* La licence s'ouvre aussi depuis l'assistant de démarrage (mode Organisation) : au-dessus de lui */
+/* body + classe : plus fort que la règle téléphone/tablette de mobile.css qui force toutes les fenêtres à 10000 !important */
+body #licenseModal.modal-overlay { z-index: 10010 !important; }
+body #licenseContractModal.modal-overlay { z-index: 10011 !important; }
+
+/* Mention « soumis à clé de licence » sous le libellé du mode Organisation (assistant et Réglages) */
+.org-mode-label { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
+.org-license-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; line-height: 1.4;
+    color: var(--warning);
+    background: color-mix(in srgb, var(--warning) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
 }
 .license-modal-form {
     text-align: left;

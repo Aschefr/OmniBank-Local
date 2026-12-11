@@ -1,3 +1,5 @@
+import {EmojiIcon, IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import type {CSSProperties} from 'react';
 import {occurrenceFlags, type Occurrence} from './series';
 
@@ -16,7 +18,7 @@ export interface SegmentProps {
 }
 
 function Action({icon, label, onClick, style}: {icon: string; label: string; onClick(): void; style?: CSSProperties}) {
-    return <button className="gantt-popover-item" style={style} onClick={onClick}>{icon} {label}</button>;
+    return <button className="gantt-popover-item" style={style} onClick={onClick}><EmojiIcon emoji={icon}/> {label}</button>;
 }
 
 export function SegmentMenu({tx, closed, automation, money, t, busy, ...actions}: SegmentProps & {busy?: boolean}) {
@@ -31,15 +33,15 @@ export function SegmentMenu({tx, closed, automation, money, t, busy, ...actions}
                 <span>{t('rec_popover_title')}</span>
                 {(adjusted || autoSkipped) && <span style={{display:'inline-block',fontSize:12,background:adjusted ? 'rgba(var(--accent-rgb), .15)' : 'color-mix(in srgb, var(--warning) 15%, transparent)',
                     color:adjusted ? 'var(--accent)' : 'var(--warning)',padding:'1px 6px',borderRadius:4,marginLeft:6}}>
-                    {adjusted ? '⚡ '+t('rec_status_auto_adjusted') : '⏭️ '+t('rec_status_auto_skipped')}</span>}
+                    <IconText text={adjusted ? '⚡ '+t('rec_status_auto_adjusted') : '⏭️ '+t('rec_status_auto_skipped')}/></span>}
             </div>
             <div style={{fontSize:12,fontWeight:600,color:'var(--text-main)',marginTop:4,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{tx.description}</div>
-            <div style={{fontSize:12,color:'var(--text-muted)',marginTop:2}}>📅 {date} • <span className="privacy-blur">{money(tx.amount)}</span></div>
+            <div style={{fontSize:12,color:'var(--text-muted)',marginTop:2}}><LineIcon name="calendar-blank"/> {date} • <span className="privacy-blur">{money(tx.amount)}</span></div>
             {review && <div className="rec-segment-banner review">
-                <strong><span>⚠️</span><span>{t('rec_segment_uncertain').replace('{conf}', String(confidence))}</span></strong>
+                <strong><span><LineIcon name="warning"/></span><span>{t('rec_segment_uncertain').replace('{conf}', String(confidence))}</span></strong>
                 <div>{t('rec_segment_verify')}</div></div>}
             {automation && <div className="rec-segment-banner automation">
-                <strong><span>⚙️</span><span>{t('rec_popover_automation_title')}</span></strong>
+                <strong><span><LineIcon name="gear-six"/></span><span>{t('rec_popover_automation_title')}</span></strong>
                 <div>{automation}</div></div>}
         </div>
         <fieldset disabled={busy} style={{border:0,margin:0,padding:0,minWidth:0}}>

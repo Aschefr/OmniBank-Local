@@ -238,3 +238,33 @@ export const EdgeSwipeGoesBack: StoryObj<typeof Page> = {
         }
     },
 };
+
+// Assistant de démarrage : le retour système suit son bouton « Retour » ; sur la première page, il laisse le système réduire l'application
+function WizardPage() {
+    const [step, setStep] = useState(1);
+    useEffect(() => {
+        const previous = window.SetupWizard;
+        window.SetupWizard = {show() {}, _onBankChanged() {}, currentStep: step};
+        return () => { window.SetupWizard = previous; };
+    }, [step]);
+    return <div id="setupWizardOverlay" style={{position: 'fixed', inset: 0, background: '#111'}}>
+        <button id="wizardSkipBtn" className="wizard-skip-btn">✕ Passer l'assistant</button>
+        <p>Étape {step}</p>
+        {step > 0 && <button className="wizard-btn-ghost wizard-btn-back" data-wizard-back onClick={() => setStep(step - 1)}>Retour</button>}
+    </div>;
+}
+
+export const BackInSetupWizard: StoryObj<typeof WizardPage> = {
+    render: () => <WizardPage />,
+    play: async ({canvas}) => {
+        const restore = withApp(fakeApp('config', true));
+        try {
+            await expect(handleSystemBack()).toBe('overlay');
+            await expect(await canvas.findByText('Étape 0')).toBeVisible();
+            await waitFor(() => expect(window.SetupWizard?.currentStep).toBe(0));
+            await expect(handleSystemBack()).toBe('exit');
+            await expect(canvas.getByText('Étape 0')).toBeVisible();
+            await expect(window.app?.navigate?.back).not.toHaveBeenCalled();
+        } finally { restore(); }
+    },
+};

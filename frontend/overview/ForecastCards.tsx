@@ -1,3 +1,5 @@
+import {EmojiIcon} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {flushSync} from 'react-dom';
 import {containerRoot} from '../containerRoot';
 
@@ -13,7 +15,7 @@ export function ForecastCards({cards,select}:Props) {
         onClick={() => select(card.key)} onKeyDown={event => {
             if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); select(card.key);}
         }}>
-        <div className="cockpit-forecast-kpi-top"><span className="cockpit-forecast-kpi-icon">{card.icon}</span>{' '}
+        <div className="cockpit-forecast-kpi-top"><span className="cockpit-forecast-kpi-icon"><EmojiIcon emoji={card.icon}/></span>{' '}
             <span className="cockpit-forecast-kpi-label">{card.label}</span></div>
         <div className={'cockpit-forecast-kpi-val ' + card.color + ' privacy-blur'}>{card.value}</div>
         <div className="cockpit-forecast-kpi-sub">{card.hint}
@@ -30,14 +32,14 @@ interface Header {
 
 export function mountForecastLoading(host:HTMLElement) {
     flushSync(() => containerRoot(host).render(<div className="cockpit-forecast-loading"
-        style={{textAlign:'center',padding:16,color:'var(--text-muted)'}}>⏳ Chargement des prévisions...</div>));
+        style={{textAlign:'center',padding:16,color:'var(--text-muted)'}}><LineIcon name="hourglass"/> Chargement des prévisions...</div>));
 }
 
 export function ForecastPanel({header,cards,select}: Props & {header:Header}) {
     return <>
         <div className="cockpit-forecast-header">
             <div className="cockpit-forecast-title-group">
-                <h3 className="cockpit-forecast-main-title">🔮 <span data-i18n={header.titleKey}>{header.title}</span></h3>
+                <h3 className="cockpit-forecast-main-title"><LineIcon name="sparkle"/> <span data-i18n={header.titleKey}>{header.title}</span></h3>
                 <span className={'cockpit-forecast-month-badge' + (header.byPeriod ? ' is-period' : '')} title={header.monthHint}>{header.badge}</span>
                 <span className={'cockpit-forecast-season-badge badge-' + header.seasonBadge.kind} title={header.seasonTooltip}>{header.seasonBadge.text}</span>
             </div>

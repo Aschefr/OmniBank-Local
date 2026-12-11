@@ -30,3 +30,13 @@ export const Configure:StoryObj<typeof AutomationSetup> = {
         await expect(args.save).toHaveBeenCalledWith({enabled:false,url:'http://localhost:11434',reports:true,model:''});
     },
 };
+
+// La glissière visible de l'interrupteur Auto-Pilote le bascule (la case elle-même est invisible)
+export const SliderSwitchesAutopilot:StoryObj<typeof AutomationSetup> = {
+    play:async ({canvasElement,args,userEvent}) => {
+        const slider = canvasElement.querySelector('#wizAutopilotToggle + .wizard-toggle-slider');
+        await expect(slider).not.toBeNull();
+        await userEvent.click(slider as HTMLElement);
+        await expect(args.enable).toHaveBeenCalledWith(false);
+    },
+};

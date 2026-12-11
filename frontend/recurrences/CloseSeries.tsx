@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import {SeriesDialogFrame} from './SeriesDialogFrame';
 import {useRef, useState} from 'react';
 import {mountSeriesDialog} from './recurrenceEffects';
@@ -47,7 +48,7 @@ export function CloseSeries({description, today, monthEnd, t, close, save}: Prop
                     </div>
                 </div>
                 <div className="modal-footer-pinned"><button type="button" className="btn btn-secondary" disabled={saving} onClick={cancel}>{t('btn_cancel')}</button>
-                    <button type="submit" className="btn btn-danger" disabled={saving} style={{background:'var(--danger,#ff5630)',color:'#fff'}}>{saving ? '⏳ ...' : t('rec_close_confirm_btn')}</button></div>
+                    <button type="submit" className="btn btn-danger" disabled={saving} style={{background:'var(--danger,#ff5630)',color:'#fff'}}><IconText text={saving ? '⏳ ...' : t('rec_close_confirm_btn')}/></button></div>
             </form>
     </SeriesDialogFrame>;
 }

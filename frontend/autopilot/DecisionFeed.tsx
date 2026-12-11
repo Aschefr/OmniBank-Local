@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import type { RowActions } from './DecisionRow';
 import { createRef, useImperativeHandle, useState } from 'react';
 import { BatchCard, type DecisionBatch } from './BatchCard';
@@ -181,7 +182,7 @@ export function DecisionFeed({
                             disabled={query.page <= 0}
                             onClick={() => change({ ...query, page: query.page - 1 })}
                         >
-                            {t('autopilot_feed_pagination_prev')}
+                            <LineIcon name="caret-left"/> {t('autopilot_feed_pagination_prev')}
                         </button>
                         <button
                             id="apNextPageBtn"
@@ -189,7 +190,7 @@ export function DecisionFeed({
                             disabled={query.page >= pages - 1}
                             onClick={() => change({ ...query, page: query.page + 1 })}
                         >
-                            {t('autopilot_feed_pagination_next')}
+                            {t('autopilot_feed_pagination_next')} <LineIcon name="caret-right"/>
                         </button>
                     </div>
                 </div>

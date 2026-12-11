@@ -1,3 +1,4 @@
+import {EmojiIcon} from '../layout/IconText';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -31,7 +32,7 @@ export function SettingsThemes({ themes, currentTheme, applyTheme, t }: Settings
             const choose = () => { setSelected(theme.id); applyTheme(theme.id); };
             return <div key={theme.id} role="button" tabIndex={0} aria-pressed={active} className={'theme-card theme-card-' + theme.id + (active ? ' active' : '')}
                 onClick={choose} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } }}>
-                <div className="theme-card-header"><div className="theme-card-title"><span className="theme-card-icon">{theme.icon}</span><span>{t(theme.nameKey)}</span></div>
+                <div className="theme-card-header"><div className="theme-card-title"><span className="theme-card-icon"><EmojiIcon emoji={theme.icon}/></span><span>{t(theme.nameKey)}</span></div>
                     <div className={'theme-card-radio' + (active ? ' active' : '')}><span className="theme-card-radio-dot" /></div></div>
                 <div className={'theme-card-ui-mockup theme-mockup-' + theme.id}><div className="theme-mockup-header"><div className="theme-mockup-dots">
                     {['var(--danger)','var(--warning)','var(--success)'].map(color => <span key={color} style={{ background: color }} />)}</div><span className="theme-mockup-badge">{theme.type.toUpperCase()}</span></div>

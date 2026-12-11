@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, useState, useSyncExternalStore} from 'react';
 import type {App} from '../app';
 import {permissiveMatch} from '../common/format';
@@ -63,10 +65,10 @@ export function NotificationPanel({app, locale, data, aiReady}:{app:Actions; loc
             <div className="notif-header-top">
                 <div className="notif-tabs">
                     <button id="notifTabActive" className={'notif-tab-btn'+(archived ? '' : ' active')} onClick={() => setArchived(false)}>
-                        📥 <span>{t('notif_tab_active')}</span> <span id="notifActiveUnreadBadge" className="notif-tab-badge" style={{display:badge ? 'inline-block' : 'none'}}>{badge}</span>
+                        <LineIcon name="tray"/> <span>{t('notif_tab_active')}</span> <span id="notifActiveUnreadBadge" className="notif-tab-badge" style={{display:badge ? 'inline-block' : 'none'}}>{badge}</span>
                     </button>
                     <button id="notifTabArchived" className={'notif-tab-btn'+(archived ? ' active' : '')} onClick={() => setArchived(true)}>
-                        🗄️ <span>{t('notif_tab_archived')}</span> <span id="notifArchivedBadge" className="notif-tab-badge" style={{display:data.archived.length ? 'inline-block' : 'none'}}>{data.archived.length}</span>
+                        <LineIcon name="folder-simple"/> <span>{t('notif_tab_archived')}</span> <span id="notifArchivedBadge" className="notif-tab-badge" style={{display:data.archived.length ? 'inline-block' : 'none'}}>{data.archived.length}</span>
                     </button>
                 </div>
                 <div id="notifActiveActions" className="notif-header-actions" style={{display:archived ? 'none' : 'flex'}}>
@@ -76,23 +78,23 @@ export function NotificationPanel({app, locale, data, aiReady}:{app:Actions; loc
                     </a>
                     <a id="archiveAllNotifsBtn" href="#" className="notif-action-btn" style={{display:data.active.length ? 'inline-flex' : 'none'}}
                         title={t('notif_btn_archive_all')} onClick={e => {e.preventDefault(); app.archiveAllNotifs();}}>
-                        <span>📦</span> <span>{t('notif_btn_archive_all')}</span>
+                        <span><LineIcon name="package"/></span> <span>{t('notif_btn_archive_all')}</span>
                     </a>
                 </div>
                 <div id="notifArchivedActions" className="notif-header-actions" style={{display:archived ? 'flex' : 'none'}}>
                     <a id="clearArchivesBtn" href="#" className="notif-action-btn btn-danger" title={t('notif_btn_clear_archives')}
                         style={{display:data.archived.length ? 'inline-flex' : 'none', ...(confirmClear && {color:'var(--danger)',fontWeight:700})}}
                         onClick={e => {e.preventDefault(); if (confirmClear) app.clearConfirmedArchives(); setConfirmClear(!confirmClear);}}>
-                        {confirmClear ? t('notif_btn_clear_archives_confirm') : <><span>🗑️</span> <span>{t('notif_btn_clear_archives')}</span></>}
+                        {confirmClear ? t('notif_btn_clear_archives_confirm') : <><span><LineIcon name="trash"/></span> <span>{t('notif_btn_clear_archives')}</span></>}
                     </a>
                 </div>
             </div>
             <div className="notif-toolbar">
-                <div className="notif-search-box"><span className="notif-search-icon">🔍</span>
+                <div className="notif-search-box"><span className="notif-search-icon"><LineIcon name="magnifying-glass"/></span>
                     <input id="notifSearchInput" className="notif-search-input" placeholder={t('notif_search_placeholder')} value={search} onChange={e => setSearch(e.currentTarget.value)}/>
                 </div>
                 <button id="notifGroupToggleBtn" className="notif-group-toggle" title={t('notif_group_by')} onClick={() => setGrouping(grouping === 'date' ? 'type' : 'date')}>
-                    <span id="notifGroupIcon">{grouping === 'date' ? '📅' : '🏷️'}</span> <span id="notifGroupLabel">{t('notif_group_'+grouping)}</span>
+                    <span id="notifGroupIcon"><IconText text={grouping === 'date' ? '📅' : '🏷️'}/></span> <span id="notifGroupLabel">{t('notif_group_'+grouping)}</span>
                 </button>
             </div>
         </div>

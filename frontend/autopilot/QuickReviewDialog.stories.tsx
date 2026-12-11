@@ -13,7 +13,7 @@ export const LinkForecast: StoryObj<typeof QuickReviewDialog> = {
     },
     play:async ({canvas, userEvent, args}) => {
         await expect(canvas.getByText('Transport <test>')).toBeVisible();
-        await userEvent.click(canvas.getByRole('button', {name:/🔗/}));
+        await userEvent.click(canvas.getByRole('button', {name:/Lier à cette prévision/}));
         await expect(args.link).toHaveBeenCalledWith(42);
         await expect(args.validate).not.toHaveBeenCalled();
     },

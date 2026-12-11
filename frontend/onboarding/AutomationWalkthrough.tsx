@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect,useState} from 'react';
 import {WizardIcon} from './WizardSteps';
 
@@ -20,8 +21,8 @@ export function AutomationWalkthrough({scenes,t,nav}:WalkthroughProps) {
         </div>)}</div>
         <p className="wizard-hint"><WizardIcon name="shield-check" size={14}/> {t('wizard_auto_reversible')}</p>
         <div className="wizard-nav">
-            <button className="wizard-btn-ghost" onClick={() => nav(-1)}>← {t('wizard_btn_back')}</button>
-            <button className="wizard-btn-ghost" onClick={() => {setVisible(0); setRun(run+1);}}>↻ {t('wizard_auto_replay')}</button>
+            <button className="wizard-btn-ghost wizard-btn-back" data-wizard-back onClick={() => nav(-1)}><LineIcon name="caret-left"/> {t('wizard_btn_back')}</button>
+            <button className="wizard-btn-ghost" onClick={() => {setVisible(0); setRun(run+1);}}><LineIcon name="arrow-counter-clockwise"/> {t('wizard_auto_replay')}</button>
             <button className="wizard-btn-primary" onClick={() => nav(1)}>{t('wizard_btn_next')} →</button>
         </div>
     </div>;

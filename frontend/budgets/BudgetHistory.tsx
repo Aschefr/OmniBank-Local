@@ -1,3 +1,4 @@
+import {EmojiIcon, IconText} from '../layout/IconText';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {mountBudgetDialog} from './budgetDialogsLifecycle';
 import {LineIcon} from '../layout/LineIcon';
@@ -28,7 +29,7 @@ function RecentItem({ item, dateStr }: { item: HistoryItem; dateStr: string }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: '0' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0', flex: '1' }}>
                 <span style={{ ...badge.style, fontSize: '12px', fontWeight: '600', padding: '2px 6px', borderRadius: '4px', whiteSpace: 'nowrap', flexShrink: '0' }}>
-                    {badge.icon} {badge.label}
+                    <EmojiIcon emoji={badge.icon}/> {badge.label}
                 </span>
                 <strong style={{ color: 'var(--text-main)', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: '0', flex: '1' }} title={item.name}>{item.name}</strong>
             </div>
@@ -39,10 +40,10 @@ function RecentItem({ item, dateStr }: { item: HistoryItem; dateStr: string }) {
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '12px', color: 'var(--text-muted)', minWidth: '0' }}>
             <span style={{ flexShrink: '0' }}>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', opacity: 0.85 }}>{engine}</span>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', opacity: 0.85 }}><IconText text={engine}/></span>
             </span>
             <span style={{ whiteSpace: 'nowrap', flexShrink: '0', fontSize: '12px', marginLeft: '6px' }} title={item.created_at}>
-                🕒 {dateStr}
+                <LineIcon name="clock"/> {dateStr}
             </span>
         </div>
     </div>;
@@ -59,7 +60,7 @@ function HistoryRow({ name, justification, badges, children, action, id, busy }:
         <div style={{ flex: 1, minWidth: 240 }}><div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <strong style={{ fontSize: 14, color: 'var(--text-main)' }}>{name}</strong>{badges}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 5, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{children}</div>
-            {justification && <div style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 4 }}>💬 {justification}</div>}
+            {justification && <div style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 4 }}><LineIcon name="chats-circle"/> {justification}</div>}
         </div>{action && <div>{action}</div>}</div>;
 }
 function CategoryCount({ item }: { item: Suggestion }) {
@@ -68,8 +69,8 @@ function CategoryCount({ item }: { item: Suggestion }) {
 function Executed({ item, money }: { item: HistoryItem; money: (value: number) => string }) {
     const badge = actionBadge(item);
     return <HistoryRow name={item.name} justification={item.justification} badges={<>
-        <span style={{ ...badgeBase, ...badge.style }}>{badge.icon} {badge.label}</span>
-        <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--bg-surface)', padding: '2px 6px', borderRadius: 4, border: '1px solid var(--border-color)' }}>{engineName(item)}</span>
+        <span style={{ ...badgeBase, ...badge.style }}><EmojiIcon emoji={badge.icon}/> {badge.label}</span>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--bg-surface)', padding: '2px 6px', borderRadius: 4, border: '1px solid var(--border-color)' }}><IconText text={engineName(item)}/></span>
         <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 'auto' }}>{item.created_at && new Date(item.created_at).toLocaleString()}</span></>}>
         <span>Montant : <strong style={{ color: 'var(--accent)' }}>{money(item.amount || 0)}/mois</strong></span>
         {!!item.current_amount && <span style={{ opacity: 0.7 }}>(Précédent : {money(item.current_amount)})</span>}<CategoryCount item={item} /></HistoryRow>;
@@ -78,12 +79,12 @@ function Dismissed({ item, money, restore, disabled }: { item: Suggestion; money
     const creation = item.type === 'creation';
     return <HistoryRow id={'dismissedRow_' + item.decision_id} name={item.name} justification={item.justification} busy={disabled} badges={<>
         <span className={'autopilot-badge ' + (creation ? 'badge-creation' : 'badge-recalib')} style={{ ...badgeBase, ...colors(creation ? 'creation' : 'recalibration') }}>
-            {creation ? '✨ ' + t('budget_auto_history_type_creation', 'Nouvelle enveloppe') : '📊 ' + t('budget_auto_history_type_recalibration', 'Recalibrage')}</span>
+            <IconText text={creation ? '✨ ' + t('budget_auto_history_type_creation', 'Nouvelle enveloppe') : '📊 ' + t('budget_auto_history_type_recalibration', 'Recalibrage')}/></span>
         <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--bg-surface)', padding: '2px 6px', borderRadius: 4 }}>
             {t('budget_auto_dismissed_badge', 'Écartée')}{item.dismissed_at && ' le ' + new Date(item.dismissed_at).toLocaleDateString()}</span></>}
         action={<button type="button" disabled={disabled} className="btn btn-secondary btn-sm btn-reactivate-action" onClick={restore}
             style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, padding: '6px 12px', borderRadius: 6 }} title={t('budget_auto_btn_reactivate', 'Réactiver cette suggestion')}>
-            <span>↩️</span> <span>{t('budget_auto_btn_reactivate', 'Réactiver')}</span></button>}>
+            <span><LineIcon name="arrow-counter-clockwise"/></span> <span>{t('budget_auto_btn_reactivate', 'Réactiver')}</span></button>}>
         {creation ? <><span>Montant proposé : <strong style={{ color: 'var(--text-main)' }}>{money(item.suggested_amount || 0)}/mois</strong></span><CategoryCount item={item} /></> :
             <><span>Actuel : <span style={{ textDecoration: 'line-through' }}>{money(item.current_amount || 0)}</span></span><span>→</span>
                 <span>Proposé : <strong style={{ color: 'var(--text-main)' }}>{money(item.suggested_amount || 0)}/mois</strong></span></>}
@@ -93,7 +94,7 @@ function HistoryList<T>({ tab, active, items, row }: { tab: Tab; active: Tab; it
     const executed = tab === 'executed';
     const subject = executed ? 'actions exécutées' : 'suggestions écartées';
     return <div id={tab + 'ListContainer'} style={{ display: active === tab ? 'flex' : 'none', padding: 16, overflowY: 'auto', flex: 1, flexDirection: 'column', gap: 10 }}>
-        {items === null ? <div style={{ textAlign: 'center', padding: 30, color: 'var(--text-muted)' }}>⏳ Chargement des {subject}...</div> :
+        {items === null ? <div style={{ textAlign: 'center', padding: 30, color: 'var(--text-muted)' }}><LineIcon name="hourglass"/> Chargement des {subject}...</div> :
             items === 'error' ? <div style={{ textAlign: 'center', padding: 30, color: 'var(--danger-color, #ef4444)' }}>Erreur lors du chargement des {subject}.</div> :
                 items.length ? items.map(row) : <div style={{ textAlign: 'center', padding: '45px 20px', color: 'var(--text-muted)' }}>
                     <span style={{ fontSize: 38, display: 'block', marginBottom: 12 }}>🌱</span>

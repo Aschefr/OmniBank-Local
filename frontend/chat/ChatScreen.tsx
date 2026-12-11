@@ -88,11 +88,11 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
                 <div className="chat-sidebar-header">
                     <h4 style={{ margin: '0', fontWeight: '600' }} data-i18n="chat_sessions_title">{t('chat_sessions_title')}</h4>
                     <button className="btn btn-primary btn-sm" disabled={creating} aria-label={t('chat_create_session')} onClick={create} style={{ padding: '4px 8px', fontSize: '12px' }}>
-                        ➕
+                        <LineIcon name="plus"/>
                     </button>
                 </div>
                 <div id="chatSidebarList" className="chat-sidebar-list">
-                    {sidebar ? <ChatSidebar rename={rename} renamingId={renamingId} regenerating={regenerating} regenerate={regenerate} state={sidebar} actions={actions} selectSession={selectSession} t={t} /> : <div className="chat-sidebar-loading">⏳ {t('loading')}</div>}
+                    {sidebar ? <ChatSidebar rename={rename} renamingId={renamingId} regenerating={regenerating} regenerate={regenerate} state={sidebar} actions={actions} selectSession={selectSession} t={t} /> : <div className="chat-sidebar-loading"><LineIcon name="hourglass"/> {t('loading')}</div>}
                 </div>
             </div>
 
@@ -145,18 +145,18 @@ export function ChatScreen({ actions, t, sidebar }: { sidebar?: SidebarState; ac
 
                         <div className="chat-info-modal-body">
                             <div className="chat-info-section">
-                                <h4>🤖 {t('chat_info_assistant_title')}</h4>
+                                <h4><LineIcon name="robot"/> {t('chat_info_assistant_title')}</h4>
                                 <p>{t('chat_info_assistant_desc')}</p>
                             </div>
 
                             <div className="chat-info-section">
-                                <h4>🔧 {t('chat_info_tools_title')}</h4>
+                                <h4><LineIcon name="wrench"/> {t('chat_info_tools_title')}</h4>
                                 <p style={{ marginBottom: '12px' }}>{t('chat_info_tools_intro')}</p>
                                 <div id="chatInfoToolsList" style={{ overflowX: 'auto' }}><ChatToolsList t={t}/></div>
                             </div>
 
                             <div className="chat-info-section" style={{ borderBottom: 'none', marginBottom: '0', paddingBottom: '0' }}>
-                                <h4>🛡️ {t('chat_info_validation_title')}</h4>
+                                <h4><LineIcon name="shield-check"/> {t('chat_info_validation_title')}</h4>
                                 <p>{t('chat_info_validation_desc')}</p>
                             </div>
                         </div>

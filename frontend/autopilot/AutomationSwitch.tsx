@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, useRef, useState} from 'react';
 import {activateAutomationMaster} from './automationRules';
 
@@ -36,7 +37,7 @@ export function useAutomationMaster(initial:boolean, close:()=>void, t:(key:stri
 
 export function AutomationSwitch({active,pending,activate,openCenter,t}:ReturnType<typeof useAutomationMaster>) {
     return <div className={'automations-switch ' + (active ? 'is-active' : 'is-standby')} role="status">
-        {active ? <span className="automations-switch-dot" aria-hidden="true"/> : <span className="automations-switch-icon" aria-hidden="true">⏸</span>}
+        {active ? <span className="automations-switch-dot" aria-hidden="true"/> : <span className="automations-switch-icon" aria-hidden="true"><LineIcon name="pause-circle"/></span>}
         <div className="automations-switch-text">
             <strong>{t(active ? 'automations_switch_active_title' : 'automations_standby_title')}</strong>
             <span>{t(active ? 'automations_switch_active_desc' : 'automations_standby_desc')}</span>

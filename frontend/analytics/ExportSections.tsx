@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useImperativeHandle,useRef,useState,type RefObject,type ComponentProps,type ReactNode} from 'react';
 import {ReportLetterhead} from './ReportLetterhead';
 import {flushSync} from 'react-dom';
@@ -123,7 +125,7 @@ export function ExportSections(props:Props) {
     return order.map(id => {
         const pageBreak = id.startsWith('page_break_');
         const body = renderSectionBody({id,date,setDate:value => {setDate(value);props.setDate(value);},t,letterhead,columns:columnChoices,choices:props.choices});
-        const title = pageBreak ? '✂️ '+t('export_sec_page_break_card') : definitions[id].title;
+        const title = pageBreak ? t('export_sec_page_break_card') : definitions[id].title;
         return <div key={id} data-section-id={id} draggable className={'export-section-card'+(pageBreak ? ' page-break-card' : '')+(dragging === id ? ' is-dragging' : '')}
             style={{marginBottom:10,border:pageBreak ? '1px dashed var(--accent)' : '1px solid var(--border-color)',borderRadius:8,
                 background:pageBreak ? 'rgba(var(--accent-rgb), 0.04)' : 'var(--bg-surface)',overflow:'hidden',opacity:dragging === id ? 0.4 : undefined}}
@@ -154,9 +156,9 @@ export function ExportSections(props:Props) {
                     {[-1,1].map(delta => <button key={delta} type="button" className="btn btn-secondary" style={{fontSize:10,padding:'2px 6px'}}
                         onClick={() => move(id,delta)} title={t(delta < 0 ? 'export_move_up' : 'export_move_down')}>{delta < 0 ? '▲' : '▼'}</button>)}
                     {pageBreak && <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'2px 8px',marginLeft:4,color:'var(--danger)',borderColor:'color-mix(in srgb, var(--danger) 30%, transparent)'}}
-                        title={t('btn_delete')} onClick={() => changeOrder(order.filter(item => item !== id))}>🗑️</button>}
+                        title={t('btn_delete')} onClick={() => changeOrder(order.filter(item => item !== id))}><LineIcon name="trash"/></button>}
                     {body && <button type="button" className="btn btn-secondary" aria-label={title} aria-expanded={!folded[id]} style={{fontSize:11,padding:'2px 8px',marginLeft:4}} onClick={() => toggle(id)}>
-                        <span id={'sec_chev_'+id}>{folded[id] ? '▶' : '▼'}</span></button>}
+                        <span id={'sec_chev_'+id}><IconText text={folded[id] ? '▶' : '▼'}/></span></button>}
                 </div>
             </div>
             {body && <div id={'sec_body_'+id} style={{padding:'12px 14px',display:folded[id] ? 'none' : 'block'}}>{body}</div>}

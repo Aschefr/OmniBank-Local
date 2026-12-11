@@ -37,7 +37,8 @@ export const ManualAndBank:StoryObj<typeof AccountsStep> = {
         await userEvent.click(canvas.getByRole('button',{name:'+ '+fr.wizard_btn_add_account}));
         await expect(args.add).toHaveBeenCalledWith({name:'Courant',type:'Livret',currency:'USD',initial_balance:-12.34});
         await expect(name).toHaveValue('');
-        for(const label of [fr.wizard_entry_import,fr.wizard_entry_demo]) {
+        await expect(canvas.queryByRole('button',{name:/Importer un relevé/})).toBeNull();
+        for(const label of [fr.wizard_entry_demo]) {
             const tile = canvas.getByRole('button',{name:new RegExp(label)});
             await userEvent.click(tile);
             await expect(tile).toHaveAttribute('aria-pressed','true');
@@ -52,5 +53,30 @@ export const ManageAccounts:StoryObj<typeof AccountsStep> = {
         await expect(args.chooseMain).toHaveBeenCalledWith(3);
         await userEvent.click(canvas.getByRole('button',{name:fr.btn_delete+' Épargne'}));
         await expect(args.remove).toHaveBeenCalledWith(3);
+    },
+};
+
+// « Autre » : un champ libre donne le type du compte ; vide, le compte prend le type « Autre »
+export const CustomType:StoryObj<typeof AccountsStep> = {
+    play:async ({canvas,args,userEvent}) => {
+        await expect(canvas.queryByLabelText(fr.wizard_acc_type_custom)).toBeNull();
+        await userEvent.type(canvas.getByLabelText(fr.wizard_acc_name),'Tirelire');
+        await userEvent.selectOptions(canvas.getByLabelText(fr.wizard_acc_type),fr.wizard_type_other);
+        await userEvent.type(canvas.getByLabelText(fr.wizard_acc_type_custom),'Crypto');
+        await userEvent.click(canvas.getByRole('button',{name:'+ '+fr.wizard_btn_add_account}));
+        await expect(args.add).toHaveBeenLastCalledWith({name:'Tirelire',type:'Crypto',currency:'EUR',initial_balance:0});
+        await expect(canvas.getByLabelText(fr.wizard_acc_type_custom)).toHaveValue('');
+        await userEvent.type(canvas.getByLabelText(fr.wizard_acc_name),'Coffre');
+        await userEvent.click(canvas.getByRole('button',{name:'+ '+fr.wizard_btn_add_account}));
+        await expect(args.add).toHaveBeenLastCalledWith({name:'Coffre',type:fr.wizard_type_other,currency:'EUR',initial_balance:0});
+    },
+};
+
+// Import de relevés choisi dans la fenêtre de connexion : la tuile Synchroniser reste sélectionnée et l'avis d'import s'affiche
+export const ImportThroughSync:StoryObj<typeof AccountsStep> = {
+    args:{mode:'import'},
+    play:async ({canvas}) => {
+        await expect(canvas.getByRole('button',{name:new RegExp(fr.wizard_entry_sync)})).toHaveAttribute('aria-pressed','true');
+        await expect(canvas.getByText(fr.wizard_notice_import_title)).toBeVisible();
     },
 };

@@ -23,11 +23,12 @@ export const RetryAndSubmit:StoryObj<typeof RegenerateContext> = {
         const field = canvas.getByRole('textbox');
         await expect(field).toHaveFocus();
         await userEvent.tab({shift:true});
-        await expect(canvas.getByRole('button',{name:fr.chat_context_regenerate_btn})).toHaveFocus();
+        await expect(document.activeElement).toHaveAccessibleName(fr.chat_context_regenerate_btn);
+        await expect(document.activeElement).not.toBe(trigger);
         await userEvent.tab();
         await expect(field).toHaveFocus();
         await userEvent.type(field,'  Transport 12,75 €  ');
-        const submit = canvas.getByRole('button',{name:fr.chat_context_regenerate_btn});
+        const submit = canvas.getAllByRole('button',{name:fr.chat_context_regenerate_btn}).find(button => button !== trigger)!;
         await userEvent.click(submit);
         await expect(submit).toBeDisabled();
         await expect(request).toHaveBeenCalledWith('Transport 12,75 €');

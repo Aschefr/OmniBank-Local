@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, type ReactNode} from 'react';
 
 interface Props {
@@ -21,7 +22,7 @@ export function SeriesDialogFrame({id, danger, title, description, closeLabel, c
             display:'flex',flexDirection:'column',gap:18,animation:'modalFadeIn .3s ease'}}>
             <div className="modal-header" style={{background:`linear-gradient(135deg,rgba(${rgb},.12) 0%,rgba(${rgb},.02) 100%),var(--bg-surface)`}}>
                 <div style={{display:'flex',alignItems:'center',gap:12,flex:1,minWidth:0}}>
-                    <div className={"modal-header-icon-badge "+(danger ? "badge-danger" : "badge-accent")}>{danger ? "🛑" : "✏️"}</div>
+                    <div className={"modal-header-icon-badge "+(danger ? "badge-danger" : "badge-accent")}><LineIcon name={danger ? "x-circle" : "pencil-simple"}/></div>
                     <div className="modal-header-info"><h3 id={id+"Title"} className="modal-header-title">{title}</h3>
                         <div className="modal-header-desc">{description}</div></div>
                 </div>

@@ -12,7 +12,7 @@ export default meta;
 export const Review: StoryObj<typeof meta> = {
     play: async ({canvas, userEvent, args}) => {
         await expect(canvas.getByText('+19.75 EUR')).toBeVisible();
-        await expect(canvas.getByText('🌐 20.00 USD')).toBeVisible();
+        await expect(canvas.getByText('20.00 USD')).toBeVisible();
         await userEvent.click(canvas.getByRole('button', {name:fr.cross_profile_accept}));
         await expect(args.validate).toHaveBeenCalledWith('id-1','accept');
         await userEvent.click(canvas.getByRole('button', {name:fr.cross_profile_reject}));

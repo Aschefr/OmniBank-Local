@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {ReportPaper,type ReportPaperHandle} from './ReportPaper';
 import {useReportChoices,type ReportPreferences,type ReportChoiceHandle} from './ReportChoices';
 import {createPortal,flushSync} from 'react-dom';
@@ -49,7 +51,7 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
         <div className="modal export-modal-split" style={{display:'flex',flexDirection:'column'}}>
             <div className="modal-header export-modal-header">
                 <div className="modal-header-info"><h3 className="modal-header-title">{t('export_modal_title')}
-                    {org && <span className="badge" style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent)',fontSize:11,fontWeight:700,padding:'2px 8px',borderRadius:8,border:'1px solid rgba(var(--accent-rgb), 0.3)'}}>🏛️ {t('export_badge_org_mode')}</span>}</h3></div>
+                    {org && <span className="badge" style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent)',fontSize:11,fontWeight:700,padding:'2px 8px',borderRadius:8,border:'1px solid rgba(var(--accent-rgb), 0.3)'}}><LineIcon name="bank"/> {t('export_badge_org_mode')}</span>}</h3></div>
                 <button type="button" className="modal-close-btn" onClick={close} aria-label={t('export_modal_cancel')}>✕</button>
             </div>
             <div className="export-modal-tools">
@@ -106,7 +108,7 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
                     <div>
                         <div style={{...row,gap:0,justifyContent:'space-between',marginBottom:10}}>
                             <h4 style={{...heading,margin:0}}>{t('export_sections_order_title')}</h4>
-                            <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'4px 10px',display:'inline-flex',alignItems:'center',gap:6,background:'rgba(var(--accent-rgb), 0.08)',color:'var(--accent)',border:'1px dashed var(--accent)',cursor:'pointer'}} onClick={addBreak}>➕ ✂️ {t('export_add_page_break')}</button>
+                            <button type="button" className="btn btn-secondary" style={{fontSize:11,padding:'4px 10px',display:'inline-flex',alignItems:'center',gap:6,background:'rgba(var(--accent-rgb), 0.08)',color:'var(--accent)',border:'1px dashed var(--accent)',cursor:'pointer'}} onClick={addBreak}><LineIcon name="plus"/>  {t('export_add_page_break')}</button>
                         </div>
                         <div id="exportSectionsList"><ExportSections {...sections} choices={fields}/></div>
                     </div>
@@ -120,7 +122,7 @@ export function ExportDialog({choices,choiceHandle,sections,org,years,year,start
             <div className="modal-footer-pinned export-modal-footer">
                 <div className="export-modal-hint">{t('export_modal_hint')}</div>
                 <button className="btn btn-secondary" onClick={close}>{t('export_modal_cancel')}</button>
-                <button className="btn btn-primary" disabled={printing} onClick={requestPrint}>{printing ? '⏳...' : '🖨️ '+t('export_modal_print')}</button>
+                <button className="btn btn-primary" disabled={printing} onClick={requestPrint}><IconText text={printing ? '⏳...' : '🖨️ '+t('export_modal_print')}/></button>
             </div>
         </div>
     </div>;

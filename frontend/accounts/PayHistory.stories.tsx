@@ -21,7 +21,7 @@ export const Review: StoryObj<typeof PayHistory> = {
         await expect(canvas.getByText('2010.03')).toBeVisible();
         await userEvent.click(canvas.getByTitle(fr.btn_define_salary));
         await expect(args.define).toHaveBeenCalledWith('2026-11');
-        await userEvent.click(canvas.getByRole('button',{name:'🔄 '+fr.btn_restore_default}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.btn_restore_default}));
         await expect(args.restore).toHaveBeenCalledWith(true);
         const reject = canvas.getByTitle(fr.btn_reject_salary);
         await userEvent.click(reject);

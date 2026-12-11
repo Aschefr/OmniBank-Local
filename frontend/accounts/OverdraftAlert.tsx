@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {createRef, useImperativeHandle, useState} from 'react';
 
 export interface OverdraftWarning {
@@ -31,10 +32,10 @@ export function OverdraftAlert({warning:w,money,date,t,tp,locate}:Props) {
             <div><span className="stat-label" id="lblOverdraft">{t(covered?'stat_contingent_cashflow':'stat_overdraft')}</span>
                 <span className={'stat-value'+(covered?'':' text-red')} id="valOverdraft" style={{display:'block',color:covered?'var(--warning)':'var(--danger)'}}>{amount}</span>
                 <div className="stat-subtext privacy-blur" id="valOverdraftDate">{when} ({w.transaction_description})
-                    {covered && <> • <span style={{color:'var(--success)',fontWeight:700}}>✅ {tp('overview_overdraft_covered_sub',{income})}</span></>}</div>
+                    {covered && <> • <span style={{color:'var(--success)',fontWeight:700}}><LineIcon name="check-circle"/> {tp('overview_overdraft_covered_sub',{income})}</span></>}</div>
             </div><span id="btnLocateOverdraft" role="button" tabIndex={0} style={{cursor:'pointer',fontSize:16,padding:4}}
                 title={t('tooltip_locate_overdraft')} aria-label={t('tooltip_locate_overdraft')} onClick={()=>locate(w.transaction_id)}
-                onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();locate(w.transaction_id);}}}>🔍</span>
+                onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();locate(w.transaction_id);}}}><LineIcon name="magnifying-glass"/></span>
         </div><div id="valOverdraftExplanation" className="privacy-blur" style={{fontSize:11.5,color:'var(--text-muted)',marginTop:8,lineHeight:1.35,borderTop:'1px dashed color-mix(in srgb, var(--danger) 30%, transparent)',paddingTop:6}}>{explanation}</div></>}
     </div>;
 }

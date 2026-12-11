@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {columnEnabled,columnKeys,transactionColumns,type Column,type Config} from './columnPreferences';
 export {transactionColumns,transactionColumnSettings} from './columnPreferences';
 
@@ -15,7 +16,7 @@ export function TransactionColumns({ view, config, settings, t, toggle, open, on
     return <div id={view + 'ColsModal'} className="modal-overlay" style={{ display: open ? 'flex' : 'none', zIndex: 10000 }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
         <div className="modal" role="dialog" aria-label={t('btn_columns')} style={{ width: 'min(440px, calc(100vw - 24px))', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             <div className="modal-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}><div className="modal-header-icon-badge">📊</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}><div className="modal-header-icon-badge"><LineIcon name="chart-bar"/></div>
                     <div className="modal-header-info"><h3 className="modal-header-title">{t('btn_columns')}</h3><div className="modal-header-desc">{t('cols_modal_desc')}</div></div>
                 </div>
                 <button type="button" className="modal-close-btn" onClick={onClose} aria-label={t('btn_close')} title={t('btn_close')}>✕</button>

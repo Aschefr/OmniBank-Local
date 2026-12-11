@@ -1,3 +1,5 @@
+import {LineIcon} from '../layout/LineIcon';
+import {EmojiIcon, IconText} from '../layout/IconText';
 import type {ReactNode} from 'react';
 
 export const cleanupTools = [
@@ -20,7 +22,7 @@ export function CleanupTools({select, active, overview}: ToolsProps) {
             if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); select(tool.id);}
         }}>
         <div className="cleanup-tool-card-head">
-            <div className="cleanup-tool-card-title"><span>{tool.icon}</span>{' '}<span data-i18n={'cleanup_tool_' + tool.key + '_title'}>{label('cleanup_tool_' + tool.key + '_title',tool.title)}</span></div>
+            <div className="cleanup-tool-card-title"><EmojiIcon emoji={tool.icon}/>{' '}<span data-i18n={'cleanup_tool_' + tool.key + '_title'}>{label('cleanup_tool_' + tool.key + '_title',tool.title)}</span></div>
             <ToolBadge tool={tool.id} count={overview?.tools[tool.id]?.count}/>
         </div>
         <p className="cleanup-tool-card-desc" data-i18n={'cleanup_tool_' + tool.key + '_desc'}>{label('cleanup_tool_' + tool.key + '_desc',tool.description)}</p>
@@ -31,7 +33,7 @@ export function CleanupTools({select, active, overview}: ToolsProps) {
 function ToolBadge({tool,count}:{tool:CleanupTool;count?:number}) {
     const state = count === undefined ? 'scanning' : count > 0 ? 'warning' : 'ok';
     return <span className={'cleanup-badge cleanup-badge-' + state} id={'cleanupBadge_' + tool}>
-        {count === undefined ? '⏳ Scan...' : count > 0 ? label('cleanup_badge_warning','⚠️ {count} à corriger').replace('{count}',String(count)) : label('cleanup_badge_ok','✓ Conforme')}
+        <IconText text={count === undefined ? '⏳ Scan...' : count > 0 ? label('cleanup_badge_warning','⚠️ {count} à corriger').replace('{count}',String(count)) : label('cleanup_badge_ok','✓ Conforme')}/>
     </span>;
 }
 interface DialogProps extends ToolsProps {children?:ReactNode;rescan():void; close():void; error:string|null; visible:boolean}
@@ -44,7 +46,7 @@ export function CleanupDialog({rescan, close, error, visible, children, ...tools
         <div className="cleanup-modal-header">
                     <div style={{display:'flex', alignItems:'center', gap:'12px'}}>
                         <div style={{width:'42px', height:'42px', borderRadius:'8px', background:'linear-gradient(135deg, rgba(var(--accent-rgb), 0.2), rgba(168,85,247,0.2))', border:'1px solid rgba(var(--accent-rgb), 0.4)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'22px'}}>
-                            🧹
+                            
                         </div>
                         <div>
                             <h3 id="cleanupTitle" style={{margin:'0', fontSize:'17px', fontWeight:'800', color:'var(--text-main)', letterSpacing:'-0.3px'}} data-i18n="maintenance_cleanup_modal_title">{label('maintenance_cleanup_modal_title',"Boîte à Outils d'Assainissement & Santé des Données")}</h3>
@@ -53,7 +55,7 @@ export function CleanupDialog({rescan, close, error, visible, children, ...tools
                     </div>
                     <div style={{display:'flex', alignItems:'center', gap:'8px'}}>
                         <button className="btn btn-secondary" type="button" onClick={rescan} title={label('btn_reanalyze','Réanalyser')} style={{fontSize:'12px', padding:'6px 10px', display:'flex', alignItems:'center', gap:'5px'}}>
-                            🔄 <span data-i18n="btn_reanalyze">{label('btn_reanalyze','Réanalyser')}</span>
+                            <LineIcon name="arrows-clockwise"/> <span data-i18n="btn_reanalyze">{label('btn_reanalyze','Réanalyser')}</span>
                         </button>
                         <button type="button" onClick={close} aria-label={label('btn_close','Fermer')} style={{border:'none', color:'var(--text-muted)', fontSize:'20px', cursor:'pointer', padding:'6px 10px', borderRadius:'8px', transition:'background 0.2s'}} className="cleanup-close">✕</button>
                     </div>
@@ -61,7 +63,7 @@ export function CleanupDialog({rescan, close, error, visible, children, ...tools
         <div className="cleanup-modal-body">
             <div id="cleanupStatusBanner" className={'cleanup-status-banner status-' + state}>
                 <div style={{display:'flex',alignItems:'center',gap:10}}>
-                    <span id="cleanupStatusBannerIcon" style={{fontSize:18}}>{state === 'scanning' ? '🔍' : state === 'ok' ? '✨' : '⚠️'}</span>
+                    <span id="cleanupStatusBannerIcon" style={{fontSize:18}}><IconText text={state === 'scanning' ? '🔍' : state === 'ok' ? '✨' : '⚠️'}/></span>
                     <span id="cleanupStatusBannerText" style={{fontWeight:600}}>{error ? label('cleanup_scan_error',"Erreur lors de l'analyse : {error}").replace('{error}',error) : (count === undefined
                         ? label('cleanup_scanning_in_progress','Analyse globale en cours de votre base de données...')
                         : count > 0 ? <>{before}<strong>{count}</strong>{after}</> : label('cleanup_banner_ok','Base saine : Aucune anomalie détectée.'))}</span>

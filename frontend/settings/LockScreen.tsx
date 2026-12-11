@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {sessionLock,type LockRequest} from './sessionLock';
 import {useSessionIdleLock} from './useSessionIdleLock';
@@ -54,7 +55,7 @@ export function SessionLockForm({request,t,activate,recover}:Props) {
     return <>
         <div id="appLockScreen" aria-busy={busy} style={{display: request ? 'flex' : 'none', position: 'fixed', top: '0', left: '0', width: '100vw', height: '100vh', background: 'var(--bg-base)', zIndex: '99999', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px', backdropFilter: 'blur(10px)'}}>
         <div style={{textAlign: 'center', maxWidth: '440px', width: '100%', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '10px', padding: '32px 24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)', color: 'var(--text-main)'}}>
-            <div id="lockScreenIcon" style={{fontSize: '42px', marginBottom: '12px'}}>{request?.picker ? '👥' : '🔒'}</div>
+            <div id="lockScreenIcon" style={{fontSize: '42px', marginBottom: '12px'}}>{request?.picker ? <LineIcon name="users"/> : <LineIcon name="lock-simple"/>}</div>
             <h2 style={{fontSize: '24px', fontWeight: '800', color: 'var(--text-main)', margin: '0 0 6px 0'}}>Sesterix</h2>
             <p id="lockScreenHint" style={{fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 24px 0'}}>{t(request?.picker ? 'profiles_picker_hint' : 'session_lock_hint')}</p>
             <div id="lockScreenProfilesList" style={{display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px', maxHeight: '300px', overflowY: 'auto', textAlign: 'left'}}>

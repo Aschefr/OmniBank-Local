@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 interface Result {source:string; is_gateway?:boolean; is_manual?:boolean; confidence?:number}
 const colors = {
     blue: ['rgba(14, 165, 233, 0.15)', '#0ea5e9'],
@@ -25,5 +26,5 @@ function badge(result: Result, gatewayLabel: string): [keyof typeof colors, stri
 export function SmartLabelSource({result,gatewayLabel}: {result:Result;gatewayLabel:string}) {
     const [tone, text] = badge(result,gatewayLabel);
     const [background,color] = colors[tone];
-    return <span className="badge" style={{background,color,fontWeight:700}}>{text}</span>;
+    return <span className="badge" style={{background,color,fontWeight:700}}><IconText text={text}/></span>;
 }

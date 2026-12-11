@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import {useState, type ReactNode} from 'react';
 import {SettingSwitch} from './SettingSwitch';
 import type {SettingValues} from './settingsState';
@@ -67,7 +68,7 @@ export function ScheduledPreferences({kind, values, ready, visible = true, icon,
                     </select>
                 </div>}
                 <button className="btn btn-secondary config-field-action" id={settings.button} disabled={!ready || running}
-                    onClick={() => void trigger()}>{running ? '⏳ ' : ''}<span data-i18n={running ? settings.running : settings.run}>{t(running ? settings.running : settings.run)}</span></button>
+                    onClick={() => void trigger()}><IconText text={running ? '⏳ ' : ''}/><span data-i18n={running ? settings.running : settings.run}>{t(running ? settings.running : settings.run)}</span></button>
             </div>
             {children}
         </div>

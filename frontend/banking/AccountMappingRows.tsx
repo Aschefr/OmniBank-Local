@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {createContext,useContext,useLayoutEffect,useRef,useState} from 'react';
 import type {LocalAccount,RemoteAccount} from './connections';
 
@@ -65,12 +66,12 @@ function MappingCard({remote:r,detected,linked,locals,create,t}:RowProps) {
                     <option value="">-- {t('bank_sync_do_not_sync')} --</option>{locals.map(a => <option key={a.id} value={a.id}>{a.name} ({a.type})</option>)}
                 </select>
                 <button type="button" className="btn btn-secondary mapping-create-btn" onClick={() => setOpen(!open)} aria-expanded={open} style={{fontSize:12,padding:'6px 10px',borderRadius:8,whiteSpace:'nowrap',display:'inline-flex',alignItems:'center',gap:4}} title={t('bank_sync_btn_create_account_tooltip')}>
-                    <span>➕</span> <span>{t('bank_sync_btn_create_account')}</span></button>
+                    <span><LineIcon name="plus"/></span> <span>{t('bank_sync_btn_create_account')}</span></button>
             </div>
         </div>
         {linked && <div role="status" style={{fontSize:12.5,fontWeight:600,color:'var(--success, #10b981)'}}>✓ {t('bank_sync_qc_linked_row').replace('{name}',linked)}</div>}
         <div id={'qcBox_'+r.id} className="mapping-quick-create-box" style={{display:open ? 'block' : 'none',padding:'12px 14px',background:'var(--bg-card)',border:'1px dashed var(--accent-border, var(--border-color))',borderRadius:10,marginTop:4}}>
-            <div style={{fontSize:12,fontWeight:700,color:'var(--accent)',marginBottom:8,display:'flex',alignItems:'center',gap:6}}><span>✨</span> <span>{t('bank_sync_custom_create_title')}</span></div>
+            <div style={{fontSize:12,fontWeight:700,color:'var(--accent)',marginBottom:8,display:'flex',alignItems:'center',gap:6}}><span><LineIcon name="sparkle"/></span> <span>{t('bank_sync_custom_create_title')}</span></div>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'flex-end'}}>
                 <div style={{flex:2,minWidth:150}}><label style={fieldLabel} htmlFor={'qcName_'+r.id}>{t('bank_sync_custom_create_name')}</label>
                     <input ref={name} id={'qcName_'+r.id} className="input-styled" type="text" disabled={draft.busy} value={accountName} onChange={e=>setAccountName(e.currentTarget.value)} style={inputStyle}/></div>
@@ -83,7 +84,7 @@ function MappingCard({remote:r,detected,linked,locals,create,t}:RowProps) {
                     <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)} style={formButton}>{t('bank_sync_custom_create_cancel')}</button>
                 </div>
             </div>
-            <div style={{fontSize:12,color:'var(--text-muted)',fontStyle:'italic',marginTop:6,lineHeight:1.3}}>💡 {t('bank_sync_custom_create_bal_hint')}</div>
+            <div style={{fontSize:12,color:'var(--text-muted)',fontStyle:'italic',marginTop:6,lineHeight:1.3}}><LineIcon name="lightbulb"/> {t('bank_sync_custom_create_bal_hint')}</div>
         </div>
     </div>;
 }

@@ -1,3 +1,4 @@
+import {IconText, EmojiIcon} from '../layout/IconText';
 import {FloatingHeader,useFloatingHeader} from '../layout/FloatingHeader';
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -122,11 +123,11 @@ export function AnalyticsTable(props:TableProps & {liveWidth?:number;setLiveWidt
                         borderLeft:sep,color:'var(--text-main)',background:bg,backdropFilter:fit ? undefined : 'blur(5px)'}}>TOT.<span className="year-br"/>{year}</th>)}</tr></thead>;
     return <div data-type={type} style={{border,borderRadius:8,...(fit ? {display:'block',pageBreakInside:'auto',breakInside:'auto',marginBottom:20,'--print-table-size':fit.fontPx+'px'} : {display:'flex',flexDirection:'column'})} as CSSProperties}>
         <div className="analytics-card-header" style={{background:bg,borderBottom:border}}>
-            <div className="analytics-card-header-top"><span className="analytics-card-title">{props.emoji} {props.title}</span>
+            <div className="analytics-card-header-top"><span className="analytics-card-title"><EmojiIcon emoji={props.emoji}/> {props.title}</span>
                 <div className="analytics-card-stats"><span className="privacy-blur analytics-card-total">{t('analytics_total_period')} : {data.signed ? valueText(data.grand_total) : props.sign+props.money(data.grand_total)}</span>
                     {!!inactive.length && !fit && <button data-inactive-btn={type} className="btn btn-secondary print-hide analytics-inactive-btn"
                         aria-expanded={expanded} title={t('analytics_inactive_cats_tooltip')} onClick={()=>setExpanded(!expanded)} style={expanded ? {opacity:1,borderStyle:'solid'} : undefined}>
-                        {expanded ? '🙈' : '👁'} {inactive.length} {t('analytics_inactive_cats')}</button>}</div></div>
+                        <IconText text={expanded ? '🙈' : '👁'}/> {inactive.length} {t('analytics_inactive_cats')}</button>}</div></div>
             {!fit && <div className="print-hide analytics-card-controls">
                 <div className="analytics-gradient-control"><span className="analytics-control-label" data-i18n="analytics_gradient_label">{t('analytics_gradient_label')}</span>
                     <input type="range" min="0.0" max="2.0" value={slider} step=".01" aria-label={t('analytics_gradient_label')} className="analytics-slider" onChange={e=>changeGradient(e.target.value)}/>

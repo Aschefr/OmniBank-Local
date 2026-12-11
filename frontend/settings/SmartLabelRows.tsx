@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import type {Mapping, smartLabels} from './smartLabels';
 
 type Actions = Pick<typeof smartLabels, 'toggleMappingStatus' | 'toggleManual' | 'toggleMultiMapping' | 'deleteMapping'> & {openEditModal(id:number):void};
@@ -24,7 +26,7 @@ export function SmartLabelRow({m, actions}: RowProps) {
                 </td>
                 <td style={{padding: '8px 12px'}}>
                     <button type="button" onClick={() => actions.toggleMappingStatus(m.id)} title={window.i18n?.t('smart_label_toggle_to_map') || 'Cliquer pour basculer en statut Associé'} style={{cursor: 'pointer', border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)', background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)', padding: '2px 8px', borderRadius: '6px', fontWeight: '600', fontSize: '12px', transition: 'transform 0.1s, background 0.15s', display: 'inline-flex', alignItems: 'center', gap: '4px'}}>
-                        {window.i18n?.t('smart_label_ignored_badge') || '🚫 Ignoré'}
+                        <IconText text={window.i18n?.t('smart_label_ignored_badge') || '🚫 Ignoré'}/>
                     </button>
                 </td>
                 <td style={{padding: '8px 6px', textAlign: 'center'}}>
@@ -35,7 +37,7 @@ export function SmartLabelRow({m, actions}: RowProps) {
                 <td className="col-actions" style={{padding: '8px 12px', textAlign: 'right', overflow: 'visible'}}>
                     <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px'}}>
                         <button className="btn btn-secondary" onClick={() => actions.toggleMappingStatus(m.id)} title={window.i18n?.t('smart_label_toggle_to_map') || 'Passer en statut Associé'} style={{padding: '2px 8px', fontSize: '12px', height: '26px', color: 'var(--success)', borderColor: 'color-mix(in srgb, var(--success) 30%, transparent)', background: 'color-mix(in srgb, var(--success) 8%, transparent)', display: 'inline-flex', alignItems: 'center', gap: '4px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer'}}>
-                            🏷️ <span style={{fontSize: '12px'}}>{window.i18n?.t('smart_label_btn_map') || 'Associer'}</span>
+                            <LineIcon name="tag"/> <span style={{fontSize: '12px'}}>{window.i18n?.t('smart_label_btn_map') || 'Associer'}</span>
                         </button>
                         <DeleteRule remove={() => actions.deleteMapping(m.id)}/>
                     </div>
@@ -46,28 +48,28 @@ export function SmartLabelRow({m, actions}: RowProps) {
     if (m.is_gateway_inactive) return <GatewayRow m={m} actions={actions}/>;
 
     const originBadge = m.is_manual
-        ? (<button type="button" className="badge" onClick={() => actions.toggleManual(m.id)} title={window.i18n?.t('smart_label_btn_demote_tip') || 'Règle sanctuarisée (cliquer pour repasser en auto)'} style={{cursor: 'pointer', border: '1px solid color-mix(in srgb, var(--success) 40%, transparent)', background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', fontWeight: '700', fontSize: '12px', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '2px', transition: 'transform 0.1s ease'}}>{window.i18n?.t('smart_label_badge_manual') || '🛡️ Manuelle'}</button>)
-        : (<button type="button" className="badge" onClick={() => actions.toggleManual(m.id)} title={window.i18n?.t('smart_label_btn_promote_tip') || 'Règle auto-apprise (cliquer pour sanctuariser en manuelle)'} style={{cursor: 'pointer', border: '1px solid rgba(var(--accent-rgb),  0.35)', background: 'rgba(var(--accent-rgb),  0.12)', color: 'var(--accent)', fontWeight: '600', fontSize: '12px', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '2px', transition: 'transform 0.1s ease'}}>{window.i18n?.t('smart_label_badge_auto') || '🤖 Auto'}</button>);
+        ? (<button type="button" className="badge" onClick={() => actions.toggleManual(m.id)} title={window.i18n?.t('smart_label_btn_demote_tip') || 'Règle sanctuarisée (cliquer pour repasser en auto)'} style={{cursor: 'pointer', border: '1px solid color-mix(in srgb, var(--success) 40%, transparent)', background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', fontWeight: '700', fontSize: '12px', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '2px', transition: 'transform 0.1s ease'}}><IconText text={window.i18n?.t('smart_label_badge_manual') || '🛡️ Manuelle'}/></button>)
+        : (<button type="button" className="badge" onClick={() => actions.toggleManual(m.id)} title={window.i18n?.t('smart_label_btn_promote_tip') || 'Règle auto-apprise (cliquer pour sanctuariser en manuelle)'} style={{cursor: 'pointer', border: '1px solid rgba(var(--accent-rgb),  0.35)', background: 'rgba(var(--accent-rgb),  0.12)', color: 'var(--accent)', fontWeight: '600', fontSize: '12px', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '2px', transition: 'transform 0.1s ease'}}><IconText text={window.i18n?.t('smart_label_badge_auto') || '🤖 Auto'}/></button>);
 
     let catDisplay;
     if (m.is_multi_category) {
-        catDisplay = (<><button type="button" className="badge" onClick={() => actions.openEditModal(m.id)} style={{cursor: 'pointer', border: '1px solid color-mix(in srgb, var(--warning) 40%, transparent)', background: 'color-mix(in srgb, var(--warning) 15%, transparent)', color: 'var(--warning)', padding: '2px 8px', borderRadius: '6px', fontWeight: '600', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px', transition: 'transform 0.1s ease'}} title={window.i18n?.t('smart_label_multi_click_tip') || 'Marchand multi-catégories (cliquer pour modifier ou assigner une catégorie)'}>{window.i18n?.t('smart_label_badge_multi') || '🔀 Multi'}</button> {originBadge}</>);
+        catDisplay = (<><button type="button" className="badge" onClick={() => actions.openEditModal(m.id)} style={{cursor: 'pointer', border: '1px solid color-mix(in srgb, var(--warning) 40%, transparent)', background: 'color-mix(in srgb, var(--warning) 15%, transparent)', color: 'var(--warning)', padding: '2px 8px', borderRadius: '6px', fontWeight: '600', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px', transition: 'transform 0.1s ease'}} title={window.i18n?.t('smart_label_multi_click_tip') || 'Marchand multi-catégories (cliquer pour modifier ou assigner une catégorie)'}><IconText text={window.i18n?.t('smart_label_badge_multi') || '🔀 Multi'}/></button> {originBadge}</>);
     } else if (m.category) {
-        catDisplay = (<><button type="button" className="badge" onClick={() => actions.openEditModal(m.id)} style={{cursor: 'pointer', border: '1px solid rgba(var(--accent-rgb),  0.3)', background: 'rgba(var(--accent-rgb),  0.12)', color: 'var(--accent)', padding: '2px 8px', borderRadius: '6px', fontWeight: '600', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px', transition: 'transform 0.1s ease'}} title={window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour modifier la catégorie ou le nom'}>🏷️ {m.category}</button> {originBadge}</>);
+        catDisplay = (<><button type="button" className="badge" onClick={() => actions.openEditModal(m.id)} style={{cursor: 'pointer', border: '1px solid rgba(var(--accent-rgb),  0.3)', background: 'rgba(var(--accent-rgb),  0.12)', color: 'var(--accent)', padding: '2px 8px', borderRadius: '6px', fontWeight: '600', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px', transition: 'transform 0.1s ease'}} title={window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour modifier la catégorie ou le nom'}><LineIcon name="tag"/> {m.category}</button> {originBadge}</>);
     } else {
         catDisplay = (<><button type="button" className="badge" onClick={() => actions.openEditModal(m.id)} style={{cursor: 'pointer', border: '1px dashed var(--border-color)', background: 'transparent', color: 'var(--text-muted)', padding: '2px 8px', borderRadius: '6px', fontStyle: 'italic', fontSize: '12px'}} title={window.i18n?.t('smart_label_cat_click_tip') || 'Cliquer pour assigner une catégorie'}>—</button> {originBadge}</>);
     }
 
     const promoteBtn = (<button className="btn btn-secondary" onClick={() => actions.toggleManual(m.id)} title={m.is_manual ? (window.i18n?.t('smart_label_btn_demote_tip') || 'Règle sanctuarisée (cliquer pour repasser en auto)') : (window.i18n?.t('smart_label_btn_promote_tip') || 'Sanctuariser cette règle')} style={{padding: '2px 6px', fontSize: '12px', height: '26px', color: m.is_manual ? 'var(--success)' : 'var(--text-muted)', borderColor: m.is_manual ? 'color-mix(in srgb, var(--success) 40%, transparent)' : 'var(--border-color)', background: m.is_manual ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'rgba(255, 255, 255, 0.04)', display: 'inline-flex', alignItems: 'center', borderRadius: '6px', fontWeight: '700', cursor: 'pointer'}}>
-            🛡️<span className="sl-act-label">{m.is_manual ? (window.i18n?.t('smart_label_act_protected') || 'Protégée') : (window.i18n?.t('smart_label_act_protect') || 'Protéger')}</span>
+            <LineIcon name="shield-check"/><span className="sl-act-label">{m.is_manual ? (window.i18n?.t('smart_label_act_protected') || 'Protégée') : (window.i18n?.t('smart_label_act_protect') || 'Protéger')}</span>
         </button>);
 
     const toggleMultiBtn = (<button className="btn btn-secondary" onClick={() => actions.toggleMultiMapping(m.id)} title={m.is_multi_category ? (window.i18n?.t('smart_label_btn_unmulti_tip') || 'Mode multi-catégories actif (cliquer pour rétablir une catégorie)') : (window.i18n?.t('smart_label_btn_multi_tip') || 'Bascule Multi-catégories')} style={{padding: '2px 6px', fontSize: '12px', height: '26px', color: m.is_multi_category ? 'var(--warning)' : 'var(--text-muted)', borderColor: m.is_multi_category ? 'color-mix(in srgb, var(--warning) 40%, transparent)' : 'var(--border-color)', background: m.is_multi_category ? 'color-mix(in srgb, var(--warning) 15%, transparent)' : 'rgba(255, 255, 255, 0.04)', display: 'inline-flex', alignItems: 'center', borderRadius: '6px', fontWeight: '700', cursor: 'pointer'}}>
-            🔀<span className="sl-act-label">{window.i18n?.t('smart_label_act_multi') || 'Multi-catégories'}</span>
+            <LineIcon name="arrows-left-right"/><span className="sl-act-label">{window.i18n?.t('smart_label_act_multi') || 'Multi-catégories'}</span>
         </button>);
 
     const editBtn = (<button className="btn btn-secondary" onClick={() => actions.openEditModal(m.id)} title={window.i18n?.t('smart_label_btn_edit_tip') || 'Modifier cette règle'} style={{padding: '2px 6px', fontSize: '12px', height: '26px', color: 'var(--accent)', borderColor: 'rgba(var(--accent-rgb),  0.3)', background: 'rgba(var(--accent-rgb),  0.08)', display: 'inline-flex', alignItems: 'center', borderRadius: '6px', fontWeight: '600', cursor: 'pointer'}}>
-            ✏️<span className="sl-act-label">{window.i18n?.t('smart_label_act_edit') || 'Modifier'}</span>
+            <LineIcon name="pencil-simple"/><span className="sl-act-label">{window.i18n?.t('smart_label_act_edit') || 'Modifier'}</span>
         </button>);
 
     return (<tr style={{borderBottom: '1px solid var(--border-color)'}}>
@@ -91,7 +93,7 @@ export function SmartLabelRow({m, actions}: RowProps) {
                     {toggleMultiBtn}
                     {editBtn}
                     <button className="btn btn-secondary" onClick={() => actions.toggleMappingStatus(m.id)} title={window.i18n?.t('smart_label_toggle_to_ignore') || 'Passer en statut Ignoré'} style={{padding: '2px 6px', fontSize: '12px', height: '26px', color: 'var(--danger)', borderColor: 'color-mix(in srgb, var(--danger) 30%, transparent)', background: 'color-mix(in srgb, var(--danger) 8%, transparent)', display: 'inline-flex', alignItems: 'center', borderRadius: '6px', fontWeight: '600', cursor: 'pointer'}}>
-                        🚫<span className="sl-act-label">{window.i18n?.t('smart_label_act_ignore') || 'Ignorer'}</span>
+                        <LineIcon name="x-circle"/><span className="sl-act-label">{window.i18n?.t('smart_label_act_ignore') || 'Ignorer'}</span>
                     </button>
                     <DeleteRule remove={() => actions.deleteMapping(m.id)}/>
                 </div>
@@ -111,7 +113,7 @@ function GatewayRow({m, actions}: RowProps) {
                 <td className="col-actions" style={{padding: '8px 12px', textAlign: 'right', overflow: 'visible'}}>
                     <div style={{display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px'}}>
                         <button className="btn btn-secondary sl-inactive-btn" onClick={() => actions.toggleMappingStatus(m.id)} title={t('smart_label_act_to_exclusion_tip', 'Ne jamais proposer de nom pour ce libellé')}>
-                            🚫<span className="sl-act-label">{t('smart_label_act_to_exclusion', 'Transformer en exclusion')}</span>
+                            <LineIcon name="x-circle"/><span className="sl-act-label">{t('smart_label_act_to_exclusion', 'Transformer en exclusion')}</span>
                         </button>
                         <button className="btn btn-secondary sl-inactive-btn" onClick={() => actions.deleteMapping(m.id)} title={t('btn_delete', 'Supprimer')}>
                             ✕<span className="sl-act-label">{t('btn_delete', 'Supprimer')}</span>

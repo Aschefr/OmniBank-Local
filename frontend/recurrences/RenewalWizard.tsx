@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {mountSeriesDialog} from './recurrenceEffects';
 import type {Category} from '../categories/types';
@@ -107,7 +108,7 @@ export function RenewalWizard({initialYear,series,transactions,categories,bimont
         return <tr key={row.id} id={isNew ? undefined : 'wizard_row_'+row.id} className={isNew ? 'wizard-new-row' : undefined} data-id={isNew ? row.id : undefined}
             style={{borderBottom:'1px solid var(--border-color)',background:isNew ? 'rgba(108,92,231,.05)' : undefined,
                 display:typeof row.id==='number' && !latest.has(row.id) ? 'none' : undefined,transition:'opacity .2s',opacity:row.renew ? undefined : .4}}>
-            <td style={{...cell,textAlign:'center'}}>{isNew ? <span title={t('wizard_new_recurrence_title')}>✨</span> :
+            <td style={{...cell,textAlign:'center'}}>{isNew ? <span title={t('wizard_new_recurrence_title')}><LineIcon name="sparkle"/></span> :
                 <input id={'wiz_renew_'+row.id} type="checkbox" aria-label={row.description} checked={row.renew} style={{width:20,height:20,cursor:'pointer'}} onChange={e=>patch(row.id,{renew:e.target.checked})}/>}</td>
             <td style={{...cell,fontWeight:isNew ? undefined : 'bold',fontSize:isNew ? undefined : 14}}>{isNew ?
                 <input id={'wiz_desc_'+row.id} className="inline-input" type="text" value={row.description} placeholder={t('col_description')} style={selectStyle} onChange={e=>patch(row.id,{description:e.target.value})}/> : row.description}</td>
@@ -161,7 +162,7 @@ export function RenewalWizard({initialYear,series,transactions,categories,bimont
                     </div>
                     <div className="modal-footer-pinned">
                         <button className="btn btn-secondary" disabled={saving} onClick={()=>submit(false)}>{t('wizard_btn_save_close')}</button>
-                        <button className="btn btn-primary" disabled={saving} onClick={()=>submit(true)}>{saving ? '⏳ '+t('loading') : t('wizard_btn_validate')}</button>
+                        <button className="btn btn-primary" disabled={saving} onClick={()=>submit(true)}>{saving ? <><LineIcon name="hourglass"/> {t('loading')}</> : t('wizard_btn_validate')}</button>
                     </div>
                 </div>
             </div>

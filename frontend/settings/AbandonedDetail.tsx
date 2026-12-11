@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import { useRef, useState } from 'react';
 import { CleanupButton } from './CleanupDetails';
 
@@ -13,13 +15,13 @@ function OperationRow({ op, kind, currency }: { op: Operation; kind: 'suspicious
             <span style={{ color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: '12px' }}>{op.date_operation}</span>
             <strong style={{ color: 'var(--text-main)', fontSize: '12.5px' }}>{op.description}</strong>
             <span style={{ background: 'color-mix(in srgb, var(--warning) 20%, transparent)', color: 'var(--warning)', border: '1px solid color-mix(in srgb, var(--warning) 40%, transparent)', padding: '2px 7px', borderRadius: '4px', fontWeight: '700', fontSize: '12px' }}>
-                ⚠️ Rattachée par erreur
+                <LineIcon name="warning"/> Rattachée par erreur
             </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <strong style={{ color: 'var(--text-main)', fontSize: '13px' }}>{currency(op.amount)}</strong>
             <span style={{ background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)', padding: '3px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' }}>
-                🛡️ Réelle • CONSERVÉE en compte
+                <LineIcon name="shield-check"/> Réelle • CONSERVÉE en compte
             </span>
         </div>
     </div>;
@@ -31,7 +33,7 @@ function OperationRow({ op, kind, currency }: { op: Operation; kind: 'suspicious
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <strong style={{ color: 'var(--text-main)', fontSize: '12.5px' }}>{currency(op.amount)}</strong>
             <span style={{ background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', border: '1px solid color-mix(in srgb, var(--success) 25%, transparent)', padding: '2px 7px', borderRadius: '4px', fontSize: '12px', fontWeight: '600' }}>
-                🛡️ Réelle • CONSERVÉE
+                <LineIcon name="shield-check"/> Réelle • CONSERVÉE
             </span>
         </div>
     </div>;
@@ -43,7 +45,7 @@ function OperationRow({ op, kind, currency }: { op: Operation; kind: 'suspicious
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <strong style={{ color: 'var(--danger)', fontSize: '12px' }}>{currency(op.amount)}</strong>
             <span style={{ background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)', border: '1px solid color-mix(in srgb, var(--danger) 25%, transparent)', padding: '2px 6px', borderRadius: '4px', fontSize: '12px', fontWeight: '600' }}>
-                🗑️ Prévision non pointée (sera supprimée)
+                <LineIcon name="trash"/> Prévision non pointée (sera supprimée)
             </span>
         </div>
     </div>;
@@ -75,16 +77,16 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
                     {freqLabel} • {amtStr}
                 </span>
             </label>
-            {phantomCount > 0 ? <span style={{ background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)', border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' }}>🗑️ {phantomCount} prévision(s) fantômes à purger</span> : <span style={{ background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '600' }}>0 prévision en attente</span>}
+            {phantomCount > 0 ? <span style={{ background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)', border: '1px solid color-mix(in srgb, var(--danger) 30%, transparent)', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '700' }}><LineIcon name="trash"/> {phantomCount} prévision(s) fantômes à purger</span> : <span style={{ background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', padding: '3px 9px', borderRadius: '6px', fontSize: '12px', fontWeight: '600' }}>0 prévision en attente</span>}
         </div>
 
         <div style={{ fontSize: '12.5px', color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)', borderRadius: '8px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>⚠️</span>
+                <span><LineIcon name="warning"/></span>
                 <span>{tpl.reason}</span>
             </div>
             <button type="button" className="cleanup-inspect-btn" id={'cleanupInspectBtn_' + tpl.id} data-total-ops={totalOps} aria-expanded={expanded} aria-controls={'cleanupInspectBox_' + tpl.id} onClick={toggle}>
-                {expanded ? '🙈 Masquer le détail (' + totalOps + ')' : '👁️ Voir les opérations (' + totalOps + ')'}
+                <IconText text={expanded ? '🙈 Masquer le détail (' + totalOps + ')' : '👁️ Voir les opérations (' + totalOps + ')'}/>
             </button>
         </div>
 
@@ -92,7 +94,7 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
         <div ref={box} id={'cleanupInspectBox_' + tpl.id} className="cleanup-inspect-box" style={{ display: expanded ? 'flex' : 'none' }}>
 
             <div style={{ background: 'color-mix(in srgb, var(--success) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 30%, transparent)', borderRadius: '8px', padding: '9px 12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--success)', fontWeight: '600' }}>
-                <span>🛡️</span>
+                <span><LineIcon name="shield-check"/></span>
                 <span>Garantie d'intégrité : Aucune opération réelle confirmée n'est supprimée. Vos soldes et calculs bancaires restent 100% exacts.</span>
             </div>
 
@@ -101,7 +103,7 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
                 <div style={{ background: 'color-mix(in srgb, var(--warning) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: 'var(--warning)', fontSize: '12px' }}>
-                            <span>⚠️</span> <span>Opération(s) suspecte(s) rattachée(s) par erreur lors d'un import</span>
+                            <span><LineIcon name="warning"/></span> <span>Opération(s) suspecte(s) rattachée(s) par erreur lors d'un import</span>
                         </div>
                         <span style={{ fontSize: '12px', color: 'var(--success)', fontWeight: '700' }}>NE SERONT PAS SUPPRIMÉES</span>
                     </div>
@@ -118,7 +120,7 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
                 <div style={{ background: 'color-mix(in srgb, var(--success) 5%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 22%, transparent)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: 'var(--success)', fontSize: '12px' }}>
-                            <span>🛡️</span> <span>Historique des opérations réelles confirmées ({confirmedOps.length})</span>
+                            <span><LineIcon name="shield-check"/></span> <span>Historique des opérations réelles confirmées ({confirmedOps.length})</span>
                         </div>
                         <span style={{ fontSize: '12px', color: 'var(--success)', fontWeight: '700' }}>NE SERONT PAS SUPPRIMÉES</span>
                     </div>
@@ -135,7 +137,7 @@ function TemplateCard({ tpl, selected, select, currency }: { tpl: Template; sele
                 <div style={{ background: 'color-mix(in srgb, var(--danger) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 25%, transparent)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: 'var(--danger)', fontSize: '12px' }}>
-                            <span>🗑️</span> <span>Opérations prévisionnelles fantômes ({phantomOps.length} non pointées à supprimer)</span>
+                            <span><LineIcon name="trash"/></span> <span>Opérations prévisionnelles fantômes ({phantomOps.length} non pointées à supprimer)</span>
                         </div>
                         <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Générées pour les mois futurs</span>
                     </div>
@@ -158,7 +160,7 @@ export function AbandonedDetail({ templates, count, currency, apply }: Props) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px', flexShrink: '0' }}>
             <div>
                 <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span>🛑</span> <span>Clôture des Récurrences Abandonnées & Purge des Fantômes</span>
+                    <span><LineIcon name="x-circle"/></span> <span>Clôture des Récurrences Abandonnées & Purge des Fantômes</span>
                 </h4>
                 <p style={{ margin: '0', fontSize: '12.5px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
                     Ces modèles sont inactifs depuis des mois/années ou terminés par des échéances à 0,00 €. Les clôturer supprime leurs prévisions futures sans altérer vos opérations réelles.

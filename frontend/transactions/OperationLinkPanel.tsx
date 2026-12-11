@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import { useEffect, useRef, useState } from 'react';
 import type { LedgerTransaction } from './TransactionRow';
 export interface LinkCandidate extends LedgerTransaction { planned_amount?: number; holds_bank_line?: boolean }
@@ -14,7 +16,7 @@ function CandidateRow({ candidate: c, selected, t, choose }: { candidate: LinkCa
     }} onClick={choose}>
         <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
             <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.description}</div>
-            <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 1 }}>📅 {c.date_operation?.slice(0, 10) || '—'} • 🏷️ {c.category || t('no_category')}
+            <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 1 }}><LineIcon name="calendar-blank"/> {c.date_operation?.slice(0, 10) || '—'} • <LineIcon name="tag"/> {c.category || t('no_category')}
                 {c.holds_bank_line && <span title={t('link_candidate_held_tip')} style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 30%, transparent)', borderRadius: 4, padding: '1px 5px', marginLeft: 6, whiteSpace: 'nowrap' }}>
                     {t('link_candidate_held').replace('{amount}', Number(c.amount || 0).toFixed(2) + ' €')}</span>}</div></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}><span style={{ fontWeight: 700, fontSize: 12.5, color: 'var(--accent)' }}>{shownAmount(c).toFixed(2)} €</span>
@@ -45,14 +47,14 @@ export function OperationLinkPanel({ search, save, current, t }: Props) {
     return <>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '14px', color: 'var(--accent)' }}>🔗</span>
+                <span style={{ fontSize: '14px', color: 'var(--accent)' }}><LineIcon name="link"/></span>
                 <div>
                     <span style={{ fontSize: '12.5px', fontWeight: '700', color: 'var(--text-main)' }}>{t('op_link_forecast_title')}</span>
                     <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>{t('op_link_forecast_sub')}</p>
                 </div>
             </div>
             <button type="button" id="op_link_toggle_btn" aria-expanded={open} aria-controls="op_link_panel" className="btn btn-secondary btn-sm" onClick={() => { setOpen(!open); setTarget(null); setQuery(''); setState('loading'); }} style={{ fontSize: '12px', fontWeight: '600', padding: '4px 10px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <span id="op_link_toggle_icon">{open ? "✕" : "🔍"}</span> <span id="op_link_toggle_text" >{open ? t('btn_cancel') : t('op_btn_find_existing')}</span>
+                <span id="op_link_toggle_icon"><LineIcon name={open ? "x" : "magnifying-glass"}/></span> <span id="op_link_toggle_text" >{open ? t('btn_cancel') : t('op_btn_find_existing')}</span>
             </button>
         </div>
         <div id="op_link_panel" ref={panel} style={{ display: open ? "block" : "none", marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
@@ -79,7 +81,7 @@ export function OperationLinkPanel({ search, save, current, t }: Props) {
                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTarget(null)}>{t('btn_cancel')}</button>
                     <button type="button" className="btn btn-primary btn-sm" id="op_link_confirm_btn" disabled={busy} onClick={submit} style={{ fontWeight: '700' }}>
-                        {busy ? '⏳ Liaison en cours...' : '🔗 Confirmer la liaison'}
+                        <IconText text={busy ? '⏳ Liaison en cours...' : '🔗 Confirmer la liaison'}/>
                     </button>
                 </div>
             </div>

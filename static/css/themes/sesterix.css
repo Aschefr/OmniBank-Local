@@ -2824,11 +2824,12 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
     /* Boutons du bas : « ← Retour » et « Suivant → » restent sur une ligne */
     .theme-sx .wizard-nav { gap: 6px; }
     .theme-sx .wizard-nav > .wizard-btn-ghost { padding: 10px 8px; }
+    .theme-sx .wizard-nav > .wizard-btn-back { padding: 10px 14px 10px 10px; }
     .theme-sx .wizard-nav > .wizard-btn-ghost:first-child,
     .theme-sx .wizard-nav > .wizard-btn-primary { white-space: nowrap; flex: none; }
     .theme-sx .wizard-nav > .wizard-btn-primary { padding: 12px 20px; }
     /* Page Comptes : cartes de démarrage en ligne (icône à gauche) au lieu de grandes cartes empilées */
-    .theme-sx .wizard-entry-grid { gap: 8px; margin: 12px 0; }
+    .theme-sx .wizard-entry-grid { grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
     .theme-sx .wizard-entry-tile { display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; row-gap: 2px; align-items: start; padding: 12px 14px; }
     .theme-sx .wizard-entry-tile > .wizard-preset-badge { position: static !important; grid-column: 2; justify-self: start; margin-bottom: 2px; }
     .theme-sx .wizard-entry-icon { grid-column: 1; grid-row: 1 / span 3; margin: 2px 0 0; }

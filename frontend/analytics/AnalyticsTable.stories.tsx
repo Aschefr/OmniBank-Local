@@ -15,7 +15,7 @@ export const ReviewCategory:StoryObj<typeof AnalyticsTable> = {
     play:async ({canvas,userEvent,args})=>{
         await userEvent.click(canvas.getByText('+22.50',{selector:'tr[data-category] .privacy-blur'}));
         await expect(args.drill).toHaveBeenCalledWith('Books <local>','2026-01',false);
-        await userEvent.click(canvas.getByRole('button',{name:/👁/}));
+        await userEvent.click(canvas.getByRole('button',{name:new RegExp(en.analytics_inactive_cats)}));
         const annual=canvas.getByText('-1.25');
         await expect(annual).toBeVisible();
         await userEvent.click(annual);

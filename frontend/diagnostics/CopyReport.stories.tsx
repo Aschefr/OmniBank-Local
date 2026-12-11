@@ -59,3 +59,29 @@ export const NativeFallbackCleanup: StoryObj<typeof CopyReport> = {
         }
     },
 };
+
+// Navigateur intégré : le presse-papiers existe mais refuse l'écriture (NotAllowedError) → copie classique
+export const RefusedClipboardFallsBack: StoryObj<typeof CopyReport> = {
+    play: async ({canvas,userEvent}) => {
+        const clipboard = Object.getOwnPropertyDescriptor(navigator,'clipboard');
+        const previous = Object.getOwnPropertyDescriptor(document,'execCommand');
+        const writeText = fn(async () => { throw new DOMException('Document is not focused.','NotAllowedError'); });
+        const copied = fn((_command: string) => {
+            const selection = document.activeElement as HTMLTextAreaElement;
+            return selection.value.substring(selection.selectionStart,selection.selectionEnd) === 'Diagnostic 12,75 €';
+        });
+        try {
+            Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}});
+            Object.defineProperty(document,'execCommand',{configurable:true,value:copied});
+            await userEvent.click(canvas.getByRole('button',{name:'Copier'}));
+            await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Copié'));
+            await expect(writeText).toHaveBeenCalledOnce();
+            await expect(copied).toHaveBeenCalledWith('copy');
+        } finally {
+            if (clipboard) Object.defineProperty(navigator,'clipboard',clipboard);
+            else Reflect.deleteProperty(navigator,'clipboard');
+            if (previous) Object.defineProperty(document,'execCommand',previous);
+            else Reflect.deleteProperty(document,'execCommand');
+        }
+    },
+};

@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import { useState } from 'react';
 import { CleanupButton } from './CleanupDetails';
 
@@ -17,12 +19,12 @@ function typeLabel(type: string) { return typeLabels[type] || type; }
 function CategoryChoice({ c, idx, selected, choose }: { c: MisplacedCategory; idx: number; selected: string; choose(value: string): void }) {
     return <div style={{ background: 'var(--bg-body)', border: '1px solid var(--border-color)', borderRadius: '10px', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-            <strong style={{ fontSize: '14px', color: 'var(--text-main)' }}>🏷️ {c.name}</strong>
+            <strong style={{ fontSize: '14px', color: 'var(--text-main)' }}><LineIcon name="tag"/> {c.name}</strong>
             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{c.total_txs} op. • {c.templates_count} modèle(s)</span>
         </div>
 
         <div style={{ fontSize: '12px', color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)', borderRadius: '6px', padding: '6px 10px' }}>
-            ⚠️ {c.reason}
+            <LineIcon name="warning"/> {c.reason}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '2px', fontSize: '12px' }}>
@@ -67,13 +69,13 @@ function MismatchList({ total, mismatches, currency }: { total: number; mismatch
     return <div style={{ background: 'var(--bg-body)', border: '1px solid var(--border-color)', borderRadius: '10px', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '16px' }}>⚡</span>
+                <span style={{ fontSize: '16px' }}><LineIcon name="lightning"/></span>
                 <strong style={{ fontSize: '13.5px', color: 'var(--text-main)' }}>
                     {total} opération(s) isolées désynchronisées
                 </strong>
             </div>
             <button type="button" className="btn btn-secondary btn-sm" id="btnToggleMismatchesDetails" aria-expanded={expanded} aria-controls="cleanupMismatchesList" onClick={() => setExpanded(!expanded)} style={{ fontSize: '12px', padding: '3px 9px', borderRadius: '6px' }}>
-                {expanded ? '🙈 Masquer les détails' : '👁️ Afficher les détails'}
+                <IconText text={expanded ? '🙈 Masquer les détails' : '👁️ Afficher les détails'}/>
             </button>
         </div>
 
@@ -85,12 +87,12 @@ function MismatchList({ total, mismatches, currency }: { total: number; mismatch
                 {subtypeCount} sous-types (fixes vs variables)
             </span>
             <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', border: '1px solid color-mix(in srgb, var(--success) 25%, transparent)', fontWeight: '600' }}>
-                🛡️ {conflictCount} conflits de sens protégés
+                <LineIcon name="shield-check"/> {conflictCount} conflits de sens protégés
             </span>
         </div>
 
         <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.45', background: 'color-mix(in srgb, var(--success) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 20%, transparent)', borderRadius: '6px', padding: '8px 10px' }}>
-            🛡️ <strong>Sanctuarisation des flux :</strong> Le sens réel de vos flux d'argent (débits/crédits) est inviolable. Une dépense réelle associée par erreur à une catégorie de recettes (par exemple un remboursement fait à un ami) ne sera <em>JAMAIS</em> transformée en recette.
+            <LineIcon name="shield-check"/> <strong>Sanctuarisation des flux :</strong> Le sens réel de vos flux d'argent (débits/crédits) est inviolable. Une dépense réelle associée par erreur à une catégorie de recettes (par exemple un remboursement fait à un ami) ne sera <em>JAMAIS</em> transformée en recette.
         </div>
 
         <div id="cleanupMismatchesList" style={{ display: expanded ? 'block' : 'none', maxHeight: '260px', overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: '8px', marginTop: '2px' }}>
@@ -120,7 +122,7 @@ export function MisplacedDetail({ preview, currency, apply }: Props) {
     return <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', flexShrink: '0' }}>
         <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
             <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>🏷️</span> <span>Diagnostic & Reclassement des Catégories</span>
+                <span><LineIcon name="tag"/></span> <span>Diagnostic & Reclassement des Catégories</span>
             </h4>
             <p style={{ margin: '0', fontSize: '12.5px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
                 {preview.count > 0

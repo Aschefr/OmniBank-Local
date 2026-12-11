@@ -93,7 +93,8 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
         else if (window.AccountsView?.screen) window.AccountsView.renderTable();
     },
 
-    openAddModal() {
+    // importFile : l'assistant de démarrage reporte l'import à sa fin au lieu de l'ouvrir par-dessus lui
+    openAddModal(options: {importFile?: () => void} = {}) {
         addConnectionDialog.current?.open({
             loadBanks: async () => { await this.loadBackends(); return this.backends; },
             banks: this.backends,
@@ -102,7 +103,7 @@ export const bankConnections = controllerMethods<ConnectionHost & typeof bankDia
             days: this.vaultStatus?.remaining_days || 0,
             t: key => window.i18n.t(key),
             matches: (values, query) => window.permissiveMatch(values, query),
-            importFile: () => window.ImportWizard?.open(),
+            importFile: options.importFile ?? (() => window.ImportWizard?.open()),
             save: (backend, label, masterPw, credentials) => this.saveConnection(backend, label, masterPw, credentials),
         });
     },

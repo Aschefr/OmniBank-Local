@@ -24,7 +24,7 @@ function Header({ actions, t, back }: BudgetProps) {
     return <div className="bv-header view-header">
         <div className="view-header-title-group" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><h2><LineIcon name="target" size={20} className="view-title-ico" /> <span>{t('budget_title')}</span></h2>
             <button id="btnBudgetsBackToSource" className={'btn btn-secondary toolbar-btn' + (actions.backToView ? ' visible' : '')}
-                style={{ display: actions.backToView ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} onClick={back} title={t('btn_back')}><span>⬅️</span> <span>{t('btn_back')}</span></button>
+                style={{ display: actions.backToView ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} onClick={back} title={t('btn_back')}><span><LineIcon name="caret-left"/></span> <span>{t('btn_back')}</span></button>
         </div>
         <div className="bv-header-actions"><div className="bv-tools" ref={wrapper}>
             <button type="button" id="bvToolsBtn" ref={trigger} className="btn btn-secondary bv-tools-btn" aria-haspopup="menu" aria-expanded={open} aria-controls="bvToolsMenu" onClick={() => setOpen(previous => !previous)}>

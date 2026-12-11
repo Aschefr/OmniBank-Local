@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect,useImperativeHandle,useLayoutEffect,useMemo,useRef,useState,type RefObject} from 'react';
 import {createPortal} from 'react-dom';
 import {measurePageBreaks} from './measurePageBreaks';
@@ -80,7 +81,7 @@ export function ReportPaper({handle,visible,t}:{handle?:RefObject<ReportPaperHan
     return <div id="exportPreviewPane" className={'export-preview-pane'+(visible ? ' active-pane' : '')}>
         <div style={{width:'100%',maxWidth:820,display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12,padding:'0 4px'}}>
             <div style={{display:'flex',alignItems:'center',gap:8}}>
-                <span style={{fontWeight:700,fontSize:12,color:'#475569',textTransform:'uppercase',letterSpacing:'0.5px'}}>👁️ {t('export_preview_title')}</span>
+                <span style={{fontWeight:700,fontSize:12,color:'#475569',textTransform:'uppercase',letterSpacing:'0.5px'}}><LineIcon name="eye"/> {t('export_preview_title')}</span>
                 <span id="exportPreviewStatus" style={{fontSize:11,fontWeight:600,color:'#10b981',background:'rgba(16,185,129,0.1)',padding:'2px 8px',borderRadius:10}}>
                     {html ? '✓ '+t('export_preview_live_badge') : '⏳ '+t('export_preview_updating')}</span>
             </div>

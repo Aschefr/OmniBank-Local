@@ -1,3 +1,5 @@
+import {EmojiIcon, IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import type {CSSProperties} from 'react';
 import {CommittedInput} from '../CommittedInput';
 import {occurrenceFlags,type Occurrence} from './series';
@@ -51,10 +53,10 @@ function OccurrenceRow({tx,props}:{tx:Occurrence;props:OccurrenceDetailsProps}) 
             <span className="badge" title={tip} role="button" tabIndex={0} onClick={e=>{e.stopPropagation();props.segment(tx.id,e.currentTarget);}}
                 onKeyDown={e=>{if(e.key==='Enter' || e.key===' '){e.stopPropagation();e.preventDefault();props.segment(tx.id,e.currentTarget);}}}
                 style={{background,color,border:border && '1px solid '+border,padding:'4px 8px',borderRadius:6,fontSize:12,cursor:'pointer',
-                    textDecoration:skipped ? 'line-through' : undefined,whiteSpace:'nowrap'}}>{icon} {label}</span></div>
+                    textDecoration:skipped ? 'line-through' : undefined,whiteSpace:'nowrap'}}><EmojiIcon emoji={icon}/> {label}</span></div>
         <div>{old!==undefined ? <button className="btn btn-danger" style={rowButton} onClick={props.undo}>Annuler (Retour à {new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(old)})</button> :
             modified && !reconciled ? <button className="btn btn-primary" style={rowButton} onClick={()=>props.propagate(tx.id)} data-i18n="btn_propagate_down">{props.t('btn_propagate_down')}</button> :
-            adjusted && <button className="btn btn-secondary" style={{...rowButton,color:'var(--accent)',fontWeight:600}} onClick={()=>props.restore(tx.id)}>↩️ {props.t('rec_action_restore_short')}</button>}</div></div>;
+            adjusted && <button className="btn btn-secondary" style={{...rowButton,color:'var(--accent)',fontWeight:600}} onClick={()=>props.restore(tx.id)}><LineIcon name="arrow-counter-clockwise"/> {props.t('rec_action_restore_short')}</button>}</div></div>;
 }
 export function OccurrenceDetails(props:OccurrenceDetailsProps) {
     const {transactions,t,closed,saved}=props;
@@ -66,10 +68,10 @@ export function OccurrenceDetails(props:OccurrenceDetailsProps) {
         <h4 style={{margin:0,color:'var(--text-muted)',fontSize:14,fontWeight:'bold'}}>{t('rec_year_details_title')}</h4>
         <div style={{display:'flex',alignItems:'center',gap:10}}><button id={'save_btn_'+props.id} className="btn btn-primary" onClick={props.save} disabled={saved==='saving'}
             style={{display:dirty || saved ? 'inline-block' : 'none',padding:'6px 15px',fontSize:13,fontWeight:'bold',background:saved==='saved' ? 'var(--success, #2ecc71)' : undefined}}>
-            {saved==='saving' ? '⏳ ...' : saved==='saved' ? '✅ '+t('btn_saved') : t('btn_save_changes')}</button>
-            <div className="rec-detail-actions"><button className="btn btn-secondary" title={t('tooltip_edit')} onClick={props.edit}>✏️</button>
-                <button className={'btn btn-secondary '+(closed ? 'reopen' : 'close-series')} title={t(closed ? 'tooltip_reopen' : 'tooltip_close')} onClick={props.toggleClosed}>{closed ? '🔓' : '🛑'}</button>
-                <button className="btn btn-secondary btn-delete" title={t('tooltip_delete')} onClick={props.remove}>🗑️</button></div></div></div>
+            <IconText text={saved==='saving' ? '⏳ ...' : saved==='saved' ? '✅ '+t('btn_saved') : t('btn_save_changes')}/></button>
+            <div className="rec-detail-actions"><button className="btn btn-secondary" title={t('tooltip_edit')} onClick={props.edit}><LineIcon name="pencil-simple"/></button>
+                <button className={'btn btn-secondary '+(closed ? 'reopen' : 'close-series')} title={t(closed ? 'tooltip_reopen' : 'tooltip_close')} onClick={props.toggleClosed}>{closed ? <LineIcon name="lock-simple-open"/> : <LineIcon name="x-circle"/>}</button>
+                <button className="btn btn-secondary btn-delete" title={t('tooltip_delete')} onClick={props.remove}><LineIcon name="trash"/></button></div></div></div>
         <div className="rec-instance-header" style={{...grid,marginBottom:10,padding:'0 10px',fontWeight:'bold',color:'var(--text-muted)',textAlign:'center',fontSize:13}}>
             {['rec_col_date','rec_col_amount','rec_col_status'].map(key=><div key={key} data-i18n={key}>{t(key)}</div>)}<div/></div>
         <div className="rec-instances-list" style={{display:'flex',flexDirection:'column',gap:8,maxHeight:380,overflowY:'auto',paddingRight:4}}>

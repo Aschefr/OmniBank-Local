@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import { useEffect, useRef, useState } from 'react';
 
 export interface AttachmentProps {
@@ -45,8 +46,8 @@ export function OperationAttachments({initial,t,url,open,change,upload,report}: 
         }}/><button type="button" className="btn btn-secondary" onClick={() => fileInput.current?.click()}>{t('btn_add_file')}</button></div>
         <div id="op_attachments_list">{paths.map((path,index) => {
             const filename = path.split(/[\\/]/).pop() || path;
-            return <div key={index+'-'+path}>📄 <a href={url(path)} onClick={e => { e.preventDefault(); open(path); }}>{filename}</a>
+            return <div key={index+'-'+path}><LineIcon name="file-text"/> <a href={url(path)} onClick={e => { e.preventDefault(); open(path); }}>{filename}</a>
                 <button type="button" title={t('btn_delete')} aria-label={t('btn_delete')+' '+filename}
-                    onClick={() => update(current.current.filter((_,i) => i !== index))}>❌</button></div>;
+                    onClick={() => update(current.current.filter((_,i) => i !== index))}><LineIcon name="x"/></button></div>;
         })}</div></>;
 }

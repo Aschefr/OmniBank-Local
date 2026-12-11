@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {translateUi} from '../locale/translateUi';
 import {createRef,useImperativeHandle,useState,type KeyboardEvent} from 'react';
 import type {ShellActions} from '../layout/shellActions';
@@ -40,8 +41,8 @@ export function SidebarFinancialSummary({app,navigate,money,date,t,translateInco
                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                             <span className="stat-label" style={{color: 'var(--accent)', fontWeight: '600'}} data-i18n="stat_next_pay_estimated">{translateUi("stat_next_pay_estimated", "Prochaine paie (Estimée)")}</span>
                             <div style={{display: 'flex', gap: '8px'}}>
-                                <span role="button" tabIndex={0} onKeyDown={activate} style={{cursor: 'pointer', fontSize: '14px'}} onClick={() => app.showPayHistoryModal()} data-i18n-title="tooltip_estimation_details" title={t('tooltip_estimation_details')}>ℹ️</span>
-                                <span role="button" tabIndex={0} onKeyDown={activate} style={{cursor: 'pointer', fontSize: '14px'}} onClick={() => app.showPayOverrideModal()} data-i18n-title="tooltip_correct_prediction" title={t('tooltip_correct_prediction')}>✏️</span>
+                                <span role="button" tabIndex={0} onKeyDown={activate} style={{cursor: 'pointer', fontSize: '14px'}} onClick={() => app.showPayHistoryModal()} data-i18n-title="tooltip_estimation_details" title={t('tooltip_estimation_details')}><LineIcon name="info"/></span>
+                                <span role="button" tabIndex={0} onKeyDown={activate} style={{cursor: 'pointer', fontSize: '14px'}} onClick={() => app.showPayOverrideModal()} data-i18n-title="tooltip_correct_prediction" title={t('tooltip_correct_prediction')}><LineIcon name="pencil-simple"/></span>
                             </div>
                         </div>
                         <span className="stat-value" id="valNextPayAmount" style={{color: 'var(--text-main)'}}>{stats?.next_pay_date ? money(stats.next_pay_amount) : '0.00 €'}</span>

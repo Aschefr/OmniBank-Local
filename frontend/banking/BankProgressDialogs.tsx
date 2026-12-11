@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {createRef,useEffect,useImperativeHandle,useState} from 'react';
 import {useBankDialogFocus} from './useBankDialogFocus';
 import {BankApprovalHost} from './BankApproval';
@@ -17,7 +18,7 @@ export function BankProgressDialogs({bank}: BankDialogProps) {
         <BankApprovalHost/>
         <BankDialogFrame id="syncProgressModal" level={10050} opacity={0.7} open={!!progress?.visible} labelledBy="syncProgressTitle">
             <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '500px', padding: '28px', textAlign: 'center', boxShadow: '0 20px 40px rgba(0,0,0,0.4)'}}>
-            <div style={{fontSize: '40px', marginBottom: '14px', display: 'inline-block', animation: 'spin-reverse 2s linear infinite'}}>🔄</div>
+            <div style={{fontSize: '40px', marginBottom: '14px', display: 'inline-block', animation: 'spin-reverse 2s linear infinite'}}><LineIcon name="arrows-clockwise"/></div>
             <h3 id="syncProgressTitle" style={{margin: '0 0 8px 0', fontSize: '18px', fontWeight: '700', color: 'var(--text-main)'}} >
                 {progress?.title}
             </h3>

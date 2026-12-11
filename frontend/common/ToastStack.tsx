@@ -49,7 +49,7 @@ export function ToastItem({notice, bottom, remove}: {notice: ToastNotice & {id: 
             transform:visible && !closing ? 'translateX(0)' : 'translateX(120%)'}}>
         <span><span style={{fontSize:16}}>{icon}</span> {message}</span>
         {(undo || action) && <button type="button" className={undo ? 'toast-undo' : 'toast-action'} disabled={pending}
-            onClick={event => { event.stopPropagation(); void activate(); }}>{pending ? '...' : undo?.label || action?.text || '↩️ Annuler'}</button>}
+            onClick={event => { event.stopPropagation(); void activate(); }}>{pending ? '...' : undo?.label || action?.text || 'Annuler'}</button>}
         {report && <button type="button" className="toast-report" title={report.title}
             onClick={event => { event.stopPropagation(); report.copy(); }}>{report.label}</button>}
     </div>;

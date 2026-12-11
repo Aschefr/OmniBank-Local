@@ -21,7 +21,7 @@ type Story = StoryObj<typeof meta>;
 export const BankMatch: Story = {
     play: async ({canvas,args,userEvent}) => {
         await expect(canvas.getByText('Abonnement <test>')).toBeVisible();
-        await expect(canvas.getByText('🌐 31.02 USD')).toBeVisible();
+        await expect(canvas.getByText('31.02 USD')).toBeVisible();
         await expect(canvas.getByText('R-22')).toBeVisible();
         await userEvent.click(canvas.getByTitle(fr.bank_badge_found_online_tooltip));
         await expect(args.s.fast).toHaveBeenCalledWith(47);

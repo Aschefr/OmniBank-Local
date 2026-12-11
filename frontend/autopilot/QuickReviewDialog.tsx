@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useState} from 'react';
 import {containerRoot} from '../containerRoot';
 import {flushSync} from 'react-dom';
@@ -25,7 +26,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
         <div className="modal-content" style={{background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', width: '90%', maxWidth: '520px', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)'}}>
                 <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px'}}>
                     <h3 style={{margin: '0', fontSize: '16px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px'}}>
-                        <span>🔍</span>
+                        <span><LineIcon name="magnifying-glass"/></span>
                         <span>{window.i18n ? window.i18n.t('autopilot_quick_review_title') : 'Vérification du rapprochement'}</span>
                     </h3>
                     <button className="btn btn-sm" style={{border: 'none', background: 'transparent', fontSize: '18px', cursor: 'pointer', color: 'var(--text-muted)'}} onClick={() => close()}>✕</button>
@@ -54,7 +55,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px'}}>
                         <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                             <h3 style={{margin: '0', fontSize: '16px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px'}}>
-                                <span>🔍</span>
+                                <span><LineIcon name="magnifying-glass"/></span>
                                 <span>{window.i18n ? window.i18n.t('autopilot_quick_review_title') : 'Vérifier le rapprochement'}</span>
                             </h3>
                             <span className="badge" style={{background: 'color-mix(in srgb, var(--warning) 15%, transparent)', color: 'var(--warning)', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', fontWeight: '700', fontSize: '11px', padding: '2px 7px', borderRadius: '6px'}}>
@@ -69,7 +70,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                             <span className="privacy-blur" style={{fontWeight: '800', fontSize: '15px', color: amtColor}}>{amtStr}</span>
                         </div>
                         <div style={{fontWeight: '700', fontSize: '13.5px', color: 'var(--text-main)'}}>{tx.description || ''}</div>
-                        <div style={{fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px'}}>📅 {dateStr} • Catégorie : <span className="badge" style={{fontSize: '10.5px'}}>{tx.category || '—'}</span></div>
+                        <div style={{fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px'}}><LineIcon name="calendar-blank"/> {dateStr} • Catégorie : <span className="badge" style={{fontSize: '10.5px'}}>{tx.category || '—'}</span></div>
                         {tx.raw_description && tx.raw_description !== tx.description && (
                             <div style={{marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed var(--border-color)', fontSize: '11px', color: 'var(--text-muted)'}}>
                                 <span style={{fontWeight: '600'}}>{window.i18n ? window.i18n.t('autopilot_quick_review_bank_raw') : 'Libellé banque brut'} :</span>
@@ -80,7 +81,7 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                     {bestCandidate && (
                         <div style={{background: 'rgba(var(--accent-rgb), 0.08)', border: '1px dashed rgba(var(--accent-rgb), 0.35)', borderRadius: '8px', padding: '12px', marginBottom: '16px'}}>
                             <div style={{fontSize: '11.5px', fontWeight: '700', color: 'var(--accent)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px'}}>
-                                <span>🔗</span> <span>{window.i18n ? window.i18n.t('autopilot_quick_review_alternative') : 'Autre prévision suggérée :'}</span>
+                                <span><LineIcon name="link"/></span> <span>{window.i18n ? window.i18n.t('autopilot_quick_review_alternative') : 'Autre prévision suggérée :'}</span>
                             </div>
                             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                                 <div>
@@ -89,14 +90,14 @@ export function QuickReviewDialog({data, close, edit, validate, link}: QuickRevi
                                 </div>
                                 <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                                     <span className="privacy-blur" style={{fontWeight: '700', fontSize: '13px', color: 'var(--accent)'}}>{Number(bestCandidate.amount).toFixed(2)} €</span>
-                                    <button className="btn btn-sm" style={{background: 'rgba(var(--accent-rgb), 0.18)', color: 'var(--accent)', border: '1px solid var(--accent)', fontWeight: '600', padding: '4px 10px', fontSize: '11.5px'}} disabled={pending !== null} onClick={() => submit('link', () => link(bestCandidate.id))}>{pending === 'link' ? '...' : <>🔗 {window.i18n ? (window.i18n.t('autopilot_review_btn_link_action') || 'Lier à cette prévision') : 'Lier à cette prévision'}</>}</button>
+                                    <button className="btn btn-sm" style={{background: 'rgba(var(--accent-rgb), 0.18)', color: 'var(--accent)', border: '1px solid var(--accent)', fontWeight: '600', padding: '4px 10px', fontSize: '11.5px'}} disabled={pending !== null} onClick={() => submit('link', () => link(bestCandidate.id))}>{pending === 'link' ? '...' : <><LineIcon name="link"/> {window.i18n ? (window.i18n.t('autopilot_review_btn_link_action') || 'Lier à cette prévision') : 'Lier à cette prévision'}</>}</button>
                                 </div>
                             </div>
                         </div>
                     )}
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginTop: '14px', flexWrap: 'wrap'}}>
                         <button className="btn btn-secondary btn-sm" style={{fontSize: '12px', padding: '6px 12px'}} onClick={() => edit()}>
-                            ✏️ Éditer / Corriger
+                            <LineIcon name="pencil-simple"/> Éditer / Corriger
                         </button>
                         <div style={{display: 'flex', gap: '8px'}}>
                             <button className="btn btn-secondary btn-sm" style={{fontSize: '12px', padding: '6px 12px'}} onClick={() => close()}>

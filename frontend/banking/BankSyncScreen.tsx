@@ -1,3 +1,4 @@
+import {IconText, EmojiIcon} from '../layout/IconText';
 import type {ReactNode} from 'react';
 import {BankPendingControls} from './PendingControls';
 import {AutoSyncSchedule} from './AutoSyncSchedule';
@@ -35,7 +36,7 @@ function BankButton({ icon, label, title = label, className = '', primary = fals
     icon: ReactNode; label?: string; title?: string; primary?: boolean; className?: string; onClick: () => void;
 }) {
     return <button type="button" className={'btn ' + (primary ? 'btn-primary ' : 'btn-secondary ') + className} title={title} aria-label={label || title} onClick={onClick}>
-        <span>{icon}</span>{label && <> <span>{label}</span></>}
+        <span>{typeof icon === 'string' ? <EmojiIcon emoji={icon}/> : icon}</span>{label && <> <span>{label}</span></>}
     </button>;
 }
 
@@ -54,13 +55,13 @@ export function ConnectionList(p: ConnectionsProps) {
         const diagnostic = 'Erreur connexion bancaire: ' + (conn.backend || conn.id);
         return <div key={conn.id} className="bank-connection-item"><div className="bank-connection-body"><div className="bank-connection-icon"><LineIcon name="bank" size={22} /></div>
             <div className="bank-connection-content"><div className="bank-connection-header"><h4 className="bank-connection-title">{conn.label}</h4>
-                <span className={'bank-connection-status-badge is-' + level}><span>{{ warning: '🟡', error: '🔴', connected: '🟢' }[level]}</span> <span>{t('bank_sync_status_' + (level === 'warning' ? '2fa_required' : level))}</span></span></div>
+                <span className={'bank-connection-status-badge is-' + level}><span><LineIcon name={{ warning: 'warning', error: 'x-circle', connected: 'check-circle' }[level]}/></span> <span>{t('bank_sync_status_' + (level === 'warning' ? '2fa_required' : level))}</span></span></div>
                 <div className="bank-connection-meta"><span className="bank-backend-tag">{conn.backend}</span><span>•</span>
                     <span>{conn.last_sync_at ? new Date(conn.last_sync_at).toLocaleString() : t('bank_sync_never')}</span>
                     {!!conn.last_sync_count && <span className="bank-sync-count-tag">+{conn.last_sync_count} op.</span>}</div>
-                {level === 'warning' && <div className="bank-connection-warning-box"><div className="bank-connection-warning-text">📱 {t('bank_sync_2fa_box_desc')}</div>
+                {level === 'warning' && <div className="bank-connection-warning-box"><div className="bank-connection-warning-text"> {t('bank_sync_2fa_box_desc')}</div>
                     <div className="bank-connection-diag-actions"><BankButton primary className="btn-diag-action" icon="📱" label={t('bank_sync_btn_validate_2fa')} onClick={() => p.sync(conn.id)} /></div></div>}
-                {level === 'error' && <div className="bank-connection-error-box"><div className="bank-connection-error-text">⚠️ {error}</div>
+                {level === 'error' && <div className="bank-connection-error-box"><div className="bank-connection-error-text"><LineIcon name="warning"/> {error}</div>
                     <div className="bank-connection-diag-actions">
                         <BankButton className="btn-diag-action" icon="📋" label={t('diag_btn_copy')} title={t('diag_btn_copy_tooltip')} onClick={() => p.copy(diagnostic + ' - ' + error)} />
                         <BankButton className="btn-diag-action" icon="🐙" label={t('diag_btn_issue')} title={t('diag_btn_issue_tooltip')} onClick={() => p.issue(diagnostic)} />
@@ -82,7 +83,7 @@ export function BankSyncScreen({ services: p, syncAll }: { services: Connections
     const { t } = p;
     const connected = !!p.connections?.length;
     return <div id="bankSyncRoot" className="bank-sync-unified-card"><div className="bank-sync-heading">
-        <div className="bank-sync-heading-label"><h3><span>⚡</span> <span>{t('bank_sync_title')}</span></h3><span className="bank-sync-secure-badge" title={t('bank_sync_security_notice')}>🛡️ {t('bank_sync_badge_secure')}</span>
+        <div className="bank-sync-heading-label"><h3><span><LineIcon name="lightning"/></span> <span>{t('bank_sync_title')}</span></h3><span className="bank-sync-secure-badge" title={t('bank_sync_security_notice')}><LineIcon name="shield-check"/> {t('bank_sync_badge_secure')}</span>
             <span id="bankSyncVaultPill" className="bank-sync-vault-wrapper" /></div>
         <div className="bank-sync-heading-actions"><AutoSyncSchedule t={t}/>
             <SyncButton t={t} visible={connected} run={syncAll} />

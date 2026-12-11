@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import {useDismissibleMenu} from '../layout/useDismissibleMenu';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import {LineIcon} from '../layout/LineIcon';
@@ -40,9 +41,9 @@ function DeleteConfirmation({group = false, confirm, close, t}: {
         onKeyDown={event => { if (event.key === 'Escape' && !pending) close(); }}>
         <button type="button" autoFocus disabled={pending} className={group ? 'chat-group-btn-confirm' : 'chat-session-btn'}
             style={group ? undefined : {color: 'var(--danger)', fontWeight: 'bold'}}
-            title={t('chat_confirm_delete')} onClick={submit}>✔️</button>
+            title={t('chat_confirm_delete')} onClick={submit}><LineIcon name="check"/></button>
         <button type="button" disabled={pending} className={group ? 'chat-group-btn-cancel' : 'chat-session-btn'}
-            title={t('chat_cancel')} onClick={close}>❌</button>
+            title={t('chat_cancel')} onClick={close}><LineIcon name="x"/></button>
     </div>;
 }
 
@@ -70,7 +71,7 @@ function SessionRow({actions,state,t,selectSession,session,rename,renamingId,reg
         const sidebar = menu.current.closest('.chat-sidebar-list');
         setDropup(bottom > Math.min(innerHeight - 20, sidebar?.getBoundingClientRect().bottom ?? innerHeight));
     }, [menuOpen]);
-    const emoji = <span style={{ fontSize: 14, flexShrink: 0, lineHeight: 1.2 }}>{role === 'simulator' ? '📐' : role === 'alerts' ? '⚠️' : '💬'}</span>;
+    const emoji = <span style={{ fontSize: 14, flexShrink: 0, lineHeight: 1.2 }}><IconText text={role === 'simulator' ? '📐' : role === 'alerts' ? '⚠️' : '💬'}/></span>;
     if (editing) return <div className="chat-session-item editing active">{emoji}<div className="chat-session-rename-form">
         <input ref={input} id={'rename-input-' + id} className="chat-session-rename-input" defaultValue={title} maxLength={60} readOnly={saving}
             onKeyDown={event => {
@@ -79,7 +80,7 @@ function SessionRow({actions,state,t,selectSession,session,rename,renamingId,reg
                 if (event.key === 'Escape') { event.preventDefault(); rename(null); }
             }} />
         <div className="chat-session-rename-actions">
-            <button className="chat-session-btn chat-session-btn-save" title={t('chat_rename_save')} disabled={saving} onClick={save}>✔️</button>
+            <button className="chat-session-btn chat-session-btn-save" title={t('chat_rename_save')} disabled={saving} onClick={save}><LineIcon name="check"/></button>
             <button className="chat-session-btn chat-session-btn-cancel" title={t('chat_rename_cancel')} disabled={saving} onClick={() => rename(null)}>✕</button>
         </div>
     </div></div>;
@@ -87,7 +88,7 @@ function SessionRow({actions,state,t,selectSession,session,rename,renamingId,reg
         title={title} onClick={() => {closeMenu();selectSession(id);}} onDoubleClick={() => rename(id)}>
         {emoji}<button type="button" className="chat-session-title" id={'session-title-container-' + id}><span className="chat-session-title-inner" id={'session-title-text-' + id}>{title}</span></button>
         {deleting ? <DeleteConfirmation confirm={() => actions.confirmDeleteSession(id)} close={closeDelete} t={t}/> : <button className={'chat-session-more-btn' + (menuOpen ? ' active' : '')} id={'session-more-btn-' + id}
-            ref={menuOpen ? trigger : undefined} disabled={regenerating.has(id)} aria-expanded={menuOpen} onClick={event => {event.preventDefault();event.stopPropagation();toggleMenu();}} title={t('chat_session_menu_title')} aria-label={t('chat_session_menu_title')}>{regenerating.has(id) ? '⏳' : '⋮'}</button>}
+            ref={menuOpen ? trigger : undefined} disabled={regenerating.has(id)} aria-expanded={menuOpen} onClick={event => {event.preventDefault();event.stopPropagation();toggleMenu();}} title={t('chat_session_menu_title')} aria-label={t('chat_session_menu_title')}>{regenerating.has(id) ? <LineIcon name="hourglass"/> : '⋮'}</button>}
         {menuOpen && !deleting && <div ref={menu} className={'chat-session-dropdown'+(dropup ? ' dropup' : '')} id={'session-dropdown-' + id} onClick={e => e.stopPropagation()}>
             {([regenerate, rename, askDelete] as const).map((action, index) =>
                 <Fragment key={index}>{index === 2 && <div className="chat-session-dropdown-divider" />}
@@ -117,7 +118,7 @@ export function ChatSidebar(props: SidebarProps) {
             <span className="chat-group-confirm-label">{t('chat_group_delete_confirm')} ({group.items.length}) ?</span>
             <DeleteConfirmation group confirm={() => actions.confirmDeleteGroup(group.key)} close={() => closeDelete(group.key)} t={t}/>
         </div> : <div className="chat-sidebar-group-header"><span>{group.title}</span>
-            <button className="chat-group-delete-btn" title={t('chat_group_delete_tooltip')} onClick={() => setDeleting(group.key)}>🗑️</button>
+            <button className="chat-group-delete-btn" title={t('chat_group_delete_tooltip')} onClick={() => setDeleting(group.key)}><LineIcon name="trash"/></button>
         </div>}
         {group.items.map(session => <SessionRow key={session.id} {...props} session={session} deleting={deleting === session.id}
             askDelete={setDeleting} closeDelete={() => closeDelete(session.id)}

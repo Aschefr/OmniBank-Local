@@ -48,3 +48,19 @@ export const Security:StoryObj<typeof ProfileSecurity> = {
         await expect(args.actions._saveProfileSecurity).toHaveBeenCalledWith({name:'Maison',pin:'1234',pinConfirm:'1234',pinEnabled:true,autoBackup:false});
     },
 };
+
+// Retour sur l'étape après « Suivant » : le PIN déjà posé est signalé (pas de formulaire vide) et la sauvegarde garde son choix
+export const SecurityAfterBack:StoryObj<typeof ProfileSecurity> = {
+    render:args => <ProfileSecurity {...args}/>,
+    args:{t:key=>key,profileName:'Maison',hasPin:true,autoBackup:false,actions:{_nav:fn(),_savePayDay:fn(),_saveProfileSecurity:fn()}},
+    play:async ({canvas,userEvent,args}) => {
+        await expect(canvas.getByRole('status')).toHaveTextContent('wizard_profile_pin_already_set');
+        const pin = canvas.getByRole('checkbox',{name:/wizard_profile_pin_enable/});
+        await expect(pin).toBeChecked();
+        await expect(pin).toBeDisabled();
+        await expect(canvas.getByLabelText('wizard_profile_pin_label')).not.toBeVisible();
+        await expect(canvas.getByRole('checkbox',{name:/wizard_autobackup_enable/})).not.toBeChecked();
+        await userEvent.click(canvas.getByRole('button',{name:/wizard_btn_next/}));
+        await expect(args.actions._saveProfileSecurity).toHaveBeenCalledWith({name:'Maison',pin:'',pinConfirm:'',pinEnabled:true,autoBackup:false});
+    },
+};

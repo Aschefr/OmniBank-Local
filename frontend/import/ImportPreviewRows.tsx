@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useSyncExternalStore} from 'react';
 import {importDialogState} from './importDialogState';
 import {useState} from 'react';
@@ -59,13 +61,13 @@ export function ImportPreviewRows({rows, ai, t, description, categorize, changed
                     onChange:value => { tx.category = value; },
                 }}/></div>
                 {ai && <button className="btn btn-secondary" style={{padding:'4px 6px',border:'none',background:'transparent',cursor:'pointer',fontSize:13}}
-                    title={t('tooltip_categorize_ai')} disabled={inProgress.has(i)} onClick={event => void classify(i,event.currentTarget)}>{inProgress.has(i) ? '⏳' : '🧠'}</button>}
+                    title={t('tooltip_categorize_ai')} disabled={inProgress.has(i)} onClick={event => void classify(i,event.currentTarget)}>{inProgress.has(i) ? <LineIcon name="hourglass"/> : <LineIcon name="brain"/>}</button>}
             </div>}</td>
             <td style={{...cell,textAlign:'right'}}><div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:3}}>
                 <input type="number" step="0.01" className="import-amt inline-input" defaultValue={tx.amount || 0}
                     style={{width:80,textAlign:'right',padding:5,border:'1px solid var(--border-color)'}}/>
                 <span className={'direction-pill direction-'+(debit ? 'debit' : 'credit')} style={{fontSize:9.5,padding:'1px 6px'}}>
-                    {debit ? '🔴 Sortie' : '🟢 Entrée'}
+                    <IconText text={debit ? '🔴 Sortie' : '🟢 Entrée'}/>
                 </span>
             </div></td>
             <td style={{...cell,textAlign:'center'}}><span className="badge" style={statusStyle}>{t(status)}</span>

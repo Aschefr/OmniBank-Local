@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {flushSync} from 'react-dom';
 import {useImperativeHandle,useState,type RefObject} from 'react';
 import {AccountBadges} from './AccountBadges';
@@ -42,7 +43,7 @@ export function TypeFilters({group,save,changeBreak,t,controlled=false}:FilterAc
                 title={t('export_type_pagebreak_tooltip') || 'Insérer un saut de page avant ce tableau'}>
                 <input type="checkbox" className="export-type-pagebreak-cb" data-type={group.type} checked={pageBreak}
                     onChange={event => {setPageBreak(event.currentTarget.checked); changeBreak(group.type,event.currentTarget.checked);}}/>
-                <span>✂️ {t('export_type_pagebreak') || 'Saut de page avant'}</span>
+                <span>️ {t('export_type_pagebreak') || 'Saut de page avant'}</span>
             </label>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(180px, 1fr))',gap:6}}>
@@ -144,7 +145,7 @@ export function useReportChoices(options:ReportPreferences | undefined, handle?:
                 }}/> {year}</label>)}</div>
         </div>
         <div style={{marginBottom:12}}><label style={optionLabel}><input type="checkbox" id="exportIncludeInactive" checked={inactive}
-            onChange={e => {setInactive(e.currentTarget.checked);update();}}/><span>👁 {t('export_include_inactive_cats')}</span></label></div>
+            onChange={e => {setInactive(e.currentTarget.checked);update();}}/><span><LineIcon name="eye"/> {t('export_include_inactive_cats')}</span></label></div>
     </>;
     const types = groups.map(group => <TypeFilters key={group.type} controlled group={group} t={t}
         save={(selected,checkedCats) => {

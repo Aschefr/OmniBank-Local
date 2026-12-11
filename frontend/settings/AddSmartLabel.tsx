@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useState} from 'react';
 import type {Category} from '../categories/types';
 import type {smartLabels} from './smartLabels';
@@ -38,7 +39,7 @@ export function AddSmartLabel({categories,save,t}: {categories: Category[];save:
         })}
     </select>
     <button className="btn btn-primary" type="submit" disabled={pending} style={{fontSize: '12px', padding: '6px 14px', borderRadius: '6px', fontWeight: '700', whiteSpace: 'nowrap'}}>
-        ➕ <span data-i18n="smart_label_add_rule">{t('smart_label_add_rule')}</span>
+        <LineIcon name="plus"/> <span data-i18n="smart_label_add_rule">{t('smart_label_add_rule')}</span>
     </button>
 </form>;
 }

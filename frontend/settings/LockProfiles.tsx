@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import {profileColor} from './profileColor';
 import type {Profile} from './profiles';
 
@@ -18,7 +19,7 @@ export function LockProfiles({profiles,activeId,select,activeLabel,protectedLabe
                 {profile.name}{' '}{active && <span style={{fontSize:11,fontWeight:700,background:'rgba(var(--accent-rgb), 0.2)',color:'var(--accent)',padding:'2px 8px',borderRadius:8,marginLeft:6}}>{activeLabel}</span>}
             </div>
             <span style={{marginLeft:'auto',fontSize:profile.has_pin ? 12 : 11,opacity:profile.has_pin ? 0.8 : 0.5}}>
-                {profile.has_pin ? '🔒 '+protectedLabel : openLabel}
+                <IconText text={profile.has_pin ? '🔒 '+protectedLabel : openLabel}/>
             </span>
         </div>;
     })}</>;

@@ -1,3 +1,4 @@
+import {IconText} from '../layout/IconText';
 import {createRef, useImperativeHandle, useRef, useState} from 'react';
 import {BankDialogFrame} from './BankDialogFrame';
 
@@ -31,7 +32,7 @@ export function BankApproval({app, message, t, submit, cancel}: Props) {
                 }
             }
         }} style={{background:'var(--bg-card)', border:'2px solid var(--accent)', borderRadius:'10px', width:'95%', maxWidth:'480px', padding:'28px', textAlign:'center', boxShadow:'0 25px 50px rgba(0,0,0,0.5)'}}>
-            <div id="twoFAIcon" style={{fontSize:'48px', marginBottom:'16px'}}>{app ? '📱' : '🔑'}</div>
+            <div id="twoFAIcon" style={{fontSize:'48px', marginBottom:'16px'}}><IconText text={app ? '📱' : '🔑'}/></div>
             <h3 id="twoFATitle" style={{margin:'0 0 10px 0', fontSize:'20px', fontWeight:'800', color:'var(--text-main)'}} >
                 {t(app ? 'bank_sync_2fa_app_title' : 'bank_sync_2fa_otp_title')}
             </h3>

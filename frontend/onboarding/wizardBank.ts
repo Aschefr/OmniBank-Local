@@ -4,7 +4,7 @@ interface Account {id: number; type: string; is_closed?: boolean}
 interface Connection {id: number; label?: string; backend: string; is_active?: boolean; account_mapping?: Record<string,number | string> | string}
 interface WizardHost {
     entryMode: string; overlay: boolean; createdAccounts: Account[]; _mainAccountId: number | null;
-    _refreshAccountStep():void;
+    _refreshAccountStep():void; _importAfterWizard():void;
     _t(key: string, fallback: string): string; dismiss(): void;
 }
 // static/js/views/setup_wizard_bank.js — Assistant de démarrage : connexion bancaire guidée.
@@ -56,8 +56,7 @@ export const wizardBank = controllerMethods<WizardHost>()({
     async _openBankConnect() {
         const bs = await this._prepareBankViews();
         if (!bs) return;
-        bs.openAddModal();
-        bs.chooseAddMethod('online');
+        bs.openAddModal({importFile: () => this._importAfterWizard()});
     },
 
     async _openBankMapping(connId: number) {

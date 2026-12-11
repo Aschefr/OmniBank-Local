@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 
@@ -36,7 +37,7 @@ export function RestoreSecretsDialog({profiles, errorText = '', close}: Props) {
             <h3 style={{margin:'0 0 8px'}}>Profils protégés</h3>
             <p style={{fontSize:13, color:'var(--text-muted)', margin:'0 0 16px'}}>Ces profils ne sont restaurés qu'avec leur code. Laissez un champ vide pour ignorer le profil : ses données actuelles sur ce serveur seront conservées.</p>
             {profiles.map(profile => <div key={profile.id} style={{textAlign:'left', padding:12, border:'1px solid var(--border-color)', borderRadius:10, marginBottom:10}}>
-                <div style={{fontWeight:700}}>🔒 {profile.name}</div>
+                <div style={{fontWeight:700}}><LineIcon name="lock-simple"/> {profile.name}</div>
                 <input type="password" autoComplete="off" data-secret={profile.id} aria-label={'Code — ' + profile.name} style={inputStyle}
                     placeholder={profile.encrypted ? 'PIN (sur ce serveur) ou code de récupération' : 'Code PIN ou code de récupération'}/>
                 {profile.needs_new_pin && <input type="password" autoComplete="off" data-new-pin={profile.id} aria-label={'Nouveau code PIN — ' + profile.name}

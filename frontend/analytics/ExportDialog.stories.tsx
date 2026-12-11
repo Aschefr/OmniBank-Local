@@ -28,9 +28,9 @@ export const Organization: StoryObj<typeof ExportDialog> = {
         await expect(year).toHaveValue('2025');
         await userEvent.selectOptions(year,'2026');
         await expect(args.changeYear).toHaveBeenCalledWith('2026');
-        await userEvent.click(canvas.getByRole('button',{name:/✂️/}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.export_add_page_break}));
         await expect(args.addBreak).toHaveBeenCalledOnce();
-        await userEvent.click(canvas.getByRole('button',{name:/🖨️/}));
+        await userEvent.click(canvas.getByRole('button',{name:fr.export_modal_print}));
         await expect(args.print).toHaveBeenCalledOnce();
     },
 };

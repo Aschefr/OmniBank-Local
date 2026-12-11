@@ -1,3 +1,4 @@
+import {EmojiIcon, IconText} from '../layout/IconText';
 import { decimals } from './amounts';
 
 export interface BreakEvenData {
@@ -44,12 +45,12 @@ export function BreakEvenAdvice({ data, adjustment, t, apply, reset }: BreakEven
     } else return null;
     return <div className={'sim-break-even-container sim-break-' + tone}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 18 }}>{icon}</span>
+            <span style={{ fontSize: 18 }}><EmojiIcon emoji={icon}/></span>
             <div>{tone !== 'success' && <div className="sim-break-title">{t('sim_break_even_title')}</div>}
                 <div className="sim-break-message">{message.split(/<strong>(.*?)<\/strong>/g).map((part, i) =>
                     i % 2 ? <strong key={i}>{part}</strong> : part)}</div></div>
         </div>
         <button className={'btn btn-xs sim-break-even-btn ' + (tone === 'success' ? 'btn-ghost text-muted' : tone === 'fixed' ? 'btn-secondary' : 'btn-primary')}
-            onClick={action}>{button}</button>
+            onClick={action}><IconText text={button}/></button>
     </div>;
 }

@@ -1,3 +1,5 @@
+import {EmojiIcon, IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect,useState} from 'react';
 import type {PendingTransfer} from './feed';
 import type {noticeAction} from './actions';
@@ -33,12 +35,12 @@ function NoticeCard({notice:n,actions:p}:{notice:NoticeCardData;actions:Props}) 
             {n.archivedDate && <span className="notif-card-archived-meta">{n.archivedDate}</span>}
             <div className="notif-card-actions" onClick={e => e.stopPropagation()}>
                 {action && <button className="btn-notif-action-main notif-action-btn" onClick={() => p.act(n.id)}
-                    style={n.action === 'phone' ? {background:'linear-gradient(135deg, #f59e0b, #d97706)',border:'none',color:'#fff',fontWeight:600} : undefined}>{action[0]} {t(action[1])}</button>}
+                    style={n.action === 'phone' ? {background:'linear-gradient(135deg, #f59e0b, #d97706)',border:'none',color:'#fff',fontWeight:600} : undefined}><EmojiIcon emoji={action[0]}/> {t(action[1])}</button>}
                 {archived ? <>
                     <button className="btn-notif-unarchive notif-action-btn" title={t('notif_btn_unarchive')} onClick={() => p.restore(n.id)}>{t('notif_btn_unarchive')}</button>
                     <button id={'delete-notif-btn-'+n.id} className="btn-notif-del-perm notif-action-btn" title={t('notif_btn_delete_perm')}
                         style={confirm ? {background:'var(--danger)',color:'white',border:'1px solid var(--danger)'} : undefined}
-                        onClick={() => {if (confirm) p.remove(n.id); else setConfirm(true);}}>{confirm ? (p.lang === 'en' ? 'Confirm?' : 'Confirmer ?') : '🗑️'}</button>
+                        onClick={() => {if (confirm) p.remove(n.id); else setConfirm(true);}}><IconText text={confirm ? (p.lang === 'en' ? 'Confirm?' : 'Confirmer ?') : '🗑️'}/></button>
                 </> : <button className="btn-notif-archive notif-action-btn" title={t('notif_btn_archive')} onClick={() => p.archive(n.id)}>{t('notif_btn_archive')}</button>}
             </div>
         </div>
@@ -49,7 +51,7 @@ function TransferCard({tx,p}:{tx:PendingTransfer;p:Props}) {
     const amt = Math.abs(tx.amount || 0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
     return <div className="notif-card" style={{borderLeft:'4px solid var(--success)',background:'color-mix(in srgb, var(--success) 4%, transparent)'}}>
         <div className="notif-card-header">
-            <span style={{fontWeight:700,fontSize:13,color:'var(--success)',display:'inline-flex',alignItems:'center',gap:4}}><span>🔀</span> <span>{p.t('cross_profile_notif_title')}</span></span>
+            <span style={{fontWeight:700,fontSize:13,color:'var(--success)',display:'inline-flex',alignItems:'center',gap:4}}><span><LineIcon name="arrows-left-right"/></span> <span>{p.t('cross_profile_notif_title')}</span></span>
             <span className="notif-card-date">{tx.date_operation}</span>
         </div>
         <div style={{fontSize:12.5,marginTop:6,lineHeight:1.4,color:'var(--text-main)'}}>
@@ -66,14 +68,14 @@ function TransferCard({tx,p}:{tx:PendingTransfer;p:Props}) {
 }
 export function NoticeList(p:Props) {
     if (!p.groups.length && !p.transfers.length) return <div style={{padding:'30px 20px',textAlign:'center',color:'var(--text-muted)'}}>
-        <div style={{fontSize:28,marginBottom:8,opacity:0.7}}>{p.archived ? '🗄️' : '📥'}</div>
+        <div style={{fontSize:28,marginBottom:8,opacity:0.7}}>{p.archived ? <LineIcon name="folder-simple"/> : <LineIcon name="tray"/>}</div>
         <div style={{fontSize:12.5,fontWeight:500}}>{p.t(p.archived ? 'notif_no_archived' : 'notif_no_active')}</div>
     </div>;
     return <>{p.transfers.map(tx => <TransferCard key={tx.cross_profile_link_id} tx={tx} p={p}/>)}
         {p.groups.map(g => <div key={g.key} style={{display:'flex',flexDirection:'column'}}>
             <div className="notif-group-header" role="button" tabIndex={0} aria-expanded={!g.collapsed} onClick={() => p.group(g.key)}
                 onKeyDown={e => {if (e.key === 'Enter' || e.key === ' ') {e.preventDefault(); p.group(g.key);}}}>
-                <div className="notif-group-title"><span>{g.icon}</span><span>{g.title}</span><span className="notif-group-badge">{g.items.length}</span></div>
+                <div className="notif-group-title"><EmojiIcon emoji={g.icon}/><span>{g.title}</span><span className="notif-group-badge">{g.items.length}</span></div>
                 <span id={'notif-chevron-'+g.key} className={'notif-group-chevron'+(g.collapsed ? ' collapsed' : '')}>▼</span>
             </div>
             <div id={'notif-group-items-'+g.key} style={{display:g.collapsed ? 'none' : 'flex',flexDirection:'column'}}>

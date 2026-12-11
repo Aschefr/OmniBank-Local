@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect,useRef,useState} from 'react';
 import {permissiveMatch} from '../common/format';
 import type {Category} from '../categories/types';
@@ -41,7 +43,7 @@ export function SmartLabelEditor({mapping,categories,t,save,close}: {
     <div className="modal" style={{width: 'min(500px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', borderRadius: '9px', boxShadow: '0 25px 60px -12px rgba(0,0,0,0.6)', padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'var(--bg-surface)'}}>
         <div className="modal-header">
             <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
-                <div className="modal-header-icon-badge">✏️</div>
+                <div className="modal-header-icon-badge"><LineIcon name="pencil-simple"/></div>
                 <div className="modal-header-info">
                     <h3 id="smartLabelEditTitle" className="modal-header-title">{t('smart_label_edit_title')}</h3>
                     <div className="modal-header-desc">{t('smart_label_edit_subtitle')}</div>
@@ -74,7 +76,7 @@ export function SmartLabelEditor({mapping,categories,t,save,close}: {
                     if (event.key === 'Enter') { event.preventDefault(); void submit(category || (!showNone ? matches[0]?.name : '') || ''); }
                     if (event.key === 'Escape' && query) { event.stopPropagation(); clearSearch(); }
                 }} />
-                        <span style={{position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', fontSize: '12px', color: 'var(--text-muted)', pointerEvents: 'none'}}>🔍</span>
+                        <span style={{position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', fontSize: '12px', color: 'var(--text-muted)', pointerEvents: 'none'}}><LineIcon name="magnifying-glass"/></span>
                         <button type="button" id="smartLabelEditCatSearchClear" onClick={clearSearch} style={{display: query ? 'block' : 'none', position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '12px', padding: '0 4px'}} title={t('btn_clear')}>✕</button>
                     </div>
                     <select id="smartLabelEditCat" size={5} className="inline-input" style={{width: '100%', fontSize: '12px', padding: '4px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-input)', height: '110px', overflowY: 'auto'}} ref={select} aria-label={t('smart_label_edit_cat')} value={category} onChange={event => setCategory(event.currentTarget.value)} onDoubleClick={() => void submit(category)}>
@@ -83,7 +85,7 @@ export function SmartLabelEditor({mapping,categories,t,save,close}: {
                 {!matches.length && !showNone && <option value="" disabled>⚠️ {t('smart_label_edit_cat_no_match')}</option>}
             </select>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '5px'}}>
-                        <div id="smartLabelEditCatCurrent" style={{fontSize: '12px', fontWeight: '600'}}><span style={{color:'var(--text-muted)'}}>{t('smart_label_edit_cat_selection')}</span> {category ? '🏷️ '+category : none}</div>
+                        <div id="smartLabelEditCatCurrent" style={{fontSize: '12px', fontWeight: '600'}}><span style={{color:'var(--text-muted)'}}>{t('smart_label_edit_cat_selection')}</span> <IconText text={category ? '🏷️ '+category : none}/></div>
                         <button type="button" onClick={() => setCategory('')} style={{fontSize: '12px', color: 'var(--text-muted)', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer', padding: '0'}}>
                             {t('smart_label_edit_cat_clear_btn')}
                         </button>

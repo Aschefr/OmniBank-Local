@@ -1,3 +1,5 @@
+import {EmojiIcon} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {AutomationSwitch, useAutomationMaster} from '../autopilot/AutomationSwitch';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AutomationDialog, DrivenBadge } from '../AutomationDialog';
@@ -27,7 +29,7 @@ function OllamaStatus({ available, configured, probe }: { available: boolean; co
         return () => { live = false; };
     }, [available, configured, probe]);
     const text = !available ? t('budget_auto_engine_ai_disabled') : !configured ? t('budget_auto_engine_ai_unconfigured') :
-        online === null ? "⏳ Connexion à l'IA..." : online ? '🟢 ' + t('budget_auto_engine_ai_online') : '🟠 ' + t('budget_auto_engine_ai_offline');
+        online === null ? "Connexion à l'IA..." : online ? t('budget_auto_engine_ai_online') : t('budget_auto_engine_ai_offline');
     const color = online === null ? 'var(--text-muted)' : online ? 'var(--success)' : 'var(--warning)';
     const rgb = online === null ? '148,163,184' : online ? '16,185,129' : '245,158,11';
     return <span id="ollama_status_badge" style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 4, background: 'rgba(' + rgb + ',0.15)', color, whiteSpace: 'nowrap' }}>{text}</span>;
@@ -39,7 +41,7 @@ function SettingToggle({ id, label, checked, change, driven, icon, warning, disa
         <input type="checkbox" id={id} disabled={disabled} checked={checked} onChange={event => change(event.target.checked)} style={{ marginTop: '3px', width: '18px', height: '18px', flexShrink: '0', accentColor: driven ? 'var(--success)' : 'var(--accent)', cursor: 'pointer' }} />
         <div style={{ flex: '1', minWidth: '0' }}>
             <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>{icon && <span>{icon}</span>} <span>{t('autopilot_subtoggle_' + id.replace(/^cfg_/, ''))}</span></span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>{icon && <EmojiIcon emoji={icon}/>} <span>{t('autopilot_subtoggle_' + id.replace(/^cfg_/, ''))}</span></span>
                 {icon ? driven && <DrivenBadge t={t} size={12} /> : <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     {driven && <DrivenBadge t={t} size={12} />}
                     <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 4, background: 'color-mix(in srgb, var(--warning) 15%, transparent)', color: 'var(--warning)', whiteSpace: 'nowrap' }}>{t('budget_auto_badge_autonomous')}</span>
@@ -98,7 +100,7 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                 <div className="budget-automations-status-card" style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'rgba(var(--accent-rgb, 59, 130, 246), 0.05)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                         <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span>⏱️</span> <span>{t('budget_auto_schedule_title')}</span>
+                            <LineIcon name="clock"/> <span>{t('budget_auto_schedule_title')}</span>
                         </span>
                         <span style={{ fontSize: '12px', fontWeight: '600', padding: '2px 8px', borderRadius: '8px', background: 'color-mix(in srgb, var(--success) 15%, transparent)', color: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                             <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--success)', display: 'inline-block' }}></span>
@@ -130,7 +132,7 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                         <div id="box_engine_budget_suggestions" style={{ ...dependency(isEnableCreation), padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-surface)', transition: 'opacity 0.2s ease' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '4px' }}>
                                 <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <span>🧠</span> <span>{t('budget_auto_engine_title')}</span>
+                                    <span><LineIcon name="brain"/></span> <span>{t('budget_auto_engine_title')}</span>
                                 </span>
                                 <OllamaStatus available={isAiEnabled} configured={configured} probe={probe} />
                             </div>
@@ -141,22 +143,22 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                                 <label id="engine_lbl_deterministic" style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '9px 10px', borderRadius: '6px', border: `1.5px solid ${currentEngine === 'deterministic' ? 'var(--accent)' : 'var(--border-color)'}`, background: currentEngine === 'deterministic' ? 'rgba(var(--accent-rgb), 0.08)' : 'transparent', cursor: 'pointer', transition: 'all 0.2s ease' }}>
                                     <input type="radio" name="budget_suggestion_engine" value="deterministic" disabled={!isEnableCreation} checked={currentEngine === 'deterministic'} onChange={() => setEngine('deterministic')} style={{ marginTop: '2px', accentColor: 'var(--accent)', cursor: 'pointer' }} />
                                     <div style={{ flex: '1', minWidth: '0' }}>
-                                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-main)' }}>⚙️ {t('budget_auto_engine_deterministic')}</div>
+                                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-main)' }}><LineIcon name="gear-six"/> {t('budget_auto_engine_deterministic')}</div>
                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px', lineHeight: '1.3' }}>{t('budget_auto_engine_deterministic_desc')}</div>
                                     </div>
                                 </label>
                                 <label id="engine_lbl_ai" style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '9px 10px', borderRadius: '6px', border: `1.5px solid ${currentEngine === 'ai' ? 'var(--accent)' : 'var(--border-color)'}`, background: currentEngine === 'ai' ? 'rgba(var(--accent-rgb), 0.08)' : 'transparent', cursor: isAiEnabled ? 'pointer' : 'not-allowed', opacity: isAiEnabled ? '1' : '0.45', transition: 'all 0.2s ease' }} title={isAiEnabled ? undefined : t('budget_auto_engine_ai_disabled_hint')}>
                                     <input type="radio" name="budget_suggestion_engine" value="ai" checked={currentEngine === 'ai'} disabled={!isAiEnabled || !isEnableCreation} onChange={() => setEngine('ai')} style={{ marginTop: '2px', accentColor: 'var(--accent)', cursor: isAiEnabled ? 'pointer' : 'not-allowed' }} />
                                     <div style={{ flex: '1', minWidth: '0' }}>
-                                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-main)' }}>🤖 {t('budget_auto_engine_ai')}</div>
+                                        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-main)' }}><LineIcon name="robot"/> {t('budget_auto_engine_ai')}</div>
                                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px', lineHeight: '1.3' }}>{t('budget_auto_engine_ai_desc')}</div>
-                                        {!isAiEnabled && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3, fontStyle: 'italic' }}>⚪ {t('budget_auto_engine_ai_disabled_hint')}</div>}
+                                        {!isAiEnabled && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3, fontStyle: 'italic' }}> {t('budget_auto_engine_ai_disabled_hint')}</div>}
                                     </div>
                                 </label>
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
                                 <button type="button" className="btn btn-secondary" disabled={!isEnableCreation} onClick={() => { analyze(); close(); }} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: '600', padding: '5px 12px', borderRadius: '6px' }} title="Lancer immédiatement une recherche et un calcul de suggestions">
-                                    <span>🚀</span> <span>{t('budget_auto_btn_run_analysis_now')}</span>
+                                    <span><LineIcon name="rocket-launch"/></span> <span>{t('budget_auto_btn_run_analysis_now')}</span>
                                 </button>
                             </div>
                         </div>
@@ -180,7 +182,7 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                 <div style={{ padding: '13px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                     <div style={{ flex: '1', minWidth: '220px' }}>
                         <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span>🎯</span> <span>{t('budget_min_threshold_title')}</span>
+                            <span><LineIcon name="target"/></span> <span>{t('budget_min_threshold_title')}</span>
                         </div>
                         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px', lineHeight: '1.4' }}>
                             {t('budget_min_threshold_desc')}
@@ -195,14 +197,14 @@ export function BudgetAutomationSettings({ initial, active:initialActive, isAiEn
                 <div ref={recentBox} id="boxRecentAutomationsContainer" className="budget-automations-recent-box" style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-base)', display: 'flex', flexDirection: 'column', gap: '6px', transition: 'all 0.2s ease' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', userSelect: 'none', gap: '8px' }} role="button" tabIndex={0} aria-expanded={expanded} onClick={toggle} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }} title={t('budget_auto_recent_actions_desc')}>
                         <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px', minWidth: '0' }}>
-                            <span>📜</span> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('budget_auto_recent_actions_title')}</span>
+                            <span><LineIcon name="file-text"/></span> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('budget_auto_recent_actions_title')}</span>
                             <span id="recentAutomationsCountBadge" style={{ fontSize: '12px', fontWeight: '600', padding: '1px 6px', borderRadius: '10px', background: 'rgba(var(--accent-rgb, 59, 130, 246), 0.12)', color: 'var(--accent)', display: items?.length ? 'inline-block' : 'none' }}>{items?.length || 0}</span>
                         </span>
                         <span id="recentAutomationsToggleIcon" style={{ fontSize: '12px', color: 'var(--text-muted)', transition: 'transform 0.2s ease', flexShrink: '0' }}>{expanded ? '▼' : '►'}</span>
                     </div>
                     <div id="recentAutomationsList" style={{ display: expanded ? 'flex' : 'none', flexDirection: 'column', gap: '6px', marginTop: '4px', maxHeight: '240px', overflowY: 'auto', paddingRight: '2px', scrollbarWidth: 'thin' }}>
                         {items ? <RecentHistory items={items} relative={relative} open={() => { close(); history(); }} /> : <div style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '10px' }}>
-                            <span>⏳ Chargement...</span>
+                            <span><LineIcon name="hourglass"/> Chargement...</span>
                         </div>}
                     </div>
                 </div>

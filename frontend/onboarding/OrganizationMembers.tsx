@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, useRef, useState} from 'react';
 import {WizardIcon} from './WizardSteps';
 import {organizationMembers, type OrganizationMember} from '../settings/members';
@@ -78,7 +79,7 @@ export function OrganizationMembers({members, t, notify, navigate}: Props) {
                 </div>)}
         </div>
         <div className="wizard-nav">
-            <button className="wizard-btn-ghost" onClick={() => navigate(-1)}>← {t('wizard_btn_back')}</button>
+            <button className="wizard-btn-ghost wizard-btn-back" data-wizard-back onClick={() => navigate(-1)}><LineIcon name="caret-left"/> {t('wizard_btn_back')}</button>
             <button className="wizard-btn-primary" onClick={() => navigate(1)}>{t('wizard_btn_next')} →</button>
         </div>
     </div>;

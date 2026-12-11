@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {profileColor} from './profileColor';
 import {useEffect, useRef, useState,type KeyboardEvent} from 'react';
 import type {Profile} from './profiles';
@@ -55,18 +56,18 @@ export function ProfileSelector({profiles, activeId, translate, select, edit, cr
                         {current && <span style={{fontSize:10, opacity:0.6, marginLeft:4}}>✓</span>}
                     </div>
                     <div style={{display:'flex', alignItems:'center', gap:6, marginLeft:'auto', flexShrink:0}}>
-                        {profile.has_pin && <span style={{fontSize:11, opacity:0.7}}>🔒</span>}
+                        {profile.has_pin && <span style={{fontSize:11, opacity:0.7}}><LineIcon name="lock-simple"/></span>}
                         {current && <button className="profile-hdr-edit-btn" title={translate('session_edit_profile','Éditer le profil')}
                             style={{background:'var(--accent-subtle)', border:'1px solid var(--accent-border)', color:'var(--text-main)', fontSize:12, padding:'3px 6px', borderRadius:6, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', transition:'all 0.15s'}}
-                            onClick={event => { event.stopPropagation(); run(edit); }}>✏️</button>}
+                            onClick={event => { event.stopPropagation(); run(edit); }}><LineIcon name="pencil-simple"/></button>}
                     </div>
                 </div>;
             })}
             <div className="profile-dropdown-add" id="profileAddBtn" role="button" tabIndex={0} onKeyDown={event=>activate(event,create)} onClick={() => run(create)}>
-                <span>➕</span><span data-i18n="profiles_create">{translate('profiles_create', 'Créer un profil')}</span>
+                <span><LineIcon name="plus"/></span><span data-i18n="profiles_create">{translate('profiles_create', 'Créer un profil')}</span>
             </div>
             {active?.has_pin && <div className="profile-dropdown-add" id="profileLockBtn" role="button" tabIndex={0} onKeyDown={event=>activate(event,lock)} style={{borderTop:'1px solid var(--border-color)', color:'var(--text-muted)', marginTop:2}} onClick={() => run(lock)}>
-                <span>🔒</span><span data-i18n="profiles_lock_session">{translate('profiles_lock_session', 'Verrouiller la session')}</span>
+                <span><LineIcon name="lock-simple"/></span><span data-i18n="profiles_lock_session">{translate('profiles_lock_session', 'Verrouiller la session')}</span>
             </div>}
         </div>
     </>;

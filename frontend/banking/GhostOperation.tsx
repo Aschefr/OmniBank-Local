@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useBankAction} from './useBankAction';
 import type {CSSProperties} from 'react';
 import {signedAmount,type PendingOperation} from './pendingSummary';
@@ -21,9 +22,9 @@ function GhostActionsRow({operation,mobile,actions,t,busy}:Props & {busy:boolean
     const secondary = mobile ? {...base,padding:'6px 10px'} : undefined;
     return <div style={mobile ? {...align,gap:6,marginTop:4,paddingTop:6,borderTop:'1px dashed var(--border-color)'} : {display:'inline-flex',alignItems:'center',gap:4,justifyContent:'flex-end'}}>
         <button disabled={busy} className="btn btn-primary" onClick={()=>call(actions.validate)} title={mobile ? undefined : t('ghost_validate_single')}
-            style={{...base,padding:mobile ? '6px 8px' : '0 8px',flex:mobile ? 1 : undefined,fontWeight:700,whiteSpace:'nowrap'}}>✔ {t('ghost_validate_single')}</button>
-        <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.link)} title={t('ghost_link_single')}>🔗{mobile && ' '+t('ghost_link_single_short')}</button>
-        <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.edit)} title={t('ghost_edit_single')}>✏️</button>
+            style={{...base,padding:mobile ? '6px 8px' : '0 8px',flex:mobile ? 1 : undefined,fontWeight:700,whiteSpace:'nowrap'}}><LineIcon name="check"/> {t('ghost_validate_single')}</button>
+        <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.link)} title={t('ghost_link_single')}><LineIcon name="link"/>{mobile && ' '+t('ghost_link_single_short')}</button>
+        <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-icon'} style={secondary} onClick={()=>call(actions.edit)} title={t('ghost_edit_single')}><LineIcon name="pencil-simple"/></button>
         <button disabled={busy} className={mobile ? 'btn btn-secondary' : 'btn-action-del'} style={mobile ? {...secondary,color:'var(--text-muted)'} : undefined} onClick={()=>call(actions.dismiss)} title={t('ghost_dismiss_single')}>✕</button>
     </div>;
 }
@@ -43,21 +44,21 @@ export function GhostOperation(props:Props) {
     const borderLeft=g._resolves_diff ? '3px solid var(--success)' : '3px dashed var(--warning)';
     const badge:CSSProperties={fontWeight:700,padding:'2px 6px',borderRadius:4,fontSize:12,whiteSpace:mobile ? undefined : 'nowrap'};
     const badges=<>
-        <span className="badge ghost-badge" style={{...badge,background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'var(--warning)'}}>👻 {t('ghost_badge')}</span>
-        {g.is_coming && <span className="badge coming-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'rgba(var(--accent-rgb), 0.15)',color:'var(--accent)'}} title={t('bank_sync_coming_tooltip')}>⏳ {t('bank_sync_coming_badge')}</span>}
-        {g._resolves_diff && <span className="badge resolves-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'color-mix(in srgb, var(--success) 15%, transparent)',color:'var(--success)',border:'1px solid color-mix(in srgb, var(--success) 35%, transparent)'}} title={t('bank_sync_resolves_diff_tooltip')}>🎯 {t('bank_sync_resolves_diff')}</span>}
+        <span className="badge ghost-badge" style={{...badge,background:'color-mix(in srgb, var(--warning) 15%, transparent)',color:'var(--warning)'}}> {t('ghost_badge')}</span>
+        {g.is_coming && <span className="badge coming-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'rgba(var(--accent-rgb), 0.15)',color:'var(--accent)'}} title={t('bank_sync_coming_tooltip')}><LineIcon name="hourglass"/> {t('bank_sync_coming_badge')}</span>}
+        {g._resolves_diff && <span className="badge resolves-badge" style={{...badge,marginLeft:mobile ? 4 : undefined,background:'color-mix(in srgb, var(--success) 15%, transparent)',color:'var(--success)',border:'1px solid color-mix(in srgb, var(--success) 35%, transparent)'}} title={t('bank_sync_resolves_diff_tooltip')}><LineIcon name="target"/> {t('bank_sync_resolves_diff')}</span>}
     </>;
     const description=<>
         <div style={{...align,gap:mobile ? 4 : 6,minWidth:mobile ? undefined : 0}}>
             <span style={mobile ? undefined : {...ellipsis,fontWeight:600}} title={mobile ? undefined : g.description}>{g.description}</span>
             {origin && <span className="smart-origin-icon" title={origin.tip} style={{cursor:'help',fontSize:12,marginLeft:2}}>{origin.icon}</span>}
         </div>
-        {g.raw_description && g.raw_description!==g.description && <div style={{fontSize:12,color:'var(--text-muted)',fontStyle:'italic',fontWeight:'normal',marginTop:2,opacity:0.85,...(!mobile && ellipsis)}}>🏦 {g.raw_description}</div>}
+        {g.raw_description && g.raw_description!==g.description && <div style={{fontSize:12,color:'var(--text-muted)',fontStyle:'italic',fontWeight:'normal',marginTop:2,opacity:0.85,...(!mobile && ellipsis)}}><LineIcon name="bank"/> {g.raw_description}</div>}
     </>;
     const account=g.account_name && <span className="account-badge" title={mobile ? undefined : g.account_name} style={{borderColor:color+'40',background:color+'18',color,...(!mobile && {...ellipsis,maxWidth:'100%',display:'inline-flex',alignItems:'center',gap:5})}}>
         <span className="acc-badge-dot" style={{background:color,flexShrink:mobile ? undefined : 0}}/>{mobile ? g.account_name : <span style={ellipsis}>{g.account_name}</span>}
     </span>;
-    const category=g.category ? <span title={mobile ? undefined : g.category} style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent, var(--accent))',padding:mobile ? '1px 6px' : '2px 6px',borderRadius:4,fontSize:12,fontWeight:600,...(!mobile && {...ellipsis,display:'inline-block',maxWidth:'100%'})}}>🏷️ {g.category}</span>
+    const category=g.category ? <span title={mobile ? undefined : g.category} style={{background:'rgba(var(--accent-rgb), 0.12)',color:'var(--accent, var(--accent))',padding:mobile ? '1px 6px' : '2px 6px',borderRadius:4,fontSize:12,fontWeight:600,...(!mobile && {...ellipsis,display:'inline-block',maxWidth:'100%'})}}><LineIcon name="tag"/> {g.category}</span>
         : <span style={{color:'var(--text-muted)',fontSize:12,fontStyle:'italic'}}>{t('no_category')}</span>;
     if(mobile) return <div id={'ghostCard_'+g.csv_id} aria-busy={mutation.pending || undefined} className="ghost-mobile-card" style={{background:'var(--bg-surface)',border:'1px solid var(--border-color)',borderLeft,borderRadius:10,padding:'10px 12px',display:'flex',flexDirection:'column',gap:6,boxShadow:'var(--shadow-sm)',...activity}}>
         <div style={{...align,justifyContent:'space-between'}}><div style={{...align,gap:6}}>{badges}<span style={{fontSize:12,color:'var(--text-muted)'}}>{date}</span></div>

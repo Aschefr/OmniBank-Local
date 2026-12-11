@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import { decimals, signed } from './amounts';
 
 export interface ForecastMonth {
@@ -42,8 +43,8 @@ function ForecastRow({ m, labels }: { m: ForecastMonth; labels: MonthlyTableProp
     ].join('\n');
     return <tr className={m.simulated_end_balance < 0 ? 'sim-negative-month' : ''}>
         <td>{monthLabel(m.month)}{' '}
-            {m.is_min_cash && <span className="sim-badge sim-minimum" title={t('sim_kpi_min_cash')}>⚓ {t('sim_badge_min_cash')}</span>}{' '}
-            {m.simulated_end_balance < 0 && <span className="sim-badge sim-overdraft" title={t('sim_kpi_overdraft_title')}>⚠️ {t('sim_badge_overdraft')}</span>}
+            {m.is_min_cash && <span className="sim-badge sim-minimum" title={t('sim_kpi_min_cash')}> {t('sim_badge_min_cash')}</span>}{' '}
+            {m.simulated_end_balance < 0 && <span className="sim-badge sim-overdraft" title={t('sim_kpi_overdraft_title')}><LineIcon name="warning"/> {t('sim_badge_overdraft')}</span>}
         </td>
         <td className="muted">{decimals.format(m.start_balance_simulated)} €</td>
         <td className="income">{income}</td><td className="expense">{fixed}</td>
@@ -78,7 +79,7 @@ export function MonthlyTable(props: MonthlyTableProps) {
         <thead><tr>{columns.map(c => <th key={c} title={c === 'month' || c === 'events' ? undefined : t('sim_th_' + c + '_title')}>{t('sim_th_' + c)}</th>)}</tr></thead>
         <tbody>{months.map(m => <ForecastRow key={m.month} m={m} labels={props} />)}</tbody>
         <tfoot><tr>
-            <td>📊 {t('sim_th_total')}</td>
+            <td><LineIcon name="chart-bar"/> {t('sim_th_total')}</td>
             <td className="muted">{decimals.format(months[0].start_balance_simulated)} €</td><td className="income">{signed(totals.income)} €</td>
             <td className="expense">{signed(totals.fixed, '-')} €</td><td className="variable">{signed(totals.variable, '-')} €</td>
             <Impact value={totals.events} /><td className={totals.net >= 0 ? 'income' : 'expense'}>{signed(totals.net)} €</td>

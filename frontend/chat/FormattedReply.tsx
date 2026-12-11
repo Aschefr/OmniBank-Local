@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {EntityMarkup} from './EntityInteractions';
 import {ChatSpinner} from './ChatSpinner';
 import type {SyncState} from './actionControls';
@@ -42,8 +43,8 @@ function BankSyncButton({card, actions, t}: {card:ActionCard; actions:ReplyActio
     return <button type="button" className="btn btn-primary" data-action-id={card.id} disabled={busy || started}
         style={{padding:'6px 12px', fontSize:12, background:color, borderColor:color}} onClick={sync}>
         {state === 'syncing' ? <><ChatSpinner style={{verticalAlign:'middle', marginRight:6}}/>{t('chat_sync_in_progress')}</> :
-            started ? <>✔ {t('chat_sync_success_btn')}</> :
-            <><span style={{marginRight:4}}>🏦</span>{state === 'retry' ? t('chat_btn_sync_retry') : card.label}</>}
+            started ? <><LineIcon name="check"/> {t('chat_sync_success_btn')}</> :
+            <><span style={{marginRight:4}}><LineIcon name="bank"/></span>{state === 'retry' ? t('chat_btn_sync_retry') : card.label}</>}
     </button>;
 }
 
@@ -69,10 +70,10 @@ function Recovery({id,actions,t}:{id:number;actions:ReplyActions;t:T}) {
         try {await actions.recoverActionsForMessage(id);} finally {setBusy(false);}
     }
     return <div className="ai-missing-action-box" id={'missing-action-'+id}>
-        <div className="ai-missing-action-info"><span className="ai-missing-action-icon">💡</span>
+        <div className="ai-missing-action-info"><span className="ai-missing-action-icon"><LineIcon name="lightbulb"/></span>
             <div className="ai-missing-action-text"><strong>{t('chat_missing_action_title')}</strong><br/><span>{t('chat_missing_action_desc')}</span></div></div>
         <button type="button" className="ai-btn-recover-action" disabled={busy} onClick={recover}>
-            {busy ? <ChatSpinner duration={0.7}/> : <span>🪄</span>}
+            {busy ? <ChatSpinner duration={0.7}/> : <span><LineIcon name="sparkle"/></span>}
             {' '}<span>{t(busy ? 'budget_loading' : 'chat_btn_recover_action')}</span></button></div>;
 }
 
@@ -110,14 +111,14 @@ export function FormattedReply({msg,actions,t}:{msg:Message;actions:ReplyActions
                 }
             }}><span>{reply.think.title}</span></summary><div className="ai-think-content" dangerouslySetInnerHTML={{__html:reply.think.html}}/></details>}
         {reply.error!==undefined ? <div className="ai-error-box" style={{padding:'12px 16px',background:'color-mix(in srgb, var(--danger) 8%, transparent)',border:'1px solid color-mix(in srgb, var(--danger) 30%, transparent)',borderRadius:8,color:'var(--danger)',display:'flex',alignItems:'start',gap:10}}>
-            <span style={{fontSize:18,lineHeight:1}}>⚠️</span><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13,marginBottom:4}} data-i18n="chat_request_failed">{t('chat_request_failed')}</div>
+            <span style={{fontSize:18,lineHeight:1}}><LineIcon name="warning"/></span><div style={{flex:1}}><div style={{fontWeight:600,fontSize:13,marginBottom:4}} data-i18n="chat_request_failed">{t('chat_request_failed')}</div>
             <div style={{fontSize:12,opacity:0.9}}>{reply.error}</div></div></div> : reply.text!==undefined ? reply.text : <EntityMarkup html={reply.html} badges={reply.badges}/>}
         {reply.cards.map(card=><Recommendation key={card.id} card={card} actions={actions} t={t}/>)}
         {reply.recover!==undefined && <Recovery id={reply.recover} actions={actions} t={t}/>}
-        {!!reply.prompts.length && <div className="chat-suggestions-container"><div className="chat-suggestions-header"><span className="chat-suggestions-icon">✨</span>
+        {!!reply.prompts.length && <div className="chat-suggestions-container"><div className="chat-suggestions-header"><span className="chat-suggestions-icon"><LineIcon name="sparkle"/></span>
             <span className="chat-suggestions-title" data-i18n="chat_suggestions_title">{t('chat_suggestions_title')}</span></div>
             <div className="chat-suggestions-list">{reply.prompts.map(({label,prompt},i)=><button key={i} type="button" className="chat-suggestion-chip" data-prompt={prompt}
-                onClick={()=>actions.sendQuickSuggestion(prompt)}><span className="chat-suggestion-chip-icon">👉</span>{' '}<span className="chat-suggestion-chip-text">{label}</span></button>)}</div></div>}</>;
+                onClick={()=>actions.sendQuickSuggestion(prompt)}><span className="chat-suggestion-chip-icon"></span>{' '}<span className="chat-suggestion-chip-text">{label}</span></button>)}</div></div>}</>;
     return <div data-message-content="" style={{display:'contents'}}>{msg.role!=='user' && msg.status ?
         <><div className="ai-status-indicator" style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:12,color:'var(--accent)',padding:'4px 8px',background:'rgba(51,102,255,0.1)',borderRadius:8,marginBottom:8}}>
             <ChatSpinner size={10} style={{boxSizing:'border-box'}}/>{' '}<span>{msg.status}</span></div>

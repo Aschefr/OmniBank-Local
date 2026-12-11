@@ -42,7 +42,7 @@ export function StartupPresentation({app,state=startupState}:{app:StartupApp;sta
         <style>{'body > #appInitLoader{display:none!important}'}</style>
         <div id="appInitLoader" role="status" aria-live="polite" style={{display:gone?'none':'flex',opacity:revealed?0:1,
             position:'fixed',inset:0,background:'var(--bg-base, #0b1120)',zIndex:99999,flexDirection:'column',alignItems:'center',justifyContent:'center',transition:'opacity 0.3s ease'}}>
-            <div aria-hidden="true" style={{fontSize:42,marginBottom:16,animation:'pulse 1.5s infinite ease-in-out'}}>💼</div>
+            <div aria-hidden="true" style={{fontSize:42,marginBottom:16,animation:'pulse 1.5s infinite ease-in-out'}}></div>
             <div id="appInitLoaderTitle" style={{fontFamily:"'Inter',sans-serif",fontSize:18,fontWeight:700,color:'var(--text-main, #f8fafc)',marginBottom:8}}>{labels[title]}</div>
             <div id="appInitLoaderSub" style={{fontFamily:"'Inter',sans-serif",fontSize:13,color:'var(--text-muted, #94a3b8)',maxWidth:340,textAlign:'center'}}>{labels[sub]}</div>
             <div className="import-spinner" aria-hidden="true" style={{marginTop:22,width:34,height:34,borderWidth:3}}/>

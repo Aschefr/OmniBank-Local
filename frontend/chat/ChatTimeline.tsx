@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {chatActivity} from './activity';
 import {EntityInteractionProvider} from './EntityInteractions';
 import {RegenerateContext} from './RegenerateContext';
@@ -29,13 +31,13 @@ export function ReplyVersions({msg,t,switchLabel,select,remove,disabled=false}:V
                 const auto=v.origin==='auto_correction';
                 return <button key={i} type="button" role="tab" aria-selected={i===active} className={'chat-variant-tab '+(i===active ? 'active' : '')}
                     disabled={disabled || busy} onClick={()=>change(i)} title={v.summary || t(auto ? 'chat_variant_tab_tooltip_optimized' : 'chat_variant_tab_tooltip_initial')}>
-                    <span>v{i+1} · {t(auto ? 'chat_variant_badge_optimized' : 'chat_variant_badge_initial')}</span>{auto && <> <span className="variant-sparkle">✨</span></>}</button>;
+                    <span>v{i+1} · {t(auto ? 'chat_variant_badge_optimized' : 'chat_variant_badge_initial')}</span>{auto && <> <span className="variant-sparkle"><LineIcon name="sparkle"/></span></>}</button>;
             })}</div></div>
         <div className="chat-variant-bar-right">{current.summary && <span className="chat-variant-active-summary" title={current.summary}>{current.summary}</span>}
             <button type="button" className="chat-variant-delete-btn" disabled={disabled || busy} onClick={()=>change(active,true)} title={t('chat_variant_delete_tooltip')}>✕</button></div></div>
-        {current.origin==='auto_correction' ? <div className="chat-variant-callout-banner"><span className="callout-icon">✨</span>
+        {current.origin==='auto_correction' ? <div className="chat-variant-callout-banner"><span className="callout-icon"><LineIcon name="sparkle"/></span>
             <span className="callout-text"><strong>{t('chat_variant_badge_optimized')} :</strong> {current.critique || t('chat_variant_auto_critique_default')}</span></div> :
-        optimized>=0 && active===0 && <div className="chat-variant-callout-banner callout-info"><span className="callout-icon">💡</span>
+        optimized>=0 && active===0 && <div className="chat-variant-callout-banner callout-info"><span className="callout-icon"><LineIcon name="lightbulb"/></span>
             <span className="callout-text">{t('chat_variant_notice_initial')}</span>
             <button type="button" className="btn btn-primary" style={{padding:'3px 10px',fontSize:11,marginLeft:6}} disabled={disabled || busy} onClick={()=>change(optimized)}>{switchLabel(optimized+1)}</button></div>}</>;
 }
@@ -73,7 +75,7 @@ export function ContextBubble({chat,context,index,t}:{chat:Pick<HistoryHost,'sav
         if (saved) {edit(false);confirm(false);}
         return saved;
     }
-    const title=<span>{historical || !open ? '▶' : '▼'} 🗜️ {t('chat_context_collapsed')} ({Math.ceil(context.length/3.6)} tokens){historical && ' · '+t('chat_context_superseded')}</span>;
+    const title=<span><IconText text={historical || !open ? '▶' : '▼'}/> {t('chat_context_collapsed')} ({Math.ceil(context.length/3.6)} tokens){historical && ' · '+t('chat_context_superseded')}</span>;
     return <div className={'context-bubble'+(historical ? ' context-bubble-stack' : '')} id={historical ? 'context-bubble-stack-'+index : 'context-bubble'}>
         <div className="context-bubble-header" onClick={historical ? undefined : toggle}>
             <div className="context-bubble-title" role={historical ? undefined : 'button'} tabIndex={historical ? undefined : 0}
@@ -82,8 +84,8 @@ export function ContextBubble({chat,context,index,t}:{chat:Pick<HistoryHost,'sav
                 {confirming ? <><span className="context-delete-confirm">{t('chat_context_delete_confirm')}</span>
                     <button className="context-action-btn danger" disabled={busy} onClick={remove}>{t('btn_confirm')}</button>
                     <button className="context-action-btn" disabled={busy} onClick={()=>confirm(false)}>{t('btn_cancel')}</button></> :
-                    <><button className="context-action-btn" title={t('chat_context_btn_edit')} disabled={busy} onClick={()=>edit(true)}>✏️</button>
-                    <button className="context-action-btn danger" title={t('chat_context_btn_delete')} disabled={busy} onClick={()=>confirm(true)}>🗑️</button>
+                    <><button className="context-action-btn" title={t('chat_context_btn_edit')} disabled={busy} onClick={()=>edit(true)}><LineIcon name="pencil-simple"/></button>
+                    <button className="context-action-btn danger" title={t('chat_context_btn_delete')} disabled={busy} onClick={()=>confirm(true)}><LineIcon name="trash"/></button>
                     <RegenerateContext t={t} regenerate={regenerate} disabled={busy}/></>}</div>}</div>
         <div className={'context-bubble-body'+(open ? ' open' : '')}>{!historical && editing ?
             <Editor id="editContextTextarea" value={context} context busy={busy} save={save} cancel={()=>edit(false)} t={t}/> :
@@ -97,7 +99,7 @@ function ToolsUsed({msg,chat,t}:{msg:HistoryMessage;chat:HistoryHost;t:Translate
         const key='tool_'+tool, label=t(key);
         const name=label && label!==key ? label : chat._formatToolFallback(tool);
         const desc=t(key+'_desc');
-        return <span key={i} className="tool-badge" title={desc && desc!==key+'_desc' ? desc : name}>{chat._toolEmojiMap?.[tool] || '⚙️'} {name}</span>;
+        return <span key={i} className="tool-badge" title={desc && desc!==key+'_desc' ? desc : name}><IconText text={chat._toolEmojiMap?.[tool] || '⚙️'}/> {name}</span>;
     })}</span>;
 }
 
@@ -143,9 +145,9 @@ function MessageRow({msg,index,chat,t,mode}:{msg:HistoryMessage;index:number;cha
             {confirming ? <><span className="chat-delete-confirm-text">{t('chat_delete_msg_confirm')}</span>
                 <button className="chat-message-action-btn chat-delete-confirm-btn" disabled={deleting} onClick={removeMessage}>{t('btn_confirm')}</button>
                 <button className="chat-message-action-btn" disabled={deleting} onClick={()=>mode.confirm(null)}>{t('btn_cancel')}</button></> :
-                <>{user && <button className="chat-message-action-btn" title={t('chat_edit_msg')} onClick={()=>{setEditWidth(bubble.current?.offsetWidth);mode.edit(id);}}>✏️</button>}
-                {!user && index===chat.messages.length-1 && <button className="chat-message-action-btn" title={t('chat_regenerate')} disabled={generating || regenerating || id <= 0 || !Number.isFinite(id)} onClick={regenerate}>🔄</button>}
-                <button className="chat-message-action-btn" title={t('chat_delete_msg')} onClick={()=>mode.confirm(id)}>🗑️</button></>}</div></div>;
+                <>{user && <button className="chat-message-action-btn" title={t('chat_edit_msg')} onClick={()=>{setEditWidth(bubble.current?.offsetWidth);mode.edit(id);}}><LineIcon name="pencil-simple"/></button>}
+                {!user && index===chat.messages.length-1 && <button className="chat-message-action-btn" title={t('chat_regenerate')} disabled={generating || regenerating || id <= 0 || !Number.isFinite(id)} onClick={regenerate}><LineIcon name="arrows-clockwise"/></button>}
+                <button className="chat-message-action-btn" title={t('chat_delete_msg')} onClick={()=>mode.confirm(id)}><LineIcon name="trash"/></button></>}</div></div>;
 }
 
 interface StackEntry {context:string;after_id?:number}

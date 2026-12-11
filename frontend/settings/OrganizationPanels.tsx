@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import type {LicenseStatus} from './licenseManager';
 import type {OrganizationMember} from './members';
 type Translate = (key:string) => string;
@@ -9,10 +11,10 @@ interface MemberProps {
 }
 export function MemberRows({users, t, rename, toggle}:MemberProps) {
     return users.map(user => <div key={user.id} className="org-user-row">
-        <span style={{fontSize:18}}>👤</span>
+        <span style={{fontSize:18}}><LineIcon name="user"/></span>
         <span className="org-user-name" id={'orgUserName_'+user.id}>{user.name}</span>
         <span className={'org-user-status '+(user.is_active ? 'active' : 'inactive')}>{t(user.is_active ? 'label_active' : 'label_inactive')}</span>
-        <button className="btn btn-secondary" style={smallButton} onClick={() => rename(user.id,user.name)} title="Renommer">✏️</button>
+        <button className="btn btn-secondary" style={smallButton} onClick={() => rename(user.id,user.name)} title="Renommer"><LineIcon name="pencil-simple"/></button>
         <button className={'btn '+(user.is_active ? 'btn-danger' : 'btn-primary')} style={smallButton}
             onClick={() => toggle(user.id,!user.is_active)}>{t(user.is_active ? 'btn_deactivate' : 'btn_reactivate')}</button>
     </div>);
@@ -39,14 +41,14 @@ export function SharedStorage({status,enable,custom,disable,t}:SharedProps) {
         <div id="sharedModeStatus" style={{marginBottom:12}}>
             {!status ? <span style={{color:'var(--text-muted)',fontSize:12}}>—</span> : status.active ?
                 <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-                    <span className="license-badge active">✅ {t('config_shared_mode_active')}</span>
-                    <span style={{fontSize:12,color:'var(--text-muted)'}}>{status.mode === 'custom' ? '📁' : '🖥️'} {status.path}</span>
-                </div> : <span className="license-badge inactive">📴 {t('config_shared_mode_inactive')}</span>}
+                    <span className="license-badge active"><LineIcon name="check-circle"/> {t('config_shared_mode_active')}</span>
+                    <span style={{fontSize:12,color:'var(--text-muted)'}}><IconText text={status.mode === 'custom' ? '📁' : '🖥️'}/> {status.path}</span>
+                </div> : <span className="license-badge inactive"> {t('config_shared_mode_inactive')}</span>}
         </div>
         <div id="sharedModeActions" style={{display:'flex',gap:10,flexWrap:'wrap'}}>
             {status && (status.active ? <button className="btn btn-danger" style={style} onClick={disable}>{t('config_shared_mode_deactivate')}</button> :
-                <><button className="btn btn-primary" style={style} onClick={enable}>🖥️ {t('config_shared_mode_default_btn')}</button>
-                    <button className="btn btn-secondary" style={style} onClick={custom}>📁 {t('config_shared_mode_custom')}</button></>)}
+                <><button className="btn btn-primary" style={style} onClick={enable}>️ {t('config_shared_mode_default_btn')}</button>
+                    <button className="btn btn-secondary" style={style} onClick={custom}><LineIcon name="folder-simple"/> {t('config_shared_mode_custom')}</button></>)}
         </div>
     </>;
 }

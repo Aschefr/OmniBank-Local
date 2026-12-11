@@ -16,7 +16,7 @@ export const RuleActions: StoryObj<typeof SmartLabelRow> = {
         await expect(canvas.getByText('<Market>')).toBeVisible();
         await userEvent.click(canvas.getByRole('button', {name: /Courses/}));
         await expect(args.actions.openEditModal).toHaveBeenCalledWith(42);
-        await userEvent.click(canvas.getByRole('button', {name: /🔀/}));
+        await userEvent.click(canvas.getByRole('button', {name: /Multi-catégories/}));
         await expect(args.actions.toggleMultiMapping).toHaveBeenCalledWith(42);
     },
 };

@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useRef,useState} from 'react';
 import type {Simulation, smartLabels} from './smartLabels';
 import {SmartLabelSource} from './SmartLabelSource';
@@ -41,13 +43,13 @@ export function SmartLabelSandbox({actions,t}: {
     <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap'}}>
         <input type="text" id="sandboxRawInput" className="inline-input" placeholder={t('smart_label_sandbox_placeholder')} style={{flex: '1', minWidth: '220px', fontSize: '12px', padding: '8px 12px', border: '1px solid var(--border-color)', borderRadius: '6px', background: 'var(--bg-surface)'}} value={raw} onChange={event => setRaw(event.currentTarget.value)} ref={input} onKeyDown={event => { if (event.key === 'Enter') void simulate(); }} />
         <button id="btnRunSandboxTest" className="btn btn-secondary" disabled={pending !== null} onClick={() => void simulate()} style={{minWidth: '195px', justifyContent: 'center', fontSize: '12px', padding: '8px 14px', borderRadius: '6px', fontWeight: '700', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px', borderColor: 'var(--accent)', color: 'var(--accent)'}}>
-            <span>{pending === 'simulate' ? '⏳' : '🧪'}</span> <span>{t(pending === 'simulate' ? 'smart_label_sandbox_testing' : 'smart_label_sandbox_btn')}</span>
+            <span><IconText text={pending === 'simulate' ? '⏳' : '🧪'}/></span> <span>{t(pending === 'simulate' ? 'smart_label_sandbox_testing' : 'smart_label_sandbox_btn')}</span>
         </button>
     </div>
     {response && result && <div id="sandboxResultCard" style={{animation:'configFadeIn 0.25s ease-out', marginTop: '12px', padding: '12px 14px', background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '8px', boxShadow: 'var(--shadow-sm)'}}>
         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px'}}>
             <strong style={{fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px'}}>
-                <span>📋</span> <span>{t('smart_label_result_heading')}</span>
+                <span><LineIcon name="clipboard-text"/></span> <span>{t('smart_label_result_heading')}</span>
             </strong>
             <button type="button" disabled={pending !== null} onClick={() => setResponse(null)} style={{background: 'none', border: 'none', fontSize: '14px', color: 'var(--text-muted)', cursor: 'pointer', padding: '0 4px'}} title={t('btn_close')}>✕</button>
         </div>
@@ -62,8 +64,8 @@ export function SmartLabelSandbox({actions,t}: {
             </div>
             <div style={{background: 'var(--bg-base)', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
                 <div style={{fontSize: '12px', color: 'var(--text-muted)', fontWeight: '700'}}>{t('smart_label_sandbox_res_cat')}</div>
-                <div id="sandboxResCat" style={{fontWeight: '600', color: 'var(--text-main)', marginTop: '2px'}}>{result.is_multi_category ? <span className="badge" style={{background:'rgba(168,85,247,0.15)',color:'#a855f7',fontWeight:700}}>🔀 {t('smart_label_multi_category')}</span>
-                        : result.category ? <span className="badge" style={{background:'color-mix(in srgb, var(--success) 15%, transparent)',color:'var(--success)',fontWeight:700}}>🏷️ {result.category}</span>
+                <div id="sandboxResCat" style={{fontWeight: '600', color: 'var(--text-main)', marginTop: '2px'}}>{result.is_multi_category ? <span className="badge" style={{background:'rgba(168,85,247,0.15)',color:'#a855f7',fontWeight:700}}><LineIcon name="arrows-left-right"/> {t('smart_label_multi_category')}</span>
+                        : result.category ? <span className="badge" style={{background:'color-mix(in srgb, var(--success) 15%, transparent)',color:'var(--success)',fontWeight:700}}><LineIcon name="tag"/> {result.category}</span>
                         : <span style={{color:'var(--text-muted)',fontStyle:'italic'}}>{t('smart_label_no_cat')}</span>}</div>
             </div>
             <div style={{background: 'var(--bg-base)', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
@@ -74,7 +76,7 @@ export function SmartLabelSandbox({actions,t}: {
         <div id="sandboxResExplanation" style={{fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic', marginBottom: '12px', padding: '4px 8px', background: 'rgba(var(--accent-rgb),  0.04)', borderLeft: '3px solid var(--accent)', borderRadius: '0 4px 4px 0'}}>{result.is_gateway ? t('smart_label_sandbox_gateway_expl') : result.explanation}</div>
         <div style={{display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center'}}>
             <button id="btnSaveSandboxRule" className="btn btn-primary" disabled={pending !== null} onClick={() => void save()} style={{fontSize: '12px', padding: '6px 12px', borderRadius: '6px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '6px'}}>
-                <span>💾</span> <span>{t('smart_label_sandbox_save_rule')}</span>
+                <span><LineIcon name="floppy-disk"/></span> <span>{t('smart_label_sandbox_save_rule')}</span>
             </button>
         </div>
     </div>}

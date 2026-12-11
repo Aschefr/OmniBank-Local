@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useState} from 'react';
 import type {PendingOperation} from './pendingSummary';
 
@@ -32,15 +34,15 @@ export function LinkTargets({transactions, accounts, selectedId, select, t}:Prop
                 <span style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
                     <span style={{fontWeight:700,fontSize:12.5,color:'var(--text-main)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{tx.description}</span>
                     <span style={{fontSize:12,background:reconciled ? 'color-mix(in srgb, var(--success) 15%, transparent)' : 'color-mix(in srgb, var(--danger) 15%, transparent)',color:reconciled ? 'var(--success)' : 'var(--danger)',padding:'1px 5px',borderRadius:4,fontWeight:700}}>
-                        {reconciled ? '🟢 ' + t('ghost_link_status_reconciled') : '⚪ ' + t('ghost_link_status_unreconciled')}
+                        <IconText text={reconciled ? '🟢 ' + t('ghost_link_status_reconciled') : '⚪ ' + t('ghost_link_status_unreconciled')}/>
                     </span>
                     {account && <span className="account-badge" style={{borderColor:color+'40',background:color+'18',color,fontSize:12,padding:'1px 6px',height:20}}>
                         <span className="acc-badge-dot" style={{background:color,width:5,height:5}}/>{account.name}
                     </span>}
                 </span>
-                {tx.raw_description && tx.raw_description !== tx.description && <span style={{fontSize:12,color:'var(--text-muted)',fontStyle:'italic',marginTop:2,opacity:0.85}}>🏦 {tx.raw_description}</span>}
+                {tx.raw_description && tx.raw_description !== tx.description && <span style={{fontSize:12,color:'var(--text-muted)',fontStyle:'italic',marginTop:2,opacity:0.85}}><LineIcon name="bank"/> {tx.raw_description}</span>}
                 <span style={{fontSize:12,color:'var(--text-muted)',display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-                    <span>📅 {tx.date_operation?.slice(0,10)}</span>{tx.category && <span>• 🏷️ {tx.category}</span>}
+                    <span><LineIcon name="calendar-blank"/> {tx.date_operation?.slice(0,10)}</span>{tx.category && <span>• <LineIcon name="tag"/> {tx.category}</span>}
                 </span>
             </span>
             <span style={{fontWeight:800,fontSize:13,color:'var(--text-main)',whiteSpace:'nowrap'}}>{(tx.amount || 0).toFixed(2)} €</span>

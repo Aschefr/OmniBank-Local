@@ -8,6 +8,7 @@ const config: StorybookConfig = {
         { from: '../static/css', to: '/static/css' },
         { from: '../static/img', to: '/static/img' },
         { from: '../static/vendor/flag-icons', to: '/static/vendor/flag-icons' },
+        { from: '../static/index.html', to: '/static/index.html' },
     ],
     core: { disableTelemetry: true },
 };

@@ -1,3 +1,5 @@
+import {IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {translateUi} from '../locale/translateUi';
 import {AttachmentOption} from './AttachmentFolder';
 import {ImportPreviewRows} from './ImportPreviewRows';
@@ -28,7 +30,7 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
     <div id="importDataModal" className="modal-overlay" role="dialog" aria-modal="true" aria-label={translateUi("modal_import_title", "Vérification de l'Import")} style={{display:view.open ? 'flex' : 'none'}}>
         <div className="modal" style={{width: 'min(900px, calc(100vw - 24px))', maxWidth: '95vw', maxHeight: '90vh', display: 'flex', flexDirection: 'column', padding: '20px'}}>
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px'}}>
-                <h3 style={{margin: '0'}}>📥 <span data-i18n="modal_import_title">{translateUi("modal_import_title", "Vérification de l'Import")}</span></h3>
+                <h3 style={{margin: '0'}}><LineIcon name="tray"/> <span data-i18n="modal_import_title">{translateUi("modal_import_title", "Vérification de l'Import")}</span></h3>
             </div>
             <div style={{marginBottom: '15px', display:view.showAccount || view.preview ? 'flex' : 'none', alignItems: 'center', gap: '10px', background: 'var(--bg-body)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-color)', flexWrap: 'wrap'}}>
                 <label htmlFor="importAccountSelect" style={{fontSize: '13px', fontWeight: '600'}}>{t('label_link_account')}</label>
@@ -55,7 +57,7 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
                 </Fragment>)}
             </div>
             <div id="importAlertBox" style={{display:view.accountChanged || view.warnings.length ? 'block' : 'none', padding: '10px', borderRadius: '8px', marginBottom: '15px', fontSize: '13px', border: '1px solid rgba(230, 126, 34, 0.5)', backgroundColor: 'rgba(230, 126, 34, 0.1)', color:'var(--text-color)'}}>
-                {view.accountChanged ? <div style={{lineHeight:1.4,color:'#e67e22'}}>⚠️ {t('import_alert_account_changed')}</div>
+                {view.accountChanged ? <div style={{lineHeight:1.4,color:'#e67e22'}}><LineIcon name="warning"/> {t('import_alert_account_changed')}</div>
                     : view.warnings.map(message=><div key={message} style={{marginBottom:5,lineHeight:1.4}}>{message}</div>)}
             </div>
             <div id="importFiltersContainer" style={{display:view.preview ? 'flex' : 'none', gap: '8px', marginBottom: '10px', alignItems: 'center', background: 'var(--bg-body)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', fontSize: '13px', flexWrap: 'wrap'}}>
@@ -100,12 +102,12 @@ export function ImportExportDialogs({wizard, destinationAccounts = []}: Pick<She
             <div id="importAttachmentOption">{view.attachments && <AttachmentOption/>}</div>
             <div className="modal-actions" style={{marginTop: '20px', justifyContent: 'space-between', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px'}}>
                 <button className="btn btn-primary" id="btnCategorizeAllAI" disabled={view.bulkBusy} onClick={() => wizard.categorizeAllNew()} style={{display:view.preview && view.ai ? 'flex' : 'none', fontSize: '13px', padding: '6px 12px', background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-color)', gap: '6px'}}>
-                    <span style={{fontSize:14}}>{view.bulkBusy ? '⏳' : '🧠'}</span> {view.bulkBusy ? t('loading') : 'Catégoriser tout (IA)'}
+                    <span style={{fontSize:14}}>{view.bulkBusy ? <LineIcon name="hourglass"/> : <LineIcon name="brain"/>}</span> {view.bulkBusy ? t('loading') : 'Catégoriser tout (IA)'}
                 </button>
                 <div id="importAnalysisButtons" style={{display:view.analysis || view.canHide ? 'flex' : 'none', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap'}}>
                     <button className="btn btn-secondary" id="btnImportCancel" onClick={() => wizard.cancelAI()} data-i18n="btn_cancel">{translateUi("btn_cancel", "Annuler")}</button>
                     <button className="btn btn-secondary" id="btnImportHide" onClick={() => wizard.hideImportModal()} style={{display:view.canHide ? 'inline-block' : 'none'}} data-i18n="btn_hide">{translateUi("btn_hide", "Masquer")}</button>
-                    <button className="btn btn-primary" onClick={() => wizard.analyzeHeuristic()} id="btnAnalyzeDirect" disabled={view.loading} data-i18n="btn_analyze_direct">{translateUi("btn_analyze_direct", "⚡ Analyse Directe")}</button>
+                    <button className="btn btn-primary" onClick={() => wizard.analyzeHeuristic()} id="btnAnalyzeDirect" disabled={view.loading}><IconText text={translateUi("btn_analyze_direct", "⚡ Analyse Directe")}/></button>
                 </div>
                 <div id="importSaveButtons" style={{display:view.preview ? 'flex' : 'none', gap: '10px', marginLeft: 'auto', flexWrap: 'wrap'}}>
                     <button className="btn btn-secondary" onClick={() => importDialogState.update({open:false})} data-i18n="btn_cancel">{translateUi("btn_cancel", "Annuler")}</button>

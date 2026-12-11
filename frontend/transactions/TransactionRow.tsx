@@ -56,7 +56,7 @@ function Reconciliation({tx,s}: {tx:LedgerTransaction;s:RowServices}) {
         const discrepancy = state === 'reconciled_discrepancy';
         const date = <InlineRowAction className="recon-date-link" onClick={() => s.reconcile(tx.id)}
             title={t('tooltip_cancel_reconciliation')}>
-            {!discrepancy && <span className="recon-mark" style={{color:review ? 'var(--warning)' : 'var(--success)',fontWeight:700,marginRight:4,fontSize:11}}>{review ? '⚠️' : '✔'}</span>}
+            {!discrepancy && <span className="recon-mark" style={{color:review ? 'var(--warning)' : 'var(--success)',fontWeight:700,marginRight:4,fontSize:11}}>{review ? <LineIcon name="warning"/> : <LineIcon name="check"/>}</span>}
             {/* Téléphone : « ✓ Rapprochée » (une deuxième date sur la carte prêtait à confusion) */}
             <span className="recon-on-phone" aria-hidden="true">{t('ledger_reconciled_chip')}</span>
             <span className="recon-date-full">{s.date(tx.reconciliation_date)}</span></InlineRowAction>;
@@ -113,13 +113,13 @@ export function TransactionRow({tx,anchor,s,highlight}: {tx:LedgerTransaction;an
         <td className="col-type" data-label={t('dl_type')} title={label}>{label}</td>
         <td className="col-cat" data-label={t('dl_category')} title={tx.category || ''} style={journal ? {whiteSpace:'nowrap'} : undefined}><span className="cat-badge">{tx.category || '-'}</span></td>
         <td className="col-amount" data-label={t('dl_amount')}><span className="privacy-blur" style={{color:amountColor,fontWeight:'bold'}}>{s.money(tx.amount)}</span>
-            {!!tx.original_amount && tx.original_currency && <div className="ledger-original">🌐 {s.money(tx.original_amount,tx.original_currency)}</div>}</td>
+            {!!tx.original_amount && tx.original_currency && <div className="ledger-original"><LineIcon name="globe"/> {s.money(tx.original_amount,tx.original_currency)}</div>}</td>
         <td className="col-budget" data-label={t('dl_envelope')}>{budget ? <InlineRowAction className="budget-badge" title={budget} onClick={() => s.budgetOpen(budget)}><LineIcon name="folder-simple" size={14} /> {budget}</InlineRowAction> : <span style={{color:'var(--text-muted)',fontSize:11}}>—</span>}</td>
         <td className="col-depuis" data-label={t('dl_from')} title={from?.name || fallback || ''}><AccountBadge account={from} fallback={fallback}/></td>
         <td className="col-vers" data-label={t('dl_to')} title={to?.name || fallback || ''}><AccountBadge account={to} fallback={fallback}/></td>
         <td className="col-recurrence" data-label={t('dl_recurrence')} title={frequency}>{frequency}</td>
         <td className="col-slip" data-label={t('dl_slip')}>{journal ? tx.check_slip_number || '-' : tx.slip_number ? <span className="ledger-slip">{tx.slip_number}</span> : '-'}</td>
-        <td className="col-attachments" data-label={t('dl_attachments')}>{tx.attachments ? <InlineRowAction style={{cursor:'pointer'}} title={tx.attachments} onClick={openAttachment}>📎</InlineRowAction> : '-'}</td>
+        <td className="col-attachments" data-label={t('dl_attachments')}>{tx.attachments ? <InlineRowAction style={{cursor:'pointer'}} title={tx.attachments} onClick={openAttachment}><LineIcon name="paperclip"/></InlineRowAction> : '-'}</td>
         <td className="col-createdBy" data-label={t('dl_created_by')}><AuditName name={tx.created_by} at={tx.created_at}/></td>
         <td className="col-modifiedBy" data-label={t('dl_modified_by')}><AuditName name={tx.modified_by} at={tx.modified_at}/></td>
         <td className="col-recon" data-label={t('dl_reconciled')} style={{textAlign:'center'}}><Reconciliation tx={tx} s={{...s, reconcile:() => perform(s.reconcile), fast:() => perform(s.fast)}}/></td>

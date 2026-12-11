@@ -1,10 +1,11 @@
+import {LineIcon} from './layout/LineIcon';
 import {useEffect, type ReactNode} from 'react';
 type Translate = (key:string)=>string;
 
 export function DrivenBadge({ t, size=10 }: { t: Translate; size?:number }) {
     return <span className="badge" title={t('autopilot_badge_driven_hint')} style={{ fontSize:size, fontWeight:700, padding:'2px 7px',
         borderRadius:4, background:'color-mix(in srgb, var(--success) 15%, transparent)', color:'var(--success)', border:'1px solid color-mix(in srgb, var(--success) 30%, transparent)',
-        display:'inline-flex', alignItems:'center', gap:4 }}>🤖 {t('autopilot_badge_driven')}</span>;
+        display:'inline-flex', alignItems:'center', gap:4 }}><LineIcon name="robot"/> {t('autopilot_badge_driven')}</span>;
 }
 
 interface Props {
@@ -27,7 +28,7 @@ export function AutomationDialog({id,panelClass,headerClass,titleId,title,descri
             boxShadow:'var(--shadow-md)', padding:0, overflow:'hidden', animation:'modalFadeIn 0.3s ease' }}>
             <div className={['automations-modal-header',headerClass].filter(Boolean).join(' ')}>
                 <div style={{ display:'flex', alignItems:'center', gap:12, flex:1, minWidth:0 }}>
-                    <div className="modal-header-icon-badge">⚙️</div>
+                    <div className="modal-header-icon-badge"><LineIcon name="gear-six"/></div>
                     <div className="modal-header-info">
                         <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}><h3 id={titleId} className="modal-header-title">{title}</h3>{active && <DrivenBadge t={t} size={badgeSize}/>}</div>
                         <div className="modal-header-desc">{description}</div>

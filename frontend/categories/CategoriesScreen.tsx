@@ -86,7 +86,7 @@ export function CategoriesScreen({ services, ref }: { services: CategoryServices
                 <MobileMoreMenu label={t('label_more_actions')} items={[{label: t('smart_label_automations_btn'), icon: 'robot', onSelect: services.openAutomations}]} /></div>
             <div className="view-header-toolbar">
                 <input id="categoryViewSearch" className="inline-input" type="search" aria-label={t('cat_search_ph')} placeholder={t('cat_search_ph')} value={query} onChange={e => setQuery(e.target.value)} />
-                <button id="btnCategoriesAutomations" className="btn btn-secondary toolbar-btn" onClick={services.openAutomations} title={t('smart_label_automations_title')}>⚙️ {t('smart_label_automations_btn')}</button>
+                <button id="btnCategoriesAutomations" className="btn btn-secondary toolbar-btn" onClick={services.openAutomations} title={t('smart_label_automations_title')}><LineIcon name="gear-six"/> {t('smart_label_automations_btn')}</button>
             </div>
         </header>
         <div className="cat-page">
@@ -140,8 +140,8 @@ export function CategoriesScreen({ services, ref }: { services: CategoryServices
                             <td className="cat-c-name"><strong>{c.name}</strong>{c.is_closed && <span className="cat-closed-phone">{t('badge_closed_cat')}</span>}</td>
                             <td><span className={'cat-status-badge ' + (c.is_closed ? 'is-closed' : 'is-active')}>{t(c.is_closed ? 'badge_closed_cat' : 'badge_active')}</span></td>
                             <td className="cat-c-actions" onClick={e => e.stopPropagation()}>
-                                <button className="btn btn-secondary cat-action-btn" disabled={busy} onClick={event => open('edit', c, event.currentTarget)} title={t('tooltip_edit')}>✏️</button>
-                                <button className="btn btn-secondary cat-action-btn" disabled={busy} onClick={() => toggle(c)} title={t(c.is_closed ? 'cat_action_reopen' : 'cat_action_close')}>{c.is_closed ? '🔓' : '🔒'}</button>
+                                <button className="btn btn-secondary cat-action-btn" disabled={busy} onClick={event => open('edit', c, event.currentTarget)} title={t('tooltip_edit')}><LineIcon name="pencil-simple"/></button>
+                                <button className="btn btn-secondary cat-action-btn" disabled={busy} onClick={() => toggle(c)} title={t(c.is_closed ? 'cat_action_reopen' : 'cat_action_close')}>{c.is_closed ? <LineIcon name="lock-simple-open"/> : <LineIcon name="lock-simple"/>}</button>
                                 <button className="btn btn-danger cat-action-btn" disabled={busy} onClick={event => open('delete', c, event.currentTarget)} title={t('tooltip_delete')}>✕</button>
                                 <button className="cat-more" disabled={busy} aria-label={t('acc_more_actions')} aria-haspopup="menu" onClick={e => phone(c, e.currentTarget)}>⋯</button>
                             </td>

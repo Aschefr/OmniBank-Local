@@ -10,7 +10,7 @@ export default {title:'Réglages/Profils',component:ProfileCards,args:{
 
 export const ActiveAndInactive: StoryObj<typeof ProfileCards> = {
     play:async ({canvas,args,userEvent}) => {
-        await expect(canvas.queryByRole('button',{name:'🗑️'})).toBeNull();
+        await expect(canvas.queryByRole('button',{name:fr.profiles_delete})).toBeNull();
         await userEvent.click(canvas.getByRole('button',{name:fr.profiles_btn_switch}));
         await expect(args.switchProfile).toHaveBeenCalledWith('team');
         await userEvent.click(canvas.getByRole('button',{name:/Créer un code de récupération/}));

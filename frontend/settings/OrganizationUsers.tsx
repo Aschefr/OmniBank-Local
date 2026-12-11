@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {useEffect, useRef, useState} from 'react';
 
 type User = {name: string};
@@ -38,11 +39,11 @@ export function OrganizationSwitcher({current, load, select, lock, lockLabel}: S
                 className={'user-switcher-item' + (current === name ? ' active' : '')}
                 onClick={() => { setOpen(false); select(name); }}>
                 {current === name ? <span className="user-item-dot"/> : <span style={{width: 8}}/>}
-                <span>👤 {name}</span>
+                <span><LineIcon name="user"/> {name}</span>
             </button>)}
             <button type="button" id="userSwitcherLockBtn" className="user-switcher-item user-switcher-lock"
                 onClick={() => { setOpen(false); lock(); }}>
-                <span style={{fontSize: 12}}>🔒</span><span data-i18n="user_switcher_lock">{lockLabel}</span>
+                <span style={{fontSize: 12}}><LineIcon name="lock-simple"/></span><span data-i18n="user_switcher_lock">{lockLabel}</span>
             </button>
         </div>}
     </div>;
@@ -56,7 +57,7 @@ export function OrganizationBadges({users, select}: {users: User[]; select(name:
             chosen.current = true;
             select(name);
         }}>
-        <span className="user-picker-badge-avatar">👤</span>
+        <span className="user-picker-badge-avatar"><LineIcon name="user"/></span>
         <span className="user-picker-badge-name">{name}</span>
     </button>)}</>;
 }

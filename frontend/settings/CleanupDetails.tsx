@@ -1,8 +1,10 @@
+import {EmojiIcon, IconText} from '../layout/IconText';
+import {LineIcon} from '../layout/LineIcon';
 import {useState, type CSSProperties, type ReactNode} from 'react';
 
 export function EmptyCleanup({title,description}:{title:string;description:string}) {
     return <div style={{textAlign:'center',padding:'36px 20px'}}>
-        <div style={{fontSize:36,marginBottom:10}}>✨</div>
+        <div style={{fontSize:36,marginBottom:10}}><LineIcon name="sparkle"/></div>
         <h4 style={{margin:'0 0 6px',fontSize:16,fontWeight:700,color:'var(--text-main)'}}>{title}</h4>
         <p style={{fontSize:13,color:'var(--text-muted)',maxWidth:480,margin:'0 auto',lineHeight:1.5}}>{description}</p>
     </div>;
@@ -16,14 +18,14 @@ export function CleanupButton({id,icon,label,busy,apply,danger=false,disabled=fa
     }
     return <button type="button" id={id} className={'btn ' + (danger ? 'btn-danger' : 'btn-primary')} disabled={disabled || status === 'busy'} onClick={submit}
             style={{display:'flex',alignItems:'center',gap:8,padding:'8px 18px',fontWeight:700,...style}}>
-            <span>{status === 'busy' ? '⏳' : icon}</span>{' '}<span id={id + 'Text'}>{status === 'busy' ? busy : status === 'retry' ? 'Réessayer' : label}</span>
+            <span><IconText text={status === 'busy' ? '⏳' : icon}/></span>{' '}<span id={id + 'Text'}>{status === 'busy' ? busy : status === 'retry' ? 'Réessayer' : label}</span>
         </button>;
 }
 function Detail({title,description,children,...action}:ActionProps & {title:string;description:string;children:ReactNode}) {
     return <div style={{display:'flex',flexDirection:'column',gap:14,flexShrink:0}}>
         <div style={{borderBottom:'1px solid var(--border-color)',paddingBottom:12}}>
             <h4 style={{margin:'0 0 4px',fontSize:15,fontWeight:700,color:'var(--text-main)',display:'flex',alignItems:'center',gap:8}}>
-                <span>{action.icon}</span>{' '}<span>{title}</span></h4>
+                <EmojiIcon emoji={action.icon}/>{' '}<span>{title}</span></h4>
             <p style={{margin:0,fontSize:12.5,color:'var(--text-muted)',lineHeight:1.4}}>{description}</p>
         </div>{children}<div style={{borderTop:'1px solid var(--border-color)',paddingTop:12,display:'flex',justifyContent:'flex-end'}}><CleanupButton {...action}/></div></div>;
 }
@@ -50,7 +52,7 @@ export function ZeroedDetail({count,groups,currency,apply}:ZeroedProps) {
         <div style={{display:'flex',flexDirection:'column',gap:10,maxHeight:340,overflowY:'auto',paddingRight:4}}>
             {groups.map(g=><div key={g.transactions[0]?.id ?? g.template_description} style={{background:'var(--bg-body)',border:'1px solid var(--border-color)',borderRadius:10,overflow:'hidden'}}>
                 <div style={{padding:'10px 14px',background:'var(--bg-surface)',borderBottom:'1px solid var(--border-color)',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-                    <strong style={{fontSize:13,color:'var(--text-main)'}}>🔄 {g.template_description}</strong>
+                    <strong style={{fontSize:13,color:'var(--text-main)'}}><LineIcon name="arrows-clockwise"/> {g.template_description}</strong>
                     <span style={{fontSize:12,color:'var(--success)',fontWeight:700}}>{g.fallback_amount != null && '→ Reprise à ' + currency(g.fallback_amount)}</span></div>
                 <div>{g.transactions.map(tx=><label key={tx.id} style={{display:'flex',alignItems:'center',gap:10,padding:'6px 12px',fontSize:12,cursor:'pointer'}}>
                     <input type="checkbox" className="cleanup-zeroed-cb" value={tx.id} checked={!unchecked.includes(tx.id)} style={{accentColor:'var(--accent)'}}
@@ -80,7 +82,7 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
             <div>
                 <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: '700', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span>🧹</span> <span>Suppression des Échéances Orphelines</span>
+                    <span></span> <span>Suppression des Échéances Orphelines</span>
                 </h4>
                 <p style={{ margin: '0', fontSize: '12.5px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
                     Ces opérations non pointées ont été générées automatiquement pour des modèles abandonnés ou sans transaction rapprochée la même année.
@@ -97,7 +99,7 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
             {groups.map(group => (
                 <div key={group.transactions[0]?.id ?? group.template_description} style={{ background: 'var(--bg-body)', border: '1px solid var(--border-color)', borderRadius: '10px', overflow: 'hidden' }}>
                     <div style={{ padding: '10px 14px', background: 'var(--bg-surface)', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>🔄</span>
+                        <span><LineIcon name="arrows-clockwise"/></span>
                         <strong style={{ fontSize: '13px', color: 'var(--text-main)' }}>{group.template_description}</strong>
                         {group.is_closed && <span style={{ background: 'color-mix(in srgb, var(--danger) 15%, transparent)', color: 'var(--danger)', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '700', marginLeft: '8px' }}>Clôturé</span>}
                         <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--text-muted)' }}>{group.transactions.length} op.</span>
@@ -117,7 +119,7 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
 
         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
             <div style={{ fontSize: '12px', color: 'var(--danger)' }}>
-                ⚠️ Les opérations rapprochées ne sont jamais supprimées.
+                <LineIcon name="warning"/> Les opérations rapprochées ne sont jamais supprimées.
             </div>
             <CleanupButton id="btnApplyOrphans" icon="🗑️" danger disabled={!selected.length}
                 label={'Supprimer la sélection (' + selected.length + ')'} busy="Suppression en cours..."
@@ -129,7 +131,7 @@ export function OrphanDetail({ count, groups, currency, apply }: OrphanProps) {
 export function CleanupStatus({error}:{error?:string}) {
     return error === undefined
         ? <div role="status" style={{display:'flex',alignItems:'center',justifyContent:'center',height:180,color:'var(--text-muted)',fontSize:13,gap:8}}>
-            <span>⏳</span> <span>Chargement de l'outil...</span></div>
+            <span><LineIcon name="hourglass"/></span> <span>Chargement de l'outil...</span></div>
         : <div role="alert" style={{padding:20,color:'var(--danger)',background:'color-mix(in srgb, var(--danger) 10%, transparent)',borderRadius:10,border:'1px solid color-mix(in srgb, var(--danger) 25%, transparent)'}}>
             <strong>Erreur de chargement :</strong> {error}</div>;
 }

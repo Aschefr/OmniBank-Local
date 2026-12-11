@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {Icon as WizardIcon} from '../autopilot/AutomationSettings';
 export {WizardIcon};
 import {useState} from 'react';
@@ -10,8 +11,8 @@ interface StepActions {
     _savePayDay(draft:PayDraft):void;
 }
 interface Common {actions:StepActions; t(key:string):string}
-export function ProfileSecurity({actions, t, profileName}: Common & {profileName:string}) {
-    const [draft, setDraft] = useState<SecurityDraft>({name:profileName || 'Finances Personnelles', pinEnabled:false, pin:'', pinConfirm:'', autoBackup:true});
+export function ProfileSecurity({actions, t, profileName, hasPin = false, autoBackup = true}: Common & {profileName:string; hasPin?:boolean; autoBackup?:boolean}) {
+    const [draft, setDraft] = useState<SecurityDraft>({name:profileName || 'Finances Personnelles', pinEnabled:hasPin, pin:'', pinConfirm:'', autoBackup});
     return (
         <div className="wizard-step-content">
                 <h2 className="wizard-step-title"><WizardIcon name="lock-simple" size={22}/> {t('wizard_profile_title') || 'Profil Maître & Sécurité'}</h2>
@@ -28,11 +29,12 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
                     <label className="wizard-ai-toggle-row">
                         <span style={{fontWeight: '600', fontSize: '13.5px'}}><WizardIcon name="key" size={15}/> {t('wizard_profile_pin_enable') || 'Protéger ce profil par un code PIN'}</span>
                         <div className="wizard-toggle">
-                            <input type="checkbox" id="wizPinToggle" checked={draft.pinEnabled} onChange={e => setDraft({...draft,pinEnabled:e.currentTarget.checked})} />
+                            <input type="checkbox" id="wizPinToggle" checked={draft.pinEnabled} disabled={hasPin} onChange={e => setDraft({...draft,pinEnabled:e.currentTarget.checked})} />
                             <span className="wizard-toggle-slider"></span>
                         </div>
                     </label>
-                    <div id="wizPinContainer" style={{display: draft.pinEnabled ? 'block' : 'none', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--border-color)'}}>
+                    {hasPin && <p className="wizard-pin-saved" role="status"><LineIcon name="check-circle"/> {t('wizard_profile_pin_already_set')}</p>}
+                    <div id="wizPinContainer" style={{display: draft.pinEnabled && !hasPin ? 'block' : 'none', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--border-color)'}}>
                         <div className="wizard-pin-inputs">
                             <div className="wizard-pin-field">
                                 <label htmlFor="wizPinInput">{t('wizard_profile_pin_label') || 'Code PIN (4 à 6 chiffres)'}</label>
@@ -61,7 +63,7 @@ export function ProfileSecurity({actions, t, profileName}: Common & {profileName
                     </label>
                 </div>
                 <div className="wizard-nav">
-                    <button className="wizard-btn-ghost" onClick={() => actions._nav(-1)}>← {t('wizard_btn_back')}</button>
+                    <button className="wizard-btn-ghost wizard-btn-back" data-wizard-back onClick={() => actions._nav(-1)}><LineIcon name="caret-left"/> {t('wizard_btn_back')}</button>
                     <button className="wizard-btn-primary" onClick={() => actions._saveProfileSecurity(draft)}>
                         {t('wizard_btn_next')} →
                     </button>
@@ -99,7 +101,7 @@ export function PayCycle({actions, t, config}: Common & {config: Record<string, 
                     <input type="number" id="wizPayDay2" value={draft.day2} onChange={e => setDraft({...draft,day2:e.currentTarget.value})} className="wizard-input wizard-pay-input" min="1" max="31" placeholder="ex: 10" />
                 </div>
                 <div className="wizard-nav">
-                    <button className="wizard-btn-ghost" onClick={() => actions._nav(-1)}>← {t('wizard_btn_back')}</button>
+                    <button className="wizard-btn-ghost wizard-btn-back" data-wizard-back onClick={() => actions._nav(-1)}><LineIcon name="caret-left"/> {t('wizard_btn_back')}</button>
                     <button className="wizard-btn-ghost" onClick={() => actions._nav(1)} data-i18n="wizard_btn_skip_step">{t('wizard_btn_skip_step')}</button>
                     <button className="wizard-btn-primary" onClick={() => actions._savePayDay(draft)}>
                         {t('wizard_btn_next')} →
@@ -184,7 +186,7 @@ export function OperationGuide({actions, t}: Common) {
                     </div>
                 </div>
                 <div className="wizard-nav">
-                    <button className="wizard-btn-ghost" onClick={() => actions._nav(-1)}>← {t('wizard_btn_back')}</button>
+                    <button className="wizard-btn-ghost wizard-btn-back" data-wizard-back onClick={() => actions._nav(-1)}><LineIcon name="caret-left"/> {t('wizard_btn_back')}</button>
                     <button className="wizard-btn-primary" onClick={() => actions._nav(1)}>
                         {t('wizard_btn_understood')} →
                     </button>

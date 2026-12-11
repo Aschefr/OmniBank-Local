@@ -9,7 +9,7 @@ export default {title:'Banque/Ajustement du solde',component:BalanceHeader,args:
 
 export const Credit: StoryObj<typeof BalanceHeader> = {
     play:async ({canvas}) => {
-        await expect(canvas.getByText('💳 Compte <test>')).toBeVisible();
+        await expect(canvas.getByText('Compte <test>')).toBeVisible();
         await expect(canvas.getByText('100.25 €')).toBeVisible();
         await expect(canvas.getByText(/Écart/)).toHaveTextContent('+0.25 €');
     },

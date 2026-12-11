@@ -1,3 +1,4 @@
+import {EmojiIcon} from '../layout/IconText';
 import { useState, type ReactNode } from 'react';
 import type { SimulationEvent } from './ScenarioEvents';
 
@@ -111,7 +112,7 @@ export function SimulatorDialog(props: SimulatorDialogProps) {
     return <div className="modal-overlay" id={id} style={{ display: 'flex' }} role="dialog" aria-busy={pending} aria-modal="true" aria-labelledby={id + 'Title'}>
         <div className="modal sim-dialog" style={{ width: 'min(' + width + 'px, calc(100vw - 24px))' }}>
             <div className="modal-header">
-                <div className="sim-dialog-heading"><div className="modal-header-icon-badge">{icon}</div>
+                <div className="sim-dialog-heading"><div className="modal-header-icon-badge"><EmojiIcon emoji={icon}/></div>
                     <div className="modal-header-info"><h3 id={id + 'Title'} className="modal-header-title">{t(title)}</h3>
                         <div className="modal-header-desc">{t('sim_modal_' + kind + '_desc')}</div></div></div>
                 <button type="button" className="modal-close-btn" disabled={pending} onClick={close} title={t('btn_close')} aria-label={t('btn_close')}>✕</button>

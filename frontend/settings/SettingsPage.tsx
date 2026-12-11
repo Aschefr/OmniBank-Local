@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {api} from '../common/api';
 import {translateUi} from '../locale/translateUi';
 import {CleanupBadge} from './CleanupWorkspace';
@@ -20,6 +21,7 @@ import {SystemNotificationsCard} from './SystemNotificationsCard';
 import {SmartLabelsPanel} from './SmartLabelsPanel';
 import {LegacyImageNotice} from '../layout/LegacyImageNotice';
 import {DiagnosticsPanel} from '../diagnostics/DiagnosticsPanel';
+import {copyReportText} from '../diagnostics/copyReportText';
 import {QuickPaySettings, loadQuickPay} from '../accounts/QuickPaySettings';
 import {smartLabels} from './smartLabels';
 import {diagnosticsPanel} from '../diagnostics/panel';
@@ -83,7 +85,8 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </p>
                     <label className="config-toggle-row">
                         <SettingSwitch name="enable_org_mode" checked={isOrg} disabled={!ready} onChange={enabled => actions._onOrgModeToggle(enabled)} />
-                        <span data-i18n="config_opt_org_mode">{translateUi("config_opt_org_mode", "Activer le mode Organisation (Association/CSE)")}</span>
+                        <span className="org-mode-label"><span data-i18n="config_opt_org_mode">{translateUi("config_opt_org_mode", "Activer le mode Organisation (Association/CSE)")}</span>
+                            <span className="org-license-chip"><LineIcon name="key"/> <span data-i18n="org_mode_license_chip">{translateUi("org_mode_license_chip", "Soumis à clé de licence")}</span></span></span>
                     </label>
                     <div id="configLicenseStatus" className="license-status">{!api.isAndroidApp() && license && <LicenseSummary status={license} t={key => window.i18n.t(key)}
                         activate={() => actions._enterLicenseKey()} deactivate={() => actions._deactivateLicense()}/>}</div>
@@ -105,7 +108,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '15px'}}>
                         <h3><span className="config-h-icon"><svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></span> <span data-i18n="profiles_title">{translateUi("profiles_title", "Profils Maîtres")}</span></h3>
                         <button className="btn btn-primary" style={{padding: '6px 12px', fontSize: '12px'}} onClick={() => actions._showCreateProfileModal()}>
-                            ➕ <span data-i18n="profiles_create">{translateUi("profiles_create", "Créer un profil")}</span>
+                            <LineIcon name="plus"/> <span data-i18n="profiles_create">{translateUi("profiles_create", "Créer un profil")}</span>
                         </button>
                     </div>
                     <p style={{color: 'var(--text-muted)', fontSize: '12.5px', marginBottom: '15px'}} data-i18n="profiles_subtitle">
@@ -122,7 +125,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     </div>
                     <p style={{fontSize: '11px', color: 'var(--text-muted)', marginTop: '15px', fontStyle: 'italic', background: 'rgba(var(--accent-rgb), 0.05)', padding: '8px 12px', borderRadius: '8px', border: '1px dashed rgba(var(--accent-rgb), 0.3)'}} data-i18n="profiles_pin_recovery_hint">
                         {window.i18n && window.DOMPurify ? <span dangerouslySetInnerHTML={{__html:window.DOMPurify.sanitize(window.i18n.t('profiles_pin_recovery_hint'))}}/> :
-                            <>💡 Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge Sesterix (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).</>}
+                            <><LineIcon name="lightbulb"/> Code PIN oublié ? Utilisez le code de récupération remis à la création du PIN. Si vous l'avez aussi perdu, exécutez <code>python -m app.reset_pin</code> sur la machine qui héberge Sesterix (Docker : <code>docker exec -it &lt;conteneur&gt; python -m app.reset_pin</code>).</>}
                     </p>
                 </div>
                 <div id="configOrgUsersPanel" className="config-card" style={{display: isOrg ? undefined : 'none'}}>
@@ -144,7 +147,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                             <p style={{color: 'var(--text-muted)', fontSize: '12.5px', margin: '0'}} data-i18n="config_server_desc">{window.i18n ? window.i18n.t('config_server_desc') : "Configurez l'adresse IP et le port du serveur backend auto-hébergé pour les accès distants ou mobiles."}</p>
                         </div>
                         <button className="btn btn-primary" onClick={() => openServer()} style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
-                            <span>⚙️</span> <span data-i18n="config_server_btn">{window.i18n ? window.i18n.t('config_server_btn') : 'Configurer le serveur'}</span>
+                            <span><LineIcon name="gear-six"/></span> <span data-i18n="config_server_btn">{window.i18n ? window.i18n.t('config_server_btn') : 'Configurer le serveur'}</span>
                         </button>
                     </div>
                 </div>
@@ -284,8 +287,15 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     values={values} ready={ready} save={save} run={() => actions.triggerAutoBackup()}>
                     <div id="autoBackupStatusPanel">{backup && <BackupStatusPanel data={backup} t={props.t}
                         download={actions.downloadAutoBackup} copy={async path => {
-                            await navigator.clipboard.writeText(path);
-                            showToast(props.t('config_auto_backup_copied'), 'success', 2000);
+                            try {
+                                await copyReportText(path);
+                                showToast(props.t('config_auto_backup_copied'), 'success', 2000);
+                            } catch {
+                                // Copie refusée : le chemin est sélectionné dans son champ pour une copie à la main
+                                const field = document.getElementById('autoBackupPathInput');
+                                if (field instanceof HTMLInputElement) { field.focus(); field.select(); }
+                                showToast(props.t('config_auto_backup_copy_failed'), 'error', 5000);
+                            }
                         }} />}</div>
                 </ScheduledPreferences>
                 <details className="config-card config-danger" id="configDangerCard">

@@ -1,3 +1,4 @@
+import {LineIcon} from '../layout/LineIcon';
 import {AddConnectionHost} from './AddConnectionDialog';
 import {createRef,useEffect,useImperativeHandle,useRef,useState,type ReactNode} from 'react';
 import {AccountMappingRows,type MappingRows,type DraftMapping} from './AccountMappingRows';
@@ -41,14 +42,14 @@ export function BankMappingDialog({open, save, ready=true, refresh, close, t, ch
             <div style={{background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '10px', width: '95%', maxWidth: '700px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 40px rgba(0,0,0,0.4)', overflow: 'hidden'}}>
             <div className="modal-header">
                 <div style={{display: 'flex', alignItems: 'center', gap: '12px', flex: '1', minWidth: '0'}}>
-                    <div className="modal-header-icon-badge">🔗</div>
+                    <div className="modal-header-icon-badge"><LineIcon name="link"/></div>
                     <div className="modal-header-info">
                         <h3 id="mappingModalTitle" className="modal-header-title" data-i18n="bank_sync_mapping_title">{t('bank_sync_mapping_title')}</h3>
                     </div>
                 </div>
                 <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={refresh} style={{fontSize: '12px', padding: '4px 10px', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px'}} title={t('bank_sync_refresh_mapping_tooltip')}>
-                        <span>🔄</span> <span data-i18n="bank_sync_refresh_btn">{t('bank_sync_refresh_btn')}</span>
+                        <span><LineIcon name="arrows-clockwise"/></span> <span data-i18n="bank_sync_refresh_btn">{t('bank_sync_refresh_btn')}</span>
                     </button>
                     <button type="button" ref={closeButton} className="modal-close-btn" onClick={close} aria-label={t('btn_close')} title={t('btn_close')}>✕</button>
                 </div>

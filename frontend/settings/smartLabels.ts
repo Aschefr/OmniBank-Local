@@ -77,7 +77,7 @@ export const smartLabels = {
                 if (typeof showToast === 'function') {
                     showToast(window.i18n?.t('smart_label_status_mapped_toast') || 'Règle de correspondance réactivée', 'success', 4000, {
                         action: {
-                            text: '↩️ Annuler',
+                            text: 'Annuler',
                             callback: () => this.toggleMappingStatus(id)
                         }
                     });
@@ -89,7 +89,7 @@ export const smartLabels = {
                 if (typeof showToast === 'function') {
                     showToast(window.i18n?.t('smart_label_status_ignored_toast') || 'Motif exclu des suggestions automatiques', 'info', 4000, {
                         action: {
-                            text: '↩️ Annuler',
+                            text: 'Annuler',
                             callback: () => this.toggleMappingStatus(id)
                         }
                     });
@@ -135,7 +135,7 @@ export const smartLabels = {
                 if (typeof showToast === 'function') {
                     showToast(window.i18n?.t('toast_config_saved') || 'Règle enregistrée avec succès', 'success', 4000, {
                         action: {
-                            text: '↩️ Annuler',
+                            text: 'Annuler',
                             callback: async () => {
                                 if (res.id) {
                                     await API.delete(`/api/smart-labels/mappings/${res.id}`);
@@ -172,7 +172,7 @@ export const smartLabels = {
             if (typeof showToast === 'function') {
                 showToast(toastMsg, wasManual ? 'info' : 'success', 4000, {
                     action: {
-                        text: '↩️ Annuler',
+                        text: 'Annuler',
                         callback: () => this.toggleManual(id)
                     }
                 });
@@ -205,7 +205,7 @@ export const smartLabels = {
             if (typeof showToast === 'function') {
                 showToast(toastMsg, 'info', 4000, {
                     action: {
-                        text: '↩️ Annuler',
+                        text: 'Annuler',
                         callback: () => this.toggleMultiMapping(id)
                     }
                 });
@@ -232,7 +232,7 @@ export const smartLabels = {
             if (typeof showToast === 'function') {
                 showToast(window.i18n?.t('toast_config_saved') || 'Règle mise à jour avec succès', 'success', 4000, {
                     action: {
-                        text: '↩️ Annuler',
+                        text: 'Annuler',
                         callback: async () => {
                             try {
                                 await API.put(`/api/smart-labels/mappings/${id}`, prevSnapshot);
@@ -272,7 +272,7 @@ export const smartLabels = {
             if (typeof showToast === 'function') {
                 showToast('Règle supprimée', 'info', 4000, {
                     action: prevSnapshot ? {
-                        text: '↩️ Annuler',
+                        text: 'Annuler',
                         callback: async () => {
                             try {
                                 await API.post<{id:number;ok?:boolean}>('/api/smart-labels/mappings', prevSnapshot);

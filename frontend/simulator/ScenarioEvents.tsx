@@ -39,8 +39,8 @@ function EventRow({ event, account, controls }: { event: SimulationEvent; accoun
             {income ? '+' : percent ? '' : '-'}{amount}{percent ? '%' : ' €'}
         </td>
         <td style={{ width: 50, textAlign: 'right', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
-            <button className="btn btn-ghost btn-xs" onClick={() => controls.edit(event.id)} title={t('sim_btn_edit')}>✏️</button>{' '}
-            <button className="btn btn-ghost btn-xs text-danger" onClick={() => controls.remove(event.id)} title={t('sim_btn_delete')}>🗑️</button>
+            <button className="btn btn-ghost btn-xs" onClick={() => controls.edit(event.id)} title={t('sim_btn_edit')}><LineIcon name="pencil-simple"/></button>{' '}
+            <button className="btn btn-ghost btn-xs text-danger" onClick={() => controls.remove(event.id)} title={t('sim_btn_delete')}><LineIcon name="trash"/></button>
         </td>
     </tr>;
 }
@@ -56,7 +56,7 @@ export function ScenarioEvents(props: ScenarioEventsProps) {
             {events.length ? <table className="sim-events-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <tbody>{events.map(event => <EventRow key={event.id} event={event} account={accounts.get(event.account_id ?? -1)} controls={props} />)}</tbody>
             </table> : <div style={emptyStyle}>
-                <div style={{ fontSize: 28, opacity: 0.8 }}>{scenario ? '📝' : '🔮'}</div>
+                <div style={{ fontSize: 28, opacity: 0.8 }}>{scenario ? <LineIcon name="note-pencil"/> : <LineIcon name="sparkle"/>}</div>
                 <div style={{ fontSize: 12, lineHeight: 1.5, maxWidth: 280 }}>{t(scenario ? 'sim_no_events' : 'sim_no_scenario_selected')}</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
                     {scenario ? add : <>

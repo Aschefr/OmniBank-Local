@@ -32,7 +32,7 @@ declare global {
         hideAppInitLoader():void;
         ConfigView: Partial<Pick<typeof import('./settings/profiles').profileSettings, '_showEditProfileModal' | '_showCreateProfileModal'>> & {fetchFacts?():void};
         DataCleanupModal?: {open(): void};
-        SetupWizard?: { show():void; _onBankChanged():void };
+        SetupWizard?: { show():void; _onBankChanged():void; currentStep:number };
         ErrorReporter?: typeof import('./diagnostics/errorReporter').errorReporter;
         AccountsView?: typeof import('./accounts/controller').accountsController;
         API?: typeof API;
@@ -100,8 +100,8 @@ declare global {
             connectionProps(): import("./banking/BankSyncScreen").ConnectionsProps; connections?: unknown[]; init(): Promise<void>;
             refreshActiveViews?(): void;
             ensureModalsExist(): void; loadBackends(): Promise<void>; loadConnections(): Promise<void>;
-            loadLocalAccounts(): Promise<void>; loadVaultStatus(): Promise<void>; openAddModal(): void;
-            chooseAddMethod(method: string): void; openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): Promise<boolean | undefined>; renderVaultStatusBar?():void; loadAutoSyncSettings?():Promise<void>;
+            loadLocalAccounts(): Promise<void>; loadVaultStatus(): Promise<void>; openAddModal(options?: {importFile?: () => void}): void;
+            openMappingModal(id: number, wizard: boolean): void; triggerBackgroundSyncNow(): Promise<boolean | undefined>; renderVaultStatusBar?():void; loadAutoSyncSettings?():Promise<void>;
             pendingDiscrepancies?: Record<number,unknown>; pendingMatches?: Record<number,{is_coming?:boolean}>; loadPendingSync(force?: boolean): Promise<void>};
     }
     const DOMPurify: {sanitize(html: string): string};

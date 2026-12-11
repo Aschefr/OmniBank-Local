@@ -1,2 +1,9 @@
 <link rel="stylesheet" href="./static/css/style.css">
 <link rel="stylesheet" href="./static/vendor/flag-icons/css/flag-icons.min.css">
+<script>
+// Même jeu d'icônes au trait que l'application (#ni-…), repris de static/index.html.
+fetch('./static/index.html').then(r => r.text()).then(html => {
+    const sprite = new DOMParser().parseFromString(html, 'text/html').getElementById('navIconSprite');
+    if (sprite) document.body.prepend(document.importNode(sprite, true));
+}).catch(() => {});
+</script>

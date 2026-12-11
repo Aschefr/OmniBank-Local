@@ -54,7 +54,7 @@ function Filters({ view, t, config, actions, filterCount = 0, filterChoices, cat
         actions.changePeriod();
     }
     const monthNav = (delta: number) => <button id={delta < 0 ? 'historyMonthPrevBtn' : 'historyMonthNextBtn'} className="btn btn-secondary" style={{...monthButton, display:monthIndex >= 0 && months[monthIndex-delta] ? 'inline-block' : 'none'}} onClick={() => change({month:months[monthIndex-delta]})}
-        title={t(delta < 0 ? 'transaction_prev_month' : 'transaction_next_month')}>{delta < 0 ? '◀' : '▶'}</button>;
+        title={t(delta < 0 ? 'transaction_prev_month' : 'transaction_next_month')}><LineIcon name={delta < 0 ? 'caret-left' : 'caret-right'}/></button>;
     return <div id={view + 'FilterBar'} className={'view-filter-bar' + (open ? ' mobile-filters-open' : '')} style={{ marginBottom: 0 }}>
         <div className="view-filter-group">
             <input id={view + 'Search'} className="inline-input" placeholder={t('ph_search')} value={values.query} onChange={event=>change({query:event.currentTarget.value})} style={{ minWidth: 140, maxWidth: journal ? 200 : 180, height: 36, fontSize: 12.5, padding: '0 10px', borderRadius: 10 }} />
@@ -176,7 +176,7 @@ export function TransactionsScreen(props: TransactionsProps) {
                             {review.pending?<BankLoading label={t('loading')}/>:<><LineIcon name="clipboard-text" /> <span id="btnMobilePendingSyncLabel">{pendingLabel}</span> <span id="btnMobilePendingSyncCount" className="badge" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff', padding: '1px 6px', borderRadius: 10, fontSize: 11, display:pendingCount ? 'inline-block' : undefined }}>{pendingCount || '0'}</span></>}
                         </button>
                         <button id="btnMobilePeriodToggle" hidden={!props.payPeriod} className={'btn btn-secondary btn-sm mobile-period-toggle' + (periodOpen ? ' is-open' : '')} aria-controls="timelinePaycheckWidget" aria-expanded={periodOpen} onClick={()=>{setPeriodOpen(!periodOpen);actions.period(!periodOpen);}}><LineIcon name="calendar-blank" /> <span>{t('label_period')}</span></button>
-                    </> : <button id="btnHistoryBackToAnalytics" className={'btn btn-secondary toolbar-btn' + (drilldown ? ' visible' : '')} style={{ display: drilldown ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} title={t('btn_back')} onClick={actions.back}><span>⬅️</span> <span>{t('btn_back')}</span></button>}
+                    </> : <button id="btnHistoryBackToAnalytics" className={'btn btn-secondary toolbar-btn' + (drilldown ? ' visible' : '')} style={{ display: drilldown ? 'inline-flex' : 'none', alignItems: 'center', gap: 6, fontSize: 12.5, height: 34, borderRadius: 8, padding: '0 12px', fontWeight: 600, cursor: 'pointer' }} title={t('btn_back')} onClick={actions.back}><span><LineIcon name="caret-left"/></span> <span>{t('btn_back')}</span></button>}
                     <button className="btn btn-primary btn-sm sx-header-add" aria-label={t('btn_add_operation')} onClick={actions.add}><LineIcon name="plus" /> <span>{t('overview_operation_short')}</span></button>
                     <button className="btn btn-secondary btn-sm mobile-actions-toggle" ref={actionsTrigger} aria-expanded={actionsOpen} aria-label={t('label_more_actions')} title={t('label_more_actions')} onClick={() => setActionsOpen(!actionsOpen)}>⋯</button>
                 </div>
