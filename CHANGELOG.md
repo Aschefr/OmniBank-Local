@@ -64,6 +64,7 @@ All notable changes to this project will be documented in this file.
 - Mobile apps: the offline demo mode, available without a server, again shows a complete sample dataset on every screen. Changes made there are not saved, and the assistant explains that it runs on your own server.
 - Mobile apps: a link to the privacy policy now appears on the server connection screen and in the menu.
 - Assistant chat: your own messages now sit in a light tint of the accent colour with normal text, instead of a solid accent block with white text that was too loud.
+- Journal and History on phones and tablets: amounts are larger (16 px, bold) so they stand out from the label instead of looking cramped at the same size.
 
 ## [1.16.1] - 2026-12-07
 

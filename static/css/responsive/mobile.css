@@ -4701,12 +4701,15 @@ button, .btn, .nav-btn, [role="button"] {
         word-break: break-word;
     }
 
+    /* Le montant est le chiffre de la carte : !important car .data-table td impose 13px !important (modals.css) */
     .timeline-table.mobile-card-table tbody tr[data-id] > td.col-amount {
         order: 2;
         flex: 0 0 132px !important;
         flex-direction: column;
         align-items: flex-end !important;
-        font-size: 15px;
+        font-size: 16px !important;
+        font-weight: 700;
+        letter-spacing: 0.01em;
         font-variant-numeric: tabular-nums;
     }
 
