@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.models import Account, Base, ChatSession, ChatMessage
 from app.services.chat import chat_orchestrator as orch
+from app.services.chat.tools import dispatch
 from app.services.chat.chat_orchestrator import merge_phase_texts
 
 
@@ -112,7 +113,7 @@ def _generate(monkeypatch, gen_env, tool_impl):
     sid, uid, db = gen_env
     fake = _FakeOllama(TURNS)
     monkeypatch.setattr(orch.httpx, "AsyncClient", lambda *a, **k: fake)
-    monkeypatch.setattr(orch, "get_account_balances_tool", tool_impl)
+    monkeypatch.setattr(dispatch, "get_account_balances_tool", tool_impl)
     q = asyncio.Queue()
     req = orch.ChatSendMessage(content="Mes soldes ?", lang="fr")
     asyncio.run(orch._run_generation_task(sid, req, q, {}, "p", uid))
@@ -156,7 +157,7 @@ def test_no_guessed_action_when_model_already_called_one(monkeypatch, gen_env):
     ]
     fake = _FakeOllama(turns)
     monkeypatch.setattr(orch.httpx, "AsyncClient", lambda *a, **k: fake)
-    monkeypatch.setattr(orch, "create_planned_transfer_tool", lambda db, **k: {"status": "pending_validation"})
+    monkeypatch.setattr(dispatch, "create_planned_transfer_tool", lambda db, **k: {"status": "pending_validation"})
     q = asyncio.Queue()
     asyncio.run(orch._run_generation_task(sid, orch.ChatSendMessage(content="x", lang="fr"), q, {}, "p", uid))
     db.expire_all()
@@ -172,7 +173,7 @@ def _run_turns(monkeypatch, gen_env, turns, json_answers=()):
     sid, uid, db = gen_env
     fake = _FakeOllama(turns, json_answers)
     monkeypatch.setattr(orch.httpx, "AsyncClient", lambda *a, **k: fake)
-    monkeypatch.setattr(orch, "create_planned_transfer_tool", lambda db, **k: {"status": "pending_validation"})
+    monkeypatch.setattr(dispatch, "create_planned_transfer_tool", lambda db, **k: {"status": "pending_validation"})
     q = asyncio.Queue()
     asyncio.run(orch._run_generation_task(sid, orch.ChatSendMessage(content="Oui, enregistrez-le.", lang="fr"), q, {}, "p", uid))
     streamed = ""
@@ -286,7 +287,7 @@ NOTED = "C'est noté. J'ai enregistré que votre loyer passera à 780 € le moi
 
 def _run_memory(monkeypatch, gen_env, turns):
     stored = []
-    monkeypatch.setattr(orch, "store_financial_fact_tool",
+    monkeypatch.setattr(dispatch, "store_financial_fact_tool",
                         lambda db, key, value, *a, **k: stored.append((key, value)) or {"status": "success"})
     fake, streamed, content = _run_turns(monkeypatch, gen_env, turns)
     return fake, stored, content

@@ -25,5 +25,5 @@ Une enveloppe peut être marquée comme **Projet** (`is_project = True`) :
 ## 5. Interactions avec l'IA
 L'assistant IA peut :
 - Analyser la santé des enveloppes via `get_budgets_status`.
-- Calculer l'impact d'un achat imprévu sur une enveloppe via `get_envelopes_impact`.
+- Calculer l'impact d'un achat imprévu sur une enveloppe via `get_budgets_status` (paramètre `purchase_amount`).
 - Préparer la création ou modification d'une enveloppe via `create_budget_envelope` / `update_budget_envelope` soumise à validation humaine.

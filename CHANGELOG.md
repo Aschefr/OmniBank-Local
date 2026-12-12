@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Assistant: fewer, clearer lookups. One lookup gives a whole month (or the Cockpit forecast for a coming month), one gives the envelopes as on the Budgets screen (a piggy bank now shows what is left to save, not its whole target). Subscriptions no longer include loans, rent, taxes or health costs whose amount varies. Fixed: searching or exporting the operations of one account found nothing; a yearly charge created by the assistant always fell in January, and an income it created was recorded as an expense.
 - Assistant: every conversation role now sees the same figures and can look up the same data. A forecast question asked in « Optimizer (Bills & Fees) », or a simulation asked in « Financial advisor », gets its answer without changing role. A role still sets the angle of the answer and which changes it can prepare.
 - Assistant: it knows the next pay period in detail, as on the Cockpit: the pay that opens it, the fixed charges that fall in it (yearly ones included) and what is left for day-to-day spending. It answers « how will next month be? » directly, and looks up any later month instead of guessing it from the current one.
 - Mobile app: the suggestions under a text field (operation description, statement review, report title) now come in a Sesterix list with a solid background. On some Android phones the system list was drawn without a background, over the form.

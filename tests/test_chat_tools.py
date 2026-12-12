@@ -182,13 +182,13 @@ def test_simulate_financial_scenario(db_session):
 
 def test_saving_recommendations_cold_start(db_session):
     """Vérifie que les recommandations d'épargne fonctionnent en cascade pour un profil neuf."""
-    from app.services.chat.chat_tools import get_saving_recommendations_tool
+    from app.services.chat.chat_tools import get_spending_trends_tool
     from app.models import Transaction
     
     db_session.query(Transaction).delete()
     db_session.commit()
     
-    res = get_saving_recommendations_tool(db_session)
+    res = get_spending_trends_tool(db_session)["rule_50_30_20"]
     assert res["data_source_mode"] in ("projected_envelopes_and_templates", "projected_prudential_ratio")
     assert res["monthly_averages"]["income_euros"] == 2500.0
     assert "target_50_30_20_benchmarks" in res

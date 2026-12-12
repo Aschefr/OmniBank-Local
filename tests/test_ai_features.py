@@ -133,7 +133,7 @@ def test_financial_briefing_generation(db_session):
     from app.models import Account, Transaction, Budget
     from app.services.chat.chat_briefing import generate_financial_briefing
     from app.services.chat.chat_tools import (
-        get_spending_trends_tool, get_dashboard_synthesis_tool, get_financial_summary_tool
+        get_spending_trends_tool, get_monthly_overview_tool, get_financial_summary_tool
     )
     
     db = db_session
@@ -172,13 +172,13 @@ def test_financial_briefing_generation(db_session):
     assert "notable_spending_changes" in trends
     assert trends["averages_3_months"]["monthly_income_euros"] > 0
 
-    # 6. Test dashboard synthesis tool
-    synthesis = get_dashboard_synthesis_tool(db)
-    assert "period" in synthesis
-    assert "monthly_totals" in synthesis
+    # 6. Month tool (it absorbed the dashboard synthesis and the spending analytics)
+    synthesis = get_monthly_overview_tool(db)
+    assert "target_period" in synthesis
     assert "comparison_vs_previous_month" in synthesis
-    assert synthesis["monthly_totals"]["total_income_euros"] == 3000.0
-    assert synthesis["monthly_totals"]["total_expenses_euros"] == 950.0
+    assert synthesis["totals"]["income_euros"] == 3000.0
+    assert synthesis["totals"]["total_expenses_euros"] == 950.0
+    assert synthesis["expenses_by_category_euros"]["Alimentation"] == 150.0
 
     # 7. Test enriched financial summary tool
     summary = get_financial_summary_tool(db)

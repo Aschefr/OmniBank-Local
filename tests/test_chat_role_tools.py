@@ -43,7 +43,7 @@ def test_tools_deduplication():
     """Vérifie que la liste globale TOOLS ne contient aucun doublon de nom."""
     names = [t["function"]["name"] for t in TOOLS]
     assert len(names) == len(set(names)), f"Des doublons existent dans TOOLS: {names}"
-    assert len(TOOLS) == 40
+    assert len(TOOLS) == 34
     assert "store_financial_fact" in TOOL_MAP
     assert "forget_financial_fact" in TOOL_MAP
     assert "trigger_bank_sync" in TOOL_MAP
@@ -54,10 +54,10 @@ def test_tools_deduplication():
 def test_get_tools_for_role_known_and_fallback():
     """Tous les rôles lisent les mêmes données ; seul le jeu d'actions (outils d'écriture) change."""
     from app.services.chat.tools import READ_TOOL_NAMES, WRITE_TOOL_NAMES
-    assert len(READ_TOOL_NAMES) == 25 and len(WRITE_TOOL_NAMES) == 15
+    assert len(READ_TOOL_NAMES) == 19 and len(WRITE_TOOL_NAMES) == 15
     # No role means the default advisor role; an unknown role falls back to all tools
-    assert len(get_tools_for_role(None)) == len(get_tools_for_role("advisor")) == 35
-    assert len(get_tools_for_role("unknown_role_xyz")) == 40
+    assert len(get_tools_for_role(None)) == len(get_tools_for_role("advisor")) == 29
+    assert len(get_tools_for_role("unknown_role_xyz")) == 34
 
     def names(role):
         return {t["function"]["name"] for t in get_tools_for_role(role)}
@@ -90,11 +90,11 @@ def test_every_tool_is_reachable_from_a_role():
 
 def test_tool_schemas_stay_compact():
     """Les schémas d'outils sont renvoyés à chaque échange : budget en caractères JSON (~4,7 car./token mesurés)."""
-    # Tous les rôles reçoivent les 25 outils de lecture (9 020 car. le 12/12/2026) ; le conseiller a le plus d'actions
-    assert len(json.dumps(get_tools_for_role("advisor"), ensure_ascii=False)) < 15000
+    # Tous les rôles reçoivent les 19 outils de lecture (8 003 car. le 13/12/2026) ; le conseiller a le plus d'actions
+    assert len(json.dumps(get_tools_for_role("advisor"), ensure_ascii=False)) < 14000
     for role in ["simulator", "alerts", "optimizer", "budget_planner", "forecaster", "auditor"]:
         size = len(json.dumps(get_tools_for_role(role), ensure_ascii=False))
-        assert size < 12500, f"Role {role} tool schemas {size} chars"
+        assert size < 11500, f"Role {role} tool schemas {size} chars"
 
 
 def test_prompt_category_pruning(db_session):

@@ -4,6 +4,7 @@ import json
 
 from app.models import ChatMessage
 from app.services.chat import chat_orchestrator as orch
+from app.services.chat.tools import dispatch
 from app.services.chat.text_tool_calls import extract_text_tool_calls
 from tests.test_chat_generation_robustness import _FakeOllama, gen_env  # noqa: F401 (fixture)
 
@@ -40,7 +41,7 @@ def test_reasoning_and_plain_text_are_left_alone():
 def _run(monkeypatch, gen_env, fake):  # noqa: F811
     sid, uid, db = gen_env
     monkeypatch.setattr(orch.httpx, "AsyncClient", lambda *a, **k: fake)
-    monkeypatch.setattr(orch, "get_account_balances_tool", lambda db: {"accounts": [{"name": "Compte Courant", "balance": 1200}]})
+    monkeypatch.setattr(dispatch, "get_account_balances_tool", lambda db: {"accounts": [{"name": "Compte Courant", "balance": 1200}]})
     q = asyncio.Queue()
     asyncio.run(orch._run_generation_task(sid, orch.ChatSendMessage(content="Mes soldes ?", lang="fr"), q, {}, "p", uid))
     screen = ""  # ce que la bulle affiche, comme chat_stream.js : clear_text vide la bulle

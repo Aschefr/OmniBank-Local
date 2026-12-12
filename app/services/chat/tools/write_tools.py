@@ -402,22 +402,39 @@ def allocate_savings_funds_tool(db: Session, budget_id: int = None, amount: floa
     return {"success": True, "budget_id": b.id, "allocation_id": alloc.id, "amount": amount, "action_id": action_id}
 
 
-def create_recurrence_template_tool(db: Session, amount: float, description: str, frequency: str, category: str, type: str, day_of_month: int, force_write: bool = False, user_name: Optional[str] = None, *args, **kwargs) -> dict:
+def create_recurrence_template_tool(db: Session, amount: float, description: str, frequency: str, category: str, type: str, day_of_month: int, force_write: bool = False, user_name: Optional[str] = None, start_date: Optional[str] = None, *args, **kwargs) -> dict:
     if not force_write:
         return {"success": True, "pending_validation": True}
 
+    from datetime import date as _date
     from app.models import RecurrenceTemplate
+    from app.services.finance_engine import get_main_account
     from app.services.history_service import record_action, snapshot_entity
     from app.services.recurrence_schedule import normalize_frequency
+    # La première échéance cale le mois des fréquences non mensuelles (une charge annuelle de mars tombe en mars)
+    # et, à défaut de jour donné, le jour du mois
+    first = None
+    if start_date:
+        try:
+            first = _date.fromisoformat(str(start_date)[:10])
+        except ValueError:
+            first = None
+    day = day_of_month if day_of_month not in (None, "") else (first.day if first else _date.today().day)
+    # Comme à l'écran : un revenu arrive sur le compte principal, une charge en part
+    main = get_main_account(db)
+    main_id = main.id if main else None
+    is_income = type == "income"
     tpl = RecurrenceTemplate(
-        amount=float(amount),
+        amount=abs(float(amount)),  # Montants toujours positifs : le type dit revenu ou charge
         description=description,
         frequency=normalize_frequency(frequency),
         category=category,
         type=type,
-        day_of_month=int(day_of_month),
+        day_of_month=int(day),
+        month_of_year=first.month if first else None,
         is_closed=False,
-        from_account_id=1  # Default to first account
+        from_account_id=None if is_income else main_id,
+        to_account_id=main_id if is_income else None,
     )
     db.add(tpl)
     db.flush()
@@ -462,7 +479,7 @@ def update_recurrence_template_tool(db: Session, template_id: int = None, amount
     old_amount = tpl.amount
 
     if amount is not None:
-        tpl.amount = float(amount)
+        tpl.amount = abs(float(amount))
     if description is not None and _normalize_name(tpl.description) != _normalize_name(description):
         tpl.description = description
     if frequency is not None:
@@ -752,7 +769,8 @@ def generate_csv_export_link_tool(
     query = db.query(Transaction)
     if account_id:
         try:
-            query = query.filter(Transaction.account_id == int(account_id))
+            acc = int(account_id)
+            query = query.filter((Transaction.from_account_id == acc) | (Transaction.to_account_id == acc))
         except (ValueError, TypeError):
             pass
     if category:

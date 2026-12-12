@@ -315,7 +315,7 @@ def test_update_recurrence_template_description_fallback(db_session):
         assert res.get("template_id") == real_id
 
         db_session.refresh(tpl)
-        assert tpl.amount == -19.99
+        assert tpl.amount == 19.99  # Montants positifs comme à l'écran : le type dit charge
 
         # Delete with wrong ID but matching description
         res_del = delete_recurrence_template_tool(

@@ -6,7 +6,7 @@ import logging
 import calendar
 import statistics as _stats
 from datetime import date, timedelta
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from collections import defaultdict
 from sqlalchemy.orm import Session
 
@@ -22,12 +22,6 @@ from app.services.history_service import record_action, snapshot_entity
 
 logger = logging.getLogger(__name__)
 
-def get_net_worth_tool(db: Session) -> dict:
-    return {
-        "reconciled_net_worth_euros": get_net_worth(db, only_reconciled=True),
-        "projected_net_worth_euros_today": get_net_worth(db, end_date=date.today(), only_reconciled=False)
-    }
-
 def get_balances_tool(db: Session, *args, **kwargs) -> dict:
     accounts = {a.id: a.name for a in db.query(Account).all()}
     
@@ -36,7 +30,11 @@ def get_balances_tool(db: Session, *args, **kwargs) -> dict:
     
     return {
         "reconciled_balances": {accounts.get(k, f"Compte {k}"): v for k, v in rec_b.items()},
-        "projected_balances_today": {accounts.get(k, f"Compte {k}"): v for k, v in proj_b.items()}
+        "projected_balances_today": {accounts.get(k, f"Compte {k}"): v for k, v in proj_b.items()},
+        "net_worth": {
+            "reconciled_euros": get_net_worth(db, only_reconciled=True),
+            "projected_today_euros": get_net_worth(db, end_date=date.today(), only_reconciled=False),
+        },
     }
 
 get_account_balances_tool = get_balances_tool
@@ -150,6 +148,8 @@ def get_upcoming_expenses_tool(
         RecurrenceTemplate.is_closed == False,
         RecurrenceTemplate.type.in_(("expense_fixed", "expense_var", "transfer"))
     ).all()
+    if account_id:
+        active_templates = [tpl for tpl in active_templates if tpl.from_account_id == account_id]
 
     # Dernière opération rapprochée pour chaque récurrence pour calcul précis de calendrier
     last_rec_map = {}
@@ -279,7 +279,8 @@ def search_transactions_tool(
     query = db.query(Transaction)
     if account_id:
         try:
-            query = query.filter(Transaction.account_id == int(account_id))
+            acc = int(account_id)
+            query = query.filter((Transaction.from_account_id == acc) | (Transaction.to_account_id == acc))
         except (ValueError, TypeError):
             pass
     if description_query:
@@ -317,98 +318,8 @@ def search_transactions_tool(
         for tx in txs
     ]}
 
-def get_spending_analytics_tool(db: Session, start_date: str = None, end_date: str = None, *args, **kwargs) -> dict:
-    import calendar
-    today = date.today()
-    d_start = None
-    d_end = None
-
-    # Handle if caller passes year & month (positionally or via kwargs)
-    year = kwargs.get("year")
-    month = kwargs.get("month")
-    if not start_date and args and len(args) >= 1:
-        year = args[0]
-        if len(args) >= 2:
-            month = args[1]
-
-    if year is not None or month is not None:
-        try:
-            y = int(year) if year is not None else today.year
-            m = int(month) if month is not None else today.month
-            if y <= 12 and m > 31:
-                y, m = m, y
-            d_start = date(y, m, 1)
-            d_end = date(y, m, calendar.monthrange(y, m)[1])
-        except (ValueError, TypeError):
-            pass
-
-    if not d_start and start_date:
-        try:
-            d_start = date.fromisoformat(str(start_date))
-        except (ValueError, TypeError):
-            pass
-    if not d_end and end_date:
-        try:
-            d_end = date.fromisoformat(str(end_date))
-        except (ValueError, TypeError):
-            pass
-
-    if not d_start or not d_end:
-        # Default fallback to current month
-        d_start = d_start or date(today.year, today.month, 1)
-        d_end = d_end or date(today.year, today.month, calendar.monthrange(today.year, today.month)[1])
-    
-    txs = db.query(Transaction).filter(
-        Transaction.date_operation >= d_start,
-        Transaction.date_operation <= d_end
-    ).all()
-
-    
-    by_type = {}
-    by_category = {}
-    total_income = 0.0
-    total_expense = 0.0
-    
-    for tx in txs:
-        tx_type = tx.type or "neutral"
-        category = tx.category or "Sans catégorie"
-        
-        if tx_type not in by_type:
-            by_type[tx_type] = {"total_amount": 0.0, "count": 0}
-        by_type[tx_type]["total_amount"] += tx.amount
-        by_type[tx_type]["count"] += 1
-        
-        if category not in by_category:
-            by_category[category] = {"total_amount": 0.0, "count": 0, "type": tx_type}
-        by_category[category]["total_amount"] += tx.amount
-        by_category[category]["count"] += 1
-        
-        if tx_type == "income":
-            total_income += tx.amount
-        elif tx_type in ("expense_var", "expense_fixed"):
-            total_expense += tx.amount
-            
-    total_income = round(total_income, 2)
-    total_expense = round(total_expense, 2)
-    net_savings = round(total_income - total_expense, 2)
-    
-    for t in by_type:
-        by_type[t]["total_amount"] = round(by_type[t]["total_amount"], 2)
-    for c in by_category:
-        by_category[c]["total_amount"] = round(by_category[c]["total_amount"], 2)
-        
-    return {
-        "period": {"start": start_date, "end": end_date},
-        "totals": {
-            "total_income": total_income,
-            "total_expense": total_expense,
-            "net_savings": net_savings
-        },
-        "by_type": by_type,
-        "by_category": by_category
-    }
-
-def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *args, **kwargs) -> dict:
+def get_budgets_status_tool(db: Session, year: int = None, month: int = None, purchase_amount: float = None,
+                            budget_id: int = None, *args, **kwargs) -> dict:
     from datetime import date, timedelta
     import calendar
     from app.models import Transaction, BudgetCategory
@@ -502,8 +413,9 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
 
         # Strict parity with Budgets view: spent is exactly what is committed/recorded in the ledger
         display_spent = actual_spent
-        remaining_val = round(limit_val - display_spent, 2)
-        pct_val = round((display_spent / limit_val * 100) if limit_val > 0 else 0.0, 1)
+        # Reste et pourcentage de l'écran Budgets : pour une tirelire, ce qui reste à épargner et la part déjà épargnée
+        remaining_val = round(b["remaining"], 2) if b.get("remaining") is not None else round(limit_val - display_spent, 2)
+        pct_val = round(b["percent"], 1) if b.get("percent") is not None else round((display_spent / limit_val * 100) if limit_val > 0 else 0.0, 1)
 
         if period == "yearly":
             yearly_budgeted += limit_val
@@ -536,6 +448,7 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
             "reconciled_spent": reconciled_spent,
             "remaining": remaining_val,
             "percent": pct_val,
+            **({"saved": round(b.get("balance") or 0.0, 2)} if b.get("envelope_type") == "savings" else {}),
             "is_future_period": is_future,
             "period": period,
             "period_label": period_label_fr,
@@ -607,64 +520,123 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
     }
     if reference_guidance:
         res_dict["reference_guidance"] = reference_guidance
+    if purchase_amount not in (None, ""):
+        res_dict["purchase_impact"] = _purchase_impact(db, float(purchase_amount), budget_id, envelopes)
     return res_dict
 
-def get_monthly_overview_tool(db: Session, year: int = None, month: int = None) -> dict:
+
+def _purchase_impact(db: Session, amount: float, budget_id, envelopes: list) -> dict:
+    """Effet d'un achat sur le reste à vivre et, si une enveloppe est donnée, sur son reste de la période en cours."""
+    from app.services.finance_engine import calculate_rest_to_live, predict_next_paycheck
+    current_rtl = calculate_rest_to_live(db, date.today(), predict_next_paycheck(db)["date"])
+    impact = {
+        "purchase_euros": round(amount, 2),
+        "left_to_live_before_euros": current_rtl,
+        "left_to_live_after_euros": round(current_rtl - amount, 2),
+        "is_left_to_live_overdrawn": current_rtl - amount < 0,
+    }
+    try:
+        env = next((e for e in envelopes if budget_id is not None and int(e.get("id")) == int(budget_id)), None)
+    except (TypeError, ValueError):
+        env = None
+    if env:
+        remaining = float(env.get("remaining") or 0.0)
+        impact["envelope"] = {
+            "name": env.get("name"),
+            "remaining_before_euros": round(remaining, 2),
+            "remaining_after_euros": round(remaining - amount, 2),
+            "is_envelope_overspent": remaining - amount < 0,
+        }
+    return impact
+
+def _period_totals(db: Session, start: date, end: date) -> dict:
+    """Recettes, charges fixes et variables d'une période, et dépenses par catégorie (opérations non ignorées)."""
+    txs = db.query(Transaction).filter(
+        Transaction.date_operation >= start,
+        Transaction.date_operation <= end,
+        (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
+        (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
+    ).all()
+    inc = sum(t.amount for t in txs if t.type == "income")
+    fix = sum(t.amount for t in txs if t.type == "expense_fixed")
+    var = sum(t.amount for t in txs if t.type == "expense_var")
+    by_cat: Dict[str, float] = {}
+    for t in txs:
+        if t.type in ("expense_fixed", "expense_var"):
+            by_cat[t.category or "Sans catégorie"] = by_cat.get(t.category or "Sans catégorie", 0.0) + t.amount
+    return {
+        "totals": {
+            "income_euros": round(inc, 2),
+            "fixed_expenses_euros": round(fix, 2),
+            "variable_expenses_euros": round(var, 2),
+            "total_expenses_euros": round(fix + var, 2),
+            "net_euros": round(inc - fix - var, 2),
+            "savings_rate_percent": round((inc - fix - var) / inc * 100, 1) if inc > 0 else 0.0,
+        },
+        "expenses_by_category_euros": {k: round(v, 2) for k, v in sorted(by_cat.items(), key=lambda kv: -kv[1])},
+    }
+
+
+def get_monthly_overview_tool(db: Session, year: int = None, month: int = None, start_date: str = None,
+                              end_date: str = None) -> dict:
+    """
+    Le mois en un seul outil. Mois passé ou en cours : recettes, charges, dépenses par catégorie et écart avec le mois
+    précédent. Mois futur : la prévision du Cockpit pour ce mois (période de paie). Avec start_date et end_date sans
+    mois : les totaux et les dépenses par catégorie de cette période. Les enveloppes ont leur propre outil.
+    """
     import calendar
     today = date.today()
+    if year is None and month is None and (start_date or end_date):
+        try:
+            d_start = date.fromisoformat(str(start_date)) if start_date else date(today.year, today.month, 1)
+            d_end = date.fromisoformat(str(end_date)) if end_date else today
+        except (ValueError, TypeError):
+            return {"error": "Invalid start_date or end_date. Expected YYYY-MM-DD."}
+        return {"period": {"start": d_start.isoformat(), "end": d_end.isoformat()}, **_period_totals(db, d_start, d_end)}
+
     try:
         y = int(year) if year is not None else today.year
         m = int(month) if month is not None else today.month
+        if y <= 12 and m > 31:
+            y, m = m, y
     except (ValueError, TypeError):
         return {"error": "Invalid year or month format. Expected integers."}
-        
-    start_date = date(y, m, 1)
-    end_date = date(y, m, calendar.monthrange(y, m)[1])
-    
-    budgets = get_budgets_status_tool(db, y, m)
-    spending = get_spending_analytics_tool(db, start_date.isoformat(), end_date.isoformat())
-    balances = get_balances_tool(db)
-    
-    is_future = (y > today.year) or (y == today.year and m > today.month)
-    is_past = (y < today.year) or (y == today.year and m < today.month)
-    is_current = (y == today.year and m == today.month)
-    french_months = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
 
-    result = {
+    first, last = date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
+    is_future = (y, m) > (today.year, today.month)
+    french_months = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
+    result: Dict[str, Any] = {
         "target_period": {
             "year": y,
             "month": m,
-            "start_date": start_date.isoformat(),
-            "end_date": end_date.isoformat(),
+            "start_date": first.isoformat(),
+            "end_date": last.isoformat(),
             "is_future": is_future,
-            "is_past": is_past,
-            "is_current": is_current,
-            "period_label": f"{french_months[m-1]} {y}"
+            "is_past": (y, m) < (today.year, today.month),
+            "is_current": (y, m) == (today.year, today.month),
+            "period_label": f"{french_months[m-1]} {y}",
         },
-        "budget_status": budgets,
-        "spending_analytics": spending,
-        "account_balances": balances
     }
 
     if is_future:
-        # Mois futur : la projection du Cockpit pour ce mois (paie, revenus prévus, recettes habituelles, charges)
-        days_ahead = max(30, (end_date - today).days + 5)
-        forecast = forecast_balances_history_tool(db, days=days_ahead)
-        target_month_key = f"{y:04d}-{m:02d}"
-        result["future_month_cashflow_projection"] = next(
-            (mb for mb in forecast.get("monthly_breakdown", []) if mb.get("period") == target_month_key),
-            None
-        )
-        result["next_pay_period"] = forecast.get("next_pay_period")
-        result["financial_summary_note"] = (
-            "Période future : utiliser 'future_month_cashflow_projection', le chiffre du Cockpit (revenu = paie attendue + "
-            "revenus prévus + recettes habituelles, puis charges fixes et dépenses variables), plutôt que de transposer le "
-            "reste à vivre d'aujourd'hui."
-        )
-    else:
-        summary = get_financial_summary_tool(db)
-        result["financial_summary"] = summary
+        # Mois futur : la prévision du Cockpit, sur la période de paie qui porte le nom de ce mois
+        forecast = forecast_balances_history_tool(db, days=max(30, (last - today).days + 5))
+        key = f"{y:04d}-{m:02d}"
+        result["cockpit_forecast"] = next((mb for mb in forecast.get("monthly_breakdown", []) if mb.get("period") == key), None)
+        result["note"] = ("The income of this period is projected_income_euros: the pay that opens it plus planned incomes "
+                          "and usual receipts (see income_breakdown_euros). Do not present expected_pay alone as the income.")
+        return result
 
+    prev_y, prev_m = (y - 1, 12) if m == 1 else (y, m - 1)
+    cur = _period_totals(db, first, last)
+    prev = _period_totals(db, date(prev_y, prev_m, 1), date(prev_y, prev_m, calendar.monthrange(prev_y, prev_m)[1]))["totals"]
+    result.update(cur)
+    result["comparison_vs_previous_month"] = {
+        "previous_month_period": f"{prev_y}-{prev_m:02d}",
+        "income_delta_euros": round(cur["totals"]["income_euros"] - prev["income_euros"], 2),
+        "expenses_delta_euros": round(cur["totals"]["total_expenses_euros"] - prev["total_expenses_euros"], 2),
+        "net_delta_euros": round(cur["totals"]["net_euros"] - prev["net_euros"], 2),
+    }
     return result
 
 def get_active_recurrence_templates(db: Session, template_type: str = None, template_types: tuple = None) -> list:
@@ -905,56 +877,6 @@ def get_net_worth_history_tool(db: Session, months: int = 12) -> dict:
         "net_worth_history": result_points
     }
 
-def get_envelopes_impact_tool(db: Session, amount: float, budget_id: int = None) -> dict:
-    from app.models import Budget, BudgetAllocation, Transaction
-    amount = float(amount)
-    
-    # 1. Calculate impact on global Left to Live
-    from app.services.finance_engine import calculate_rest_to_live, predict_next_paycheck
-    from datetime import date
-    today = date.today()
-    paycheck = predict_next_paycheck(db)
-    next_pay_date = paycheck["date"]
-    current_rtl = calculate_rest_to_live(db, today, next_pay_date)
-    new_rtl = round(current_rtl - amount, 2)
-    
-    result = {
-        "current_left_to_live_euros": current_rtl,
-        "simulated_left_to_live_euros": new_rtl,
-        "is_left_to_live_overdrawn": new_rtl < 0,
-        "envelope_impact": None
-    }
-    
-    # 2. Calculate impact on specific budget envelope if provided
-    if budget_id is not None:
-        try:
-            budget_id = int(budget_id)
-            b = db.query(Budget).filter(Budget.id == budget_id).first()
-            if b:
-                # Calculate current spent
-                allocs = db.query(BudgetAllocation).filter(BudgetAllocation.budget_id == b.id).all()
-                alloc_balance = sum(a.amount for a in allocs)
-                txs = db.query(Transaction).filter(Transaction.budget_id == b.id).all()
-                tx_income = sum(abs(t.amount) for t in txs if t.type == "income")
-                tx_expenses = sum(abs(t.amount) for t in txs if t.type != "income")
-                current_spent = round(tx_expenses - tx_income - alloc_balance, 2)
-                
-                remaining = round(b.budget_amount - current_spent, 2)
-                new_remaining = round(remaining - amount, 2)
-                
-                result["envelope_impact"] = {
-                    "budget_name": b.name,
-                    "budget_limit_euros": b.budget_amount,
-                    "current_spent_euros": current_spent,
-                    "current_remaining_euros": remaining,
-                    "simulated_remaining_euros": new_remaining,
-                    "is_envelope_overspent": new_remaining < 0
-                }
-        except Exception as e:
-            result["error"] = str(e)
-            
-    return result
-
 def suggest_transaction_category_tool(db: Session, description: str) -> dict:
     from app.models import Transaction
     if not description:
@@ -1032,7 +954,8 @@ def forecast_balances_history_tool(db: Session, days: int = 30) -> dict:
                                           "note": "Exceptional past expenses left out of the variable spending average."},
     }
 
-def get_saving_recommendations_tool(db: Session) -> dict:
+def _rule_50_30_20(db: Session) -> dict:
+    """Répartition besoins / envies / épargne des derniers mois face à la règle 50/30/20 (projetée sans historique)."""
     from app.models import Budget
     from app.services.finance_engine import predict_next_paycheck
     
@@ -1099,38 +1022,6 @@ def get_saving_recommendations_tool(db: Session) -> dict:
             "target_savings_20pct_euros": round(monthly_income * 0.20, 2)
         },
         "recommendation": "Augmenter l'épargne" if savings_pct < 20 else "Structure saine et équilibrée"
-    }
-
-def search_similar_past_spends_tool(db: Session, keyword: str = None, *args, **kwargs) -> dict:
-    from app.models import Transaction
-    from datetime import date, timedelta
-    
-    if not keyword:
-        keyword = (args[0] if args else None) or kwargs.get("description") or kwargs.get("category") or ""
-    keyword = str(keyword).strip()
-
-    
-    today = date.today()
-    one_year_ago_start = today - timedelta(days=400)
-    one_year_ago_end = today - timedelta(days=330)
-    
-    txs = db.query(Transaction).filter(
-        Transaction.date_operation >= one_year_ago_start,
-        Transaction.date_operation <= one_year_ago_end,
-        Transaction.description.ilike(f"%{keyword}%")
-    ).all()
-    
-    return {
-        "keyword": keyword,
-        "historical_period": f"{one_year_ago_start.isoformat()} to {one_year_ago_end.isoformat()}",
-        "transactions": [
-            {
-                "date": t.date_operation.isoformat(),
-                "description": t.description,
-                "amount_euros": t.amount,
-                "category": t.category
-            } for t in txs
-        ]
     }
 
 def get_financial_summary_tool(db: Session, *args, **kwargs) -> dict:
@@ -1282,110 +1173,9 @@ def get_spending_trends_tool(db: Session, months: int = 3, *args, **kwargs) -> d
         "notable_spending_changes": {
             "growing_categories_recent": growing_categories[:5],
             "shrinking_categories_recent": shrinking_categories[:5]
-        }
+        },
+        "rule_50_30_20": _rule_50_30_20(db),
     }
-
-def get_dashboard_synthesis_tool(db: Session, year: int = None, month: int = None) -> dict:
-    """
-    Returns the complete monthly synthesis mirroring what the user sees in the Sesterix dashboard.
-    """
-    import calendar
-    from datetime import date
-    from app.models import Transaction, Budget, BudgetAllocation
-    from app.services.finance_engine import calculate_rest_to_live, predict_next_paycheck
-
-    today = date.today()
-    y = int(year) if year is not None else today.year
-    m = int(month) if month is not None else today.month
-
-    # Current month date bounds
-    start_cur = date(y, m, 1)
-    end_cur = date(y, m, calendar.monthrange(y, m)[1])
-
-    # Previous month date bounds
-    if m == 1:
-        prev_y, prev_m = y - 1, 12
-    else:
-        prev_y, prev_m = y, m - 1
-    start_prev = date(prev_y, prev_m, 1)
-    end_prev = date(prev_y, prev_m, calendar.monthrange(prev_y, prev_m)[1])
-
-    def _query_month_totals(s, e):
-        txs = db.query(Transaction).filter(
-            Transaction.date_operation >= s,
-            Transaction.date_operation <= e,
-            (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
-            (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-        ).all()
-        inc = sum(t.amount for t in txs if t.type == "income")
-        fix = sum(t.amount for t in txs if t.type == "expense_fixed")
-        var = sum(t.amount for t in txs if t.type == "expense_var")
-        return round(inc, 2), round(fix, 2), round(var, 2), round(fix + var, 2), round(inc - (fix + var), 2)
-
-    cur_inc, cur_fix, cur_var, cur_exp, cur_sav = _query_month_totals(start_cur, end_cur)
-    prev_inc, prev_fix, prev_var, prev_exp, prev_sav = _query_month_totals(start_prev, end_prev)
-
-    # Budget Envelopes Status, period of the Budgets screen
-    from app.services.chat import figures
-    b_status = figures.envelopes(db, figures.budget_offset(y, m, today))
-    envelopes = []
-    for b in b_status.get("budgets", []):
-        pct = b.get("percent", 0.0)
-        status_label = "healthy"
-        if pct >= 100.0:
-            status_label = "overspent"
-        elif pct >= 80.0:
-            status_label = "warning"
-
-        envelopes.append({
-            "name": b.get("name"),
-            "envelope_type": b.get("envelope_type", "spending"),
-            "limit_euros": b.get("budget_amount", 0.0),
-            "spent_euros": b.get("expenses", 0.0),
-            "remaining_euros": b.get("remaining", 0.0),
-            "percent_spent": pct,
-            "status": status_label
-        })
-
-    # Reste à vivre
-    paycheck = predict_next_paycheck(db)
-    rtl = calculate_rest_to_live(db, today, paycheck["date"]) if (y == today.year and m == today.month) else None
-
-    is_future = (y > today.year) or (y == today.year and m > today.month)
-    is_past = (y < today.year) or (y == today.year and m < today.month)
-    is_current = (y == today.year and m == today.month)
-    french_months = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
-
-    return {
-        "target_period": {
-            "year": y,
-            "month": m,
-            "start_date": start_cur.isoformat(),
-            "end_date": end_cur.isoformat(),
-            "is_future": is_future,
-            "is_past": is_past,
-            "is_current": is_current,
-            "period_label": f"{french_months[m-1]} {y}"
-        },
-        "period": {"year": y, "month": m},
-        "monthly_totals": {
-            "total_income_euros": cur_inc,
-            "total_expenses_fixed_euros": cur_fix,
-            "total_expenses_variable_euros": cur_var,
-            "total_expenses_euros": cur_exp,
-            "net_savings_euros": cur_sav,
-            "savings_rate_percent": round((cur_sav / cur_inc * 100), 1) if cur_inc > 0 else 0.0
-        },
-        "comparison_vs_previous_month": {
-            "previous_month_period": f"{prev_y}-{prev_m:02d}",
-            "income_delta_euros": round(cur_inc - prev_inc, 2),
-            "expenses_delta_euros": round(cur_exp - prev_exp, 2),
-            "net_savings_delta_euros": round(cur_sav - prev_sav, 2)
-        },
-        "current_reste_a_vivre_euros": rtl,
-        "budget_envelopes": envelopes
-    }
-
 
 def get_application_knowledge_tool(topic: str = None) -> dict:
     """

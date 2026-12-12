@@ -5,19 +5,19 @@ const groups = [
         emoji: '📊',
         key: 'analysis',
         access: 'readonly',
-        tools: ['get_financial_summary', 'get_upcoming_expenses', 'get_spending_trends', 'get_dashboard_synthesis', 'get_monthly_overview', 'get_net_worth', 'get_account_balances', 'get_spending_analytics', 'get_budgets_status', 'get_recurrence_templates', 'get_net_worth_history', 'get_recent_transactions']
+        tools: ['get_financial_summary', 'get_upcoming_expenses', 'get_spending_trends', 'get_monthly_overview', 'get_account_balances', 'get_budgets_status', 'get_recurrence_templates', 'get_net_worth_history', 'get_recent_transactions']
     },
     {
         emoji: '🔍',
         key: 'search',
         access: 'readonly',
-        tools: ['search_transactions', 'search_similar_past_spends', 'suggest_transaction_category', 'detect_anomalies_and_subscriptions', 'audit_transactions_integrity', 'generate_csv_export_link']
+        tools: ['search_transactions', 'suggest_transaction_category', 'detect_anomalies_and_subscriptions', 'audit_transactions_integrity', 'generate_csv_export_link']
     },
     {
         emoji: '📈',
         key: 'simulation',
         access: 'readonly',
-        tools: ['forecast_balances_history', 'simulate_financial_scenario', 'get_envelopes_impact', 'simulate_loan_amortization', 'get_saving_recommendations']
+        tools: ['forecast_balances_history', 'simulate_financial_scenario', 'simulate_loan_amortization']
     },
     {
         emoji: '📚',
