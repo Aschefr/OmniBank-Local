@@ -37,6 +37,8 @@ export interface AuditDecision {
         new_amount?: number;
         old_amount?: number;
         needs_review?: boolean;
+        match_rule?: string;
+        score_detail?: Record<string, number>;
         bank_tx?: { smart_is_gateway?: boolean; smart_confidence?: number; smart_gateway_detail?: GatewayMatch };
     };
     user_override?: {
@@ -172,6 +174,30 @@ function GatewayDetails({ d, t, lang }: { d: AuditDecision; t: Translate; lang: 
     );
 }
 
+// Ordre de lecture du détail d'un score, et le maximum de chaque part (les bonus n'en ont pas)
+const SCORE_PARTS: [string, number | null][] = [
+    ['text', 25],
+    ['date', 35],
+    ['amount', 40],
+    ['coming', null],
+    ['unique', null],
+    ['transfer', null],
+];
+
+/** « Montant changé · libellé 25/25, date 28/35, montant 30/40 » : la règle qui a trouvé la liaison et son score. */
+export function matchWhy(d: AuditDecision, t: Translate): string | undefined {
+    const rule = d.details?.match_rule;
+    if (!rule) return undefined;
+    const parts = d.details?.score_detail ?? {};
+    const scored = SCORE_PARTS.filter(([key]) => typeof parts[key] === 'number').map(([key, max]) => {
+        const value = Math.round(parts[key]);
+        const shown = max === null ? `+${value}` : `${value < 0 ? '−' + Math.abs(value) : value}/${max}`;
+        return `${t('autopilot_score_part_' + key)} ${shown}`;
+    });
+    const label = t('autopilot_rule_' + rule);
+    return [label === 'autopilot_rule_' + rule ? rule : label, scored.join(', ')].filter(Boolean).join(' · ');
+}
+
 export interface AuditDetailsProps {
     d: AuditDecision;
     lang: string;
@@ -200,6 +226,7 @@ export function DecisionDetails({ d, lang, changes, events, score, t }: AuditDet
     );
     const originalReason = override?.original_reason || d.reason;
     const forecast = d.details?.linked_to_forecast_description || d.details?.forecast_description;
+    const why = matchWhy(d, t);
     return (
         <dl>
             {override?.description_changed &&
@@ -221,6 +248,7 @@ export function DecisionDetails({ d, lang, changes, events, score, t }: AuditDet
             {forecast && row('forecast', forecast)}
             <GatewayDetails d={d} lang={lang} t={t} />
             {d.account_name && row('account', d.account_name)}
+            {why && row('why', why)}
             {events.length > 0 &&
                 row(
                     'followup',

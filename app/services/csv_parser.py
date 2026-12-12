@@ -120,6 +120,8 @@ def _match_fields(match_info) -> dict:
         "match_score": match_info.get("match_score", 0) if match_info else 0,
         "is_amount_deviant": bool(match_info and match_info.get("is_amount_deviant")),
         "original_forecast_amount": match_info.get("original_forecast_amount") if match_info else None,
+        "match_rule": match_info.get("match_rule") if match_info else None,
+        "score_detail": match_info.get("score_detail") if match_info else None,
     }
 
 

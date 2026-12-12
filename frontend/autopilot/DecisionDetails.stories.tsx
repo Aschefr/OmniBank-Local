@@ -44,3 +44,42 @@ export const Budget: StoryObj<typeof DecisionDetails> = {
         await expect(canvas.getByText(fr.autopilot_followup_in_review)).toBeVisible();
     },
 };
+
+const changedAmount: AuditDecision = {
+    decision_type: 'reconciliation',
+    action: 'AUTO_RECONCILED_DEVIANT_PENDING_REVIEW',
+    amount: -21,
+    label: 'Forfait mobile',
+    details: {
+        forecast_description: 'Forfait mobile',
+        needs_review: true,
+        match_rule: 'changed_amount',
+        score_detail: { text: 25, date: 28, amount: 30 },
+    },
+};
+
+export const LiaisonMontantChange: StoryObj<typeof DecisionDetails> = {
+    args: { d: changedAmount, changes: undefined, events: [], score: 83 },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByText(fr.autopilot_detail_why)).toBeVisible();
+        await expect(
+            canvas.getByText('Même créancier, montant changé · libellé 25/25, date 28/35, montant 30/40'),
+        ).toBeVisible();
+    },
+};
+
+export const LiaisonMontantExact: StoryObj<typeof DecisionDetails> = {
+    args: {
+        d: {
+            ...changedAmount,
+            action: 'AUTO_COMMIT',
+            details: { match_rule: 'exact_amount', score_detail: { amount: 40, date: 35, text: 0, unique: 15 } },
+        },
+        changes: undefined,
+        events: [],
+        score: 90,
+    },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByText('Montant exact · libellé 0/25, date 35/35, montant 40/40, seul candidat +15')).toBeVisible();
+    },
+};

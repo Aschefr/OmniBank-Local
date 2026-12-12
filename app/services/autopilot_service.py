@@ -508,6 +508,8 @@ def process_incoming_batch(
                             tx["matched_db_id"] = rec_info["id"]
                             tx["match_score"] = score
                             tx["collision_detected"] = collision
+                            tx["match_rule"] = rec_info.get("match_rule")
+                            tx["score_detail"] = rec_info.get("score_detail")
                         elif score >= 60 and not collision:
                             batch_matched_ids.add(rec_info["id"])
                             tx["is_reconciled"] = True
@@ -515,6 +517,8 @@ def process_incoming_batch(
                             tx["matched_db_id"] = rec_info["id"]
                             tx["match_score"] = score
                             tx["collision_detected"] = collision
+                            tx["match_rule"] = rec_info.get("match_rule")
+                            tx["score_detail"] = rec_info.get("score_detail")
                             tx["is_amount_deviant"] = rec_info.get("is_amount_deviant", False)
                             tx["original_forecast_amount"] = rec_info.get("original_forecast_amount")
                             tx["is_mirror_transfer"] = rec_info.get("is_mirror_transfer", False)
@@ -797,6 +801,9 @@ def process_incoming_batch(
                             "needs_review": rec_needs_review,
                             "original_amount": tx.get("original_forecast_amount"),
                             "actual_amount": existing.amount,
+                            # Pourquoi : la règle qui a trouvé la correspondance et le détail de son score
+                            "match_rule": tx.get("match_rule"),
+                            "score_detail": tx.get("score_detail"),
                             "before": before_snap,
                             "after": snapshot_entity(existing)
                         }

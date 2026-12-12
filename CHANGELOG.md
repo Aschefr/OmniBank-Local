@@ -81,6 +81,7 @@ All notable changes to this project will be documented in this file.
 - Auto-Pilot: a bank line whose amount differs from its recurring forecast now gets a real confidence score (name, date and how far the amount moved, up or down) instead of a fixed 90 or 70, and your certainty threshold alone decides whether the link is sure or to review. A small rise (+3 to +7 %) stays sure, a bill up to about three times the forecast is linked to review, and a much larger or much smaller amount (a 10 € purchase against a 50 € subscription) is only suggested. A match found on a second look, between 60 and your threshold, is now linked to review like on the first pass instead of only being suggested.
 - Auto-Pilot: a changed-amount link no longer rests on the name of a store that sells everything (an Amazon purchase is not the « Amazon books » subscription unless that label already paid it), and an announced debit linked to review no longer rewrites the forecast amount: the debit is checked again when it arrives instead of being taken as sure.
 - Auto-Pilot: with the Auto-Pilot on standby, or « link changed amounts » unticked, the statement review only proposes links at the exact amount; « point all » no longer links a changed amount on its own (a link by hand stays possible).
+- Auto-Pilot journal: a reconciliation decision now says why it was made, with the rule that found the link (exact amount, same payee with a changed amount, transfer…) and what its score is made of (label, date, amount).
 
 ## [1.16.1] - 2026-12-07
 

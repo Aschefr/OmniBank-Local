@@ -107,3 +107,17 @@ def test_changed_amount_needs_autopilot_and_its_box(db, config):
     db.commit()
     assert check_reconciliation(db, DAY, -20.60, account_id=1, bank_label="PRLV TELEPHONE MOBILE ONDO",
                                 csv_id="woob_bank_0001_b") is None
+
+
+def test_journal_records_which_rule_found_the_link_and_why(db):
+    """Étape 5 : la décision du journal garde la règle qui a trouvé la correspondance et le détail de son score."""
+    import json
+    from app.models import AutopilotDecisionLog
+    _recurrence(db, "Téléphone Mobile Ondo", 20.00)
+    _announce(db, 40.00)
+    log = db.query(AutopilotDecisionLog).filter(AutopilotDecisionLog.decision_type == "reconciliation").one()
+    snap = json.loads(log.raw_snapshot)
+    assert snap["match_rule"] == "changed_amount"
+    detail = snap["score_detail"]
+    assert set(detail) == {"text", "date", "amount"}
+    assert sum(detail.values()) == log.confidence_score

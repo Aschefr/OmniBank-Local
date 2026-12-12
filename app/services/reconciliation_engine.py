@@ -293,14 +293,15 @@ def gateway_label_unrelated(db: Session, candidate_tx: Transaction, bank_label: 
     return known_bank_label_score(db, candidate_tx.recurrence_id, bank_label, cache) == 0
 
 
-def evaluate_candidate(
+def candidate_score_parts(
     candidate_tx: Transaction,
     target_dt,
     bank_label: Optional[str],
     db: Optional[Session] = None,
     is_coming: bool = False
-) -> int:
-    """Calcule le score composite total (0-100 pts) pour un candidat."""
+) -> Dict[str, int]:
+    """Détail du score d'un candidat au même montant : montant (40), date (0-35), libellé (0-25), annonce que le débit
+    confirme (15)."""
     amt_score = 40
     t_dt = candidate_tx.date_operation if hasattr(candidate_tx.date_operation, "strftime") else (candidate_tx.date_operation if candidate_tx.date_operation else None)
     temp_score = compute_temporal_score(t_dt, target_dt)
@@ -357,7 +358,34 @@ def evaluate_candidate(
         if temp_score >= 5:  # delta <= 15 jours
             coming_transition_bonus = 15
 
-    return min(100, amt_score + temp_score + text_score + coming_transition_bonus)
+    parts = {"amount": amt_score, "date": temp_score, "text": text_score}
+    if coming_transition_bonus:
+        parts["coming"] = coming_transition_bonus
+    return parts
+
+
+def evaluate_candidate(
+    candidate_tx: Transaction,
+    target_dt,
+    bank_label: Optional[str],
+    db: Optional[Session] = None,
+    is_coming: bool = False
+) -> int:
+    """Calcule le score composite total (0-100 pts) pour un candidat."""
+    return min(100, sum(candidate_score_parts(candidate_tx, target_dt, bank_label, db=db, is_coming=is_coming).values()))
+
+
+def score_detail(candidate_tx: Transaction, target_dt, bank_label: Optional[str], final_score: int,
+                 db: Optional[Session] = None, is_coming: bool = False, transfer_bonus: int = 0) -> Dict[str, int]:
+    """Ce qui compose le score retenu, pour le journal : les parts du candidat, plus le bonus de candidat unique
+    ajouté par best_scored_tx et, pour un virement, celui des deux comptes connus."""
+    parts = candidate_score_parts(candidate_tx, target_dt, bank_label, db=db, is_coming=is_coming)
+    unique = final_score - transfer_bonus - min(100, sum(parts.values()))
+    if unique > 0:
+        parts["unique"] = unique
+    if transfer_bonus:
+        parts["transfer"] = transfer_bonus
+    return parts
 
 
 def best_scored_tx(
@@ -531,6 +559,8 @@ def check_reconciliation(
                 "category": exact_csv_match.category,
                 "type": exact_csv_match.type,
                 "already_reconciled": is_already,
+                "match_rule": "fingerprint",
+                "score_detail": {},
                 "match_score": 100,
                 "collision_detected": False
             }
@@ -631,6 +661,8 @@ def check_reconciliation(
                 "type": recon_match.type,
                 "already_reconciled": True,
                 "is_mirror_transfer": is_mirror,
+                "match_rule": "already_reconciled",
+                "score_detail": score_detail(recon_match, target_dt, bank_label, recon_score, db=db, is_coming=is_coming),
                 "match_score": recon_score,
                 "collision_detected": recon_collision
             }
@@ -687,6 +719,8 @@ def check_reconciliation(
                 "category": op_match.category,
                 "type": op_match.type,
                 "already_reconciled": False,
+                "match_rule": "exact_amount",
+                "score_detail": score_detail(op_match, target_dt, bank_label, op_score, db=db, is_coming=is_coming),
                 "match_score": op_score,
                 "collision_detected": op_collision
             }
@@ -800,7 +834,7 @@ def check_reconciliation(
             amount_score = deviant_amount_score(exp_amt, act_amt)
             amount_conf = deviant_amount_confidence(exp_amt, act_amt)
             valid_matches.append((cand, exp_amt, act_amt, txt_score + tmp_score + amount_score,
-                                  {"texte": txt_score, "date": tmp_score, "montant": amount_conf}))
+                                  {"text": txt_score, "date": tmp_score, "amount": amount_conf}))
 
         if not valid_matches:
             return None
@@ -813,7 +847,7 @@ def check_reconciliation(
         # Le tri départage les prévisions d'un même créancier par l'écart de montant (le plus proche gagne) ; le score
         # rendu se lit comme celui d'un montant exact : texte + date + montant, le montant perdant un point par 2 %
         # d'écart. C'est le seuil de l'Auto-Pilote qui décide ensuite « sûre » ou « à vérifier »
-        final_score = max(0, min(100, parts["texte"] + parts["date"] + parts["montant"]))
+        final_score = max(0, min(100, parts["text"] + parts["date"] + parts["amount"]))
 
         return {
             "id": best_cand.id,
@@ -825,6 +859,7 @@ def check_reconciliation(
             "original_forecast_amount": best_exp,
             "actual_amount": best_act,
             "amount_gap": abs(best_act - best_exp) / best_exp,
+            "match_rule": "changed_amount",
             "score_detail": parts,
             "match_score": final_score,
             "collision_detected": collision
@@ -884,10 +919,12 @@ def check_reconciliation(
 
     if mirror_candidates:
         mirror_match, mirror_score, mirror_collision = best_scored_tx(mirror_candidates, target_dt, bank_label, db=db, is_coming=is_coming)
+        transfer_bonus = 0
         if mirror_match:
             # Bonus de confiance pour virement interne avéré entre deux comptes connus du profil
             if mirror_match.from_account_id and mirror_match.to_account_id:
-                mirror_score = min(100, mirror_score + 15)
+                transfer_bonus = min(100, mirror_score + 15) - mirror_score
+                mirror_score += transfer_bonus
         # Le miroir fait disparaître la ligne (déjà comptée) : 60 points comme toute autre liaison
         if mirror_match and mirror_score >= 60:
             return {
@@ -897,6 +934,9 @@ def check_reconciliation(
                 "type": mirror_match.type,
                 "already_reconciled": True,
                 "is_mirror_transfer": True,
+                "match_rule": "mirror_transfer",
+                "score_detail": score_detail(mirror_match, target_dt, bank_label, mirror_score, db=db,
+                                             is_coming=is_coming, transfer_bonus=transfer_bonus),
                 "match_score": mirror_score,
                 "collision_detected": mirror_collision
             }
@@ -958,6 +998,8 @@ def check_reconciliation(
                 "is_orphan_transfer_link": True,
                 "orphan_account_id": other_acc_id,
                 "orphan_account_name": other_acc_name,
+                "match_rule": "transfer_link",
+                "score_detail": score_detail(orphan_match, target_dt, bank_label, orphan_score, db=db, is_coming=is_coming),
                 "match_score": orphan_score,
                 "collision_detected": orphan_collision
             }

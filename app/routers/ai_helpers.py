@@ -272,6 +272,8 @@ async def import_csv_ai(
                 tx['matched_db_id'] = matched_info["id"] if matched_info else None
                 tx['db_description'] = matched_info["description"] if matched_info else None
                 tx['match_score'] = matched_info.get("match_score", 0) if matched_info else 0
+                tx['match_rule'] = matched_info.get("match_rule") if matched_info else None
+                tx['score_detail'] = matched_info.get("score_detail") if matched_info else None
             except Exception:
                 tx['is_reconciled'] = False
                 tx['already_reconciled'] = False
@@ -305,6 +307,8 @@ async def import_csv_ai(
                 "orphan_account_name": tx.get('orphan_account_name'),
                 "matched_db_id": tx.get('matched_db_id'),
                 "match_score": tx.get('match_score', 0),
+                "match_rule": tx.get('match_rule'),
+                "score_detail": tx.get('score_detail'),
                 "is_coming": False,
                 "attachments": tx.get('attachments'),
                 "check_slip_number": tx.get('check_slip_number'),

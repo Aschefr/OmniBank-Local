@@ -407,10 +407,14 @@ def get_all_pending_sync(db: Session, profile_id: Optional[str] = None) -> Dict[
                     tx_copy["collision_detected"] = bool(rec_info.get("collision_detected"))
                     tx_copy["is_amount_deviant"] = bool(rec_info.get("is_amount_deviant"))
                     tx_copy["original_forecast_amount"] = rec_info.get("original_forecast_amount")
+                    tx_copy["match_rule"] = rec_info.get("match_rule")
+                    tx_copy["score_detail"] = rec_info.get("score_detail")
                 else:
                     tx_copy["collision_detected"] = False
                     tx_copy["is_amount_deviant"] = False
                     tx_copy["original_forecast_amount"] = None
+                    tx_copy["match_rule"] = None
+                    tx_copy["score_detail"] = None
                     tx_copy["is_reconciled"] = False
                     tx_copy["already_reconciled"] = False
                     tx_copy["is_mirror_transfer"] = False

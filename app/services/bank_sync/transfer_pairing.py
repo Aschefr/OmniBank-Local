@@ -106,6 +106,7 @@ _WEAK_MATCH_KEYS = {
     "collision_detected": False, "suggested_forecast_id": None, "suggested_match_score": None,
     "is_orphan_transfer_link": False, "orphan_account_id": None, "orphan_account_name": None,
     "is_mirror_transfer": False, "is_amount_deviant": False, "original_forecast_amount": None,
+    "match_rule": None, "score_detail": None,
 }
 
 
