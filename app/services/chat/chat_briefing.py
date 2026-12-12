@@ -266,12 +266,9 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
 
         if tight_envelopes:
             lines.append(f"• Envelopes Under Pressure (>=80% spent){envelope_period}: {', '.join(tight_envelopes)}.")
-        if role in ('advisor', 'budget_planner', 'optimizer'):
-            if all_active_envelopes:
-                lines.append(f"• All Active Budget Envelopes{envelope_period}: {', '.join(all_active_envelopes)}.")
-            else:
-                lines.append("• Budget Envelopes: All active envelopes currently within normal limits (<80%).")
-        elif not tight_envelopes:
+        if all_active_envelopes:
+            lines.append(f"• All Active Budget Envelopes{envelope_period}: {', '.join(all_active_envelopes)}.")
+        else:
             lines.append("• Budget Envelopes: All active envelopes currently within normal limits (<80%).")
 
         if active_savings_goals:
@@ -282,60 +279,40 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
 
         lines.append(f"• Period summary shown on the Cockpit (« Le point »): {point_summary}")
 
-        # --- Role-Specific Complements ---
-        if role == 'simulator':
-            disposable_monthly = max(0.0, avg_monthly_income - avg_monthly_exp)
-            max_debt_cap = figures.borrowing_ceiling(avg_monthly_income)
-            lines.append(f"[Simulator Briefing] Disposable monthly capacity: ~{disposable_monthly:.2f} {base_curr}/mo | 33% Borrowing ceiling: ~{max_debt_cap:.2f} {base_curr}/mo | Liquid safety cushion: {savings_total:.2f} {base_curr}.")
-        elif role == 'alerts':
-            from app.services.chat.chat_tools import get_active_recurrence_templates
-            if has_real_overdraft:
-                od_str = f"⚠️ OVERDRAFT RISK DETECTED on {od_warning['date']} ({od_warning.get('with_income_risk_amount', od_warning.get('projected_balance'))} {base_curr})"
-            elif is_after_pay_overdraft:
-                od_str = f"✅ No overdraft before payday ({next_pay_date}). Charge on {od_warning['date']} is covered by incoming paycheck."
-            elif is_covered_overdraft:
-                od_str = f"⏳ Temporary cash dip on {od_warning['date']} covered by planned receipts (+{od_warning.get('planned_income_before_risk', 0.0):.2f} {base_curr})"
-            else:
-                od_str = "No immediate overdraft detected."
-            active_templates = get_active_recurrence_templates(db)
-            unrec_past_txs = db.query(Transaction).filter(
-                Transaction.reconciliation_date == None,
-                Transaction.date_operation < today
-            ).count()
-            lines.append(f"[Alerts Briefing] {od_str} | {len(active_templates)} active recurring templates | {unrec_past_txs} unreconciled past operations.")
-        elif role == 'optimizer':
-            com = figures.commitments(db)
-            lines.append(f"[Optimizer Briefing] {com['count']} active recurring expenses: {com['monthly_equivalent_total']:.2f} {base_curr}/mo in monthly equivalent (a yearly charge counts for 1/12). Look up subscriptions and anomalies for price increases.")
-        elif role == 'budget_planner':
-            six_months_ago = today - timedelta(days=180)
-            cat_txs = db.query(Transaction.category, func.sum(Transaction.amount)).filter(
-                Transaction.date_operation >= six_months_ago,
-                Transaction.date_operation <= today,
-                Transaction.type.in_(("expense_var", "expense_fixed")),
-                (Transaction.is_skipped == False) | (Transaction.is_skipped == None)
-            ).group_by(Transaction.category).order_by(func.sum(Transaction.amount).desc()).limit(5).all()
-            top_cats = ", ".join(f"{c[0] or 'Sans catégorie'}: ~{c[1]/6.0:.0f} {base_curr}/mo" for c in cat_txs) if cat_txs else "None"
-            lines.append(f"[Budget Planner Briefing] Top 6-month historical spending categories: {top_cats}.")
-        elif role == 'forecaster':
-            try:
-                fc_months = (fc3 or {}).get("months") or []
-                fc_end = fc_months[-1]["calendar_end_balance"] if fc_months else 0.0
-                fc_label = fc_months[-1]["label"] if fc_months else ""
-                daily_var = (fc3 or {}).get("daily_variable", 0.0)
-                from app.services.finance_engine import get_liquid_net_worth
-                savings_total_liquid, _ = get_liquid_net_worth(db, only_reconciled=True)
-                lines.append(f"[Forecaster Briefing] Cockpit projection: treasury balance (all accounts) {fc_end:.2f} {base_curr} at the end of {fc_label} (3 months) | Liquid treasury (all accounts, checking included): {savings_total_liquid:.2f} {base_curr} | Daily variable rate: {daily_var:.2f} {base_curr}/day.")
-            except Exception as e:
-                logger.warning(f"[Briefing] Forecaster calculation error: {e}")
-        elif role == 'auditor':
-            unrec_past = db.query(Transaction).filter(
-                Transaction.reconciliation_date == None,
-                Transaction.date_operation < today - timedelta(days=30)
-            ).count()
-            uncat_count = db.query(Transaction).filter(
-                (Transaction.category == None) | (Transaction.category == "") | (Transaction.category == "Sans catégorie")
-            ).count()
-            lines.append(f"[Auditor Briefing] {unrec_past} transactions overdue >30 days awaiting reconciliation | {uncat_count} un-categorized transactions.")
+        # --- Le même résumé pour tous les rôles : le rôle ne change que la mission et les actions permises ---
+        disposable_monthly = max(0.0, avg_monthly_income - avg_monthly_exp)
+        max_debt_cap = figures.borrowing_ceiling(avg_monthly_income)
+        lines.append(f"• Project capacity: disposable ~{disposable_monthly:.2f} {base_curr}/mo | 33% borrowing ceiling ~{max_debt_cap:.2f} {base_curr}/mo (safety cushion: the available liquid savings above).")
+        com = figures.commitments(db)
+        lines.append(f"• Recurring expenses: {com['count']} active, {com['monthly_equivalent_total']:.2f} {base_curr}/mo in monthly equivalent (a yearly charge counts for 1/12). Subscriptions and price increases need a lookup.")
+        six_months_ago = today - timedelta(days=180)
+        cat_txs = db.query(Transaction.category, func.sum(Transaction.amount)).filter(
+            Transaction.date_operation >= six_months_ago,
+            Transaction.date_operation <= today,
+            Transaction.type.in_(("expense_var", "expense_fixed")),
+            (Transaction.is_skipped == False) | (Transaction.is_skipped == None)
+        ).group_by(Transaction.category).order_by(func.sum(Transaction.amount).desc()).limit(5).all()
+        if cat_txs:
+            top_cats = ", ".join(f"{c[0] or 'Sans catégorie'}: ~{c[1]/6.0:.0f} {base_curr}/mo" for c in cat_txs)
+            lines.append(f"• Top spending categories (6-month average): {top_cats}.")
+        try:
+            fc_months = (fc3 or {}).get("months") or []
+            if fc_months:
+                lines.append(f"• Cockpit projection: treasury balance (all accounts) {fc_months[-1]['calendar_end_balance']:.2f} {base_curr} at the end of {fc_months[-1]['label']} (3 months) | daily variable rate {(fc3 or {}).get('daily_variable', 0.0):.2f} {base_curr}/day.")
+        except Exception as e:
+            logger.warning(f"[Briefing] Projection line unavailable: {e}")
+        unrec_past = db.query(Transaction).filter(
+            Transaction.reconciliation_date == None,
+            Transaction.date_operation < today
+        ).count()
+        unrec_old = db.query(Transaction).filter(
+            Transaction.reconciliation_date == None,
+            Transaction.date_operation < today - timedelta(days=30)
+        ).count()
+        uncat_count = db.query(Transaction).filter(
+            (Transaction.category == None) | (Transaction.category == "") | (Transaction.category == "Sans catégorie")
+        ).count()
+        lines.append(f"• Data upkeep: {unrec_past} past operations not reconciled ({unrec_old} older than 30 days) | {uncat_count} uncategorised operations.")
 
         lines.append("=== END LIVE DOSSIER ===")
         return "\n".join(lines)

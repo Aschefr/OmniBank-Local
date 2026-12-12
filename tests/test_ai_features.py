@@ -159,12 +159,10 @@ def test_financial_briefing_generation(db_session):
     assert "Reconciled Net Worth" in briefing
     assert "Left to live" in briefing
 
-    # 4. Test role specific briefing
+    # 4. Same briefing for every role (the role only changes the mission and the allowed actions)
     briefing_sim = generate_financial_briefing(db, role="simulator")
-    assert "Simulator Briefing" in briefing_sim
-
-    briefing_plan = generate_financial_briefing(db, role="budget_planner")
-    assert "Budget Planner Briefing" in briefing_plan
+    assert "Project capacity" in briefing_sim and "Top spending categories" in briefing_sim
+    assert generate_financial_briefing(db, role="budget_planner") == briefing_sim
 
     # 5. Test spending trends tool
     trends = get_spending_trends_tool(db)

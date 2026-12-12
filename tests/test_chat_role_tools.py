@@ -52,78 +52,33 @@ def test_tools_deduplication():
 
 
 def test_get_tools_for_role_known_and_fallback():
-    """Vérifie que get_tools_for_role retourne les sous-ensembles corrects et gère le fallback."""
+    """Tous les rôles lisent les mêmes données ; seul le jeu d'actions (outils d'écriture) change."""
+    from app.services.chat.tools import READ_TOOL_NAMES, WRITE_TOOL_NAMES
+    assert len(READ_TOOL_NAMES) == 25 and len(WRITE_TOOL_NAMES) == 15
     # No role means the default advisor role; an unknown role falls back to all tools
-    fb_tools = get_tools_for_role(None)
-    assert len(fb_tools) == len(get_tools_for_role("advisor")) == 28
+    assert len(get_tools_for_role(None)) == len(get_tools_for_role("advisor")) == 35
+    assert len(get_tools_for_role("unknown_role_xyz")) == 40
 
-    unknown_tools = get_tools_for_role("unknown_role_xyz")
-    assert len(unknown_tools) == 40
+    def names(role):
+        return {t["function"]["name"] for t in get_tools_for_role(role)}
 
-    # Advisor: everyday tools only; specialised ones (simulations, full audit, deletions…) stay in their roles
-    adv_tools = get_tools_for_role("advisor")
-    assert len(adv_tools) == 28
-    adv_names = {t["function"]["name"] for t in adv_tools}
-    assert {"get_financial_summary", "get_upcoming_expenses", "create_planned_transfer", "apply_transaction_correction",
-            "close_recurrence_template", "generate_csv_export_link"} <= adv_names
-    assert not {"simulate_loan_amortization", "audit_transactions_integrity", "delete_category"} & adv_names
+    # Same read tools everywhere: a forecast question asked to the optimizer finds its figures
+    for role in ROLE_TOOL_NAMES:
+        assert set(READ_TOOL_NAMES) <= names(role), role
+    assert {"forecast_balances_history", "simulate_financial_scenario", "audit_transactions_integrity"} <= names("optimizer")
 
-    # Simulator role has only simulation and analytical read tools
-    sim_tools = get_tools_for_role("simulator")
-    assert len(sim_tools) == 13
-    sim_names = {t["function"]["name"] for t in sim_tools}
-    assert "simulate_financial_scenario" in sim_names
-    assert "simulate_loan_amortization" in sim_names
-    assert "get_envelopes_impact" in sim_names
-    # Simulator must NOT have write/mutation tools like apply_transaction_correction or delete_recurrence_template
-    assert "apply_transaction_correction" not in sim_names
-    assert "delete_recurrence_template" not in sim_names
-    assert "create_category" not in sim_names
+    def actions(role):
+        return names(role) & WRITE_TOOL_NAMES
 
-    # Forecaster role
-    fc_tools = get_tools_for_role("forecaster")
-    assert len(fc_tools) == 12
-    fc_names = {t["function"]["name"] for t in fc_tools}
-    assert "forecast_balances_history" in fc_names
-    assert "get_upcoming_expenses" in fc_names
-    assert "set_predicted_paycheck" in fc_names
-    assert "create_planned_transfer" in fc_names
-    assert "audit_transactions_integrity" not in fc_names
-
-    # Auditor role
-    aud_tools = get_tools_for_role("auditor")
-    assert len(aud_tools) == 14
-    aud_names = {t["function"]["name"] for t in aud_tools}
-    assert "audit_transactions_integrity" in aud_names
-    assert "get_upcoming_expenses" in aud_names
-    assert "apply_transaction_correction" in aud_names
-    assert "delete_transaction" in aud_names
-    assert "simulate_financial_scenario" not in aud_names
-
-    # Alerts role
-    alt_tools = get_tools_for_role("alerts")
-    assert len(alt_tools) == 13
-    alt_names = {t["function"]["name"] for t in alt_tools}
-    assert "detect_anomalies_and_subscriptions" in alt_names
-    assert "get_upcoming_expenses" in alt_names
-    assert "audit_transactions_integrity" in alt_names
-
-    # Optimizer role
-    opt_tools = get_tools_for_role("optimizer")
-    assert len(opt_tools) == 17
-    opt_names = {t["function"]["name"] for t in opt_tools}
-    assert "create_planned_transfer" in opt_names  # mettre de côté ce que les économies libèrent
-    assert "close_recurrence_template" in opt_names
-    assert "get_upcoming_expenses" in opt_names
-    assert "update_recurrence_template" in opt_names
-
-    # Budget planner role
-    bp_tools = get_tools_for_role("budget_planner")
-    assert len(bp_tools) == 17
-    bp_names = {t["function"]["name"] for t in bp_tools}
-    assert "create_budget_envelope" in bp_names
-    assert "get_upcoming_expenses" in bp_names
-    assert "update_budget_envelope" in bp_names
+    assert actions("simulator") == set()
+    assert actions("alerts") == {"delete_transaction"}
+    assert actions("forecaster") == {"set_predicted_paycheck", "create_planned_transfer"}
+    assert actions("auditor") == {"apply_transaction_correction", "delete_transaction", "create_category"}
+    assert {"close_recurrence_template", "update_recurrence_template", "create_planned_transfer"} <= actions("optimizer")
+    assert {"create_budget_envelope", "update_budget_envelope", "delete_category"} <= actions("budget_planner")
+    # The advisor deletes no category, envelope or recurrence and does not change the expected pay
+    assert {"create_planned_transfer", "apply_transaction_correction", "close_recurrence_template"} <= actions("advisor")
+    assert not {"delete_category", "delete_budget_envelope", "delete_recurrence_template", "set_predicted_paycheck"} & actions("advisor")
 
 
 def test_every_tool_is_reachable_from_a_role():
@@ -135,11 +90,11 @@ def test_every_tool_is_reachable_from_a_role():
 
 def test_tool_schemas_stay_compact():
     """Les schémas d'outils sont renvoyés à chaque échange : budget en caractères JSON (~4,7 car./token mesurés)."""
-    assert len(json.dumps(get_tools_for_role("advisor"), ensure_ascii=False)) < 12500
+    # Tous les rôles reçoivent les 25 outils de lecture (9 020 car. le 12/12/2026) ; le conseiller a le plus d'actions
+    assert len(json.dumps(get_tools_for_role("advisor"), ensure_ascii=False)) < 15000
     for role in ["simulator", "alerts", "optimizer", "budget_planner", "forecaster", "auditor"]:
         size = len(json.dumps(get_tools_for_role(role), ensure_ascii=False))
-        # 7 000 : l'optimiseur prépare aussi le virement d'épargne (6 747 car. le 24/11/2026)
-        assert size < 7000, f"Role {role} tool schemas {size} chars"
+        assert size < 12500, f"Role {role} tool schemas {size} chars"
 
 
 def test_prompt_category_pruning(db_session):

@@ -277,118 +277,48 @@ TOOLS = [
 
 TOOL_MAP: Dict[str, dict] = {t["function"]["name"]: t for t in TOOLS}
 
-# Le conseiller (rôle par défaut) n'a pas les outils propres aux rôles spécialisés (simulation de projet ou de
-# prêt, audit complet, suppressions de catégories / enveloppes / récurrences…) : sa mission l'invite à
-# orienter vers le rôle adapté. Moins d'outils = prompt plus léger et choix d'outil plus sûr.
-_ADVISOR_EXCLUDED = {
-    "audit_transactions_integrity", "simulate_financial_scenario", "simulate_loan_amortization",
-    "suggest_transaction_category", "get_saving_recommendations", "search_similar_past_spends",
-    "delete_budget_envelope", "delete_recurrence_template", "create_category", "delete_category",
-    "set_predicted_paycheck", "get_net_worth_history",
+# Outils qui modifient des données : chacun ne fait que préparer une carte que l'utilisateur valide
+WRITE_TOOL_NAMES = {
+    "create_budget_envelope", "update_budget_envelope", "delete_budget_envelope",
+    "allocate_savings_funds", "create_recurrence_template", "update_recurrence_template",
+    "close_recurrence_template", "delete_recurrence_template", "create_category", "delete_category",
+    "set_predicted_paycheck", "delete_transaction", "apply_transaction_correction",
+    "create_planned_transfer", "trigger_bank_sync",
 }
 
-ROLE_TOOL_NAMES: Dict[str, List[str]] = {
-    "advisor": [t["function"]["name"] for t in TOOLS if t["function"]["name"] not in _ADVISOR_EXCLUDED],
-    "simulator": [
-        "simulate_financial_scenario",
-        "simulate_loan_amortization",
-        "get_envelopes_impact",
-        "get_financial_summary",
-        "get_account_balances",
-        "get_net_worth",
-        "get_net_worth_history",
-        "get_budgets_status",
-        "forecast_balances_history",
-        "get_spending_trends",
-        "get_application_knowledge",
-        "store_financial_fact",
-        "forget_financial_fact",
+# Tous les rôles lisent les mêmes données (mêmes outils de lecture, même résumé) : un rôle ne change que sa mission
+# et les actions qu'il peut préparer. Une question de prévision posée à l'optimiseur trouve donc ses chiffres.
+READ_TOOL_NAMES: List[str] = [t["function"]["name"] for t in TOOLS if t["function"]["name"] not in WRITE_TOOL_NAMES]
+
+ROLE_ACTION_NAMES: Dict[str, List[str]] = {
+    # Le conseiller ne supprime ni catégorie, ni enveloppe, ni récurrence, et ne change pas la paie prévue :
+    # sa mission l'oriente vers le rôle adapté
+    "advisor": [
+        "create_budget_envelope", "update_budget_envelope", "allocate_savings_funds",
+        "create_recurrence_template", "update_recurrence_template", "close_recurrence_template",
+        "delete_transaction", "apply_transaction_correction", "create_planned_transfer", "trigger_bank_sync",
     ],
-    "alerts": [
-        "detect_anomalies_and_subscriptions",
-        "audit_transactions_integrity",
-        "get_spending_trends",
-        "get_upcoming_expenses",
-        "get_budgets_status",
-        "search_transactions",
-        "get_financial_summary",
-        "get_account_balances",
-        "delete_transaction",
-        "get_recurrence_templates",
-        "get_application_knowledge",
-        "store_financial_fact",
-        "forget_financial_fact",
-    ],
+    "simulator": [],
+    "alerts": ["delete_transaction"],
     "optimizer": [
-        "detect_anomalies_and_subscriptions",
-        "get_recurrence_templates",
-        "get_upcoming_expenses",
-        "get_spending_trends",
-        "search_similar_past_spends",
-        "get_saving_recommendations",
-        "close_recurrence_template",
-        "update_recurrence_template",
-        "delete_recurrence_template",
+        "close_recurrence_template", "update_recurrence_template", "delete_recurrence_template",
         "create_recurrence_template",
         # Mettre de côté ce que les économies libèrent : sans cet outil, le modèle annonçait un virement
         # préparé qu'il ne pouvait pas créer
         "create_planned_transfer",
-        "get_budgets_status",
-        "get_financial_summary",
-        "get_account_balances",
-        "get_application_knowledge",
-        "store_financial_fact",
-        "forget_financial_fact",
     ],
     "budget_planner": [
-        "get_budgets_status",
-        "get_spending_trends",
-        "get_upcoming_expenses",
-        "get_monthly_overview",
-        "get_spending_analytics",
-        "create_budget_envelope",
-        "update_budget_envelope",
-        "delete_budget_envelope",
-        "allocate_savings_funds",
-        "get_saving_recommendations",
-        "get_financial_summary",
-        "get_account_balances",
-        "create_category",
-        "delete_category",
-        "get_application_knowledge",
-        "store_financial_fact",
-        "forget_financial_fact",
+        "create_budget_envelope", "update_budget_envelope", "delete_budget_envelope", "allocate_savings_funds",
+        "create_category", "delete_category",
     ],
-    "forecaster": [
-        "forecast_balances_history",
-        "get_upcoming_expenses",
-        "get_spending_trends",
-        "get_recurrence_templates",
-        "get_financial_summary",
-        "get_account_balances",
-        "get_net_worth_history",
-        "set_predicted_paycheck",
-        "create_planned_transfer",
-        "get_application_knowledge",
-        "store_financial_fact",
-        "forget_financial_fact",
-    ],
-    "auditor": [
-        "audit_transactions_integrity",
-        "detect_anomalies_and_subscriptions",
-        "search_transactions",
-        "get_upcoming_expenses",
-        "apply_transaction_correction",
-        "delete_transaction",
-        "suggest_transaction_category",
-        "create_category",
-        "get_recurrence_templates",
-        "get_account_balances",
-        "get_financial_summary",
-        "get_application_knowledge",
-        "store_financial_fact",
-        "forget_financial_fact",
-    ],
+    "forecaster": ["set_predicted_paycheck", "create_planned_transfer"],
+    "auditor": ["apply_transaction_correction", "delete_transaction", "create_category"],
+}
+
+ROLE_TOOL_NAMES: Dict[str, List[str]] = {
+    role: [t["function"]["name"] for t in TOOLS
+           if t["function"]["name"] not in WRITE_TOOL_NAMES or t["function"]["name"] in actions]
+    for role, actions in ROLE_ACTION_NAMES.items()
 }
 
 

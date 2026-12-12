@@ -36,6 +36,7 @@ from app.services.chat.memory_guard import MEMORY_TOOLS, memory_notice, memory_n
 from app.services.chat.chat_tools import (
     TOOLS,
     get_tools_for_role,
+    WRITE_TOOL_NAMES,
     allocate_savings_funds_tool,
     apply_transaction_correction_tool,
     audit_transactions_integrity_tool,
@@ -252,13 +253,7 @@ def _visible_answer(text: str) -> str:
     return re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
 
 
-WRITE_TOOLS = {
-    "create_budget_envelope", "update_budget_envelope", "delete_budget_envelope",
-    "allocate_savings_funds", "create_recurrence_template", "update_recurrence_template",
-    "close_recurrence_template", "delete_recurrence_template", "create_category", "delete_category",
-    "set_predicted_paycheck", "delete_transaction", "apply_transaction_correction",
-    "create_planned_transfer", "trigger_bank_sync"
-}
+WRITE_TOOLS = set(WRITE_TOOL_NAMES)
 
 
 _ACTIONS_IN_FLIGHT: set = set()

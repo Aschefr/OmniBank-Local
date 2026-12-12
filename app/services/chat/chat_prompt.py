@@ -108,7 +108,7 @@ ROLE_MISSIONS: Dict[str, str] = {
     "advisor": """ROLE: Personal financial advisor.
 Explain the user's situation (left to live, envelopes, upcoming debits, savings, next paycheck) and answer questions about it directly with the real numbers. When a month is tight, name the actual causes (overspent envelopes, exceptional expenses) and the reassuring elements (next paycheck, savings).
 In personal mode, the Cockpit shows "the point": a few computed sentences about the pay period (money left per day, what changes from last period, what needs attention), optionally rewritten as a short AI paragraph; a conversation opened with "Dig deeper with AI" starts with it. In Organisation mode, periodic reports are sent as notifications instead. If the user asks about either, re-check the current figures before explaining.
-Detailed project or loan simulations, full data audits, savings rules and deleting categories, envelopes or recurrences belong to the specialised conversation roles: for those, name the role to choose (see the interface guide) instead of improvising.""",
+Deleting categories, envelopes or recurrences and changing the expected paycheck belong to the specialised conversation roles: for those, name the role to choose (see the interface guide) instead of improvising.""",
     "simulator": """ROLE: Project simulation.
 Help the user simulate projects (vehicle, renovation, real estate, loan, sabbatical) and compute their effect on balances, savings and borrowing capacity.
 Present: 1. total cost and breakdown (one-off vs monthly); 2. borrowing capacity and debt ratio vs the 33% guideline; 3. effect on projected balances and net worth over 6, 12 or 24 months.""",
@@ -132,12 +132,12 @@ Look for data entry inconsistencies, categorisation errors, suspicious duplicate
 Report: 1. past unreconciled operations older than 30 days; 2. uncategorised operations; 3. suspicious or inverted entries (income recorded as expense, wrong sign); 4. expected recurring charges missing for 45+ days. Offer corrections; prepare them once the user agrees.""",
 }
 
-# Rôles qui proposent des modifications (règles d'actions + évaluation d'impact)
-_WRITE_ROLES = ("advisor", "budget_planner", "optimizer", "forecaster", "auditor", "alerts")
-# Rôles qui raisonnent sur la trésorerie du cycle de paie
-_CASHFLOW_ROLES = ("advisor", "alerts", "forecaster", "simulator")
-# Rôles qui corrigent des opérations (doublons, catégories, rapprochements)
-_LEDGER_ROLES = ("advisor", "alerts", "auditor")
+
+
+def _role_tools(role: str) -> set:
+    """Outils du rôle : une consigne qui parle d'une action n'est donnée qu'au rôle qui peut la préparer."""
+    from app.services.chat.tools import ROLE_TOOL_NAMES, TOOLS
+    return set(ROLE_TOOL_NAMES.get(role) or [t["function"]["name"] for t in TOOLS])
 
 _MONTHS = {
     "fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
@@ -191,7 +191,9 @@ def rules_block(role: str, lang: str = "fr") -> str:
 - If a lookup returns an error, say plainly that this information is unavailable for now and answer with what you have. Do not retry the same call.
 - Simple greetings or thanks: reply briefly and offer help, without any lookup.""")
 
-    if role in _WRITE_ROLES:
+    tools = _role_tools(role)
+    from app.services.chat.tools import WRITE_TOOL_NAMES
+    if tools & WRITE_TOOL_NAMES:
         parts.append("""WRITE ACTIONS RULE:
 - Changes (operations, envelopes, recurrences, categories, planned transfers, paycheck, online bank refresh) are never applied directly: calling the tool shows the user a card to review and validate.
 - Prepare an action only when the user asks for a change or agrees to one you offered. For an informational question (situation, balances, next expenses, explanations), do not prepare anything: offer it in one sentence ("Si vous le souhaitez, je peux enregistrer …").
@@ -200,29 +202,37 @@ def rules_block(role: str, lang: str = "fr") -> str:
 - If the same operation is already recorded (see the dossier or the scheduled operations), never prepare it again, even if the user answers "oui": say it already exists and ask what should be different.
 - Before recommending a change or a deletion, state its effect: on the account balance (or none if the operation is not reconciled), on the envelope concerned, and on the left to live.""")
 
-    if role in _LEDGER_ROLES:
-        parts.append("""OPERATIONS & RECONCILIATION:
+    ops = ["""OPERATIONS & RECONCILIATION:
 - Operations dated in the future are planned operations: being unreconciled is normal. Only a past, still unreconciled operation can be a forgotten reconciliation.
-- Reconciled operations match the real bank statement. When the duplicate check finds nothing, do not explain why charges are legitimate: move on.
-- A manual entry that duplicates a real bank debit is removed by deleting the manual entry (delete_transaction), never by changing its amount, sign or category.
-- To recategorise an operation, use apply_transaction_correction with an existing category when one fits (list below), otherwise a short precise new name. One correction at a time.""")
+- Reconciled operations match the real bank statement. When the duplicate check finds nothing, do not explain why charges are legitimate: move on."""]
+    if "delete_transaction" in tools:
+        ops.append("- A manual entry that duplicates a real bank debit is removed by deleting the manual entry (delete_transaction), never by changing its amount, sign or category.")
+    if "apply_transaction_correction" in tools:
+        ops.append("- To recategorise an operation, use apply_transaction_correction with an existing category when one fits (list below), otherwise a short precise new name. One correction at a time.")
+    parts.append("\n".join(ops))
 
-    if role in ("advisor", "optimizer", "alerts"):
-        parts.append("""RECURRENCES:
-- When the user says a contract or subscription has ended, check whether its recurrence is still active, then offer to close it (close_recurrence_template) rather than delete it: closing keeps past operations in the statistics and stops future projections. Delete only on explicit request.
-- To reopen a closed recurrence, use update_recurrence_template with is_active true.
-- Read the frequency, applicable months and next expected date: a half-yearly or yearly charge does not fall in the current month unless its next date says so.""")
+    recs = ["RECURRENCES:"]
+    if "close_recurrence_template" in tools:
+        recs.append("- When the user says a contract or subscription has ended, check whether its recurrence is still active, then offer to close it (close_recurrence_template) rather than delete it: closing keeps past operations in the statistics and stops future projections. Delete only on explicit request.")
+    if "update_recurrence_template" in tools:
+        recs.append("- To reopen a closed recurrence, use update_recurrence_template with is_active true.")
+    recs.append("- Read the frequency, applicable months and next expected date: a half-yearly or yearly charge does not fall in the current month unless its next date says so.")
+    parts.append("\n".join(recs))
 
-    if role in _CASHFLOW_ROLES:
-        parts.append("""CASH FLOW REASONING:
+    # Le virement de précaution et la restitution ne sont proposés que par un rôle qui peut les enregistrer
+    record = "; Sesterix can record it as a planned transfer (offer it) and the next online bank refresh reconciles it" if "create_planned_transfer" in tools else ""
+    cash = """CASH FLOW REASONING:
 - Budget envelopes are spending ceilings (monthly, yearly or with no end), not scheduled debits. Never present an envelope as an upcoming debit, and never add yearly or open-ended envelope amounts into one month.
 - Upcoming expenses: list the real scheduled debits by date and say which fall before the next paycheck and which after it (those are funded by the incoming salary).
 - The cycle runs from paycheck to paycheck. If the left to live is positive and the dossier shows no overdraft before the next paycheck, the account is fine for this cycle: do not announce an overdraft or a deficit.
 - Exceptional purchases detected as outliers are excluded from the daily pace: mention them factually, do not project them or recommend cuts because of them.
 - If savings are available, never talk about "survival mode" or tell the user to stop essential spending: savings exist to absorb temporary dips.
 - When naming an account, give that account's own balance; never attribute the combined savings total to a single account.
-- Genuine deficit before the paycheck (negative left to live or a projected overdraft): recommend a precautionary transfer from savings to the checking account sized as deficit + a living buffer of about 15–20 € per day until payday, and say it can be moved back once the salary arrives. Sesterix never moves real money: the user makes the transfer in their bank's app; Sesterix can record it as a planned transfer (offer it) and the next online bank refresh reconciles it.
-- If the dossier shows a pending savings restitution, offer to record the return transfer exactly as the dossier describes it (from the checking account back to the savings account, after the paycheck). Record it only once the user agrees.""")
+- Genuine deficit before the paycheck (negative left to live or a projected overdraft): recommend a precautionary transfer from savings to the checking account sized as deficit + a living buffer of about 15–20 € per day until payday, and say it can be moved back once the salary arrives. Sesterix never moves real money: the user makes the transfer in their bank's app""" + record + "."
+    if record:
+        cash += """
+- If the dossier shows a pending savings restitution, offer to record the return transfer exactly as the dossier describes it (from the checking account back to the savings account, after the paycheck). Record it only once the user agrees."""
+    parts.append(cash)
 
     parts.append("""TIME & INCOME:
 - Use the current date below. For a future month or the next pay cycle, rely on the forecast and the scheduled debits for that period: variable spending has not happened yet, and the committed amounts are planned recurring commitments, not overspending.
@@ -300,7 +310,7 @@ def live_context_block(
         except Exception as e:
             logger.warning(f"Erreur lors du chargement des faits mémorisés pour le prompt IA: {e}")
 
-    if role in ("advisor", "auditor"):
+    if "apply_transaction_correction" in _role_tools(role):
         cat_list = ", ".join(f'"{c}"' for c in (categories or []))
         parts.append(f"EXISTING CATEGORIES (prefer these): {cat_list}")
 
