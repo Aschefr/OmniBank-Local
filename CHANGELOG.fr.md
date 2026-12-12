@@ -82,6 +82,8 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Auto-Pilote : une liaison à montant changé ne repose plus sur le seul nom d'une enseigne qui vend de tout (un achat Amazon n'est pas l'abonnement « Livres Amazon », sauf si ce libellé l'a déjà payé), et une annonce de débit liée à vérifier ne réécrit plus le montant de la prévision : le débit est réexaminé à son arrivée au lieu d'être pris pour sûr.
 - Auto-Pilote : Auto-Pilote en veille, ou case « montant changé » décochée, la revue du relevé ne propose plus que les liaisons au montant exact ; « Tout pointer » ne lie plus de lui-même un montant changé (la liaison à la main reste possible).
 - Journal de l'Auto-Pilote : une décision de rapprochement dit maintenant pourquoi, avec la règle qui a trouvé la liaison (montant exact, même créancier au montant changé, virement…) et ce qui compose son score (libellé, date, montant).
+- Relevé : une ligne au montant exact d'une prévision mais sans aucun mot commun avec elle (un forfait téléphone à 40 € face à une assurance habitation à 40 €) ne prend plus cette prévision quand une autre ligne du même relevé la nomme avec un montant changé. Chaque ligne va désormais sur sa propre prévision, au lieu que le vrai débit de l'assurance devienne une nouvelle opération.
+- Journal de l'Auto-Pilote : une liaison « montant changé » laissée à vérifier affiche « À vérifier » au lieu d'un « Rapproché » vert, et devient rapprochée une fois validée dans « À vérifier ».
 
 ## [1.16.1] - 2026-12-07
 

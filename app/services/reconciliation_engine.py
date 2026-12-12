@@ -1133,7 +1133,8 @@ def match_statement_lines(
       0. liaison imposée à la main (`forced_by_csv`) ;
       1. empreinte bancaire (la ligne est déjà en base) ;
       2. montant exact, servi d'abord à tout le relevé ;
-      3. montant changé, arbitré sur tout le relevé ;
+      3. montant changé, arbitré sur tout le relevé ; un montant exact sans aucun mot commun avec la prévision ne
+         passe qu'après : une ligne qui nomme la prévision la garde ;
       4. le reste du moteur (virements, déjà pointée hors empreinte…), ligne par ligne.
     `excluded_by_csv` : prévisions refusées à la main pour une ligne. `require_account` : sans compte local, seules
     les liaisons imposées valent (sas) ; sinon le moteur cherche sur tous les comptes (imports). Remplit `matched_ids`
@@ -1186,8 +1187,24 @@ def match_statement_lines(
 
     reserve_exact_amount_matches(db, lines, results, matched_ids, account_id, is_coming=is_coming,
                                  excluded_by_csv=excluded_by_csv)
+    # Montant exact sans aucun mot commun (« PRLV TELEPHONE ONDO » à 40 € face à « Assurance Habitation » à 40 €) :
+    # il rend la main le temps que les lignes au montant changé, qui nomment leur prévision, soient servies. Il la
+    # reprend ensuite si personne ne l'a prise (un libellé bancaire sans nom reste lié)
+    textless = [i for i, r in enumerate(results)
+                if r and r.get("match_rule") == "exact_amount" and not (r.get("score_detail") or {}).get("text")]
+    for i in textless:
+        matched_ids.discard(results[i]["id"])
+        results[i] = None
     reserve_deviant_matches(db, lines, results, matched_ids, account_id, is_coming=is_coming,
                             excluded_by_csv=excluded_by_csv)
+    if textless:
+        # Seules les lignes qui ont rendu la main repassent, pour qu'aucune autre ne leur prenne la place
+        retry = [i for i in textless if results[i] is None]
+        retry_results: List[Optional[Dict[str, Any]]] = [None] * len(retry)
+        reserve_exact_amount_matches(db, [lines[i] for i in retry], retry_results, matched_ids, account_id,
+                                     is_coming=is_coming, excluded_by_csv=excluded_by_csv)
+        for i, res in zip(retry, retry_results):
+            results[i] = res
 
     for i, line in enumerate(lines):
         if results[i] is not None:

@@ -45,7 +45,7 @@ function classify(d: FeedDecision): [string, string] {
     const { action, decision_type: type, details } = d;
     if (action === 'LINKED_MANUAL' || details?.manual_linked_forecast) return ['emerald', 'linked_forecast_done'];
     if (action === 'AUTO_COMMIT_SUSPECTED_DUPLICATE_PENDING_REVIEW') return ['amber', 'suspected_dup_pending'];
-    if (['AUTO_COMMIT_PENDING_REVIEW', 'AUTO_COMMIT_COMING_PENDING_REVIEW'].includes(action))
+    if (['AUTO_COMMIT_PENDING_REVIEW', 'AUTO_COMMIT_COMING_PENDING_REVIEW', 'AUTO_RECONCILED_DEVIANT_PENDING_REVIEW'].includes(action))
         return ['amber', 'pending_review'];
     if (['reconciliation', 'reconcile'].includes(type)) {
         if (details?.linked_to_forecast_id || details?.decision_reason === 'linked_forecast')

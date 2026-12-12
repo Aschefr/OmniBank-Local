@@ -1326,6 +1326,15 @@ def process_incoming_batch(
         raise e
 
 
+# Décision « à vérifier » et ce qu'elle devient quand l'utilisateur valide l'opération dans la revue
+_VALIDATED_ACTION = {
+    "AUTO_COMMIT_PENDING_REVIEW": "AUTO_COMMIT",
+    "AUTO_COMMIT_COMING_PENDING_REVIEW": "AUTO_COMMIT_COMING",
+    "AUTO_COMMIT_SUSPECTED_DUPLICATE_PENDING_REVIEW": "AUTO_COMMIT",
+    "AUTO_RECONCILED_DEVIANT_PENDING_REVIEW": "AUTO_RECONCILED_DEVIANT",
+    "LINKED_COMING_PENDING_REVIEW": "LINKED_COMING",
+}
+
 _LONE_FIXED_REVIEW_ACTION = {
     "AUTO_COMMIT": "AUTO_COMMIT_PENDING_REVIEW",
     "AUTO_COMMIT_COMING": "AUTO_COMMIT_COMING_PENDING_REVIEW",
@@ -3369,14 +3378,10 @@ def validate_review_transaction(
         AutopilotDecisionLog.entity_type == "transaction",
         AutopilotDecisionLog.entity_id == tx.id,
         AutopilotDecisionLog.is_undone == False,
-        AutopilotDecisionLog.action.in_([
-            "AUTO_COMMIT_PENDING_REVIEW",
-            "AUTO_COMMIT_COMING_PENDING_REVIEW",
-            "AUTO_COMMIT_SUSPECTED_DUPLICATE_PENDING_REVIEW"
-        ])
+        AutopilotDecisionLog.action.in_(list(_VALIDATED_ACTION))
     ).order_by(AutopilotDecisionLog.id.desc()).all()
     for dlog in dlogs:
-        dlog.action = "AUTO_COMMIT" if "COMING" not in dlog.action else "AUTO_COMMIT_COMING"
+        dlog.action = _VALIDATED_ACTION[dlog.action]
         dlog.confidence_score = 100.0
 
     # Apprentissage automatique : mémoriser la correspondance si un libellé brut bancaire est présent
@@ -3492,14 +3497,10 @@ def update_review_transaction(
         AutopilotDecisionLog.entity_type == "transaction",
         AutopilotDecisionLog.entity_id == tx.id,
         AutopilotDecisionLog.is_undone == False,
-        AutopilotDecisionLog.action.in_([
-            "AUTO_COMMIT_PENDING_REVIEW",
-            "AUTO_COMMIT_COMING_PENDING_REVIEW",
-            "AUTO_COMMIT_SUSPECTED_DUPLICATE_PENDING_REVIEW"
-        ])
+        AutopilotDecisionLog.action.in_(list(_VALIDATED_ACTION))
     ).order_by(AutopilotDecisionLog.id.desc()).all()
     for dlog in dlogs:
-        dlog.action = "AUTO_COMMIT" if "COMING" not in dlog.action else "AUTO_COMMIT_COMING"
+        dlog.action = _VALIDATED_ACTION[dlog.action]
         dlog.confidence_score = 100.0
         dlog_snap = {}
         if dlog.raw_snapshot:

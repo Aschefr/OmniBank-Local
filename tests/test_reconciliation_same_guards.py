@@ -121,3 +121,45 @@ def test_journal_records_which_rule_found_the_link_and_why(db):
     detail = snap["score_detail"]
     assert set(detail) == {"text", "date", "amount"}
     assert sum(detail.values()) == log.confidence_score
+
+
+def test_validating_a_changed_amount_link_marks_its_decision_validated(db):
+    """Une liaison « montant changé » à vérifier, validée dans la revue, n'apparaît plus à vérifier dans le journal."""
+    from app.models import AutopilotDecisionLog
+    from app.services.autopilot_service import validate_review_transaction
+    _, forecast = _recurrence(db, "Téléphone Mobile Ondo", 20.00)
+    process_incoming_batch(db=db, conn_id=1, preview_data={"accounts": [{"account_id": 1, "transactions": [{
+        "csv_id": "woob_bank_0001_ondo", "date_operation": "2026-11-15", "raw_amount": -40.00, "amount": 40.00,
+        "raw_description": "PRLV TELEPHONE MOBILE ONDO", "description": "PRLV TELEPHONE MOBILE ONDO"}]}]})
+    log = db.query(AutopilotDecisionLog).filter(AutopilotDecisionLog.decision_type == "reconciliation").one()
+    assert log.action == "AUTO_RECONCILED_DEVIANT_PENDING_REVIEW"
+    validate_review_transaction(db, forecast.id)
+    db.refresh(log)
+    assert log.action == "AUTO_RECONCILED_DEVIANT"
+
+
+def test_exact_amount_without_a_shared_word_yields_to_the_line_that_names_the_forecast(db):
+    """Une ligne à 40 € qui ne partage aucun mot avec « Assurance Habitation » (40 €) ne lui prend plus sa prévision
+    quand une ligne du même relevé la nomme (montant changé) ; chacune retrouve la sienne."""
+    from app.services.reconciliation_engine import match_statement_lines
+    _, assurance = _recurrence(db, "Assurance Habitation Logis", 40.00)
+    _, ondo = _recurrence(db, "Téléphone Mobile Ondo", 20.00)
+    lines = [
+        {"csv_id": "woob_bank_0001_ondo", "date_operation": "2026-11-14", "raw_amount": -40.00,
+         "raw_description": "PRLV TELEPHONE MOBILE ONDO"},
+        {"csv_id": "woob_bank_0001_logis", "date_operation": "2026-11-15", "raw_amount": -41.20,
+         "raw_description": "PRLV ASSURANCE HABITATION LOGIS"},
+    ]
+    ondo_res, logis_res = match_statement_lines(db, lines, 1, set())
+    assert logis_res["id"] == assurance.id and logis_res["match_rule"] == "changed_amount"
+    assert ondo_res["id"] == ondo.id and ondo_res["match_rule"] == "changed_amount"
+
+
+def test_exact_amount_without_a_shared_word_keeps_the_forecast_nobody_names(db):
+    """Personne ne nomme la prévision : le montant exact sans mot commun la garde (libellé bancaire sans nom)."""
+    from app.services.reconciliation_engine import match_statement_lines
+    _, assurance = _recurrence(db, "Assurance Habitation Logis", 40.00)
+    lines = [{"csv_id": "woob_bank_0001_pp", "date_operation": "2026-11-15", "raw_amount": -40.00,
+              "raw_description": "PRLV SEPA REF 88412"}]
+    (res,) = match_statement_lines(db, lines, 1, set())
+    assert res["id"] == assurance.id and res["match_rule"] == "exact_amount"

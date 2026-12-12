@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import fr from '../../static/i18n/fr.json';
 import { DecisionDetails, amountChange, decisionHistory, type AuditDecision } from './DecisionDetails';
+import { decisionRow } from './decisionRowModel';
 
 const t = (key: string) => (fr as Record<string, string>)[key] ?? key;
 const decision: AuditDecision = {
@@ -81,5 +82,16 @@ export const LiaisonMontantExact: StoryObj<typeof DecisionDetails> = {
     },
     play: async ({ canvas }) => {
         await expect(canvas.getByText('Montant exact · libellé 0/25, date 35/35, montant 40/40, seul candidat +15')).toBeVisible();
+    },
+};
+
+// Une liaison « montant changé » sous le seuil reste à vérifier dans le journal tant qu'elle n'est pas validée
+export const StatutMontantChangeAVerifier: StoryObj<typeof DecisionDetails> = {
+    args: { d: changedAmount, changes: undefined, events: [], score: 60 },
+    play: async () => {
+        const row = (action: string) =>
+            decisionRow({ ...changedAmount, id: 1, action, confidence_score: 60 }, 'fr', t, (n) => n.toFixed(2));
+        await expect(row('AUTO_RECONCILED_DEVIANT_PENDING_REVIEW').badge).toBe('badge-amber');
+        await expect(row('AUTO_RECONCILED_DEVIANT').badge).toBe('badge-emerald');
     },
 };

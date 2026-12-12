@@ -82,6 +82,8 @@ All notable changes to this project will be documented in this file.
 - Auto-Pilot: a changed-amount link no longer rests on the name of a store that sells everything (an Amazon purchase is not the « Amazon books » subscription unless that label already paid it), and an announced debit linked to review no longer rewrites the forecast amount: the debit is checked again when it arrives instead of being taken as sure.
 - Auto-Pilot: with the Auto-Pilot on standby, or « link changed amounts » unticked, the statement review only proposes links at the exact amount; « point all » no longer links a changed amount on its own (a link by hand stays possible).
 - Auto-Pilot journal: a reconciliation decision now says why it was made, with the rule that found the link (exact amount, same payee with a changed amount, transfer…) and what its score is made of (label, date, amount).
+- Statement: a line at the exact amount of a forecast but sharing no word with it (a phone bill at 40 € facing a 40 € home insurance) no longer takes that forecast when another line of the same statement names it at a changed amount. Each line now goes to its own forecast, instead of the real insurance debit becoming a new operation.
+- Auto-Pilot journal: a « changed amount » link left to review now shows « To review » instead of a green « Reconciled », and becomes reconciled once validated in « To review ».
 
 ## [1.16.1] - 2026-12-07
 
