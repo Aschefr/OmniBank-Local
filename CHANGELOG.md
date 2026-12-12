@@ -84,6 +84,7 @@ All notable changes to this project will be documented in this file.
 - Auto-Pilot journal: a reconciliation decision now says why it was made, with the rule that found the link (exact amount, same payee with a changed amount, transfer…) and what its score is made of (label, date, amount).
 - Statement: a line at the exact amount of a forecast but sharing no word with it (a phone bill at 40 € facing a 40 € home insurance) no longer takes that forecast when another line of the same statement names it at a changed amount. Each line now goes to its own forecast, instead of the real insurance debit becoming a new operation.
 - Auto-Pilot journal: a « changed amount » link left to review now shows « To review » instead of a green « Reconciled », and becomes reconciled once validated in « To review ».
+- Auto-Pilot « To review »: an Amazon (or other everything-store) purchase is no longer offered a subscription of that store whose amount is far off in proportion (« Audible » at 9.95 € for a 15.99 € purchase), unless that bank label already paid it. A recurrence now takes a single place among the three suggestions, instead of its instalments of two neighbouring months taking two.
 
 ## [1.16.1] - 2026-12-07
 

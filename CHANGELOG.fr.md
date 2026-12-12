@@ -84,6 +84,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Journal de l'Auto-Pilote : une décision de rapprochement dit maintenant pourquoi, avec la règle qui a trouvé la liaison (montant exact, même créancier au montant changé, virement…) et ce qui compose son score (libellé, date, montant).
 - Relevé : une ligne au montant exact d'une prévision mais sans aucun mot commun avec elle (un forfait téléphone à 40 € face à une assurance habitation à 40 €) ne prend plus cette prévision quand une autre ligne du même relevé la nomme avec un montant changé. Chaque ligne va désormais sur sa propre prévision, au lieu que le vrai débit de l'assurance devienne une nouvelle opération.
 - Journal de l'Auto-Pilote : une liaison « montant changé » laissée à vérifier affiche « À vérifier » au lieu d'un « Rapproché » vert, et devient rapprochée une fois validée dans « À vérifier ».
+- « À vérifier » de l'Auto-Pilote : un achat Amazon (ou d'une autre enseigne qui vend de tout) ne se voit plus proposer un abonnement de cette enseigne au montant très différent en proportion (« Audible » à 9,95 € pour un achat de 15,99 €), sauf si ce libellé l'a déjà payé. Une récurrence ne prend plus qu'une place parmi les trois propositions, au lieu que ses échéances de deux mois voisins en prennent deux.
 
 ## [1.16.1] - 2026-12-07
 

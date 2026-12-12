@@ -143,3 +143,24 @@ def test_no_small_paypal_subscription_suggested_for_a_big_paypal_payment(db):
     db.commit()
     assert find_candidate_forecasts_for_tx(db, big) == []
     assert [c["description"] for c in find_candidate_forecasts_for_tx(db, same)] == ["Apple - iCloud Test"]
+
+
+def test_no_generic_store_suggestion_beyond_a_close_proportion(db):
+    """Un achat Amazon de 15,99 € ne propose plus « Audible » à 9,95 € : 6 € d'écart restent sous 15 €, mais c'est
+    38 % de plus, et seul le nom de l'enseigne les relie (même garde-fou que le moteur)."""
+    audible = _tpl(db, "Audible Amazon", 9.95, "Abonnements")
+    _op(db, "Audible Amazon", 9.95, "Abonnements", DAY + timedelta(days=15), tpl=audible, reconciled=False)
+    line = _review_line(db, 15.99, AMAZON, "woob_coming_test_g1")
+    db.commit()
+    assert find_candidate_forecasts_for_tx(db, line) == []
+
+
+def test_one_suggestion_per_recurrence(db):
+    """Les échéances de deux mois voisins d'une même récurrence ne prennent plus deux des trois places proposées."""
+    tpl = _tpl(db, "Cotisation Banque Valmont", 16.00, "Banque")
+    _op(db, "Cotisation Banque Valmont", 16.00, "Banque", DAY + timedelta(days=3), tpl=tpl, reconciled=False)
+    _op(db, "Cotisation Banque Valmont", 16.00, "Banque", DAY - timedelta(days=27), tpl=tpl, reconciled=False)
+    line = _review_line(db, 16.00, "PRLV BANQUE VALMONT COTISATION", "woob_coming_test_c1")
+    db.commit()
+    found = find_candidate_forecasts_for_tx(db, line)
+    assert len(found) == 1 and found[0]["date_operation"] == str(DAY + timedelta(days=3))

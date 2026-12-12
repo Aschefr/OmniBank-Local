@@ -2760,10 +2760,9 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
     # Un nom de ville (« Morvance ») revient chez tous les commerçants du village et dans « Maison Morvance » :
     # il ne rapproche rien
     from app.services.smart_label.places import is_place_token, place_words
-    from app.services.reconciliation_engine import (bank_line_variants, known_bank_label_score, label_paid_elsewhere,
-                                                    tied_to_other_bank_line)
+    from app.services.reconciliation_engine import (bank_line_variants, generic_merchant_only, known_bank_label_score,
+                                                    label_paid_elsewhere, tied_to_other_bank_line)
     from app.services.smart_label.gateway import gateway_of_label
-    from app.services.smart_label.normalization import is_multi_category_merchant
     tx_gateway = gateway_of_label(tx.raw_description or tx.description)
     paid_cache: Dict[str, list] = {}
     places = place_words(db)
@@ -2844,17 +2843,19 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
             # prévision (un paiement de 118,40 € n'est pas l'abonnement à 2,99 € payé par PayPal)
             continue
         # Seul le nom d'une enseigne qui vend de tout est partagé (« Amazon » dans « Livres Amazon ») : il ne désigne
-        # pas la prévision, quel que soit le montant
-        generic_only = (has_token_overlap and not has_substr_match and not has_semantic_match
-                        and all(is_multi_category_merchant(tok.upper()) for tok in cand_tokens & tx_tokens))
+        # pas la prévision, quel que soit le montant. Même garde-fou que le moteur ; un libellé qui a déjà payé cette
+        # récurrence reste proposé (libellé connu, testé avant)
+        generic_only = generic_merchant_only(c.description, tx.raw_description or tx.description)
         if has_exact_amount and (has_text_affinity or not _bank_label_mismatch(c)) and (
                 has_text_affinity or not label_paid_elsewhere(db, c, tx.raw_description or tx.description, paid_cache)):
             # Même montant à quelques centimes près sur le même compte dans la fenêtre temporelle
             is_valid_candidate = True
         elif has_known_bank_label:
             is_valid_candidate = True
-        elif has_text_affinity and (rel_diff <= tol.REVIEW_MAX_GAP_RATIO or amt_diff <= tol.REVIEW_MAX_GAP_EUROS):
-            # Même marchand/motif identifié avec montant variable ou ajusté
+        elif has_text_affinity and (rel_diff <= tol.REVIEW_MAX_GAP_RATIO
+                                    or (amt_diff <= tol.REVIEW_MAX_GAP_EUROS and not generic_only)):
+            # Même marchand/motif identifié avec montant variable ou ajusté. Une enseigne généraliste seule ne vaut
+            # que pour un montant proche en proportion : 15,99 € d'achat Amazon n'est pas « Audible » à 9,95 €
             is_valid_candidate = True
         elif has_text_affinity and not generic_only and (c.recurrence_id is not None or has_semantic_match):
             # Récurrence active ou marchand avec alias sémantique avéré (ex: Orange <-> Sosh avec hors-forfait, facture variable)
@@ -2883,7 +2884,16 @@ def find_candidate_forecasts_for_tx(db: Session, tx: Transaction, limit: int = 3
 
     # Écart en proportion : 15 € d'écart sur 8 € ne vaut pas mieux que 7 € d'écart sur 16 €
     results.sort(key=lambda x: (x.get("priority", 3), x["rel_diff"], x["date_diff"]))
-    return results[:limit]
+    # Une seule échéance par récurrence (la mieux placée) : celles de deux mois voisins prenaient deux des trois places
+    seen_recurrences: set = set()
+    unique_results = []
+    for r in results:
+        if r["recurrence_id"] is not None:
+            if r["recurrence_id"] in seen_recurrences:
+                continue
+            seen_recurrences.add(r["recurrence_id"])
+        unique_results.append(r)
+    return unique_results[:limit]
 
 
 def _snapshot_has(raw_snapshot: Optional[str], key: str) -> bool:
