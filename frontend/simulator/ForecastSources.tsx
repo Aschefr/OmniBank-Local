@@ -3,7 +3,7 @@ import {useState} from 'react';
 import { decimals } from './amounts';
 
 export interface SourceData {
-    projection_profile: string; conservative_weight?: number; other_income_avg?: number; scenario?: { level?: number };
+    projection_profile: string; conservative_weight?: number; other_income_avg?: number; usual_income_share?: number; scenario?: { level?: number };
     historical_real_income_avg?: number; predicted_salary?: number; historical_real_fixed_avg?: number; historical_real_net_avg?: number;
     monthly_data: { baseline_expense?: number }[]; avg_variable_expense: number; variable_expense_history_months: number;
     seasonality_mode: string; seasonality_intensity?: number; seasonal_history_months?: number; inflation_rate: number;
@@ -19,7 +19,8 @@ function Profile({ data: d, t, scenarioLabel }: Labels & { data: SourceData }) {
     const income = d.historical_real_income_avg || d.predicted_salary || 0;
     if (d.projection_profile === 'recommended') return <>
         <span className="sim-profile-real"><LineIcon name="target"/> {d.other_income_avg && d.other_income_avg > 0
-            ? t('sim_transparency_recommended').replace('{other}', whole(d.other_income_avg)) : t('sim_transparency_recommended_no_other')}</span>
+            ? t('sim_transparency_recommended').replace('{other}', whole(d.other_income_avg))
+                .replace('{share}', String(Math.round((d.usual_income_share ?? 1) * 100))) : t('sim_transparency_recommended_no_other')}</span>
         {!!d.scenario?.level && <span style={{ fontWeight: 700 }}>{t('sim_adv_transparency_scenario').replace('{label}', scenarioLabel(d.scenario.level))}</span>}
     </>;
     if (!percent) return <span className="sim-profile-real"><LineIcon name="target"/> <strong>{t('sim_prudence_badge_100real')} :</strong>{' '}

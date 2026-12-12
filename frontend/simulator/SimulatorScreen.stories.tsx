@@ -20,9 +20,9 @@ export default { title: 'Écrans/Simulateur', component: SimulatorScreen, args: 
         excluded_income_outliers_count: 0, excluded_income_outliers_total: 0, variable_expense_stddev: 3.5 },
     advice: { adjustment: 0, apply: fn(), reset: fn() }, sources: { open: true, toggle: fn(), scenarioLabel: () => '' },
     advanced: { lang: 'fr', horizon: 2, level: 0, adjustment: 0, income: 'auto', customIncome: 0, inflation: 0, seasonality: 'historical',
-        outliers: 4, detailsOpen: true, label: t('sim_adv_level_recommended'), monthLabel: m => m,
+        outliers: 4, usualShare: 0.5, detailsOpen: true, label: t('sim_adv_level_recommended'), monthLabel: m => m,
         setLevel: fn(), inputLevel: fn(), inputEffort: fn(), setOutliers: fn(), setIncome: fn(), setAmount: fn(),
-        setInflation: fn(), setSeasonality: fn(), setDetails: fn(), reset: fn() },
+        setInflation: fn(), setSeasonality: fn(), setUsualShare: fn(), setDetails: fn(), reset: fn() },
 } } satisfies Meta<typeof SimulatorScreen>;
 
 export const Advanced: StoryObj<typeof SimulatorScreen> = {

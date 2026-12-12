@@ -307,7 +307,7 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
         elif role == 'forecaster':
             try:
                 fc_months = (fc3 or {}).get("months") or []
-                fc_end = fc_months[-1]["end_balance"] if fc_months else 0.0
+                fc_end = fc_months[-1]["calendar_end_balance"] if fc_months else 0.0
                 fc_label = fc_months[-1]["label"] if fc_months else ""
                 daily_var = (fc3 or {}).get("daily_variable", 0.0)
                 from app.services.finance_engine import get_liquid_net_worth

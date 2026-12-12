@@ -395,6 +395,7 @@ class SimulationRunRequest(BaseModel):
     outlier_sensitivity: Optional[int] = 4  # 1: filtre très fort … 4: gros achats seulement, 5: tout inclure
     seasonality_mode: Optional[str] = "disabled"  # 'disabled', 'historical', 'preset_standard'
     seasonality_intensity: Optional[float] = 1.0  # 0.0 (lissage 100%) à 1.0 (effet plein)
+    usual_income_share: Optional[float] = None  # part des recettes habituelles comptée (0 à 1), 0.5 par défaut
 
 
 class AutopilotDecisionLogOut(BaseModel):

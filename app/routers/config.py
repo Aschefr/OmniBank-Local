@@ -39,6 +39,7 @@ CONFIG_DEFAULTS = {
     "sim_scenario_level": "0",
     "sim_seasonality_mode": "disabled",
     "sim_seasonality_intensity": "1.0",
+    "sim_usual_income_share": "0.5",
     "sim_income_mode": "historical_n1",
     "sim_custom_income": "",
     "sim_inflation_rate": "0.0",

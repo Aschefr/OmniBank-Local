@@ -102,6 +102,9 @@ PERSONAL_VARIABLE_WINDOW_MONTHS = 6
 RECOMMENDED_VARIABLE_WINDOW_MONTHS = 18
 # Mode conseillé : seuls les achats géants sortent de la moyenne, le reste fait partie de la vie courante
 DEFAULT_OUTLIER_SENSITIVITY = 4
+# Part des recettes habituelles (hors paie) comptée chaque mois en mode conseillé : elles arrivent par paquets, un mois
+# ordinaire en reçoit bien moins que la moyenne : à 100 %, la prévision d'un mois ordinaire était trop haute
+DEFAULT_USUAL_INCOME_SHARE = 0.5
 # Mode organisation : marge du curseur de prudence quand aucune année complète ne permet de comparer
 ORG_SHORT_HISTORY_MARGIN = 0.10
 # Coup dur du curseur de scénario, au-delà de ce que l'historique montre
@@ -409,7 +412,8 @@ def run_simulation(
     outlier_sensitivity: int = DEFAULT_OUTLIER_SENSITIVITY,
     scenario_level: float = 0.0,
     seasonality_mode: str = "disabled",
-    seasonality_intensity: float = 1.0
+    seasonality_intensity: float = 1.0,
+    usual_income_share: Optional[float] = None
 ) -> Dict[str, Any]:
     """
     Exécute la projection sur `horizon_months` mois.
@@ -777,10 +781,35 @@ def run_simulation(
         income_account_id = main_acc.id if main_acc else None
     custom_income_applies = is_whole_treasury or income_account_id in target_acc_ids
 
-    def salary_floor_for_month(calendar_month: int) -> float:
+    # Paie attendue d'un mois : celle du même mois l'an passé dès qu'on connaît une année de paies (demi-13e mois et primes
+    # reviennent aux mêmes mois), sinon la médiane des paies connues, que les primes ne tirent pas vers le haut. Un montant
+    # saisi à la main pour une période reste prioritaire.
+    pay_overrides = {}
+    known_pays = [a for a in historical_salary_by_month.values() if a > 0]
+    median_pay = statistics.median(known_pays) if known_pays else predicted_salary_for_account
+    try:
+        for h in (pay_info.get("history") or []) if predicted_salary > 0 else []:
+            if h.get("is_override") and h.get("amount") and h.get("logical_period"):
+                oy, om = map(int, h["logical_period"].split("-"))
+                pay_overrides[(oy, om)] = float(h["amount"])
+    except (ValueError, TypeError, NameError):
+        pay_overrides = {}
+    full_pay_year = len({mo for (_, mo), a in historical_salary_by_month.items() if a > 0}) >= 12
+    latest_pay_by_month = {}
+    for (hy, hm) in sorted(historical_salary_by_month):   # du plus ancien au plus récent : le plus récent l'emporte
+        if historical_salary_by_month[(hy, hm)] > 0:
+            latest_pay_by_month[hm] = historical_salary_by_month[(hy, hm)]
+
+    def salary_floor_for_month(calendar_month: int, year: Optional[int] = None) -> float:
         if org_mode:
             return seasonal_real_income_by_calendar_month.get(calendar_month, org_regular_income)
-        return predicted_salary_for_account
+        if predicted_salary_for_account <= 0:
+            return 0.0
+        if year is not None and (year, calendar_month) in pay_overrides:
+            return pay_overrides[(year, calendar_month)]
+        if full_pay_year and latest_pay_by_month.get(calendar_month):
+            return latest_pay_by_month[calendar_month]
+        return median_pay or predicted_salary_for_account
 
     # ── Cascade intelligente si aucun historique de dépenses variables (Cold Start) ──
     # Réservée à la trésorerie entière : un compte précis sans dépense variable n'en a simplement pas.
@@ -957,6 +986,9 @@ def run_simulation(
             db, treasury_ids, target_acc_ids, twelve_months_ago, current_month_start, first_activity, predicted_salary, salary_history_ids,
             {r.category for r in active_recurrences if r.type == "income"}, receives_salary
         )
+    other_income_full_avg = other_income_avg
+    share = DEFAULT_USUAL_INCOME_SHARE if usual_income_share is None else max(0.0, min(float(usual_income_share), 1.0))
+    other_income_avg *= share
     if recommended and not org_mode:
         unplanned_fixed_avg = _unplanned_fixed_expense(
             db, treasury_ids, target_acc_ids, current_month_start, first_activity,
@@ -987,6 +1019,7 @@ def run_simulation(
             uncertain_income_year = year_income * ((1.0 - bounds["income_stress"]) * (1.0 - stress) + (bounds["income_favor"] - 1.0) * favor)
         else:
             other_income_avg *= 1.0 - stress + (bounds["income_favor"] - 1.0) * favor
+            other_income_full_avg *= 1.0 - stress + (bounds["income_favor"] - 1.0) * favor
             scenario_expense_ratio += STRESS_EXPENSE_UPLIFT * stress
         inflation_rate = float(inflation_rate or 0.0) + STRESS_INFLATION_RATE * stress
 
@@ -1224,7 +1257,7 @@ def run_simulation(
 
         # 5. Revenus projetés : interpolation continue entre réel et socle contractuel/salaire
         total_contractual_income = existing_income_total + theoretical_income_for_month + other_income_avg * month_share
-        salary_floor = salary_floor_for_month(m)
+        salary_floor = salary_floor_for_month(m, y)
         if org_mode:
             # Les recettes planifiées recoupent celles de l'an dernier : on retient la plus haute des deux références
             if m_offset == 0:
@@ -1433,6 +1466,7 @@ def run_simulation(
             # attendue, mêlée à l'historique quand la prudence est réglée sous le maximum)
             "income_planned": round(existing_income_total + theoretical_income_for_month, 2),
             "income_usual": round(other_income_avg * month_share, 2),
+            "pay_expected": round(salary_floor, 2),
             "income_pay": round(baseline_income - existing_income_total - theoretical_income_for_month - other_income_avg * month_share, 2),
             "baseline_fixed": round(fixed_expense_actual, 2),
             "baseline_variable": round(var_expense_actual, 2),
@@ -1555,6 +1589,8 @@ def run_simulation(
         "variable_expense_history_months": variable_expense_history_months,
         "recent_history": recent_history,
         "other_income_avg": round(other_income_avg, 2),
+        "other_income_full_avg": round(other_income_full_avg, 2),
+        "usual_income_share": share,
         "unplanned_fixed_avg": round(unplanned_fixed_avg, 2),
         "recurring_variable_monthly": round(sum(recurring_variable_share.values()), 2),
         "scenario": {
@@ -1643,6 +1679,43 @@ def _next_pay_period(db: Session, today: date, monthly_data: list) -> Optional[D
         return None
 
 
+def as_pay_period(row: Dict[str, Any], opening_pay: float) -> Dict[str, Any]:
+    """Un mois projeté (calendaire) ramené à la période de paie qui s'y termine, quand la paie tombe en fin de mois :
+    la période s'ouvre sur la paie reçue à la fin du mois précédent (`opening_pay`) et s'arrête la veille de la paie
+    de ce mois. Solde de début la veille de la paie d'ouverture, solde de fin avant la paie suivante."""
+    own_pay = float(row.get("income_pay") or 0.0)
+    opening_pay = float(opening_pay or 0.0)
+    out = dict(row)
+    for k in ("baseline_income", "baseline_net", "income_pay"):
+        if out.get(k) is not None:
+            out[k] = round(out[k] + opening_pay - own_pay, 2)
+    if out.get("start_balance_baseline") is not None:
+        out["start_balance_baseline"] = round(out["start_balance_baseline"] - opening_pay, 2)
+    for k in ("baseline_end_balance", "optimistic_end_balance", "pessimistic_end_balance"):
+        if out.get(k) is not None:
+            out[k] = round(out[k] - own_pay, 2)
+    out["calendar_end_balance"] = row.get("baseline_end_balance")
+    return out
+
+
+def opens_previous_month(nxt: Optional[Dict[str, Any]], monthly_data: list) -> bool:
+    """La prochaine période de paie commence dans le mois calendaire qui précède celui qui la porte (paie en fin de mois)."""
+    return bool(nxt) and 0 < nxt["index"] < len(monthly_data) and nxt["start"][:7] != monthly_data[nxt["index"]].get("month")
+
+
+def next_period_month(db: Session, today: date, monthly_data: list) -> Optional[Dict[str, Any]]:
+    """Le mois projeté qui couvre la prochaine période de paie, ramené à cette période : elle s'ouvre sur la paie du mois
+    où elle commence (paie le 29 : la période du 29 déc. au 28 janv. reçoit la paie de décembre, pas celle de janvier
+    avec sa prime). Renvoie le mois projeté corrigé, avec start et end ; None sans cycle de paie connu."""
+    nxt = _next_pay_period(db, today, monthly_data)
+    if not nxt:
+        return None
+    row = monthly_data[nxt["index"]]
+    if opens_previous_month(nxt, monthly_data):
+        row = as_pay_period(row, monthly_data[nxt["index"] - 1].get("income_pay") or 0.0)
+    return {**row, "index": nxt["index"], "start": nxt["start"], "end": nxt["end"]}
+
+
 def cockpit_simulation_settings(db: Session) -> Dict[str, Any]:
     """Réglages du simulateur appliqués par le Cockpit (profil actif, sinon réglages globaux), à passer à
     run_simulation : la prévision du Cockpit et celle de l'assistant sont ainsi le même calcul."""
@@ -1705,7 +1778,16 @@ def cockpit_simulation_settings(db: Session) -> Dict[str, Any]:
     except (ValueError, TypeError):
         scenario_level = 0.0
 
+    usual_share = None
+    if is_advanced:
+        raw_share = sim_settings.get("usual_income_share") if "usual_income_share" in sim_settings else _get_cfg_val("sim_usual_income_share")
+        try:
+            usual_share = float(raw_share) if raw_share is not None and str(raw_share).strip() != "" else None
+        except (ValueError, TypeError):
+            usual_share = None
+
     return dict(
+        usual_income_share=usual_share,
         income_mode=inc_mode,
         custom_income_amount=custom_inc_float,
         variable_expense_adjustment_pct=var_adj,
@@ -1852,8 +1934,8 @@ def get_cockpit_forecast_summary(
     }
 
     # 4. Horizon Mois Prochain (M+1) : Indicateurs clés épurés (Fixes, Variables avec saisonnalité, Reste à vivre)
-    next_period = _next_pay_period(db, today, monthly_data)
-    m1_data = (monthly_data[next_period["index"]] if next_period else
+    next_period = next_period_month(db, today, monthly_data)
+    m1_data = (next_period if next_period else
                monthly_data[1] if len(monthly_data) > 1 else (monthly_data[0] if len(monthly_data) > 0 else {}))
     next_month_summary = {
         "month": m1_data.get("month"),

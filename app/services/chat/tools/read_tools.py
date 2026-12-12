@@ -1010,8 +1010,12 @@ def forecast_balances_history_tool(db: Session, days: int = 30) -> dict:
     return {
         "basis": "Same projection as the Cockpit (simulator with the user's settings), on the whole treasury (all accounts "
                  "the Cockpit counts), not the checking account alone: for the checking account until payday, use the "
-                 "overdraft check. The first month is the rest of the current month. Income = expected pay + planned "
-                 "incomes (entered or recurring) + usual other receipts.",
+                 "overdraft check. " + (
+                     "Months follow the pay cycle, like the Cockpit: a month runs from the pay received at the end of the "
+                     "previous month to the day before its own pay, so it counts the previous month's pay and its end "
+                     "balance is the one just before its own pay. The first month is the rest of the current pay period. "
+                     if fc.get("pay_cycle_months") else "The first month is the rest of the current month. ") +
+                 "Income = expected pay + planned incomes (entered or recurring) + usual other receipts.",
         "forecast_days": days,
         "horizon_months": months,
         "starting_balance_euros": fc["initial_balance"],

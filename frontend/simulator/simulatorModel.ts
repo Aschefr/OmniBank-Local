@@ -49,6 +49,7 @@ export class SimulatorModel {
     scenarioLevel = 0;
     outlierSensitivity = 2;
     seasonalityMode = 'disabled';
+    usualIncomeShare = 0.5;
     private _configSyncTimer?: number;
     private _pendingConfigUpdates: Config = {};
     private _isSimulating = false;
@@ -216,6 +217,7 @@ export class SimulatorModel {
                 variable_expense_adjustment_pct: this.varExpenseAdjustmentPct || 0.0,
                 outlier_sensitivity: this.outlierSensitivity || 4,
                 seasonality_mode: this.seasonalityMode || 'disabled',
+                usual_income_share: this.usualIncomeShare,
             };
             const result = await this.host.API.post<Simulation>('/api/simulator/run', payload, { skipMutateEvent: true });
             if (this._simSeq === currentSeq) {
@@ -308,6 +310,15 @@ export class SimulatorModel {
         this._isSimulating = false;
     }
 
+    async setUsualIncomeShare(value: string) {
+        const share = Math.min(1, Math.max(0, parseFloat(value)));
+        this.usualIncomeShare = Number.isFinite(share) ? share : 0.5;
+        this._onCustomParamTouch();
+        this._saveParam('sim_usual_income_share', this.usualIncomeShare);
+        await this.runSimulation();
+        this.updateLiveSimulationView(true);
+    }
+
     async setSeasonalityMode(mode: string) {
         this.seasonalityMode = mode === 'historical' ? 'historical' : 'disabled';
         this._onCustomParamTouch();
@@ -329,6 +340,8 @@ export class SimulatorModel {
         this.inflationRate = parseFloat(setting('inflation_rate', '0')) || 0;
         this.seasonalityMode = setting('seasonality_mode', 'disabled') === 'historical' ? 'historical' : 'disabled';
         this.outlierSensitivity = parseInt(setting('outlier_sensitivity', '4'), 10) || 4;
+        const share = parseFloat(setting('usual_income_share', '0.5'));
+        this.usualIncomeShare = Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 0.5;
     }
 
     async setSimMode(mode: string) {
@@ -343,6 +356,7 @@ export class SimulatorModel {
             sim_custom_income: this.customIncomeAmount === null ? '' : String(this.customIncomeAmount),
             sim_var_expense_adj: String(this.varExpenseAdjustmentPct), sim_inflation_rate: String(this.inflationRate),
             sim_seasonality_mode: this.seasonalityMode, sim_outlier_sensitivity: String(this.outlierSensitivity),
+            sim_usual_income_share: String(this.usualIncomeShare),
         });
         this.refreshScreen();
         await this.runSimulation();
@@ -367,7 +381,8 @@ export class SimulatorModel {
             sim_custom_var_expense_adj: String(this.varExpenseAdjustmentPct),
             sim_custom_inflation_rate: String(this.inflationRate),
             sim_custom_seasonality_mode: String(this.seasonalityMode),
-            sim_custom_outlier_sensitivity: String(this.outlierSensitivity)
+            sim_custom_outlier_sensitivity: String(this.outlierSensitivity),
+            sim_custom_usual_income_share: String(this.usualIncomeShare)
         });
     }
 

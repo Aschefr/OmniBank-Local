@@ -276,7 +276,8 @@ def execute_simulation(payload: SimulationRunRequest, db: Session = Depends(get_
         outlier_sensitivity=payload.outlier_sensitivity if payload.outlier_sensitivity is not None else 4,
         scenario_level=payload.scenario_level or 0.0,
         seasonality_mode=payload.seasonality_mode or "disabled",
-        seasonality_intensity=payload.seasonality_intensity if payload.seasonality_intensity is not None else 1.0
+        seasonality_intensity=payload.seasonality_intensity if payload.seasonality_intensity is not None else 1.0,
+        usual_income_share=payload.usual_income_share
     )
     return result
 

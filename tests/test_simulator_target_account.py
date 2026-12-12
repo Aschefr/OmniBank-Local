@@ -881,6 +881,8 @@ def test_theoretical_recurring_variable_expense_is_not_counted_twice(db):
 # ── Mode conseillé : une prévision qui ressemble à l'historique ──
 
 def _rec(db, account_id=None, horizon=12, **kw):
+    # Ces tests portent sur la détection des recettes habituelles : on les compte en entier (la part comptée a ses tests)
+    kw.setdefault("usual_income_share", 1.0)
     return run_simulation(db=db, horizon_months=horizon, account_id=account_id, projection_profile="recommended", income_mode="auto", **kw)
 
 
@@ -901,6 +903,91 @@ def test_recommended_counts_regular_income_from_history(db):
     assert res["other_income_avg"] == pytest.approx(100.0)
     assert res["monthly_data"][2]["baseline_income"] == pytest.approx(SALAIRE + 100.0)
     assert res["projection_profile"] == "recommended"
+
+
+def test_recommended_counts_half_of_the_usual_income_by_default(db):
+    """Les recettes habituelles arrivent par paquets : le mode conseillé n'en compte que la moitié chaque mois."""
+    _steady_life(db)
+    for offset in (-2, -5, -8, -11):
+        _tx(db, offset, 300.0, "income", to_acc=COURANT, category="Remboursement", day=20)
+    db.commit()
+
+    res = run_simulation(db=db, horizon_months=12, account_id=COURANT, projection_profile="recommended", income_mode="auto")
+
+    assert res["other_income_full_avg"] == pytest.approx(100.0)
+    assert res["other_income_avg"] == pytest.approx(50.0)
+    assert res["usual_income_share"] == 0.5
+    assert res["monthly_data"][2]["baseline_income"] == pytest.approx(SALAIRE + 50.0)
+    quarter = run_simulation(db=db, horizon_months=12, account_id=COURANT, projection_profile="recommended", income_mode="auto",
+                             usual_income_share=0.25)
+    assert quarter["other_income_avg"] == pytest.approx(25.0)
+
+
+def test_expected_pay_is_last_years_pay_of_the_same_month(db):
+    """Un demi-13e mois revient au même mois : la paie attendue suit l'an passé, pas la moyenne de l'année."""
+    _steady_life(db)
+    _tx(db, -9, 3000.0, "income", to_acc=COURANT, is_salary=True, category="Salaire", day=16)
+    db.commit()
+
+    res = _rec(db, COURANT)
+    pays = {k: m["pay_expected"] for k, m in enumerate(res["monthly_data"])}
+
+    assert pays[3] == pytest.approx(3000.0)
+    assert pays[2] == pytest.approx(SALAIRE)
+    assert pays[4] == pytest.approx(SALAIRE)
+
+
+def test_expected_pay_is_the_median_without_a_full_year(db):
+    """Moins d'un an de paies : la médiane, qu'une prime ne tire pas vers le haut."""
+    _steady_life(db, months=6)
+    _tx(db, -2, 3500.0, "income", to_acc=COURANT, is_salary=True, category="Salaire", day=16)
+    db.commit()
+
+    res = _rec(db, COURANT)
+
+    assert all(m["pay_expected"] == pytest.approx(SALAIRE) for m in res["monthly_data"][1:])
+
+
+def test_expected_pay_keeps_a_pay_amount_typed_by_hand(db):
+    """Un montant de paie saisi pour la période en cours passe avant l'an passé."""
+    _steady_life(db)
+    today = date.today()
+    period = f"{today.year:04d}-{today.month:02d}"
+    pay_day = min(28, max(today.day + 1, 15))
+    db.add_all([GlobalConfig(key="override_paycheck_period", value=period),
+                GlobalConfig(key="override_paycheck_date", value=f"{period}-{pay_day:02d}"),
+                GlobalConfig(key="override_paycheck_amount", value="1800.0")])
+    db.commit()
+
+    res = _rec(db, COURANT)
+
+    assert res["monthly_data"][0]["pay_expected"] == pytest.approx(1800.0)
+    assert res["monthly_data"][2]["pay_expected"] == pytest.approx(SALAIRE)
+
+
+def test_next_period_opens_with_the_pay_of_its_first_month(monkeypatch, db):
+    """Paie le 29 : la période du 29 déc. au 28 janv. reçoit la paie de décembre, pas la prime de fin janvier."""
+    from app.services import simulator_engine as se
+    monkeypatch.setattr(se, "_next_pay_period", lambda *a: {"index": 1, "start": "2026-12-29", "end": "2027-01-28"})
+    months = [
+        {"month": "2026-12", "pay_expected": 2000.0, "income_pay": 2000.0, "baseline_income": 2150.0},
+        {"month": "2027-01", "pay_expected": 3000.0, "income_pay": 3000.0, "baseline_income": 3150.0, "baseline_net": 100.0,
+         "start_balance_baseline": 4900.0, "baseline_end_balance": 5000.0, "optimistic_end_balance": 5500.0,
+         "pessimistic_end_balance": 4500.0},
+    ]
+
+    row = se.next_period_month(db, date(2026, 12, 12), months)
+
+    assert row["baseline_income"] == pytest.approx(2150.0)
+    assert row["income_pay"] == pytest.approx(2000.0)
+    assert row["baseline_net"] == pytest.approx(100.0 - 1000.0)
+    # la veille de la paie de décembre, puis la veille de celle de janvier : début + net = fin
+    assert row["start_balance_baseline"] == pytest.approx(4900.0 - 2000.0)
+    assert row["baseline_end_balance"] == pytest.approx(5000.0 - 3000.0)
+    assert row["start_balance_baseline"] + row["baseline_net"] == pytest.approx(row["baseline_end_balance"])
+    assert row["pessimistic_end_balance"] == pytest.approx(4500.0 - 3000.0)
+    assert (row["start"], row["end"]) == ("2026-12-29", "2027-01-28")
+    assert months[1]["baseline_income"] == 3150.0   # le mois calendaire, lui, ne change pas
 
 
 def test_recommended_ignores_a_one_off_loan_or_win(db):

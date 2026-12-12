@@ -2,17 +2,17 @@ import {useState} from 'react';
 import {CommittedInput} from '../common/CommittedInput';
 
 export interface AdvancedData {
-    simulated_final_balance: number; other_income_avg?: number; excluded_outliers_count: number; excluded_outliers_total: number;
+    simulated_final_balance: number; other_income_avg?: number; other_income_full_avg?: number; usual_income_share?: number; excluded_outliers_count: number; excluded_outliers_total: number;
     monthly_data: { month: string; simulated_end_balance: number }[];
     scenario?: { favorable_available?: boolean; uncertain_income_year?: number | null; expense_month?: number; expense_factor?: number; inflation_rate?: number };
 }
 export interface AdvancedProps {
     data: AdvancedData | null; lang: string; horizon: number; level: number; adjustment: number; income: string;
-    customIncome: number; inflation: number; seasonality: string; outliers: number; detailsOpen: boolean;
+    customIncome: number; inflation: number; seasonality: string; outliers: number; usualShare: number; detailsOpen: boolean;
     label: string; t(key: string): string; monthLabel(month: string): string;
     setLevel(n: number): void; inputLevel(value: string): void; inputEffort(value: string): void;
     setOutliers(value: string): void; setIncome(value: string): void; setAmount(value: string): void;
-    setInflation(value: string): void; setSeasonality(value: string): void; setDetails(value: boolean): void; reset(): void;
+    setInflation(value: string): void; setSeasonality(value: string): void; setUsualShare(value: string): void; setDetails(value: boolean): void; reset(): void;
 }
 
 // Number fields commit on the native change event, after the user finishes editing.
@@ -33,7 +33,12 @@ export function AdvancedPanel(p: AdvancedProps) {
     const factor = Math.round(((s?.expense_factor || 1) - 1) * 100);
     const rows = [];
     if (org) rows.push(['sim_adv_org_income', 'sim_adv_org_income_hint', euro(s.uncertain_income_year ?? 0) + t('sim_adv_per_year')]);
-    else if (p.income === 'auto') rows.push(['sim_adv_other_income', 'sim_adv_other_income_hint', euro(data?.other_income_avg) + t('sim_adv_per_month')]);
+    else if (p.income === 'auto') {
+        const share = data?.usual_income_share ?? 1;
+        const part = share < 1 && data?.other_income_full_avg ? ' ' + t('sim_adv_share_of').replace('{pct}', String(Math.round(share * 100)))
+            .replace('{amount}', euro(data.other_income_full_avg)) : '';
+        rows.push(['sim_adv_other_income', 'sim_adv_other_income_hint', euro(data?.other_income_avg) + t('sim_adv_per_month') + part]);
+    }
     rows.push(['sim_adv_expenses', 'sim_adv_expenses_hint', euro(s?.expense_month) + t('sim_adv_per_month') + (factor ? ' (' + (factor > 0 ? '+' : '−') + Math.abs(factor) + ' %)' : '')]);
     rows.push(['sim_adv_inflation', '', ((s?.inflation_rate || 0) * 100).toFixed(1).replace('.', p.lang === 'en' ? '.' : ',') + ' ' + t('sim_adv_percent_per_year')]);
     const months = data?.monthly_data ?? [];
@@ -86,6 +91,10 @@ export function AdvancedPanel(p: AdvancedProps) {
                 <label className="sim-adv-field">{t('sim_adv_income_label')}<select id="simIncomeModeSelect" value={p.income} onChange={e => p.setIncome(e.target.value)}>
                     {['auto','average','custom','none'].map(i => <option key={i} value={i}>{t('sim_adv_income_' + i)}</option>)}</select>
                     {p.income === 'custom' && <NumberSetting id="simCustomIncomeInput" label={t('sim_adv_income_custom')} step={50} value={p.customIncome} commit={p.setAmount} />}</label>
+                {!org && p.income === 'auto' && <label className="sim-adv-field">{t('sim_adv_usual_share_label')}
+                    <select id="simUsualShareSelect" value={p.usualShare} onChange={e => p.setUsualShare(e.target.value)}>
+                        {[0, 0.25, 0.5, 0.75, 1].map(v => <option key={v} value={v}>{Math.round(v * 100) + ' %' + (v === 0.5 ? ' ' + t('sim_adv_usual_share_default') : '')}</option>)}</select>
+                    <span className="sim-adv-field-hint">{t('sim_adv_usual_share_hint')}</span></label>}
                 <label className="sim-adv-field">{t('sim_adv_rhythm_label')}<select id="simSeasonalitySelect" value={p.seasonality} onChange={e => p.setSeasonality(e.target.value)}>
                     <option value="disabled">{t('sim_adv_rhythm_smooth')}</option><option value="historical">{t('sim_adv_rhythm_last_year')}</option></select></label>
                 <label className="sim-adv-field">{t('sim_adv_extra_inflation')}<NumberSetting id="simInflationInput" step={0.5} max={20} value={(p.inflation * 100).toFixed(1)} commit={p.setInflation} /></label>

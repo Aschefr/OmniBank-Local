@@ -469,7 +469,8 @@ def test_pace_counts_regular_income_against_spending(db):
 
     if pace is None:
         pytest.skip("la période se termine aujourd'hui")
-    assert pace["usual_per_day"] == pytest.approx(200.0 / 30.44, abs=0.5)
+    # 300 € de dépenses habituelles, moins la moitié des 100 € de ventes (part des recettes habituelles comptée)
+    assert pace["usual_per_day"] == pytest.approx(250.0 / 30.44, abs=0.5)
 
 
 def test_pace_follows_the_situation_while_the_forecast_stays_frozen(db):
