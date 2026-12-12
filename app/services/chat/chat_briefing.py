@@ -269,10 +269,8 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
             ).count()
             lines.append(f"[Alerts Briefing] {od_str} | {len(active_templates)} active recurring templates | {unrec_past_txs} unreconciled past operations.")
         elif role == 'optimizer':
-            from app.services.chat.chat_tools import get_active_recurrence_templates
-            active_templates = get_active_recurrence_templates(db, template_types=("expense_fixed", "expense_var"))
-            rec_exp_total = sum(t.amount for t in active_templates)
-            lines.append(f"[Optimizer Briefing] {len(active_templates)} active recurring templates ({rec_exp_total:.2f} {base_curr}/mo total commitments). Look up subscriptions and anomalies for price increases.")
+            com = figures.commitments(db)
+            lines.append(f"[Optimizer Briefing] {com['count']} active recurring expenses: {com['monthly_equivalent_total']:.2f} {base_curr}/mo in monthly equivalent (a yearly charge counts for 1/12). Look up subscriptions and anomalies for price increases.")
         elif role == 'budget_planner':
             six_months_ago = today - timedelta(days=180)
             cat_txs = db.query(Transaction.category, func.sum(Transaction.amount)).filter(

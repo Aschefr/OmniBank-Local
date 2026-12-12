@@ -854,6 +854,7 @@ def _compute_recurrence_schedule(t, last_tx_date = None) -> tuple:
 
 def get_recurrence_templates_tool(db: Session, include_completed: bool = False, include_closed: bool = True, *args, **kwargs) -> dict:
     from sqlalchemy import func
+    from app.services.chat import figures
     from datetime import date
     from app.models import RecurrenceTemplate, Transaction
 
@@ -927,6 +928,8 @@ def get_recurrence_templates_tool(db: Session, include_completed: bool = False, 
             "amount": t.amount,
             "category": t.category,
             "frequency": t.frequency,
+            "type": t.type,
+            "monthly_equivalent": figures.monthly_equivalent(t),
             "is_completed": is_completed,
             "is_closed": is_closed,
             "status": "closed" if is_closed else ("completed" if is_completed else "active"),
@@ -951,7 +954,11 @@ def get_recurrence_templates_tool(db: Session, include_completed: bool = False, 
 
     total_active = sum(1 for item in result if item["status"] == "active")
     total_closed = sum(1 for item in result if item["is_closed"])
-    return {"templates": result, "total_active": total_active, "total_closed": total_closed}
+    com = figures.commitments(db)
+    return {"templates": result, "total_active": total_active, "total_closed": total_closed,
+            "active_recurring_expenses_monthly_equivalent_euros": com["monthly_equivalent_total"],
+            "monthly_equivalent_note": "Total of active recurring expenses per month: each one counts for what it costs over "
+                                       "a year divided by 12 (a yearly charge for 1/12). Quote this total rather than adding amounts."}
 
 def get_net_worth_history_tool(db: Session, months: int = 12) -> dict:
     try:
@@ -1484,8 +1491,7 @@ def get_saving_recommendations_tool(db: Session) -> dict:
         if sal > 0:
             monthly_income = sal
             # Fixed charges from active templates
-            active_tpls = get_active_recurrence_templates(db, template_types=("expense_fixed", "expense_var"))
-            monthly_fixed = round(sum(t.amount for t in active_tpls), 2)
+            monthly_fixed = figures.commitments(db)["monthly_equivalent_total"]
             
             # Variable expenses from active budgets
             active_budgets = db.query(Budget).filter(

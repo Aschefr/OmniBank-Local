@@ -209,9 +209,14 @@ def detect_anomalies_and_subscriptions_tool(db: Session) -> dict:
             else:
                 seen[key] = t
                 
+    from app.services.chat import figures
     return {
         "overdraft_warning": overdraft_info,
         **recurring,
+        "planned_recurring_expenses_monthly_equivalent_euros": figures.commitments(db)["monthly_equivalent_total"],
+        "charges_per_month_note": "For « how much are my charges per month », quote planned_recurring_expenses_monthly_equivalent_euros "
+                                  "(active recurring expenses, a yearly charge counts for 1/12); the subscription list above "
+                                  "only covers real debits.",
         "recent_spending_spikes": recent_spikes[:5],
         "potential_duplicate_charges": duplicates
     }

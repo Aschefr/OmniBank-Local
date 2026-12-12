@@ -135,3 +135,38 @@ def averages(db: Session, lookback: str = "6m") -> dict:
 def borrowing_ceiling(monthly_income: float) -> float:
     """Mensualité maximale conseillée : 33 % du revenu mensuel moyen."""
     return round(monthly_income * DEBT_RATIO_CEILING, 2) if monthly_income > 0 else 0.0
+
+
+# ── Charges récurrentes : lues comme le Cockpit (fréquence, mois d'échéance, mois sans prélèvement) ─────────────────
+EXPENSE_TYPES = ("expense_fixed", "expense_var")
+
+
+def amount_in_month(tpl, month: int) -> float:
+    """Montant qu'une récurrence prélève sur un mois calendaire (0 si elle n'y tombe pas), comme le simulateur."""
+    from app.services.simulator_engine import _recurrence_amount_for_month
+    return _recurrence_amount_for_month(tpl, month) or 0.0
+
+
+def monthly_equivalent(tpl) -> float:
+    """Équivalent mensuel : ce que la récurrence coûte sur douze mois, divisé par douze (une charge annuelle compte
+    pour 1/12, une charge toutes les deux semaines pour 26/12)."""
+    return round(sum(amount_in_month(tpl, m) for m in range(1, 13)) / 12, 2)
+
+
+def commitments(db: Session, month: Optional[int] = None) -> dict:
+    """Charges récurrentes actives (dépenses fixes et variables) : total en équivalent mensuel, et, si month est
+    donné, ce qui tombe vraiment ce mois-là."""
+    from app.services.chat.tools.read_tools import get_active_recurrence_templates
+    items = []
+    for t in get_active_recurrence_templates(db, template_types=EXPENSE_TYPES):
+        item = {"id": t.id, "description": t.description, "category": t.category, "frequency": t.frequency or "Monthly",
+                "amount": abs(t.amount or 0.0), "monthly_equivalent": monthly_equivalent(t)}
+        if month:
+            item["in_month"] = round(amount_in_month(t, month), 2)
+        items.append(item)
+    items.sort(key=lambda i: -i["monthly_equivalent"])
+    res = {"count": len(items), "monthly_equivalent_total": round(sum(i["monthly_equivalent"] for i in items), 2),
+           "items": items}
+    if month:
+        res["in_month_total"] = round(sum(i["in_month"] for i in items), 2)
+    return res
