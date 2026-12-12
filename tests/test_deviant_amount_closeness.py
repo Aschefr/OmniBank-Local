@@ -37,6 +37,7 @@ def db():
     stats_cache.invalidate()
     session.add_all([
         Account(id=1, name="Courant", type="Compte courant", initial_balance=1000.0),
+        GlobalConfig(key="auto_pilot_enabled", value="true"),
         GlobalConfig(key="auto_link_deviant_recurrences", value="true"),
     ])
     session.commit()

@@ -5,6 +5,7 @@ et servir de brique unifiée au mode Auto-Pilote.
 """
 import logging
 import math
+import unicodedata
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Set, Tuple
 from sqlalchemy.orm import Session
@@ -258,6 +259,19 @@ def amount_paid_to_other_payee(db: Session, candidate_tx: Transaction, bank_labe
         or_(Transaction.recurrence_id.is_(None), Transaction.recurrence_id != candidate_tx.recurrence_id),
     ).all()
     return any(compute_text_score(raw, bank_label, db=db) >= 20 for (raw,) in rows)
+
+
+def generic_merchant_only(name: Optional[str], bank_label: Optional[str]) -> bool:
+    """Seul le nom d'une enseigne qui vend de tout relie le nom de la prévision au libellé (« Amazon » dans « Livres
+    Amazon » face à « AMAZON PAYMENTS EUROPE ») : il ne désigne pas la prévision, n'importe quel achat le porte."""
+    from app.services.smart_label.normalization import is_multi_category_merchant, normalize_raw_label
+
+    def words(text: Optional[str]) -> Set[str]:
+        flat = unicodedata.normalize("NFKD", normalize_raw_label(text or "")).encode("ascii", "ignore").decode()
+        return {w for w in flat.split() if len(w) >= 3}
+
+    shared = words(name) & words(bank_label)
+    return bool(shared) and all(is_multi_category_merchant(w) for w in shared)
 
 
 def gateway_label_unrelated(db: Session, candidate_tx: Transaction, bank_label: Optional[str],
@@ -680,12 +694,15 @@ def check_reconciliation(
 
     # 2.C : Recherche d'une prévision de récurrence active avec montant déviant (Hors-forfait / Frais variables)
     def _find_deviant_recurrence():
+        # Automatisme de l'Auto-Pilote : il faut l'Auto-Pilote actif et la case cochée (case jamais enregistrée =
+        # décochée). Sinon le sas ne propose que les montants exacts ; une liaison reste possible à la main
         from app.models import GlobalConfig
-        try:
-            cfg = db.query(GlobalConfig).filter(GlobalConfig.key == "auto_link_deviant_recurrences").first()
-            is_enabled = (cfg.value.strip().lower() in ("true", "1", "yes")) if (cfg and cfg.value) else True
-        except Exception:
-            is_enabled = True
+
+        def _on(key: str) -> bool:
+            cfg = db.query(GlobalConfig).filter(GlobalConfig.key == key).first()
+            return bool(cfg and cfg.value and cfg.value.strip().lower() in ("true", "1", "yes", "on"))
+
+        is_enabled = _on("auto_pilot_enabled") and _on("auto_link_deviant_recurrences")
 
         if not is_enabled or not bank_label:
             return None
@@ -725,9 +742,14 @@ def check_reconciliation(
 
         valid_matches = []
         known_labels_cache: Dict[int, List[str]] = {}
+        paid_cache: Dict[str, list] = {}
         own_csv_ids = bank_line_variants(csv_id)
         for cand in candidates:
             if tied_to_other_bank_line(cand, bank_label, own_csv_ids, db=db):
+                continue
+            # Mêmes garde-fous que pour un montant exact : libellé toujours payé ailleurs, passerelle sans rapport
+            if (label_paid_elsewhere(db, cand, bank_label, paid_cache)
+                    or gateway_label_unrelated(db, cand, bank_label, known_labels_cache)):
                 continue
             # Vérifier sens du flux (dépense vs recette)
             raw_float = float(tx_amount)
@@ -741,7 +763,11 @@ def check_reconciliation(
             # Libellé bancaire déjà débité sous cette récurrence : il désigne le créancier mieux que le nom donné à la
             # prévision (« Assurance - Prot. juridique » face à « 0765432 MUTUELLE DU NORD »). Pris pour toutes les
             # prévisions, sinon celle dont le nom ressemble moins au libellé gagne des points sur les autres.
-            txt_score = max(txt_score, known_bank_label_score(db, cand.recurrence_id, bank_label, known_labels_cache))
+            known_label = known_bank_label_score(db, cand.recurrence_id, bank_label, known_labels_cache)
+            txt_score = max(txt_score, known_label)
+            # Seule une enseigne généraliste en commun, jamais vue sous cette récurrence : pas la même dépense
+            if known_label < 20 and generic_merchant_only(cand.description, bank_label):
+                continue
             if txt_score < tol.DEVIANT_MIN_TEXT_SCORE:
                 # Vérifier aussi si clean merchants concordent nettement
                 try:
@@ -862,6 +888,8 @@ def check_reconciliation(
             # Bonus de confiance pour virement interne avéré entre deux comptes connus du profil
             if mirror_match.from_account_id and mirror_match.to_account_id:
                 mirror_score = min(100, mirror_score + 15)
+        # Le miroir fait disparaître la ligne (déjà comptée) : 60 points comme toute autre liaison
+        if mirror_match and mirror_score >= 60:
             return {
                 "id": mirror_match.id,
                 "description": mirror_match.description,

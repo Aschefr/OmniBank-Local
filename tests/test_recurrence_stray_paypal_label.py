@@ -12,7 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.models import Account, RecurrenceTemplate, Transaction
+from app.models import Account, GlobalConfig, RecurrenceTemplate, Transaction
 from app.services.bank_sync.import_engine import re_evaluate_preview_data
 from app.services.reconciliation_engine import check_reconciliation
 
@@ -27,6 +27,9 @@ def db():
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
     session.add(Account(id=1, name="Compte Courant", initial_balance=1000.0))
+    # La règle « montant changé » est un automatisme de l'Auto-Pilote : actif, case cochée
+    session.add_all([GlobalConfig(key="auto_pilot_enabled", value="true"),
+                     GlobalConfig(key="auto_link_deviant_recurrences", value="true")])
     session.commit()
     yield session
     session.close()

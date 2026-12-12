@@ -747,7 +747,9 @@ def process_incoming_batch(
                         if not is_coming:
                             existing.reconciliation_date = date.today()
 
-                        if tx.get("is_amount_deviant") and not is_orphan_link:
+                        # Montant changé : une annonce à vérifier ne réécrit pas encore la prévision. Le débit sera
+                        # évalué à son tour au lieu de retrouver ce montant au centime près et de se croire sûr
+                        if tx.get("is_amount_deviant") and not is_orphan_link and (is_confident or not is_coming):
                             existing.amount = abs(raw_val)
                             orig_amt = tx.get("original_forecast_amount")
                             if not existing.comment and orig_amt is not None:
