@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {SuggestInput} from '../common/SuggestInput';
 
 interface LetterheadProps {
     title:string;
@@ -22,7 +23,7 @@ export function ReportLetterhead(props:LetterheadProps) {
     const logoButton = {fontSize:12,padding:'6px 14px'};
     return <div style={{padding:12,background:'rgba(var(--accent-rgb), 0.06)',borderRadius:8,border:'1px solid rgba(var(--accent-rgb), 0.2)'}}>
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
-            <input type="text" id="exportHeaderTitle" className="inline-input" list="exportTitlePresets" placeholder={t('export_header_title_placeholder')}
+            <SuggestInput type="text" id="exportHeaderTitle" className="inline-input" list="exportTitlePresets" placeholder={t('export_header_title_placeholder')}
                 value={props.title} style={{width:'100%'}} onChange={event => props.changeTitle(event.currentTarget.value)}/>
             <datalist id="exportTitlePresets">{['annual','result','cse','personal'].map(name => <option key={name} value={t('export_preset_'+name)}/>)}</datalist>
             <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>

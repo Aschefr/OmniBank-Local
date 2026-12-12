@@ -15,6 +15,7 @@ import {useOperationEditorFields, type EditorFields, type EditorServices} from '
 import {OperationMenu, type OperationCommand} from './OperationMenu';
 import {originalCurrencies} from './operationCurrency';
 import type {operationForm} from './formController';
+import {inAppSuggestions} from '../common/SuggestInput';
 
 const typeColors: Record<string, string> = {
     income: 'var(--success)', transfer: '#3b82f6', expense_var: 'var(--warning)', expense_fixed: 'var(--danger)',
@@ -145,7 +146,7 @@ export function OperationDialog({form, open}: Props) {
                         <div id="operationDescriptionMount">
                             <OperationDescription value={fields.description} onChange={adapter.setDescription}
                                 history={fields.history} original={fields.original} placeholder={services.t('ph_description')}
-                                customSuggestions={/Android/i.test(navigator.userAgent) && /Firefox/i.test(navigator.userAgent)}
+                                customSuggestions={inAppSuggestions()}
                                 onMatch={match => form.applyDescriptionMatch?.(match)} />
                         </div>
                     </div>

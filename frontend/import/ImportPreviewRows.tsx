@@ -7,6 +7,7 @@ import {flushSync} from 'react-dom';
 import {CategoryTrigger} from '../categories/CategoryTrigger';
 import {categoryPicker} from '../categories/categoryPicker';
 import type {ImportRow} from './wizard';
+import {SuggestInput} from '../common/SuggestInput';
 
 interface Props {
     rows:ImportRow[]; ai:boolean; t(key:string):string;
@@ -45,7 +46,7 @@ export function ImportPreviewRows({rows, ai, t, description, categorize, changed
                 style={{width:130,border:'1px solid var(--border-color)',padding:5}}/></td>
             <td style={cell}>
                 {tx.db_description && <div style={{fontSize:10,color:'var(--text-muted)',marginBottom:4,whiteSpace:'pre-wrap',lineHeight:1.2}}>{tx.db_description}</div>}
-                <input type="text" className="import-desc inline-input" defaultValue={tx.description || tx.db_description || ''}
+                <SuggestInput type="text" className="import-desc inline-input" defaultValue={tx.description || tx.db_description || ''}
                     readOnly={reconciled} title={reconciled ? 'Existant en DB' : undefined} list={reconciled ? undefined : 'importDescList'}
                     onInput={event => { if (!reconciled) description(event.currentTarget); }}
                     style={{width:'100%',padding:5,border:reconciled ? '1px solid transparent' : '1px solid var(--border-color)',

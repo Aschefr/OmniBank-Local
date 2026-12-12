@@ -6,6 +6,7 @@ import {reviewStatus,SmartBadge,type ReviewLabels} from './ReviewBadges';
 import type {ReviewOperation,bankReview} from './review';
 import {LineIcon} from '../layout/LineIcon';
 import {formatDate} from '../common/format';
+import {SuggestInput} from '../common/SuggestInput';
 
 type Actions=Pick<typeof bankReview,'onSmartBadgeClick'|'updateTxDate'|'onSyncDescInput'|'updateTxAmount'|'updateTxCat'|
     'toggleTxCheck'|'unlinkReviewRow'|'openLinkFromReview'|'restoreReviewRow'|'removeTxRow'|'viewTransactionInApp'|'classifyRowWithAI'>;
@@ -63,7 +64,7 @@ export function ReviewRow(props:Props) {
         <td className="review-cell-desc" style={pad}>
             {tx.db_description && tx.db_description!==tx.description && <div className="review-db-desc" style={{fontSize:12,color:'var(--text-muted)',marginBottom:3}}>{t('bank_sync_in_db')} {tx.db_description}</div>}
             {statement ? <span className="sync-desc" style={{display:'block',fontWeight:500,color:'var(--text-main)',padding:'4px 0'}}>{tx.description}</span> :
-                <input key={tx.description} type="text" aria-label={t('col_description')} className="sync-desc input-styled" list={rec ? undefined : 'bankSyncDescList'} defaultValue={tx.description} readOnly={rec}
+                <SuggestInput key={tx.description} type="text" aria-label={t('col_description')} className="sync-desc input-styled" list={rec ? undefined : 'bankSyncDescList'} defaultValue={tx.description} readOnly={rec}
                     style={{width:'100%',padding:4,...(rec && {border:'1px solid transparent',background:'transparent',color:'var(--text-muted)'})}}
                     onInput={e=>actions.onSyncDescInput(index,id,e.currentTarget)}/>}
             {(raw || smart) && <div className="review-desc-subline" style={{fontSize:12,marginTop:4,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>

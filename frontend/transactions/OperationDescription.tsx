@@ -1,5 +1,6 @@
 import {LineIcon} from '../layout/LineIcon';
 import { useRef, useState } from 'react';
+import {SuggestionBox} from '../common/SuggestInput';
 
 export type DescriptionHistory = Record<string, {
     category?: string | null;
@@ -51,16 +52,10 @@ export function OperationDescription({ history, placeholder, customSuggestions, 
                 if (suggesting && dismissed.current !== text) { event.preventDefault(); dismissed.current = text; }
                 setQuery('');
             }} />
-        {customSuggestions ? matches.length > 0 && <div id="descSuggestBox" style={{ position:'absolute', left:0, right:0, zIndex:50,
-            maxHeight:220, overflowY:'auto', background:'var(--bg-surface)', border:'1px solid var(--border-color)', borderRadius:8,
-            boxShadow:'var(--shadow-sm)', marginTop:2 }}>
-            {matches.map(name => <div key={name} style={{ padding:'10px 12px', fontSize:14, color:'var(--text-main)', cursor:'pointer', borderBottom:'1px solid var(--border-color)' }}
-                onPointerDown={event => {
-                    event.preventDefault();
-                    picked.current = name;
-                    enter(name);
-                }}>{name}</div>)}
-        </div> : <datalist id="descList">{names.map(name => <option key={name} value={name}/>)}</datalist>}
+        {customSuggestions ? matches.length > 0 && <SuggestionBox id="descSuggestBox" items={matches} onPick={name => {
+            picked.current = name;
+            enter(name);
+        }}/> : <datalist id="descList">{names.map(name => <option key={name} value={name}/>)}</datalist>}
     </div>
     {original && <div id="op_raw_desc_hint" style={{ fontSize:12, color:'var(--text-muted)', marginTop:4, fontStyle:'italic' }}>
         <LineIcon name="bank"/> {original.label} <strong style={{ color:'var(--text-main)', fontStyle:'normal' }}>{original.description}</strong>

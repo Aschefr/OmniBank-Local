@@ -7,6 +7,7 @@ import {formatDate} from '../common/format';
 import type {ReviewRow} from './ReviewRow';
 import type {ReviewOperation} from './review';
 import {phoneStatus, signedAmount} from './reviewPhone';
+import {SuggestInput} from '../common/SuggestInput';
 
 type RowProps = Omit<ComponentProps<typeof ReviewRow>,'tx'>;
 
@@ -38,7 +39,7 @@ export function ReviewSheet({tx, props, close}:{tx:ReviewOperation; props:RowPro
             </div>
             <div className="sxr-fields">
                 <label className="sxr-f"><span className="sxr-lab">{t('review_sheet_label')}</span>
-                    {editable ? <input key={tx.description} type="text" className="sxr-val sxr-input" list="bankSyncDescList" defaultValue={tx.description}
+                    {editable ? <SuggestInput key={tx.description} type="text" className="sxr-val sxr-input" list="bankSyncDescList" defaultValue={tx.description}
                         onInput={event => actions.onSyncDescInput(index, id, event.currentTarget)}/> : <span className="sxr-val">{tx.description}</span>}</label>
                 <div className="sxr-f"><span className="sxr-lab">{t('review_sheet_category')}</span>
                     {editable ? <>
