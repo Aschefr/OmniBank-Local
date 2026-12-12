@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Assistant: its figures are now the app's. Average income and expenses use the Cockpit window, and next month is the Cockpit forecast, with its income broken down into pay, planned incomes and usual receipts. Recurring charges are given per month, with a yearly charge counting for one twelfth. Envelopes follow the pay cycle like the Budgets screen. Fixed: the project simulation always gave a reference balance of 0, and the dashboard summary showed 0 left in every envelope.
 - Assistant: what it remembers is now dated. It sees the day each fact was noted and gives priority to your current figures, so an old note about your pay is no longer added to the next pay. A temporary fact (expected refund, one-off bonus) can carry an end date, after which the assistant stops using it. The assistant's memory window shows these dates and dims past facts, which you can still delete.
 - Pay day (day of the month, pay category, minimum threshold) is now set in Settings → General instead of the summary panel.
 - Journal and History on a tablet or a window narrower than 1024 px: they now use the phone layout (cards with the status chip, compact header with "Period", "⋯" and "+ Operation", tap a card to edit) instead of the old labelled cards, and the header no longer shows its buttons twice.

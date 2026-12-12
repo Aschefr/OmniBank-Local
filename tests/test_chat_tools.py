@@ -107,18 +107,21 @@ def db_session():
     Base.metadata.drop_all(bind=engine)
 
 def test_forecast_balances_history_multicycle(db_session):
-    """Vérifie que la projection à 90 jours projette bien les salaires des 3 mois et calcule un solde réaliste."""
+    """La prévision à 90 jours est celle du Cockpit : mêmes mois, mêmes revenus, mêmes soldes."""
+    from app.services.simulator_engine import get_cockpit_forecast_summary
     result = forecast_balances_history_tool(db_session, days=90)
-    
+
     assert "error" not in result
     assert result["forecast_days"] == 90
-    assert len(result["projected_income_events"]) >= 2 # Multiple paychecks projected across horizon
-    assert "monthly_breakdown" in result
-    assert len(result["monthly_breakdown"]) >= 3 # 3 monthly cycles
-    
-    # Vérifie que le solde n'a pas plongé dans un faux déficit de -4000 € grâce aux salaires projetés
-    final_balance = result["history"][-1]["projected_balance_euros"]
-    assert final_balance > 0, f"Le solde final ne doit pas être en déficit artificiel, obtenu : {final_balance} €"
+    assert len(result["monthly_breakdown"]) >= 3
+    cockpit = get_cockpit_forecast_summary(db_session)["trajectory_3m"]["months"]
+    for mine, ref in zip(result["monthly_breakdown"], cockpit):
+        assert mine["period"] == ref["month"]
+        assert mine["projected_income_euros"] == ref["income"]
+        assert mine["projected_end_balance_euros"] == ref["end_balance"]
+        parts = mine["income_breakdown_euros"]
+        assert round(sum(parts.values()), 2) == mine["projected_income_euros"]
+    assert result["monthly_breakdown"][-1]["projected_end_balance_euros"] > 0
     assert result["total_liquid_savings_cushion_euros"] >= 5000.0 # Patrimoine liquide total bien comptabilisé
 
 def test_detect_anomalies_and_subscriptions(db_session):
@@ -176,44 +179,6 @@ def test_simulate_financial_scenario(db_session):
     assert result["user_borrowing_capacity"]["monthly_average_income_euros"] > 0
     assert "trajectory_comparison" in result
     assert "is_financially_viable" in result
-
-def test_cascade_cold_start_total(db_session):
-    """Vérifie le comportement en Cold Start Total (0 historique, 0 enveloppe) -> 35% du salaire."""
-    from app.services.chat.chat_tools import calculate_daily_variable_spending_rate
-    from app.models import Budget, Transaction
-    
-    # Supprimer temporairement les transactions et budgets pour simuler un profil vierge
-    db_session.query(Transaction).delete()
-    db_session.query(Budget).delete()
-    db_session.commit()
-    
-    today = date.today()
-    rate_info = calculate_daily_variable_spending_rate(db_session, account_id=1, today=today)
-    
-    assert rate_info["source_mode"] == "prudential_salary_ratio"
-    # 2500 € salaire * 0.35 = 875 €/mois -> ~28.77 €/j
-    assert rate_info["monthly_equivalent_euros"] == 875.0
-    assert 28.0 <= rate_info["daily_rate_euros"] <= 29.0
-
-def test_cascade_budget_envelopes_fallback(db_session):
-    """Vérifie le repli sur les enveloppes budgétaires quand l'historique de transactions est vierge."""
-    from app.services.chat.chat_tools import calculate_daily_variable_spending_rate
-    from app.models import Budget, Transaction
-    
-    db_session.query(Transaction).delete()
-    db_session.query(Budget).delete()
-    
-    # Ajouter 2 enveloppes de dépense
-    db_session.add(Budget(id=10, name="Courses", monthly_amount=400.0, envelope_type="spending", is_closed=False))
-    db_session.add(Budget(id=11, name="Loisirs", monthly_amount=200.0, envelope_type="spending", is_closed=False))
-    db_session.commit()
-    
-    today = date.today()
-    rate_info = calculate_daily_variable_spending_rate(db_session, account_id=1, today=today)
-    
-    assert rate_info["source_mode"] == "budget_envelopes"
-    assert rate_info["monthly_equivalent_euros"] == 600.0
-    assert 19.5 <= rate_info["daily_rate_euros"] <= 20.0
 
 def test_saving_recommendations_cold_start(db_session):
     """Vérifie que les recommandations d'épargne fonctionnent en cascade pour un profil neuf."""

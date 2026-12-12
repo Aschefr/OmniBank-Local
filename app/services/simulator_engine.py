@@ -1429,6 +1429,11 @@ def run_simulation(
             "month_label": month_label,
             "start_balance_baseline": round(month_start_baseline, 2),
             "baseline_income": round(baseline_income, 2),
+            # Détail du revenu : revenus saisis ou planifiés, recettes habituelles hors paie, et le reste (la paie
+            # attendue, mêlée à l'historique quand la prudence est réglée sous le maximum)
+            "income_planned": round(existing_income_total + theoretical_income_for_month, 2),
+            "income_usual": round(other_income_avg * month_share, 2),
+            "income_pay": round(baseline_income - existing_income_total - theoretical_income_for_month - other_income_avg * month_share, 2),
             "baseline_fixed": round(fixed_expense_actual, 2),
             "baseline_variable": round(var_expense_actual, 2),
             "baseline_inflation_delta": round(inflation_delta_actual, 2),
@@ -1638,6 +1643,81 @@ def _next_pay_period(db: Session, today: date, monthly_data: list) -> Optional[D
         return None
 
 
+def cockpit_simulation_settings(db: Session) -> Dict[str, Any]:
+    """Réglages du simulateur appliqués par le Cockpit (profil actif, sinon réglages globaux), à passer à
+    run_simulation : la prévision du Cockpit et celle de l'assistant sont ainsi le même calcul."""
+    from app.profile_manager import get_active_profile
+    from app.models import GlobalConfig
+    import json
+
+    active_pid = get_active_profile().get("id", "default")
+    sim_cfg_row = db.query(GlobalConfig).filter(GlobalConfig.key == f"simulator_settings_{active_pid}").first()
+    if not sim_cfg_row:
+        sim_cfg_row = db.query(GlobalConfig).filter(GlobalConfig.key == "simulator_settings").first()
+
+    sim_settings = {}
+    if sim_cfg_row and sim_cfg_row.value:
+        try:
+            sim_settings = json.loads(sim_cfg_row.value)
+        except Exception:
+            pass
+
+    def _get_cfg_val(k: str, default=None):
+        r = db.query(GlobalConfig).filter(GlobalConfig.key == k).first()
+        return r.value if r and r.value is not None else default
+
+    seasonality_mode = sim_settings.get("seasonality_mode") or _get_cfg_val("sim_seasonality_mode", "disabled")
+    try:
+        seasonality_intensity = float(sim_settings.get("seasonality_intensity") or _get_cfg_val("sim_seasonality_intensity", "1.0"))
+    except (ValueError, TypeError):
+        seasonality_intensity = 1.0
+
+    # Poids de prudence : par défaut 1.0 dans le Cockpit (socle contractuel/récurrent connu garanti)
+    # pour éviter la sur-estimation de N-1, sauf si l'utilisateur l'a explicitement réglé.
+    cw_raw = sim_settings.get("conservative_weight") if "conservative_weight" in sim_settings else _get_cfg_val("sim_conservative_weight")
+    if cw_raw is not None and str(cw_raw).strip() != "":
+        try:
+            conservative_weight = float(cw_raw)
+        except (ValueError, TypeError):
+            conservative_weight = 1.0
+    else:
+        conservative_weight = 1.0
+
+    outlier_sens_raw = sim_settings.get("outlier_sensitivity") or _get_cfg_val("sim_outlier_sensitivity", str(DEFAULT_OUTLIER_SENSITIVITY))
+    try:
+        outlier_sens = int(outlier_sens_raw)
+    except (ValueError, TypeError):
+        outlier_sens = DEFAULT_OUTLIER_SENSITIVITY
+
+    var_adj_raw = sim_settings.get("var_expense_adjustment_pct") or _get_cfg_val("sim_var_expense_adj", "0.0")
+    try:
+        var_adj = float(var_adj_raw)
+    except (ValueError, TypeError):
+        var_adj = 0.0
+
+    inc_mode = sim_settings.get("income_mode") or _get_cfg_val("sim_income_mode", "auto")
+    custom_inc = sim_settings.get("custom_income_amount") or _get_cfg_val("sim_custom_income")
+    custom_inc_float = float(custom_inc) if custom_inc is not None and str(custom_inc).strip() != "" else None
+
+    is_advanced = (sim_settings.get("sim_mode") or _get_cfg_val("sim_mode", "recommended")) != "recommended"
+    try:
+        scenario_level = float(sim_settings.get("scenario_level") or _get_cfg_val("sim_scenario_level", "0") or 0) if is_advanced else 0.0
+    except (ValueError, TypeError):
+        scenario_level = 0.0
+
+    return dict(
+        income_mode=inc_mode,
+        custom_income_amount=custom_inc_float,
+        variable_expense_adjustment_pct=var_adj,
+        projection_profile="recommended",
+        conservative_weight=conservative_weight,
+        scenario_level=scenario_level,
+        outlier_sensitivity=outlier_sens,
+        seasonality_mode=seasonality_mode,
+        seasonality_intensity=seasonality_intensity,
+    )
+
+
 def get_cockpit_forecast_summary(
     db: Session,
     account_id: Optional[int] = None
@@ -1715,79 +1795,7 @@ def get_cockpit_forecast_summary(
     next_pay_date = pay_info.get("date")
 
     # Charger les préférences personnalisées du simulateur (ou repli réaliste par défaut)
-    from app.profile_manager import get_active_profile
-    from app.models import GlobalConfig
-    import json
-
-    active_pid = get_active_profile().get("id", "default")
-    sim_cfg_row = db.query(GlobalConfig).filter(GlobalConfig.key == f"simulator_settings_{active_pid}").first()
-    if not sim_cfg_row:
-        sim_cfg_row = db.query(GlobalConfig).filter(GlobalConfig.key == "simulator_settings").first()
-
-    sim_settings = {}
-    if sim_cfg_row and sim_cfg_row.value:
-        try:
-            sim_settings = json.loads(sim_cfg_row.value)
-        except Exception:
-            pass
-
-    def _get_cfg_val(k: str, default=None):
-        r = db.query(GlobalConfig).filter(GlobalConfig.key == k).first()
-        return r.value if r and r.value is not None else default
-
-    seasonality_mode = sim_settings.get("seasonality_mode") or _get_cfg_val("sim_seasonality_mode", "disabled")
-    try:
-        seasonality_intensity = float(sim_settings.get("seasonality_intensity") or _get_cfg_val("sim_seasonality_intensity", "1.0"))
-    except (ValueError, TypeError):
-        seasonality_intensity = 1.0
-
-    # Poids de prudence : par défaut 1.0 dans le Cockpit (socle contractuel/récurrent connu garanti)
-    # pour éviter la sur-estimation de N-1, sauf si l'utilisateur l'a explicitement réglé.
-    cw_raw = sim_settings.get("conservative_weight") if "conservative_weight" in sim_settings else _get_cfg_val("sim_conservative_weight")
-    if cw_raw is not None and str(cw_raw).strip() != "":
-        try:
-            conservative_weight = float(cw_raw)
-        except (ValueError, TypeError):
-            conservative_weight = 1.0
-    else:
-        conservative_weight = 1.0
-
-    outlier_sens_raw = sim_settings.get("outlier_sensitivity") or _get_cfg_val("sim_outlier_sensitivity", str(DEFAULT_OUTLIER_SENSITIVITY))
-    try:
-        outlier_sens = int(outlier_sens_raw)
-    except (ValueError, TypeError):
-        outlier_sens = DEFAULT_OUTLIER_SENSITIVITY
-
-    var_adj_raw = sim_settings.get("var_expense_adjustment_pct") or _get_cfg_val("sim_var_expense_adj", "0.0")
-    try:
-        var_adj = float(var_adj_raw)
-    except (ValueError, TypeError):
-        var_adj = 0.0
-
-    inc_mode = sim_settings.get("income_mode") or _get_cfg_val("sim_income_mode", "auto")
-    custom_inc = sim_settings.get("custom_income_amount") or _get_cfg_val("sim_custom_income")
-    custom_inc_float = float(custom_inc) if custom_inc is not None and str(custom_inc).strip() != "" else None
-
-    is_advanced = (sim_settings.get("sim_mode") or _get_cfg_val("sim_mode", "recommended")) != "recommended"
-    try:
-        scenario_level = float(sim_settings.get("scenario_level") or _get_cfg_val("sim_scenario_level", "0") or 0) if is_advanced else 0.0
-    except (ValueError, TypeError):
-        scenario_level = 0.0
-
-    sim_result = run_simulation(
-        db=db,
-        horizon_months=3,
-        account_id=account_id,
-        income_mode=inc_mode,
-        custom_income_amount=custom_inc_float,
-        variable_expense_adjustment_pct=var_adj,
-        projection_profile="recommended",
-        conservative_weight=conservative_weight,
-        scenario_level=scenario_level,
-        outlier_sensitivity=outlier_sens,
-        seasonality_mode=seasonality_mode,
-        seasonality_intensity=seasonality_intensity
-    )
+    sim_result = run_simulation(db=db, horizon_months=3, account_id=account_id, **cockpit_simulation_settings(db))
 
     monthly_data = sim_result.get("monthly_data") or []
     m0_data = monthly_data[0] if len(monthly_data) > 0 else {}

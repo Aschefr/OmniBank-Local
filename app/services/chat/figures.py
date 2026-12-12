@@ -183,3 +183,42 @@ def envelopes(db: Session, offset: int = 0) -> dict:
     """Consommation des enveloppes telle que l'écran Budgets l'affiche pour cette période (budgets + period)."""
     from app.services.budget_service import get_budget_status_data
     return get_budget_status_data(db=db, cycle_offset=offset)
+
+
+# ── Prévision : le calcul du Cockpit (mêmes réglages du simulateur), mois par mois ───────────────────────────────────
+DAYS_PER_MONTH = 365.25 / 12
+
+
+def forecast(db: Session, months: int = 3, today: Optional[date] = None) -> dict:
+    """Projection du Cockpit sur `months` mois. Le premier mois est la fin du mois en cours ; next_period donne la
+    prochaine période de paie et le mois projeté qui la couvre (celui que le Cockpit affiche en « mois prochain »)."""
+    from app.services import simulator_engine as se
+    today = today or date.today()
+    months = max(1, min(int(months or 3), 24))
+    sim = se.run_simulation(db=db, horizon_months=months, **se.cockpit_simulation_settings(db))
+    data = sim.get("monthly_data") or []
+    rows = [{
+        "month": m.get("month"), "label": m.get("month_label"),
+        "start_balance": m.get("start_balance_baseline", 0.0),
+        "income": m.get("baseline_income", 0.0),
+        "income_pay": m.get("income_pay", 0.0), "income_planned": m.get("income_planned", 0.0),
+        "income_usual": m.get("income_usual", 0.0),
+        "fixed": m.get("baseline_fixed", 0.0), "variable": m.get("baseline_variable", 0.0),
+        "expenses": m.get("baseline_expense", 0.0), "net": m.get("baseline_net", 0.0),
+        "end_balance": m.get("baseline_end_balance", 0.0),
+        "optimistic_end_balance": m.get("optimistic_end_balance"), "pessimistic_end_balance": m.get("pessimistic_end_balance"),
+        "seasonal_pct": m.get("seasonal_pct", 0),
+    } for m in data]
+    nxt = se._next_pay_period(db, today, data)
+    base_var = (data[1] if len(data) > 1 else data[0]).get("base_variable_projected", 0.0) if data else 0.0
+    return {
+        "initial_balance": sim.get("initial_balance", 0.0),
+        "months": rows,
+        "next_period": ({"start": nxt["start"], "end": nxt["end"], **rows[nxt["index"]]} if nxt else
+                        ({"start": None, "end": None, **rows[1]} if len(rows) > 1 else None)),
+        "daily_variable": round(base_var / DAYS_PER_MONTH, 2),
+        "min_balance": sim.get("min_baseline_balance"), "min_balance_month": sim.get("min_baseline_date"),
+        "is_overdraft_risk": bool(sim.get("is_overdraft_risk")), "first_overdraft_month": sim.get("first_overdraft_date"),
+        "excluded_outliers_count": sim.get("excluded_outliers_count", 0),
+        "excluded_outliers_total": sim.get("excluded_outliers_total", 0.0),
+    }

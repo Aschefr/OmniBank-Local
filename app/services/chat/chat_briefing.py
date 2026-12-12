@@ -77,6 +77,26 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
         avg_savings_rate = avg["savings_rate"]
         avg_window = avg["label"]
 
+        # 4b. Next pay period, the Cockpit forecast (same simulator, same settings)
+        next_period_line = None
+        try:
+            fc3 = figures.forecast(db, 3, today)
+            np_ = fc3["next_period"]
+            if np_:
+                span = f" {np_['start']} to {np_['end']}" if np_.get("start") else f" ({np_['label']})"
+                parts = [f"{label} {np_[k]:.2f}" for k, label in (("income_pay", "expected pay"),
+                         ("income_planned", "planned incomes (entered or recurring)"), ("income_usual", "usual other receipts"))
+                         if abs(np_[k]) >= 0.01]
+                next_period_line = (
+                    f"• Next Pay Period Forecast{span} (as on the Cockpit): Income {np_['income']:.2f} {base_curr} "
+                    f"({' + '.join(parts) or 'none'}) | "
+                    f"Expenses {np_['expenses']:.2f} {base_curr} (fixed {np_['fixed']:.2f}, variable {np_['variable']:.2f}) | "
+                    f"Net {np_['net']:+.2f} {base_curr} | End treasury balance (all accounts) {np_['end_balance']:.2f} {base_curr}."
+                )
+        except Exception as e:
+            fc3 = None
+            logger.warning(f"[Briefing] Cockpit forecast unavailable: {e}")
+
         # 5. Current Month to Date Spent
         start_of_month = date(today.year, today.month, 1)
         cur_month_txs = db.query(Transaction).filter(
@@ -229,6 +249,8 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
             f"• {avg_window} Monthly Averages (as on the Cockpit): Income {avg_monthly_income:.2f} {base_curr} | Expenses {avg_monthly_exp:.2f} {base_curr} | Savings Rate: {avg_savings_rate:.1f}%.",
             f"• Current Month to Date (Day {today.day}): Spent {cur_month_exp:.2f} {base_curr} | Received {cur_month_income:.2f} {base_curr}."
         ])
+        if next_period_line:
+            lines.append(next_period_line)
 
         if tight_envelopes:
             lines.append(f"• Envelopes Under Pressure (>=80% spent){envelope_period}: {', '.join(tight_envelopes)}.")
@@ -283,14 +305,14 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
             top_cats = ", ".join(f"{c[0] or 'Sans catégorie'}: ~{c[1]/6.0:.0f} {base_curr}/mo" for c in cat_txs) if cat_txs else "None"
             lines.append(f"[Budget Planner Briefing] Top 6-month historical spending categories: {top_cats}.")
         elif role == 'forecaster':
-            from app.services.chat.chat_tools import forecast_balances_history_tool
             try:
-                fc = forecast_balances_history_tool(db, days=90)
-                fc_breakdown = fc.get("monthly_breakdown", [])
-                daily_var = fc.get("daily_average_variable_spend_euros", 0.0)
-                fc_end = fc_breakdown[-1].get("projected_end_balance_euros", 0.0) if fc_breakdown else 0.0
-                liq_cushion = fc.get("total_liquid_savings_cushion_euros", 0.0)
-                lines.append(f"[Forecaster Briefing] Projected balance in 90 days (3 cycles): {fc_end:.2f} {base_curr} | Liquid savings cushion: {liq_cushion:.2f} {base_curr} | Daily variable rate: {daily_var:.2f} {base_curr}/day.")
+                fc_months = (fc3 or {}).get("months") or []
+                fc_end = fc_months[-1]["end_balance"] if fc_months else 0.0
+                fc_label = fc_months[-1]["label"] if fc_months else ""
+                daily_var = (fc3 or {}).get("daily_variable", 0.0)
+                from app.services.finance_engine import get_liquid_net_worth
+                savings_total_liquid, _ = get_liquid_net_worth(db, only_reconciled=True)
+                lines.append(f"[Forecaster Briefing] Cockpit projection: treasury balance (all accounts) {fc_end:.2f} {base_curr} at the end of {fc_label} (3 months) | Liquid treasury (all accounts, checking included): {savings_total_liquid:.2f} {base_curr} | Daily variable rate: {daily_var:.2f} {base_curr}/day.")
             except Exception as e:
                 logger.warning(f"[Briefing] Forecaster calculation error: {e}")
         elif role == 'auditor':

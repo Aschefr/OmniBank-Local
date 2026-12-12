@@ -5,7 +5,6 @@ from typing import Any, Dict, List, Optional
 
 from app.services.chat.tools.read_tools import (  # noqa: F401
     _compute_recurrence_schedule,
-    calculate_daily_variable_spending_rate,
     forecast_balances_history_tool,
     get_active_recurrence_templates,
     get_account_balances_tool,
@@ -143,7 +142,7 @@ TOOLS = [
           {"description": _p("string")},
           ["description"]),
     _tool("forecast_balances_history",
-          "Balance and left-to-live forecast over 30, 60 or 90 days. Already includes recurrences and predicted paychecks.",
+          "The Cockpit forecast, month by month (all accounts): income detail, charges, end balance, next pay period.",
           {"days": _p("integer", "Default 30")}),
     _tool("get_monthly_overview",
           "All-in-one monthly overview: envelopes, spending by category, left-to-live, next paycheck, balances. For any month other than the current one, pass year and month.",

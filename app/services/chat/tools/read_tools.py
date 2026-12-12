@@ -647,19 +647,19 @@ def get_monthly_overview_tool(db: Session, year: int = None, month: int = None) 
     }
 
     if is_future:
-        # For future months: project cash flow, incoming paychecks, and real planned debits!
+        # Mois futur : la projection du Cockpit pour ce mois (paie, revenus prévus, recettes habituelles, charges)
         days_ahead = max(30, (end_date - today).days + 5)
         forecast = forecast_balances_history_tool(db, days=days_ahead)
-        result["cash_flow_forecast"] = forecast
         target_month_key = f"{y:04d}-{m:02d}"
-        future_month_bd = next(
+        result["future_month_cashflow_projection"] = next(
             (mb for mb in forecast.get("monthly_breakdown", []) if mb.get("period") == target_month_key),
             None
         )
-        result["future_month_cashflow_projection"] = future_month_bd
+        result["next_pay_period"] = forecast.get("next_pay_period")
         result["financial_summary_note"] = (
-            "Période future : Utilisez 'future_month_cashflow_projection' (revenus prévus incluant salaire, charges fixes réelles, dépenses variables) "
-            "pour expliquer la situation financière du mois prochain, plutôt que de transposer le reste à vivre de la date d'aujourd'hui."
+            "Période future : utiliser 'future_month_cashflow_projection', le chiffre du Cockpit (revenu = paie attendue + "
+            "revenus prévus + recettes habituelles, puis charges fixes et dépenses variables), plutôt que de transposer le "
+            "reste à vivre d'aujourd'hui."
         )
     else:
         summary = get_financial_summary_tool(db)
@@ -979,411 +979,53 @@ def suggest_transaction_category_tool(db: Session, description: str) -> dict:
         
     return {"suggested_category": None, "confidence": "low"}
 
-def calculate_daily_variable_spending_rate(db: Session, account_id: int, today: date, horizon_days: int = 90) -> dict:
-    """
-    Calcule le rythme de dépenses variables quotidien via une cascade intelligente à 3 niveaux :
-    1. Historique réel des dépenses variables sur les 90 derniers jours (avec filtrage IQR des outliers).
-    2. Fallback Enveloppes Budgétaires : somme mensuelle des enveloppes 'spending' / 30.416.
-    3. Fallback Prudentiel Salaire (Cold Start Total) : 35% du salaire net prévu / 30.416.
-    """
-    from datetime import timedelta
-    from app.models import Transaction, Budget
-    from app.services.finance_engine import predict_next_paycheck
-    import statistics as _stats
-    
-    ninety_days_ago = today - timedelta(days=90)
-    
-    # 1. Vérifier l'historique réel des dépenses variables hors récurrences
-    past_var_txs = db.query(Transaction).filter(
-        Transaction.from_account_id == account_id,
-        Transaction.to_account_id.is_(None),
-        Transaction.type == "expense_var",
-        Transaction.date_operation >= ninety_days_ago,
-        Transaction.date_operation <= today,
-        Transaction.recurrence_id.is_(None),
-        (Transaction.is_skipped == False) | (Transaction.is_skipped == None)
-    ).all()
-    
-    excluded_outliers = []
-    normal_var_txs = list(past_var_txs)
-    
-    if len(past_var_txs) >= 5:
-        amounts = sorted([t.amount for t in past_var_txs])
-        q1 = amounts[len(amounts) // 4]
-        q3 = amounts[3 * len(amounts) // 4]
-        iqr = q3 - q1
-        upper_fence = q3 + 3.0 * iqr
-        median_amt = _stats.median(amounts)
-        
-        normal_var_txs = []
-        for t in past_var_txs:
-            is_outlier = (
-                t.amount > upper_fence
-                and t.amount > 500
-                and t.amount > 5 * median_amt
-            )
-            if is_outlier:
-                excluded_outliers.append({
-                    "transaction_id": t.id,
-                    "description": t.description,
-                    "amount_euros": t.amount,
-                    "date": t.date_operation.isoformat() if t.date_operation else None,
-                    "category": t.category
-                })
-            else:
-                normal_var_txs.append(t)
-                
-    # Calculer l'emprise temporelle observée
-    valid_dates = [t.date_operation for t in past_var_txs if t.date_operation]
-    min_date = min(valid_dates, default=today)
-    observed_days = max(1, (today - min_date).days + 1)
-    total_var_spent = sum(t.amount for t in normal_var_txs)
-    
-    # ── ÉTAGE 1 : Historique réel suffisant (>= 15 jours d'activité observée) ──
-    if observed_days >= 15 and len(normal_var_txs) >= 3 and total_var_spent > 0:
-        denominator_days = min(90.0, float(observed_days))
-        daily_rate = round(total_var_spent / denominator_days, 2)
-        return {
-            "daily_rate_euros": daily_rate,
-            "monthly_equivalent_euros": round(daily_rate * 30.416, 2),
-            "source_mode": "historical_real",
-            "source_label": f"Moyenne réelle constatée ({daily_rate:.2f} €/j sur {int(denominator_days)} jours observés)",
-            "observed_days": int(denominator_days),
-            "excluded_outliers": excluded_outliers
-        }
-        
-    # ── ÉTAGE 2 : Fallback Enveloppes Budgétaires Actives ──
-    active_spending_budgets = db.query(Budget).filter(
-        Budget.envelope_type == "spending",
-        Budget.is_closed == False
-    ).all()
-    total_budget_limit = sum(b.monthly_amount for b in active_spending_budgets if b.monthly_amount)
-    
-    if total_budget_limit > 0:
-        daily_rate = round(total_budget_limit / 30.416, 2)
-        return {
-            "daily_rate_euros": daily_rate,
-            "monthly_equivalent_euros": round(total_budget_limit, 2),
-            "source_mode": "budget_envelopes",
-            "source_label": f"Enveloppes budgétaires actives ({total_budget_limit:.2f} €/mois = {daily_rate:.2f} €/j)",
-            "observed_days": 0,
-            "excluded_outliers": []
-        }
-        
-    # ── ÉTAGE 3 : Fallback Ratio Prudentiel Salaire (Cold Start Total) ──
-    from app.models import GlobalConfig, RecurrenceTemplate
-    salary_amount = 0.0
-    try:
-        paycheck = predict_next_paycheck(db)
-        if paycheck and paycheck.get("amount"):
-            salary_amount = float(paycheck.get("amount") or 0.0)
-    except Exception as e:
-        logger.debug(f"Impossible d'obtenir le montant de paie pour l'étage prudentiel: {e}")
-        salary_amount = 0.0
-        
-    if not salary_amount or salary_amount <= 0:
-        conf_sal = db.query(GlobalConfig).filter(GlobalConfig.key == "override_paycheck_amount").first()
-        if conf_sal and conf_sal.value:
-            try:
-                salary_amount = float(conf_sal.value)
-            except (ValueError, TypeError) as e:
-                logger.warning(f"Valeur invalide pour override_paycheck_amount ('{conf_sal.value}'): {e}")
-                
-    if not salary_amount or salary_amount <= 0:
-        inc_tpl = db.query(RecurrenceTemplate).filter(
-            RecurrenceTemplate.type == "income",
-            RecurrenceTemplate.is_closed == False
-        ).first()
-        if inc_tpl and inc_tpl.amount:
-            salary_amount = float(inc_tpl.amount)
-        
-    if salary_amount and salary_amount > 0:
-        # Ratio standard de dépenses de vie : 35% du revenu net
-        monthly_prudential = round(salary_amount * 0.35, 2)
-        daily_rate = round(monthly_prudential / 30.416, 2)
-        return {
-            "daily_rate_euros": daily_rate,
-            "monthly_equivalent_euros": monthly_prudential,
-            "source_mode": "prudential_salary_ratio",
-            "source_label": f"Estimation prudentielle standard (35% du salaire net = {monthly_prudential:.2f} €/mois, soit {daily_rate:.2f} €/j)",
-            "observed_days": 0,
-            "excluded_outliers": []
-        }
-        
-    return {
-        "daily_rate_euros": 0.0,
-        "monthly_equivalent_euros": 0.0,
-        "source_mode": "none",
-        "source_label": "Aucun historique ni budget disponible (0.00 €/j)",
-        "observed_days": 0,
-        "excluded_outliers": []
-    }
-
 def forecast_balances_history_tool(db: Session, days: int = 30) -> dict:
-    from datetime import date, timedelta
-    import calendar
-    from app.services.finance_engine import calculate_balances, get_main_account, predict_next_paycheck, get_liquid_net_worth
-    from app.models import RecurrenceTemplate, Transaction
-    from collections import defaultdict
-    
+    """Prévision de trésorerie : le calcul du Cockpit (simulateur, mêmes réglages), mois par mois."""
+    from app.services.finance_engine import calculate_balances, get_liquid_net_worth
+    from app.services.chat import figures
     try:
         days = int(days)
     except (ValueError, TypeError):
         days = 30
-        
-    today = date.today()
-    end_date = today + timedelta(days=days)
-    
-    account = get_main_account(db)
-    if not account:
-        return {"error": "No checking account found"}
-        
-    # Current reconciled balance
+    months = max(1, min(24, -(-days // 30) + 1))
+    fc = figures.forecast(db, months)
     balances = calculate_balances(db, only_reconciled=True)
-    current_balance = balances.get(account.id, 0.0)
-    
-    # Liquid net worth across all accounts (savings cushion)
     liquid_total, _ = get_liquid_net_worth(db, only_reconciled=True, precomputed_balances=balances)
-    
-    # Load all active recurrence templates (strictly excluding completed max_occurrences)
-    templates = get_active_recurrence_templates(db)
-    template_ids = {t.id for t in templates}
 
-    # --- Next predicted paycheck and multi-cycle salary projection ---
-    projected_income_events = []
-    paycheck_info = None
-    next_pay_date = None
-    try:
-        paycheck_info = predict_next_paycheck(db)
-        first_pay_date = paycheck_info.get("date")
-        pay_amount = paycheck_info.get("amount", 0.0)
-        next_pay_date = first_pay_date
-        
-        # Check if there is already an active income template for salary
-        has_salary_template = any(
-            t.type == "income" and t.amount > 500
-            for t in templates
-        )
-        
-        if pay_amount and pay_amount > 0 and isinstance(first_pay_date, date) and not has_salary_template:
-            cur_pay_date = first_pay_date
-            while cur_pay_date <= end_date:
-                if cur_pay_date > today:
-                    projected_income_events.append({
-                        "date": cur_pay_date.isoformat(),
-                        "amount_euros": pay_amount,
-                        "source": "predicted_paycheck",
-                        "logical_period": f"{cur_pay_date.year:04d}-{cur_pay_date.month:02d}"
-                    })
-                # Advance to next month's pay date (same day of month)
-                target_month = cur_pay_date.month + 1
-                target_year = cur_pay_date.year
-                if target_month > 12:
-                    target_month = 1
-                    target_year += 1
-                
-                day_target = first_pay_date.day
-                max_days = calendar.monthrange(target_year, target_month)[1]
-                cur_pay_date = date(target_year, target_month, min(day_target, max_days))
-    except Exception as e:
-        logger.warning(f"[forecast] Error projecting multi-month paychecks: {e}")
-
-    # --- Unreconciled pending expenses (already entered by user for current cycle) ---
-    pending_expenses = db.query(Transaction).filter(
-        Transaction.reconciliation_date == None,
-        Transaction.date_operation <= end_date,
-        Transaction.from_account_id == account.id,
-        Transaction.to_account_id.is_(None),
-        (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
-        (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-    ).all()
-
-    pending_transfers = db.query(Transaction).filter(
-        Transaction.reconciliation_date == None,
-        Transaction.date_operation <= end_date,
-        Transaction.from_account_id == account.id,
-        Transaction.to_account_id != None,
-        (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
-        (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-    ).all()
-
-    pending_by_date = defaultdict(float)
-    pending_total = 0.0
-    for t in pending_expenses + pending_transfers:
-        if t.recurrence_id and t.recurrence_id in template_ids:
-            continue  # Covered by recurrence template
-        tx_date = t.date_operation if t.date_operation and t.date_operation > today else today
-        if tx_date > end_date:
-            continue
-        pending_by_date[tx_date.isoformat()] += t.amount
-        pending_total += t.amount
-
-    # Savings reservations (tirelires) posées sur le compte principal
-    from app.services.chat import figures
-    savings_reserved = max(figures.piggy_banks(db, account_id=account.id)["signed_total"], 0.0)
-
-    # Calculate daily average VARIABLE spending via Intelligent Cascade
-    spending_rate_info = calculate_daily_variable_spending_rate(db, account.id, today, horizon_days=days)
-    daily_avg_var_spend = spending_rate_info["daily_rate_euros"]
-    excluded_outliers = spending_rate_info.get("excluded_outliers", [])
-    data_source_mode = spending_rate_info["source_mode"]
-    data_source_note = spending_rate_info["source_label"]
-
-    # Date cutoff: planned expenses cover the period until next paycheck
-    cycle_cutoff_date = next_pay_date if isinstance(next_pay_date, date) else today
-
-    # Effective starting balance
-    effective_balance = round(current_balance - savings_reserved, 2)
-
-    # Project chronologically day-by-day
-    points = [{"date": today.isoformat(), "projected_balance_euros": effective_balance, "real_bank_balance_euros": current_balance}]
-    running_balance = effective_balance
-    running_bank_balance = current_balance
-
-    monthly_breakdown = defaultdict(lambda: {
-        "projected_income": 0.0,
-        "fixed_expenses": 0.0,
-        "variable_expenses": 0.0,
-        "end_balance": 0.0,
-        "end_real_bank_balance": 0.0
-    })
-
-    sim_date = today
-    while sim_date < end_date:
-        sim_date += timedelta(days=1)
-        month_key = f"{sim_date.year:04d}-{sim_date.month:02d}"
-        
-        # 1. Variable expenses:
-        # - Current cycle: deduct real planned expenses on their scheduled dates.
-        # - Future cycles (or dates without scheduled entries): apply estimated daily variable spend.
-        date_key = sim_date.isoformat()
-        has_pending = date_key in pending_by_date
-        
-        if has_pending:
-            day_var = pending_by_date[date_key]
-            running_balance -= day_var
-            running_bank_balance -= day_var
-            monthly_breakdown[month_key]["variable_expenses"] += day_var
-        elif sim_date > cycle_cutoff_date:
-            running_balance -= daily_avg_var_spend
-            running_bank_balance -= daily_avg_var_spend
-            monthly_breakdown[month_key]["variable_expenses"] += daily_avg_var_spend
-        
-        # 2. Recurrence templates
-        for t in templates:
-            freq = (t.frequency or "Monthly").strip().lower()
-            applies = False
-            dom = t.day_of_month or 1
-            
-            if freq in ("monthly", "mensuel", "mensuelle"):
-                max_d = calendar.monthrange(sim_date.year, sim_date.month)[1]
-                if sim_date.day == min(dom, max_d):
-                    applies = True
-            elif freq in ("weekly", "hebdomadaire", "hebdo"):
-                if sim_date.weekday() == (dom % 7):
-                    applies = True
-            elif freq in ("bi-weekly", "biweekly", "bimensuel", "bimensuelle"):
-                if sim_date.weekday() == (dom % 7) and (sim_date.isocalendar()[1] % 2 == 0):
-                    applies = True
-            elif freq in ("bi-monthly", "bimonthly", "bimestriel", "bimestrielle"):
-                max_d = calendar.monthrange(sim_date.year, sim_date.month)[1]
-                if sim_date.day == min(dom, max_d) and (sim_date.month % 2 == 0):
-                    applies = True
-            elif freq in ("quarterly", "trimestriel", "trimestrielle"):
-                max_d = calendar.monthrange(sim_date.year, sim_date.month)[1]
-                if sim_date.day == min(dom, max_d) and ((sim_date.month - 1) % 3 == 0):
-                    applies = True
-            elif freq in ("semi-annually", "semiannual", "semestriel", "semestrielle"):
-                max_d = calendar.monthrange(sim_date.year, sim_date.month)[1]
-                if sim_date.day == min(dom, max_d) and ((sim_date.month - 1) % 6 == 0):
-                    applies = True
-            elif freq in ("yearly", "annuel", "annuelle", "annual"):
-                month_target = getattr(t, "month_of_year", None) or 1
-                max_d = calendar.monthrange(sim_date.year, sim_date.month)[1]
-                if sim_date.month == month_target and sim_date.day == min(dom, max_d):
-                    applies = True
-                    
-            if applies:
-                if t.type == "income":
-                    running_balance += t.amount
-                    running_bank_balance += t.amount
-                    monthly_breakdown[month_key]["projected_income"] += t.amount
-                elif t.from_account_id == account.id and t.type in ("expense_fixed", "expense_var"):
-                    running_balance -= t.amount
-                    running_bank_balance -= t.amount
-                    monthly_breakdown[month_key]["fixed_expenses"] += t.amount
-
-        # 3. Projected paychecks
-        for income_event in projected_income_events:
-            if income_event["date"] == sim_date.isoformat():
-                running_balance += income_event["amount_euros"]
-                running_bank_balance += income_event["amount_euros"]
-                monthly_breakdown[month_key]["projected_income"] += income_event["amount_euros"]
-
-        monthly_breakdown[month_key]["end_balance"] = round(running_balance, 2)
-        monthly_breakdown[month_key]["end_real_bank_balance"] = round(running_bank_balance, 2)
-        
-        points.append({
-            "date": sim_date.isoformat(),
-            "projected_balance_euros": round(running_balance, 2),
-            "real_bank_balance_euros": round(running_bank_balance, 2)
-        })
-
-    # Format monthly breakdown for AI interpretation
-    breakdown_list = [
-        {
-            "period": k,
-            "projected_income_euros": round(v["projected_income"], 2),
-            "fixed_expenses_euros": round(v["fixed_expenses"], 2),
-            "variable_expenses_euros": round(v["variable_expenses"], 2),
-            "projected_end_balance_euros": round(v["end_balance"], 2),
-            "projected_real_bank_balance_euros": round(v["end_real_bank_balance"], 2)
+    def _month(r: dict) -> dict:
+        return {
+            "period": r["month"], "label": r["label"],
+            "start_balance_euros": r["start_balance"],
+            "projected_income_euros": r["income"],
+            "income_breakdown_euros": {"expected_pay": r["income_pay"], "planned_incomes": r["income_planned"],
+                                       "usual_other_receipts": r["income_usual"]},
+            "fixed_expenses_euros": r["fixed"], "variable_expenses_euros": r["variable"],
+            "total_expenses_euros": r["expenses"], "projected_net_euros": r["net"],
+            "projected_end_balance_euros": r["end_balance"],
+            "optimistic_end_balance_euros": r["optimistic_end_balance"],
+            "pessimistic_end_balance_euros": r["pessimistic_end_balance"],
         }
-        for k, v in sorted(monthly_breakdown.items())
-    ]
 
-    income_note = (
-        f"{len(projected_income_events)} salaire(s) prévu(s) projeté(s) sur les cycles mensuels de l'horizon."
-        if projected_income_events
-        else "Revenus basés sur les modèles de récurrence enregistrés."
-    )
-
-    outlier_note = ""
-    if excluded_outliers:
-        descs = ", ".join(
-            f"{o['description']} ({o['amount_euros']} €)" for o in excluded_outliers
-        )
-        outlier_note = (
-            f"{len(excluded_outliers)} dépense(s) exceptionnelle(s) détectée(s) et "
-            f"exclue(s) de la moyenne quotidienne variable : {descs}. "
-            f"Ces montants sont déjà déduits du solde actuel mais ne sont pas "
-            f"projetés comme dépenses récurrentes futures."
-        )
-
+    nxt = fc["next_period"]
     return {
-        "checking_account": account.name,
-        "total_liquid_savings_cushion_euros": round(liquid_total, 2),
-        "daily_average_variable_spend_euros": daily_avg_var_spend,
-        "daily_average_source_mode": data_source_mode,
-        "daily_average_source_note": data_source_note,
-        "daily_average_note": "Variable spending rate applied on dates not covered by planned transactions.",
+        "basis": "Same projection as the Cockpit (simulator with the user's settings), on the whole treasury (all accounts "
+                 "the Cockpit counts), not the checking account alone: for the checking account until payday, use the "
+                 "overdraft check. The first month is the rest of the current month. Income = expected pay + planned "
+                 "incomes (entered or recurring) + usual other receipts.",
         "forecast_days": days,
-        "projected_income_events": projected_income_events,
-        "income_note": income_note,
-        "excluded_outliers": excluded_outliers,
-        "outlier_note": outlier_note,
-        "pending_unreconciled_expenses_euros": round(pending_total, 2),
-        "savings_reserved_euros": round(savings_reserved, 2),
-        "savings_safety_buffer_euros": round(savings_reserved, 2),
-        "savings_safety_note": (
-            "Les tirelires sont des enveloppes virtuelles sur le même compte courant. "
-            "Les fonds sont physiquement disponibles et évitent un découvert bancaire réel."
-        ) if savings_reserved > 0 else "",
-        "effective_starting_balance_euros": effective_balance,
-        "real_bank_starting_balance_euros": current_balance,
-        "real_overdraft_threshold_euros": round(-savings_reserved, 2) if savings_reserved > 0 else 0.0,
-        "monthly_breakdown": breakdown_list,
-        "history": points
+        "horizon_months": months,
+        "starting_balance_euros": fc["initial_balance"],
+        "total_liquid_savings_cushion_euros": round(liquid_total, 2),
+        "daily_average_variable_spend_euros": fc["daily_variable"],
+        "next_pay_period": ({"start": nxt["start"], "end": nxt["end"], "projected_month": nxt["month"],
+                             **_month(nxt)} if nxt else None),
+        "monthly_breakdown": [_month(r) for r in fc["months"]],
+        "min_projected_balance_euros": fc["min_balance"],
+        "min_projected_balance_month": fc["min_balance_month"],
+        "is_overdraft_risk": fc["is_overdraft_risk"],
+        "first_overdraft_month": fc["first_overdraft_month"],
+        "excluded_exceptional_expenses": {"count": fc["excluded_outliers_count"], "total_euros": fc["excluded_outliers_total"],
+                                          "note": "Exceptional past expenses left out of the variable spending average."},
     }
 
 def get_saving_recommendations_tool(db: Session) -> dict:
@@ -1392,13 +1034,13 @@ def get_saving_recommendations_tool(db: Session) -> dict:
     
     from app.services.chat import figures
 
-    avg = figures.averages(db, "6m")
+    avg = figures.averages(db, figures.cockpit_lookback(db))
     monthly_income = avg["income"]
     monthly_fixed = avg["fixed"]
     monthly_var = avg["variable"]
     
     # ── CASCADE INTELLIGENTE SI HISTORIQUE INSUFFISANT ──
-    data_mode = "historical_6m"
+    data_mode = f"historical_{avg['lookback']}"
     if monthly_income < 100.0:
         sal = 0.0
         try:

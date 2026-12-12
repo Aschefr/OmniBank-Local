@@ -149,19 +149,21 @@ def simulate_financial_scenario_tool(
             "duration_months": rec_dur
         })
         
+    # Même projection que le Cockpit (réglages du simulateur), avec le projet en plus
+    from app.services.simulator_engine import cockpit_simulation_settings
     sim_result = run_simulation(
         db,
         horizon_months=horizon_months,
         custom_events=custom_events if custom_events else None,
-        projection_profile="recommended"
+        **cockpit_simulation_settings(db)
     )
     
     from app.services.chat import figures
     avg_income = figures.averages(db, figures.cockpit_lookback(db))["income"]
     max_debt_capacity_33pct = figures.borrowing_ceiling(avg_income)
     
-    baseline_end = sim_result.get("baseline_trajectory", [{}])[-1].get("end_balance", 0.0) if sim_result.get("baseline_trajectory") else 0.0
-    simulated_end = sim_result.get("simulated_trajectory", [{}])[-1].get("end_balance", 0.0) if sim_result.get("simulated_trajectory") else 0.0
+    baseline_end = sim_result.get("baseline_final_balance", 0.0)
+    simulated_end = sim_result.get("simulated_final_balance", 0.0)
     
     return {
         "project_name": p_name,
@@ -181,9 +183,9 @@ def simulate_financial_scenario_tool(
             "baseline_balance_end_horizon_euros": baseline_end,
             "simulated_balance_end_horizon_euros": simulated_end,
             "net_worth_impact_euros": round(simulated_end - baseline_end, 2),
-            "min_simulated_balance_euros": sim_result.get("kpis", {}).get("min_simulated_balance", 0.0),
-            "first_overdraft_month": sim_result.get("kpis", {}).get("first_overdraft_month")
+            "min_simulated_balance_euros": sim_result.get("min_simulated_balance", 0.0),
+            "first_overdraft_month": sim_result.get("first_overdraft_date")
         },
-        "is_financially_viable": sim_result.get("kpis", {}).get("min_simulated_balance", 0.0) >= 0.0
+        "is_financially_viable": sim_result.get("min_simulated_balance", 0.0) >= 0.0
     }
 
