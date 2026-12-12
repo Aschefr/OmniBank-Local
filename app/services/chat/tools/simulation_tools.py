@@ -102,8 +102,6 @@ def simulate_financial_scenario_tool(
     **kwargs
 ) -> dict:
     from app.services.simulator_engine import run_simulation
-    from datetime import date, timedelta
-    from app.models import Transaction
 
     project_name = project_name or kwargs.get("description") or kwargs.get("scenario_type") or "Projet Simulé"
     if not one_off_amount and "amount" in kwargs:
@@ -158,16 +156,9 @@ def simulate_financial_scenario_tool(
         projection_profile="recommended"
     )
     
-    today = date.today()
-    six_months_ago = today - timedelta(days=180)
-    txs_inc = db.query(Transaction).filter(
-        Transaction.date_operation >= six_months_ago,
-        Transaction.date_operation <= today,
-        Transaction.type == "income",
-        (Transaction.is_skipped == False) | (Transaction.is_skipped == None)
-    ).all()
-    avg_income = (sum(t.amount for t in txs_inc) / 6.0) if txs_inc else 0.0
-    max_debt_capacity_33pct = round(avg_income * 0.33, 2)
+    from app.services.chat import figures
+    avg_income = figures.averages(db, figures.cockpit_lookback(db))["income"]
+    max_debt_capacity_33pct = figures.borrowing_ceiling(avg_income)
     
     baseline_end = sim_result.get("baseline_trajectory", [{}])[-1].get("end_balance", 0.0) if sim_result.get("baseline_trajectory") else 0.0
     simulated_end = sim_result.get("simulated_trajectory", [{}])[-1].get("end_balance", 0.0) if sim_result.get("simulated_trajectory") else 0.0

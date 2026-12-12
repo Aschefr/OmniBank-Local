@@ -1459,25 +1459,15 @@ def forecast_balances_history_tool(db: Session, days: int = 30) -> dict:
     }
 
 def get_saving_recommendations_tool(db: Session) -> dict:
-    from app.models import Transaction, RecurrenceTemplate, Budget
-    from datetime import date, timedelta
+    from app.models import Budget
     from app.services.finance_engine import predict_next_paycheck
     
-    today = date.today()
-    six_months_ago = today - timedelta(days=180)
-    txs = db.query(Transaction).filter(
-        Transaction.date_operation >= six_months_ago,
-        Transaction.date_operation <= today,
-        (Transaction.is_skipped == False) | (Transaction.is_skipped == None)
-    ).all()
-    
-    total_income = sum(t.amount for t in txs if t.type == "income")
-    total_fixed = sum(t.amount for t in txs if t.type == "expense_fixed")
-    total_var = sum(t.amount for t in txs if t.type == "expense_var")
-    
-    monthly_income = round(total_income / 6.0, 2)
-    monthly_fixed = round(total_fixed / 6.0, 2)
-    monthly_var = round(total_var / 6.0, 2)
+    from app.services.chat import figures
+
+    avg = figures.averages(db, "6m")
+    monthly_income = avg["income"]
+    monthly_fixed = avg["fixed"]
+    monthly_var = avg["variable"]
     
     # ── CASCADE INTELLIGENTE SI HISTORIQUE INSUFFISANT ──
     data_mode = "historical_6m"
@@ -1490,21 +1480,7 @@ def get_saving_recommendations_tool(db: Session) -> dict:
         except Exception as e:
             logger.debug(f"Impossible de récupérer le montant de salaire: {e}")
             sal = 0.0
-            
-        if not sal or sal <= 0:
-            from app.models import GlobalConfig
-            conf_sal = db.query(GlobalConfig).filter(GlobalConfig.key == "override_paycheck_amount").first()
-            if conf_sal and conf_sal.value:
-                try:
-                    sal = float(conf_sal.value)
-                except (ValueError, TypeError) as e:
-                    logger.warning(f"Valeur invalide pour override_paycheck_amount ('{conf_sal.value}'): {e}")
-                    
-        if not sal or sal <= 0:
-            inc_tpls = get_active_recurrence_templates(db, template_type="income")
-            if inc_tpls and inc_tpls[0].amount:
-                sal = float(inc_tpls[0].amount)
-            
+
         if sal > 0:
             monthly_income = sal
             # Fixed charges from active templates
@@ -1641,7 +1617,11 @@ def get_spending_trends_tool(db: Session, months: int = 3, *args, **kwargs) -> d
 
     today = date.today()
 
+    from app.services.chat import figures
+
     def _calc_period(days: int, months_count: float):
+        lookback = {90: "3m", 180: "6m", 365: "12m"}[days]
+        avg = figures.averages(db, lookback)
         start = today - timedelta(days=days)
         txs = db.query(Transaction).filter(
             Transaction.date_operation >= start,
@@ -1649,13 +1629,6 @@ def get_spending_trends_tool(db: Session, months: int = 3, *args, **kwargs) -> d
             (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
             (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
         ).all()
-        inc = sum(t.amount for t in txs if t.type == "income")
-        fixed = sum(t.amount for t in txs if t.type == "expense_fixed")
-        var = sum(t.amount for t in txs if t.type == "expense_var")
-        tot_exp = fixed + var
-        sav = inc - tot_exp
-        rate = round((sav / inc * 100), 1) if inc > 0 else 0.0
-        
         # Category breakdown
         by_cat = defaultdict(float)
         for t in txs:
@@ -1664,12 +1637,12 @@ def get_spending_trends_tool(db: Session, months: int = 3, *args, **kwargs) -> d
                 by_cat[cname] += t.amount
 
         return {
-            "monthly_avg_income": round(inc / months_count, 2),
-            "monthly_avg_fixed_expenses": round(fixed / months_count, 2),
-            "monthly_avg_variable_expenses": round(var / months_count, 2),
-            "monthly_avg_total_expenses": round(tot_exp / months_count, 2),
-            "monthly_avg_net_savings": round(sav / months_count, 2),
-            "savings_rate_percent": rate,
+            "monthly_avg_income": avg["income"],
+            "monthly_avg_fixed_expenses": avg["fixed"],
+            "monthly_avg_variable_expenses": avg["variable"],
+            "monthly_avg_total_expenses": avg["expenses"],
+            "monthly_avg_net_savings": avg["net"],
+            "savings_rate_percent": avg["savings_rate"],
             "category_monthly_averages": {k: round(v / months_count, 2) for k, v in by_cat.items()}
         }
 

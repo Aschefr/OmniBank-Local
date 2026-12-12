@@ -103,3 +103,35 @@ def bridge_transfer(rest_to_live: float, od: dict, available_savings: float, day
     needed = round(deficit + vital_buffer, 0)
     return {"amount": int(((needed + 9) // 10) * 10), "deficit_covered": round(deficit, 2),
             "vital_buffer": vital_buffer, "vital_daily": VITAL_DAILY_ALLOWANCE, "days": days_until_paycheck}
+
+
+# ── Revenu et dépenses moyens : la moyenne du Cockpit ───────────────────────────────────────────────────────────────
+_LOOKBACK_MONTHS = {"1w": 0.25, "1m": 1, "3m": 3, "6m": 6, "12m": 12, "all": None}
+_LOOKBACK_LABELS = {"1w": "1-Week", "1m": "1-Month", "3m": "3-Month", "6m": "6-Month", "12m": "12-Month", "all": "All-Time"}
+DEBT_RATIO_CEILING = 0.33  # taux d'endettement maximal conseillé (mensualités / revenu)
+
+
+def cockpit_lookback(db: Session) -> str:
+    """Fenêtre de moyenne réglée pour le Cockpit (6 mois par défaut)."""
+    from app.models import GlobalConfig
+    row = db.query(GlobalConfig).filter(GlobalConfig.key == "overview_stats_lookback").first()
+    value = (row.value or "").strip() if row else ""
+    return value if value in _LOOKBACK_MONTHS else "6m"
+
+
+def averages(db: Session, lookback: str = "6m") -> dict:
+    """Moyennes mensuelles du Cockpit (calculate_rhythm_averages, sur la durée réellement couverte par l'historique) :
+    revenu, charges fixes, dépenses variables, total, épargne nette et taux d'épargne."""
+    from app.services.finance_engine import calculate_rhythm_averages
+    r = calculate_rhythm_averages(db, lookback=lookback)
+    income, fixed, variable = r["income"], r["fixed"], r["variable"]
+    expenses = round(fixed + variable, 2)
+    net = round(income - expenses, 2)
+    return {"lookback": lookback, "label": _LOOKBACK_LABELS.get(lookback, lookback), "months": _LOOKBACK_MONTHS.get(lookback), "income": income, "fixed": fixed,
+            "variable": variable, "expenses": expenses, "net": net,
+            "savings_rate": round(net / income * 100, 1) if income > 0 else 0.0}
+
+
+def borrowing_ceiling(monthly_income: float) -> float:
+    """Mensualité maximale conseillée : 33 % du revenu mensuel moyen."""
+    return round(monthly_income * DEBT_RATIO_CEILING, 2) if monthly_income > 0 else 0.0

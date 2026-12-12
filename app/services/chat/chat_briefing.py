@@ -70,23 +70,12 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
         savings_total = piggy["total"]
         active_savings_goals = piggy["goals"]
 
-        # 4. Multi-month Historical Averages (3 months)
-        three_months_ago = today - timedelta(days=90)
-        txs_3m = db.query(Transaction).filter(
-            Transaction.date_operation >= three_months_ago,
-            Transaction.date_operation <= today,
-            (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
-            (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-        ).all()
-
-        inc_3m = sum(t.amount for t in txs_3m if t.type == "income")
-        exp_fixed_3m = sum(t.amount for t in txs_3m if t.type == "expense_fixed")
-        exp_var_3m = sum(t.amount for t in txs_3m if t.type == "expense_var")
-        total_exp_3m = exp_fixed_3m + exp_var_3m
-        
-        avg_monthly_income = round(inc_3m / 3.0, 2)
-        avg_monthly_exp = round(total_exp_3m / 3.0, 2)
-        avg_savings_rate = round(((avg_monthly_income - avg_monthly_exp) / avg_monthly_income * 100), 1) if avg_monthly_income > 0 else 0.0
+        # 4. Monthly averages, same figures and window as the Cockpit
+        avg = figures.averages(db, figures.cockpit_lookback(db))
+        avg_monthly_income = avg["income"]
+        avg_monthly_exp = avg["expenses"]
+        avg_savings_rate = avg["savings_rate"]
+        avg_window = avg["label"]
 
         # 5. Current Month to Date Spent
         start_of_month = date(today.year, today.month, 1)
@@ -236,7 +225,7 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
 
         lines.extend([
             f"• Savings Buffer in Budgets (Tirelires): {savings_total:.2f} {base_curr} reserved (accessible on account in emergency).",
-            f"• 3-Month Monthly Averages: Income {avg_monthly_income:.2f} {base_curr} | Expenses {avg_monthly_exp:.2f} {base_curr} | Savings Rate: {avg_savings_rate:.1f}%.",
+            f"• {avg_window} Monthly Averages (as on the Cockpit): Income {avg_monthly_income:.2f} {base_curr} | Expenses {avg_monthly_exp:.2f} {base_curr} | Savings Rate: {avg_savings_rate:.1f}%.",
             f"• Current Month to Date (Day {today.day}): Spent {cur_month_exp:.2f} {base_curr} | Received {cur_month_income:.2f} {base_curr}."
         ])
 
@@ -261,7 +250,7 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
         # --- Role-Specific Complements ---
         if role == 'simulator':
             disposable_monthly = max(0.0, avg_monthly_income - avg_monthly_exp)
-            max_debt_cap = round(avg_monthly_income * 0.33, 2) if avg_monthly_income > 0 else 0.0
+            max_debt_cap = figures.borrowing_ceiling(avg_monthly_income)
             lines.append(f"[Simulator Briefing] Disposable monthly capacity: ~{disposable_monthly:.2f} {base_curr}/mo | 33% Borrowing ceiling: ~{max_debt_cap:.2f} {base_curr}/mo | Liquid safety cushion: {savings_total:.2f} {base_curr}.")
         elif role == 'alerts':
             from app.services.chat.chat_tools import get_active_recurrence_templates
