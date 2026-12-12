@@ -88,9 +88,10 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
         cur_month_income = sum(t.amount for t in cur_month_txs if t.type == "income")
         cur_month_exp = sum(t.amount for t in cur_month_txs if t.type in ("expense_var", "expense_fixed"))
 
-        # 6. Budget Envelopes Status Highlights (current month)
-        from app.routers.budgets import get_budget_status
-        b_status = get_budget_status(year=today.year, month=today.month, db=db)
+        # 6. Budget Envelopes Status Highlights (current period of the Budgets screen: the pay cycle)
+        b_status = figures.envelopes(db, 0)
+        b_period = b_status.get("period") or {}
+        envelope_period = f" (period {b_period.get('start')} to {b_period.get('end')}, as on the Budgets screen)" if b_period.get("start") else ""
         tight_envelopes = []
         all_active_envelopes = []
         for b in b_status.get("budgets", []):
@@ -230,10 +231,10 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
         ])
 
         if tight_envelopes:
-            lines.append(f"• Envelopes Under Pressure (>=80% spent): {', '.join(tight_envelopes)}.")
+            lines.append(f"• Envelopes Under Pressure (>=80% spent){envelope_period}: {', '.join(tight_envelopes)}.")
         if role in ('advisor', 'budget_planner', 'optimizer'):
             if all_active_envelopes:
-                lines.append(f"• All Active Budget Envelopes: {', '.join(all_active_envelopes)}.")
+                lines.append(f"• All Active Budget Envelopes{envelope_period}: {', '.join(all_active_envelopes)}.")
             else:
                 lines.append("• Budget Envelopes: All active envelopes currently within normal limits (<80%).")
         elif not tight_envelopes:

@@ -170,3 +170,16 @@ def commitments(db: Session, month: Optional[int] = None) -> dict:
     if month:
         res["in_month_total"] = round(sum(i["in_month"] for i in items), 2)
     return res
+
+
+# ── Enveloppes : la période de l'écran Budgets (cycle de paie en cours, mois calendaire au-delà) ─────────────────────
+def budget_offset(year: int, month: int, today: Optional[date] = None) -> int:
+    """Décalage de période demandé pour un mois : 0 pour le mois en cours (le cycle de paie en cours), -1 le précédent…"""
+    today = today or date.today()
+    return (year * 12 + month) - (today.year * 12 + today.month)
+
+
+def envelopes(db: Session, offset: int = 0) -> dict:
+    """Consommation des enveloppes telle que l'écran Budgets l'affiche pour cette période (budgets + period)."""
+    from app.services.budget_service import get_budget_status_data
+    return get_budget_status_data(db=db, cycle_offset=offset)

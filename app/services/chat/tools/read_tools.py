@@ -409,10 +409,9 @@ def get_spending_analytics_tool(db: Session, start_date: str = None, end_date: s
     }
 
 def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *args, **kwargs) -> dict:
-    from app.routers.budgets import get_budget_status
     from datetime import date, timedelta
     import calendar
-    from app.models import Transaction, BudgetCategory, RecurrenceTemplate
+    from app.models import Transaction, BudgetCategory
     today = date.today()
     try:
         y = int(year) if year is not None else (int(kwargs.get("year")) if kwargs.get("year") is not None else today.year)
@@ -423,9 +422,12 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
         return {"error": "Invalid year or month format. Expected integers."}
 
     
+    from app.services.chat import figures
+    status_data = figures.envelopes(db, figures.budget_offset(y, m, today))
+    period_info = status_data.get("period") or {}
     last_day = calendar.monthrange(y, m)[1]
-    start_date_str = f"{y:04d}-{m:02d}-01"
-    end_date_str = f"{y:04d}-{m:02d}-{last_day:02d}"
+    start_date_str = period_info.get("start") or f"{y:04d}-{m:02d}-01"
+    end_date_str = period_info.get("end") or f"{y:04d}-{m:02d}-{last_day:02d}"
     is_future = (y > today.year) or (y == today.year and m > today.month)
     is_past = (y < today.year) or (y == today.year and m < today.month)
     is_current = (y == today.year and m == today.month)
@@ -444,7 +446,7 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
         "period_label": period_label
     }
 
-    status_data = get_budget_status(year=y, month=m, db=db)
+
     
     # Pre-calculate 3-month and 6-month historical spending by budget envelope and categories
     three_months_ago = today - timedelta(days=90)
@@ -474,81 +476,6 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
             if t.date_operation >= three_months_ago:
                 spent_by_b_3m[b_id] += t.amount
 
-    # For future months, project planned recurring commitments (avoiding double-counting if transactions already exist)
-    planned_by_budget = defaultdict(float)
-    if is_future:
-        from sqlalchemy import func
-        rec_templates = db.query(RecurrenceTemplate).filter(
-            RecurrenceTemplate.is_closed == False,
-            RecurrenceTemplate.type.in_(("expense_fixed", "expense_var"))
-        ).all()
-
-        target_month_start = date(y, m, 1)
-        target_month_end = date(y, m, calendar.monthrange(y, m)[1])
-        existing_target_month_txs = db.query(Transaction).filter(
-            Transaction.date_operation >= target_month_start,
-            Transaction.date_operation <= target_month_end,
-            (Transaction.is_skipped == False) | (Transaction.is_skipped == None),
-            (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-        ).all()
-        existing_rec_ids_in_target_month = {t.recurrence_id for t in existing_target_month_txs if t.recurrence_id}
-        existing_descs_in_target_month = {t.description.strip().lower() for t in existing_target_month_txs if t.description}
-
-        tx_counts = dict(
-            db.query(Transaction.recurrence_id, func.count(Transaction.id))
-            .filter(Transaction.recurrence_id.isnot(None))
-            .group_by(Transaction.recurrence_id)
-            .all()
-        )
-
-        last_tx_dates = dict(
-            db.query(Transaction.recurrence_id, func.max(Transaction.date_operation))
-            .filter(Transaction.recurrence_id.isnot(None))
-            .group_by(Transaction.recurrence_id)
-            .all()
-        )
-
-        for rt in rec_templates:
-            # 1. Skip if transaction already exists in the target month (prevent duplicate counting with actual_spent)
-            if rt.id in existing_rec_ids_in_target_month:
-                continue
-            if rt.description and rt.description.strip().lower() in existing_descs_in_target_month:
-                continue
-
-            # 2. Check max occurrences (e.g. 3x or 4x payments completed)
-            occ_count = tx_counts.get(rt.id, 0)
-            if rt.max_occurrences and occ_count >= rt.max_occurrences:
-                continue
-
-            amt = abs(rt.amount)
-            freq = (rt.frequency or "monthly").lower()
-
-            norm_amt = 0.0
-            if "year" in freq or "annuel" in freq:
-                target_moy = rt.month_of_year
-                if not target_moy and rt.id in last_tx_dates and last_tx_dates[rt.id]:
-                    target_moy = last_tx_dates[rt.id].month
-                if target_moy == m:
-                    norm_amt = amt
-            elif "quarter" in freq or "trimestr" in freq:
-                target_moy = rt.month_of_year or (last_tx_dates[rt.id].month if (rt.id in last_tx_dates and last_tx_dates[rt.id]) else 1)
-                if (m - target_moy) % 3 == 0:
-                    norm_amt = amt
-            elif "semi" in freq or "semestr" in freq:
-                target_moy = rt.month_of_year or (last_tx_dates[rt.id].month if (rt.id in last_tx_dates and last_tx_dates[rt.id]) else 1)
-                if (m - target_moy) % 6 == 0:
-                    norm_amt = amt
-            elif "week" in freq or "hebdo" in freq:
-                norm_amt = amt * 4.33
-            elif "bi-week" in freq or "quinz" in freq:
-                norm_amt = amt * 2.16
-            else: # Monthly
-                norm_amt = amt
-            
-            b_id = cat_to_budget.get(rt.category.strip().lower()) if rt.category else None
-            if b_id and norm_amt > 0:
-                planned_by_budget[b_id] += norm_amt
-
     envelopes = []
     total_budgeted = 0.0
     total_spent_committed = 0.0
@@ -573,7 +500,6 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
         income_val = b.get("income", 0.0)
         period = (b.get("period") or "monthly").lower()
 
-        planned_rec = round(planned_by_budget.get(b_id, 0.0), 2) if is_future else 0.0
         # Strict parity with Budgets view: spent is exactly what is committed/recorded in the ledger
         display_spent = actual_spent
         remaining_val = round(limit_val - display_spent, 2)
@@ -607,8 +533,6 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
             "envelope_type": b.get("envelope_type", "spending"),
             "limit": limit_val,
             "spent": display_spent,
-            "planned_uncommitted_recurring": planned_rec,
-            "total_projected_spent": round(actual_spent + planned_rec, 2),
             "reconciled_spent": reconciled_spent,
             "remaining": remaining_val,
             "percent": pct_val,
@@ -646,14 +570,11 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, *a
     }
 
     if is_future:
-        tot_planned_rec = round(sum(planned_by_budget.values()), 2)
-        summary["planned_uncommitted_recurring_total"] = tot_planned_rec
         summary["future_period_note"] = (
-            f"Période future ({period_label}) : Le budget MENSUEL engagé pour ce mois est de {monthly_spent_committed:.2f} € "
-            f"(sur {monthly_budgeted:.2f} € de plafond mensuel). "
-            f"ATTENTION : Les enveloppes annuelles (Transport, Dépenses IA, Facture d'eau) et indéfinies (Remboursement Papa) "
-            f"sont des plafonds plurimensuels/annuels. Leurs montants affichés représentent le cumul sur l'année complète ou toute la durée du projet, "
-            f"et NE DOIVENT PAS être comptabilisés comme des dépenses du seul mois de {period_label}."
+            f"Période future ({period_label}) : le budget MENSUEL engagé pour cette période est de {monthly_spent_committed:.2f} € "
+            f"(sur {monthly_budgeted:.2f} € de plafond mensuel), échéances prévues comprises. "
+            f"Les enveloppes annuelles et les projets ont des plafonds sur l'année ou sur toute leur durée : leurs montants "
+            f"sont des cumuls et ne doivent pas être comptés comme des dépenses de la seule période {period_label}."
         )
 
     # Calculate suggested 50/30/20 reference if history is insufficient
@@ -1725,7 +1646,6 @@ def get_dashboard_synthesis_tool(db: Session, year: int = None, month: int = Non
     import calendar
     from datetime import date
     from app.models import Transaction, Budget, BudgetAllocation
-    from app.routers.budgets import get_budget_status
     from app.services.finance_engine import calculate_rest_to_live, predict_next_paycheck
 
     today = date.today()
@@ -1759,8 +1679,9 @@ def get_dashboard_synthesis_tool(db: Session, year: int = None, month: int = Non
     cur_inc, cur_fix, cur_var, cur_exp, cur_sav = _query_month_totals(start_cur, end_cur)
     prev_inc, prev_fix, prev_var, prev_exp, prev_sav = _query_month_totals(start_prev, end_prev)
 
-    # Budget Envelopes Status
-    b_status = get_budget_status(year=y, month=m, db=db)
+    # Budget Envelopes Status, period of the Budgets screen
+    from app.services.chat import figures
+    b_status = figures.envelopes(db, figures.budget_offset(y, m, today))
     envelopes = []
     for b in b_status.get("budgets", []):
         pct = b.get("percent", 0.0)
@@ -1775,7 +1696,7 @@ def get_dashboard_synthesis_tool(db: Session, year: int = None, month: int = Non
             "envelope_type": b.get("envelope_type", "spending"),
             "limit_euros": b.get("budget_amount", 0.0),
             "spent_euros": b.get("expenses", 0.0),
-            "remaining_euros": b.get("balance", 0.0),
+            "remaining_euros": b.get("remaining", 0.0),
             "percent_spent": pct,
             "status": status_label
         })
