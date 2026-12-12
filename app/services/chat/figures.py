@@ -210,6 +210,7 @@ def forecast(db: Session, months: int = 3, today: Optional[date] = None) -> dict
             "optimistic_end_balance": m.get("optimistic_end_balance"), "pessimistic_end_balance": m.get("pessimistic_end_balance"),
             "seasonal_pct": m.get("seasonal_pct", 0),
             "calendar_end_balance": m.get("calendar_end_balance", m.get("baseline_end_balance", 0.0)),
+            "fixed_items": m.get("fixed_items") or [],
         }
     nxt = se.next_period_month(db, today, data)
     # Paie en fin de mois : chaque mois suit le cycle de paie, comme le bloc « mois suivant » du Cockpit (il compte la

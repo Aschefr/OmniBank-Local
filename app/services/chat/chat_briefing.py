@@ -83,16 +83,28 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
             fc3 = figures.forecast(db, 3, today)
             np_ = fc3["next_period"]
             if np_:
-                span = f" {np_['start']} to {np_['end']}" if np_.get("start") else f" ({np_['label']})"
-                parts = [f"{label} {np_[k]:.2f}" for k, label in (("income_pay", "expected pay"),
+                span = f" {np_['start']} to {np_['end']}" if np_.get("start") else ""
+                parts = [f"{label} {np_[k]:.2f}" for k, label in (("income_pay", "the pay that opens it"),
                          ("income_planned", "planned incomes (entered or recurring)"), ("income_usual", "usual other receipts"))
                          if abs(np_[k]) >= 0.01]
-                next_period_line = (
-                    f"• Next Pay Period Forecast{span} (as on the Cockpit): Income {np_['income']:.2f} {base_curr} "
-                    f"({' + '.join(parts) or 'none'}) | "
-                    f"Expenses {np_['expenses']:.2f} {base_curr} (fixed {np_['fixed']:.2f}, variable {np_['variable']:.2f}) | "
-                    f"Net {np_['net']:+.2f} {base_curr} | End treasury balance (all accounts) {np_['end_balance']:.2f} {base_curr}."
-                )
+                items = sorted(np_.get("fixed_items") or [], key=lambda x: -x["amount"])
+                def _item(x):
+                    when = f" on {x['date']}" if x.get("date") else (f" day {x['day']}" if x.get("day") else "")
+                    freq = x.get("frequency") or ""
+                    rare = next((w for w in ("yearly", "annual", "semi", "quarter", "trimestr", "bimestr") if w in freq), None)
+                    return f"'{x['description']}' {x['amount']:.2f}{when}" + (f" ({freq})" if rare else "")
+                shown = ", ".join(_item(x) for x in items[:8])
+                more = f", and {len(items) - 8} smaller ones" if len(items) > 8 else ""
+                next_period_line = "\n".join([
+                    f"• Next Pay Period{span} (« {np_['label']} » on the Cockpit, same forecast): a pay period lives on ONE pay, "
+                    f"the one that opens it.",
+                    f"  - Income {np_['income']:.2f} {base_curr} ({' + '.join(parts) or 'none'}).",
+                    f"  - Fixed charges {np_['fixed']:.2f} {base_curr}" + (f": {shown}{more}." if shown else "."),
+                    f"  - Left after fixed charges (income − fixed charges): {np_['income'] - np_['fixed']:.2f} {base_curr} "
+                    f"for day-to-day spending, estimated at {np_['variable']:.2f} {base_curr} → net {np_['net']:+.2f} {base_curr}.",
+                    f"  - Treasury (all accounts) {np_['end_balance']:.2f} {base_curr} on {np_.get('end') or 'the end of the period'}, "
+                    f"the eve of the following pay.",
+                ])
         except Exception as e:
             fc3 = None
             logger.warning(f"[Briefing] Cockpit forecast unavailable: {e}")

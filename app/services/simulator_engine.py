@@ -1146,6 +1146,8 @@ def run_simulation(
         # Récurrences variables de ce mois, déjà comprises dans la moyenne : leur part n'est pas projetée une seconde fois
         recurring_variable_overlap = 0.0
         recurring_variable_counted = set()
+        # Postes des charges fixes du mois (détail lu par l'assistant, sans effet sur les calculs)
+        fixed_items = []
 
         for t in existing_txs:
             # Filtrer par compte cible si applicable (flux externes réels uniquement)
@@ -1158,6 +1160,8 @@ def run_simulation(
                     planned_transfers_in += abs(t.amount)
             elif (t.type in ("expense_fixed", "transfer") and is_out):
                 existing_fixed_total += abs(t.amount)
+                fixed_items.append({"description": t.description, "amount": round(abs(t.amount), 2),
+                                    "date": t.date_operation.isoformat() if t.date_operation else None, "planned": True})
                 if t.type == "transfer":
                     planned_transfers_out += abs(t.amount)
             elif t.type == "expense_var" and is_out:
@@ -1215,6 +1219,8 @@ def run_simulation(
                         planned_transfers_in += effective_amt
                 elif is_outgoing:
                     theoretical_fixed_for_month += effective_amt
+                    fixed_items.append({"description": rec.description, "amount": round(effective_amt, 2),
+                                        "day": rec.day_of_month, "frequency": (rec.frequency or "monthly").lower()})
                     if rec.type == "transfer":
                         planned_transfers_out += effective_amt
                     if rec.id in recurring_variable_share:
@@ -1468,6 +1474,9 @@ def run_simulation(
             "income_usual": round(other_income_avg * month_share, 2),
             "pay_expected": round(salary_floor, 2),
             "income_pay": round(baseline_income - existing_income_total - theoretical_income_for_month - other_income_avg * month_share, 2),
+            "fixed_items": fixed_items + ([{"description": "usual charges without a recurrence (average)",
+                                            "amount": round(unplanned_fixed_avg * month_share, 2), "average": True}]
+                                          if unplanned_fixed_avg * month_share >= 0.01 else []),
             "baseline_fixed": round(fixed_expense_actual, 2),
             "baseline_variable": round(var_expense_actual, 2),
             "baseline_inflation_delta": round(inflation_delta_actual, 2),

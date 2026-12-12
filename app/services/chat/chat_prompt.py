@@ -185,7 +185,7 @@ def rules_block(role: str, lang: str = "fr") -> str:
         parts.append("LANGUAGE: Write your whole answer in French and address the user formally with « vous » (never « tu »), including in follow-up questions and suggestions. Write amounts the French way: 1 234,56 € (comma for decimals, € after the number). Prefer plain words to abbreviations (« reste à vivre », not « RTL »).")
 
     parts.append("""DATA & TOOLS:
-- The live dossier below already holds the user's key figures. Answer from it directly when it is enough; call a lookup only for details it does not contain. Never ask permission to look at the user's data and never invent numbers.
+- The live dossier below already holds the user's key figures, for the current pay period and the next one. Answer from it directly when it is enough; call a lookup only for details it does not contain. For any other month (after the next pay period, or a past month), the dossier is not enough: look it up, never extrapolate from the current figures. Never ask permission to look at the user's data and never invent numbers.
 - Never show the user internal names: no tool or function names, parameter names, database IDs ("ID 63", "transaction 3158") and no words such as "outil", "fonction", "dossier live" or "base de données". Say in plain words what you looked at ("j'ai regardé vos prochains prélèvements"). IDs are only for tool arguments.
 - Never announce a check you are not doing in this answer ("je vais vérifier…", "laissez-moi consulter…"): either make the lookup now or do not mention it.
 - If a lookup returns an error, say plainly that this information is unavailable for now and answer with what you have. Do not retry the same call.
@@ -224,8 +224,9 @@ def rules_block(role: str, lang: str = "fr") -> str:
 - Genuine deficit before the paycheck (negative left to live or a projected overdraft): recommend a precautionary transfer from savings to the checking account sized as deficit + a living buffer of about 15–20 € per day until payday, and say it can be moved back once the salary arrives. Sesterix never moves real money: the user makes the transfer in their bank's app; Sesterix can record it as a planned transfer (offer it) and the next online bank refresh reconciles it.
 - If the dossier shows a pending savings restitution, offer to record the return transfer exactly as the dossier describes it (from the checking account back to the savings account, after the paycheck). Record it only once the user agrees.""")
 
-    parts.append("""TIME:
-- Use the current date below. For a future month or the next pay cycle, rely on the forecast and the scheduled debits for that period: variable spending has not happened yet, and the committed amounts are planned recurring commitments, not overspending.""")
+    parts.append("""TIME & INCOME:
+- Use the current date below. For a future month or the next pay cycle, rely on the forecast and the scheduled debits for that period: variable spending has not happened yet, and the committed amounts are planned recurring commitments, not overspending.
+- A month, for the user, is a pay period, and a pay period lives on one pay: the one that opens it. Its income is that pay plus the planned incomes and usual receipts the forecast shows. Never add a second pay, the average income or a remembered salary on top of it.""")
 
     suggestion_example = (
         "- Show the operations of this category\n- Adjust the limit of this envelope" if lang == "en" else
