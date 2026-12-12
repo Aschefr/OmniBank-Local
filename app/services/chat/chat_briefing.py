@@ -8,14 +8,8 @@ import logging
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from app.models import (
-    Account, Transaction, Budget, BudgetAllocation,
-    RecurrenceTemplate, GlobalConfig
-)
-from app.services.finance_engine import (
-    calculate_balances, get_net_worth, calculate_rest_to_live,
-    predict_next_paycheck, get_main_account, get_base_currency
-)
+from app.models import Account, Transaction
+from app.services.finance_engine import calculate_balances, get_net_worth, get_main_account, get_base_currency
 
 logger = logging.getLogger(__name__)
 
@@ -45,100 +39,36 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
         main_acc_name = main_acc.name if main_acc else "main account"
         main_acc_bal = balances_reconciled.get(main_acc.id, 0.0) if main_acc else 0.0
 
-        # Categorize liquid savings and secondary accounts
-        savings_accounts = []
-        secondary_checking_accounts = []
-        for acc in accounts:
-            if main_acc and acc.id == main_acc.id:
-                continue
-            acc_type_lower = (acc.type or "").lower()
-            acc_name_lower = (acc.name or "").lower()
-            is_loan = any(k in acc_type_lower for k in ['prêt', 'pret', 'emprunt', 'loan', 'crédit', 'credit'])
-            if is_loan:
-                continue
-            if any(k in acc_type_lower for k in ['livret', 'épargne', 'epargne', 'savings']) or any(k in acc_name_lower for k in ['livret', 'épargne', 'epargne', 'csl', 'ldd', 'lep', 'pel', 'cel']):
-                savings_accounts.append(acc)
-            else:
-                secondary_checking_accounts.append(acc)
-
-        liquid_savings_total = sum(max(balances_reconciled.get(a.id, 0.0), 0.0) for a in savings_accounts)
+        from app.services.chat import figures
+        split = figures.split_accounts(db, balances_reconciled, main_acc)
+        savings_accounts = split["savings"]
+        secondary_checking_accounts = split["secondary"]
+        liquid_savings_total = split["available_savings"]
         savings_detail_str = ", ".join(f"{a.name}: {balances_reconciled.get(a.id, 0.0):.2f} {base_curr}" for a in savings_accounts) if savings_accounts else "None"
         sec_detail_str = ", ".join(f"{a.name}: {balances_reconciled.get(a.id, 0.0):.2f} {base_curr}" for a in secondary_checking_accounts) if secondary_checking_accounts else None
 
         # 2. Reste à Vivre & Paycheck
-        paycheck = predict_next_paycheck(db)
-        next_pay_date = paycheck.get("date")
-        pay_amount = paycheck.get("amount", 0.0)
-        rtl = calculate_rest_to_live(db, today, next_pay_date)
-        
-        days_until_paycheck = 30
-        if isinstance(next_pay_date, date):
-            days_until_paycheck = max(1, (next_pay_date - today).days)
-        daily_budget = round(rtl / days_until_paycheck, 2) if rtl > 0 else 0.0
+        period = figures.pay_period(db, today)
+        next_pay_date = period["next_pay_date"]
+        pay_amount = period["pay_amount"]
+        rtl = period["rest_to_live"]
+        days_until_paycheck = period["days_until_paycheck"]
+        daily_budget = period["daily_budget"]
 
-        # Overdraft warning
-        from app.services.finance_engine import get_overdraft_warning
-        od_warning = get_overdraft_warning(db)
+        # Overdraft: only genuine unmitigated overdrafts before next paycheck count as real
+        od = figures.overdraft(db, next_pay_date)
+        od_warning = od["warning"]
+        has_real_overdraft = od["real"]
+        is_covered_overdraft = od["covered"]
+        is_after_pay_overdraft = od["after_pay"]
 
-        # Real overdraft check: only genuine unmitigated overdrafts before next paycheck
-        has_real_overdraft = False
-        is_covered_overdraft = False
-        is_after_pay_overdraft = False
-        if od_warning:
-            is_after_pay_overdraft = bool(od_warning.get("is_after_next_paycheck") or (isinstance(next_pay_date, date) and od_warning["date"] > next_pay_date))
-            is_covered_overdraft = bool(od_warning.get("covered_by_income"))
-            if not is_after_pay_overdraft and not is_covered_overdraft:
-                has_real_overdraft = True
-
-        # Recommended Bridge Transfer calculation (Deficit + Vital Daily Living Buffer)
-        # ONLY triggered if there is an actual checking account deficit before payday (negative RTL or unmitigated overdraft)
-        rec_bridge_transfer = None
-        cashflow_deficit = max(0.0, -rtl) if rtl < 0 else 0.0
-        od_deficit = 0.0
-        if has_real_overdraft:
-            od_bal = od_warning.get("with_income_risk_amount", od_warning.get("projected_balance", 0.0))
-            od_deficit = max(0.0, -od_bal)
-            
-        deficit_to_cover = max(cashflow_deficit, od_deficit)
-        if deficit_to_cover > 0 and liquid_savings_total > 0:
-            vital_daily_allowance = 15.0  # realistic floor for food and basic transit
-            vital_buffer = round(vital_daily_allowance * days_until_paycheck, 2)
-            total_transfer_needed = round(deficit_to_cover + vital_buffer, 0)
-            rec_bridge_transfer_rounded = int(((total_transfer_needed + 9) // 10) * 10)
-            rec_bridge_transfer = {
-                "amount": rec_bridge_transfer_rounded,
-                "deficit_covered": round(deficit_to_cover, 2),
-                "vital_buffer": round(vital_buffer, 2),
-                "vital_daily": vital_daily_allowance,
-                "days": days_until_paycheck
-            }
+        # Recommended Bridge Transfer (deficit + vital daily living buffer), only for a real deficit before payday
+        rec_bridge_transfer = figures.bridge_transfer(rtl, od, liquid_savings_total, days_until_paycheck)
 
         # 3. Savings Reserved (Tirelires)
-        savings_budgets = db.query(Budget).filter(
-            Budget.envelope_type == "savings",
-            Budget.is_closed == False
-        ).all()
-        savings_total = 0.0
-        active_savings_goals = []
-        for sb in savings_budgets:
-            allocs = db.query(BudgetAllocation).filter(BudgetAllocation.budget_id == sb.id).all()
-            alloc_bal = sum(a.amount for a in allocs)
-            txs = db.query(Transaction).filter(
-                Transaction.budget_id == sb.id,
-                (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-            ).all()
-            tx_inc = sum(abs(t.amount) for t in txs if t.type == "income")
-            tx_exp = sum(abs(t.amount) for t in txs if t.type != "income")
-            cur_saved = round((tx_inc - tx_exp) + alloc_bal, 2)
-            savings_total += max(cur_saved, 0.0)
-            if cur_saved > 0 or (sb.monthly_amount and sb.monthly_amount > 0):
-                pct = round((cur_saved / sb.monthly_amount * 100), 1) if sb.monthly_amount and sb.monthly_amount > 0 else 0.0
-                active_savings_goals.append({
-                    "name": sb.name,
-                    "saved": cur_saved,
-                    "target": sb.monthly_amount,
-                    "pct": pct
-                })
+        piggy = figures.piggy_banks(db)
+        savings_total = piggy["total"]
+        active_savings_goals = piggy["goals"]
 
         # 4. Multi-month Historical Averages (3 months)
         three_months_ago = today - timedelta(days=90)
