@@ -42,6 +42,7 @@ from app.migrations.versions import (
     v36_autopilot_master_switch,
     v37_system_notifications,
     v38_recurrence_excluded_months,
+    v39_ai_fact_valid_until,
 )
 
 ALL_MIGRATIONS: List[Migration] = [
@@ -82,4 +83,5 @@ ALL_MIGRATIONS: List[Migration] = [
     Migration(v36_autopilot_master_switch.VERSION, v36_autopilot_master_switch.DESCRIPTION, v36_autopilot_master_switch.upgrade),
     Migration(v37_system_notifications.VERSION, v37_system_notifications.DESCRIPTION, v37_system_notifications.upgrade),
     Migration(v38_recurrence_excluded_months.VERSION, v38_recurrence_excluded_months.DESCRIPTION, v38_recurrence_excluded_months.upgrade),
+    Migration(v39_ai_fact_valid_until.VERSION, v39_ai_fact_valid_until.DESCRIPTION, v39_ai_fact_valid_until.upgrade),
 ]

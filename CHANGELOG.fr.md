@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Assistant : ce qu'il retient est désormais daté. Il voit le jour où chaque information a été notée et donne la priorité aux chiffres actuels : une ancienne note sur la paie ne s'ajoute plus à la prochaine paie. Une information temporaire (remboursement attendu, prime ponctuelle) peut porter une date de fin, après laquelle l'assistant ne s'en sert plus. La fenêtre Mémoire de l'assistant affiche ces dates et grise les informations passées, qui restent supprimables.
 - Le jour de paie (jour du mois, catégorie de paie, seuil minimum) se règle désormais dans Réglages → Général, et non plus dans le panneau de synthèse.
 - Journal et Historique sur tablette ou dans une fenêtre de moins de 1024 px : ils reprennent la présentation téléphone (cartes avec pastille d'état, en-tête compact « Période », « ⋯ » et « + Opération », appui sur une carte pour la modifier) au lieu des anciennes cartes étiquetées, et l'en-tête n'affiche plus ses boutons en double.
 - Journal et Historique sur ordinateur : la colonne « Rapproché » est désormais toujours la dernière, juste avant les actions. Les actions de ligne se réduisent à un crayon « Modifier » et un menu « ⋯ » (ignorer l'échéance, dupliquer, supprimer). Le tableau ne déborde plus de la page dans une fenêtre plus étroite : les colonnes courtes gardent une largeur fixe, la description prend le reste et les noms longs se coupent avec « … ».

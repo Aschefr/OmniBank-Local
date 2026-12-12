@@ -239,31 +239,13 @@ def rules_block(role: str, lang: str = "fr") -> str:
 ```""")
 
     parts.append("""MEMORY:
-- When the user shares a lasting fact (project, salary or rent change, temporary commitment with its end date, preference), save it with store_financial_fact under a descriptive snake_case key, without asking. Update it with the same key when it changes; remove it with forget_financial_fact when the user says it is no longer true or asks you to forget it.
+- When the user shares a lasting fact (project, salary or rent change, temporary commitment with its end date, preference), save it with store_financial_fact under a descriptive snake_case key, without asking. For a temporary fact (an expected refund, a one-off bonus, this month's situation), also pass valid_until: the last day it is true (YYYY-MM-DD). Update it with the same key when it changes; remove it with forget_financial_fact when the user says it is no longer true or asks you to forget it.
 - Call store_financial_fact BEFORE writing that something is noted or saved. Never write "noted", "saved" or "I'll remember" unless you called it in this answer.""")
 
     return "\n\n".join(parts)
 
 
 # ── Couche 4 : contexte live ───────────────────────────────────────────────────
-
-def _load_facts(db: Session, user_name: Optional[str], session_id: Optional[int]) -> Dict[str, str]:
-    user_id = None
-    if user_name:
-        user = db.query(OrgUser).filter(OrgUser.name == user_name).first()
-        if user:
-            user_id = user.id
-    query = db.query(AIFact)
-    if user_id:
-        query = query.filter((AIFact.user_id == user_id) | (AIFact.user_id.is_(None)))
-    else:
-        query = query.filter(AIFact.user_id.is_(None))
-    if session_id:
-        query = query.filter((AIFact.session_id == session_id) | (AIFact.session_id.is_(None)))
-    else:
-        query = query.filter(AIFact.session_id.is_(None))
-    return {f.fact_key: f.fact_value for f in query.all()}
-
 
 def _knowledge_query(db: Optional[Session], session_id: Optional[int], user_query: Optional[str]):
     """Question courante et messages précédents de l'utilisateur (du plus ancien au plus récent)."""
@@ -312,8 +294,8 @@ def live_context_block(
 
     if db is not None:
         try:
-            facts = _load_facts(db, user_name, session_id)
-            parts.append("PERSISTENT USER FACTS (what you remember about the user):\n" + json.dumps(facts, ensure_ascii=False, indent=2))
+            from app.services.chat.facts import active_facts, facts_prompt_block
+            parts.append(facts_prompt_block(active_facts(db, user_name, session_id)))
         except Exception as e:
             logger.warning(f"Erreur lors du chargement des faits mémorisés pour le prompt IA: {e}")
 

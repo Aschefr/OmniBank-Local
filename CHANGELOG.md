@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Assistant: what it remembers is now dated. It sees the day each fact was noted and gives priority to your current figures, so an old note about your pay is no longer added to the next pay. A temporary fact (expected refund, one-off bonus) can carry an end date, after which the assistant stops using it. The assistant's memory window shows these dates and dims past facts, which you can still delete.
 - Pay day (day of the month, pay category, minimum threshold) is now set in Settings → General instead of the summary panel.
 - Journal and History on a tablet or a window narrower than 1024 px: they now use the phone layout (cards with the status chip, compact header with "Period", "⋯" and "+ Operation", tap a card to edit) instead of the old labelled cards, and the header no longer shows its buttons twice.
 - Journal and History on a computer: the Reconciled column now always comes last, just before the actions. The row actions shrink to an Edit pencil and a "⋯" menu (skip the occurrence, duplicate, delete). The table no longer spills out of the page in a narrower window: short columns keep a fixed width, the description takes the rest, and long names are cut with "…".

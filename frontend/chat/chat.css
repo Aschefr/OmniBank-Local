@@ -1195,6 +1195,24 @@ body.theme-dark .chat-bubble.ai code:not(pre code) {
     width: 28%;
     word-break: break-all;
 }
+.ai-memory-key { min-width: 0; }
+.ai-memory-dates, .ai-memory-expired {
+    font-family: Inter, sans-serif;
+    font-weight: 400;
+    word-break: normal;
+}
+.ai-memory-dates { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.ai-memory-dates span { white-space: nowrap; }
+.ai-memory-expired {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: rgba(128, 128, 128, 0.12);
+    max-width: 100%;
+}
 .ai-memory-cell-val { width: 40%; }
 .ai-memory-cell-scope { width: 18%; white-space: nowrap; }
 .ai-memory-cell-action { width: 14%; text-align: right; white-space: nowrap; }

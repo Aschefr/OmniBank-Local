@@ -245,7 +245,7 @@ function MemoryEditor({sessionId,t}:{sessionId:number|null;t(key:string):string}
                     </tr>
                 </thead>
                 <tbody id="aiMemoryListContainer">
-                    <MemoryFacts facts={facts} t={t} save={(fact,value) => {void update(() => saveFact(user,fact.fact_key,value,fact.session_id),'chat_memory_updated');}}
+                    <MemoryFacts facts={facts} t={t} date={value => formatDate(value)} save={(fact,value) => {void update(() => saveFact(user,fact.fact_key,value,fact.session_id),'chat_memory_updated');}}
                         remove={id => {if (window.confirm(t('chat_memory_forget_confirm'))) void update(() => forgetFact(id),'chat_memory_forgotten');}}/>
                 </tbody>
             </table>

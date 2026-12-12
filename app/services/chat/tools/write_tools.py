@@ -802,70 +802,25 @@ def generate_csv_export_link_tool(
         "matching_records_count": len(records)
     }
 
-def store_financial_fact_tool(db: Session, key: str, value: str, private_to_session: bool = False, session_id: int = None, user_name: str = None) -> dict:
-    from app.models import AIFact, OrgUser
+def store_financial_fact_tool(db: Session, key: str, value: str, private_to_session: bool = False, session_id: int = None, user_name: str = None, valid_until: str = None) -> dict:
+    from app.services.chat.facts import upsert_fact
     try:
-        logger.info(f"[store_financial_fact_tool] key={key}, value={value}, private={private_to_session}, session_id={session_id}, user_name={user_name}")
-        user_id = None
-        if user_name:
-            user = db.query(OrgUser).filter(OrgUser.name == user_name).first()
-            if user:
-                user_id = user.id
-        
-        # Check if fact already exists
-        query = db.query(AIFact).filter(AIFact.fact_key == key)
-        if user_id:
-            query = query.filter(AIFact.user_id == user_id)
-        else:
-            query = query.filter(AIFact.user_id.is_(None))
-            
-        if private_to_session and session_id:
-            query = query.filter(AIFact.session_id == session_id)
-        else:
-            query = query.filter(AIFact.session_id.is_(None))
-            
-        existing = query.first()
-        if existing:
-            existing.fact_value = str(value)
-        else:
-            new_fact = AIFact(
-                user_id=user_id,
-                session_id=session_id if private_to_session else None,
-                fact_key=key,
-                fact_value=str(value)
-            )
-            db.add(new_fact)
-        db.commit()
+        logger.info(f"[store_financial_fact_tool] key={key}, value={value}, private={private_to_session}, session_id={session_id}, user_name={user_name}, valid_until={valid_until}")
+        fact = upsert_fact(db, key, value, user_name=user_name, session_id=session_id,
+                           private_to_session=private_to_session, valid_until=valid_until)
         logger.info(f"[store_financial_fact_tool] Fact '{key}' successfully saved.")
-        return {"success": True, "ok": True, "message": f"Fact '{key}' successfully saved."}
+        res = {"success": True, "ok": True, "message": f"Fact '{key}' successfully saved."}
+        if valid_until and not fact.valid_until:
+            res["note"] = "valid_until ignored: expected YYYY-MM-DD."
+        return res
     except Exception as e:
         logger.error(f"[store_financial_fact_tool] Error saving fact '{key}': {e}", exc_info=True)
         return {"success": False, "ok": False, "error": str(e)}
 
 def forget_financial_fact_tool(db: Session, key: str, private_to_session: bool = False, session_id: int = None, user_name: str = None) -> dict:
-    from app.models import AIFact, OrgUser
+    from app.services.chat.facts import forget_fact
     try:
-        user_id = None
-        if user_name:
-            user = db.query(OrgUser).filter(OrgUser.name == user_name).first()
-            if user:
-                user_id = user.id
-                
-        query = db.query(AIFact).filter(AIFact.fact_key == key)
-        if user_id:
-            query = query.filter(AIFact.user_id == user_id)
-        else:
-            query = query.filter(AIFact.user_id.is_(None))
-            
-        if private_to_session and session_id:
-            query = query.filter(AIFact.session_id == session_id)
-        else:
-            query = query.filter(AIFact.session_id.is_(None))
-            
-        fact = query.first()
-        if fact:
-            db.delete(fact)
-            db.commit()
+        if forget_fact(db, key, user_name=user_name, session_id=session_id, private_to_session=private_to_session):
             return {"success": True, "ok": True, "message": f"Fact '{key}' successfully forgotten."}
         return {"success": False, "ok": False, "message": f"Fact '{key}' not found."}
     except Exception as e:

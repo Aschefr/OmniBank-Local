@@ -502,6 +502,7 @@ def _execute_chat_action_unlocked(
             private_to_session=params.get("private_to_session", False),
             session_id=params.get("session_id"),
             user_name=user_name or params.get("user_name"),
+            valid_until=params.get("valid_until"),
         )
     elif action == "forget_financial_fact":
         res = forget_financial_fact_tool(
@@ -1334,7 +1335,7 @@ async def _run_generation_task(
                             elif fn_name == "trigger_bank_sync":
                                 tool_result = trigger_bank_sync_tool(db, force_write=False)
                             elif fn_name == "store_financial_fact":
-                                tool_result = store_financial_fact_tool(db, fn_args.get("key"), fn_args.get("value"), fn_args.get("private_to_session", False), session_id=session.id, user_name=req.user_name)
+                                tool_result = store_financial_fact_tool(db, fn_args.get("key"), fn_args.get("value"), fn_args.get("private_to_session", False), session_id=session.id, user_name=req.user_name, valid_until=fn_args.get("valid_until"))
                                 await _emit(f"data: {json.dumps({'fact_update': {'action': 'store', 'key': fn_args.get('key')}})}\n\n")
                             elif fn_name == "forget_financial_fact":
                                 tool_result = forget_financial_fact_tool(db, fn_args.get("key"), fn_args.get("private_to_session", False), session_id=session.id, user_name=req.user_name)

@@ -279,6 +279,7 @@ class AIFactBase(BaseModel):
 class AIFactCreate(AIFactBase):
     private_to_session: Optional[bool] = False
     user_name: Optional[str] = None
+    valid_until: Optional[date] = None   # absent : la date de fin existante est gardée
 
 class AIFactUpdate(BaseModel):
     fact_value: str
@@ -286,6 +287,9 @@ class AIFactUpdate(BaseModel):
 class AIFactOut(AIFactBase):
     id: int
     user_name: Optional[str] = None
+    valid_until: Optional[date] = None
+    noted_on: Optional[date] = None
+    expired: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

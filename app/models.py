@@ -303,6 +303,7 @@ class AIFact(Base):
     session_id = Column(Integer, ForeignKey("chat_sessions.id", ondelete="CASCADE"), nullable=True)
     fact_key = Column(String, nullable=False, index=True)
     fact_value = Column(String, nullable=False)
+    valid_until = Column(Date, nullable=True)  # dernier jour où le fait est vrai (fait temporaire) ; ensuite plus montré au modèle
     created_at = Column(DateTime, default=_utcnow)
     updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
 

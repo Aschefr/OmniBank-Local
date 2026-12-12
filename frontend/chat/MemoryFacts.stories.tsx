@@ -22,6 +22,16 @@ export const EditAndForget:StoryObj<typeof MemoryFacts>={
         await expect(args.remove).toHaveBeenCalledWith(18);
     },
 };
+export const DatesEtFaitPasse:StoryObj<typeof MemoryFacts>={
+    args:{facts:[{id:21,fact_key:'prime_decembre',fact_value:'500 €',session_id:null,noted_on:'2026-12-01',valid_until:'2026-12-31',expired:false},
+        {id:22,fact_key:'remboursement_lundi',fact_value:'50 €',session_id:null,noted_on:'2026-11-20',valid_until:'2026-11-23',expired:true}],
+        t:key=>({config_ai_memory_noted_on:'Noté le {date}',config_ai_memory_valid_until:'valable jusqu\'au {date}'} as Record<string,string>)[key] ?? key},
+    play:async({canvas})=>{
+        await expect(canvas.getByText('Noté le 2026-12-01')).toBeVisible();
+        await expect(canvas.getByText('valable jusqu\'au 2026-12-31')).toBeVisible();
+        await expect(canvas.getAllByText('config_ai_memory_expired')).toHaveLength(1);
+    },
+};
 export const Empty:StoryObj<typeof MemoryFacts>={
     args:{facts:[]},play:async({canvas})=>{await expect(canvas.getByText('config_ai_memory_no_facts')).toBeVisible();},
 };

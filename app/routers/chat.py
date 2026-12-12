@@ -584,6 +584,7 @@ async def autocategorize(req: AutoCatRequest, db: Session = Depends(get_db)):
 
 @router.get("/facts", response_model=List[AIFactOut])
 def get_ai_facts(user_name: Optional[str] = None, db: Session = Depends(get_db)):
+    from app.services.chat.facts import is_expired, noted_on
     try:
         user_id = None
         if user_name:
@@ -614,6 +615,9 @@ def get_ai_facts(user_name: Optional[str] = None, db: Session = Depends(get_db))
                 session_id=f.session_id,
                 user_id=f.user_id,
                 user_name=u_name,
+                valid_until=f.valid_until,
+                noted_on=noted_on(f),
+                expired=is_expired(f),
             ))
         return res
     except Exception as e:
@@ -622,38 +626,11 @@ def get_ai_facts(user_name: Optional[str] = None, db: Session = Depends(get_db))
 
 @router.post("/facts")
 def update_or_create_ai_fact(req: AIFactCreate, db: Session = Depends(get_db)):
+    from app.services.chat.facts import KEEP, upsert_fact
     try:
-        user_id = None
-        if req.user_name:
-            user = db.query(OrgUser).filter(OrgUser.name == req.user_name).first()
-            if user:
-                user_id = user.id
-
-        query = db.query(AIFact).filter(AIFact.fact_key == req.fact_key)
-        if user_id:
-            query = query.filter(AIFact.user_id == user_id)
-        else:
-            query = query.filter(AIFact.user_id.is_(None))
-
-        if req.private_to_session and req.session_id:
-            query = query.filter(AIFact.session_id == req.session_id)
-        else:
-            query = query.filter(AIFact.session_id.is_(None))
-
-        existing = query.first()
-
-        if existing:
-            existing.fact_value = req.fact_value
-        else:
-            new_fact = AIFact(
-                fact_key=req.fact_key,
-                fact_value=req.fact_value,
-                session_id=req.session_id if req.private_to_session else None,
-                user_id=user_id,
-            )
-            db.add(new_fact)
-
-        db.commit()
+        upsert_fact(db, req.fact_key, req.fact_value, user_name=req.user_name, session_id=req.session_id,
+                    private_to_session=bool(req.private_to_session),
+                    valid_until=req.valid_until if "valid_until" in req.model_fields_set else KEEP)
         return {"ok": True}
     except Exception as e:
         db.rollback()
