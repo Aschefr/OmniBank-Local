@@ -19,7 +19,7 @@ from dateutil.relativedelta import relativedelta
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.models import BankConnection, RecurrenceTemplate, Transaction
+from app.models import Account, BankConnection, RecurrenceTemplate, Transaction
 from app.services.budget_service import budget_period, is_org_mode
 from app.services.finance_engine import get_base_currency, rest_to_live_per_day
 
@@ -309,6 +309,11 @@ def _health(f: dict) -> str:
     return "ok"
 
 
+def _account_name(db: Session, account_id: Optional[int]) -> Optional[str]:
+    acc = db.query(Account).filter(Account.id == account_id).first() if account_id else None
+    return acc.name if acc else None
+
+
 def facts(db: Session, today: Optional[date] = None) -> dict:
     """Les faits du point, sans IA. Réutilise le tableau de bord et la prévision du Cockpit (mis en cache)."""
     from app.routers.simulator import get_forecast_summary, get_forecast_tracking_route
@@ -318,13 +323,16 @@ def facts(db: Session, today: Optional[date] = None) -> dict:
     cur, prev, nxt, start, end = _period_dates(db, today)
     templates = _templates(db)
     dash = get_dashboard_stats(db) or {}
+    # Le compte choisi en haut du Cockpit (sinon tous) : Le point et les tuiles parlent du même périmètre
+    from app.services.cockpit_warmup import _selected_account
+    account_id = _selected_account(db)
     try:
-        forecast = get_forecast_summary(account_id=None, db=db)
+        forecast = get_forecast_summary(account_id=account_id, db=db)
     except Exception as e:
         logger.warning(f"[Point] Prévision indisponible : {e}")
         forecast = None
     try:
-        tracking = get_forecast_tracking_route(account_id=None, db=db)
+        tracking = get_forecast_tracking_route(account_id=account_id, db=db)
     except Exception as e:
         logger.warning(f"[Point] Suivi de la prévision indisponible : {e}")
         tracking = None
@@ -353,7 +361,8 @@ def facts(db: Session, today: Optional[date] = None) -> dict:
         "new_subscriptions": new,
         "late": _late(db, templates, dash),
         "overdraft": dash.get("overdraft_warning"),
-        "forecast": {"end_balance": cycle.get("projected_end_balance"),
+        "forecast": {"end_balance": cycle.get("end_of_cycle_balance"),
+                     "account": _account_name(db, account_id), "pay_cycle": bool(cycle.get("next_pay_date")),
                      "status": (tracking or {}).get("status") if (tracking or {}).get("available") else None,
                      "gap": (tracking or {}).get("gap")} if cycle or tracking else None,
         "pace": _pace(db, start, today),

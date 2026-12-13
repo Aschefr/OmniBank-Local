@@ -23,7 +23,7 @@ def pay_period(db: Session, today: Optional[date] = None) -> dict:
     rtl = calculate_rest_to_live(db, today, next_pay_date)
     # Le calcul du Cockpit et du point ; sans date de paie connue, sur 30 jours
     per_day = rest_to_live_per_day(rtl, next_pay_date if next_pay_date else today + timedelta(days=30), today)
-    return {"paycheck": paycheck, "next_pay_date": next_pay_date, "pay_amount": paycheck.get("amount", 0.0),
+    return {"paycheck": paycheck, "next_pay_date": next_pay_date, "pay_amount": paycheck.get("expected_amount", paycheck.get("amount", 0.0)),
             "rest_to_live": rtl, "days_until_paycheck": per_day["days"], "daily_budget": per_day["per_day"]}
 
 

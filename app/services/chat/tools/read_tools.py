@@ -203,7 +203,7 @@ def get_upcoming_expenses_tool(
         },
         "next_paycheck": {
             "date": next_pay_str,
-            "amount_euros": paycheck.get("amount", 0.0)
+            "amount_euros": paycheck.get("expected_amount", paycheck.get("amount", 0.0))
         },
         "summary": {
             "total_upcoming_expenses_count": len(items),
@@ -1061,7 +1061,7 @@ def get_financial_summary_tool(db: Session, *args, **kwargs) -> dict:
         "recommended_bridge_transfer": rec_bridge,
         "next_predicted_paycheck": {
             "date": next_pay_date.isoformat() if isinstance(next_pay_date, date) else str(next_pay_date),
-            "amount": paycheck["amount"],
+            "amount": paycheck.get("expected_amount", paycheck["amount"]),
             "is_override": paycheck["is_override"],
             "logical_period": paycheck["logical_period"]
         }

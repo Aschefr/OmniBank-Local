@@ -113,7 +113,7 @@ def detect_anomalies_and_subscriptions_tool(db: Session) -> dict:
         from app.services.finance_engine import predict_next_paycheck
         pay_info = predict_next_paycheck(db)
         next_pay = pay_info.get("date") if pay_info else None
-        pay_amount = float(pay_info.get("amount", 0.0) or 0.0) if pay_info else 0.0
+        pay_amount = float(pay_info.get("expected_amount", pay_info.get("amount", 0.0)) or 0.0) if pay_info else 0.0
 
         od = get_overdraft_warning(db)
         if od:

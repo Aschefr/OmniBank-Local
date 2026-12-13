@@ -36,6 +36,8 @@ export const overview = controllerMethods<{}>()({
     _apIsPopoverOpen: false,
     _apListenerBound: false,
     _forecastSummary: null as Forecast | null,
+    // Compte de la prévision reçue ('' = tous) : la tuile « Fin de cycle » n'affiche pas celle d'un autre compte
+    _forecastAccountKey: null as string | null,
     _pendingData: null as Pending | null,
     _currentSheetTileKey: '',
     _cachedCockpitTileData: {} as Record<string,Tile>,
@@ -83,11 +85,18 @@ export const overview = controllerMethods<{}>()({
             const fs = await (pending || API.get<Forecast>('/api/simulator/forecast-summary' + simAccParam));
             if (fs) {
                 this._forecastSummary = fs;
+                this._forecastAccountKey = simAccParam.replace('?account_id=', '');
                 this._renderCockpitForecast();
+                // La tuile « Fin de cycle » lit la prévision : redessinée à son arrivée
+                if (this._stats) this._renderCockpit();
             }
         } catch (err) {
             console.warn('[OverviewView] Erreur chargement forecast summary:', err);
         }
+    },
+
+    _simAccountKey() {
+        return this._selectedAccountId ? String(this._selectedAccountId) : '';
     },
 
     async loadData() {

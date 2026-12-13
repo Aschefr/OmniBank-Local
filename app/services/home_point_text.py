@@ -347,9 +347,12 @@ def details(f: dict, lang: str = "fr") -> list:
                   "ahead": ("en avance sur la prévision", "ahead of the forecast"),
                   "behind": ("en retard sur la prévision", "behind the forecast")}.get(fc.get("status") or "")
         sub = (f"réel {status[0]}" if fr else f"actual {status[1]}") if status else ""
-        # Tous les comptes et livrets : à côté d'une tuile filtrée sur un compte, la ligne doit dire sa portée
-        out.append(_line("forecast", "Solde prévu en fin de période, tous comptes" if fr else "Projected end-of-period balance, all accounts",
-                         m(fc["end_balance"]), "", sub, {"view": "simulator"}))
+        # Le même chiffre que la tuile « Fin de cycle » du Cockpit, sur le compte qu'elle montre : la ligne dit sa portée
+        scope = fc.get("account") or ("tous comptes" if fr else "all accounts")
+        when = (("la veille de la paie" if fr else "the day before pay") if fc.get("pay_cycle") else
+                ("en fin de mois" if fr else "at month end"))
+        out.append(_line("forecast", f"Solde prévu {when}, {scope}" if fr else f"Projected balance {when}, {scope}",
+                         m(fc["end_balance"]), "danger" if fc["end_balance"] < 0 else "", sub, {"view": "simulator"}))
     p = f.get("pace")
     if p:
         out.append(_line("pace", "Dépenses courantes" if fr else "Everyday spending", m(p["spent"]),

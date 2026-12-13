@@ -352,3 +352,11 @@ def test_summary_without_rest_to_live_gives_no_amount_per_day():
     assert "par jour" not in T.summary(f, "fr")
     rav_line = next(line for line in T.details(f, "fr") if line["kind"] == "rav")
     assert "par jour" not in str(rav_line)
+
+
+def test_forecast_line_is_the_day_before_pay_on_the_cockpit_account():
+    f = _facts(forecast={"end_balance": -34.43, "account": "Compte courant", "pay_cycle": True, "status": None, "gap": None})
+    line = next(x for x in T.details(f, "fr") if x["kind"] == "forecast")
+    assert line["text"] == "Solde prévu la veille de la paie, Compte courant" and line["tone"] == "danger"
+    f = _facts(forecast={"end_balance": 900.0, "account": None, "pay_cycle": False, "status": None, "gap": None})
+    assert next(x for x in T.details(f, "fr") if x["kind"] == "forecast")["text"] == "Solde prévu en fin de mois, tous comptes"

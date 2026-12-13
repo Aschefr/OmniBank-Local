@@ -1,4 +1,5 @@
 import logging
+import statistics
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 from dateutil.relativedelta import relativedelta
@@ -498,6 +499,40 @@ def get_overdraft_warning(db: Session, account_id: int = None, current_date: dat
 
     return conservative_warning
 
+def expected_pay(pays_by_month: Dict[Tuple[int, int], float], overrides: Dict[Tuple[int, int], float],
+                 year: int, month: int, fallback: float) -> float:
+    """Paie attendue pour une période logique (année, mois) : la seule règle, lue par le simulateur, le Cockpit,
+    la barre latérale, le Journal et l'assistant. Un montant saisi à la main pour la période l'emporte ; dès qu'une
+    année de paies est connue, celle du même mois l'an passé (demi-13e mois et primes reviennent aux mêmes mois) ;
+    sinon la médiane des paies connues, que les primes ne tirent pas vers le haut ; à défaut, fallback."""
+    if (year, month) in overrides:
+        return overrides[(year, month)]
+    known = {k: a for k, a in pays_by_month.items() if a > 0}
+    if len({m for (_, m) in known}) >= 12:
+        same_month = [known[k] for k in sorted(known) if k[1] == month]
+        if same_month:
+            return same_month[-1]
+    return statistics.median(known.values()) if known else fallback
+
+
+def pays_from_history(history: list) -> Tuple[Dict[Tuple[int, int], float], Dict[Tuple[int, int], float]]:
+    """Paies connues et montants saisis à la main, par période logique, depuis l'historique de predict_next_paycheck."""
+    pays: Dict[Tuple[int, int], float] = {}
+    overrides: Dict[Tuple[int, int], float] = {}
+    for h in history or []:
+        lp = h.get("logical_period")
+        if h.get("amount") is None or h.get("is_placeholder") or not lp or "-" not in lp:
+            continue
+        try:
+            key = tuple(map(int, lp.split("-")))
+            pays[key] = float(h["amount"])
+            if h.get("is_override"):
+                overrides[key] = float(h["amount"])
+        except (ValueError, TypeError):
+            continue
+    return pays, overrides
+
+
 def predict_next_paycheck(db: Session):
     """
     Intelligently predict the next pay date and amount.
@@ -809,6 +844,7 @@ def predict_next_paycheck(db: Session):
                 return {
                     "date": o_date,
                     "amount": o_amount,
+                    "expected_amount": o_amount,
                     "is_override": True,
                     "is_period_validated": is_period_validated,
                     "validated_pay_date": validated_date,
@@ -834,9 +870,13 @@ def predict_next_paycheck(db: Session):
     val_date = db.query(GlobalConfig).filter(GlobalConfig.key == "last_validated_pay_date").first()
     validated_date = val_date.value if val_date else None
 
+    # Montant affiché et projeté : la règle saisonnière commune (amount reste la moyenne, seuil de détection des paies)
+    pays, overrides = pays_from_history(history_records)
+    expected_amount = round(expected_pay(pays, overrides, logical_y, logical_m, predicted_amount), 2) if predicted_amount > 0 else 0.0
     return {
         "date": next_pay_date,
         "amount": predicted_amount,
+        "expected_amount": expected_amount,
         "is_override": False,
         "is_period_validated": is_period_validated,
         "validated_pay_date": validated_date,

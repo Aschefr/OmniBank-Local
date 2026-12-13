@@ -93,7 +93,8 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     
     pay_info = predict_next_paycheck(db)
     next_pay_date = pay_info["date"]
-    next_pay_amount = pay_info["amount"]
+    # Montant affiché : la paie attendue (même règle que le simulateur), pas la moyenne des paies
+    next_pay_amount = pay_info.get("expected_amount", pay_info["amount"])
     is_pay_override = pay_info["is_override"]
     is_pay_validated = pay_info.get("is_period_validated", False)
     validated_pay_date = pay_info.get("validated_pay_date", None)

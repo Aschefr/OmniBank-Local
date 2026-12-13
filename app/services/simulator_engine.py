@@ -14,7 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import Account, Transaction, RecurrenceTemplate, Scenario, ScenarioEvent
-from app.services.finance_engine import calculate_balances, get_main_account
+from app.services.finance_engine import calculate_balances, expected_pay, get_main_account
 
 logger = logging.getLogger(__name__)
 import os as _os
@@ -785,8 +785,6 @@ def run_simulation(
     # reviennent aux mêmes mois), sinon la médiane des paies connues, que les primes ne tirent pas vers le haut. Un montant
     # saisi à la main pour une période reste prioritaire.
     pay_overrides = {}
-    known_pays = [a for a in historical_salary_by_month.values() if a > 0]
-    median_pay = statistics.median(known_pays) if known_pays else predicted_salary_for_account
     try:
         for h in (pay_info.get("history") or []) if predicted_salary > 0 else []:
             if h.get("is_override") and h.get("amount") and h.get("logical_period"):
@@ -794,22 +792,15 @@ def run_simulation(
                 pay_overrides[(oy, om)] = float(h["amount"])
     except (ValueError, TypeError, NameError):
         pay_overrides = {}
-    full_pay_year = len({mo for (_, mo), a in historical_salary_by_month.items() if a > 0}) >= 12
-    latest_pay_by_month = {}
-    for (hy, hm) in sorted(historical_salary_by_month):   # du plus ancien au plus récent : le plus récent l'emporte
-        if historical_salary_by_month[(hy, hm)] > 0:
-            latest_pay_by_month[hm] = historical_salary_by_month[(hy, hm)]
 
     def salary_floor_for_month(calendar_month: int, year: Optional[int] = None) -> float:
         if org_mode:
             return seasonal_real_income_by_calendar_month.get(calendar_month, org_regular_income)
         if predicted_salary_for_account <= 0:
             return 0.0
-        if year is not None and (year, calendar_month) in pay_overrides:
-            return pay_overrides[(year, calendar_month)]
-        if full_pay_year and latest_pay_by_month.get(calendar_month):
-            return latest_pay_by_month[calendar_month]
-        return median_pay or predicted_salary_for_account
+        # La règle commune (finance_engine.expected_pay), celle de la « Prochaine paie » affichée
+        return expected_pay(historical_salary_by_month, pay_overrides if year is not None else {},
+                            year or 0, calendar_month, predicted_salary_for_account) or predicted_salary_for_account
 
     # ── Cascade intelligente si aucun historique de dépenses variables (Cold Start) ──
     # Réservée à la trésorerie entière : un compte précis sans dépense variable n'en a simplement pas.
@@ -1688,6 +1679,24 @@ def _next_pay_period(db: Session, today: date, monthly_data: list) -> Optional[D
         return None
 
 
+def end_of_cycle_balance(monthly_data: list, next_pay_date: Optional[date]) -> Optional[float]:
+    """Solde prévu à la fin de la période en cours : la veille de la prochaine paie (mode personnel), sinon la fin du
+    mois. Le seul « fin de cycle » : tuile du Cockpit et Le point. Paie de seconde quinzaine : fin du mois qui la porte,
+    sa paie retirée ; paie de début de mois : fin du mois précédent."""
+    if not monthly_data:
+        return None
+    if not next_pay_date:
+        return monthly_data[0].get("baseline_end_balance")
+    key = next_pay_date.strftime("%Y-%m")
+    idx = next((i for i, r in enumerate(monthly_data) if r.get("month") == key), None)
+    if idx is None:
+        return None
+    row = monthly_data[idx]
+    if next_pay_date.day >= 15:
+        return round(float(row.get("baseline_end_balance") or 0.0) - float(row.get("income_pay") or 0.0), 2)
+    return monthly_data[idx - 1].get("baseline_end_balance") if idx > 0 else None
+
+
 def as_pay_period(row: Dict[str, Any], opening_pay: float) -> Dict[str, Any]:
     """Un mois projeté (calendaire) ramené à la période de paie qui s'y termine, quand la paie tombe en fin de mois :
     la période s'ouvre sur la paie reçue à la fin du mois précédent (`opening_pay`) et s'arrête la veille de la paie
@@ -1900,6 +1909,7 @@ def get_cockpit_forecast_summary(
         "total_expenses": m0_data.get("baseline_expense", 0.0),
         "projected_net": m0_data.get("baseline_net", 0.0),
         "projected_end_balance": m0_data.get("baseline_end_balance", 0.0),
+        "end_of_cycle_balance": end_of_cycle_balance(monthly_data, next_pay_date),
         "initial_balance": sim_result.get("initial_balance", 0.0)
     }
 
