@@ -18,14 +18,14 @@ _LOOKUP_RE = re.compile(
     re.IGNORECASE,
 )
 
-# « Je viens de le clôturer », « j'ai supprimé… », « c'est désormais arrêté » : une modification dite faite
+# « Je viens de le clôturer », « j'ai supprimé… », « j'ai ajouté… », « c'est désormais arrêté » : une modification dite faite
 _DONE_RE = re.compile(
     r"\bje viens d[e']\s?(?:le |la |les |l['’])?"
-    r"(?:cl[ôo]turer|supprimer|cr[ée]er|modifier|programmer|mettre à jour|suspendre|arr[êe]ter|ajuster|annuler)"
+    r"(?:cl[ôo]turer|supprimer|cr[ée]er|modifier|programmer|mettre à jour|suspendre|arr[êe]ter|ajuster|annuler|ajouter)"
     r"|\bj['’]ai (?:bien |donc |également )?(?:cl[ôo]tur[ée]|supprim[ée]|cr[ée][ée]|modifi[ée]|mis à jour|"
-    r"programm[ée]|ajust[ée]|suspendu|arr[êe]t[ée]|annul[ée]|proc[ée]d[ée] [àa])"
+    r"programm[ée]|ajust[ée]|suspendu|arr[êe]t[ée]|annul[ée]|ajout[ée]|proc[ée]d[ée] [àa])"
     r"|\best d[ée]sormais (?:arr[êe]t[ée]|cl[ôo]tur[ée]|supprim[ée]|suspendu|pris en compte|prise en compte)"
-    r"|\bi(?: have|['’]ve)? (?:just )?(?:closed|deleted|updated|changed|created|scheduled|cancell?ed|stopped|removed)\b",
+    r"|\bi(?: have|['’]ve)? (?:just )?(?:closed|deleted|updated|changed|created|scheduled|cancell?ed|stopped|removed|added)\b",
     re.IGNORECASE,
 )
 # « Nous allons suspendre… » : une modification annoncée comme décidée, sans carte

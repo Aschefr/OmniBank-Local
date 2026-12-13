@@ -364,7 +364,9 @@ def test_ordinary_sentences_are_not_lookup_claims(text):
 
 @pytest.mark.parametrize("text", ["Je viens de le clôturer pour qu'il ne génère plus de prélèvements.",
                                   "J'ai supprimé l'enveloppe Vacances.", "Cet abonnement est désormais arrêté.",
-                                  "I have closed this subscription."])
+                                  "I have closed this subscription.",
+                                  "J'ai ajouté votre abonnement Disney+ de 8,99 € prélevé le 5 de chaque mois.",
+                                  "I've added your Disney+ subscription."])
 def test_done_claims_are_recognised(text):
     assert answer_guard.claims_done_action(text)
 
