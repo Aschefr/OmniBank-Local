@@ -335,6 +335,30 @@ def build_system_prompt_layers(
     ]
 
 
+# Dernier prompt système de chaque conversation : la jauge « Mémoire » s'en sert à l'ouverture d'une conversation au
+# lieu de recalculer tout le résumé (Cockpit, simulateur…). Il est remis à jour à chaque réponse.
+_LAST_PROMPTS: Dict[tuple, str] = {}
+_LAST_PROMPTS_MAX = 200
+
+
+def _prompt_key(db: Session, role: str, lang: str, session_id: Optional[int], user_name: Optional[str]) -> tuple:
+    bind = db.get_bind()
+    return (id(bind), str(bind.url), role or "advisor", lang, session_id, user_name or "")
+
+
 def load_system_prompt(role: str = 'advisor', categories: list = None, lang: str = 'fr', db: Session = None, session_id: int = None, user_name: str = None, user_query: Optional[str] = None) -> str:
     layers = build_system_prompt_layers(role, categories, lang, db, session_id, user_name, user_query)
-    return "\n\n".join(layer["text"] for layer in layers if layer["text"])
+    text = "\n\n".join(layer["text"] for layer in layers if layer["text"])
+    if db is not None and session_id:
+        if len(_LAST_PROMPTS) >= _LAST_PROMPTS_MAX:
+            _LAST_PROMPTS.pop(next(iter(_LAST_PROMPTS)))
+        _LAST_PROMPTS[_prompt_key(db, role, lang, session_id, user_name)] = text
+    return text
+
+
+def system_prompt_for_gauge(db: Session, role: str, lang: str, session_id: int, user_name: Optional[str], categories_fn) -> str:
+    """Le dernier prompt construit pour cette conversation, ou un nouveau s'il n'y en a pas encore."""
+    cached = _LAST_PROMPTS.get(_prompt_key(db, role, lang, session_id, user_name))
+    if cached is not None:
+        return cached
+    return load_system_prompt(role, categories_fn(), lang, db=db, session_id=session_id, user_name=user_name)

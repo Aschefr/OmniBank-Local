@@ -12,7 +12,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.models import ChatSession, ChatMessage
-from app.services.chat.ollama_client import call_ollama_sync
+from app.services.chat.ollama_client import call_ollama_sync, post_chat_async
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +32,7 @@ KEEP_RECENT_EXCHANGES = 2
 SUMMARY_MIN_TOKENS = 500
 SUMMARY_MAX_TOKENS = 3000
 
-_THINK_RE = re.compile(r'<think>[\s\S]*?</think>\s*')
+from app.services.chat.thinking import THINK_RE as _THINK_RE, without_thinking
 _TOOLS_META_RE = re.compile(r'<!--\s*TOOLS_USED:[^>]*-->\n?')
 _ACTION_BLOCK_RE = re.compile(r'```action\s*[\s\S]*?```\n?')
 
@@ -210,11 +210,7 @@ async def _summarize(prompt: str, cfg: dict, num_predict: int) -> tuple:
         "keep_alive": "30m",
     }
     async with httpx.AsyncClient(timeout=httpx.Timeout(600.0, connect=10.0)) as client:
-        resp = await client.post(f"{url}/api/chat", json=payload)
-        if resp.status_code == 400 and "think" in resp.text.lower():
-            # Modèle sans mode raisonnement : même appel sans le paramètre
-            payload.pop("think")
-            resp = await client.post(f"{url}/api/chat", json=payload)
+        resp = await post_chat_async(client, f"{url}/api/chat", payload)
     resp.raise_for_status()
     data = resp.json()
     content = _THINK_RE.sub('', (data.get("message") or {}).get("content") or "").strip()
@@ -273,15 +269,12 @@ async def start_compression(db: Session, session: ChatSession, messages: List[Ch
         session.last_compressed_message_id = to_compress[-1].id
         session.bubble_after_id = to_compress[-1].id
         session.compressing = False
-        session.buffered_message = None
-        session.compression_started_at = None
         db.commit()
         db.refresh(session)
         return summary
     except Exception as e:
         logger.error(f"[Compression] Error during start_compression: {e}")
         session.compressing = False
-        session.compression_started_at = None
         db.commit()
     return None
 
@@ -361,6 +354,21 @@ def extract_fallback_title(user_message: str, context_hint: str = None) -> str:
     return "Discussion financière"
 
 
+def title_prompt(user_message: str, context_hint: Optional[str] = None) -> str:
+    """Demande de titre au modèle (titre automatique et bouton « régénérer le titre »)."""
+    return f"""Tu es un assistant bancaire. Résume le sujet de cette conversation financière en un titre ultra-concis de 3 à 5 mots en français.
+Message de l'utilisateur : "{user_message[:200]}"
+{f"Contexte du rapport : {context_hint[:150]}" if context_hint else ""}
+
+RÈGLES STRICTES :
+- 3 à 5 mots maximum
+- Pas de ponctuation finale
+- En français
+- Réponds UNIQUEMENT avec le titre, aucun commentaire, aucune balise, aucune citation.
+
+TITRE :"""
+
+
 def clean_llm_title(raw_text: str) -> Optional[str]:
     """Nettoie minutieusement la réponse d'Ollama : élimination des blocs <think>,
     des préambules, citations, ponctuation superflue et contrainte à 3-5 mots."""
@@ -368,7 +376,7 @@ def clean_llm_title(raw_text: str) -> Optional[str]:
     if not raw_text:
         return None
     # Suppression intégrale des balises de raisonnement (<think>...</think>)
-    text = re.sub(r'<think>[\s\S]*?</think>', '', raw_text, flags=re.IGNORECASE)
+    text = without_thinking(raw_text)
     text = re.sub(r'```[\s\S]*?```', '', text)
     lines = [l.strip() for l in text.split("\n") if l.strip()]
     if not lines:
@@ -441,17 +449,7 @@ def generate_session_title(profile_or_factory, session_id: int, user_message: st
                 pass
 
     # 2. Affinage via Ollama si disponible
-    prompt = f"""Tu es un assistant bancaire. Résume le sujet de cette conversation financière en un titre ultra-concis de 3 à 5 mots en français.
-Message de l'utilisateur : "{user_message[:200]}"
-{f"Contexte du rapport : {context_hint[:150]}" if context_hint else ""}
-
-RÈGLES STRICTES :
-- 3 à 5 mots maximum
-- Pas de ponctuation finale
-- En français
-- Réponds UNIQUEMENT avec le titre, aucun commentaire, aucune balise, aucune citation.
-
-TITRE :"""
+    prompt = title_prompt(user_message, context_hint)
 
     max_attempts = 2
     for attempt in range(1, max_attempts + 1):

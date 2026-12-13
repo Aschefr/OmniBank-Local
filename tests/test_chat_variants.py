@@ -132,3 +132,24 @@ def test_switch_and_delete_variant_endpoints(test_db):
     res_del_fail = client.delete(f"/api/chat/messages/{msg.id}/variants/0")
     assert res_del_fail.status_code == 400
     assert "Impossible de supprimer la seule version existante" in res_del_fail.json()["detail"]
+
+
+def test_regenerate_and_edit_keep_the_language(test_db, monkeypatch):
+    """« Régénérer » et « Modifier » répondaient en français à un utilisateur en anglais."""
+    from app.routers import chat as chat_router
+    seen = []
+
+    async def fake_send(id, req, request=None, db=None):
+        seen.append(req.lang)
+        return {"ok": True}
+    monkeypatch.setattr(chat_router, "send_message", fake_send)
+    s = ChatSession(title="t")
+    test_db.add(s)
+    test_db.commit()
+    q = ChatMessage(session_id=s.id, role="user", content="Hello")
+    test_db.add_all([q, ChatMessage(session_id=s.id, role="assistant", content="Bonjour")])
+    test_db.commit()
+    client = TestClient(app)
+    assert client.post(f"/api/chat/sessions/{s.id}/regenerate?lang=en").status_code == 200
+    assert client.put(f"/api/chat/messages/{q.id}", json={"content": "Hello again", "lang": "en"}).status_code == 200
+    assert seen == ["en", "en"]

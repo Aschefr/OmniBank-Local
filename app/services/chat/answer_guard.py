@@ -4,7 +4,7 @@ le clôturer » alors que rien n'est modifié tant que la carte de validation n'
 garde mémoire : une relance, puis un avertissement visible si l'affirmation reste fausse."""
 import re
 
-_THINK_RE = re.compile(r'<think>[\s\S]*?</think>\s*')
+from app.services.chat.thinking import THINK_RE as _THINK_RE
 
 # « J'ai vérifié… », « après vérification », « je vais consulter… » : une consultation dite faite ou annoncée
 _LOOKUP_RE = re.compile(

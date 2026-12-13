@@ -243,6 +243,7 @@ class ChatSendMessage(BaseModel):
 
 class ChatMessageUpdate(BaseModel):
     content: str
+    lang: str = "fr"
 
 class ChatMessageVariantSwitch(BaseModel):
     variant_index: int

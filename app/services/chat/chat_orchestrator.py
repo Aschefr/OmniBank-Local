@@ -35,13 +35,14 @@ from app.services.chat.answer_guard import (announces_decided_action, claims_don
 from app.services.chat.chat_prompt import load_system_prompt
 from app.services.chat.chat_snapshot import build_entity_snapshots
 from app.services.chat.tools.dispatch import UnknownTool, run_tool
+from app.services.chat.thinking import THINK_RE as _THINK_RE, without_thinking
 from app.services.chat.memory_guard import MEMORY_TOOLS, memory_notice, memory_nudge, unsaved_memory_claim
 from app.services.chat.chat_tools import (
     TOOLS,
     get_tools_for_role,
     WRITE_TOOL_NAMES,
 )
-from app.services.chat.ollama_client import get_ollama_config, missing_model_message, normalize_num_ctx, strip_thinking
+from app.services.chat.ollama_client import get_ollama_config, missing_model_message, normalize_num_ctx, post_chat_async, strip_thinking
 from app.services.chat.text_tool_calls import extract_text_tool_calls
 
 logger = logging.getLogger(__name__)
@@ -211,7 +212,7 @@ def detect_mentioned_month_year(text: str, default_year: int, default_month: int
 
 def _visible_answer(text: str) -> str:
     """La réponse telle qu'affichée : sans le raisonnement du modèle (<think>, même non refermé) ni les marqueurs."""
-    text = re.sub(r'<think>.*?(</think>|$)', '', text or '', flags=re.DOTALL)
+    text = without_thinking(text, unclosed=True)
     return re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
 
 
@@ -387,7 +388,6 @@ def budget_messages_for_context(
     return final_msgs
 
 
-_THINK_RE = re.compile(r'<think>[\s\S]*?</think>\s*')
 # Plafond de la réponse du tour de synthèse forcée (sans outils ni réflexion)
 SYNTHESIS_MAX_TOKENS = 2048
 
@@ -502,10 +502,7 @@ async def recover_actions_with_model(db: Session, message: ChatMessage, lang: st
     url = cfg["url"].rstrip("/") + "/api/chat"
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(600.0, connect=15.0)) as client:
-            resp = await client.post(url, json=payload)
-            if resp.status_code == 400 and "think" in resp.text.lower():
-                payload.pop("think")
-                resp = await client.post(url, json=payload)
+            resp = await post_chat_async(client, url, payload)
         resp.raise_for_status()
     except httpx.HTTPError as e:
         raise RuntimeError(f"Ollama injoignable : {e}") from e
@@ -619,7 +616,6 @@ async def _run_generation_task(
 
         if needs_compression:
             session.compressing = True
-            session.compression_started_at = datetime.now(timezone.utc)
             db.commit()
             await _emit(f"data: {json.dumps({'compressing': True})}\n\n")
 
@@ -1035,7 +1031,7 @@ async def _run_generation_task(
                 iteration += 1
 
             # P1.6: Tour de synthèse forcée si le nombre maximal d'itérations a été atteint sans texte final
-            clean_check = re.sub(r'<think>.*?</think>', '', final_text, flags=re.DOTALL).strip()
+            clean_check = without_thinking(final_text).strip()
             if not clean_check and all_tool_names and not error_yielded and not context_length_reached:
                 logger.info(f"[Chat] Limite d'itérations ({MAX_TOOL_ITERATIONS}) atteinte sans texte final — Déclenchement de la synthèse forcée sans outil")
                 status_synth = "Synthèse finale de vos données en cours..." if req.lang != "en" else "Synthesizing final answer..."
@@ -1140,7 +1136,7 @@ async def _run_generation_task(
                         final_text += action_str
                         await _emit(f"data: {json.dumps({'content': action_str})}\n\n")
 
-            clean_answer = re.sub(r'<think>.*?</think>', '', final_text, flags=re.DOTALL).strip()
+            clean_answer = without_thinking(final_text).strip()
             if not clean_answer and not error_yielded:
                 if context_length_reached:
                     err_msg = (

@@ -32,6 +32,29 @@ def strip_thinking(text: str) -> str:
     return cleaned.strip()
 
 
+def _think_refused(resp, payload: dict) -> bool:
+    """Un modèle sans mode raisonnement refuse le paramètre « think » (HTTP 400)."""
+    return resp.status_code == 400 and "think" in payload and "think" in resp.text.lower()
+
+
+def post_chat(url: str, payload: dict, **kwargs):
+    """POST /api/chat ; si le modèle refuse « think », même appel sans le paramètre."""
+    resp = httpx.post(url, json=payload, **kwargs)
+    if _think_refused(resp, payload):
+        payload.pop("think")
+        resp = httpx.post(url, json=payload, **kwargs)
+    return resp
+
+
+async def post_chat_async(client, url: str, payload: dict, **kwargs):
+    """Version asynchrone de post_chat, avec le client httpx de l'appelant."""
+    resp = await client.post(url, json=payload, **kwargs)
+    if _think_refused(resp, payload):
+        payload.pop("think")
+        resp = await client.post(url, json=payload, **kwargs)
+    return resp
+
+
 def missing_model_message(status_code: int, body: str, model: str, lang: str = "fr") -> Optional[str]:
     """Ollama répond 404 « model "x" not found » quand le modèle réglé n'est pas installé : le serveur est joint,
     la connexion marche. Ce message le dit, et où en choisir ou télécharger un autre, au lieu d'un « HTTP 404 »."""
@@ -58,11 +81,6 @@ def normalize_num_ctx(value) -> int:
     except (ValueError, TypeError):
         ctx = DEFAULT_NUM_CTX
     return max(MIN_NUM_CTX, ctx)
-
-
-def get_num_ctx(db: Session) -> int:
-    row = db.query(GlobalConfig).filter(GlobalConfig.key == "ollama_context").first()
-    return normalize_num_ctx(row.value if row else None)
 
 
 def get_ollama_config(db: Session) -> dict:
@@ -115,15 +133,7 @@ def call_ollama_sync(prompt: str, cfg: dict, extra_options: dict = None) -> str:
         payload["think"] = think_opt
 
     try:
-        resp = httpx.post(
-            f"{url}/api/chat",
-            json=payload,
-            timeout=httpx.Timeout(300.0, connect=10.0),
-        )
-        if resp.status_code == 400 and "think" in payload and "think" in resp.text.lower():
-            # Modèle sans mode raisonnement : même appel sans le paramètre
-            payload.pop("think")
-            resp = httpx.post(f"{url}/api/chat", json=payload, timeout=httpx.Timeout(300.0, connect=10.0))
+        resp = post_chat(f"{url}/api/chat", payload, timeout=httpx.Timeout(300.0, connect=10.0))
         if resp.status_code != 200:
             missing = missing_model_message(resp.status_code, resp.text, model)
             if missing:
@@ -177,11 +187,7 @@ async def call_ollama_async(prompt: str, cfg: dict, extra_options: dict = None) 
 
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=10.0)) as client:
-            resp = await client.post(f"{url}/api/chat", json=payload)
-            if resp.status_code == 400 and "think" in payload and "think" in resp.text.lower():
-                # Modèle sans mode raisonnement : même appel sans le paramètre
-                payload.pop("think")
-                resp = await client.post(f"{url}/api/chat", json=payload)
+            resp = await post_chat_async(client, f"{url}/api/chat", payload)
         if resp.status_code != 200:
             missing = missing_model_message(resp.status_code, resp.text, model)
             if missing:
@@ -214,18 +220,6 @@ def call_ollama_safe(prompt: str, cfg: dict, extra_options: dict = None) -> str 
         return call_ollama_sync(prompt, cfg, extra_options)
     except Exception as e:
         logger.warning(f"[OllamaSafe] Échec de l'appel LLM en arrière-plan : {e}")
-        return None
-
-
-async def call_ollama_safe_async(prompt: str, cfg: dict, extra_options: dict = None) -> str | None:
-    """Appel asynchrone sécurisé vers Ollama pour les workers d'ingestion AutoPilot.
-    Ne lève JAMAIS d'HTTPException et retourne None si Ollama est indisponible."""
-    if not cfg or not cfg.get("enabled"):
-        return None
-    try:
-        return await call_ollama_async(prompt, cfg, extra_options)
-    except Exception as e:
-        logger.warning(f"[OllamaSafe] Échec de l'appel LLM asynchrone : {e}")
         return None
 
 
@@ -554,15 +548,7 @@ def call_ollama_batch(
     }
 
     try:
-        resp = httpx.post(
-            f"{url}/api/chat",
-            json=payload,
-            timeout=httpx.Timeout(300.0, connect=10.0),
-        )
-        if resp.status_code == 400 and "think" in resp.text.lower():
-            # Modèle sans mode raisonnement : même appel sans le paramètre
-            payload.pop("think")
-            resp = httpx.post(f"{url}/api/chat", json=payload, timeout=httpx.Timeout(300.0, connect=10.0))
+        resp = post_chat(f"{url}/api/chat", payload, timeout=httpx.Timeout(300.0, connect=10.0))
         if resp.status_code != 200:
             logger.warning(f"[OllamaBatch] Erreur HTTP Ollama ({resp.status_code}) : {resp.text[:200]}")
             return fallback_empty
@@ -642,11 +628,7 @@ async def call_ollama_batch_async(
 
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=10.0)) as client:
-            resp = await client.post(f"{url}/api/chat", json=payload)
-            if resp.status_code == 400 and "think" in resp.text.lower():
-                # Modèle sans mode raisonnement : même appel sans le paramètre
-                payload.pop("think")
-                resp = await client.post(f"{url}/api/chat", json=payload)
+            resp = await post_chat_async(client, f"{url}/api/chat", payload)
         if resp.status_code != 200:
             logger.warning(f"[OllamaBatch] Erreur HTTP Ollama asynchrone ({resp.status_code}) : {resp.text[:200]}")
             return fallback_empty

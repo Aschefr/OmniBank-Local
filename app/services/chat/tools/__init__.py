@@ -13,7 +13,6 @@ from app.services.chat.tools.read_tools import (  # noqa: F401
     get_financial_summary_tool,
     get_monthly_overview_tool,
     get_net_worth_history_tool,
-    get_recent_transactions_tool,
     get_recurrence_templates_tool,
     get_spending_trends_tool,
     get_upcoming_expenses_tool,

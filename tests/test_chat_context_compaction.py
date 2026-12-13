@@ -240,3 +240,26 @@ def test_custom_instruction_may_change_the_summary_shape(db, monkeypatch):
     monkeypatch.setattr(chat_compression, "_summarize", fake_summarize)
     result = asyncio.run(start_compression(db, session, msgs, dict(CFG), custom_instruction="en une phrase", trigger_msg_id=msgs[-1].id))
     assert result == session.compressed_context == "Loyer passé à 935 €, enveloppe Courses de 420 €."
+
+
+def test_memory_gauge_reuses_the_last_prompt_of_the_conversation(monkeypatch):
+    """Ouvrir une conversation recalculait tout le résumé (Cockpit, simulateur…) rien que pour la jauge."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.services.chat import chat_prompt
+    engine = create_engine("sqlite:///:memory:")
+    db = sessionmaker(bind=engine)()
+    built = []
+
+    def fake_layers(role, categories, lang, db_, session_id, user_name, user_query):
+        built.append(user_query)
+        return [{"id": "x", "text": f"PROMPT {len(built)}"}]
+    monkeypatch.setattr(chat_prompt, "build_system_prompt_layers", fake_layers)
+    # The answer builds the prompt; opening the conversation afterwards reuses it
+    assert chat_prompt.load_system_prompt("advisor", [], "fr", db=db, session_id=7, user_query="q") == "PROMPT 1"
+    assert chat_prompt.system_prompt_for_gauge(db, "advisor", "fr", 7, None, lambda: []) == "PROMPT 1"
+    assert len(built) == 1
+    # Another conversation, or the other language, is built once
+    assert chat_prompt.system_prompt_for_gauge(db, "advisor", "en", 7, None, lambda: []) == "PROMPT 2"
+    assert chat_prompt.system_prompt_for_gauge(db, "advisor", "en", 7, None, lambda: []) == "PROMPT 2"
+    db.close()

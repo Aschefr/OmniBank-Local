@@ -3,9 +3,10 @@ store_financial_fact (mesuré en novembre 2026 : gemma4:e4b 40 fois sur 40). Mê
 annoncées : une relance pour obtenir l'appel, puis un avertissement visible si rien n'a été enregistré."""
 import re
 
+from app.services.chat.thinking import THINK_RE as _THINK_RE
+
 MEMORY_TOOLS = {"store_financial_fact", "forget_financial_fact"}
 
-_THINK_RE = re.compile(r'<think>[\s\S]*?</think>\s*')
 _CLAIM_RE = re.compile(
     r"\bc['’]est (?:bien )?not[ée]|\bbien not[ée]"
     r"|\bj['’]ai (?:bien |également |aussi |donc )?(?:enregistr[ée]|m[ée]moris[ée]|pris (?:bonne )?note|(?:not[ée]|retenu)(?! que| qu['’]))"

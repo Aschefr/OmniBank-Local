@@ -7,7 +7,7 @@ from datetime import date
 
 from app.database import get_db
 from app.models import GlobalConfig, Category, Transaction, Account
-from app.services.chat.ollama_client import normalize_num_ctx
+from app.services.chat.ollama_client import normalize_num_ctx, post_chat_async
 from app.services.csv_parser import check_import_alerts, extract_account_block
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
@@ -71,11 +71,7 @@ async def call_ollama(db: Session, prompt: str, sys_prompt: str, format_json: bo
         payload["format"] = "json"
 
     async with httpx.AsyncClient() as client:
-        resp = await client.post(f"{url}/api/chat", json=payload, timeout=300.0)
-        if resp.status_code == 400 and "think" in resp.text.lower():
-            # Modèle sans mode raisonnement : même appel sans le paramètre
-            payload.pop("think")
-            resp = await client.post(f"{url}/api/chat", json=payload, timeout=300.0)
+        resp = await post_chat_async(client, f"{url}/api/chat", payload, timeout=300.0)
         if resp.status_code != 200:
             raise HTTPException(status_code=500, detail=f"Erreur Ollama: {resp.text}")
         

@@ -118,7 +118,7 @@ export const chatStream = controllerMethods<Host>()({
             this.isStreaming = true;
             this._activeAbortController = new AbortController();
             this._streamDetached = false;
-            const response = await fetch(`/api/chat/sessions/${sessionId}/regenerate`, {
+            const response = await fetch(`/api/chat/sessions/${sessionId}/regenerate?lang=${encodeURIComponent(window.i18n.lang || 'fr')}`, {
                 method: 'POST',
                 signal: this._activeAbortController.signal
             });

@@ -37,7 +37,7 @@ from app.services.chat.ollama_client import (  # noqa: F401
 from app.services.chat.chat_tools import *  # noqa: F401,F403
 from app.services.chat.chat_tools import TOOLS, get_tools_for_role  # noqa: F401
 
-from app.services.chat.chat_prompt import load_system_prompt  # noqa: F401
+from app.services.chat.chat_prompt import load_system_prompt, system_prompt_for_gauge  # noqa: F401
 from app.services.chat.chat_snapshot import build_entity_snapshots  # noqa: F401
 from app.services.chat.chat_compression import (  # noqa: F401
     context_usage,
@@ -195,23 +195,13 @@ async def regenerate_session_title_endpoint(id: int, db: Session = Depends(get_d
     first_asst_msg = next((m.content for m in messages if m.role == "assistant"), "")
     context_hint = first_asst_msg[:300] if first_asst_msg else None
 
-    from app.services.chat.chat_compression import extract_fallback_title, clean_llm_title
+    from app.services.chat.chat_compression import extract_fallback_title, clean_llm_title, title_prompt
     from app.services.chat.ollama_client import get_ollama_config, call_ollama_sync
 
     new_title = extract_fallback_title(first_user_msg, context_hint=context_hint)
     cfg = get_ollama_config(db)
 
-    prompt = f"""Tu es un assistant bancaire. Résume le sujet de cette conversation financière en un titre ultra-concis de 3 à 5 mots en français.
-Message de l'utilisateur : "{first_user_msg[:200]}"
-{f"Contexte du rapport : {context_hint[:150]}" if context_hint else ""}
-
-RÈGLES STRICTES :
-- 3 à 5 mots maximum
-- Pas de ponctuation finale
-- En français
-- Réponds UNIQUEMENT avec le titre, aucun commentaire, aucune balise, aucune citation.
-
-TITRE :"""
+    prompt = title_prompt(first_user_msg, context_hint)
     try:
         raw = call_ollama_sync(prompt, cfg, extra_options={"temperature": 0.2, "num_predict": 30, "think": False})
         cleaned = clean_llm_title(raw)
@@ -260,8 +250,8 @@ async def get_session_messages(id: int, user_name: Optional[str] = None, lang: s
     messages = db.query(ChatMessage).filter(ChatMessage.session_id == id).order_by(ChatMessage.timestamp.asc()).all()
 
     cfg = get_ollama_config(db)
-    categories = [c.name for c in db.query(Category).order_by(Category.name).all()]
-    sys_prompt = load_system_prompt(session.role, categories, lang, db=db, session_id=session.id, user_name=user_name)
+    sys_prompt = system_prompt_for_gauge(db, session.role, lang, session.id, user_name,
+                                         lambda: [c.name for c in db.query(Category).order_by(Category.name).all()])
     usage = context_usage(sys_prompt, session, messages, get_tools_for_role(session.role), cfg)
 
     return {
@@ -305,8 +295,6 @@ async def delete_compressed_context(id: int, db: Session = Depends(get_db)):
     session.bubble_after_id = None
     session.compression_stack = None
     session.compressing = False
-    session.buffered_message = None
-    session.compression_started_at = None
     db.commit()
     return {"ok": True}
 
@@ -469,7 +457,7 @@ async def send_message(id: int, req: ChatSendMessage, request: Request = None, d
 
 
 @router.post("/sessions/{id}/regenerate")
-async def regenerate_response(id: int, request: Request = None, db: Session = Depends(get_db)):
+async def regenerate_response(id: int, lang: str = "fr", request: Request = None, db: Session = Depends(get_db)):
     """Régénère la dernière réponse de l'assistant sous forme d'une nouvelle variante sans perdre l'ancienne."""
     session = db.query(ChatSession).filter(ChatSession.id == id).first()
     if not session:
@@ -489,7 +477,7 @@ async def regenerate_response(id: int, request: Request = None, db: Session = De
 
     # Cibler le message assistant existant pour créer une variante v2, v3... sans supprimer l'historique
     target_id = last_assistant_msg.id if last_assistant_msg else None
-    req = ChatSendMessage(content=last_user_msg.content, target_message_id=target_id)
+    req = ChatSendMessage(content=last_user_msg.content, target_message_id=target_id, lang=lang)
     return await send_message(id, req, request=request, db=db)
 
 
@@ -560,7 +548,7 @@ async def edit_message(id: int, req: ChatMessageUpdate, request: Request = None,
     db.delete(message)
     db.commit()
 
-    send_req = ChatSendMessage(content=req.content)
+    send_req = ChatSendMessage(content=req.content, lang=req.lang)
     return await send_message(session_id, send_req, request=request, db=db)
 
 

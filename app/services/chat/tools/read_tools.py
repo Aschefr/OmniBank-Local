@@ -39,24 +39,6 @@ def get_balances_tool(db: Session, *args, **kwargs) -> dict:
 
 get_account_balances_tool = get_balances_tool
 
-def get_recent_transactions_tool(db: Session, limit: int = 15) -> dict:
-    recent_txs = db.query(Transaction).filter(
-        Transaction.date_operation <= date.today()
-    ).order_by(Transaction.date_operation.desc()).limit(limit).all()
-    
-    return {"transactions": [
-        {
-            "id": tx.id,
-            "date": tx.date_operation.isoformat() if tx.date_operation else None, 
-            "description": tx.description, 
-            "amount": tx.amount, 
-            "type": tx.type, 
-            "category": tx.category,
-            "status": "Rapproché" if tx.reconciliation_date else "Non Rapproché"
-        }
-        for tx in recent_txs
-    ]}
-
 def get_upcoming_expenses_tool(
     db: Session,
     days: int = 30,

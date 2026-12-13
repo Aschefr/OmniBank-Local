@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Tuple
 import httpx
 
 from app.services.chat.chat_compression import clean_for_replay
+from app.services.chat.ollama_client import post_chat_async
 from app.services.chat.tools import TOOL_MAP
 
 logger = logging.getLogger(__name__)
@@ -62,10 +63,7 @@ async def _ask_json(client: httpx.AsyncClient, cfg: Dict[str, Any], prompt: str,
         "options": {"temperature": 0, "num_ctx": cfg["num_ctx"]},
     }
     url = cfg["url"].rstrip("/") + "/api/chat"
-    resp = await client.post(url, json=payload)
-    if resp.status_code == 400 and "think" in resp.text.lower():
-        payload.pop("think")
-        resp = await client.post(url, json=payload)
+    resp = await post_chat_async(client, url, payload)
     resp.raise_for_status()
     try:
         data = json.loads((resp.json().get("message") or {}).get("content") or "{}")

@@ -75,7 +75,7 @@ export const chatMessageControls = controllerMethods<Host>()({
             const response = await fetch(`/api/chat/messages/${msgId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ content: newContent }),
+                body: JSON.stringify({ content: newContent, lang: window.i18n.lang || 'fr' }),
                 signal: this._activeAbortController.signal
             });
             await this.handleStreamingResponse(response, aiMsgIndex);

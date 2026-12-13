@@ -32,6 +32,9 @@ def build_entity_snapshots(final_text: str, db: Session, year: int, month: int) 
     Returns:
         Dict sérialisable en JSON avec les snapshots, clé = "type:name".
     """
+    from app.services.chat.thinking import without_thinking
+    # Les entités viennent de la réponse affichée, pas du raisonnement du modèle
+    final_text = without_thinking(final_text, unclosed=True)
     if not final_text or not final_text.strip():
         return {}
 
