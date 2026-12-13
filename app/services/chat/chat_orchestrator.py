@@ -31,7 +31,8 @@ from app.services.chat.chat_compression import (
 )
 from app.services.chat.announced_action_fill import fill_announced_actions
 from app.services.chat.answer_guard import (announces_decided_action, claims_done_action, done_claim_notice,
-                                            lookup_notice, lookup_nudge, unbacked_lookup_claim)
+                                            lookup_notice, lookup_nudge, strip_internal_refs,
+                                            unbacked_lookup_claim)
 from app.services.chat.chat_prompt import load_system_prompt
 from app.services.chat.chat_snapshot import build_entity_snapshots
 from app.services.chat.tools.dispatch import UnknownTool, run_tool
@@ -1096,6 +1097,13 @@ async def _run_generation_task(
 
             if all_tool_names:
                 _tools_meta = f"<!-- TOOLS_USED: {','.join(all_tool_names)} -->\n"
+
+            # « Fibre (ID 3) », appel d'outil recopié en JSON : retirés de la réponse affichée et enregistrée
+            cleaned_refs = strip_internal_refs(final_text)
+            if cleaned_refs != final_text:
+                logger.info("[Chat] Identifiants internes retirés de la réponse")
+                final_text = cleaned_refs
+                await _replace_on_screen(final_text)
 
             # Action annoncée mais toujours pas appelée après la relance : le modèle la remplit en JSON structuré,
             # et s'il n'y arrive pas, le dire

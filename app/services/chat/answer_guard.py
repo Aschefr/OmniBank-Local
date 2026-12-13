@@ -86,6 +86,34 @@ def lookup_notice(lang: str) -> str:
     return _LOOKUP_NOTICE_EN if lang == "en" else _LOOKUP_NOTICE_FR
 
 
+# « Fibre Internet (ID 3) », « la récurrence ID 15 », un bloc ```json {"tool_name": …} recopié après la carte :
+# des noms internes que la consigne interdit déjà, mais que le modèle écrit encore parfois (banc de décembre 2026)
+_ID_PAREN_RE = re.compile(r"[ \t]*\((?:ID|id|Id)\s*:?\s*#?\d+\)")
+_ID_INLINE_RE = re.compile(r"[ \t]+\bID\s*:?\s*#?\d+\b")
+_TOOL_JSON_RE = re.compile(r"\n*```(?:json)?[ \t]*\n\s*\{[^`]*?\"tool_name\"[^`]*?```[ \t]*", re.IGNORECASE)
+
+
+def strip_internal_refs(text: str) -> str:
+    """Retire de la réponse visible les identifiants de base et les appels d'outils écrits en JSON."""
+    if not text:
+        return text
+    parts = _THINK_RE.split(text)
+    thinks = _THINK_RE.findall(text)
+    out = []
+    for i, part in enumerate(parts):
+        out.append(_strip_visible(part))
+        if i < len(thinks):
+            out.append(thinks[i])
+    return "".join(out)
+
+
+def _strip_visible(text: str) -> str:
+    cleaned = _TOOL_JSON_RE.sub("", text)
+    cleaned = _ID_PAREN_RE.sub("", cleaned)
+    cleaned = _ID_INLINE_RE.sub("", cleaned)
+    return re.sub(r"\n{3,}", "\n\n", cleaned) if cleaned != text else text
+
+
 def done_claim_notice(lang: str, has_card: bool) -> str:
     """Une modification dite faite : rien n'est fait avant la carte, ou rien du tout s'il n'y a pas de carte."""
     if has_card:

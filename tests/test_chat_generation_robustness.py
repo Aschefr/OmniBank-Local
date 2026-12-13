@@ -436,3 +436,28 @@ def test_grouped_tool_call_missing_values_makes_no_card(monkeypatch, gen_env):
     assert "```action" not in content
     tool_msg = [m for m in fake.payloads[1]["messages"] if m["role"] == "tool"][-1]
     assert "create needs" in tool_msg["content"]
+
+
+# ─── Identifiants internes retirés de la réponse (banc de décembre 2026) ───
+
+def test_internal_ids_are_removed_from_the_answer():
+    text = ('J\'ai identifié votre abonnement "Fibre Internet & Mobile" (ID 3) qui est actif. '
+            'La récurrence ID 15 aussi.')
+    assert answer_guard.strip_internal_refs(text) == (
+        'J\'ai identifié votre abonnement "Fibre Internet & Mobile" qui est actif. La récurrence aussi.')
+
+
+def test_tool_json_copied_after_the_card_is_removed():
+    text = ("J'ai préparé le virement. Vous pouvez l'examiner et le valider ci-dessous.\n\n"
+            '```json\n{\n  "tool_name": "create_planned_transfer",\n  "params": {"amount": 200}\n}\n```')
+    assert answer_guard.strip_internal_refs(text) == (
+        "J'ai préparé le virement. Vous pouvez l'examiner et le valider ci-dessous.")
+
+
+def test_action_blocks_thinking_and_plain_text_are_kept():
+    action = '```action\n{"action": "close_recurrence", "params": {"id": 3}}\n```'
+    assert answer_guard.strip_internal_refs(action) == action
+    thinking = "<think>la récurrence ID 15</think>Votre abonnement (ID 15) est actif."
+    assert answer_guard.strip_internal_refs(thinking) == "<think>la récurrence ID 15</think>Votre abonnement est actif."
+    plain = "Votre identifiant client et vos 3 comptes sont à jour."
+    assert answer_guard.strip_internal_refs(plain) == plain
