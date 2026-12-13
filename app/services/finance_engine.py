@@ -166,6 +166,86 @@ def overdue_echeances(db: Session, account_id: int, current_date: date, next_pay
     return ready, late
 
 
+def piggy_banks(db: Session, budgets: Optional[list] = None) -> Dict[int, dict]:
+    """Tirelires : le seul calcul de leur solde, lu par l'écran Budgets, le reste à vivre, les soldes disponibles des
+    comptes, le débordement sur l'épargne et l'assistant. budgets : les enveloppes d'épargne à compter (par défaut
+    celles qui sont ouvertes).
+    Solde = versements (opérations de revenu rattachées + allocations positives) - retraits (autres opérations
+    rattachées + allocations négatives). Une opération partagée encore en attente chez l'autre profil ne compte pas ;
+    une enveloppe limitée à des comptes ne compte que les opérations de ces comptes.
+    by_account : où l'argent est posé (revenu -> compte crédité, retrait -> compte débité, allocation sans compte ->
+    compte principal)."""
+    from app.models import Budget, BudgetAllocation
+    from app.services.budget_service import parse_account_ids
+    if budgets is None:
+        budgets = db.query(Budget).filter(Budget.envelope_type == "savings", Budget.is_closed == False).all()  # noqa: E712
+    ids = [b.id for b in budgets]
+    if not ids:
+        return {}
+    main = get_main_account(db)
+    main_id = main.id if main else None
+    allocs_by: Dict[int, list] = {}
+    for a in db.query(BudgetAllocation).filter(BudgetAllocation.budget_id.in_(ids)).all():
+        allocs_by.setdefault(a.budget_id, []).append(a)
+    txs_by: Dict[int, list] = {}
+    for t in db.query(Transaction).filter(
+            Transaction.budget_id.in_(ids),
+            (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")).all():  # noqa: E711
+        txs_by.setdefault(t.budget_id, []).append(t)
+    out: Dict[int, dict] = {}
+    for b in budgets:
+        only = set(parse_account_ids(b.account_ids))
+        funded = withdrawn = reconciled_withdrawn = 0.0
+        by_account: Dict[Any, float] = {}
+        for t in txs_by.get(b.id, []):
+            if only and t.from_account_id not in only and t.to_account_id not in only:
+                continue
+            amount = abs(t.amount)
+            if t.type == "income":
+                funded += amount
+                if t.to_account_id:
+                    by_account[t.to_account_id] = by_account.get(t.to_account_id, 0.0) + amount
+            else:
+                withdrawn += amount
+                if t.reconciliation_date:
+                    reconciled_withdrawn += amount
+                if t.from_account_id:
+                    by_account[t.from_account_id] = by_account.get(t.from_account_id, 0.0) - amount
+        for a in allocs_by.get(b.id, []):
+            if a.amount > 0:
+                funded += a.amount
+            else:
+                withdrawn += abs(a.amount)
+                reconciled_withdrawn += abs(a.amount)
+            acc = a.account_id if a.account_id is not None else main_id
+            if acc:
+                by_account[acc] = by_account.get(acc, 0.0) + a.amount
+        out[b.id] = {"funded": round(funded, 2), "withdrawn": round(withdrawn, 2),
+                     "reconciled_withdrawn": round(reconciled_withdrawn, 2),
+                     "balance": round(funded - withdrawn, 2), "by_account": by_account}
+    return out
+
+
+def piggy_banks_total(banks: Dict[int, dict]) -> float:
+    """Argent réellement mis de côté : les tirelires à solde positif (une tirelire à découvert ne finance rien)."""
+    return round(sum(max(p["balance"], 0.0) for p in banks.values()), 2)
+
+
+def piggy_banks_on_account(banks: Dict[int, dict], account_id) -> float:
+    """Part des tirelires posée sur ce compte (jamais négative)."""
+    return round(max(sum(p["by_account"].get(account_id, 0.0) for p in banks.values()), 0.0), 2)
+
+
+def savings_overflow(rest_to_live: float, banks: Dict[int, dict]) -> Optional[dict]:
+    """Débordement sur l'épargne : quand le reste à vivre est négatif, la somme qui entame les tirelires.
+    Le même pour la barre latérale et l'écran Budgets."""
+    if rest_to_live >= 0 or not banks:
+        return None
+    total = piggy_banks_total(banks)
+    overflow = round(abs(rest_to_live), 2)
+    return {"overflow_amount": overflow, "total_savings": total, "fully_consumed": overflow >= total}
+
+
 def rest_to_live_per_day(rest_to_live: float, horizon, today: date) -> dict:
     """Reste à vivre par jour jusqu'à horizon (la prochaine paie) : le seul calcul, lu par le Cockpit, Le point et
     l'assistant. Jours : jours pleins jusqu'à horizon, au moins 1 (None sans horizon). Montant par jour : 0 quand le
@@ -224,31 +304,9 @@ def calculate_rest_to_live(db: Session, current_date: date, next_pay_date: date,
     except Exception as rec_err:
         logger.debug(f"[FinanceEngine] Erreur lors de l'anticipation des charges récurrentes candidates: {rec_err}")
 
-    # Subtract active piggy bank (tirelire) balances — reserved funds
-    from app.models import Budget, BudgetAllocation
-    savings_budgets = db.query(Budget).filter(
-        Budget.envelope_type == "savings",
-        Budget.is_closed == False
-    ).all()
-    savings_total = 0.0
-    for sb in savings_budgets:
-        # Manual allocations on this main account
-        allocs = db.query(BudgetAllocation).filter(
-            BudgetAllocation.budget_id == sb.id,
-            (BudgetAllocation.account_id == account.id) | (BudgetAllocation.account_id == None)
-        ).all()
-        alloc_balance = sum(a.amount for a in allocs)  # positive = deposit, negative = withdrawal
-        # Transactions assigned via budget_id on this main account
-        txs = db.query(Transaction).filter(
-            Transaction.budget_id == sb.id,
-            (Transaction.from_account_id == account.id) | (Transaction.to_account_id == account.id),
-            (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-        ).all()
-        tx_income = sum(abs(t.amount) for t in txs if t.type == "income")
-        tx_expenses = sum(abs(t.amount) for t in txs if t.type != "income")
-        savings_total += (tx_income - tx_expenses) + alloc_balance
-
-    return round(current_balance - expenses_sum - candidate_charges_sum - max(savings_total, 0), 2)
+    # L'argent des tirelires posé sur le compte principal est réservé
+    reserved = piggy_banks_on_account(piggy_banks(db), account.id)
+    return round(current_balance - expenses_sum - candidate_charges_sum - reserved, 2)
 
 
 def get_anticipated_candidate_charges(
@@ -285,52 +343,15 @@ def get_accounts_available_balances(db: Session, precomputed_balances: dict = No
     Calculates the real and available (virtual) balance for all accounts.
     Available balance = Real balance (reconciled only) - active savings allocated to that account.
     """
-    from app.models import Budget, BudgetAllocation
-    main_account = get_main_account(db)
-    main_acc_id = main_account.id if main_account else None
-    
     # 1. Real balances (reconciled)
     real_balances = precomputed_balances if precomputed_balances is not None else calculate_balances(db, only_reconciled=True)
-    
-    # 2. Query all active savings budgets
-    savings_budgets = db.query(Budget).filter(
-        Budget.envelope_type == "savings",
-        Budget.is_closed == False
-    ).all()
-    
-    # 3. Sum savings allocations per account
-    savings_by_account = {}
-    savings_ids = [sb.id for sb in savings_budgets]
-    
-    if savings_ids:
-        # Bulk load allocations
-        allocs = db.query(BudgetAllocation).filter(BudgetAllocation.budget_id.in_(savings_ids)).all()
-        for a in allocs:
-            acc_id = a.account_id if a.account_id is not None else main_acc_id
-            if acc_id:
-                savings_by_account[acc_id] = savings_by_account.get(acc_id, 0.0) + a.amount
-                
-        # Bulk load transactions linked to savings budgets
-        txs = db.query(Transaction).filter(
-            Transaction.budget_id.in_(savings_ids),
-            (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")
-        ).all()
-        for tx in txs:
-            # Income (deposits) on account
-            if tx.type == "income" and tx.to_account_id:
-                savings_by_account[tx.to_account_id] = savings_by_account.get(tx.to_account_id, 0.0) + abs(tx.amount)
-            # Expense (withdrawals) from account
-            elif tx.type != "income" and tx.from_account_id:
-                savings_by_account[tx.from_account_id] = savings_by_account.get(tx.from_account_id, 0.0) - abs(tx.amount)
-                
-    # 4. Compile results
+    # 2. Part des tirelires posée sur chaque compte
+    banks = piggy_banks(db)
     accounts = db.query(Account).filter(Account.is_closed == False).all()
     results = {}
     for acc in accounts:
         real_bal = real_balances.get(acc.id, 0.0)
-        sav_bal = savings_by_account.get(acc.id, 0.0)
-        # Ensure savings balance isn't negative
-        sav_bal = max(sav_bal, 0.0)
+        sav_bal = piggy_banks_on_account(banks, acc.id)
         avail_bal = round(real_bal - sav_bal, 2)
         results[acc.id] = {
             "account_id": acc.id,

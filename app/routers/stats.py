@@ -17,6 +17,8 @@ from app.services.finance_engine import (
     get_overdraft_warning,
     predict_next_paycheck,
     rest_to_live_per_day,
+    piggy_banks,
+    savings_overflow as compute_savings_overflow,
     get_main_account,
     get_anticipated_candidate_charges,
     calculate_rhythm_averages,
@@ -248,15 +250,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
                 sub["accent_color"] = first_acc["color"] if first_acc and first_acc.get("color") else None
     
     # Calculate savings_overflow metadata if rest_to_live is negative
-    savings_overflow = None
-    if rest_to_live < 0:
-        total_savings_balance = sum(s["balance"] for s in savings_list if not s.get("is_closed"))
-        overflow_amount = abs(rest_to_live)
-        savings_overflow = {
-            "overflow_amount": round(overflow_amount, 2),
-            "total_savings": round(total_savings_balance, 2),
-            "fully_consumed": overflow_amount >= total_savings_balance
-        }
+    savings_overflow = compute_savings_overflow(rest_to_live, piggy_banks(db)) if rest_to_live < 0 else None
 
     # Historique court (premier relevé) : des charges régulières manquent encore, le reste à vivre est provisoire
     from app.services.simulator_engine import RECENT_HISTORY_MONTHS, history_months

@@ -6,16 +6,12 @@ from typing import Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models import Account, Budget, BudgetAllocation, Transaction
+from app.models import Account, Budget
 
 _LOAN_WORDS = ("prêt", "pret", "emprunt", "loan", "crédit", "credit")
 _SAVINGS_TYPE_WORDS = ("livret", "épargne", "epargne", "savings")
 _SAVINGS_NAME_WORDS = ("livret", "épargne", "epargne", "csl", "ldd", "lep", "pel", "cel")
 VITAL_DAILY_ALLOWANCE = 15.0  # plancher réaliste pour l'alimentation et les trajets, par jour jusqu'à la paie
-
-
-def _not_pending_cross_profile():
-    return (Transaction.cross_profile_status == None) | (Transaction.cross_profile_status != "pending")  # noqa: E711
 
 
 def pay_period(db: Session, today: Optional[date] = None) -> dict:
@@ -50,29 +46,19 @@ def split_accounts(db: Session, balances: Dict[int, float], main_acc=None) -> di
             "available_savings": sum(max(balances.get(a.id, 0.0), 0.0) for a in savings)}
 
 
-def piggy_banks(db: Session, account_id: Optional[int] = None) -> dict:
-    """Tirelires (enveloppes d'épargne ouvertes) : montant mis de côté dans chacune et total positif.
-    account_id : ne compter que ce qui est posé sur ce compte (ou sans compte), pour la prévision du compte principal."""
+def piggy_banks(db: Session) -> dict:
+    """Tirelires (enveloppes d'épargne ouvertes) : montant mis de côté dans chacune et total positif (calcul commun
+    du moteur, le même que l'écran Budgets)."""
+    from app.services.finance_engine import piggy_banks as engine_piggy_banks, piggy_banks_total
+    budgets = db.query(Budget).filter(Budget.envelope_type == "savings", Budget.is_closed == False).all()  # noqa: E712
+    banks = engine_piggy_banks(db, budgets)
     goals: List[dict] = []
-    total = 0.0
-    signed_total = 0.0
-    for sb in db.query(Budget).filter(Budget.envelope_type == "savings", Budget.is_closed == False).all():  # noqa: E712
-        allocs = db.query(BudgetAllocation).filter(BudgetAllocation.budget_id == sb.id)
-        txs = db.query(Transaction).filter(Transaction.budget_id == sb.id, _not_pending_cross_profile())
-        if account_id is not None:
-            allocs = allocs.filter((BudgetAllocation.account_id == account_id) | (BudgetAllocation.account_id == None))  # noqa: E711
-            txs = txs.filter((Transaction.from_account_id == account_id) | (Transaction.to_account_id == account_id))
-        allocs, txs = allocs.all(), txs.all()
-        raw = (sum(abs(t.amount) for t in txs if t.type == "income")
-               - sum(abs(t.amount) for t in txs if t.type != "income")
-               + sum(a.amount for a in allocs))
-        saved = round(raw, 2)
-        total += max(raw, 0.0)
-        signed_total += raw
+    for sb in budgets:
+        saved = banks[sb.id]["balance"]
         if saved > 0 or (sb.monthly_amount and sb.monthly_amount > 0):
             goals.append({"name": sb.name, "saved": saved, "target": sb.monthly_amount,
                           "pct": round(saved / sb.monthly_amount * 100, 1) if sb.monthly_amount and sb.monthly_amount > 0 else 0.0})
-    return {"total": total, "signed_total": signed_total, "goals": goals}
+    return {"total": piggy_banks_total(banks), "goals": goals}
 
 
 def overdraft(db: Session, next_pay_date) -> dict:

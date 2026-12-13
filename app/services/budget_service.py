@@ -572,12 +572,9 @@ def get_budget_status_data(year: int = None, month: int = None, date_start: str 
     for c in all_cats:
         cats_by_budget.setdefault(c.budget_id, []).append(c.category_name)
 
-    savings_budget_ids = [b.id for b in budgets if (b.envelope_type or "spending") == "savings"]
-    allocs_by_budget = {}
-    if savings_budget_ids:
-        all_allocs = db.query(BudgetAllocation).filter(BudgetAllocation.budget_id.in_(savings_budget_ids)).all()
-        for a in all_allocs:
-            allocs_by_budget.setdefault(a.budget_id, []).append(a)
+    # Tirelires : le calcul commun (reste à vivre, comptes, débordement, assistant)
+    from app.services.finance_engine import piggy_banks
+    banks = piggy_banks(db, [b for b in budgets if (b.envelope_type or "spending") == "savings"])
 
     budget_id_linked_ids = [b.id for b in budgets
                            if (b.envelope_type or "spending") == "savings" or b.is_project]
@@ -663,17 +660,8 @@ def get_budget_status_data(year: int = None, month: int = None, date_start: str 
         reconciled_income = 0.0
 
         if (b.envelope_type or "spending") == "savings":
-            expenses, income, reconciled_expenses, reconciled_income = _accumulate_tx(
-                txs_by_budget_id.get(b.id, []), _match_account
-            )
-
-            allocs = allocs_by_budget.get(b.id, [])
-            alloc_deposits = sum(a.amount for a in allocs if a.amount > 0)
-            alloc_withdrawals = sum(abs(a.amount) for a in allocs if a.amount < 0)
-
-            funded = round(income + alloc_deposits, 2)
-            withdrawn = round(expenses + alloc_withdrawals, 2)
-            balance = round(funded - withdrawn, 2)
+            bank = banks[b.id]
+            funded, withdrawn, balance = bank["funded"], bank["withdrawn"], bank["balance"]
             budget_amount = b.monthly_amount
             pct = round((balance / budget_amount * 100) if budget_amount > 0 else 0, 1)
 
@@ -692,7 +680,7 @@ def get_budget_status_data(year: int = None, month: int = None, date_start: str 
                 "percent": min(pct, 999),
                 "remaining": round(budget_amount - balance, 2),
                 "expenses": withdrawn,
-                "reconciled_expenses": round(reconciled_expenses + alloc_withdrawals, 2),
+                "reconciled_expenses": bank["reconciled_withdrawn"],
                 "income": funded,
                 "spent": max(withdrawn - funded, 0),
                 "reconciled_spent": 0,
@@ -964,44 +952,12 @@ def delete_allocation_data(budget_id: int, alloc_id: int, db: Session):
 
 def compute_savings_overflow_data(db: Session):
     try:
-        from app.services.finance_engine import calculate_rest_to_live, predict_next_paycheck
+        from app.services.finance_engine import calculate_rest_to_live, piggy_banks, predict_next_paycheck, savings_overflow
         today = date.today()
         pay_info = predict_next_paycheck(db)
         next_pay_date = pay_info.get("date") if isinstance(pay_info, dict) else None
         rest_to_live = calculate_rest_to_live(db, today, next_pay_date)
-        if rest_to_live < 0:
-            savings_budgets = db.query(Budget).filter(Budget.is_closed == False, Budget.envelope_type == "savings").all()
-            if not savings_budgets:
-                return None
-            savings_ids = [b.id for b in savings_budgets]
-            allocs = db.query(BudgetAllocation).filter(BudgetAllocation.budget_id.in_(savings_ids)).all()
-            txs = db.query(Transaction.budget_id, Transaction.type, Transaction.amount).filter(Transaction.budget_id.in_(savings_ids)).all()
-            
-            alloc_by_b = {}
-            for a in allocs:
-                alloc_by_b.setdefault(a.budget_id, []).append(a)
-            tx_by_b = {}
-            for t in txs:
-                tx_by_b.setdefault(t.budget_id, []).append(t)
-                
-            total_savings_balance = 0.0
-            for b in savings_budgets:
-                income = sum(abs(t.amount) for t in tx_by_b.get(b.id, []) if t.type == "income")
-                expenses = sum(abs(t.amount) for t in tx_by_b.get(b.id, []) if t.type != "income")
-                b_allocs = alloc_by_b.get(b.id, [])
-                alloc_deposits = sum(a.amount for a in b_allocs if a.amount > 0)
-                alloc_withdrawals = sum(abs(a.amount) for a in b_allocs if a.amount < 0)
-                funded = income + alloc_deposits
-                withdrawn = expenses + alloc_withdrawals
-                balance = funded - withdrawn
-                total_savings_balance += balance
-                
-            overflow_amount = abs(rest_to_live)
-            return {
-                "overflow_amount": round(overflow_amount, 2),
-                "total_savings": round(max(total_savings_balance, 0), 2),
-                "fully_consumed": overflow_amount >= max(total_savings_balance, 0)
-            }
+        return savings_overflow(rest_to_live, piggy_banks(db)) if rest_to_live < 0 else None
     except Exception as e:
         logger.warning(f"[budget] Error computing savings overflow: {e}")
     return None
