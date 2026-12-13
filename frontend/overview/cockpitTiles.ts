@@ -729,7 +729,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         let auditSubText = '';
 
         if (missingAttachmentsCount > 0) {
-            auditBadge={className:'badge-warning',label:`⚠️ ${tp('cockpit_org_audit_missing_docs_short', { count: missingAttachmentsCount }, `${missingAttachmentsCount} sans justificatif`)}`};
+            auditBadge={className:'badge-warning',label:`⚠️ ${tp('cockpit_org_audit_missing_docs_short', { count: missingAttachmentsCount }, tp('cockpit_sheet_audit_missing_value', { count: missingAttachmentsCount }, `${missingAttachmentsCount} sans justificatif`))}`};
             auditSubText = tp('cockpit_org_audit_missing_docs', { count: missingAttachmentsCount, s: missingAttachmentsCount > 1 ? 's' : '' }, `${missingAttachmentsCount} justificatif${missingAttachmentsCount > 1 ? 's' : ''} manquant${missingAttachmentsCount > 1 ? 's' : ''}`);
         } else if (pendingCheckSlipsCount > 0) {
             auditBadge={className:'badge-info',label:`📋 ${tp('cockpit_org_audit_pending_slips', { count: pendingCheckSlipsCount, s: pendingCheckSlipsCount > 1 ? 's' : '' }, `${pendingCheckSlipsCount} chèques`)}`};
@@ -759,9 +759,9 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                         { label: t('cockpit_org_sheet_treasury_engaged', 'Engagements & Dépenses à décaisser'), value: `-${formatCurrency(orgEngagedExpenses)}`, valueClass: 'text-red' },
                         ...(orgPlannedIncome > 0 ? [
                             { label: t('cockpit_org_sheet_treasury_expected', 'Subventions & Recettes attendues'), value: `+${formatCurrency(orgPlannedIncome)}`, valueClass: 'text-green' },
-                            { label: 'Trésorerie disponible avec rentrées', value: formatCurrency(orgAvailableWithIncome), valueClass: 'text-green' }
+                            { label: t('cockpit_sheet_treasury_with_income', 'Trésorerie disponible avec rentrées'), value: formatCurrency(orgAvailableWithIncome), valueClass: 'text-green' }
                         ] : []),
-                        { label: 'Trésorerie nette disponible immédiate', value: formatCurrency(orgAvailableTreasury), valueClass: orgAvailableTreasury < 0 ? 'text-red' : 'text-green' }
+                        { label: t('cockpit_sheet_treasury_net_now', 'Trésorerie nette disponible immédiate'), value: formatCurrency(orgAvailableTreasury), valueClass: orgAvailableTreasury < 0 ? 'text-red' : 'text-green' }
                     ],
                     text: gaugeTooltip
                 },
@@ -777,41 +777,41 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                         { label: t('cockpit_org_sheet_budget_consumed', 'Dépenses imputées à date'), value: formatCurrency(orgBudgetSpent) },
                         { label: t('cockpit_org_sheet_budget_total', 'Budget total voté / alloué'), value: formatCurrency(orgBudgetTarget) },
                         { label: t('cockpit_org_sheet_budget_remaining', 'Solde budgétaire disponible'), value: formatCurrency(Math.max(0, orgBudgetTarget - orgBudgetSpent)), valueClass: 'text-green' },
-                        { label: 'Jours restants dans le mois', value: `${remainingDays} j` }
+                        { label: t('cockpit_sheet_days_left_month', 'Jours restants dans le mois'), value: tp('cockpit_sheet_days_value', { days: remainingDays }, `${remainingDays} j`) }
                     ] : [
-                        { label: 'Dépenses décaissées (débitées)', value: formatCurrency(cycleReconciledExpenses) },
+                        { label: t('cockpit_sheet_paid_out', 'Dépenses décaissées (débitées)'), value: formatCurrency(cycleReconciledExpenses) },
                         ...(cycleComingExpenses > 0 ? [
-                            { label: 'Opérations engagées à venir', value: `+${formatCurrency(cycleComingExpenses)}`, valueClass: 'text-purple' },
-                            { label: 'Total engagé', value: formatCurrency(cycleReconciledExpenses + cycleComingExpenses) }
+                            { label: t('cockpit_sheet_committed_upcoming', 'Opérations engagées à venir'), value: `+${formatCurrency(cycleComingExpenses)}`, valueClass: 'text-purple' },
+                            { label: t('cockpit_sheet_total_committed', 'Total engagé'), value: formatCurrency(cycleReconciledExpenses + cycleComingExpenses) }
                         ] : []),
-                        { label: 'Dépenses prévues restantes', value: formatCurrency(cyclePlannedExpenses) },
-                        { label: 'Total prévu sur la période', value: formatCurrency(totalCycleExpenses) }
+                        { label: t('cockpit_sheet_planned_left', 'Dépenses prévues restantes'), value: formatCurrency(cyclePlannedExpenses) },
+                        { label: t('cockpit_sheet_total_planned_period', 'Total prévu sur la période'), value: formatCurrency(totalCycleExpenses) }
                     ],
                     text: expensesTooltip
                 },
                 cadence: {
                     icon: '🛡️',
                     title: t('cockpit_org_sheet_runway_title', 'Réserve Opérationnelle & Autonomie'),
-                    value: `${runwayMonthsStr} mois`,
+                    value: tp('cockpit_sheet_months_value', { months: runwayMonthsStr }, `${runwayMonthsStr} mois`),
                     valueClass: 'text-main',
                     badge: cadenceStatusText,
                     badgeClass: cadenceStatusClass,
                     subtitle: `${cadenceSubText} • ${cadenceCenterSub}`,
                     rows: [
-                        { label: 'Statut de la réserve', value: cadenceStatusText },
-                        { label: t('cockpit_org_sheet_runway_months', 'Mois de fonctionnement couverts'), value: `${runwayMonthsStr} mois` },
+                        { label: t('cockpit_sheet_reserve_status', 'Statut de la réserve'), value: cadenceStatusText },
+                        { label: t('cockpit_org_sheet_runway_months', 'Mois de fonctionnement couverts'), value: tp('cockpit_sheet_months_value', { months: runwayMonthsStr }, `${runwayMonthsStr} mois`) },
                         { label: t('cockpit_org_sheet_runway_burn', 'Charges structurelles mensuelles'), value: `${formatCurrency(monthlyBurn)}/m` },
-                        { label: 'Trésorerie nette disponible', value: formatCurrency(orgAvailableTreasury) },
-                        { label: t('cockpit_org_sheet_runway_recom', 'Recommandation (3 à 6 mois)'), value: '3 - 6 mois' }
+                        { label: t('cockpit_sheet_treasury_net', 'Trésorerie nette disponible'), value: formatCurrency(orgAvailableTreasury) },
+                        { label: t('cockpit_org_sheet_runway_recom', 'Recommandation (3 à 6 mois)'), value: t('cockpit_sheet_runway_recom_value', '3 - 6 mois') }
                     ],
                     text: cadenceTooltip
                 },
                 audit: {
                     icon: '🧾',
                     title: t('cockpit_org_sheet_audit_title', 'Audit Comptable & Pièces Justificatives'),
-                    value: missingAttachmentsCount > 0 ? `${missingAttachmentsCount} sans justificatif` : t('cockpit_org_audit_ok', 'Comptabilité à jour'),
+                    value: missingAttachmentsCount > 0 ? tp('cockpit_sheet_audit_missing_value', { count: missingAttachmentsCount }, `${missingAttachmentsCount} sans justificatif`) : t('cockpit_org_audit_ok', 'Comptabilité à jour'),
                     valueClass: missingAttachmentsCount > 0 ? 'text-orange' : 'text-green',
-                    badge: missingAttachmentsCount > 0 ? '⚠️ À vérifier' : '✨ Conforme',
+                    badge: missingAttachmentsCount > 0 ? '⚠️ ' + t('cockpit_sheet_audit_check', 'À vérifier') : '✨ ' + t('cockpit_sheet_audit_ok_badge', 'Conforme'),
                     badgeClass: missingAttachmentsCount > 0 ? 'badge-warning' : 'badge-success',
                     subtitle: auditSubText,
                     rows: [
@@ -837,13 +837,13 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                     subtitle: projSubText,
                     rows: [
                         { label: t('cockpit_projection_sim_row', 'Prévision, dépenses courantes estimées comprises'), value: projValue, valueClass: projColorClass },
-                        { label: 'Solde actuel pointé', value: formatCurrency(proj.baseBalance) },
-                        { label: 'Recettes à venir', value: `+${formatCurrency(proj.incomingSum)}`, valueClass: 'text-green' },
-                        { label: 'Dépenses à venir', value: `-${formatCurrency(proj.outgoingSum)}`, valueClass: 'text-red' },
+                        { label: t('cockpit_sheet_balance_reconciled', 'Solde actuel pointé'), value: formatCurrency(proj.baseBalance) },
+                        { label: t('cockpit_sheet_income_upcoming', 'Recettes à venir'), value: `+${formatCurrency(proj.incomingSum)}`, valueClass: 'text-green' },
+                        { label: t('cockpit_sheet_expenses_upcoming', 'Dépenses à venir'), value: `-${formatCurrency(proj.outgoingSum)}`, valueClass: 'text-red' },
                         { label: t('cockpit_projection_ops_row', 'Solde avec les opérations prévues seules'), value: formatCurrency(proj.projectedEnd) },
                         ...(candidateSum > 0 ? [
-                            { label: 'Charges récurrentes anticipées', value: `-${formatCurrency(candidateSum)}` },
-                            { label: 'Net prévisionnel après récurrences', value: formatCurrency(netProjAmount), valueClass: 'text-main' }
+                            { label: t('cockpit_sheet_recurring_expected', 'Charges récurrentes anticipées'), value: `-${formatCurrency(candidateSum)}` },
+                            { label: t('cockpit_sheet_net_after_recurring', 'Net prévisionnel après récurrences'), value: formatCurrency(netProjAmount), valueClass: 'text-main' }
                         ] : [])
                     ],
                     text: proj.tooltipText + (stats.overdraft_warning && stats.overdraft_warning.covered_by_income ? `\n\n${window.i18n.tp('overview_projection_dip_note', { amount: formatCurrency(stats.overdraft_warning.projected_balance), date: window.formatDate(stats.overdraft_warning.date), income: formatCurrency(stats.overdraft_warning.planned_income_before_risk || stats.overdraft_warning.planned_income_total || 0) })}` : '')
@@ -862,13 +862,13 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                     badgeClass: ravColorClass,
                     subtitle: ravDetailText,
                     rows: [
-                        { label: 'Reste à vivre brut actuel', value: formatCurrency(ravAmount) },
+                        { label: t('cockpit_sheet_rav_gross', 'Reste à vivre brut actuel'), value: formatCurrency(ravAmount) },
                         ...((orgPlannedIncome > 0) ? [
-                            { label: 'Rentrées prévues non pointées', value: `+${formatCurrency(orgPlannedIncome)}`, valueClass: 'text-green' },
-                            { label: 'Reste à vivre avec rentrées', value: formatCurrency(ravAmount + orgPlannedIncome), valueClass: 'text-green' }
+                            { label: t('cockpit_sheet_income_planned_unreconciled', 'Rentrées prévues non pointées'), value: `+${formatCurrency(orgPlannedIncome)}`, valueClass: 'text-green' },
+                            { label: t('cockpit_sheet_rav_with_income', 'Reste à vivre avec rentrées'), value: formatCurrency(ravAmount + orgPlannedIncome), valueClass: 'text-green' }
                         ] : []),
-                        { label: 'Enveloppe initiale du cycle', value: formatCurrency(ravRef) },
-                        { label: 'Dépenses courantes consommées', value: formatCurrency(cycleReconciledVarExpenses) }
+                        { label: t('cockpit_sheet_cycle_initial', 'Enveloppe initiale du cycle'), value: formatCurrency(ravRef) },
+                        { label: t('cockpit_sheet_everyday_spent', 'Dépenses courantes consommées'), value: formatCurrency(cycleReconciledVarExpenses) }
                     ],
                     text: gaugeTooltip
                 },
@@ -881,14 +881,14 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                     badgeClass: expensesColorClass,
                     subtitle: expensesDetailText,
                     rows: [
-                        { label: 'Dépenses pointées (débitées)', value: formatCurrency(cycleReconciledExpenses) },
+                        { label: t('cockpit_sheet_reconciled_debited', 'Dépenses pointées (débitées)'), value: formatCurrency(cycleReconciledExpenses) },
                         ...(cycleComingExpenses > 0 ? [
                             { label: t('cockpit_expenses_coming_tile_row', 'Opérations à venir annoncées'), value: `+${formatCurrency(cycleComingExpenses)}`, valueClass: 'text-purple' },
-                            { label: 'Total engagé (pointé + à venir)', value: formatCurrency(engagedExpenses), valueClass: 'text-main' }
+                            { label: t('cockpit_sheet_total_committed_detail', 'Total engagé (pointé + à venir)'), value: formatCurrency(engagedExpenses), valueClass: 'text-main' }
                         ] : []),
-                        { label: 'Dépenses prévues restantes non annoncées', value: formatCurrency(cyclePlannedExpenses) },
-                        { label: 'Total prévu sur le cycle', value: formatCurrency(totalCycleExpenses) },
-                        { label: 'Jours restants dans le cycle', value: `${remainingDays} j` }
+                        { label: t('cockpit_sheet_planned_left_unannounced', 'Dépenses prévues restantes non annoncées'), value: formatCurrency(cyclePlannedExpenses) },
+                        { label: t('cockpit_sheet_total_planned_cycle', 'Total prévu sur le cycle'), value: formatCurrency(totalCycleExpenses) },
+                        { label: t('cockpit_sheet_days_left_cycle', 'Jours restants dans le cycle'), value: tp('cockpit_sheet_days_value', { days: remainingDays }, `${remainingDays} j`) }
                     ],
                     text: expensesTooltip
                 },
@@ -901,11 +901,11 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                     badgeClass: cadenceStatusClass,
                     subtitle: `${cadenceSubText} • ${cadenceDetailText}`,
                     rows: [
-                        { label: 'Statut du rythme', value: cadenceStatusText },
-                        { label: 'Dépenses journalières constatées', value: `${formatCurrency(dailySpent)}/j` },
-                        { label: 'Moyenne propre de référence', value: `${formatCurrency(dailyRef)}/j` },
-                        { label: 'Dépenses courantes cumulées', value: formatCurrency(stats.next_pay_date ? cycleSpentVarExpenses : cycleSpentExpenses) },
-                        { label: 'Avancement du cycle', value: `${elapsedDays} / ${totalCycleDays} jours` }
+                        { label: t('cockpit_sheet_pace_status', 'Statut du rythme'), value: cadenceStatusText },
+                        { label: t('cockpit_sheet_daily_spent', 'Dépenses journalières constatées'), value: `${formatCurrency(dailySpent)}/j` },
+                        { label: t('cockpit_sheet_daily_ref', 'Moyenne propre de référence'), value: `${formatCurrency(dailyRef)}/j` },
+                        { label: t('cockpit_sheet_everyday_cumulated', 'Dépenses courantes cumulées'), value: formatCurrency(stats.next_pay_date ? cycleSpentVarExpenses : cycleSpentExpenses) },
+                        { label: t('cockpit_sheet_cycle_progress', 'Avancement du cycle'), value: tp('cockpit_sheet_cycle_progress_value', { current: elapsedDays, total: totalCycleDays }, `${elapsedDays} / ${totalCycleDays} jours`) }
                     ],
                     text: cadenceTooltip
                 },
@@ -919,13 +919,13 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
                     subtitle: projSubText,
                     rows: [
                         { label: t('cockpit_projection_sim_row', 'Prévision, dépenses courantes estimées comprises'), value: projValue, valueClass: projColorClass },
-                        { label: 'Solde actuel pointé', value: formatCurrency(proj.baseBalance) },
-                        { label: 'Recettes à venir', value: `+${formatCurrency(proj.incomingSum)}`, valueClass: 'text-green' },
-                        { label: 'Dépenses à venir', value: `-${formatCurrency(proj.outgoingSum)}`, valueClass: 'text-red' },
+                        { label: t('cockpit_sheet_balance_reconciled', 'Solde actuel pointé'), value: formatCurrency(proj.baseBalance) },
+                        { label: t('cockpit_sheet_income_upcoming', 'Recettes à venir'), value: `+${formatCurrency(proj.incomingSum)}`, valueClass: 'text-green' },
+                        { label: t('cockpit_sheet_expenses_upcoming', 'Dépenses à venir'), value: `-${formatCurrency(proj.outgoingSum)}`, valueClass: 'text-red' },
                         { label: t('cockpit_projection_ops_row', 'Solde avec les opérations prévues seules'), value: formatCurrency(proj.projectedEnd) },
                         ...(candidateSum > 0 ? [
-                            { label: 'Charges récurrentes anticipées', value: `-${formatCurrency(candidateSum)}` },
-                            { label: 'Net prévisionnel après récurrences', value: formatCurrency(netProjAmount), valueClass: 'text-main' }
+                            { label: t('cockpit_sheet_recurring_expected', 'Charges récurrentes anticipées'), value: `-${formatCurrency(candidateSum)}` },
+                            { label: t('cockpit_sheet_net_after_recurring', 'Net prévisionnel après récurrences'), value: formatCurrency(netProjAmount), valueClass: 'text-main' }
                         ] : [])
                     ],
                     text: proj.tooltipText + (stats.overdraft_warning && stats.overdraft_warning.covered_by_income ? `\n\n${window.i18n.tp('overview_projection_dip_note', { amount: formatCurrency(stats.overdraft_warning.projected_balance), date: window.formatDate(stats.overdraft_warning.date), income: formatCurrency(stats.overdraft_warning.planned_income_before_risk || stats.overdraft_warning.planned_income_total || 0) })}` : '')
@@ -991,6 +991,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
     },
 
     _renderCockpitForecast() {
+        const tp = (key:string, params:Record<string,number|string>, fallback = '') => (window.i18n.tp ? window.i18n.tp(key, params) : null) || fallback;
         const container = document.getElementById('ovCockpitForecast');
         if (!container) return;
 
@@ -1098,7 +1099,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             title: isOrgMode ? t('cockpit_org_forecast_fixed', 'Charges de structure') : t('cockpit_forecast_sheet_fixed_title', 'Charges fixes prévues'),
             value: `-${formatCurrency(fixedVal)}`,
             valueClass: 'text-main',
-            badge: `${fixedPct}% des recettes`,
+            badge: tp('cockpit_sheet_fixed_share', { pct: fixedPct }, `${fixedPct}% des recettes`),
             badgeClass: fixedPct > 70 ? 'badge-warning' : 'badge-secondary',
             subtitle: `${fixedHint} • ${monthLabel}`,
             rows: [
@@ -1145,7 +1146,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             title: isOrgMode ? t('cockpit_org_forecast_net_result', 'Résultat net estimé') : t('cockpit_forecast_sheet_remaining_title', 'Marge nette estimée'),
             value: `${netVal >= 0 ? '+' : ''}${formatCurrency(netVal)}`,
             valueClass: netVal >= 0 ? 'text-green' : 'text-red',
-            badge: netVal >= 0 ? (isOrgMode ? '✨ Excédent' : '✨ Épargne') : (isOrgMode ? '⚠️ Besoin' : '⚠️ Déficit'),
+            badge: netVal >= 0 ? '✨ ' + (isOrgMode ? t('cockpit_sheet_badge_surplus', 'Excédent') : t('cockpit_sheet_badge_saving', 'Épargne')) : '⚠️ ' + (isOrgMode ? t('cockpit_sheet_badge_need', 'Besoin') : t('cockpit_sheet_badge_deficit', 'Déficit')),
             badgeClass: netVal >= 0 ? 'badge-success' : 'badge-danger',
             subtitle: `${netHint} • ${monthLabel}`,
             rows: [

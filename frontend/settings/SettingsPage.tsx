@@ -258,7 +258,7 @@ export function SettingsPage({props, actions, saveLockTimeout, openServer, openW
                     <p id="configPointDescNoAi" data-i18n="settings_point_no_ai_desc" style={{display: aiEnabled ? 'none' : undefined}}>{window.i18n.t('settings_point_no_ai_desc')}</p>
                 </div>
                 <ScheduledPreferences kind="report" icon={<svg className="config-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>} t={props.t}
-                    values={values} ready={ready} save={save} visible={isOrg && aiEnabled} run={() => actions.triggerAIReportGeneration()} />
+                    values={values} ready={ready} save={save} visible={isOrg} run={() => actions.triggerAIReportGeneration()} />
             </SettingsPane>
             <SettingsPane tab="data" active={active} query={query}>
                 <div className="config-card" id="configDataMgmtCard">

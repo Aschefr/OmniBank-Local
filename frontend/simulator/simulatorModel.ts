@@ -248,6 +248,8 @@ export class SimulatorModel {
 
     // ── Handlers & Live Update ──
     _isOrgScenario(data: Simulation | null) {
+        // Le profil d'abord : uncertain_income_year n'est renseigné qu'en mode recommandé
+        if (String(window.app?.config?.enable_org_mode) === 'true') return true;
         return !!(data && data.scenario && data.scenario.uncertain_income_year !== null && data.scenario.uncertain_income_year !== undefined);
     }
 

@@ -1404,6 +1404,8 @@ async def autocategorize_transaction(db: Session, description: str, amount: Opti
 
     if not ollama_url_conf or not ollama_url_conf.value or not ollama_model_conf or not ollama_model_conf.value:
         raise HTTPException(status_code=400, detail="Ollama non configuré.")
+    if not get_ollama_config(db)["enabled"]:
+        raise HTTPException(status_code=400, detail="IA désactivée.")
 
     url = ollama_url_conf.value.rstrip("/")
     model = ollama_model_conf.value

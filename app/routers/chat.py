@@ -203,7 +203,8 @@ async def regenerate_session_title_endpoint(id: int, db: Session = Depends(get_d
 
     prompt = title_prompt(first_user_msg, context_hint)
     try:
-        raw = call_ollama_sync(prompt, cfg, extra_options={"temperature": 0.2, "num_predict": 30, "think": False})
+        # IA désactivée (adresse et modèle parfois encore enregistrés) : titre heuristique seulement
+        raw = call_ollama_sync(prompt, cfg, extra_options={"temperature": 0.2, "num_predict": 30, "think": False}) if cfg.get("enabled") else ""
         cleaned = clean_llm_title(raw)
         if cleaned:
             new_title = cleaned

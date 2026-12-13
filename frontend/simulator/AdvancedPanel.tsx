@@ -28,11 +28,12 @@ export function AdvancedPanel(p: AdvancedProps) {
     const { data, t } = p;
     const [detailsOpen, setDetailsOpen] = useState(p.detailsOpen);
     const s = data?.scenario;
-    const org = s?.uncertain_income_year != null;
+    // Le profil d'abord : uncertain_income_year n'est renseigné qu'en mode recommandé
+    const org = String(window.app?.config?.enable_org_mode) === 'true' || s?.uncertain_income_year != null;
     const euro = (n = 0) => Math.round(n).toLocaleString(p.lang === 'en' ? 'en-US' : 'fr-FR') + ' €';
     const factor = Math.round(((s?.expense_factor || 1) - 1) * 100);
     const rows = [];
-    if (org) rows.push(['sim_adv_org_income', 'sim_adv_org_income_hint', euro(s.uncertain_income_year ?? 0) + t('sim_adv_per_year')]);
+    if (org) { if (s?.uncertain_income_year != null) rows.push(['sim_adv_org_income', 'sim_adv_org_income_hint', euro(s.uncertain_income_year) + t('sim_adv_per_year')]); }
     else if (p.income === 'auto') {
         const share = data?.usual_income_share ?? 1;
         const part = share < 1 && data?.other_income_full_avg ? ' ' + t('sim_adv_share_of').replace('{pct}', String(Math.round(share * 100)))

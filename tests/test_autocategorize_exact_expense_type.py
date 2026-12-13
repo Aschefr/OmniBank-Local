@@ -23,6 +23,7 @@ def db():
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(autocommit=False, autoflush=False, bind=engine)()
     session.add_all([
+        GlobalConfig(key="enable_ai", value="true"),
         GlobalConfig(key="ollama_url", value="http://ollama.invalid:11434"),
         GlobalConfig(key="ollama_model", value="modele-test"),
         Category(name="Hébergeur", type="expense_fixed"),
@@ -65,3 +66,12 @@ def test_fixed_expense_is_offered_only_fixed_categories(db, monkeypatch):
 def test_income_category_still_rejected_for_an_expense(db, monkeypatch):
     result, _ = _ask(db, monkeypatch, "expense_var", "Salaire")
     assert result["category"] is None
+
+
+def test_ai_switched_off_refuses_even_with_a_saved_model(db):
+    """Adresse et modèle encore enregistrés, IA désactivée : rien n'est envoyé à Ollama."""
+    db.query(GlobalConfig).filter(GlobalConfig.key == "enable_ai").first().value = "false"
+    db.commit()
+    with pytest.raises(chat_orchestrator.HTTPException) as err:
+        asyncio.run(chat_orchestrator.autocategorize_transaction(db, "Licence logiciel annuelle", 31.50, tx_type="expense_var"))
+    assert err.value.status_code == 400

@@ -49,6 +49,10 @@ async def call_ollama(db: Session, prompt: str, sys_prompt: str, format_json: bo
     
     if not url_conf or not url_conf.value or not model_conf or not model_conf.value:
         raise HTTPException(status_code=400, detail="Ollama non configuré.")
+    # Une adresse et un modèle peuvent rester enregistrés une fois l'IA désactivée : l'interrupteur décide
+    from app.services.chat.ollama_client import get_ollama_config
+    if not get_ollama_config(db)["enabled"]:
+        raise HTTPException(status_code=400, detail="IA désactivée.")
         
     url = url_conf.value.rstrip("/")
     model = model_conf.value
