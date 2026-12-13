@@ -376,6 +376,8 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, pu
     total_income = 0.0
 
     monthly_budgeted = 0.0
+    monthly_spent = 0.0
+    monthly_planned = 0.0
     monthly_spent_committed = 0.0
     monthly_spent_reconciled = 0.0
 
@@ -393,28 +395,36 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, pu
         income_val = b.get("income", 0.0)
         period = (b.get("period") or "monthly").lower()
 
-        # Strict parity with Budgets view: spent is exactly what is committed/recorded in the ledger
-        display_spent = actual_spent
-        # Reste et pourcentage de l'écran Budgets : pour une tirelire, ce qui reste à épargner et la part déjà épargnée
-        remaining_val = round(b["remaining"], 2) if b.get("remaining") is not None else round(limit_val - display_spent, 2)
-        pct_val = round(b["percent"], 1) if b.get("percent") is not None else round((display_spent / limit_val * 100) if limit_val > 0 else 0.0, 1)
+        is_savings = b.get("envelope_type") == "savings"
+        # Comme l'écran Budgets (render.ts) : dépensé à ce jour, « Reste » = plafond − dépensé à ce jour, opérations prévues à part.
+        # Pour une tirelire : ce qui reste à épargner et la part déjà épargnée (inchangé).
+        display_spent = actual_spent if is_savings else float(b.get("spent_to_date", actual_spent) or 0.0)
+        planned_val = 0.0 if is_savings else round(float(b.get("planned") or 0.0), 2)
+        if is_savings:
+            remaining_val = round(b["remaining"], 2) if b.get("remaining") is not None else round(limit_val - display_spent, 2)
+            pct_val = round(b["percent"], 1) if b.get("percent") is not None else round((display_spent / limit_val * 100) if limit_val > 0 else 0.0, 1)
+        else:
+            remaining_val = round(limit_val - display_spent, 2)
+            pct_val = round((display_spent / limit_val * 100) if limit_val > 0 else 0.0, 1)
 
         if period == "yearly":
             yearly_budgeted += limit_val
-            yearly_spent_committed += display_spent
+            yearly_spent_committed += display_spent + planned_val
             period_label_fr = f"Annuel (plafond annuel de {limit_val:.2f} € et cumul année complète)"
         elif period in ("indefinite", "custom") or b.get("is_project"):
             indefinite_budgeted += limit_val
-            indefinite_spent_committed += display_spent
+            indefinite_spent_committed += display_spent + planned_val
             period_label_fr = f"Projet / Indéfini (plafond global de {limit_val:.2f} € sur toute la durée)"
         else: # monthly
             monthly_budgeted += limit_val
-            monthly_spent_committed += display_spent
+            monthly_spent += display_spent
+            monthly_planned += planned_val
+            monthly_spent_committed += display_spent + planned_val
             monthly_spent_reconciled += reconciled_spent
             period_label_fr = f"Mensuel (plafond mensuel de {limit_val:.2f} €)"
 
         total_budgeted += limit_val
-        total_spent_committed += display_spent
+        total_spent_committed += display_spent + planned_val
         total_spent_reconciled += reconciled_spent
         total_income += income_val
 
@@ -426,11 +436,12 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, pu
             "name": b.get("name"),
             "envelope_type": b.get("envelope_type", "spending"),
             "limit": limit_val,
-            "spent": display_spent,
+            "spent": round(display_spent, 2),
+            **({} if is_savings else {"planned": planned_val, "remaining_after_planned": round(remaining_val - planned_val, 2)}),
             "reconciled_spent": reconciled_spent,
             "remaining": remaining_val,
             "percent": pct_val,
-            **({"saved": round(b.get("balance") or 0.0, 2)} if b.get("envelope_type") == "savings" else {}),
+            **({"saved": round(b.get("balance") or 0.0, 2)} if is_savings else {}),
             "is_future_period": is_future,
             "period": period,
             "period_label": period_label_fr,
@@ -447,8 +458,10 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, pu
     # and NEVER blend in the entire multi-thousand euro yearly ceilings or indefinite project totals!
     summary = {
         "monthly_envelopes_budgeted": round(monthly_budgeted, 2),
+        "monthly_envelopes_spent_to_date": round(monthly_spent, 2),
+        "monthly_envelopes_planned": round(monthly_planned, 2),
+        "monthly_envelopes_remaining": round(monthly_budgeted - monthly_spent, 2),
         "monthly_envelopes_spent_committed": round(monthly_spent_committed, 2),
-        "monthly_envelopes_remaining": round(monthly_budgeted - monthly_spent_committed, 2),
         "yearly_envelopes_annual_budgeted": round(yearly_budgeted, 2),
         "yearly_envelopes_annual_spent_ytd": round(yearly_spent_committed, 2),
         "indefinite_envelopes_total_target": round(indefinite_budgeted, 2),
@@ -457,7 +470,7 @@ def get_budgets_status_tool(db: Session, year: int = None, month: int = None, pu
         "total_spent_committed": round(monthly_spent_committed, 2),
         "total_spent_reconciled": round(monthly_spent_reconciled, 2),
         "total_income": round(total_income, 2),
-        "total_remaining": round(monthly_budgeted - monthly_spent_committed, 2),
+        "total_remaining": round(monthly_budgeted - monthly_spent, 2),
         "all_envelopes_raw_sum": {
             "all_periods_limits_sum": round(total_budgeted, 2),
             "all_periods_spent_sum": round(total_spent_committed, 2)
@@ -522,9 +535,11 @@ def _purchase_impact(db: Session, amount: float, budget_id, envelopes: list) -> 
     except (TypeError, ValueError):
         env = None
     if env:
-        remaining = float(env.get("remaining") or 0.0)
+        # Reste une fois les opérations déjà prévues passées : ce qui est vraiment libre pour l'achat
+        remaining = float(env.get("remaining_after_planned", env.get("remaining")) or 0.0)
         impact["envelope"] = {
             "name": env.get("name"),
+            "planned_euros": env.get("planned", 0.0),
             "remaining_before_euros": round(remaining, 2),
             "remaining_after_euros": round(remaining - amount, 2),
             "is_envelope_overspent": remaining - amount < 0,

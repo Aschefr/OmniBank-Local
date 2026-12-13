@@ -161,3 +161,19 @@ def test_alerts_skip_ended_dated_envelopes(db):
               start_date=TODAY - timedelta(days=60), end_date=TODAY - timedelta(days=30))
     _spend(db, "Billetterie", 150.0, TODAY - timedelta(days=40))
     assert bs.check_envelope_alerts(db, force=True) == []
+
+
+def test_assistant_envelope_remaining_matches_the_budgets_screen(db):
+    """L'assistant dit le même « Reste » que l'écran Budgets (plafond − dépensé à ce jour), les opérations prévues à part."""
+    from app.services.chat.tools.read_tools import get_budgets_status_tool
+    _envelope(db, "Loisirs", ["Loisirs"], amount=300.0)
+    _spend(db, "Loisirs", 100.0, TODAY - timedelta(days=1))
+    _spend(db, "Loisirs", 80.0, TODAY + timedelta(days=3))   # prévue dans le cycle
+    screen, _ = _status(db, "Loisirs")
+    assert screen["spent_to_date"] == 100.0 and screen["planned"] == 80.0
+    env = next(e for e in get_budgets_status_tool(db)["budgets"] if e["name"] == "Loisirs")
+    assert env["spent"] == 100.0 and env["planned"] == 80.0
+    assert env["remaining"] == 200.0 == screen["budget_amount"] - screen["spent_to_date"]
+    assert env["remaining_after_planned"] == 120.0
+    impact = get_budgets_status_tool(db, purchase_amount=50, budget_id=env["id"])["purchase_impact"]["envelope"]
+    assert impact["remaining_before_euros"] == 120.0 and impact["remaining_after_euros"] == 70.0

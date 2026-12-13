@@ -9,7 +9,7 @@ export interface SheetChart { title: string; periods: ChartPeriodProps['periods'
 interface CurvePoint {date: string; with_income: number; without_income: number}
 export interface ChartStats extends CockpitStats {
     pay_history?: {date:string}[]; next_pay_amount?:number; daily_ref?:number; budget_target?:number;
-    next_month?:ForecastMonth; total_cycle_expenses?:number; total_balance?:number;
+    next_month?:ForecastMonth; total_cycle_expenses?:number;
     overdraft_warning?: NonNullable<CockpitStats['overdraft_warning']> & {curve?: CurvePoint[]};
 }
 interface Host {
@@ -18,6 +18,7 @@ interface Host {
     _transactions: LedgerTransaction[];
     _forecastSummary?: {next_month?:ForecastMonth; cycle_forecast?:ForecastMonth; trajectory_3m?:{months:ForecastMonth[]}};
     _cockpitGaugeContext?: Record<string,number>;
+    _accountsMap?: Record<string, {balance?: number}>;
 }
 
 const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -79,6 +80,12 @@ function sheetOptions(isPrivate: boolean, zero: boolean, legend: boolean, monthl
 }
 
 export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
+    // Solde d'arrivée des courbes de solde : le compte tracé, sinon les comptes disponibles (comme la tuile)
+    _chartBalance(accId: string | null): number {
+        const acc: {balance?: number} | undefined = accId ? this._accountsMap?.[accId] : undefined;
+        return acc ? (acc.balance || 0) : this._liquidBalance(this._stats as CockpitStats);
+    },
+
     sheetChart(tileKey: string, period: string, ctx: CanvasRenderingContext2D): SheetChart | undefined {
         const t = (k: string, fb: string) => (window.i18n ? window.i18n.t(k) : null) || fb;
         const isOrgMode = window.app?.config?.enable_org_mode === 'true' || window.app?.config?.enable_org_mode === true;
@@ -345,7 +352,9 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
 
         const accIdStr = this._selectedAccountId ? String(this._selectedAccountId) : null;
         const mainAccIdStr = this._stats?.main_account_id ? String(this._stats.main_account_id) : accIdStr;
-        const targetAccId = tileKey === 'rav' ? (accIdStr || mainAccIdStr) : accIdStr;
+        // Reste à vivre (mode personnel) : le compte principal par défaut. Mode organisation : même portée que la tuile
+        // « Trésorerie disponible », le compte choisi sinon tous les comptes
+        const targetAccId = tileKey === 'rav' && !isOrgMode ? (accIdStr || mainAccIdStr) : accIdStr;
 
         for (const tx of (this._transactions || [])) {
             if (tx.is_skipped) continue;
@@ -481,8 +490,8 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
                     }
                 ];
             } else {
-                // Mode Organisation : cumul trésorerie
-                let runningBalance = (this._stats?.total_balance || 0);
+                // Mode Organisation : cumul trésorerie, arrivée aujourd'hui sur le solde du compte tracé
+                let runningBalance = this._chartBalance(targetAccId);
                 let deltaAfter = 0;
                 for (const item of dateList) {
                     if (item.iso <= todayISO) {
@@ -636,7 +645,7 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
         } else {
             // Autres cartes secondaires : solde réel simple
             chartTitle = `🔮 ${t('cockpit_chart_title_projection', 'Solde bancaire')}`;
-            let currentBal = this._stats?.total_balance || 0;
+            let currentBal = this._chartBalance(targetAccId);
             let sumTx = 0;
             for (const item of dateList) {
                 if (item.iso <= todayISO) sumTx += ((dailyIncome[item.iso] || 0) - (dailyExpenses[item.iso] || 0));

@@ -112,7 +112,7 @@ TOOLS = [
            "account": _p("string", _ACCOUNT),
            "limit": _p("integer", "Default 50")}),
     _tool("get_budgets_status",
-          "Every budget envelope and piggy bank for a pay period, as on the Budgets screen: limit, spent, remaining. "
+          "Every budget envelope and piggy bank for a pay period, as on the Budgets screen: limit, spent so far, remaining, planned (still to come). "
           "For another month, pass year and month. With purchase_amount: effect of that purchase on the left to live "
           "and on the envelope budget_id.",
           {**_YEAR_MONTH, "purchase_amount": _p("number"), "budget_id": _p("integer", "Envelope for purchase_amount")}),

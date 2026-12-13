@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 - Phones: the « More » page now covers the whole screen between the top bar and the tab bar; the header of the Journal or History (title, search, period) stayed drawn over it.
+- Organisation mode: on the Cockpit, the treasury curve of « Available treasury » and the bank balance curve of « Compliance & Audit » now end today on the real balance; they started from 0 €.
+- Assistant: it now gives the same « left » for an envelope as the Budgets screen (limit minus what is spent so far) and names the planned operations apart, instead of already deducting them.
 - Assistant: « Regenerate » and editing a message now answer in the interface language (they always answered in French), and opening a conversation is faster.
 - Assistant: more honest answers. When it says it checked your data without looking anything up, it now looks it up and answers again (or says the answer relies on its summary). When it says a change is done, it prepares the card and reminds you that nothing changes before you validate it. It knows what is spent and left in each envelope, and says so when you name an account or envelope that does not exist.
 - Assistant: fewer, clearer lookups. One lookup gives a whole month (or the Cockpit forecast for a coming month), one gives the envelopes as on the Budgets screen (a piggy bank now shows what is left to save, not its whole target). Subscriptions no longer include loans, rent, taxes or health costs whose amount varies. Fixed: searching or exporting the operations of one account found nothing; a yearly charge created by the assistant always fell in January, and an income it created was recorded as an expense.
