@@ -133,10 +133,12 @@ def generate_financial_briefing(db: Session, role: str = 'advisor', user_name: s
                 bamt = b.get("budget_amount", 0.0)
                 is_yearly = (b.get("period") == "yearly")
                 period_tag = " [Annuel/Exercice]" if is_yearly else ""
-                all_active_envelopes.append(f'"{bname}"{period_tag} [ID #{bid}] ({bamt:.0f} {base_curr})')
+                exp_val = b.get("expenses", 0.0)
+                left_val = b.get("remaining", bamt - exp_val)
+                # Dépensé et reste comme à l'écran Budgets : sans eux, le modèle inventait « 0 € dépensé »
+                all_active_envelopes.append(f'"{bname}"{period_tag} [ID #{bid}] (spent {exp_val:.0f} / {bamt:.0f} {base_curr}, left {left_val:.0f})')
                 pct = b.get("percent", 0.0)
                 if pct >= 80.0:
-                    exp_val = b.get("expenses", 0.0)
                     if is_yearly:
                         tight_envelopes.append(f'"{bname}" (ANNUEL sur l\'exercice: {exp_val:.0f} / {bamt:.0f} {base_curr} - {pct:.0f}%)')
                     else:

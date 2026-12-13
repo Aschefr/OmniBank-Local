@@ -30,6 +30,8 @@ from app.services.chat.chat_compression import (
     start_compression,
 )
 from app.services.chat.announced_action_fill import fill_announced_actions
+from app.services.chat.answer_guard import (announces_decided_action, claims_done_action, done_claim_notice,
+                                            lookup_notice, lookup_nudge, unbacked_lookup_claim)
 from app.services.chat.chat_prompt import load_system_prompt
 from app.services.chat.chat_snapshot import build_entity_snapshots
 from app.services.chat.tools.dispatch import UnknownTool, run_tool
@@ -422,12 +424,12 @@ _PROMISE_RE = re.compile(
 _OFFER_RE = re.compile(r"\bque je (?:vous )?prépare\b", re.IGNORECASE)
 
 _NUDGE_FR = (
-    "[Message automatique] Votre réponse indique qu'une action a été préparée, mais aucun outil n'a été appelé : "
+    "[Message automatique] Votre réponse indique qu'une action a été préparée ou faite, mais aucun outil n'a été appelé : "
     "aucune carte de validation n'existe. Appelez maintenant l'outil correspondant avec exactement les valeurs "
     "de votre réponse (comptes, montant, date, sens). N'écrivez aucun texte."
 )
 _NUDGE_EN = (
-    "[Automatic message] Your answer says an action was prepared, but no tool was called, so no validation card "
+    "[Automatic message] Your answer says an action was prepared or done, but no tool was called, so no validation card "
     "exists. Call the matching tool now with exactly the values from your answer (accounts, amount, date, direction). "
     "Do not write any text."
 )
@@ -436,6 +438,12 @@ _NUDGE_EN = (
 def announces_prepared_action(text: str) -> bool:
     """Le texte affirme avoir préparé une action à valider (hors raisonnement interne)."""
     return bool(_PROMISE_RE.search(_OFFER_RE.sub('', _THINK_RE.sub('', text or ''))))
+
+
+def announces_action(text: str) -> bool:
+    """Une action dite préparée, faite (« je viens de le clôturer ») ou décidée (« nous allons suspendre ») :
+    dans les trois cas, une carte de validation doit exister."""
+    return announces_prepared_action(text) or claims_done_action(text) or announces_decided_action(text)
 
 
 def write_action_from_call(fn_name: str, fn_args: Any) -> Dict[str, Any]:
@@ -811,6 +819,8 @@ async def _run_generation_task(
             # Relance unique quand le texte annonce une action sans l'avoir appelée
             nudge_pending = False
             nudge_done = False
+            # Une seule reprise quand la réponse dit « j'ai vérifié » sans aucune consultation
+            lookup_redo_done = False
             session_can_write = any(t["function"]["name"] in _WRITE_TOOLS for t in session_tools)
             session_tool_names = {t["function"]["name"] for t in session_tools}
             session_can_memorise = "store_financial_fact" in session_tool_names
@@ -885,8 +895,20 @@ async def _run_generation_task(
 
                 if not detected_tool_calls:
                     final_text = merge_phase_texts(accumulated_substantive_text, phase_text)
+                    if (not lookup_redo_done and not error_yielded and iteration < MAX_TOOL_ITERATIONS - 1
+                            and unbacked_lookup_claim(final_text, all_tool_names)):
+                        # « J'ai vérifié votre enveloppe » sans rien consulter : les chiffres peuvent être inventés.
+                        # La réponse affichée est retirée et le modèle refait la consultation, puis la réponse
+                        logger.info("[Chat] Consultation annoncée sans appel d'outil — relance pour la faire")
+                        lookup_redo_done = True
+                        ollama_msgs.append({"role": "assistant", "content": _THINK_RE.sub('', phase_text).strip()})
+                        ollama_msgs.append({"role": "user", "content": lookup_nudge(req.lang)})
+                        accumulated_substantive_text = final_text = ""
+                        await _replace_on_screen("")
+                        iteration += 1
+                        continue
                     announced = (session_can_write and not detected_write_actions
-                                 and announces_prepared_action(final_text))
+                                 and announces_action(final_text))
                     unsaved = unsaved_memory_claim(final_text, session_can_memorise, all_tool_names)
                     if not nudge_done and not error_yielded and (announced or unsaved):
                         logger.info(f"[Chat] Réponse qui annonce sans appel d'outil (action={announced}, mémoire={unsaved})"
@@ -1063,7 +1085,7 @@ async def _run_generation_task(
 
             # Action annoncée mais toujours pas appelée après la relance : le modèle la remplit en JSON structuré,
             # et s'il n'y arrive pas, le dire
-            if final_text and session_can_write and not detected_write_actions and announces_prepared_action(final_text):
+            if final_text and session_can_write and not detected_write_actions and announces_action(final_text):
                 status_fill = "Preparing the validation card..." if req.lang == "en" else "Préparation de la carte de validation..."
                 await _emit(f"data: {json.dumps({'status': status_fill})}\n\n")
                 try:
@@ -1073,12 +1095,26 @@ async def _run_generation_task(
                     filled = []
                 logger.info(f"[Chat] Action annoncée sans appel d'outil, remplie en JSON : {[a['action'] for a in filled]}")
                 detected_write_actions.extend(filled)
-            if final_text and session_can_write and not detected_write_actions and announces_prepared_action(final_text):
+            action_notice = False
+            if final_text and session_can_write and not detected_write_actions and announces_action(final_text):
+                action_notice = True
                 notice = (
                     "\n\n*(⚠️ The announced action could not be prepared. Ask for it again to get the validation card.)*"
                     if req.lang == "en" else
                     "\n\n*(⚠️ L'action annoncée n'a pas pu être préparée. Redemandez-la pour obtenir la carte de validation.)*"
                 )
+                final_text += notice
+                await _emit(f"data: {json.dumps({'content': notice})}\n\n")
+
+            # « Je viens de le clôturer » : rien n'est fait avant la carte, ou rien du tout sans carte
+            if final_text and not action_notice and claims_done_action(final_text):
+                notice = done_claim_notice(req.lang, bool(detected_write_actions))
+                final_text += notice
+                await _emit(f"data: {json.dumps({'content': notice})}\n\n")
+
+            # « J'ai vérifié » sans aucune consultation, même après la reprise : le dire
+            if final_text and not error_yielded and unbacked_lookup_claim(final_text, all_tool_names):
+                notice = lookup_notice(req.lang)
                 final_text += notice
                 await _emit(f"data: {json.dumps({'content': notice})}\n\n")
 

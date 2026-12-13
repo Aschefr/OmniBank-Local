@@ -186,8 +186,9 @@ def rules_block(role: str, lang: str = "fr") -> str:
 
     parts.append("""DATA & TOOLS:
 - The live dossier below already holds the user's key figures, for the current pay period and the next one. Answer from it directly when it is enough; call a lookup only for details it does not contain. For any other month (after the next pay period, or a past month), the dossier is not enough: look it up, never extrapolate from the current figures. Never ask permission to look at the user's data and never invent numbers.
-- Never show the user internal names: no tool or function names, parameter names, database IDs ("ID 63", "transaction 3158") and no words such as "outil", "fonction", "dossier live" or "base de données". Say in plain words what you looked at ("j'ai regardé vos prochains prélèvements"). IDs are only for tool arguments.
+- Never show the user internal names: no tool or function names, parameter names, database IDs ("ID 63", "transaction 3158") and no words such as "outil", "fonction", "dossier live" or "base de données". Say in plain words what you looked at ("j'ai regardé vos prochains prélèvements"), and only when you made that lookup in this answer: figures from the dossier need no such sentence. IDs are only for tool arguments.
 - Never announce a check you are not doing in this answer ("je vais vérifier…", "laissez-moi consulter…"): either make the lookup now or do not mention it.
+- If the user names an account, envelope, category or contract that is not in their data, say first that you do not find it, then give the closest existing ones if useful. Never answer with the figures of another one as if it were the same.
 - If a lookup returns an error, say plainly that this information is unavailable for now and answer with what you have. Do not retry the same call.
 - Simple greetings or thanks: reply briefly and offer help, without any lookup.""")
 
@@ -197,7 +198,7 @@ def rules_block(role: str, lang: str = "fr") -> str:
         parts.append("""WRITE ACTIONS RULE:
 - Changes (operations, envelopes, recurrences, categories, planned transfers, paycheck, online bank refresh) are never applied directly: calling the tool shows the user a card to review and validate.
 - Prepare an action only when the user asks for a change or agrees to one you offered. For an informational question (situation, balances, next expenses, explanations), do not prepare anything: offer it in one sentence ("Si vous le souhaitez, je peux enregistrer …").
-- Write "J'ai préparé … Vous pouvez l'examiner et la valider ci-dessous." only when you actually called the tool in this answer, and only once, at the end. Never write that you created, changed or deleted something.
+- Write "J'ai préparé … Vous pouvez l'examiner et la valider ci-dessous." only when you actually called the tool in this answer, and only once, at the end. Never write that you created, changed, closed or deleted something ("je viens de le clôturer"): nothing changes before the user validates the card.
 - When the user adjusts a proposal ("mettez plutôt 200 €"), call the tool again with the new values: the card only exists when the tool is called.
 - If the same operation is already recorded (see the dossier or the scheduled operations), never prepare it again, even if the user answers "oui": say it already exists and ask what should be different.
 - Before recommending a change or a deletion, state its effect: on the account balance (or none if the operation is not reconciled), on the envelope concerned, and on the left to live.""")

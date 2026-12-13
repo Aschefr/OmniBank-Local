@@ -342,3 +342,72 @@ def test_offering_to_prepare_is_not_an_announced_action(text):
 
 def test_an_announced_action_is_still_recognised_next_to_an_offer():
     assert orch.announces_prepared_action("Je vous ai préparé le virement. Voulez-vous que je prépare aussi l'enveloppe ?")
+
+
+# ── Garde des réponses : « j'ai vérifié » sans consultation, « je viens de le clôturer » sans carte ──
+from app.services.chat import answer_guard  # noqa: E402
+
+CHECKED = "J'ai vérifié votre enveloppe Loisirs : vous avez dépensé 0 €, il vous reste 220 €."
+
+
+@pytest.mark.parametrize("text", [CHECKED, "J'ai regardé le statut de votre enveloppe.", "Après vérification, tout va bien.",
+                                  "Je vais vérifier vos prochains prélèvements.", "I've checked your balances."])
+def test_lookup_claims_are_recognised(text):
+    assert answer_guard.claims_lookup(text)
+
+
+@pytest.mark.parametrize("text", ["Votre solde est de 1 200 €.", "Souhaitez-vous que je vérifie vos abonnements ?",
+                                  "Vous pouvez vérifier ce montant à l'écran Budgets."])
+def test_ordinary_sentences_are_not_lookup_claims(text):
+    assert not answer_guard.claims_lookup(text)
+
+
+@pytest.mark.parametrize("text", ["Je viens de le clôturer pour qu'il ne génère plus de prélèvements.",
+                                  "J'ai supprimé l'enveloppe Vacances.", "Cet abonnement est désormais arrêté.",
+                                  "I have closed this subscription."])
+def test_done_claims_are_recognised(text):
+    assert answer_guard.claims_done_action(text)
+
+
+@pytest.mark.parametrize("text", [PROMISE, "Je n'ai rien modifié.", "Souhaitez-vous que je le clôture ?"])
+def test_proposals_are_not_done_claims(text):
+    assert not answer_guard.claims_done_action(text)
+
+
+def _balances_call():
+    return {"message": {"content": "", "tool_calls": [{"function": {"name": "get_account_balances", "arguments": {}}}]}}
+
+
+def test_checked_without_lookup_is_redone_with_a_lookup(monkeypatch, gen_env):
+    monkeypatch.setattr(dispatch, "get_account_balances_tool", lambda db: {"accounts": []})
+    turns = [
+        [{"message": {"content": CHECKED}, "done": True}],
+        [_balances_call(), {"message": {"content": ""}, "done": True}],
+        [{"message": {"content": "Il vous reste 70 € dans l'enveloppe Loisirs."}, "done": True}],
+    ]
+    fake, streamed, content = _run_turns(monkeypatch, gen_env, turns)
+    assert len(fake.payloads) == 3
+    assert "aucune consultation" in fake.payloads[1]["messages"][-1]["content"]
+    assert "220" not in content and "Il vous reste 70 €" in content
+    assert "Aucune donnée n'a été consultée" not in content
+
+
+def test_checked_still_without_lookup_gets_a_notice(monkeypatch, gen_env):
+    turns = [[{"message": {"content": CHECKED}, "done": True}]]
+    fake, streamed, content = _run_turns(monkeypatch, gen_env, turns)
+    assert len(fake.payloads) == 2
+    assert "Aucune donnée n'a été consultée pour cette réponse" in content
+
+
+def test_said_done_gets_a_card_and_says_nothing_is_changed_yet(monkeypatch, gen_env):
+    monkeypatch.setattr(dispatch, "close_recurrence_template_tool", lambda db, **k: {"status": "pending_validation"})
+    turns = [
+        [{"message": {"content": "Je viens de clôturer votre abonnement Apple."}, "done": True}],
+        [{"message": {"content": "", "tool_calls": [{"function": {"name": "close_recurrence_template",
+                                                                  "arguments": {"template_id": 15}}}]}},
+         {"message": {"content": ""}, "done": True}],
+    ]
+    fake, streamed, content = _run_turns(monkeypatch, gen_env, turns)
+    assert "[Message automatique]" in fake.payloads[1]["messages"][-1]["content"]
+    assert '"close_recurrence_template"' in content
+    assert "Rien n'est encore modifié" in content
