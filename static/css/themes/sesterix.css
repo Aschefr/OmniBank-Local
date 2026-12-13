@@ -1028,7 +1028,9 @@ body.theme-sx.theme-dark {
         bottom: calc(66px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
         width: auto !important;
         max-width: none !important;
-        z-index: 850 !important;
+        /* Au-dessus des en-têtes collants du Journal et de l'Historique (900), sous les fenêtres (9999+) ;
+           la page s'arrête sous la barre du haut et au-dessus du menu du bas, elle ne les recouvre pas */
+        z-index: 950 !important;
         padding: 18px 16px 28px !important;
         background: var(--bg-body) !important;
         border: 0 !important;
