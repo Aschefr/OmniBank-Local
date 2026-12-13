@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Cockpit : le cycle de paie en cours est le même que sur la page Budgets et dans le Journal (du jour de paie à la veille de la suivante) ; une dépense prévue le jour de la prochaine paie compte maintenant dans le cycle suivant.
 - Tirelires : leur solde est le même sur l'écran Budgets, dans le reste à vivre, dans les soldes disponibles des comptes et pour l'assistant ; une opération partagée pas encore acceptée par l'autre profil ne compte plus, et une tirelire à découvert ne diminue plus l'épargne qui couvre un reste à vivre négatif.
 - Cockpit et point de la période : le reste à vivre par jour est le même partout (Cockpit, point, assistant), et le point n'annonce plus un montant par jour négatif quand il ne reste rien.
 - Téléphones : la page « Plus » recouvre désormais tout l'écran entre la barre du haut et le menu du bas ; l'en-tête du Journal ou de l'Historique (titre, recherche, période) restait affiché par-dessus.

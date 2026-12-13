@@ -6,6 +6,8 @@ export interface CockpitStats {
     overdraft_warning?: {covered_by_income?: boolean; planned_income_before_risk?: number;
         planned_income_total?: number; date: string; projected_balance: number};
     rest_to_live: number; rest_to_live_with_income?: number; rest_to_live_per_day?: number; unreconciled_income?: number;
+    // Périodes de paie du serveur (la plus récente d'abord), les mêmes que Budgets et le Journal
+    pay_periods?: {start:string; end:string; days_total:number; days_elapsed:number; days_left:number}[];
     main_account_id?: number; liquid_net_worth?: number; net_worth?: number;
     skip_pending_echeances?: {ids: number[]};
 }

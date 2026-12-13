@@ -8,7 +8,7 @@ import type {ForecastMonth} from './cockpitTiles';
 export interface SheetChart { title: string; periods: ChartPeriodProps['periods'] | null; config: ChartConfiguration }
 interface CurvePoint {date: string; with_income: number; without_income: number}
 export interface ChartStats extends CockpitStats {
-    pay_history?: {date:string}[]; next_pay_amount?:number; daily_ref?:number; budget_target?:number;
+    next_pay_amount?:number; daily_ref?:number; budget_target?:number;
     next_month?:ForecastMonth; total_cycle_expenses?:number;
     overdraft_warning?: NonNullable<CockpitStats['overdraft_warning']> & {curve?: CurvePoint[]};
 }
@@ -281,21 +281,10 @@ export const sheetCharts = controllerMethods<Host & typeof cockpitFinances>()({
             endDate = overdraftCurve.length ? toDate(overdraftCurve[overdraftCurve.length - 1].date) : new Date(today);
         } else if (period === 'current') {
             if (this._stats?.next_pay_date && !isOrgMode) {
+                // Du début de la période de paie du serveur (comme le Cockpit) jusqu'à l'arrivée de la paie
                 endDate = new Date(this._stats.next_pay_date);
-                let prevPayDateStr = null;
-                if (Array.isArray(this._stats.pay_history)) {
-                    for (const p of this._stats.pay_history) {
-                        if (p.date && p.date < this._stats.next_pay_date && p.date <= todayISO) {
-                            prevPayDateStr = p.date;
-                            break;
-                        }
-                    }
-                }
-                if (prevPayDateStr) {
-                    startDate = new Date(prevPayDateStr);
-                } else {
-                    startDate = new Date(endDate.getTime() - 30 * 86400000);
-                }
+                const payStart = (this._stats as CockpitStats).pay_periods?.[0]?.start;
+                startDate = payStart ? new Date(payStart) : new Date(endDate.getTime() - 30 * 86400000);
             } else {
                 startDate = new Date(today.getFullYear(), today.getMonth(), 1);
                 endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);

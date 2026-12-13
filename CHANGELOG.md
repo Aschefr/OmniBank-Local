@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Cockpit: the current pay cycle is the same as on the Budgets page and in the Journal (from pay day to the day before the next one); an expense planned on the next pay day now counts in the next cycle.
 - Piggy banks: their balance is the same on the Budgets screen, in the money left to live on, in the accounts' available balances and for the assistant; a shared operation the other profile has not accepted yet no longer counts, and a piggy bank in the red no longer lowers the savings that cover a negative money left to live on.
 - Cockpit and summary: the amount per day left to live on is the same everywhere (Cockpit, summary, assistant), and the summary no longer gives a negative amount per day when nothing is left.
 - Phones: the « More » page now covers the whole screen between the top bar and the tab bar; the header of the Journal or History (title, search, period) stayed drawn over it.

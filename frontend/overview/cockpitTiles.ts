@@ -10,7 +10,7 @@ import type {LedgerTransaction} from '../transactions/TransactionRow';
 interface Installment {id: number; template_id: number; date: string}
 interface Installments {items?: Installment[]; count: number; total: number}
 interface Stats extends CockpitStats {
-    pay_history?: {date:string}[]; anticipated_recurrences?: {amount:number}[];
+    anticipated_recurrences?: {amount:number}[];
     late_echeances?: Installments; skip_pending_echeances?: Installments & {ids:number[]};
     budget_summary?: Record<string,{target:number;reconciled_expenses?:number;expenses?:number}>;
 }
@@ -74,44 +74,28 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         // ── Cycle calculation (Pay-cycle or calendar month) ──
         const today = new Date();
         const todayISO = this._getTodayISO(today);
-        let cycleStart, cycleEnd, cycleDayLabel;
+        let cycleDayLabel;
         const isOrgMode = window.app?.config?.enable_org_mode === 'true' || window.app?.config?.enable_org_mode === true;
-
-        if (stats.next_pay_date && !isOrgMode) {
-            // Cycle basé sur la paye
-            cycleEnd = new Date(stats.next_pay_date);
-            // Recherche de la date de paie précédente dans pay_history ou décalage d'un mois
-            let prevPayDateStr = null;
-            if (Array.isArray(stats.pay_history)) {
-                for (const p of stats.pay_history) {
-                    if (p.date && p.date < stats.next_pay_date && p.date <= todayISO) {
-                        prevPayDateStr = p.date;
-                        break;
-                    }
-                }
-            }
-            if (prevPayDateStr) {
-                cycleStart = new Date(prevPayDateStr);
-            } else {
-                cycleStart = new Date(cycleEnd);
-                cycleStart.setDate(cycleStart.getDate() - 30);
-            }
+        // Période en cours : celle du serveur (du jour de paie à la veille de la suivante, comme le reste à vivre,
+        // Budgets et le Journal) ; mode organisation ou sans paie connue : mois calendaire
+        const payPeriod = !isOrgMode ? stats.pay_periods?.[0] : undefined;
+        let cycleStartISO: string, cycleEndISO: string, totalCycleDays: number, elapsedDays: number, remainingDays: number;
+        if (payPeriod) {
+            ({start: cycleStartISO, end: cycleEndISO, days_total: totalCycleDays, days_elapsed: elapsedDays, days_left: remainingDays} = payPeriod);
         } else {
-            // Cycle calendaire (1er → dernier jour du mois)
-            cycleStart = new Date(today.getFullYear(), today.getMonth(), 1);
-            cycleEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            const cycleStart = new Date(today.getFullYear(), today.getMonth(), 1);
+            const cycleEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            cycleStartISO = this._getTodayISO(cycleStart);
+            cycleEndISO = this._getTodayISO(cycleEnd);
+            totalCycleDays = cycleEnd.getDate();
+            elapsedDays = today.getDate();
+            remainingDays = totalCycleDays - elapsedDays;
         }
-
-        const totalCycleDays = Math.max(1, Math.ceil((cycleEnd.getTime() - cycleStart.getTime()) / (1000 * 60 * 60 * 24)));
-        const elapsedDays = Math.max(0, Math.ceil((today.getTime() - cycleStart.getTime()) / (1000 * 60 * 60 * 24)));
-        const remainingDays = Math.max(0, totalCycleDays - elapsedDays);
 
         cycleDayLabel = tp('cockpit_cycle_day', { current: elapsedDays, total: totalCycleDays }, `Jour ${elapsedDays}/${totalCycleDays}`);
         const cycleDetailText = tp('cockpit_cycle_remaining', { days: remainingDays },
             `${remainingDays} jour${remainingDays > 1 ? 's' : ''} restant${remainingDays > 1 ? 's' : ''}`);
 
-        const cycleStartISO = `${cycleStart.getFullYear()}-${String(cycleStart.getMonth() + 1).padStart(2, '0')}-${String(cycleStart.getDate()).padStart(2, '0')}`;
-        const cycleEndISO = `${cycleEnd.getFullYear()}-${String(cycleEnd.getMonth() + 1).padStart(2, '0')}-${String(cycleEnd.getDate()).padStart(2, '0')}`;
 
         // ── Scan des transactions du cycle pour les dépenses fixes/variables ──
         const accIdStr = this._selectedAccountId ? String(this._selectedAccountId) : null;
