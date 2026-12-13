@@ -411,3 +411,28 @@ def test_said_done_gets_a_card_and_says_nothing_is_changed_yet(monkeypatch, gen_
     assert "[Message automatique]" in fake.payloads[1]["messages"][-1]["content"]
     assert '"close_recurrence_template"' in content
     assert "Rien n'est encore modifié" in content
+
+
+def test_grouped_tool_call_makes_the_usual_card(monkeypatch, gen_env):
+    monkeypatch.setattr(dispatch, "close_recurrence_template_tool", lambda db, **k: {"status": "pending_validation"})
+    turns = [
+        [{"message": {"content": "", "tool_calls": [{"function": {"name": "manage_recurrence", "arguments": {
+            "operation": "close", "template_id": 15}}}]}}, {"message": {"content": ""}, "done": True}],
+        [{"message": {"content": "J'ai préparé la clôture. Vous pouvez l'examiner et la valider ci-dessous."}, "done": True}],
+    ]
+    fake, streamed, content = _run_turns(monkeypatch, gen_env, turns)
+    card = json.loads(re.findall(r"```action\s*(.*?)\s*```", content, re.S)[0])
+    assert card == {"action": "close_recurrence_template", "params": {"template_id": 15}}
+    assert "TOOLS_USED: close_recurrence_template" in content
+
+
+def test_grouped_tool_call_missing_values_makes_no_card(monkeypatch, gen_env):
+    turns = [
+        [{"message": {"content": "", "tool_calls": [{"function": {"name": "manage_recurrence", "arguments": {
+            "operation": "create", "description": "Netflix"}}}]}}, {"message": {"content": ""}, "done": True}],
+        [{"message": {"content": "Quel montant et quel jour du mois ?"}, "done": True}],
+    ]
+    fake, streamed, content = _run_turns(monkeypatch, gen_env, turns)
+    assert "```action" not in content
+    tool_msg = [m for m in fake.payloads[1]["messages"] if m["role"] == "tool"][-1]
+    assert "create needs" in tool_msg["content"]

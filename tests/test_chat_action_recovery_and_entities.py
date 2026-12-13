@@ -205,5 +205,5 @@ def test_recover_actions_offers_actions_the_role_does_not_have(test_db, monkeypa
     data = TestClient(app).post(f"/api/chat/messages/{msg.id}/recover-actions?lang=fr").json()
 
     assert data["ok"] is True and data["actions"][0]["action"] == "create_planned_transfer"
-    from app.services.chat.chat_orchestrator import WRITE_TOOLS
-    assert {t["function"]["name"] for t in seen[0]["tools"]} == WRITE_TOOLS
+    from app.services.chat.tools import WRITE_TOOL_NAMES
+    assert {t["function"]["name"] for t in seen[0]["tools"]} == WRITE_TOOL_NAMES

@@ -10,6 +10,7 @@ from typing import Any, Callable, Dict, Optional
 
 from sqlalchemy.orm import Session
 
+from app.services.chat.tools import MERGED_TOOLS, to_card_action
 from app.services.chat.tools.read_tools import (
     forecast_balances_history_tool,
     get_account_balances_tool,
@@ -220,6 +221,9 @@ def run_tool(db: Session, name: str, args: Optional[Dict[str, Any]], *, force_wr
              vault_token: Optional[str] = None) -> dict:
     """Exécute l'outil `name`. Lève UnknownTool si l'outil n'existe pas."""
     args = args or {}
+    if name in MERGED_TOOLS:
+        # Outil regroupé : exécuté comme l'action de la carte (lève InvalidWriteCall si l'opération ne va pas)
+        name, args = to_card_action(name, args)
     if name in _RENAMED:
         name, convert = _RENAMED[name]
         args = convert(args)

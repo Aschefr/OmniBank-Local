@@ -43,7 +43,7 @@ def test_tools_deduplication():
     """Vérifie que la liste globale TOOLS ne contient aucun doublon de nom."""
     names = [t["function"]["name"] for t in TOOLS]
     assert len(names) == len(set(names)), f"Des doublons existent dans TOOLS: {names}"
-    assert len(TOOLS) == 34
+    assert len(TOOLS) == 26
     assert "store_financial_fact" in TOOL_MAP
     assert "forget_financial_fact" in TOOL_MAP
     assert "trigger_bank_sync" in TOOL_MAP
@@ -54,10 +54,10 @@ def test_tools_deduplication():
 def test_get_tools_for_role_known_and_fallback():
     """Tous les rôles lisent les mêmes données ; seul le jeu d'actions (outils d'écriture) change."""
     from app.services.chat.tools import READ_TOOL_NAMES, WRITE_TOOL_NAMES
-    assert len(READ_TOOL_NAMES) == 19 and len(WRITE_TOOL_NAMES) == 15
+    assert len(READ_TOOL_NAMES) == 19 and len(WRITE_TOOL_NAMES) == 7
     # No role means the default advisor role; an unknown role falls back to all tools
-    assert len(get_tools_for_role(None)) == len(get_tools_for_role("advisor")) == 29
-    assert len(get_tools_for_role("unknown_role_xyz")) == 34
+    assert len(get_tools_for_role(None)) == len(get_tools_for_role("advisor")) == 24
+    assert len(get_tools_for_role("unknown_role_xyz")) == 26
 
     def names(role):
         return {t["function"]["name"] for t in get_tools_for_role(role)}
@@ -68,7 +68,17 @@ def test_get_tools_for_role_known_and_fallback():
     assert {"forecast_balances_history", "simulate_financial_scenario", "audit_transactions_integrity"} <= names("optimizer")
 
     def actions(role):
-        return names(role) & WRITE_TOOL_NAMES
+        """Card actions the role can prepare: direct tools, and the operations offered by the grouped tools."""
+        from app.services.chat.tools import ACTION_NAMES, MERGED_TOOLS
+        out = set()
+        for t in get_tools_for_role(role):
+            name = t["function"]["name"]
+            if name in MERGED_TOOLS:
+                ops = MERGED_TOOLS[name][1]
+                out |= {ops[op][0] for op in t["function"]["parameters"]["properties"]["operation"]["enum"]}
+            elif name in ACTION_NAMES:
+                out.add(name)
+        return out
 
     assert actions("simulator") == set()
     assert actions("alerts") == {"delete_transaction"}
@@ -137,3 +147,22 @@ def test_briefing_facts_behavior(db_session):
     assert "shared_value" in prompt_other
     assert "alice_private" not in prompt_other
     assert "alice_private" in load_system_prompt("simulator", [], "fr", db=db_session, user_name="Alice")
+
+
+def test_grouped_tool_calls_become_the_usual_cards():
+    """Le modèle prépare par quatre outils regroupés ; la carte garde l'action d'avant (écran, exécution, historique)."""
+    from app.services.chat.tools import InvalidWriteCall, to_card_action
+    assert to_card_action("manage_recurrence", {"operation": "close", "template_id": 15}) == (
+        "close_recurrence_template", {"template_id": 15})
+    assert to_card_action("manage_envelope", {"operation": "deposit", "budget_id": 2, "amount": 50})[0] == "allocate_savings_funds"
+    assert to_card_action("fix_transaction", {"operation": "delete", "transaction_id": 9})[0] == "delete_transaction"
+    assert to_card_action("create_planned_transfer", {"amount": 5}) == ("create_planned_transfer", {"amount": 5})
+    with pytest.raises(InvalidWriteCall, match="needs: amount"):
+        to_card_action("manage_recurrence", {"operation": "create", "description": "Netflix", "frequency": "Monthly",
+                                             "category": "Abonnements", "type": "expense_fixed", "day_of_month": 5})
+    with pytest.raises(InvalidWriteCall, match="one of"):
+        to_card_action("manage_category", {"operation": "rename", "name": "X"})
+    # An operation the role cannot prepare is refused, not turned into a card
+    with pytest.raises(InvalidWriteCall):
+        to_card_action("manage_envelope", {"operation": "delete", "budget_id": 2},
+                       allowed_actions=["create_budget_envelope", "update_budget_envelope"])

@@ -257,16 +257,112 @@ TOOLS = [
           "Start an online bank refresh in the background; Auto-Pilot then matches the new operations."),
 ]
 
-TOOL_MAP: Dict[str, dict] = {t["function"]["name"]: t for t in TOOLS}
-
-# Outils qui modifient des données : chacun ne fait que préparer une carte que l'utilisateur valide
-WRITE_TOOL_NAMES = {
+# Les actions qu'une carte de validation peut porter. Le modèle ne les voit plus une par une : il les prépare par
+# quatre outils regroupés (une enveloppe, une récurrence, une catégorie, une opération), retraduits en ces actions
+# avant de créer la carte. Les cartes à l'écran, leur exécution et les anciennes conversations restent les mêmes.
+ACTION_NAMES = {
     "create_budget_envelope", "update_budget_envelope", "delete_budget_envelope",
     "allocate_savings_funds", "create_recurrence_template", "update_recurrence_template",
     "close_recurrence_template", "delete_recurrence_template", "create_category", "delete_category",
     "set_predicted_paycheck", "delete_transaction", "apply_transaction_correction",
     "create_planned_transfer", "trigger_bank_sync",
 }
+ACTION_TOOLS = [t for t in TOOLS if t["function"]["name"] in ACTION_NAMES]
+ACTION_MAP: Dict[str, dict] = {t["function"]["name"]: t for t in ACTION_TOOLS}
+
+# Outil regroupé -> (présentation, {opération: (action, ce qu'elle fait)}, paramètres)
+MERGED_TOOLS: Dict[str, tuple] = {
+    "manage_envelope": (
+        "Prepare a change to a budget envelope or savings piggy bank.",
+        {"create": ("create_budget_envelope", "new envelope (name and monthly_amount needed)"),
+         "update": ("update_budget_envelope", "change an envelope found by budget_id or name"),
+         "delete": ("delete_budget_envelope", "delete an envelope found by budget_id or name"),
+         "deposit": ("allocate_savings_funds", "put money into a savings envelope (positive amount) or take it out "
+                                               "(negative amount); budget_id and amount needed")},
+        {"budget_id": _p("integer"),
+         "name": _p("string", "Name, to find, create or rename the envelope"),
+         "monthly_amount": _p("number"),
+         "period": _p("string", enum=_PERIODS),
+         "categories": _p("array", "Linked category names", items={"type": "string"}),
+         "is_project": _p("boolean", "Project budget, tracked by its linked transactions"),
+         "is_closed": _p("boolean", "true to archive"),
+         "amount": _p("number", "deposit: positive to put in, negative to take out"),
+         "note": _p("string")}),
+    "manage_recurrence": (
+        "Prepare a change to a recurring bill, income or transfer.",
+        {"create": ("create_recurrence_template", "new recurrence (amount, description, frequency, category, type and "
+                                                  "day_of_month needed)"),
+         "update": ("update_recurrence_template", "change a recurrence found by template_id (is_active false pauses it, "
+                                                  "true reopens it)"),
+         "close": ("close_recurrence_template", "end it: future occurrences stop, history is kept (template_id)"),
+         "delete": ("delete_recurrence_template", "delete it permanently (template_id)")},
+        {"template_id": _p("integer"),
+         "amount": _p("number", "Positive; type says income or expense"),
+         "description": _p("string", "Label; to close, also used if template_id is unknown"),
+         "frequency": _p("string", enum=_FREQUENCIES),
+         "category": _p("string"),
+         "type": _p("string", enum=_TX_TYPES),
+         "day_of_month": _p("integer", "1-31"),
+         "start_date": _p("string", _DATE),
+         "is_active": _p("boolean"),
+         "closure_date": _p("string", "close: YYYY-MM-DD, default today")}),
+    "manage_category": (
+        "Prepare a change to a transaction category.",
+        {"create": ("create_category", "new category (name and type needed)"),
+         "delete": ("delete_category", "delete the category named name")},
+        {"name": _p("string"),
+         "type": _p("string", enum=["expense_var", "expense_fixed", "income", "neutral"])}),
+    "fix_transaction": (
+        "Prepare a change to an existing transaction, found by transaction_id or by description/amount/date.",
+        {"correct": ("apply_transaction_correction", "change its category, date, description, amount or type"),
+         "delete": ("delete_transaction", "delete it (e.g. a duplicate)")},
+        {"transaction_id": _p("integer"),
+         "category": _p("string", "New category"),
+         "description": _p("string", "New description, or text to find the transaction"),
+         "amount": _p("number", "New amount, or amount to find the transaction"),
+         "type": _p("string", "New type", ["expense_var", "expense_fixed", "income"]),
+         "date_operation": _p("string", "New date, or date to find the transaction (YYYY-MM-DD)")}),
+}
+
+
+def merged_tool(name: str, allowed_actions=None) -> dict:
+    """Schéma de l'outil regroupé, limité aux opérations que le rôle peut préparer."""
+    intro, ops, props = MERGED_TOOLS[name]
+    ops = {op: v for op, v in ops.items() if allowed_actions is None or v[0] in allowed_actions}
+    operation = _p("string", "; ".join(f"{op}: {what}" for op, (_a, what) in ops.items()), list(ops))
+    return _tool(name, intro, {"operation": operation, **props}, ["operation"])
+
+
+class InvalidWriteCall(ValueError):
+    """Appel d'un outil regroupé impossible à traduire en carte (opération inconnue ou paramètre manquant)."""
+
+
+def to_card_action(name: str, args: Dict[str, Any], allowed_actions=None) -> tuple:
+    """(action de la carte, paramètres) pour un appel du modèle ; les autres outils passent tels quels."""
+    if name not in MERGED_TOOLS:
+        return name, dict(args or {})
+    params = dict(args or {})
+    op = str(params.pop("operation", "") or "").strip().lower()
+    ops = MERGED_TOOLS[name][1]
+    usable = {o: v for o, v in ops.items() if allowed_actions is None or v[0] in allowed_actions}
+    if op not in usable:
+        raise InvalidWriteCall(f"operation must be one of: {', '.join(usable)}")
+    action = usable[op][0]
+    missing = [k for k in ACTION_MAP[action]["function"]["parameters"].get("required", []) if params.get(k) in (None, "")]
+    if missing:
+        raise InvalidWriteCall(f"{op} needs: {', '.join(missing)}")
+    return action, params
+
+
+TOOLS = [t for t in TOOLS if t["function"]["name"] not in ACTION_NAMES or t["function"]["name"] not in
+         {a for _i, ops, _p2 in MERGED_TOOLS.values() for a, _w in ops.values()}]
+TOOLS += [merged_tool(name) for name in MERGED_TOOLS]
+
+# Tous les schémas connus : ceux envoyés au modèle et ceux des cartes (remplissage JSON d'une action annoncée)
+TOOL_MAP: Dict[str, dict] = {**ACTION_MAP, **{t["function"]["name"]: t for t in TOOLS}}
+
+# Outils du modèle qui préparent une carte que l'utilisateur valide
+WRITE_TOOL_NAMES = set(MERGED_TOOLS) | {t["function"]["name"] for t in TOOLS if t["function"]["name"] in ACTION_NAMES}
 
 # Tous les rôles lisent les mêmes données (mêmes outils de lecture, même résumé) : un rôle ne change que sa mission
 # et les actions qu'il peut préparer. Une question de prévision posée à l'optimiseur trouve donc ses chiffres.
@@ -297,9 +393,16 @@ ROLE_ACTION_NAMES: Dict[str, List[str]] = {
     "auditor": ["apply_transaction_correction", "delete_transaction", "create_category"],
 }
 
+
+
+def _role_can_use(name: str, actions: List[str]) -> bool:
+    if name in MERGED_TOOLS:
+        return any(a in actions for a, _w in MERGED_TOOLS[name][1].values())
+    return name not in WRITE_TOOL_NAMES or name in actions
+
+
 ROLE_TOOL_NAMES: Dict[str, List[str]] = {
-    role: [t["function"]["name"] for t in TOOLS
-           if t["function"]["name"] not in WRITE_TOOL_NAMES or t["function"]["name"] in actions]
+    role: [t["function"]["name"] for t in TOOLS if _role_can_use(t["function"]["name"], actions)]
     for role, actions in ROLE_ACTION_NAMES.items()
 }
 
@@ -314,6 +417,8 @@ def get_tools_for_role(role: Optional[str] = None) -> List[dict]:
     tool_names = ROLE_TOOL_NAMES.get(normalized)
     if not tool_names:
         return list(TOOLS)
-    return [TOOL_MAP[name] for name in tool_names if name in TOOL_MAP]
+    actions = ROLE_ACTION_NAMES[normalized]
+    return [merged_tool(name, actions) if name in MERGED_TOOLS else TOOL_MAP[name]
+            for name in tool_names if name in TOOL_MAP]
 
 

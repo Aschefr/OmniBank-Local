@@ -41,6 +41,10 @@ from app.services.chat.chat_tools import (
     TOOLS,
     get_tools_for_role,
     WRITE_TOOL_NAMES,
+    ACTION_NAMES,
+    ROLE_ACTION_NAMES,
+    InvalidWriteCall,
+    to_card_action,
 )
 from app.services.chat.ollama_client import get_ollama_config, missing_model_message, normalize_num_ctx, post_chat_async, strip_thinking
 from app.services.chat.text_tool_calls import extract_text_tool_calls
@@ -216,7 +220,8 @@ def _visible_answer(text: str) -> str:
     return re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
 
 
-WRITE_TOOLS = set(WRITE_TOOL_NAMES)
+# Outils du modèle qui préparent une carte, et actions des cartes (un modèle qui se souvient d'un ancien nom)
+WRITE_TOOLS = set(WRITE_TOOL_NAMES) | ACTION_NAMES
 
 
 _ACTIONS_IN_FLIGHT: set = set()
@@ -298,7 +303,7 @@ def _execute_chat_action_unlocked(
                     "action_id": action_id
                 }
 
-    if action not in WRITE_TOOL_NAMES and action not in MEMORY_TOOLS:
+    if action not in ACTION_NAMES and action not in MEMORY_TOOLS:
         raise HTTPException(status_code=400, detail=f"Action '{action}' non reconnue")
     res = run_tool(db, action, params, force_write=True, user_name=user_name or params.get("user_name"),
                    session_id=params.get("session_id"), vault_token=vault_token)
@@ -446,9 +451,10 @@ def announces_action(text: str) -> bool:
     return announces_prepared_action(text) or claims_done_action(text) or announces_decided_action(text)
 
 
-def write_action_from_call(fn_name: str, fn_args: Any) -> Dict[str, Any]:
-    """Carte d'action à valider par l'utilisateur pour un appel d'outil d'écriture du modèle."""
-    params = dict(fn_args) if isinstance(fn_args, dict) else {}
+def write_action_from_call(fn_name: str, fn_args: Any, allowed_actions=None) -> Dict[str, Any]:
+    """Carte d'action à valider par l'utilisateur pour un appel d'outil d'écriture du modèle. Un outil regroupé
+    (manage_envelope…) devient l'action de la carte ; lève InvalidWriteCall si l'appel ne peut pas en faire une."""
+    fn_name, params = to_card_action(fn_name, fn_args if isinstance(fn_args, dict) else {}, allowed_actions)
     if fn_name == "create_planned_transfer":
         if not params.get("description"):
             params["description"] = f"Virement prévisionnel {params.get('from_account', '')} -> {params.get('to_account', '')}".strip()
@@ -523,7 +529,10 @@ async def recover_actions_with_model(db: Session, message: ChatMessage, lang: st
             except ValueError:
                 args = {}
         if fn.get("name") in WRITE_TOOLS:
-            action = write_action_from_call(fn["name"], args)
+            try:
+                action = write_action_from_call(fn["name"], args)
+            except InvalidWriteCall:
+                continue
             if action not in existing and action not in actions:
                 actions.append(action)
     if not actions:
@@ -818,6 +827,7 @@ async def _run_generation_task(
             # Une seule reprise quand la réponse dit « j'ai vérifié » sans aucune consultation
             lookup_redo_done = False
             session_can_write = any(t["function"]["name"] in _WRITE_TOOLS for t in session_tools)
+            role_actions = ROLE_ACTION_NAMES.get((session.role or "advisor").strip().lower())
             session_tool_names = {t["function"]["name"] for t in session_tools}
             session_can_memorise = "store_financial_fact" in session_tool_names
 
@@ -961,14 +971,21 @@ async def _run_generation_task(
                             except Exception:
                                 pass
 
+                    card_action = None
+                    tool_result = None
                     if fn_name in _WRITE_TOOLS:
-                        detected_write_actions.append(write_action_from_call(fn_name, fn_args))
+                        try:
+                            card = write_action_from_call(fn_name, fn_args, role_actions)
+                            detected_write_actions.append(card)
+                            card_action = card["action"]
+                        except InvalidWriteCall as bad:
+                            # Pas de carte : le modèle reçoit ce qui manque et peut rappeler l'outil
+                            tool_result = {"error": "invalid_call", "message": str(bad)}
 
-                    desc_status = tool_desc_map.get(fn_name) or ("Looking at your data..." if req.lang == "en" else "Consultation de vos données...")
+                    desc_status = tool_desc_map.get(card_action or fn_name) or ("Looking at your data..." if req.lang == "en" else "Consultation de vos données...")
                     await _emit(f"data: {json.dumps({'status': desc_status})}\n\n")
                     await asyncio.sleep(0)
 
-                    tool_result = None
                     if fn_name in _CACHEABLE_READ_TOOLS:
                         cache_key = f"{fn_name}:{json.dumps(fn_args, sort_keys=True)}"
                         if cache_key in loop_read_cache:
@@ -999,10 +1016,10 @@ async def _run_generation_task(
                                     target_period_override["year"] = tp["year"]
                                     target_period_override["month"] = tp["month"]
 
-                            if fn_name in ("apply_transaction_correction", "delete_transaction") and detected_write_actions:
+                            if card_action in ("apply_transaction_correction", "delete_transaction") and detected_write_actions:
                                 if tool_result.get("transaction_id"):
                                     last_action = detected_write_actions[-1]
-                                    if last_action.get("action") == fn_name:
+                                    if last_action.get("action") == card_action:
                                         last_action["params"]["transaction_id"] = tool_result["transaction_id"]
                                         if tool_result.get("description") and not last_action["params"].get("description"):
                                             last_action["params"]["description"] = tool_result["description"]
@@ -1013,7 +1030,8 @@ async def _run_generation_task(
                             cache_key = f"{fn_name}:{json.dumps(fn_args, sort_keys=True)}"
                             loop_read_cache[cache_key] = tool_result
 
-                    all_tool_names.append(fn_name)
+                    # L'action de la carte plutôt que l'outil regroupé : badges des messages et suivi inchangés
+                    all_tool_names.append(card_action or fn_name)
                     ollama_msgs.append({
                         "role": "tool",
                         "name": fn_name,

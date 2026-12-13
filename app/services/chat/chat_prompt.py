@@ -136,8 +136,11 @@ Report: 1. past unreconciled operations older than 30 days; 2. uncategorised ope
 
 def _role_tools(role: str) -> set:
     """Outils du rôle : une consigne qui parle d'une action n'est donnée qu'au rôle qui peut la préparer."""
-    from app.services.chat.tools import ROLE_TOOL_NAMES, TOOLS
-    return set(ROLE_TOOL_NAMES.get(role) or [t["function"]["name"] for t in TOOLS])
+    from app.services.chat.tools import ACTION_NAMES, ROLE_ACTION_NAMES, ROLE_TOOL_NAMES, TOOLS
+    # Outils envoyés au modèle et actions de carte que le rôle peut préparer (les consignes parlent d'actions)
+    if role in ROLE_TOOL_NAMES:
+        return set(ROLE_TOOL_NAMES[role]) | set(ROLE_ACTION_NAMES[role])
+    return {t["function"]["name"] for t in TOOLS} | ACTION_NAMES
 
 _MONTHS = {
     "fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
@@ -207,16 +210,16 @@ def rules_block(role: str, lang: str = "fr") -> str:
 - Operations dated in the future are planned operations: being unreconciled is normal. Only a past, still unreconciled operation can be a forgotten reconciliation.
 - Reconciled operations match the real bank statement. When the duplicate check finds nothing, do not explain why charges are legitimate: move on."""]
     if "delete_transaction" in tools:
-        ops.append("- A manual entry that duplicates a real bank debit is removed by deleting the manual entry (delete_transaction), never by changing its amount, sign or category.")
+        ops.append("- A manual entry that duplicates a real bank debit is removed by deleting the manual entry (fix_transaction, operation delete), never by changing its amount, sign or category.")
     if "apply_transaction_correction" in tools:
-        ops.append("- To recategorise an operation, use apply_transaction_correction with an existing category when one fits (list below), otherwise a short precise new name. One correction at a time.")
+        ops.append("- To recategorise an operation, use fix_transaction (operation correct) with an existing category when one fits (list below), otherwise a short precise new name. One correction at a time.")
     parts.append("\n".join(ops))
 
     recs = ["RECURRENCES:"]
     if "close_recurrence_template" in tools:
-        recs.append("- When the user says a contract or subscription has ended, check whether its recurrence is still active, then offer to close it (close_recurrence_template) rather than delete it: closing keeps past operations in the statistics and stops future projections. Delete only on explicit request.")
+        recs.append("- When the user says a contract or subscription has ended, check whether its recurrence is still active, then offer to close it (manage_recurrence, operation close) rather than delete it: closing keeps past operations in the statistics and stops future projections. Delete only on explicit request.")
     if "update_recurrence_template" in tools:
-        recs.append("- To reopen a closed recurrence, use update_recurrence_template with is_active true.")
+        recs.append("- To reopen a closed recurrence, use manage_recurrence (operation update) with is_active true.")
     recs.append("- Read the frequency, applicable months and next expected date: a half-yearly or yearly charge does not fall in the current month unless its next date says so.")
     parts.append("\n".join(recs))
 
