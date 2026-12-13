@@ -75,7 +75,7 @@ export const pointService = {
         try {
             const title = this._t('point_chat_title', 'Le point du {date}', { date: this._day(new Date().toISOString()) });
             await startReportChat(title,`## ${this._t('point_title', 'Le point')}\n\n${d.markdown}`,
-                this._t('point_deepen_prompt','Peux-tu détailler ce point : ce qui change cette période, et ce qui mérite d’être surveillé ?'),
+                this._t('point_deepen_prompt','Pouvez-vous détailler ce point : ce qui change cette période, et ce qui mérite d’être surveillé ?'),
                 () => window.app.loadView('chat'));
         } catch (e) {
             console.error('[OverviewPoint] Conversation non créée :', e);
