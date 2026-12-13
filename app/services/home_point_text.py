@@ -100,7 +100,8 @@ def _capacity(f: dict, lang: str, cur: str) -> str:
     text = (f"{label} : {money(r['amount'], lang, cur)} {_pay_end(f, lang)}" if fr else
             f"{label}: {money(r['amount'], lang, cur)} {_pay_end(f, lang)}")
     # Un montant par jour parle d'un budget personnel ; pour la trésorerie d'une association, il ne veut rien dire
-    if not f.get("org_mode"):
+    # Sans reste à vivre, pas de montant par jour (comme le Cockpit)
+    if not f.get("org_mode") and r["per_day"] > 0:
         text += (f", soit {money(r['per_day'], lang, cur)} par jour" if fr else f", {money(r['per_day'], lang, cur)} a day")
     if f.get("provisional"):
         text += " (provisoire, historique encore court)" if fr else " (provisional, short history)"
@@ -298,7 +299,7 @@ def details(f: dict, lang: str = "fr") -> list:
     rav_label = ("Trésorerie disponible" if fr else "Available cash") if f.get("org_mode") else (
         "Reste à vivre" if fr else "Money left to live on")
     out.append(_line("rav", f"{rav_label} {_pay_end(f, lang)}", m(r["amount"]), "danger" if r["amount"] < 0 else "",
-                     "" if f.get("org_mode") else (f"{m(r['per_day'])} par jour" if fr else f"{m(r['per_day'])} a day")))
+                     "" if f.get("org_mode") or r["per_day"] <= 0 else (f"{m(r['per_day'])} par jour" if fr else f"{m(r['per_day'])} a day")))
     fx = f.get("fixed") or {}
     if fx.get("total"):
         k = fx.get("upcoming_count") or 0

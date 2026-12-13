@@ -5,7 +5,7 @@ export interface CockpitStats {
     recent_history?: boolean; history_months?: number; next_pay_date?: string;
     overdraft_warning?: {covered_by_income?: boolean; planned_income_before_risk?: number;
         planned_income_total?: number; date: string; projected_balance: number};
-    rest_to_live: number; rest_to_live_with_income?: number; unreconciled_income?: number;
+    rest_to_live: number; rest_to_live_with_income?: number; rest_to_live_per_day?: number; unreconciled_income?: number;
     main_account_id?: number; liquid_net_worth?: number; net_worth?: number;
     skip_pending_echeances?: {ids: number[]};
 }

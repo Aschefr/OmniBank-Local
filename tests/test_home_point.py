@@ -333,3 +333,22 @@ def test_summary_total_against_the_change_is_a_separate_sentence():
     text = T.summary(f, "fr").replace(" ", " ")
     assert "« Box Test » a été prélevée 42,00 € au lieu de 30,00 €. Au total, charges fixes en baisse de 150 € par rapport à la période précédente." in text
     assert "Overall, fixed costs are €150 lower than last period." in T.summary(f, "en").replace(" ", " ")
+
+
+def test_rest_to_live_per_day_is_one_rule():
+    """Un seul calcul du reste à vivre par jour (Cockpit, Le point, assistant) : jours pleins jusqu'à la paie, au
+    moins 1 ; aucun montant par jour sans reste à vivre."""
+    from app.services.finance_engine import rest_to_live_per_day
+    today = date(2026, 12, 12)
+    assert rest_to_live_per_day(2934.77, date(2026, 12, 28), today) == {"days": 16, "per_day": 183.42}
+    assert rest_to_live_per_day(50.0, today, today) == {"days": 1, "per_day": 50.0}
+    assert rest_to_live_per_day(0.0, date(2026, 12, 28), today)["per_day"] == 0.0
+    assert rest_to_live_per_day(-320.0, date(2026, 12, 28), today)["per_day"] == 0.0
+    assert rest_to_live_per_day(500.0, None, today) == {"days": None, "per_day": 0.0}
+
+
+def test_summary_without_rest_to_live_gives_no_amount_per_day():
+    f = _facts(rav={**_facts()["rav"], "amount": -320.0, "with_income": -320.0, "per_day": 0.0})
+    assert "par jour" not in T.summary(f, "fr")
+    rav_line = next(line for line in T.details(f, "fr") if line["kind"] == "rav")
+    assert "par jour" not in str(rav_line)

@@ -655,14 +655,15 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             cadenceCenterSub = cadenceDetailText;
         }
 
-        // Grand Reste à vivre : même montant par jour que « Le point » (reste à vivre ÷ jours jusqu'à la paie)
+        // Grand Reste à vivre : le montant par jour calculé par le serveur (le même que « Le point » et l'assistant),
+        // absent quand il n'y a plus de reste à vivre
         let ravUntil:string|undefined;
-        if (!isOrgMode && stats.next_pay_date && ravAmount >= 0) {
+        const ravPerDay = Number(stats.rest_to_live_per_day || 0);
+        if (!isOrgMode && stats.next_pay_date && ravPerDay > 0) {
             const payISO = String(stats.next_pay_date).slice(0, 10);
-            const daysToPay = Math.max(1, Math.round((Date.parse(payISO) - Date.parse(todayISO)) / 86400000));
             const payDay = new Date(`${payISO}T12:00:00`).toLocaleDateString(window.i18n?.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' });
             // Arrondi à l'unité, comme la phrase du point
-            const perDay = formatCurrency(Math.round(ravAmount / daysToPay)).replace(/[.,]00(?=\D*$)/, '');
+            const perDay = formatCurrency(Math.round(ravPerDay)).replace(/[.,]00(?=\D*$)/, '');
             ravUntil = tp('sx_rav_until_pay', { date: payDay, perDay }, `jusqu'à la paie du ${payDay}, soit ${perDay} par jour`);
         }
         const expensesScope = !isOrgMode && remainingToDebit > 0 && totalCycleExpenses > 0

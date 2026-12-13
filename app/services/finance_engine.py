@@ -1,5 +1,5 @@
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 from dateutil.relativedelta import relativedelta
 from sqlalchemy.orm import Session
@@ -164,6 +164,17 @@ def overdue_echeances(db: Session, account_id: int, current_date: date, next_pay
         ready = [t for t in ready if t.date_operation < next_pay_date]
         late = [t for t in late if t.date_operation < next_pay_date]
     return ready, late
+
+
+def rest_to_live_per_day(rest_to_live: float, horizon, today: date) -> dict:
+    """Reste à vivre par jour jusqu'à horizon (la prochaine paie) : le seul calcul, lu par le Cockpit, Le point et
+    l'assistant. Jours : jours pleins jusqu'à horizon, au moins 1 (None sans horizon). Montant par jour : 0 quand le
+    reste à vivre est nul ou négatif (aucun montant par jour n'est alors affiché)."""
+    if isinstance(horizon, datetime):
+        horizon = horizon.date()
+    days = max(1, (horizon - today).days) if isinstance(horizon, date) else None
+    per_day = round(rest_to_live / days, 2) if days and rest_to_live > 0 else 0.0
+    return {"days": days, "per_day": per_day}
 
 
 def calculate_rest_to_live(db: Session, current_date: date, next_pay_date: date, precomputed_balances: dict = None):

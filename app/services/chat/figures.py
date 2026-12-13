@@ -1,7 +1,7 @@
 """Livre de chiffres de l'assistant : chaque chiffre est calculé ici une seule fois, à partir des services de l'appli,
 puis repris tel quel par le résumé de départ (chat_briefing) et par les outils.
 """
-from datetime import date
+from datetime import date, timedelta
 from typing import Dict, List, Optional
 
 from sqlalchemy.orm import Session
@@ -20,15 +20,15 @@ def _not_pending_cross_profile():
 
 def pay_period(db: Session, today: Optional[date] = None) -> dict:
     """Prochaine paie, reste à vivre jusqu'à elle, jours restants et plafond par jour (moteur de l'appli)."""
-    from app.services.finance_engine import calculate_rest_to_live, predict_next_paycheck
+    from app.services.finance_engine import calculate_rest_to_live, predict_next_paycheck, rest_to_live_per_day
     today = today or date.today()
     paycheck = predict_next_paycheck(db)
     next_pay_date = paycheck.get("date")
     rtl = calculate_rest_to_live(db, today, next_pay_date)
-    days = max(1, (next_pay_date - today).days) if isinstance(next_pay_date, date) else 30
+    # Le calcul du Cockpit et du point ; sans date de paie connue, sur 30 jours
+    per_day = rest_to_live_per_day(rtl, next_pay_date if next_pay_date else today + timedelta(days=30), today)
     return {"paycheck": paycheck, "next_pay_date": next_pay_date, "pay_amount": paycheck.get("amount", 0.0),
-            "rest_to_live": rtl, "days_until_paycheck": days,
-            "daily_budget": round(rtl / days, 2) if rtl > 0 else 0.0}
+            "rest_to_live": rtl, "days_until_paycheck": per_day["days"], "daily_budget": per_day["per_day"]}
 
 
 def split_accounts(db: Session, balances: Dict[int, float], main_acc=None) -> dict:

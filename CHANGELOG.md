@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Cockpit and summary: the amount per day left to live on is the same everywhere (Cockpit, summary, assistant), and the summary no longer gives a negative amount per day when nothing is left.
 - Phones: the « More » page now covers the whole screen between the top bar and the tab bar; the header of the Journal or History (title, search, period) stayed drawn over it.
 - Organisation mode: on the Cockpit, the treasury curve of « Available treasury » and the bank balance curve of « Compliance & Audit » now end today on the real balance; they started from 0 €.
 - Assistant: it now gives the same « left » for an envelope as the Budgets screen (limit minus what is spent so far) and names the planned operations apart, instead of already deducting them.

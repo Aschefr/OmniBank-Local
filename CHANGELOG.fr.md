@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Cockpit et point de la période : le reste à vivre par jour est le même partout (Cockpit, point, assistant), et le point n'annonce plus un montant par jour négatif quand il ne reste rien.
 - Téléphones : la page « Plus » recouvre désormais tout l'écran entre la barre du haut et le menu du bas ; l'en-tête du Journal ou de l'Historique (titre, recherche, période) restait affiché par-dessus.
 - Mode organisation : sur le Cockpit, la courbe de trésorerie de « Trésorerie disponible » et la courbe du solde bancaire de « Conformité & Audit » arrivent désormais aujourd'hui sur le vrai solde ; elles partaient de 0 €.
 - Assistant : il donne maintenant le même « reste » d'enveloppe que l'écran Budgets (plafond moins le dépensé à ce jour) et cite à part les opérations prévues, au lieu de les déduire déjà.

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.models import BankConnection, RecurrenceTemplate, Transaction
 from app.services.budget_service import budget_period, is_org_mode
-from app.services.finance_engine import get_base_currency
+from app.services.finance_engine import get_base_currency, rest_to_live_per_day
 
 logger = logging.getLogger(__name__)
 
@@ -331,8 +331,9 @@ def facts(db: Session, today: Optional[date] = None) -> dict:
 
     pay_date = dash.get("next_pay_date")
     horizon = date.fromisoformat(str(pay_date)[:10]) if pay_date else end
-    days_to_pay = max(1, (horizon - today).days)
     rav = float(dash.get("rest_to_live") or 0.0)
+    per_day = rest_to_live_per_day(rav, horizon, today)
+    days_to_pay = per_day["days"]
     changes, new = _price_changes(db, templates, prev[0], end)
     cycle = (forecast or {}).get("cycle_forecast") or {}
     out = {
@@ -344,7 +345,7 @@ def facts(db: Session, today: Optional[date] = None) -> dict:
         "provisional": bool(dash.get("recent_history")),
         "rav": {"amount": round(rav, 2), "with_income": round(float(dash.get("rest_to_live_with_income") or rav), 2),
                 "pay_date": str(pay_date)[:10] if pay_date else None, "days": days_to_pay,
-                "per_day": round(rav / days_to_pay, 2)},
+                "per_day": per_day["per_day"]},
         "fixed": _fixed(db, start, end, prev),
         "rare": _rare(db, templates, start, end),
         "rare_upcoming": _rare(db, templates, end + timedelta(days=1), today + timedelta(days=UPCOMING_DAYS)),

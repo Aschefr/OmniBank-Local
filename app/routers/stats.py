@@ -16,6 +16,7 @@ from app.services.finance_engine import (
     overdue_echeances,
     get_overdraft_warning,
     predict_next_paycheck,
+    rest_to_live_per_day,
     get_main_account,
     get_anticipated_candidate_charges,
     calculate_rhythm_averages,
@@ -270,6 +271,8 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "loan_total": loan_total,
         "rest_to_live": rest_to_live,
         "rest_to_live_with_income": rest_to_live_with_income,
+        # Reste à vivre par jour jusqu'à la paie : le calcul unique, affiché tel quel par le Cockpit
+        "rest_to_live_per_day": rest_to_live_per_day(rest_to_live, next_pay_date, today)["per_day"],
         "next_pay_date": next_pay_date,
         "next_pay_amount": next_pay_amount,
         "is_pay_override": is_pay_override,
