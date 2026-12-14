@@ -166,6 +166,28 @@ def test_vault_session_manager_and_unlock():
     assert VaultSessionManager.get_status(token)["is_unlocked"] is False
 
 
+@pytest.mark.parametrize("is_active", [True, False])
+def test_vault_unlock_refuses_a_wrong_password_even_if_the_connection_is_disabled(is_active):
+    """Une connexion désactivée garde ses identifiants chiffrés : le coffre doit quand même vérifier le mot de passe."""
+    from app.services.credential_vault import VaultSessionManager
+    client = TestClient(fastapi_app)
+    db = next(fastapi_app.dependency_overrides[get_db]())
+    conn = BankConnection(backend="cragr", label="Banque de test", is_active=is_active)
+    db.add(conn)
+    db.commit()
+    CredentialVault.store_credentials(db, conn.id, {"login": "000", "password": "x"}, "Bon-Mot-De-Passe-42")
+    db.commit()
+
+    VaultSessionManager.lock_all()
+    wrong = client.post("/api/bank-sync/vault/unlock", json={"master_password": "faux", "skip_reactive_sync": True})
+    assert wrong.status_code == 401
+    assert VaultSessionManager.get_status()["server_unlocked"] is False
+
+    right = client.post("/api/bank-sync/vault/unlock", json={"master_password": "Bon-Mot-De-Passe-42", "skip_reactive_sync": True})
+    assert right.status_code == 200
+    VaultSessionManager.lock_all()
+
+
 def test_vault_token_in_url_still_works_for_apps_not_yet_updated():
     from app.services.credential_vault import VaultSessionManager
     client = TestClient(fastapi_app)
