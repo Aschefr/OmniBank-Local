@@ -43,3 +43,5 @@ def test_end_of_cycle_is_the_day_before_pay():
     assert end_of_cycle_balance(months, date(2026, 12, 29)) == -34.43
     assert end_of_cycle_balance(months, date(2027, 1, 2)) == 2431.84      # paie de début de mois : fin du mois d'avant
     assert end_of_cycle_balance(months, None) == 2431.84                  # sans paie : fin du mois
+    # paie de début du mois en cours (à venir ou en retard) : fin de ce mois sans sa paie, jamais vide
+    assert end_of_cycle_balance(months, date(2026, 12, 6)) == -34.43

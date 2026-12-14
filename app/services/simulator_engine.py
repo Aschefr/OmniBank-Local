@@ -1682,7 +1682,8 @@ def _next_pay_period(db: Session, today: date, monthly_data: list) -> Optional[D
 def end_of_cycle_balance(monthly_data: list, next_pay_date: Optional[date]) -> Optional[float]:
     """Solde prévu à la fin de la période en cours : la veille de la prochaine paie (mode personnel), sinon la fin du
     mois. Le seul « fin de cycle » : tuile du Cockpit et Le point. Paie de seconde quinzaine : fin du mois qui la porte,
-    sa paie retirée ; paie de début de mois : fin du mois précédent."""
+    sa paie retirée ; paie de début de mois : fin du mois précédent. Paie de début du mois en cours (à venir dans
+    quelques jours, ou attendue et pas encore reçue) : pas de mois précédent projeté, fin du mois en cours sans sa paie."""
     if not monthly_data:
         return None
     if not next_pay_date:
@@ -1692,9 +1693,9 @@ def end_of_cycle_balance(monthly_data: list, next_pay_date: Optional[date]) -> O
     if idx is None:
         return None
     row = monthly_data[idx]
-    if next_pay_date.day >= 15:
+    if next_pay_date.day >= 15 or idx == 0:
         return round(float(row.get("baseline_end_balance") or 0.0) - float(row.get("income_pay") or 0.0), 2)
-    return monthly_data[idx - 1].get("baseline_end_balance") if idx > 0 else None
+    return monthly_data[idx - 1].get("baseline_end_balance")
 
 
 def as_pay_period(row: Dict[str, Any], opening_pay: float) -> Dict[str, Any]:
@@ -1892,7 +1893,9 @@ def get_cockpit_forecast_summary(
     except Exception as e:
         logger.warning(f"[Simulateur] Erreur predict_next_paycheck: {e}")
 
-    next_pay_date = pay_info.get("date")
+    # Mode organisation : pas de paie, la période est le mois civil (tuile « Fin de mois »)
+    from app.services.budget_service import is_org_mode
+    next_pay_date = None if is_org_mode(db) else pay_info.get("date")
 
     # Charger les préférences personnalisées du simulateur (ou repli réaliste par défaut)
     sim_result = run_simulation(db=db, horizon_months=3, account_id=account_id, **cockpit_simulation_settings(db))

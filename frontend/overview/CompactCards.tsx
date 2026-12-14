@@ -15,13 +15,13 @@ export interface PilotBadge {
 /** Carte « À faire » : seulement ce qui attend une action (opérations à pointer, propositions, échéances en retard). */
 export interface TodoModel { overdue: InstallmentLink[]; installments(group: 'late' | 'skip'): void }
 /** Carte « Enveloppes » : mêmes lignes que le résumé du Journal (épinglées puis totaux), quatre au plus. */
-export interface EnvelopeLine { key: string; label: string; spent: number; limit: number; tone: string; open(): void }
+export interface EnvelopeLine { key: string; label: string; accounts?: string[]; sub?: string; spent: number; limit: number; tone: string; open(): void }
 export interface EnvelopesModel { title: string; rows: EnvelopeLine[]; money(value: number): string }
 interface Props { cards: CompactCard[]; pilot?: PilotBadge; todo?: TodoModel; envelopes?: EnvelopesModel }
 function Envelopes({ title, rows, money }: EnvelopesModel) {
     return <section className="sx-card sx-envs" aria-label={title}><h3 className="sx-card-title">{title}</h3>
         {rows.map(row => <button key={row.key} type="button" className={'sx-env-row is-' + row.tone} onClick={row.open}>
-            <span className="sx-env-head"><span className="sx-env-name">{row.label}</span>
+            <span className="sx-env-head"><span className="sx-env-name">{row.accounts ? row.accounts.join(' + ') + (row.sub ? ' · ' + row.sub : '') : row.label}</span>
                 <span className="sx-env-amt privacy-blur"><strong>{money(row.spent)}</strong> / {money(row.limit)}</span></span>
             <span className="sx-bar"><span className="sx-bar-fill" style={{ width: (row.limit > 0 ? Math.min(100, row.spent / row.limit * 100) : 0) + '%' }} /></span>
         </button>)}</section>;

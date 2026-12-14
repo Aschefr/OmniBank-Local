@@ -1016,6 +1016,8 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             : monthLabel;
         const incomeVal = Number(nm.projected_income ?? nm.income ?? 0);
         const fixedVal = Number(nm.fixed_charges ?? nm.fixed_expense ?? 0);
+        // Montant à retrancher : signe « - » seulement s'il y a quelque chose (jamais « -0,00 € »)
+        const neg = (v: number) => (v > 0 ? '-' : '') + formatCurrency(v);
         const varVal = Number(nm.variable_expenses ?? nm.variable_expense ?? nm.variable_allocated ?? 0);
         const baseVarVal = Number(nm.base_variable ?? nm.base_variable_projected ?? varVal);
         const totalExpVal = Number(nm.total_expenses ?? nm.total_expense ?? (fixedVal + varVal));
@@ -1097,14 +1099,14 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         this._cachedCockpitTileData['next_month_fixed'] = {
             icon: '📌',
             title: isOrgMode ? t('cockpit_org_forecast_fixed', 'Charges de structure') : t('cockpit_forecast_sheet_fixed_title', 'Charges fixes prévues'),
-            value: `-${formatCurrency(fixedVal)}`,
+            value: neg(fixedVal),
             valueClass: 'text-main',
             badge: tp('cockpit_sheet_fixed_share', { pct: fixedPct }, `${fixedPct}% des recettes`),
             badgeClass: fixedPct > 70 ? 'badge-warning' : 'badge-secondary',
             subtitle: `${fixedHint} • ${monthLabel}`,
             rows: [
                 { label: t('cockpit_forecast_sheet_ref_month', 'Mois de projection'), value: monthLabel },
-                { label: isOrgMode ? t('cockpit_org_forecast_fixed', 'Charges de structure prévues') : t('cockpit_forecast_next_month_fixed', 'Charges fixes engagées'), value: `-${formatCurrency(fixedVal)}`, valueClass: 'text-red' },
+                { label: isOrgMode ? t('cockpit_org_forecast_fixed', 'Charges de structure prévues') : t('cockpit_forecast_next_month_fixed', 'Charges fixes engagées'), value: neg(fixedVal), valueClass: 'text-red' },
                 { label: t('cockpit_forecast_sheet_fixed_share', 'Poids sur les recettes du mois'), value: `${fixedPct}%` },
                 { label: t('cockpit_forecast_sheet_rem_after_fixed', 'Marge après charges fixes'), value: `${remainingAfterFixed >= 0 ? '+' : ''}${formatCurrency(remainingAfterFixed)}`, valueClass: remainingAfterFixed >= 0 ? 'text-green' : 'text-red' }
             ],
@@ -1119,14 +1121,14 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         this._cachedCockpitTileData['next_month_variable'] = {
             icon: '🛒',
             title: isOrgMode ? t('cockpit_org_forecast_var', 'Dépenses courantes') : t('cockpit_forecast_sheet_variable_title', 'Dépenses variables estimées'),
-            value: `-${formatCurrency(varVal)}`,
+            value: neg(varVal),
             valueClass: 'text-main',
             badge: seasonalPct !== 0 ? (seasonalPct > 0 ? `🍂 +${seasonalPct}%` : `🌱 ${seasonalPct}%`) : `⚖️ Neutre`,
             badgeClass: seasonalPct > 0 ? 'badge-warning' : (seasonalPct < 0 ? 'badge-success' : 'badge-secondary'),
             subtitle: `${varHint} • ${monthLabel}`,
             rows: [
                 { label: t('cockpit_forecast_sheet_ref_month', 'Mois de projection'), value: monthLabel },
-                { label: t('cockpit_forecast_next_month_variable', 'Budget variable estimé'), value: `-${formatCurrency(varVal)}`, valueClass: 'text-main' },
+                { label: t('cockpit_forecast_next_month_variable', 'Budget variable estimé'), value: neg(varVal), valueClass: 'text-main' },
                 ...(baseVarVal && Math.abs(baseVarVal - varVal) > 0.01 ? [
                     { label: t('cockpit_forecast_sheet_base_var', 'Base moyenne (hors saisonnalité)'), value: formatCurrency(baseVarVal) },
                     { label: t('cockpit_forecast_sheet_season_impact', 'Impact saisonnier estimé'), value: `${seasonDiff > 0 ? '+' : ''}${formatCurrency(seasonDiff)} (${seasonalPct > 0 ? '+' : ''}${seasonalPct}%)`, valueClass: seasonalPct > 0 ? 'text-orange' : 'text-green' }
@@ -1152,9 +1154,9 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             rows: [
                 { label: t('cockpit_forecast_sheet_ref_month', 'Mois de projection'), value: monthLabel },
                 { label: isOrgMode ? t('cockpit_org_forecast_income', 'Recettes prévues') : t('cockpit_forecast_next_month_income', 'Recettes prévues'), value: `+${formatCurrency(incomeVal)}`, valueClass: 'text-green' },
-                { label: isOrgMode ? t('cockpit_org_forecast_fixed', 'Charges de structure') : t('cockpit_forecast_next_month_fixed', 'Charges fixes'), value: `-${formatCurrency(fixedVal)}`, valueClass: 'text-red' },
+                { label: isOrgMode ? t('cockpit_org_forecast_fixed', 'Charges de structure') : t('cockpit_forecast_next_month_fixed', 'Charges fixes'), value: neg(fixedVal), valueClass: 'text-red' },
                 { label: t('cockpit_forecast_sheet_rem_after_fixed', 'Marge après charges fixes (disponible)'), value: `${formatCurrency(remainingAfterFixed)}`, valueClass: remainingAfterFixed >= 0 ? 'text-main' : 'text-red' },
-                { label: isOrgMode ? t('cockpit_org_forecast_var', 'Dépenses courantes') : t('cockpit_forecast_next_month_variable', 'Dépenses variables'), value: `-${formatCurrency(varVal)}`, valueClass: 'text-red' },
+                { label: isOrgMode ? t('cockpit_org_forecast_var', 'Dépenses courantes') : t('cockpit_forecast_next_month_variable', 'Dépenses variables'), value: neg(varVal), valueClass: 'text-red' },
                 { label: isOrgMode ? t('cockpit_org_forecast_net_result', 'Résultat net estimé') : t('cockpit_forecast_next_month_remaining', 'Marge nette estimée'), value: `${netVal >= 0 ? '+' : ''}${formatCurrency(netVal)}`, valueClass: netVal >= 0 ? 'text-green' : 'text-red' },
                 ...(endBalVal !== null ? [
                     { label: t('cockpit_forecast_next_month_end_balance', 'Solde fin de mois estimé'), value: formatCurrency(endBalVal), valueClass: endBalVal >= 0 ? 'text-main' : 'text-red' }
@@ -1176,9 +1178,9 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             seasonBadge, seasonTooltip, simulatorLabel:simBtnText, simulatorEnabled:isSimEnabled,
             openSimulator:isSimEnabled ? openForecastSimulator : () => this.enableAndOpenSimulator(),
         }, [
-            {key:'income', icon:'📥', label:incomeLabel, hint:incomeHint, tooltip:incomeTooltip, value:'+' + formatCurrency(incomeVal), color:'text-green'},
-            {key:'fixed', icon:'📌', label:fixedLabel, hint:fixedHint, tooltip:fixedTooltip, value:'-' + formatCurrency(fixedVal), color:'text-main'},
-            {key:'variable', icon:'🛒', label:varLabel, hint:varHint, tooltip:varTooltip, value:'-' + formatCurrency(varVal), color:'text-main'},
+            {key:'income', icon:'📥', label:incomeLabel, hint:incomeHint, tooltip:incomeTooltip, value:(incomeVal > 0 ? '+' : '') + formatCurrency(incomeVal), color:'text-green'},
+            {key:'fixed', icon:'📌', label:fixedLabel, hint:fixedHint, tooltip:fixedTooltip, value:neg(fixedVal), color:'text-main'},
+            {key:'variable', icon:'🛒', label:varLabel, hint:varHint, tooltip:varTooltip, value:neg(varVal), color:'text-main'},
             {key:'remaining', icon:'💰', label:netLabel, hint:netHint, tooltip:netTooltip, value:(netVal >= 0 ? '+' : '') + formatCurrency(netVal),
                 color:netVal >= 0 ? 'text-green' : 'text-red',
                 balance:endBalVal !== null ? {label:t('cockpit_forecast_next_month_end_balance','Solde fin de mois estimé'), value:formatCurrency(endBalVal)} : undefined},

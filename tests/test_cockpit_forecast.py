@@ -280,3 +280,17 @@ def test_cockpit_mode_simulator_exact_parity(setup_forecast_db):
     assert sim_m1["baseline_fixed"] == nm_cockpit["fixed_charges"]
     assert sim_m1["baseline_variable"] == nm_cockpit["variable_expenses"]
     assert sim_m1["baseline_net"] == nm_cockpit["projected_net"]
+
+
+def test_org_mode_has_no_pay_cycle_and_always_an_end_balance(monkeypatch):
+    """Mode organisation : pas de paie, même si la détection en trouve une (ici déjà passée) ; la tuile « Fin de mois »
+    reçoit toujours un solde au lieu de rester sur « … »."""
+    from app.services import finance_engine
+    monkeypatch.setattr(finance_engine, "predict_next_paycheck", lambda db: {"date": date.today().replace(day=1), "amount": 900.0})
+    db = TestingSessionLocal()
+    db.add(GlobalConfig(key="enable_org_mode", value="true"))
+    db.commit()
+    cycle = get_cockpit_forecast_summary(db=db, account_id=1)["cycle_forecast"]
+    db.close()
+    assert cycle["cycle_type"] == "calendar" and cycle["next_pay_date"] is None
+    assert isinstance(cycle["end_of_cycle_balance"], float)
