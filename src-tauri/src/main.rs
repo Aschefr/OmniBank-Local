@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod windows_hello;
+
 use tauri::Manager;
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind, MessageDialogButtons};
 use std::time::Duration;
@@ -167,7 +169,13 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_window_state::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![get_app_version])
+        .invoke_handler(tauri::generate_handler![
+            get_app_version,
+            windows_hello::hello_status,
+            windows_hello::hello_enable,
+            windows_hello::hello_unlock,
+            windows_hello::hello_disable,
+        ])
 
         .setup(|app| {
             // Nettoyage silencieux des résidus de mises à jour précédentes (thread background)

@@ -2,6 +2,7 @@ import {bankVaultPrompt} from './BankSecurityDialogs';
 import {bankConfirmation} from './BankDeleteDialog';
 import {controllerMethods} from '../controllerMethods';
 import type {VaultState} from './vault';
+import {helloEnable} from './windowsHello';
 
 type Password = string | null;
 type ResolvePassword = (value: Password) => void;
@@ -59,7 +60,7 @@ export const bankDialogs = controllerMethods<DialogHost>()({
         });
     },
 
-    async _submitMasterPw(val:string, shouldRemember:boolean, rememberDays:number) {
+    async _submitMasterPw(val:string, shouldRemember:boolean, rememberDays:number, enableHello=false) {
         const resolve=this._pwResolve;
         if (!resolve) return;
         const days=shouldRemember ? rememberDays : 1;
@@ -104,7 +105,8 @@ export const bankDialogs = controllerMethods<DialogHost>()({
             console.warn('[BankSync] Erreur validation mot de passe maître:', unlockErr);
             const message=(unlockErr !== null && typeof unlockErr === 'object' && 'detail' in unlockErr && String(unlockErr.detail))
                 || (unlockErr instanceof Error && unlockErr.message) || 'Mot de passe maître incorrect.';
-            throw new Error(message);
+            const status=unlockErr !== null && typeof unlockErr === 'object' && 'status' in unlockErr ? unlockErr.status : undefined;
+            throw Object.assign(new Error(message), {status});
         }
 
         if (this._pwResolve!==resolve) return;
@@ -112,6 +114,18 @@ export const bankDialogs = controllerMethods<DialogHost>()({
         this._pwResolve=null;
         bankVaultPrompt.current?.(null);
         resolve(val);
+        if (enableHello) void this._enableWindowsHello(val);
+    },
+
+    // Après un déverrouillage réussi : la fenêtre Windows Hello confirme, puis le mot de passe est rangé pour la fois suivante.
+    async _enableWindowsHello(password:string) {
+        try {
+            await helloEnable(password);
+            this.showToast(window.i18n.t('bank_vault_hello_enabled_toast'), 'success');
+        } catch (err) {
+            console.warn('[WindowsHello] Activation impossible :', err);
+            this.showToast(window.i18n.t('bank_vault_hello_enable_failed'), 'warning');
+        }
     },
 
     _cancelMasterPw() {

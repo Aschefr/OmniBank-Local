@@ -3,7 +3,9 @@ fn main() {
     // n'a droit qu'aux commandes déclarées ici puis autorisées dans capabilities/default.json.
     tauri_build::try_build(
         tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["get_app_version"])),
+            .app_manifest(tauri_build::AppManifest::new().commands(&[
+                "get_app_version", "hello_status", "hello_enable", "hello_unlock", "hello_disable",
+            ])),
     )
     .expect("failed to run tauri-build");
 }

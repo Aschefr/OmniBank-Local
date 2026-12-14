@@ -4,6 +4,7 @@ import {publishSchedule} from './AutoSyncSchedule';
 // Enrichit window.BankSyncView via Object.assign()
 
 import {controllerMethods} from '../controllerMethods';
+import {helloDisable} from './windowsHello';
 export interface VaultState {is_unlocked: boolean; remaining_days: number; remaining_seconds: number; server_unlocked?: boolean; vault_token?: string}
 interface SyncSettings {enabled:boolean; interval_hours:number}
 interface BankHost {
@@ -183,6 +184,7 @@ export const bankVault = controllerMethods<BankHost>()({
 
         try {
             await API.post('/api/bank-sync/vault/reset');
+            await helloDisable();
             this.clearVaultToken();
             this.clearAllCachedData();
             this.vaultStatus = { is_unlocked: false, remaining_days: 0, remaining_seconds: 0 };

@@ -393,10 +393,58 @@
           "markdownDescription": "Enables the get_app_version command without any pre-configured scope."
         },
         {
+          "description": "Enables the hello_disable command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-hello-disable",
+          "markdownDescription": "Enables the hello_disable command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the hello_enable command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-hello-enable",
+          "markdownDescription": "Enables the hello_enable command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the hello_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-hello-status",
+          "markdownDescription": "Enables the hello_status command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the hello_unlock command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-hello-unlock",
+          "markdownDescription": "Enables the hello_unlock command without any pre-configured scope."
+        },
+        {
           "description": "Denies the get_app_version command without any pre-configured scope.",
           "type": "string",
           "const": "deny-get-app-version",
           "markdownDescription": "Denies the get_app_version command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the hello_disable command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-hello-disable",
+          "markdownDescription": "Denies the hello_disable command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the hello_enable command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-hello-enable",
+          "markdownDescription": "Denies the hello_enable command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the hello_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-hello-status",
+          "markdownDescription": "Denies the hello_status command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the hello_unlock command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-hello-unlock",
+          "markdownDescription": "Denies the hello_unlock command without any pre-configured scope."
         },
         {
           "description": "Default core plugins set.\n#### This default permission set includes:\n\n- `core:path:default`\n- `core:event:default`\n- `core:window:default`\n- `core:webview:default`\n- `core:app:default`\n- `core:image:default`\n- `core:resources:default`\n- `core:menu:default`\n- `core:tray:default`",

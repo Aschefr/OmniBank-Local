@@ -21,8 +21,8 @@ declare global {
         ImportWizard?: {open(id?: number): void};
         appBaseCurrency: string; appDateFormat: string;
         formatDate(value: string): string;
-        __TAURI_INTERNALS__?: {invoke(command: "get_app_version"): Promise<string>; invoke(command: string, args: {path: string}): Promise<unknown>};
-        __TAURI__?: {core?: {invoke(command: "get_app_version"): Promise<string>}; dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
+        __TAURI_INTERNALS__?: {invoke(command: "get_app_version"): Promise<string>; invoke(command: string, args: Record<string, unknown>): Promise<unknown>};
+        __TAURI__?: {core?: {invoke(command: "get_app_version"): Promise<string>; invoke(command: string, args: Record<string, unknown>): Promise<unknown>}; dialog: {open(options: {directory: boolean; multiple: boolean; title: string}): Promise<string | null>}};
         TimelineView?: {render():string; init():void;_pendingHighlightTxId?:number;pendingFilter?:{unreconciledBeforeDate:string|true};loadData?():Promise<void>};
         accounts?:{id:number;name:string;type?:string;initial_balance?:number}[]; categories?:(string|{id:number;name:string})[];
         _chatVariantListenerInitialized?:boolean; formatCurrency:typeof formatCurrency;

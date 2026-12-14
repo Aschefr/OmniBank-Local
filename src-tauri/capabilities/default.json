@@ -8,7 +8,11 @@
     "updater:default",
     "core:app:default",
     "dialog:allow-open",
-    "allow-get-app-version"
+    "allow-get-app-version",
+    "allow-hello-status",
+    "allow-hello-enable",
+    "allow-hello-unlock",
+    "allow-hello-disable"
   ],
   "remote": {
     "urls": [
