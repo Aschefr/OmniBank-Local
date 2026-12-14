@@ -18,7 +18,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Serveur distant : l'appli mobile accepte les jetons de service Cloudflare Access, et l'appli web se reconnecte d'elle-même quand la session du proxy expire.
 - Assistant de démarrage : la fenêtre de licence s'ouvre devant lui, le retour revient à l'étape précédente, le PIN, le jour de paie et l'Auto-Pilote sont repris tels qu'enregistrés, la démo est retirée dès qu'un autre choix est fait, et la première page tient sur un téléphone.
 - Applis mobiles : le mode démo hors ligne affiche un jeu de données complet, un lien vers la politique de confidentialité apparaît sur l'écran du serveur et dans le menu, et les listes de suggestions sont lisibles sur Android.
-- Autres corrections : la couleur de chaque compte revient dans la Synthèse et la revue du relevé, Échap ferme la fenêtre d'opération, la copie du code de récupération fonctionne dans tous les navigateurs, l'Auto-Pilote affiche les dépenses avec un signe moins, et sur téléphone la récurrence ouverte depuis un lien s'allume en entier plutôt que texte par texte.
+- Autres corrections : la couleur de chaque compte revient dans la Synthèse et la revue du relevé, Échap ferme la fenêtre d'opération, la copie du code de récupération fonctionne dans tous les navigateurs, l'Auto-Pilote affiche les dépenses avec un signe moins, et sur téléphone la récurrence ouverte depuis un lien s'allume en entier plutôt que texte par texte, et le coffre bancaire refuse un mauvais mot de passe maître même pour une connexion bancaire désactivée, et la création d'une catégorie depuis la revue du relevé fonctionne de nouveau (sa fenêtre de nom s'ouvrait derrière la revue).
 
 ## [1.16.1] - 2026-12-07
 

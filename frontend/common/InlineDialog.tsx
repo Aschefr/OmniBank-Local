@@ -62,7 +62,8 @@ export function InlineDialog({dialog, open}: {dialog: Dialog; open: boolean}) {
                 dialog.finish(false);
             }
         }}
-        style={{display: open ? 'flex' : 'none', zIndex: prompt ? 10001 : 10100}}>
+        // Au-dessus des fenêtres (revue du relevé : 10060) et de la liste des catégories (100000) qui les ouvrent
+        style={{display: open ? 'flex' : 'none', zIndex: prompt ? 100100 : 100200}}>
         <div className={page ? 'modal inline-review-modal' : 'modal'} style={prompt ? undefined : {maxWidth: 650}}>
             {page
                 ? <div className="modal-header">
