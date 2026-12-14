@@ -207,3 +207,19 @@ def _license_active_by_default(request, reset_test_environment, monkeypatch):
         return
     from app.services import license_service
     monkeypatch.setattr(license_service, "is_license_active", lambda db: True)
+
+
+@pytest.fixture(autouse=True)
+def _no_push_thread_on_memory_db(monkeypatch):
+    """Les bases en mémoire des tests n'ont qu'une connexion : le fil d'envoi des notifications push la partagerait
+    avec le test, d'où des écritures annulées ou un plantage de Python, au hasard, sur GitHub. Les bases sur disque
+    gardent l'envoi réel."""
+    from app.services import web_push
+    real = web_push.dispatch_push_for_kinds
+
+    def dispatch(engine, kinds):
+        if engine.url.database in (None, "", ":memory:"):
+            return
+        return real(engine, kinds)
+
+    monkeypatch.setattr(web_push, "dispatch_push_for_kinds", dispatch)
