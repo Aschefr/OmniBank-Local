@@ -32,6 +32,8 @@ export function useRecurrenceHighlight() {
         const container=host.current;
         const target=destination;
         const animated:Animation[]=[];
+        const lit:HTMLElement[]=[];
+        let unlight:number|undefined;
         const isTemplate='template' in target;
         function reveal() {
             const rows='template' in target
@@ -44,6 +46,14 @@ export function useRecurrenceHighlight() {
             if (reduced) return true;
             for (const row of rows) {
                 if (!row) continue;
+                // Téléphone : la ligne devient une carte dont le fond est figé en !important, qu'une animation ne
+                // peut pas remplacer (seuls les textes s'allumaient). Une classe allume alors la carte entière.
+                if (isTemplate && row.matches('.rec-table tr.rec-row') && getComputedStyle(row).display==='flex') {
+                    row.classList.add('rec-row-flash');
+                    lit.push(row);
+                    unlight=window.setTimeout(()=>row.classList.remove('rec-row-flash'),3000);
+                    continue;
+                }
                 const fill={backgroundColor:'rgba(var(--accent-rgb), .25)'};
                 const markers=[row,...row.querySelectorAll('td,.gantt-desc')];
                 for (const marker of markers) {
@@ -57,7 +67,7 @@ export function useRecurrenceHighlight() {
         const timer=isTemplate
             ? (reveal()?undefined:window.setTimeout(reveal,250))
             : window.setTimeout(reveal,900);
-        return ()=>{clearTimeout(timer);for(const animation of animated) animation.cancel();};
+        return ()=>{clearTimeout(timer);clearTimeout(unlight);for(const animation of animated) animation.cancel();for(const row of lit) row.classList.remove('rec-row-flash');};
     },[destination]);
     return {host,stickyOffset};
 }

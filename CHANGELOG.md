@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 - Remote server: the mobile app accepts Cloudflare Access service tokens, and the web app reconnects by itself when the proxy session expires.
 - Setup wizard: the licence window opens in front of it, back returns to the previous step, the PIN, pay day and Auto-Pilot are shown as saved, the demo is removed as soon as another choice is made, and the first page fits on a phone.
 - Mobile apps: the offline demo mode shows a full data set, a link to the privacy policy appears on the server screen and in the menu, and suggestion lists are readable on Android.
-- Other fixes: each account's colour is back in Summary and the statement review, Escape closes the transaction window, copying the recovery code works in every browser, and Auto-Pilot shows expenses with a minus sign.
+- Other fixes: each account's colour is back in Summary and the statement review, Escape closes the transaction window, copying the recovery code works in every browser, Auto-Pilot shows expenses with a minus sign, and on phones the recurrence reached from a link is highlighted as a whole card rather than text by text.
 
 ## [1.16.1] - 2026-12-07
 
