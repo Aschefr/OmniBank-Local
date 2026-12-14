@@ -17,15 +17,17 @@ export interface RecurrencesProps {
     frequencies: string[];
     timeline?: TimelineProps;
     table?: TableProps;
+    /** Nombre de récurrences gardées par un lien du Cockpit (0 : liste complète) */
+    focus?: number;
     stats?: { annual: string; monthly: string; count: number; percent: number; reconciled: number; instances: number };
     actions: {
         goBack(): void; openAutomationsModal(): void; changeYear(delta: number): void;
-        applyFilter(query: string): void; resetAllFilters(): void; setDurationFilter(value: string): void;
+        applyFilter(query: string): void; resetAllFilters(): void; clearFocus(): void; setDurationFilter(value: string): void;
         setPeriodFilter(value: string): void; setViewMode(value: string): void;
     };
 }
 
-export function RecurrencesScreen({ t, back, year, duration, period, mode, frequencies, actions, stats, table, timeline }: RecurrencesProps) {
+export function RecurrencesScreen({ t, back, year, duration, period, mode, frequencies, actions, stats, table, timeline, focus = 0 }: RecurrencesProps) {
     const [query,setQuery] = useState('');
     const {host,stickyOffset}=useRecurrenceHighlight();
     const [filtersOpen,setFiltersOpen] = useState(false);
@@ -76,6 +78,10 @@ export function RecurrencesScreen({ t, back, year, duration, period, mode, frequ
                     <span className="stat-label">{t(String(label))}</span><strong className={i < 2 ? 'privacy-blur' : undefined}>{value}</strong>
                 </div>)}
             </div>
+            {focus > 0 && <div className="rec-focus-bar" role="status">
+                <LineIcon name="clock" size={16} /> <span>{t('rec_focus_label').replace('{count}', String(focus))}</span>
+                <button type="button" className="btn btn-secondary rec-focus-clear" onClick={() => actions.clearFocus()}>{t('rec_focus_show_all')}</button>
+            </div>}
             <div ref={host} id="recurrencesTableContainer" style={{ marginTop: 20, position: 'relative', '--sticky-offset':stickyOffset+'px' } as CSSProperties}>{timeline ? <RecurrenceTimeline {...timeline} /> : table ? <RecurrenceTable {...table} /> : stats && <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontSize: 16 }}>{t('msg_no_recurrences_configured_year').replace('{year}', String(year))}</div>}</div>
         </div>
     </>;

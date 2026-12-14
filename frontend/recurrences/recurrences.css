@@ -325,3 +325,8 @@
 .rec-segment-banner.review {background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35);color:#b45309}
 .rec-segment-banner.automation {background:rgba(139,92,246,.08);border-color:rgba(139,92,246,.25);color:var(--text-main)}
 .rec-segment-banner.automation strong {color:#8b5cf6}
+/* Venue du Cockpit : seules les récurrences concernées sont listées, « Tout afficher » rend la liste complète */
+.rec-focus-bar {display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 8px 8px 14px;border-radius:10px;background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.35);color:var(--text-main);font-size:13px;font-weight:600}
+.rec-focus-bar .line-ico {color:var(--accent);flex-shrink:0}
+.rec-focus-bar > span {flex:1;min-width:0}
+.rec-focus-clear {padding:5px 12px;font-size:12.5px;border-radius:8px;font-weight:600;white-space:nowrap}

@@ -1,6 +1,6 @@
-import {useSyncExternalStore} from 'react';
+import {Fragment, useSyncExternalStore} from 'react';
 import {LineIcon} from './LineIcon';
-import {routes} from './DesktopNavigation';
+import {routes, toolViews} from './DesktopNavigation';
 import {routePresentation, useNavigationView} from './NavigationPresentation';
 import {sessionHeader} from '../settings/sessionHeaderRequests';
 import {profileColor} from '../settings/profileColor';
@@ -17,8 +17,8 @@ interface Props {
     preferences:DisplayPreferences;
     openServer():void;
 }
-// Écrans hors du menu du bas : ils se retrouvent ici, en grille
-const tools = ['budgets', 'analytics', 'accounts', 'recurrences', 'all_operations', 'simulator', 'chat', 'categories', 'history'];
+// Écrans hors du menu du bas, en grille : les pages principales de l'ordinateur, puis ses outils dans le même ordre
+const pages = ['budgets', 'analytics', 'accounts'];
 
 function label(t:Props['t'], key:string, fallback:string) {
     const value = t(key);
@@ -55,9 +55,10 @@ export function MorePage(props:Props) {
             </div>
         </section>}
 
-        <h3 className="sx-more-heading">{label(t, 'nav_group_tools', 'Outils')}</h3>
+        {([['nav_group_pages', 'Pages', pages], ['nav_group_tools', 'Outils', toolViews]] as const).map(([key, fallback, views]) => <Fragment key={key}>
+        <h3 className="sx-more-heading">{label(t, key, fallback)}</h3>
         <div className="sx-more-card sx-more-tools">
-            {tools.map(view => {
+            {views.map(view => {
                 const route = routes.find(r => r.view === view);
                 const {active:current, hidden} = routePresentation(view, model);
                 if (!route || hidden) return null;
@@ -65,7 +66,7 @@ export function MorePage(props:Props) {
                     <span className="sx-more-tool-ico"><svg className="nav-ico" aria-hidden="true"><use href={'#ni-' + route.icon} /></svg></span>
                     <span>{label(t, route.key, route.label)}</span></button>;
             })}
-        </div>
+        </div></Fragment>)}
 
         <h3 className="sx-more-heading">{label(t, 'sx_more_settings', 'Réglages')}</h3>
         <div className="sx-more-card sx-more-list">

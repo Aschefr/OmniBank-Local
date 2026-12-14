@@ -1319,8 +1319,8 @@
         font-size: 12px !important;
     }
 
+    /* Sans !important : chaque onglet masque les boutons de l'autre (« Vider les archives » seulement dans Archives) */
     .notif-header-actions {
-        display: flex !important;
         width: 100% !important;
         justify-content: space-between !important;
         align-items: center !important;

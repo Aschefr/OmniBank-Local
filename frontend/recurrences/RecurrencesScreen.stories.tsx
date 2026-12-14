@@ -17,7 +17,7 @@ export default { title: 'Écrans/Récurrences', component: RecurrencesScreen, ar
     t: key => (fr as Record<string, string>)[key] ?? key, back: true, year: 2026,
     duration: 'all', period: 'all', mode: 'table', frequencies: ['monthly', 'yearly'],
     stats: { ...summary, annual: money(summary.annual), monthly: money(summary.monthly) },
-    actions: { goBack: fn(), openAutomationsModal: fn(), changeYear: fn(), applyFilter: fn(), resetAllFilters: fn(),
+    actions: { goBack: fn(), openAutomationsModal: fn(), changeYear: fn(), applyFilter: fn(), resetAllFilters: fn(), clearFocus: fn(),
         setDurationFilter: fn(), setPeriodFilter: fn(), setViewMode: fn() },
 } } satisfies Meta<typeof RecurrencesScreen>;
 export const AnnualSummary: StoryObj<typeof RecurrencesScreen> = {
@@ -32,6 +32,16 @@ export const AnnualSummary: StoryObj<typeof RecurrencesScreen> = {
         await expect(args.actions.setViewMode).toHaveBeenCalledWith('timeline');
         await userEvent.click(canvas.getByRole('button', { name: '>' }));
         await expect(args.actions.changeYear).toHaveBeenCalledWith(1);
+    },
+};
+
+// Venue du Cockpit (échéances en retard) : la liste réduite aux récurrences concernées se rouvre en entier
+export const CockpitFocus: StoryObj<typeof RecurrencesScreen> = {
+    args: { focus: 2 },
+    play: async ({canvas,args,userEvent}) => {
+        await expect(canvas.getByRole('status')).toHaveTextContent(fr.rec_focus_label.replace('{count}', '2'));
+        await userEvent.click(canvas.getByRole('button',{name:fr.rec_focus_show_all}));
+        await expect(args.actions.clearFocus).toHaveBeenCalledOnce();
     },
 };
 
