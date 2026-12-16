@@ -107,20 +107,40 @@ def db_session():
     Base.metadata.drop_all(bind=engine)
 
 def test_forecast_balances_history_multicycle(db_session):
-    """La prévision à 90 jours est celle du Cockpit : mêmes mois, mêmes revenus, mêmes soldes."""
+    """La prévision à 90 jours est celle du Cockpit : mêmes mois, mêmes revenus, mêmes soldes. Quand la prochaine
+    période de paie tombe surtout dans le mois suivant (paie en fin de mois), l'assistant compte en périodes de paie :
+    chaque mois s'ouvre sur la paie du mois précédent et finit avant la sienne, comme le bloc « mois suivant » du
+    Cockpit, alors que la courbe sur 3 mois reste calendaire. Les salaires du jeu de test suivent la date du jour :
+    les deux cas arrivent selon le jour, chacun est vérifié avec sa règle."""
     from app.services.simulator_engine import get_cockpit_forecast_summary
+    from app.services.chat import figures
     result = forecast_balances_history_tool(db_session, days=90)
 
     assert "error" not in result
     assert result["forecast_days"] == 90
     assert len(result["monthly_breakdown"]) >= 3
-    cockpit = get_cockpit_forecast_summary(db_session)["trajectory_3m"]["months"]
-    for mine, ref in zip(result["monthly_breakdown"], cockpit):
+    summary = get_cockpit_forecast_summary(db_session)
+    cockpit = summary["trajectory_3m"]["months"]
+    months = result["monthly_breakdown"]
+    pay_cycle = figures.forecast(db_session, result["horizon_months"])["pay_cycle_months"]
+    for i, (mine, ref) in enumerate(zip(months, cockpit)):
         assert mine["period"] == ref["month"]
-        assert mine["projected_income_euros"] == ref["income"]
-        assert mine["projected_end_balance_euros"] == ref["end_balance"]
         parts = mine["income_breakdown_euros"]
         assert round(sum(parts.values()), 2) == mine["projected_income_euros"]
+        if not pay_cycle:
+            assert mine["projected_income_euros"] == ref["income"]
+            assert mine["projected_end_balance_euros"] == ref["end_balance"]
+        elif i + 1 < len(months):
+            # La paie de ce mois ouvre le suivant : elle quitte ce mois, celle du mois précédent y entre
+            own_pay = months[i + 1]["income_breakdown_euros"]["expected_pay"]
+            assert mine["projected_end_balance_euros"] == round(ref["end_balance"] - own_pay, 2)
+            assert mine["projected_income_euros"] == round(ref["income"] - own_pay + parts["expected_pay"], 2)
+    # La prochaine période de paie est celle du Cockpit, quelle que soit la convention
+    nxt, ref = result["next_pay_period"], summary["next_month"]
+    if nxt and ref.get("period_start"):
+        assert (nxt["start"], nxt["end"]) == (ref["period_start"], ref["period_end"])
+        assert nxt["projected_income_euros"] == ref["projected_income"]
+        assert nxt["projected_end_balance_euros"] == ref["projected_end_balance"]
     assert result["monthly_breakdown"][-1]["projected_end_balance_euros"] > 0
     assert result["total_liquid_savings_cushion_euros"] >= 5000.0 # Patrimoine liquide total bien comptabilisé
 
