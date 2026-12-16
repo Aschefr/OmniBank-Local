@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { renderContainer } from '../containerRoot';
-import type { GaugeLabels } from './GaugeGraphics';
+import { AnalogGauge, useGaugeAnimation, type GaugeLabels } from './GaugeGraphics';
 
 export interface GaugeNote { text: string; title: string }
 export interface InstallmentLink extends GaugeNote { group: 'late' | 'skip' }
@@ -49,6 +49,7 @@ function Hero({ model, open }: { model: Ring; open: Props['open'] }) {
     </Tile>;
 }
 export function GaugeCards({ rav, expenses, cadence, open }: Props) {
+    const ready = useGaugeAnimation();
     return <><Hero model={rav} open={open} />
         <Tile id="expenses" model={expenses} open={open} className="sx-tile-expenses">
             <div className="sx-tile-value privacy-blur"><SplitAmount text={expenses.amount} /></div>
@@ -58,6 +59,7 @@ export function GaugeCards({ rav, expenses, cadence, open }: Props) {
             <Provisional note={expenses.provisional} />
         </Tile>
         <Tile id="cadence" model={cadence} open={open} className="sx-tile-cadence">
+            <div className="sx-tile-gauge" aria-hidden="true"><AnalogGauge needleAngle={cadence.angle} id="cadenceTile" labels={cadence.labels} animated={ready} compact /></div>
             <div className="sx-tile-value privacy-blur"><SplitAmount text={cadence.amount} unit={cadence.unit} /></div>
             <div className="cockpit-gauge-detail privacy-blur">{cadence.center}</div>
             <div className={'sx-status ' + cadence.statusClass}>{cadence.status}</div>

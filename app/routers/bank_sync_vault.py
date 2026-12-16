@@ -38,8 +38,9 @@ def unlock_vault(req: VaultUnlockRequest, db: Session = Depends(get_db)):
     active_pid = get_active_profile().get("id", "default")
     connections = db.query(BankConnection).filter(BankConnection.is_active == True).all()
 
-    # Si des connexions existent, tester obligatoirement le mot de passe sur la première qui a des identifiants
-    for conn in connections:
+    # Si des connexions existent, tester obligatoirement le mot de passe sur la première qui a des identifiants,
+    # même désactivée : sinon une connexion désactivée laissait ouvrir le coffre avec n'importe quel mot de passe
+    for conn in db.query(BankConnection).order_by(BankConnection.id).all():
         if CredentialVault.has_credentials(db, conn.id):
             creds = CredentialVault.retrieve_credentials(db, conn.id, req.master_password)
             if creds is None:

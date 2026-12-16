@@ -156,7 +156,8 @@ export function DesktopNavigation({navigate}: {navigate:Navigate}) {
 // Menu latéral (écrans larges) : écrans principaux, outils, puis Configuration en bas. Le profil se range sous ce menu
 // (le sélecteur de profil de l'en-tête y est posé par la feuille de style).
 const mainViews = ['overview', 'dashboard', 'autopilot', 'budgets', 'analytics', 'accounts'];
-const toolViews = ['recurrences', 'all_operations', 'simulator', 'chat', 'categories', 'history'];
+/** Groupe « Outils » du menu, repris tel quel par la page « Plus » du téléphone */
+export const toolViews = ['recurrences', 'all_operations', 'simulator', 'chat', 'categories', 'history'];
 
 function SideLink({view, navigate}:{view:string; navigate:Navigate}) {
     const model = useNavigationView();

@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 export interface GaugeLabels { avg?: string; zero?: string; max?: string; isRunway?: boolean }
-export function AnalogGauge({ needleAngle, id = 'cadence', labels, animated = true }: { needleAngle: number; id?: string; labels?: GaugeLabels | null; animated?: boolean }) {
+/** compact : petite jauge de tuile, sans graduations écrites, couleurs d'état du thème et aiguille sobre */
+export function AnalogGauge({ needleAngle, id = 'cadence', labels, animated = true, compact = false }: { needleAngle: number; id?: string; labels?: GaugeLabels | null; animated?: boolean; compact?: boolean }) {
     const avgLabel = (labels && labels.avg) || window.i18n.t('cockpit_cadence_scale_avg') || 'Moy.';
     const zeroLabel = (labels && labels.zero) || window.i18n.t('cockpit_cadence_scale_zero') || '0';
     const maxLabel = (labels && labels.max) || window.i18n.t('cockpit_cadence_scale_max') || '2×';
     const isRunway = !!(labels && labels.isRunway);
-    const gradId = isRunway ? 'cockpitRunwayGrad' : 'cockpitAnalogGrad';
+    const gradId = (isRunway ? 'cockpitRunwayGrad' : 'cockpitAnalogGrad') + (compact ? '_' + id : '');
+    const states = ['var(--success)', 'var(--warning)', 'var(--danger)'];
     return (
-        <svg className="cockpit-gauge-svg cockpit-analog-svg" viewBox="0 0 180 132" xmlns="http://www.w3.org/2000/svg">
+        <svg className={'cockpit-gauge-svg cockpit-analog-svg' + (compact ? ' is-compact' : '')} viewBox={compact ? '14 30 152 86' : '0 0 180 132'} xmlns="http://www.w3.org/2000/svg">
             <defs>
                 <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
-                    {isRunway ? <>
+                    {compact ? (isRunway ? [...states].reverse() : states).map((color, i) => <stop key={i} offset={i * 50 + '%'} stopColor={color} />)
+                    : isRunway ? <>
                         <stop offset="0%" stopColor="#ef4444" />
                         <stop offset="25%" stopColor="#f59e0b" />
                         <stop offset="50%" stopColor="#10b981" />
@@ -31,12 +34,13 @@ export function AnalogGauge({ needleAngle, id = 'cadence', labels, animated = tr
             <path className="cockpit-analog-arc"
                 d="M 24 108 A 66 66 0 0 1 156 108"
                 fill="none" stroke={'url(#' + gradId + ')'} strokeWidth="10" strokeLinecap="round" />
+            {!compact && <>
             <line x1="16" y1="108" x2="22" y2="108" className="cockpit-gauge-tick" />
             <text x="18" y="125" textAnchor="middle" className="cockpit-gauge-scale-txt">{zeroLabel}</text>
             <line x1="90" y1="34" x2="90" y2="40" className="cockpit-gauge-tick" />
             <text x="90" y="27" textAnchor="middle" className="cockpit-gauge-scale-txt">{avgLabel}</text>
             <line x1="158" y1="108" x2="164" y2="108" className="cockpit-gauge-tick" />
-            <text x="162" y="125" textAnchor="middle" className="cockpit-gauge-scale-txt">{maxLabel}</text>
+            <text x="162" y="125" textAnchor="middle" className="cockpit-gauge-scale-txt">{maxLabel}</text></>}
             <g id={'cockpitNeedle_' + id} className="cockpit-gauge-needle" style={{ transformOrigin: '90px 108px', transform: 'rotate(' + (animated ? needleAngle : -90) + 'deg)' }} data-target-angle={needleAngle}>
                 <polygon points="87.5,108 92.5,108 91,48 89,48" fill="#f43f5e" />
                 <line x1="90" y1="108" x2="90" y2="46" stroke="#f43f5e" strokeWidth="2.5" strokeLinecap="round" />

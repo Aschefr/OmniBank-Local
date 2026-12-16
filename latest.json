@@ -1,11 +1,11 @@
 {
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSDNvSEJ0U3VkbURpcXF6VUNRbGxHTTlPUzdUWEFMNGttU1hsRTYwRTlXVno4OE5iZWRQcmgrRzRleGxkM3kydFlTR2hMcjVWamtDT3hQVFlobmJ1SWdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjgwMzExCWZpbGU6T21uaUJhbmtfMS4xNi4xX3g2NF9mci1GUi5tc2kKcHpOOHRVRnY5VEhNOE40UXN0N3FIUFdjbXZaSHptNVVvL3ZYTHhuOHNZUUE4amNNTXRTYjE3VDdKdkpXQ3RjVFdYMFdnUFRPWlY4MEpzdHppQUJBRFE9PQo=",
-                                             "url":  "https://github.com/Aschefr/OmniBank-Local/releases/download/v1.16.1/OmniBank_1.16.1_x64_fr-FR.msi"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZVpRT0VBeXZVSCtoMTVSUmx2Qkw3cTJyRHU5Wk9IK1JlYnBoN1gxVTBMaVk5dURySXVBNVR1VVprNDE1SGJmVzYvQ0ZBZzBNWFBpZHhxdkFUbFp3NlJsZXJ5eGV5RFFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NDA4NjMzCWZpbGU6U2VzdGVyaXhfMS4xNy4wX3g2NF9mci1GUi5tc2kKcmYrM0dMZU5LNzh4UDVjdklwMUkydzRISDZCaWJFSFQwMGdnbEgrTG56UkRJeks5aCtTcjlSb2VLZTZFRlViME1OTXVzKzY1K20vVisyV05HZm9TQ1E9PQo=",
+                                             "url":  "https://github.com/Aschefr/Sesterix/releases/download/v1.17.0/Sesterix_1.17.0_x64_fr-FR.msi"
                                          }
                   },
-    "pub_date":  "2026-12-07T21:51:51Z",
-    "version":  "1.16.1",
-    "notes":  "Correctifs validation bancaire, journal Auto-Pilote et recurrences"
+    "pub_date":  "2026-12-16T08:10:33Z",
+    "version":  "1.17.0",
+    "notes":  "Sesterix - nouveau nom, nouvelle interface et chiffres cles unifies"
 }

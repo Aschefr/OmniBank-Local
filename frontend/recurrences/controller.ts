@@ -1,4 +1,4 @@
-import {highlightOccurrences,highlightTemplate} from './useRecurrenceHighlight';
+import {highlightFocus,highlightTemplate} from './useRecurrenceHighlight';
 import {RecurrenceEffects} from './recurrenceEffects';
 import type {OccurrenceDetailsProps} from './OccurrenceDetails';
 import {controllerMethods} from '../controllerMethods';
@@ -14,6 +14,8 @@ type SeriesHost = RecurrencesProps['actions'] & {
 
     backToView?: string | null; _pendingFocus?: {backToView?: string; year?:number; templateIds?:number[]; txIds?:number[]} | null;
     _pendingHighlightTemplateId?: number | null; _pendingFlashTxIds?: number[] | null;
+    /** Venue du Cockpit : seules ces récurrences sont listées, jusqu'à « Tout afficher » */
+    focusTemplateIds?: number[] | null;
     summary?: RecurrencesProps['stats']; timeline?: TimelineProps; table?: TableProps;
     sortBy: string; sortOrder: string; activeDurationFilter: string; activePeriodFilter: string; currentViewMode: string;
     categories: Category[]; allTransactions: Occurrence[]; config: Record<string,unknown>; lastDisplayTemplates?: DisplaySeries[];
@@ -39,6 +41,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
             year: this.selectedYear, duration: this.activeDurationFilter || 'all',
             period: this.activePeriodFilter || 'all', mode: this.currentViewMode,
             frequencies: this.getAvailableFrequencies(), stats: this.summary, timeline: this.timeline, table: this.table,
+            focus: this.focusTemplateIds?.length || 0,
         };
     },
 
@@ -46,6 +49,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
         this.backToView = this._pendingFocus?.backToView || null;
         this.currentViewMode ||= ProfileStorage.get('recurrences_viewMode') || 'table';
         this.searchQuery = '';
+        this.focusTemplateIds = null;
         this.summary = undefined;
         this.table = undefined;
         this.timeline = undefined;
@@ -86,7 +90,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
             this.selectedYear = focus.year ?? this.selectedYear;
             this.refreshScreen();
             (focus.templateIds || []).forEach(id => this.expandedTemplateIds.add(id));
-            this._pendingHighlightTemplateId = (focus.templateIds || [])[0];
+            this.focusTemplateIds = focus.templateIds?.length ? [...focus.templateIds] : null;
             this._pendingFlashTxIds = focus.txIds || [];
         }
 
@@ -150,7 +154,9 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
         const durationFilter = this.activeDurationFilter || 'all';
         const periodFilter = this.activePeriodFilter || 'all';
         
+        const focus = this.focusTemplateIds ? new Set(this.focusTemplateIds) : null;
         return templates.filter(t => {
+            if (focus && !focus.has(t.id)) return false;
             // Duration filter (independent axis)
             if (durationFilter === 'unlimited' && t.max_occurrences) return false;
             if (durationFilter === 'limited' && !t.max_occurrences) return false;
@@ -224,7 +230,7 @@ export const recurrenceController = controllerMethods<SeriesHost>()({
             this.effects?.frame(() => this.scrollToAndHighlightTemplate(tid));
         }
         if (this._pendingFlashTxIds) {
-            highlightOccurrences(this._pendingFlashTxIds);
+            highlightFocus(this.focusTemplateIds || [], this._pendingFlashTxIds);
             this._pendingFlashTxIds=null;
         }
     },

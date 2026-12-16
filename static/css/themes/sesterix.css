@@ -2883,3 +2883,32 @@ body.theme-sx:not(.theme-dark) .ap-hero-master-switch.ap-switch-engaged::after {
     .theme-sx .wizard-entry-title { grid-column: 2; font-size: 15px; margin: 0; }
     .theme-sx .wizard-entry-desc { grid-column: 2; font-size: 13px; }
 }
+/* Tuile Cadence : petite jauge à aiguille en haut à droite, la lecture d'un coup d'œil */
+.sx-tile-cadence { position: relative; }
+.sx-tile-gauge {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    width: 68px;
+    pointer-events: none;
+}
+/* Tuile à demi-largeur : la jauge reste à côté du titre, au-dessus du montant */
+@media (max-width: 768px) {
+    .sx-tile-gauge { top: 10px; right: 10px; width: 46px; }
+}
+.sx-tile-gauge .cockpit-analog-svg { display: block; width: 100%; height: auto; }
+.sx-tile-gauge .cockpit-analog-arc { filter: none; }
+.sx-tile-gauge .cockpit-gauge-needle polygon,
+.sx-tile-gauge .cockpit-gauge-needle line { fill: var(--text-main); stroke: var(--text-main); }
+.sx-tile-gauge .cockpit-gauge-needle circle:not(.cockpit-needle-pivot-bg) { fill: var(--text-main); }
+/* Journal et Historique en cartes (téléphone, tablette) : le libellé se lit d'abord, la catégorie passe en retrait ;
+   le montant garde sa taille (16 px gras) au-dessus du libellé. La date garde sa couleur (orange = à rapprocher). */
+@media (max-width: 1024px) {
+    .theme-sx .mobile-card-table tbody tr[data-id] .desc-text {
+        font-size: 14.5px;
+        font-weight: 600;
+    }
+    .theme-sx .mobile-card-table tbody tr[data-id] .cat-badge {
+        color: var(--text-muted);
+    }
+}
