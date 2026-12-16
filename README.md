@@ -8,7 +8,9 @@
 </p>
 ---
 
-# 🇫🇷[![Version](https://img.shields.io/badge/version-1.18.0-blue.svg)](https://github.com/Aschefr/Sesterix/releases)
+# 🇫🇷 Français
+
+[![Version](https://img.shields.io/badge/version-1.18.0-blue.svg)](https://github.com/Aschefr/Sesterix/releases)
 [![Publisher](https://img.shields.io/badge/éditeur-Amify_Studio-purple.svg)](https://amify-studio.fr)
 [![Tech](https://img.shields.io/badge/stack-FastAPI%20%7C%20Tauri%20%7C%20Ollama-orange.svg)](#)
 [![Site](https://img.shields.io/badge/site-sesterix.amify--studio.fr-e7b24f.svg)](https://sesterix.amify-studio.fr)
