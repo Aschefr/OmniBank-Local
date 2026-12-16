@@ -1,4 +1,5 @@
 import {createContext, Fragment, useContext, useRef, useState, type ReactNode} from 'react';
+import {SeenBadge, shownPercent, useSeenFigure} from '../common/seenFigure';
 import {BudgetIcon} from './BudgetIcon';
 import {gaugeWidths} from './envelopeTotals';
 import {AllocationForm,type InlineAllocationProps} from './EnvelopeDetail';
@@ -9,6 +10,8 @@ export interface EnvelopeCardModel {
     amount:string; limit:string; status:string; meta?:string; categories?:string[]; added?:string[];
     pct:number; plannedPct:number; pace?:number; change?:string; issue?:string|null; suggestion?:string;
     year:number; month:number;
+    /** Dépensé suivi par « dernier chiffre vu » (identifiant avec sa période) */
+    figure?:{id:string; value:number};
 }
 export interface EnvelopeActions {
     showDetail(id:number,name:string,year:number,month:number):void;
@@ -68,6 +71,10 @@ export function EnvelopeCard({card,actions}:{card:EnvelopeCardModel;actions:Enve
     const open=()=>actions.showDetail(card.id,card.name,card.year,card.month);
     const edit=t('tooltip_edit','Modifier'), remove=t('tooltip_delete','Supprimer');
     const suffix=card.savings ? '' : ' ' + card.name;
+    const figureRef=useRef<HTMLDivElement>(null);
+    const value=card.figure?.value ?? null;
+    const seen=useSeenFigure(card.figure?.id ?? null,value,figureRef);
+    const amount=seen.shown!==null && seen.shown!==value ? formatCurrency(seen.shown) : card.amount;
     return <article data-budget-id={card.id} tabIndex={0}
         className={'bv-env' + (card.savings?' bv-env--savings':'') + ' bv-tone-' + card.tone + (card.closed?' bv-env--closed':'') + (card.change?' bv-env--changed':'')}
         onAnimationEnd={event=>{if(event.target===event.currentTarget) event.currentTarget.classList.remove('bv-env--flash');}}
@@ -76,15 +83,16 @@ export function EnvelopeCard({card,actions}:{card:EnvelopeCardModel;actions:Enve
             <div className="bv-env-name"><strong>{card.name}</strong>
                 {card.locked && <span className="bv-env-lock" title={t('bv_locked',"Verrouillée : pas d'ajustement automatique")}><BudgetIcon name="lock" size={13}/></span>}
                 {card.pinned && <span className="bv-env-lock" title={t('bv_pinned','Épinglée dans la barre latérale')}><BudgetIcon name="pin" size={13}/></span>}
+                <SeenBadge figure={seen} value={value} money={amount=>formatCurrency(amount)}/>
             </div>
-            <div className="bv-env-figures privacy-blur"><strong>{card.amount}</strong><span className={card.change?'bv-changed-value':undefined}> / {card.limit}</span></div>
+            <div ref={figureRef} className="bv-env-figures privacy-blur"><strong>{amount}</strong><span className={card.change?'bv-changed-value':undefined}> / {card.limit}</span></div>
             <div className="bv-env-actions" onClick={event=>event.stopPropagation()}>
                 {card.savings && !card.closed && <IconButton icon="plus" title={t('budget_savings_add_funds','Alimenter')} onClick={openAllocation}/>}
                 <IconButton icon="pencil" title={edit} label={edit+suffix} onClick={()=>actions.editBudget(card.id)}/>
                 <IconButton icon="trash" title={remove} label={remove+suffix} onClick={()=>actions.deleteBudget(card.id)}/>
             </div>
         </div>
-        <EnvelopeGauge {...card}/>
+        <EnvelopeGauge {...card} pct={shownPercent(card.pct,seen,value)}/>
         <div className="bv-env-foot"><span className={'bv-env-meta' + (card.savings?' privacy-blur':'')}>{card.meta ?? (!sameAsName(card) && <CategorySummary categories={card.categories ?? []} added={card.added}/>)}</span>
             <span className="bv-env-status privacy-blur">{card.status}</span></div>
         {card.change && <p className="bv-env-change privacy-blur">{card.change}</p>}

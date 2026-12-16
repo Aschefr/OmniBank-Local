@@ -2,11 +2,15 @@ import { renderContainer } from '../containerRoot';
 import type { WidgetStatus } from './cockpitAutopilot';
 import { SplitAmount, type InstallmentLink } from './GaugeCards';
 import { LineIcon } from '../layout/LineIcon';
+import { useRef } from 'react';
+import { SeenBadge, useSeenFigure } from '../common/seenFigure';
 
 export interface CardBadge { className: string; label: string; title?: string }
 export interface CompactCard {
     id: 'accounts' | 'projection' | 'audit' | 'dashboard'; icon: string; title: string; tooltip?: string;
     value: string | number; color?: string; subtitle: string; badge?: CardBadge; extra?: { text: string; title: string };
+    /** Montant suivi par « dernier chiffre vu » (identifiant avec sa période, valeur) */
+    figure?: { id: string; value: number };
     open(): void;
 }
 export interface PilotBadge {
@@ -56,18 +60,26 @@ function Todo({ reconcile, pilot, todo }: { reconcile?: CompactCard; pilot?: Pil
         {rows.length ? <div className="sx-todo-list">{rows}</div> : <p className="sx-todo-empty">{t('sx_todo_empty', 'Rien en attente.')}</p>}
     </section>;
 }
-export function CompactCards({ cards, pilot, todo, envelopes }: Props) {
-    const reconcile = cards.find(card => card.id === 'dashboard');
-    return <>{cards.filter(card => card !== reconcile).map(card => <div key={card.id} className={'sx-card sx-tile clickable sx-tile-' + card.id} title={card.tooltip}
+function CardTile({ card }: { card: CompactCard }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const value = card.figure?.value ?? null;
+    const seen = useSeenFigure(card.figure?.id ?? null, value, ref);
+    const shown = seen.shown !== null && seen.shown !== value ? formatCurrency(seen.shown) : card.value;
+    return <div className={'sx-card sx-tile clickable sx-tile-' + card.id} title={card.tooltip}
         role="button" tabIndex={0} aria-label={card.title} onClick={card.open}
         onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.open(); } }}>
         <div className="sx-tile-label">{card.title}
-            {card.badge && <span className={'cockpit-card-badge ' + card.badge.className} title={card.badge.title}>{card.badge.label}</span>}</div>
-        <div className={['sx-tile-value privacy-blur', card.color].filter(Boolean).join(' ')}>
-            {typeof card.value === 'string' ? <SplitAmount text={card.value} /> : card.value}</div>
+            {card.badge && <span className={'cockpit-card-badge ' + card.badge.className} title={card.badge.title}>{card.badge.label}</span>}
+            <SeenBadge figure={seen} value={value} money={amount => formatCurrency(amount)} /></div>
+        <div ref={ref} className={['sx-tile-value privacy-blur', card.color].filter(Boolean).join(' ')}>
+            {typeof shown === 'string' ? <SplitAmount text={shown} /> : shown}</div>
         <div className="sx-tile-sub">{card.subtitle}</div>
         {card.extra && <div className="sx-tile-sub privacy-blur" title={card.extra.title}>{card.extra.text}</div>}
-    </div>)}
+    </div>;
+}
+export function CompactCards({ cards, pilot, todo, envelopes }: Props) {
+    const reconcile = cards.find(card => card.id === 'dashboard');
+    return <>{cards.filter(card => card !== reconcile).map(card => <CardTile key={card.id} card={card} />)}
         <Todo reconcile={reconcile} pilot={pilot} todo={todo} />
         {envelopes && envelopes.rows.length > 0 && <Envelopes {...envelopes} />}</>;
 }

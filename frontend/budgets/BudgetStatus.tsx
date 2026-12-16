@@ -1,5 +1,6 @@
 import {BudgetHighlight} from './BudgetHighlight';
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useRef, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { SeenBadge, shownPercent, useSeenFigure } from '../common/seenFigure';
 import {BudgetOutlet,renderBudgetOutlet} from './BudgetOutlet';
 import { BudgetIcon } from './BudgetIcon';
 import { MonthlyPeriod, YearNavigation, type MonthlyPeriodProps } from './BudgetPeriod';
@@ -15,6 +16,8 @@ interface Props {
     sections: BudgetSection[]; totals: TotalGroup[]; fixed: Envelope[]; savings: EnvelopeCardModel[];
     accounts: readonly { id: number; name: string; color?: string | null }[]; cycle: boolean; hasProposals: boolean;
     attention: { tone: string; text: string }[]; card(b: Envelope): EnvelopeCardModel; actions: EnvelopeActions;
+    /** Période d'un total pour « dernier chiffre vu » */
+    seenPeriod?(period: string): string;
 }
 export function BudgetNotice({ isOrg, dismiss }: { isOrg: boolean; dismiss(): void }) {
     const items = [
@@ -27,8 +30,8 @@ export function BudgetNotice({ isOrg, dismiss }: { isOrg: boolean; dismiss(): vo
         <h3>{t('bv_notice_title', 'La page Budgets a évolué')}</h3><ul>{items.map(item => <li key={item}>{item}</li>)}</ul></div>
         <button type="button" className="btn btn-secondary bv-btn-compact" onClick={dismiss}>{t('bv_notice_ok', 'Compris')}</button></section>;
 }
-function figures(spent: number, limit: number) {
-    return <span className="bv-total-figures privacy-blur"><strong>{formatCurrency(spent)}</strong><span> / {formatCurrency(limit)}</span></span>;
+function figures(spent: number, limit: number, ref?: Ref<HTMLSpanElement>) {
+    return <span ref={ref} className="bv-total-figures privacy-blur"><strong>{formatCurrency(spent)}</strong><span> / {formatCurrency(limit)}</span></span>;
 }
 function totalStatus({ spent, limit, planned }: ReturnType<typeof envelopeTotals>) {
     const remaining = spent > limit ? tp('bv_status_over', { amount: formatCurrency(spent - limit) }, 'Dépassée de {amount}') :
@@ -48,14 +51,18 @@ function Total({ group, props, title, withAccounts = true }: { group: TotalGroup
     const label = period === 'monthly' ? (props.cycle ? t('bv_total_cycle', 'Total du cycle') : t('bv_total_month', 'Total du mois')) :
         period === 'yearly' ? t('bv_total_yearly', 'Total annuel') : period === 'custom' ? t('bv_total_dated', 'Enveloppes datées') : t('bv_total_long', 'Long terme');
     const showAccount = key !== '__global__' && withAccounts;
+    const ref = useRef<HTMLSpanElement>(null);
+    const seen = useSeenFigure(props.seenPeriod ? `budget:total:${period}:${key}:${props.seenPeriod(period)}` : null, values.spent, ref);
+    const spent = seen.shown ?? values.spent;
     return <Tag className={'bv-total' + (title ? ' bv-total--head' : '') + ' bv-tone-' + tone} data-budget-period-sub={period + '-' + key}>
         <div className="bv-total-head"><span className="bv-total-label">{title && <h3>{title}</h3>}
             {showAccount && accountNames(key, props.accounts, list)}
             {(!title || props.org) && (showAccount || title ? <span className="bv-total-period">{label}</span> : label)}
             {withoutFixed ? <span className="bv-total-period">{t('bv_total_without_fixed', 'hors charges prévues')}</span> :
                 title && list.some(b => props.fixed.includes(b)) && <span className="bv-total-period">{t('bv_total_with_fixed', 'charges prévues comprises')}</span>}
-        </span>{figures(values.spent, values.limit)}</div>
-        <EnvelopeGauge pct={values.pct} plannedPct={values.plannedPct} />
+            <SeenBadge figure={seen} value={values.spent} money={amount => formatCurrency(amount)} />
+        </span>{figures(spent, values.limit, ref)}</div>
+        <EnvelopeGauge pct={shownPercent(values.pct, seen, values.spent)} plannedPct={values.plannedPct} />
         <div className="bv-env-foot"><span className="bv-env-status privacy-blur">{totalStatus(values)}</span>
             {!title && <span className="bv-env-meta">{tp(list.length > 1 ? 'bv_total_count_many' : 'bv_total_count_one', { count: list.length }, list.length > 1 ? '{count} enveloppes' : '{count} enveloppe')}</span>}
         </div></Tag>;

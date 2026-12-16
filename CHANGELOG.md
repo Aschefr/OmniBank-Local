@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Cockpit and Budgets: when an amount has changed since you last saw it (a statement fetched in the background, an Auto-Pilot adjustment, an operation you just saved), it glides from the old figure to the new one and a small pill next to its title shows the change (« ↓ 44.25 € »). Tap the pill to see since when and the old and new figures. A change that happened while the app was closed, or on a page you had not opened yet, waits until you see it. Changes under 1 € are left out, and a new pay cycle starts without one.
 - Security (Docker image): attachments are now served by the app itself, so a profile's PIN also protects them. Until now the built-in web server handed them out directly, without the PIN check, to anyone who knew a file's exact address. The attachments of profiles other than the main one, which could not be opened in the Docker image, open again.
 
 ## [1.18.0] - 2026-12-16

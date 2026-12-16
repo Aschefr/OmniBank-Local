@@ -226,6 +226,8 @@ export const budgetRender = controllerMethods<Host>()({
             const byAcc = groupByAccounts(list);
             for (const [key, sub] of Object.entries(byAcc)) totalGroups.push({ period: p, key, list: sub, withoutFixed });
         }
+        // « Dernier chiffre vu » : la période fait partie de l'identifiant, un nouveau cycle repart sans écart
+        const seenPeriod = (p?:string) => p === 'yearly' ? String(this.yearlyYear) : (!p || p === 'monthly') ? `${period?.start ?? ''}~${period?.end ?? ''}` : 'all';
         const spendingCard = (b:Envelope):EnvelopeCardModel => {
             const gauge = this._envGauge(b);
             const change = this.recentChange?.(b.id);
@@ -233,6 +235,7 @@ export const budgetRender = controllerMethods<Host>()({
             return {id:b.id,name:b.name,tone:gauge.tone,closed:b.is_closed,locked:b.is_locked,pinned:prefs.pinned.includes(b.id),
                 amount:formatCurrency(gauge.spent),limit:formatCurrency(gauge.limit),status:gauge.statusText,
                 meta:b.period==='custom' ? tp('bv_dated_range',{start:fmtDate(b.start_date),end:fmtDate(b.end_date)},'Du {start} au {end}') : undefined,
+                figure:{id:`budget:env:${b.id}:${seenPeriod(b.period)}`,value:gauge.spent},
                 categories:b.categories,added:change?.added,pct:gauge.pct,plannedPct:gauge.plannedPct,pace:gauge.showPace ? gauge.expected : undefined,
                 change:!change ? undefined : change.kind==='created' ? t('bv_change_created','Nouvelle enveloppe') :
                     change.kind==='adjusted' ? tp('bv_change_adjusted',{from:formatCurrency(change.from),to:formatCurrency(change.to)},'Plafond ajusté : {from} → {to}') :
@@ -262,7 +265,8 @@ export const budgetRender = controllerMethods<Host>()({
                 dismiss:()=>this.saveBudgetPrefs({budget_update_notice:'false'}),month,year:this.yearlyYear,
                 yearStep:delta=>this.stepYearly(delta),sections,totals:totalGroups,fixed:groups.fixed,
                 savings:savingsBudgets.map(b=>this._savingsCard(b)),accounts:this.accounts || [],cycle:period?.kind==='cycle',
-                hasProposals:!!this.autopilotSuggestions?.some(s=>s.type==='creation'),attention:attnParts,card:spendingCard,actions:this});
+                hasProposals:!!this.autopilotSuggestions?.some(s=>s.type==='creation'),attention:attnParts,card:spendingCard,actions:this,
+                seenPeriod});
             this.renderRecommendations();
         }
 

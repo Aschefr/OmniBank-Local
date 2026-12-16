@@ -4684,5 +4684,11 @@
   "notif_sys_bg_data_open": "Ouvrir le réglage",
   "notif_sys_ios_best_effort": "Vérification locale en arrière-plan planifiée au mieux par iOS lorsque le serveur est joignable.",
   "notif_sys_webpush_hint": "Notifications chiffrées envoyées par votre serveur via le service de notification du navigateur (Google, Mozilla ou Apple), qui ne peut pas en lire le contenu.",
-  "notif_sys_privacy_note": "Seuls des intitulés génériques fixes sont affichés."
+  "notif_sys_privacy_note": "Seuls des intitulés génériques fixes sont affichés.",
+  "seen_since_today": "depuis {time}",
+  "seen_since_yesterday": "depuis hier {time}",
+  "seen_since_date": "depuis le {date}",
+  "seen_badge_down": "En baisse de {amount} {when}",
+  "seen_badge_up": "En hausse de {amount} {when}",
+  "seen_badge_detail": "{when} : {from} → {to}"
 }

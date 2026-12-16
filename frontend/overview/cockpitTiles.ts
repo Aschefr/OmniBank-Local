@@ -653,14 +653,17 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
         const expensesScope = !isOrgMode && remainingToDebit > 0 && totalCycleExpenses > 0
             ? tp('sx_of_planned', { total: formatCurrency(totalCycleExpenses) }, `sur ${formatCurrency(totalCycleExpenses)} prévus`) : undefined;
 
+        // « Dernier chiffre vu » : un identifiant par montant, compte affiché et cycle compris (un nouveau cycle repart sans écart)
+        const seenScope = (isOrgMode ? 'org:' : '') + (accIdStr ?? 'all') + ':' + cycleStartISO;
         mountGaugeCards(gaugesContainer,{
             rav:{color:ravColorClass,label:ravLabel,tooltip:gaugeTooltip,percent:ravPercent,amount:formatCurrency(ravAmount),
                 negative:ravAmount<0,detail:ravDetailText,privateDetail:ravRef>0,planned:showPlannedArc?plannedPercent:null,
                 variant:plannedVariant,plannedTitle:plannedTooltip,note:plannedSub,provisional:ravProvisional,links,
-                until:ravUntil,day:cycleDayLabel},
+                until:ravUntil,day:cycleDayLabel,figure:{id:'cockpit:rav:'+seenScope,value:ravAmount}},
             expenses:{color:expensesColorClass,label:expensesLabel,tooltip:expensesTooltip,percent:expensesPercent,
                 amount:formatCurrency(expensesAmount),detail:expensesDetailText,sub:expensesSubText,scope:expensesScope,privateDetail:remainingToDebit>0,
-                planned:showComingArc?expensesComingPercent:null,variant:'planned-purple',plannedTitle:expensesTooltip,note:expensesComingSub},
+                planned:showComingArc?expensesComingPercent:null,variant:'planned-purple',plannedTitle:expensesTooltip,note:expensesComingSub,
+                figure:{id:'cockpit:expenses:'+seenScope,value:expensesAmount}},
             cadence:{color:cadenceColorClass,label:cadenceLabel,tooltip:cadenceTooltip,angle:needleAngle,labels:analogLabels,
                 amount:cadenceCenterAmount,unit:isOrgMode?t('cockpit_org_runway_unit','m'):'/j',center:cadenceCenterSub,
                 status:cadenceStatusText,statusClass:cadenceStatusClass,detail:cadenceSubText,
@@ -958,6 +961,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
 
         const projection:CompactCard={id:'projection',icon:'🔮',title:projTitle,tooltip:proj.tooltipText,
             value:projValue,color:projColorClass,subtitle:projSubText,badge:projectionBadge,
+            figure:projReady ? {id:'cockpit:projection:'+seenScope,value:projAmount} : undefined,
             open:()=>this.showCockpitTileInfo('projection')};
         const reconcile:CompactCard={id:'dashboard',icon:'📋',title:t('cockpit_reconcile_title','À rapprocher'),
             tooltip:t('nav_dashboard','Dashboard'),value:unreconciledCount,subtitle:t('cockpit_reconcile_sub','opérations en attente'),
@@ -981,6 +985,7 @@ export const cockpitTiles = controllerMethods<CockpitTileHost & typeof cockpitFi
             const balance:CompactCard={id:'accounts',icon:'🏦',
                 title:account ? t('overview_balance','Solde')+' ('+account.name+')' : t('overview_net_worth','Patrimoine net'),
                 value:formatCurrency((account ? account.balance : stats.net_worth) || 0),
+                figure:{id:'cockpit:balance:'+(accIdStr ?? 'all'),value:Number((account ? account.balance : stats.net_worth) || 0)},
                 subtitle:account ? t('cockpit_networth_sub_account','Solde actuel du compte') : t('cockpit_networth_sub','Tous comptes et livrets'),
                 open:()=>window.app.loadView('accounts')};
             mountCompactCards(cardsContainer,{cards:[balance,projection,reconcile],pilot,todo,envelopes});

@@ -57,3 +57,24 @@ body.theme-titanium-light #op_is_recurrent ~ .slider-knob {
 }
 
 
+
+/* Pastille « depuis la dernière fois » : écart d'un montant depuis la dernière valeur vue (dans la ligne du titre) */
+.sx-seen-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sx-pill, color-mix(in srgb, var(--text-main) 9%, transparent));
+    color: var(--text-main);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    animation: sx-seen-in .35s ease-out;
+}
+.sx-seen-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@keyframes sx-seen-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sx-seen-badge { animation: none; } }

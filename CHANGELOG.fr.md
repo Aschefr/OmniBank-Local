@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Cockpit et Budgets : quand un montant a changé depuis la dernière fois qu'il a été vu (un relevé arrivé en arrière-plan, un ajustement de l'Auto-Pilote, une opération tout juste enregistrée), il glisse de l'ancien chiffre vers le nouveau et une petite pastille à côté de son titre montre l'écart (« ↓ 44,25 € »). Un appui sur la pastille indique depuis quand, avec l'ancien et le nouveau chiffre. Un changement survenu appli fermée, ou sur une page pas encore ouverte, attend d'être vu. Les écarts de moins de 1 € sont ignorés, et un nouveau cycle de paie repart sans écart.
 - Sécurité (image Docker) : les justificatifs sont maintenant servis par l'application elle-même, donc le code PIN d'un profil les protège aussi. Jusqu'ici, le serveur web intégré les donnait directement, sans vérifier le code PIN, à qui connaissait l'adresse exacte d'un fichier. Les justificatifs des profils autres que le profil principal, qui ne s'ouvraient pas dans l'image Docker, s'ouvrent à nouveau.
 
 ## [1.18.0] - 2026-12-16
