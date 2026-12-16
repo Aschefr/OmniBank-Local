@@ -2,7 +2,7 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.18.0] - 2026-12-16
 
 - Application Windows : le coffre bancaire peut s'ouvrir avec Windows Hello (empreinte, visage ou code PIN Windows) à la place du mot de passe maître. Après un déverrouillage avec le mot de passe, cocher « Utiliser Windows Hello la prochaine fois » ; le mot de passe est alors gardé chiffré par une clé Windows Hello conservée dans la puce de sécurité de l'ordinateur, et ne peut être relu qu'en passant par Windows Hello. Il se retire depuis la fenêtre de déverrouillage, et réinitialiser le coffre le supprime. Les applications web et mobiles ne changent pas.
 - Assistant : dans le rôle « Optimiseur (Contrats & Frais) », il peut maintenant préparer la modification d'une enveloppe (plafond, période annuelle). Une carte de validation remplie après une réponse est comparée à cette réponse et écartée si elle ne lui correspond pas (une enveloppe « créée » sous le nom d'une enveloppe existante, un montant que la réponse ne donne pas). Les totaux d'une recherche d'opérations sont calculés par l'appli au lieu d'être additionnés par le modèle : le cumul d'une catégorie sur l'année est juste.
