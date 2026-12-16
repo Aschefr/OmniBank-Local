@@ -311,6 +311,9 @@ def update_budget_envelope_tool(db: Session, budget_id: int = None, name: str = 
         b.monthly_amount = float(monthly_amount)
     if period is not None:
         b.period = period
+    if monthly_amount is not None or period is not None:
+        # Même règle que l'appli (Auto-Pilote, écran Budgets) : la borne annuelle suit le plafond et la période
+        b.base_annual_amount = (b.monthly_amount or 0.0) * (1 if b.period == "yearly" else 12)
     if is_closed is not None:
         b.is_closed = is_closed
         

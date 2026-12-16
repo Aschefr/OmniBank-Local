@@ -84,7 +84,8 @@ def test_get_tools_for_role_known_and_fallback():
     assert actions("alerts") == {"delete_transaction"}
     assert actions("forecaster") == {"set_predicted_paycheck", "create_planned_transfer"}
     assert actions("auditor") == {"apply_transaction_correction", "delete_transaction", "create_category"}
-    assert {"close_recurrence_template", "update_recurrence_template", "create_planned_transfer"} <= actions("optimizer")
+    assert {"close_recurrence_template", "update_recurrence_template", "create_planned_transfer",
+            "update_budget_envelope"} <= actions("optimizer")
     assert {"create_budget_envelope", "update_budget_envelope", "delete_category"} <= actions("budget_planner")
     # The advisor deletes no category, envelope or recurrence and does not change the expected pay
     assert {"create_planned_transfer", "apply_transaction_correction", "close_recurrence_template"} <= actions("advisor")

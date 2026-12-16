@@ -286,8 +286,17 @@ def search_transactions_tool(
     if max_amount is not None:
         query = query.filter(Transaction.amount <= max_amount)
     
+    from sqlalchemy import func
+    # Compte et totaux de toutes les opérations trouvées, au-delà de la limite : additionner 50 lignes à la main
+    # donnait un cumul faux (dépenses d'une catégorie sur l'année : ~960 € au lieu de 2 270 €)
+    totals = query.with_entities(Transaction.type, func.count(Transaction.id), func.sum(Transaction.amount)) \
+        .group_by(Transaction.type).order_by(None).all()
     txs = query.order_by(Transaction.date_operation.desc()).limit(limit).all()
-    return {"transactions": [
+    return {
+        "matching_count": sum(n for _t, n, _s in totals),
+        "totals_by_type_euros": {t or "unknown": round(abs(v or 0.0), 2) for t, _n, v in totals},
+        "transactions_shown": len(txs),
+        "transactions": [
         {
             "id": tx.id,
             "date": tx.date_operation.isoformat() if tx.date_operation else None,

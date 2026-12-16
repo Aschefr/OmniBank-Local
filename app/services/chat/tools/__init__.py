@@ -101,7 +101,8 @@ TOOLS = [
     _tool("get_account_balances",
           "Balance of each account, reconciled and projected, and total net worth."),
     _tool("search_transactions",
-          "Search transactions by text, category, type, dates or amount range.",
+          "Search transactions by text, category, type, dates or amount range. Gives the count and the total by type "
+          "of all matching transactions (use them for sums: the list stops at the limit).",
           {"description_query": _p("string", "Text in the description"),
            "category": _p("string"),
            "type": _p("string", enum=_TX_TYPES),
@@ -348,6 +349,10 @@ def to_card_action(name: str, args: Dict[str, Any], allowed_actions=None) -> tup
     if op not in usable:
         raise InvalidWriteCall(f"operation must be one of: {', '.join(usable)}")
     action = usable[op][0]
+    if action in ("create_budget_envelope", "update_budget_envelope") and params.get("monthly_amount") in (None, "") \
+            and params.get("amount") not in (None, ""):
+        # « amount » sert au dépôt : pour un plafond, le modèle l'emploie parfois, et la carte ignorait alors le montant
+        params["monthly_amount"] = params.pop("amount")
     missing = [k for k in ACTION_MAP[action]["function"]["parameters"].get("required", []) if params.get(k) in (None, "")]
     if missing:
         raise InvalidWriteCall(f"{op} needs: {', '.join(missing)}")
@@ -384,6 +389,9 @@ ROLE_ACTION_NAMES: Dict[str, List[str]] = {
         # Mettre de côté ce que les économies libèrent : sans cet outil, le modèle annonçait un virement
         # préparé qu'il ne pouvait pas créer
         "create_planned_transfer",
+        # Ajuster le plafond ou la période d'une enveloppe : sans cet outil, le modèle annonçait une enveloppe
+        # préparée et la récupération en créait une nouvelle
+        "update_budget_envelope",
     ],
     "budget_planner": [
         "create_budget_envelope", "update_budget_envelope", "delete_budget_envelope", "allocate_savings_funds",

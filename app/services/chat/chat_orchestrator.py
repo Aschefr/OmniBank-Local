@@ -17,7 +17,7 @@ from fastapi import HTTPException, Request
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.database import get_engine, SessionLocal
-from app.models import Account, Category, ChatMessage, ChatSession, GlobalConfig, Notification, OrgUser
+from app.models import Account, Budget, Category, ChatMessage, ChatSession, GlobalConfig, Notification, OrgUser
 from app.schemas.api_schemas import ChatSendMessage
 from app.services.chat.chat_compression import (
     build_replay_messages,
@@ -471,7 +471,8 @@ async def fill_announced_write_actions(db: Session, cfg: Dict[str, Any], request
     """Cartes des actions annoncées sans appel d'outil, remplies par le modèle en JSON structuré."""
     accounts = [a.name for a in db.query(Account).filter(Account.is_closed.isnot(True)).order_by(Account.name).all()]
     categories = [c.name for c in db.query(Category).filter(Category.is_closed.isnot(True)).order_by(Category.name).all()]
-    filled = await fill_announced_actions(cfg, request_text, answer_text, accounts, categories, lang)
+    envelopes = [b.name for b in db.query(Budget).filter(Budget.is_closed.isnot(True)).order_by(Budget.name).all() if b.name]
+    filled = await fill_announced_actions(cfg, request_text, answer_text, accounts, categories, lang, envelopes)
     return [write_action_from_call(name, params) for name, params in filled]
 
 

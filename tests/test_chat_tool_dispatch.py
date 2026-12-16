@@ -54,6 +54,30 @@ def test_search_can_be_limited_to_an_account_by_name(db):
     assert [t["amount"] for t in by_id["transactions"]] == [8.0]
 
 
+def test_search_gives_count_and_totals_beyond_the_limit(db):
+    """Cumul d'une catégorie sur l'année (prod 15/12) : le modèle additionnait la liste tronquée à la main."""
+    result = run_tool(db, "search_transactions", {"description_query": "Boulangerie", "limit": 1})
+    assert result["transactions_shown"] == 1 and len(result["transactions"]) == 1
+    assert result["matching_count"] == 2
+    assert result["totals_by_type_euros"] == {"expense_var": 20.0}
+
+
+def test_envelope_switched_to_yearly_keeps_its_ceiling_and_annual_base(db):
+    """Le modèle passe le plafond en « amount » (champ du dépôt) : la carte le range en monthly_amount, et la borne
+    annuelle de l'Auto-Pilote suit le nouveau plafond annuel."""
+    from app.models import Budget, BudgetCategory
+    from app.services.chat.tools import to_card_action
+    db.add(Budget(id=7, name="Alimentation", monthly_amount=380.0, period="monthly", base_annual_amount=4560.0))
+    db.add(BudgetCategory(budget_id=7, category_name="Alimentation"))
+    db.commit()
+    action, params = to_card_action("manage_envelope", {"operation": "update", "name": "Alimentation",
+                                                        "amount": 2345.72, "period": "yearly"})
+    assert action == "update_budget_envelope" and params["monthly_amount"] == 2345.72 and "amount" not in params
+    assert run_tool(db, action, params, force_write=True)["success"]
+    b = db.get(Budget, 7)
+    assert (b.monthly_amount, b.period, b.base_annual_amount) == (2345.72, "yearly", 2345.72)
+
+
 def test_write_tool_only_writes_once_validated(db):
     args = {"amount": 120, "description": "Assurance habitation", "frequency": "Yearly", "category": "Assurances",
             "type": "expense_fixed", "day_of_month": 12, "start_date": "2027-03-12"}

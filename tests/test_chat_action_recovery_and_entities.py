@@ -169,12 +169,14 @@ def test_recover_actions_fills_the_announced_action_as_json(test_db, monkeypatch
 
 def test_recover_actions_only_fills_creations_named_by_existing_names():
     """Rien qui vise un élément par son identifiant (invisible ici) ni aucune suppression."""
-    from app.services.chat.announced_action_fill import FILLABLE_ACTIONS, _is_complete
-    from app.services.chat.tools import TOOL_MAP
+    from app.services.chat.announced_action_fill import FILLABLE_ACTIONS, _is_complete, _params_schema
     for name in FILLABLE_ACTIONS:
-        props = TOOL_MAP[name]["function"]["parameters"]["properties"]
+        props = _params_schema(name, ["A"], ["C"], ["E"])["properties"]
         assert not any(k.endswith("_id") for k in props), name
         assert not name.startswith("delete_"), name
+    assert _params_schema("update_budget_envelope", [], [], ["Divers", "Loisirs"])["properties"]["name"]["enum"] == ["Divers", "Loisirs"]
+    assert not _is_complete("update_budget_envelope", {"name": "Divers"})
+    assert _is_complete("update_budget_envelope", {"name": "Divers", "period": "yearly"})
     assert not _is_complete("create_planned_transfer", {"from_account": "A", "to_account": "A", "amount": 10})
     assert not _is_complete("create_planned_transfer", {"from_account": "A", "to_account": "B", "amount": 0})
     assert not _is_complete("create_planned_transfer", {"from_account": "A", "amount": 10})
@@ -207,3 +209,46 @@ def test_recover_actions_offers_actions_the_role_does_not_have(test_db, monkeypa
     assert data["ok"] is True and data["actions"][0]["action"] == "create_planned_transfer"
     from app.services.chat.tools import WRITE_TOOL_NAMES
     assert {t["function"]["name"] for t in seen[0]["tools"]} == WRITE_TOOL_NAMES
+
+
+def test_filled_card_that_does_not_match_the_answer_is_dropped():
+    """Conversation du 15/12 : l'enveloppe à passer à l'année était annoncée, la carte remplie créait une enveloppe
+    nommée « create_budget_envelope » à 300 €, un montant que la réponse ne citait nulle part."""
+    from app.services.chat.announced_action_fill import mismatch
+    answer = "J'ai préparé le passage de « Divers et Imprévus » en annuel, avec un plafond de 7 517,40 € pour l'année."
+    envelopes = ["Divers et Imprévus", "Électronique"]
+    assert mismatch("create_budget_envelope", {"name": "create_budget_envelope", "monthly_amount": 300}, answer, envelopes)
+    assert mismatch("create_budget_envelope", {"name": "divers et imprevus", "monthly_amount": 7517.4}, answer, envelopes)
+    assert "300" in mismatch("update_budget_envelope", {"name": "Divers et Imprévus", "monthly_amount": 300}, answer, envelopes)
+    assert mismatch("update_budget_envelope", {"name": "Divers et Imprévus", "monthly_amount": 7517.4,
+                                               "period": "yearly"}, answer, envelopes) == ""
+    assert mismatch("update_budget_envelope", {"name": "Divers et Imprévus", "period": "yearly"}, answer, envelopes) == ""
+    assert mismatch("create_planned_transfer", {"amount": 1250}, "Un virement de 1 250 € est prêt.") == ""
+    assert mismatch("create_planned_transfer", {"amount": 1250.5}, "Un virement de 1\u202f250,50 € est prêt.") == ""
+
+
+def test_recover_actions_fills_an_envelope_change_by_its_name(test_db, monkeypatch):
+    """L'optimiseur annonce un plafond modifié : la carte remplie modifie l'enveloppe existante au lieu d'en créer
+    une, et le formulaire n'offre que les enveloppes ouvertes."""
+    from app.models import Budget
+    test_db.add_all([Budget(name="Divers et Imprévus", monthly_amount=80), Budget(name="Vieille", monthly_amount=5, is_closed=True)])
+    test_db.commit()
+    seen = []
+    change = {"name": "Divers et Imprévus", "monthly_amount": 950, "period": "yearly"}
+    _fake_ollama(monkeypatch, {"content": "C'est préparé."}, seen, [{"actions": ["update_budget_envelope"]}, change])
+    sess = ChatSession(title="Enveloppes", role="optimizer")
+    test_db.add(sess)
+    test_db.commit()
+    test_db.add(ChatMessage(session_id=sess.id, role="user", content="Passe Divers et Imprévus à l'année."))
+    msg = ChatMessage(session_id=sess.id, role="assistant", content=(
+        "J'ai préparé le passage de « Divers et Imprévus » en annuel avec 950 € pour l'année, à valider ci-dessous."))
+    test_db.add(msg)
+    test_db.commit()
+
+    data = TestClient(app).post(f"/api/chat/messages/{msg.id}/recover-actions?lang=fr").json()
+
+    assert data["ok"] is True and [a["action"] for a in data["actions"]] == ["update_budget_envelope"]
+    assert {k: data["actions"][0]["params"][k] for k in change} == change
+    fill = [b for b in seen if "format" in b][1]
+    assert fill["format"]["properties"]["name"]["enum"] == ["Divers et Imprévus"]
+    assert "budget_id" not in fill["format"]["properties"]

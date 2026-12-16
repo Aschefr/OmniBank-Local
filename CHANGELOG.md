@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 - Windows app: the bank vault can open with Windows Hello (fingerprint, face or Windows PIN) instead of the master password. After an unlock with the password, tick « Use Windows Hello next time »; the password is then kept encrypted by a Windows Hello key held in the computer's security chip, and can only be read back through Windows Hello. It can be turned off from the unlock window, and resetting the vault removes it. The web and mobile apps are unchanged.
+- Assistant: in the « Optimizer (Bills & Fees) » role it can now prepare a change to an envelope (limit, yearly period). A validation card filled in after an answer is checked against that answer and left out when it does not match (an envelope « created » under the name of an existing one, an amount the answer never gave). Totals over searched operations come from the app instead of being added up by the model, so a year's spending in a category is right.
 
 ## [1.17.0] - 2026-12-16
 
