@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.17.0] - 2026-12-16
 
 - OmniBank becomes Sesterix: new name and new icon (a graphite coin with a silver and gold S) on the web, Windows, Android and iOS. Your settings, data, backups and server connections stay as they are. The project now lives at github.com/Aschefr/Sesterix (old links redirect) and the Docker image is `aschefr/sesterix`; the old `aschefr/omnibank-local` image gets the same versions until the end of March 2027 and explains how to switch (just replace the image name; the data volume and port stay the same). The Windows app keeps updating itself.
 - New look: a graphite dark theme and a warm light theme, with the profile colour as accent. On desktop, a menu on the left; on phones, tabs at the bottom (Cockpit, Ledger, Auto-Pilot, More). Windows, fields, buttons and line icons follow one style everywhere, without capitals or loud colours.

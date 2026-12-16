@@ -2,7 +2,7 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
-## [Unreleased]
+## [1.17.0] - 2026-12-16
 
 - OmniBank devient Sesterix : nouveau nom et nouvelle icône (une pièce graphite au S argent et or) sur le web, Windows, Android et iOS. Vos réglages, données, sauvegardes et connexions au serveur restent inchangés. Le projet est désormais sur github.com/Aschefr/Sesterix (les anciens liens redirigent) et l'image Docker s'appelle `aschefr/sesterix` ; l'ancienne image `aschefr/omnibank-local` reçoit les mêmes versions jusqu'à fin mars 2027 et indique comment changer (il suffit de remplacer le nom de l'image, le volume de données et le port ne changent pas). L'application Windows continue de se mettre à jour seule.
 - Nouvelle apparence : un thème sombre graphite et un thème clair chaud, avec la couleur du profil en accent. Sur ordinateur, un menu à gauche ; sur téléphone, des onglets en bas (Cockpit, Journal, Auto-Pilote, Plus). Fenêtres, champs, boutons et icônes au trait suivent partout le même style, sans capitales ni couleurs criardes.
