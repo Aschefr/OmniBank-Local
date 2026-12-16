@@ -26,6 +26,7 @@ import type {LedgerTransaction,RowServices} from './transactions/TransactionRow'
 import type {Profile} from './settings/profiles';
 import {SimulatorController, mountAnalytics, mountAutopilotPage, mountBudgets, mountCategories, mountChat, mountHistory, mountLedgerTable, mountSettings, mountTransactions, startNavigation} from './main';
 import {startPullToRefresh} from './layout/pullToRefresh';
+import {syncWindowsAppLanguage} from './common/windowsApp';
 
 interface ShellBindings {
     LicenseManager: typeof import('./settings/licenseManager').licenseManager;
@@ -237,6 +238,7 @@ export class App {
             capturePendingOpenFromUrl();
             // Init i18n
             await window.i18n.init();
+            syncWindowsAppLanguage(window.i18n.currentLang);
 
             // Parallel load of core metadata (version, profiles, global config)
             const [versionRes, pDataRes, configRes] = await Promise.allSettled([
@@ -334,6 +336,7 @@ export class App {
         this.loadView(this.currentView);
         this.updateHeaderHistoryState();
         void syncSystemNotificationLanguage(code);
+        syncWindowsAppLanguage(code);
     }
 
     async _initUI() {

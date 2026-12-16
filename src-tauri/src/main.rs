@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod tray;
 mod windows_hello;
 
 use tauri::Manager;
@@ -163,21 +164,59 @@ fn get_app_version(app: tauri::AppHandle) -> String {
     app.config().version.clone().unwrap_or_else(|| "?".into())
 }
 
+/// Avant de quitter : si une synchro bancaire écrit encore, on lui laisse le temps de finir.
+fn wait_for_bank_sync_commit() {
+    if let Ok(resp) = reqwest::blocking::get("http://127.0.0.1:8434/api/bank-sync/active-sync-status") {
+        if resp.status().is_success() {
+            if let Ok(json) = resp.json::<serde_json::Value>() {
+                if json.get("is_syncing").and_then(|v| v.as_bool()).unwrap_or(false) {
+                    println!("[Tauri] Active bank sync in progress during quit, awaiting safe commit...");
+                    std::thread::sleep(Duration::from_millis(1500));
+                }
+            }
+        }
+    }
+}
+
 fn main() {
+    let start_hidden = std::env::args().any(|arg| arg == tray::START_HIDDEN_ARG);
+
     tauri::Builder::default()
+        // En premier : un deuxième lancement (double-clic, démarrage avec Windows) remet la fenêtre devant
+        // au lieu de démarrer une autre copie, qui couperait le moteur de la première.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main(app)))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_window_state::Builder::new().build())
+        // La visibilité n'est pas restaurée : une fenêtre cachée près de l'horloge au moment de quitter
+        // doit quand même s'ouvrir au lancement suivant.
+        .plugin(tauri_plugin_window_state::Builder::new()
+            .with_state_flags(tauri_plugin_window_state::StateFlags::all() & !tauri_plugin_window_state::StateFlags::VISIBLE)
+            .build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![tray::START_HIDDEN_ARG]),
+        ))
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             get_app_version,
+            tray::set_ui_language,
+            tray::autostart_status,
+            tray::autostart_set,
             windows_hello::hello_status,
             windows_hello::hello_enable,
             windows_hello::hello_unlock,
             windows_hello::hello_disable,
         ])
 
-        .setup(|app| {
+        .setup(move |app| {
+            tray::build(app)?;
+            if !start_hidden {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                }
+            }
+
             // Nettoyage silencieux des résidus de mises à jour précédentes (thread background)
             std::thread::spawn(cleanup_old_update_artifacts);
 
@@ -348,13 +387,16 @@ fn main() {
                                         }
                                     }, 5000);
                                 "#);
-                                let _ = window.show();
+                                if !start_hidden {
+                                    let _ = window.show();
+                                }
                             }
-                            // Check for updates after a short delay
+                            // Check for updates after a short delay, then once a day
                             let update_handle = app_handle.clone();
                             std::thread::spawn(move || {
                                 std::thread::sleep(Duration::from_secs(3));
-                                tauri::async_runtime::block_on(check_for_updates(update_handle));
+                                tray::spawn_update_check(&update_handle);
+                                tray::start_daily_update_checks(&update_handle);
                             });
                             return;
                         }
@@ -417,19 +459,11 @@ fn main() {
 
             Ok(())
         })
-        .on_window_event(|_window, event| {
-            if let tauri::WindowEvent::CloseRequested { .. } = event {
-                // Check if background bank sync is actively running/committing
-                if let Ok(resp) = reqwest::blocking::get("http://127.0.0.1:8434/api/bank-sync/active-sync-status") {
-                    if resp.status().is_success() {
-                        if let Ok(json) = resp.json::<serde_json::Value>() {
-                            if json.get("is_syncing").and_then(|v| v.as_bool()).unwrap_or(false) {
-                                println!("[Tauri] Active bank sync in progress during close request, awaiting safe commit...");
-                                std::thread::sleep(Duration::from_millis(1500));
-                            }
-                        }
-                    }
-                }
+        .on_window_event(|window, event| {
+            // Fermer la fenêtre garde Sesterix près de l'horloge ; « Quitter Sesterix » l'arrête vraiment.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                tray::hide_main(window);
             }
         })
         .build(tauri::generate_context!())
@@ -459,6 +493,11 @@ async fn check_for_updates(app: tauri::AppHandle) {
         Ok(Some(update)) => {
             println!("[updater] Update available: v{}", update.version);
             let version = update.version.clone();
+            if !tray::window_visible(&app) {
+                // Pas de fenêtre de question en pleine nuit derrière une fenêtre cachée.
+                tray::announce_hidden_update(&app, &version);
+                return;
+            }
 
             // Ask user via native dialog (must run on a separate thread, NOT tokio worker)
             let msg = format!(

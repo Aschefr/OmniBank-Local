@@ -12,7 +12,10 @@
     "allow-hello-status",
     "allow-hello-enable",
     "allow-hello-unlock",
-    "allow-hello-disable"
+    "allow-hello-disable",
+    "allow-set-ui-language",
+    "allow-autostart-status",
+    "allow-autostart-set"
   ],
   "remote": {
     "urls": [

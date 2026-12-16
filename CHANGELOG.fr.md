@@ -4,6 +4,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 
 ## [Unreleased]
 
+- Appli Windows : fermer la fenêtre garde maintenant Sesterix ouvert près de l'horloge, la synchro bancaire et l'Auto-Pilote continuent ; « Quitter Sesterix » dans le menu de son icône l'arrête. Nouvelle option dans les Paramètres pour lancer Sesterix au démarrage de Windows, directement près de l'horloge. Relancer Sesterix ramène la fenêtre ouverte au lieu de démarrer une deuxième copie, et les mises à jour sont aussi recherchées une fois par jour.
 - Cockpit et Budgets : quand un montant a changé depuis la dernière fois qu'il a été vu (un relevé arrivé en arrière-plan, un ajustement de l'Auto-Pilote, une opération tout juste enregistrée), il glisse de l'ancien chiffre vers le nouveau et une petite pastille à côté de son titre montre l'écart (« ↓ 44,25 € »). Un appui sur la pastille indique depuis quand, avec l'ancien et le nouveau chiffre. Un changement survenu appli fermée, ou sur une page pas encore ouverte, attend d'être vu. Les écarts de moins de 1 € sont ignorés, et un nouveau cycle de paie repart sans écart.
 - Sécurité (image Docker) : les justificatifs sont maintenant servis par l'application elle-même, donc le code PIN d'un profil les protège aussi. Jusqu'ici, le serveur web intégré les donnait directement, sans vérifier le code PIN, à qui connaissait l'adresse exacte d'un fichier. Les justificatifs des profils autres que le profil principal, qui ne s'ouvraient pas dans l'image Docker, s'ouvrent à nouveau.
 
