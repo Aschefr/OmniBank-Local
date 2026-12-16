@@ -11,8 +11,11 @@
 # 🇫🇷[![Version](https://img.shields.io/badge/version-1.18.0-blue.svg)](https://github.com/Aschefr/Sesterix/releases)
 [![Publisher](https://img.shields.io/badge/éditeur-Amify_Studio-purple.svg)](https://amify-studio.fr)
 [![Tech](https://img.shields.io/badge/stack-FastAPI%20%7C%20Tauri%20%7C%20Ollama-orange.svg)](#)
+[![Site](https://img.shields.io/badge/site-sesterix.amify--studio.fr-e7b24f.svg)](https://sesterix.amify-studio.fr)
 
 **Sesterix** est une solution de gestion de finances personnelles et associatives ultra-privée, conçue pour ceux qui exigent un contrôle total sur vos données. Alliant la puissance d'un tableur à l'intelligence d'une IA locale, elle transforme votre gestion financière en une expérience fluide et sécurisée.
+
+🌐 **Le site de Sesterix : [sesterix.amify-studio.fr](https://sesterix.amify-studio.fr)**, pour découvrir l'application en captures et en vidéos, et l'installer.
 
 ![Cockpit](screenshots/01_cockpit.png)
 
@@ -143,8 +146,11 @@ Accédez à l'interface sur `http://localhost:8434`. Le `docker-compose.yml` n'�
 [![Version](https://img.shields.io/badge/version-1.18.0-blue.svg)](https://github.com/Aschefr/Sesterix/releases)
 [![Publisher](https://img.shields.io/badge/publisher-Amify_Studio-purple.svg)](https://amify-studio.fr)
 [![Tech](https://img.shields.io/badge/stack-FastAPI%20%7C%20Tauri%20%7C%20Ollama-orange.svg)](#)
+[![Website](https://img.shields.io/badge/website-sesterix.amify--studio.fr-e7b24f.svg)](https://sesterix.amify-studio.fr/en/)
 
 **Sesterix** is an ultra-private personal and organizational finance management solution, designed for those who demand total control over their data. Combining spreadsheet-like power with local AI intelligence, it transforms financial management into a smooth and secure experience.
+
+🌐 **The Sesterix website: [sesterix.amify-studio.fr/en](https://sesterix.amify-studio.fr/en/)**, to discover the app through screenshots and videos, and install it.
 
 ![Cockpit](screenshots/01_cockpit.png)
 
