@@ -2,6 +2,10 @@
 
 Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait référence ; une version absente de ce fichier s'affiche en anglais dans l'application.
 
+## [Unreleased]
+
+- Sécurité (image Docker) : les justificatifs sont maintenant servis par l'application elle-même, donc le code PIN d'un profil les protège aussi. Jusqu'ici, le serveur web intégré les donnait directement, sans vérifier le code PIN, à qui connaissait l'adresse exacte d'un fichier. Les justificatifs des profils autres que le profil principal, qui ne s'ouvraient pas dans l'image Docker, s'ouvrent à nouveau.
+
 ## [1.18.0] - 2026-12-16
 
 - Application Windows : le coffre bancaire peut s'ouvrir avec Windows Hello (empreinte, visage ou code PIN Windows) à la place du mot de passe maître. Après un déverrouillage avec le mot de passe, cocher « Utiliser Windows Hello la prochaine fois » ; le mot de passe est alors gardé chiffré par une clé Windows Hello conservée dans la puce de sécurité de l'ordinateur, et ne peut être relu qu'en passant par Windows Hello. Il se retire depuis la fenêtre de déverrouillage, et réinitialiser le coffre le supprime. Les applications web et mobiles ne changent pas.

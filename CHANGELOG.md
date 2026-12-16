@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+- Security (Docker image): attachments are now served by the app itself, so a profile's PIN also protects them. Until now the built-in web server handed them out directly, without the PIN check, to anyone who knew a file's exact address. The attachments of profiles other than the main one, which could not be opened in the Docker image, open again.
+
 ## [1.18.0] - 2026-12-16
 
 - Windows app: the bank vault can open with Windows Hello (fingerprint, face or Windows PIN) instead of the master password. After an unlock with the password, tick « Use Windows Hello next time »; the password is then kept encrypted by a Windows Hello key held in the computer's security chip, and can only be read back through Windows Hello. It can be turned off from the unlock window, and resetting the vault removes it. The web and mobile apps are unchanged.
