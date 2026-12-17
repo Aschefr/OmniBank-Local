@@ -206,7 +206,7 @@ analytics	Trace balance history by keyboard	frontend/analytics/BalanceChart.tsx	
 analytics	Dismiss the balance tooltip with Escape or an outside press	frontend/analytics/BalanceChart.tsx	verified	frontend/analytics/BalanceChart.stories.tsx#TraceAndCompare	The outside-pointer hook removes its capture listener on dismissal and unmount.
 analytics	Compare balance history with earlier years	frontend/analytics/TrendCards.tsx	verified	scripts/compare_frontends.cjs#compareAnalyticsControls	React owns the checkbox and series selection. The service persists the comparison preference per profile.
 recurrences	Open occurrence actions from the recurrence timeline	frontend/recurrences/RecurrenceTimeline.tsx	verified	scripts/compare_frontends.cjs#compareRecurrenceMenus	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
-recurrences	Open occurrence actions from annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	scripts/compare_frontends.cjs#compareRecurrenceMenus	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
+recurrences	Open occurrence actions from annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#ApplyToFollowingAndActions	The occurrence card is portalled to the body and measures its row on open, scroll and resize. React removes the document mousedown, keydown, scroll and resize listeners and disconnects the anchor observer on dismissal or unmount.
 recurrences	Dismiss occurrence actions with Escape and restore focus	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/SegmentMenu.stories.tsx#OpenAndDismiss	A route-owned portal measures its anchor on open. React removes the document click and keydown listeners and disconnects the anchor observer on dismissal or unmount.
 recurrences	Skip an occurrence from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#SkipRestoreReconcileAndUndo	
 recurrences	Restore a skipped occurrence from occurrence actions	frontend/recurrences/SegmentPopover.tsx	verified	frontend/recurrences/OccurrenceWorkflows.stories.tsx#SkipRestoreReconcileAndUndo	
@@ -501,10 +501,10 @@ recurrences	Search recurring series	frontend/recurrences/RecurrencesScreen.tsx	v
 recurrences	Switch between list and timeline	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#AnnualSummary	
 recurrences	Step to the previous or next recurrence year	frontend/recurrences/RecurrencesScreen.tsx	verified	frontend/recurrences/RecurrencesScreen.stories.tsx#AnnualSummary	
 recurrences	Swipe or scroll the timeline horizontally	frontend/recurrences/RecurrenceTimeline.tsx	verified	frontend/recurrences/RecurrenceTimeline.stories.tsx#HorizontalScroll	Native horizontal scrolling. RecurrencesScreen effect attaches the shared floating header and returns its cleanup on table, timeline or route changes.
-recurrences	Undo an occurrence amount change	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#DateUndoAndDelete	
-recurrences	Propagate an occurrence amount forward	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditAnnualOccurrences	
-recurrences	Save annual occurrence edits	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditAnnualOccurrences	
-recurrences	Delete a series from annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#DateUndoAndDelete	
+recurrences	Undo an occurrence amount change	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#UndoLastPropagation	
+recurrences	Propagate an occurrence amount forward	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#ApplyToFollowingAndActions	
+recurrences	Save annual occurrence edits	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditOneOccurrence	
+recurrences	Delete a series from annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#ApplyToFollowingAndActions	
 recurrences	Edit the series amount	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#EditPayment	
 recurrences	Set the series day	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#EditPayment	
 recurrences	Set the series month	frontend/recurrences/EditSeries.tsx	verified	frontend/recurrences/EditSeries.stories.tsx#ChangeFrequency	
@@ -824,8 +824,8 @@ shared	Choose the bank or local amount for a link	frontend/banking/GhostLinkDial
 shared	Choose the bank or local category for a link	frontend/banking/GhostLinkDialog.tsx	verified	frontend/banking/GhostLinkDialog.stories.tsx#SelectEditAndLink	React owns keyboard selection, pointer input and the linked transaction draft.
 chat	Edit a saved assistant memory fact	frontend/chat/MemoryFacts.tsx	verified	frontend/chat/MemoryFacts.stories.tsx#EditAndForget	
 chat	Delete a saved assistant memory fact	frontend/chat/ChatScreen.tsx	verified	frontend/chat/ChatScreen.stories.tsx#MemoryPanel	
-recurrences	Edit an occurrence date in annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#DateUndoAndDelete	
-recurrences	Edit an occurrence amount in annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditAnnualOccurrences	
+recurrences	Edit an occurrence date in annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#ApplyToFollowingAndActions	
+recurrences	Edit an occurrence amount in annual details	frontend/recurrences/OccurrenceDetails.tsx	verified	frontend/recurrences/OccurrenceDetails.stories.tsx#EditOneOccurrence	
 recurrences	Sort series by description or category	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
 recurrences	Sort series by frequency, status or day	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	
 recurrences	Sort series by progress or amount	frontend/recurrences/RecurrenceTable.tsx	verified	frontend/recurrences/RecurrenceTable.stories.tsx#CategorizeAndSort	

@@ -98,7 +98,7 @@ export function RecurrenceTimeline(screen: TimelineProps) {
                         })}</div>
                     </div>
                     <div id={'details_row_' + row.id} className="gantt-details" style={{ display: expanded.has(row.id) ? undefined : 'none', background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border-color)' }}>
-                        <div style={{ padding: '15px 20px' }}><div id={'details_content_' + row.id}>{expanded.has(row.id) && screen.details && <OccurrenceDetails {...screen.details(row.id)}/>}</div></div>
+                        <div style={{ padding: '10px 16px' }}><div id={'details_content_' + row.id}>{expanded.has(row.id) && screen.details && <OccurrenceDetails {...screen.details(row.id)}/>}</div></div>
                     </div>
                 </Fragment>;
             })}

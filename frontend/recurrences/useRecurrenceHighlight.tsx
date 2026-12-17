@@ -40,7 +40,7 @@ export function useRecurrenceHighlight() {
         let unlight:number|undefined;
         function reveal() {
             const templates=target.templates.map(id=>container.querySelector<HTMLElement>('#rec-row-'+CSS.escape(String(id))));
-            const occurrences=target.occurrences.map(id=>container.querySelector('#rec_date_'+CSS.escape(String(id)))?.closest<HTMLElement>('.rec-instance-row'));
+            const occurrences=target.occurrences.map(id=>container.querySelector<HTMLElement>('[data-occurrence-id="'+CSS.escape(String(id))+'"]'));
             // La plus haute à l'écran (l'ordre reçu n'est pas celui de la liste triée)
             const [first]=[...templates,...occurrences].filter((row):row is HTMLElement=>!!row)
                 .sort((a,b)=>a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);

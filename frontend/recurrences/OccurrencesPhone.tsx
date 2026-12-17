@@ -2,16 +2,11 @@ import {useEffect, useRef, useState} from 'react';
 import {LineIcon} from '../layout/LineIcon';
 import {formatCurrency} from '../common/format';
 import type {Occurrence} from './series';
-import {occurrenceStatus, type OccurrenceDetailsProps} from './OccurrenceDetails';
+import type {OccurrenceDetailsProps} from './OccurrenceDetails';
+import {occurrenceActions, occurrenceStatus, statusIcon, statusTone, useOccurrenceDraft} from './occurrenceEditor';
 
 // Téléphone : une ligne par échéance (date, état, montant), un appui ouvre sa fiche dans une feuille du bas,
 // avec les actions du menu de l'échéance (ignorer, rapprocher, confirmer, rétablir, ouvrir l'opération).
-const statusIcon = {
-    adjusted: 'lightning', autoSkipped: 'skip-forward', review: 'warning-circle', reconciled: 'check-plain',
-    skipped: 'skip-forward', auto: 'robot', pending: 'hourglass',
-} as const;
-const statusTone = {adjusted: 'gold', autoSkipped: 'muted', review: 'warn', reconciled: 'muted', skipped: 'muted', auto: 'gold', pending: 'gold'} as const;
-
 const lang = () => window.i18n?.lang || 'fr';
 const day = (date: string) => new Date(date.split('T')[0] + 'T12:00:00').toLocaleDateString(lang(), {day: 'numeric', month: 'short'});
 
@@ -22,20 +17,11 @@ function Act({icon, label, chevron, run}: {icon: string; label: string; chevron?
 
 function OccurrenceSheet({tx, props, close}: {tx: Occurrence; props: OccurrenceDetailsProps; close(): void}) {
     const {t} = props;
-    const {status, label, tip, disabled, adjusted, skipped, reconciled} = occurrenceStatus(tx, props);
+    const {status, label, tip, disabled} = occurrenceStatus(tx, props);
     const panel = useRef<HTMLDivElement>(null);
-    const [date, setDate] = useState(tx.date_operation.split('T')[0]);
-    const [amount, setAmount] = useState(tx.amount.toFixed(2));
-    const [following, setFollowing] = useState(false);
+    const {date, setDate, amount, setAmount, following, setFollowing, save} = useOccurrenceDraft(tx, props, close);
     useEffect(() => { panel.current?.focus({preventScroll: true}); }, []);
-    const changed = date !== tx.date_operation.split('T')[0] || Math.abs((Number(amount) || 0) - tx.amount) > 0.001;
     const run = (action: () => void) => { close(); action(); };
-    const save = () => {
-        close();
-        if (!changed) return;
-        props.change(tx.id, {date_operation: date, amount: parseFloat(amount) || 0});
-        if (following) props.propagate(tx.id); else props.save();
-    };
     return <div className="sxr-sheet-layer sxo-layer">
         <div className="sxr-scrim" onClick={close}/>
         <div ref={panel} className="sxr-sheet" role="dialog" aria-modal="true" aria-labelledby="sxoSheetTitle" tabIndex={-1}
@@ -60,11 +46,7 @@ function OccurrenceSheet({tx, props, close}: {tx: Occurrence; props: OccurrenceD
                     <input type="checkbox" role="switch" className="sxe-switch" checked={following} onChange={event => setFollowing(event.target.checked)}/></label>}
             </div>
             <div className="sxr-acts">
-                {status === 'review' && props.confirm && <Act icon="check-circle" label={t('rec_phone_confirm')} run={() => run(() => props.confirm!(tx.id))}/>}
-                {!reconciled && props.skip && <Act icon={skipped ? 'arrow-counter-clockwise' : 'skip-forward'} label={t(skipped ? 'rec_popover_action_unskip' : 'rec_popover_action_skip')} run={() => run(() => props.skip!(tx.id))}/>}
-                {!skipped && props.reconcile && <Act icon={reconciled ? 'x-circle' : 'link'} label={t(reconciled ? 'rec_popover_action_unreconcile' : 'rec_popover_action_reconcile')} run={() => run(() => props.reconcile!(tx.id))}/>}
-                {adjusted && <Act icon="arrow-counter-clockwise" label={t('rec_popover_action_restore_forecast')} run={() => run(() => props.restore(tx.id))}/>}
-                {props.openOperation && <Act icon="note-pencil" label={t('rec_popover_action_edit')} chevron run={() => run(() => props.openOperation!(tx.id))}/>}
+                {occurrenceActions(tx, props).map(action => <Act key={action.key} icon={action.icon} label={action.label} chevron={action.chevron} run={() => run(action.run)}/>)}
             </div>
             <div className="sxr-sheet-foot sxo-foot">
                 {disabled ? <button type="button" className="btn btn-secondary" onClick={close}>{t('btn_close')}</button> : <>
@@ -96,7 +78,7 @@ export function OccurrencesPhone(props: OccurrenceDetailsProps) {
             <div className="sxo-list">
                 {transactions.map(tx => {
                     const {status, label, skipped, reconciled} = occurrenceStatus(tx, props);
-                    return <button type="button" key={tx.id} className={'sxo-row' + (skipped ? ' is-skipped' : reconciled ? ' is-past' : '') + (open === tx.id ? ' is-open' : '')}
+                    return <button type="button" key={tx.id} data-occurrence-id={tx.id} className={'sxo-row' + (skipped ? ' is-skipped' : reconciled ? ' is-past' : '') + (open === tx.id ? ' is-open' : '')}
                         onClick={() => setOpen(tx.id)}>
                         <span className="sxo-day num">{day(tx.date_operation)}</span>
                         <span className={'sxo-status is-' + statusTone[status]}><LineIcon name={statusIcon[status]}/><span>{label}</span></span>

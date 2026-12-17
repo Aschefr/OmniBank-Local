@@ -1,10 +1,11 @@
-import {EmojiIcon, IconText} from '../layout/IconText';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {LineIcon} from '../layout/LineIcon';
-import type {CSSProperties} from 'react';
-import {CommittedInput} from '../CommittedInput';
-import {occurrenceFlags,type Occurrence} from './series';
+import {formatCurrency} from '../common/format';
+import type {Occurrence} from './series';
 import {usePhoneLayout} from '../layout/usePhoneLayout';
 import {OccurrencesPhone} from './OccurrencesPhone';
+import {occurrenceActions, occurrenceStatus, statusIcon, statusTone, useOccurrenceDraft} from './occurrenceEditor';
 type T=(key:string)=>string;
 type AutoSkip={detailedTip:string;shortBadgeText:string}|null;
 export interface OccurrenceDetailsProps {
@@ -12,68 +13,151 @@ export interface OccurrenceDetailsProps {
     auto(tx:Occurrence):AutoSkip;save():void;edit():void;toggleClosed():void;remove():void;segment(tx:number,el:HTMLElement):void;
     change(id:number,patch:Partial<Pick<Occurrence,'amount'|'date_operation'>>):void;
     propagate(id:number):void;undo():void;restore(id:number):void;t:T;
-    /** Actions de la fiche téléphone (mêmes que le menu de l'échéance) */
+    /** Actions de la fiche d'une échéance (mêmes que le menu de l'échéance) */
     skip?(id:number):void;reconcile?(id:number):void;confirm?(id:number):void;openOperation?(id:number):void;
 }
-const badges={
-    adjusted:['⚡','rec_status_auto_adjusted','rgba(var(--accent-rgb), 0.18)','var(--accent)','rgba(var(--accent-rgb), 0.3)'],
-    autoSkipped:['⏭️','rec_status_auto_skipped','color-mix(in srgb, var(--warning) 18%, transparent)','var(--warning)','color-mix(in srgb, var(--warning) 30%, transparent)'],
-    review:['⚠️','rec_gantt_status_needs_review','color-mix(in srgb, var(--warning) 18%, transparent)','var(--warning)','color-mix(in srgb, var(--warning) 35%, transparent)'],
-    reconciled:['✅','rec_gantt_status_reconciled','rgba(54,179,126,0.15)','var(--success)'],
-    skipped:['⏭️','rec_gantt_status_skipped','rgba(145,158,171,0.15)','var(--text-muted)'],
-    auto:['⚙️','','rgba(139,92,246,0.15)','#8b5cf6','rgba(139,92,246,0.35)'],
-    pending:['⏳','rec_gantt_status_pending','rgba(51,102,255,0.12)','var(--accent)'],
-};
-const inputStyle:CSSProperties={textAlign:'center',fontSize:13};
-const rowButton:CSSProperties={padding:5,fontSize:12,width:'100%',whiteSpace:'normal'};
-const grid:CSSProperties={display:'grid',gridTemplateColumns:'1fr 1fr 110px 140px',gap:10};
-/** État d'une échéance : le même calcul sert au tableau (ordinateur) et à la liste du téléphone. */
-export function occurrenceStatus(tx:Occurrence,props:Pick<OccurrenceDetailsProps,'auto'|'t'>) {
-    const {skipped,reconciled,adjusted,autoSkipped}=occurrenceFlags(tx);
-    const disabled=skipped || reconciled;
-    const auto=!disabled && !adjusted ? props.auto(tx) : null;
-    const status:keyof typeof badges=adjusted ? 'adjusted' : autoSkipped ? 'autoSkipped' : reconciled ? (tx.needs_review ? 'review' : 'reconciled') : skipped ? 'skipped' : auto ? 'auto' : 'pending';
-    const confidence=Math.round(tx.confidence_score || 0);
-    const label=auto ? auto.shortBadgeText : props.t(badges[status][1])+(status==='review' ? ' ('+confidence+'%)' : '');
-    const tip=adjusted || autoSkipped ? tx.comment : status==='review' ? props.t('autopilot_review_reconciled_tip').replace('{conf}',String(confidence)) : auto?.detailedTip;
-    return {status,label,tip,disabled,skipped,reconciled,adjusted};
+
+// Ordinateur : la liste du téléphone (date, état, montant), versée en colonnes dans l'ordre du calendrier pour
+// occuper la largeur sans défilement intérieur. Un clic ouvre la fiche de l'échéance, ancrée sous sa ligne ;
+// les actions de la série, nommées, sont au pied avec le résumé de l'année.
+const lang=()=>window.i18n?.lang || 'fr';
+const isoDay=(date:string)=>date.split('T')[0];
+const asDate=(date:string)=>new Date(isoDay(date)+'T12:00:00');
+const shortDay=(date:string)=>asDate(date).toLocaleDateString(lang(),{day:'numeric',month:'short'});
+const weekDay=(date:string)=>asDate(date).toLocaleDateString(lang(),{weekday:'short',day:'numeric'});
+const monthName=(date:string)=>asDate(date).toLocaleDateString(lang(),{month:'long'});
+
+function OccurrenceCard({tx,anchor,props,close}:{tx:Occurrence;anchor:HTMLElement;props:OccurrenceDetailsProps;close():void}) {
+    const {t}=props;
+    const {status,label,tip,disabled}=occurrenceStatus(tx,props);
+    const {date,setDate,amount,setAmount,following,setFollowing,save}=useOccurrenceDraft(tx,props,close);
+    const panel=useRef<HTMLDivElement>(null);
+    const [position,setPosition]=useState<{left:number;top:number}|null>(null);
+    useLayoutEffect(()=>{
+        const place=()=>{
+            if(!panel.current) return;
+            const rect=anchor.getBoundingClientRect(),width=panel.current.offsetWidth,height=panel.current.offsetHeight;
+            const left=Math.min(window.innerWidth-width-10,Math.max(10,rect.right-width));
+            const below=rect.bottom+6+height<=window.innerHeight || rect.top-height-6<10;
+            setPosition({left,top:below ? rect.bottom+6 : rect.top-height-6});
+        };
+        place();
+        window.addEventListener('scroll',place,true);
+        window.addEventListener('resize',place);
+        return ()=>{window.removeEventListener('scroll',place,true);window.removeEventListener('resize',place);};
+    },[anchor]);
+    useEffect(()=>{
+        panel.current?.querySelector<HTMLElement>('input:not(:disabled), button')?.focus({preventScroll:true});
+        const outside=(event:MouseEvent)=>{
+            if(event.target instanceof Node && !panel.current?.contains(event.target) && !anchor.contains(event.target)) close();
+        };
+        const escape=(event:KeyboardEvent)=>{
+            if(event.key!=='Escape') return;
+            event.preventDefault();
+            close();
+            if(anchor.isConnected) anchor.focus({preventScroll:true});
+        };
+        const observer=new MutationObserver(()=>{if(!anchor.isConnected) close();});
+        observer.observe(document.body,{subtree:true,childList:true});
+        document.addEventListener('mousedown',outside);
+        document.addEventListener('keydown',escape);
+        return ()=>{observer.disconnect();document.removeEventListener('mousedown',outside);document.removeEventListener('keydown',escape);};
+    },[anchor,close]);
+    const run=(action:()=>void)=>{close();action();};
+    const title='recOccCardTitle'+tx.id;
+    return createPortal(<div ref={panel} className="rec-occ-card" role="dialog" aria-labelledby={title}
+        style={position ? position : {visibility:'hidden',left:0,top:0}} onClick={event=>event.stopPropagation()}>
+        <div className="rec-occ-card-head">
+            <div className="rec-occ-card-grow">
+                <div className="rec-occ-card-title" id={title}>{t('rec_phone_occ_title').replace('{date}',shortDay(tx.date_operation))}</div>
+                <div className={'rec-occ-status is-'+statusTone[status]}><LineIcon name={statusIcon[status]}/><span>{label}</span></div>
+            </div>
+            <button type="button" className="rec-occ-icon" aria-label={t('btn_close')} onClick={close}><LineIcon name="x"/></button>
+        </div>
+        {tip && <p className="rec-occ-card-tip">{tip}</p>}
+        <form onSubmit={event=>{event.preventDefault();if(!disabled) save();}}>
+            <label className="rec-occ-field"><span>{t('rec_phone_date')}</span>
+                <input type="date" className="num" value={date} disabled={disabled} onChange={event=>setDate(event.target.value)}/></label>
+            <label className="rec-occ-field"><span>{t('rec_col_amount')}</span>
+                <input type="number" step="0.01" className="num privacy-blur" value={amount} disabled={disabled} onChange={event=>setAmount(event.target.value)}/></label>
+            {!disabled && <label className="rec-occ-switch"><span>{t('rec_phone_apply_following')}</span>
+                <input type="checkbox" role="switch" checked={following} onChange={event=>setFollowing(event.target.checked)}/></label>}
+            <div className="rec-occ-card-acts">
+                {occurrenceActions(tx,props).map(action=><button type="button" key={action.key} className="rec-occ-card-act" onClick={()=>run(action.run)}>
+                    <LineIcon name={action.icon}/><span>{action.label}</span>{action.chevron && <LineIcon name="caret-right" className="rec-occ-chev"/>}</button>)}
+            </div>
+            <div className="rec-occ-card-foot">
+                {disabled ? <button type="button" className="btn btn-secondary" onClick={close}>{t('btn_close')}</button> : <>
+                    <button type="button" className="btn btn-secondary" onClick={close}>{t('btn_cancel')}</button>
+                    <button type="submit" className="btn btn-primary">{t('btn_save')}</button></>}
+            </div>
+        </form>
+    </div>,document.body);
 }
-function OccurrenceRow({tx,props}:{tx:Occurrence;props:OccurrenceDetailsProps}) {
-    const {status,label,tip,disabled,skipped,reconciled,adjusted}=occurrenceStatus(tx,props);
-    const modified=props.modified.has(tx.id);
-    const [icon,,background,color,border]=badges[status];
-    const old=props.last?.txId===tx.id ? props.last.oldAmount : undefined;
-    return <div className="rec-instance-row" style={{...grid,alignItems:'center',background:skipped ? 'rgba(100,116,139,0.05)' : modified ? 'rgba(51,102,255,0.05)' : reconciled ? 'var(--bg-base)' : 'var(--bg-surface)',
-        padding:8,borderRadius:8,border:'1px solid var(--border-color)',opacity:disabled ? 0.6 : undefined}}>
-        <CommittedInput type="date" id={'rec_date_'+tx.id} className="inline-input" value={tx.date_operation.split('T')[0]} style={inputStyle}
-            aria-label={props.t('rec_col_date')} disabled={disabled || props.saved==='saving'} readOnly={disabled} onCommit={value=>{props.change(tx.id,{date_operation:value});}}/>
-        <CommittedInput type="number" id={'rec_amount_'+tx.id} className="inline-input" value={String(tx.amount)} step="0.01" style={inputStyle}
-            aria-label={props.t('rec_col_amount')} disabled={disabled || props.saved==='saving'} readOnly={disabled} onCommit={value=>{props.change(tx.id,{amount:parseFloat(value) || 0});}}/>
-        <div style={{textAlign:'center',display:'flex',justifyContent:'center',alignItems:'center'}}>
-            <span className="badge" title={tip} role="button" tabIndex={0} onClick={e=>{e.stopPropagation();props.segment(tx.id,e.currentTarget);}}
-                onKeyDown={e=>{if(e.key==='Enter' || e.key===' '){e.stopPropagation();e.preventDefault();props.segment(tx.id,e.currentTarget);}}}
-                style={{background,color,border:border && '1px solid '+border,padding:'4px 8px',borderRadius:6,fontSize:12,cursor:'pointer',
-                    textDecoration:skipped ? 'line-through' : undefined,whiteSpace:'nowrap'}}><EmojiIcon emoji={icon}/> {label}</span></div>
-        <div>{old!==undefined ? <button className="btn btn-danger" style={rowButton} onClick={props.undo}>Annuler (Retour à {new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(old)})</button> :
-            modified && !reconciled ? <button className="btn btn-primary" style={rowButton} onClick={()=>props.propagate(tx.id)} data-i18n="btn_propagate_down">{props.t('btn_propagate_down')}</button> :
-            adjusted && <button className="btn btn-secondary" style={{...rowButton,color:'var(--accent)',fontWeight:600}} onClick={()=>props.restore(tx.id)}><LineIcon name="arrow-counter-clockwise"/> {props.t('rec_action_restore_short')}</button>}</div></div>;
+
+function OccurrenceRow({tx,props,grouped,next,open,select}:{tx:Occurrence;props:OccurrenceDetailsProps;grouped:boolean;next:boolean;open:boolean;select(anchor:HTMLElement):void}) {
+    const {status,label,tip,skipped,reconciled,adjusted}=occurrenceStatus(tx,props);
+    const classes=['rec-occ-row',skipped ? 'is-skipped' : reconciled ? 'is-past' : '',adjusted ? 'is-adjusted' : '',next ? 'is-next' : '',
+        props.modified.has(tx.id) ? 'is-modified' : '',open ? 'is-open' : ''].filter(Boolean).join(' ');
+    return <button type="button" className={classes} data-occurrence-id={tx.id} title={tip || undefined} aria-haspopup="dialog" aria-expanded={open}
+        onClick={event=>select(event.currentTarget)}>
+        <span className="rec-occ-day num">{grouped ? weekDay(tx.date_operation) : shortDay(tx.date_operation)}</span>
+        <span className={'rec-occ-status is-'+statusTone[status]}><LineIcon name={statusIcon[status]}/><span>{label}</span></span>
+        <span className="rec-occ-amount num privacy-blur">{formatCurrency(tx.amount)}</span>
+        <LineIcon name="caret-right" className="rec-occ-chev"/>
+    </button>;
 }
+
+function OccurrencesDesktop(props:OccurrenceDetailsProps) {
+    const {transactions,t,closed,saved,last}=props;
+    const [open,setOpen]=useState<{id:number;anchor:HTMLElement}|null>(null);
+    const close=useRef(()=>setOpen(null)).current;
+    const flags=transactions.map(tx=>occurrenceStatus(tx,props));
+    const skipped=flags.filter(flag=>flag.skipped).length;
+    const reconciled=flags.filter(flag=>flag.reconciled).length;
+    const yearTotal=transactions.reduce((sum,tx,index)=>flags[index].skipped ? sum : sum+tx.amount,0);
+    const today=new Date().toISOString().slice(0,10);
+    const next=transactions.find((tx,index)=>!flags[index].skipped && !flags[index].reconciled && isoDay(tx.date_operation)>=today)?.id;
+    // Plusieurs échéances dans un même mois (hebdomadaire…) : un intitulé par mois pour s'y retrouver
+    const months=new Map<string,Occurrence[]>();
+    for (const tx of transactions) months.set(tx.date_operation.slice(0,7),[...(months.get(tx.date_operation.slice(0,7)) ?? []),tx]);
+    const grouped=[...months.values()].some(list=>list.length>1);
+    const pending=transactions.filter(tx=>props.modified.has(tx.id)).length;
+    const undo=last && transactions.some(tx=>tx.id===last.txId);
+    const current=open ? transactions.find(tx=>tx.id===open.id) : undefined;
+    const row=(tx:Occurrence)=><OccurrenceRow key={tx.id} tx={tx} props={props} grouped={grouped} next={tx.id===next} open={open?.id===tx.id}
+        select={anchor=>setOpen(open?.id===tx.id ? null : {id:tx.id,anchor})}/>;
+    const summary=[t('rec_occ_summary').replace('{year}',transactions[0]?.date_operation.slice(0,4) ?? '')
+        .replace('{n}',String(reconciled)).replace('{total}',String(transactions.length-skipped)),
+        skipped ? t('rec_occ_skipped').replace('{n}',String(skipped)) : '',
+        t('rec_occ_year_total').replace('{amount}',formatCurrency(Math.abs(yearTotal)))].filter(Boolean).join(' · ');
+    return <div className="rec-occ">
+        {transactions.length ? <div className="rec-occ-list">
+            {grouped ? [...months.entries()].map(([month,list])=><div key={month} className="rec-occ-group">
+                <div className="rec-occ-month"><span>{monthName(list[0].date_operation)}</span>
+                    <span className="num privacy-blur">{formatCurrency(Math.abs(list.reduce((sum,tx)=>sum+(occurrenceStatus(tx,props).skipped ? 0 : tx.amount),0)))}</span></div>
+                {list.map(row)}</div>) : transactions.map(row)}
+        </div> : <p className="rec-occ-empty">{t('msg_no_operations_this_year')}</p>}
+        <div className={'rec-occ-foot'+(pending ? ' is-dirty' : '')}>
+            {pending ? <>
+                <span className="rec-occ-sum">{t('rec_occ_pending').replace('{n}',String(pending))}</span>
+                <span className="rec-occ-spacer"/>
+                <button type="button" className="btn btn-primary" onClick={props.save} disabled={saved==='saving'}>{saved==='saving' ? '…' : t('btn_save')}</button>
+            </> : <>
+                <span className="rec-occ-sum num">{summary}{saved==='saved' && <span className="rec-occ-saved"><LineIcon name="check-plain"/>{t('btn_saved')}</span>}</span>
+                {undo && <button type="button" className="rec-occ-act" onClick={props.undo}><LineIcon name="arrow-counter-clockwise"/>
+                    {t('rec_phone_undo').replace('{amount}',formatCurrency(last.oldAmount))}</button>}
+                <span className="rec-occ-spacer"/>
+                <button type="button" className="rec-occ-act" onClick={props.edit}><LineIcon name="pencil-simple"/>{t('rec_occ_edit_series')}</button>
+                <button type="button" className="rec-occ-act" onClick={props.toggleClosed}><LineIcon name={closed ? 'lock-simple-open' : 'pause-circle'}/>{t(closed ? 'rec_phone_reopen' : 'rec_phone_close')}</button>
+                <button type="button" className="rec-occ-act is-danger" onClick={props.remove}><LineIcon name="trash"/>{t('tooltip_delete')}</button>
+            </>}
+        </div>
+        {current && open && <OccurrenceCard key={current.id} tx={current} anchor={open.anchor} props={props} close={close}/>}
+    </div>;
+}
+
 export function OccurrenceDetails(props:OccurrenceDetailsProps) {
-    const {transactions,t,closed,saved}=props;
     const phone=usePhoneLayout(768);
-    if(phone) return <OccurrencesPhone {...props}/>;
-    if(!transactions.length) return <div style={{textAlign:'center',padding:20,color:'var(--text-muted)'}}>{t('msg_no_operations_this_year')}</div>;
-    const dirty=transactions.some(tx=>props.modified.has(tx.id));
-    return <><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:15}}>
-        <h4 style={{margin:0,color:'var(--text-muted)',fontSize:14,fontWeight:'bold'}}>{t('rec_year_details_title')}</h4>
-        <div style={{display:'flex',alignItems:'center',gap:10}}><button id={'save_btn_'+props.id} className="btn btn-primary" onClick={props.save} disabled={saved==='saving'}
-            style={{display:dirty || saved ? 'inline-block' : 'none',padding:'6px 15px',fontSize:13,fontWeight:'bold',background:saved==='saved' ? 'var(--success, #2ecc71)' : undefined}}>
-            <IconText text={saved==='saving' ? '⏳ ...' : saved==='saved' ? '✅ '+t('btn_saved') : t('btn_save_changes')}/></button>
-            <div className="rec-detail-actions"><button className="btn btn-secondary" title={t('tooltip_edit')} onClick={props.edit}><LineIcon name="pencil-simple"/></button>
-                <button className={'btn btn-secondary '+(closed ? 'reopen' : 'close-series')} title={t(closed ? 'tooltip_reopen' : 'tooltip_close')} onClick={props.toggleClosed}>{closed ? <LineIcon name="lock-simple-open"/> : <LineIcon name="x-circle"/>}</button>
-                <button className="btn btn-secondary btn-delete" title={t('tooltip_delete')} onClick={props.remove}><LineIcon name="trash"/></button></div></div></div>
-        <div className="rec-instance-header" style={{...grid,marginBottom:10,padding:'0 10px',fontWeight:'bold',color:'var(--text-muted)',textAlign:'center',fontSize:13}}>
-            {['rec_col_date','rec_col_amount','rec_col_status'].map(key=><div key={key} data-i18n={key}>{t(key)}</div>)}<div/></div>
-        <div className="rec-instances-list" style={{display:'flex',flexDirection:'column',gap:8,maxHeight:380,overflowY:'auto',paddingRight:4}}>
-            {transactions.map(tx=><OccurrenceRow key={tx.id} tx={tx} props={props}/>)}</div></>;
+    return phone ? <OccurrencesPhone {...props}/> : <OccurrencesDesktop {...props}/>;
 }

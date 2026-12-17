@@ -137,24 +137,14 @@ export const seriesDetails = controllerMethods<DetailsHost>()({
             
             await this.loadData();
             
-            // Highlight updated inputs successfully
+            // Les échéances reportées s'allument un instant dans la liste
             effects?.delay(() => {
-                const templateTx = this.allTransactions.filter(tx => tx.recurrence_id == templateId);
-                const affectedRows = templateTx.filter(t => t.date_operation >= dateVal);
-                affectedRows.forEach(t => {
-                    const dInput = document.querySelector<HTMLInputElement>(`#rec_date_${t.id}`);
-                    const aInput = document.querySelector<HTMLInputElement>(`#rec_amount_${t.id}`);
-                    if (dInput && dInput.value !== originalTx.date_operation.split('T')[0]) {
-                        dInput.style.transition = 'background-color 0.5s';
-                        dInput.style.backgroundColor = 'rgba(40, 167, 69, 0.2)';
-                        effects?.delay(() => dInput.style.backgroundColor = '', 2000);
-                    }
-                    if (aInput && parseFloat(aInput.value) !== originalTx.amount) {
-                        aInput.style.transition = 'background-color 0.5s';
-                        aInput.style.backgroundColor = 'rgba(40, 167, 69, 0.2)';
-                        effects?.delay(() => aInput.style.backgroundColor = '', 2000);
-                    }
-                });
+                for (const t of this.allTransactions.filter(tx => tx.recurrence_id == templateId && tx.date_operation >= dateVal)) {
+                    const row = document.querySelector<HTMLElement>(`[data-occurrence-id="${t.id}"]`);
+                    if (!row) continue;
+                    row.classList.add('highlight-flash');
+                    effects?.delay(() => row.classList.remove('highlight-flash'), 3500);
+                }
             }, 100);
             
         } catch (e) {

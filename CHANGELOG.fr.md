@@ -13,6 +13,7 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Assistant de démarrage : le terminer avec une connexion bancaire ouvre maintenant le Cockpit, comme les autres entrées, au lieu de la page Comptes
 - Mode organisation : l'utilisateur interne (ex. trésorier) s'affiche dans l'en-tête dès la fin de l'assistant de démarrage, sans recharger la page, et suit un renommage ou une désactivation faits dans les Réglages
 - Notifications du téléphone : en toucher une ouvre maintenant la page concernée au lieu de la liste des notifications : un nouveau relevé avec des opérations à vérifier ouvre « À vérifier » de l'Auto-Pilote (sinon le Cockpit), un relevé en échec ouvre Comptes, une alerte budgétaire Budgets, un nouveau bilan la Synthèse
+- Récurrences (ordinateur) : le panneau des échéances de l'année devient la même liste que sur le téléphone (date, état, montant), répartie sur 2 à 4 colonnes selon la largeur, sans barre de défilement intérieure. Un clic sur une échéance ouvre sa fiche (date, montant, appliquer aux suivantes, ignorer, rapprocher, confirmer, rétablir le prévu, ouvrir l'opération). Les actions de la série ont leur nom, en bas (Modifier la série, Clôturer, Supprimer), à côté du résumé de l'année. Les séries hebdomadaires sont regroupées par mois
 
 ## [1.18.0] - 2026-12-16
 

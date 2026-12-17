@@ -313,12 +313,69 @@
 
 .rec-table .rec-row:hover { background-color: rgba(99,102,241,0.03); }
 
-.rec-detail-actions {display:flex;gap:6px;border-left:1px solid var(--border-color);padding-left:10px}
-.rec-detail-actions .btn {padding:5px 9px;font-size:12px;border:1px solid var(--border-color);background:var(--bg-surface);transition:all .2s}
-.rec-detail-actions .btn:hover,.rec-detail-actions .btn:focus-visible {background:var(--primary-color,#6366f1);color:white}
-.rec-detail-actions .reopen:hover {background:#10b981}
-.rec-detail-actions .close-series:hover {background:#f59e0b}
-.rec-detail-actions .btn-delete:hover {background:var(--danger,#ff5630)}
+/* Échéances de l'année (ordinateur) : la ligne du téléphone, versée en colonnes selon la largeur, sans défilement intérieur */
+.rec-occ {font-size:13px}
+.rec-occ-list {columns:270px;column-gap:22px;column-rule:1px solid var(--border-subtle,var(--border-color))}
+.rec-occ-group {break-inside:avoid}
+.rec-occ-month {display:flex;justify-content:space-between;gap:8px;padding:8px 8px 2px;color:var(--text-muted);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.rec-occ-group:first-child .rec-occ-month {padding-top:0}
+.rec-occ-row {break-inside:avoid;position:relative;display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 6px 0 8px;border:0;border-radius:7px;background:none;color:var(--text-main);font:inherit;text-align:left;cursor:pointer}
+.rec-occ-row:hover {background:var(--bg-surface-hover,rgba(127,127,127,.07))}
+.rec-occ-row:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.rec-occ-row.is-next {background:rgba(var(--accent-rgb),.07)}
+.rec-occ-row.is-open {background:var(--bg-input,var(--bg-surface));box-shadow:inset 0 0 0 1px var(--accent)}
+.rec-occ-row.is-modified::before {content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:1px;background:var(--accent)}
+.rec-occ-day {width:64px;flex:none}
+.rec-occ-status {flex:1;min-width:0;display:flex;align-items:center;gap:6px;color:var(--text-muted);white-space:nowrap}
+.rec-occ-status > span {overflow:hidden;text-overflow:ellipsis}
+.rec-occ-status .line-ico {width:14px;height:14px;flex:none}
+.rec-occ-status.is-gold {color:var(--accent)}
+.rec-occ-status.is-warn {color:var(--warning)}
+.rec-occ-amount {font-weight:600;white-space:nowrap}
+.rec-occ-chev {width:14px;height:14px;flex:none;color:var(--text-muted);opacity:.6}
+.rec-occ-row.is-past .rec-occ-day,.rec-occ-row.is-past .rec-occ-amount {color:var(--text-muted);font-weight:500}
+.rec-occ-row.is-skipped .rec-occ-day,.rec-occ-row.is-skipped .rec-occ-amount {color:var(--text-muted);text-decoration:line-through}
+.rec-occ-row.is-adjusted .rec-occ-amount,.rec-occ-row.is-modified .rec-occ-amount {color:var(--accent)}
+.rec-occ-row.highlight-flash {animation:rowHighlightFade 3.5s cubic-bezier(.16,1,.3,1) forwards}
+.rec-occ-empty {margin:0;padding:10px 8px;color:var(--text-muted);text-align:center}
+.rec-occ-foot {display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-subtle,var(--border-color));min-height:30px}
+.rec-occ-foot.is-dirty {background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.3);border-radius:9px;padding:3px 4px 3px 10px}
+.rec-occ-foot.is-dirty .rec-occ-sum {color:var(--text-main)}
+.rec-occ-foot .btn {height:28px;padding:0 12px;font-size:12.5px}
+.rec-occ-sum {flex:none;max-width:100%;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-occ-saved {display:inline-flex;align-items:center;gap:4px;margin-left:10px;color:var(--success)}
+.rec-occ-saved .line-ico {width:14px;height:14px}
+.rec-occ-spacer {flex:1}
+.rec-occ-act {display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:0;border-radius:7px;background:none;color:var(--text-muted);font:500 12.5px/1 inherit;white-space:nowrap;cursor:pointer;flex:none}
+.rec-occ-act:hover,.rec-occ-act:focus-visible {background:var(--bg-surface-hover,rgba(127,127,127,.07));color:var(--text-main)}
+.rec-occ-act.is-danger:hover,.rec-occ-act.is-danger:focus-visible {color:var(--danger)}
+.rec-occ-act .line-ico {width:15px;height:15px;flex:none}
+/* Fiche d'une échéance, ancrée sous sa ligne */
+.rec-occ-card {position:fixed;z-index:10040;width:300px;padding:13px;border-radius:12px;background:var(--bg-surface);border:1px solid var(--border-color);box-shadow:var(--shadow-lg,0 16px 40px rgba(0,0,0,.35));color:var(--text-main);font-size:13px}
+.rec-occ-card-head {display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+.rec-occ-card-grow {flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rec-occ-card-title {font-weight:600}
+.rec-occ-card .rec-occ-status {flex:none;font-size:12px}
+.rec-occ-icon {display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:7px;background:none;color:var(--text-muted);cursor:pointer}
+.rec-occ-icon:hover,.rec-occ-icon:focus-visible {background:var(--bg-surface-hover,rgba(127,127,127,.07));color:var(--text-main)}
+.rec-occ-card-tip {margin:-4px 0 10px;color:var(--text-muted);font-size:12px;line-height:1.4}
+.rec-occ-field {display:grid;grid-template-columns:66px 1fr;align-items:center;gap:8px;margin-bottom:7px;color:var(--text-muted);font-size:12px}
+.rec-occ-field input {height:30px;width:100%;min-width:0;padding:0 9px;border-radius:7px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-base));color:var(--text-main);font:inherit;font-size:13px}
+.rec-occ-field input:disabled {opacity:.6}
+.rec-occ-switch {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;font-size:12.5px;cursor:pointer}
+.rec-occ-switch input {appearance:none;-webkit-appearance:none;flex:none;position:relative;width:32px;height:18px;margin:0;border-radius:9px;background:var(--bg-input,var(--bg-base));box-shadow:inset 0 0 0 1px var(--border-color);cursor:pointer;transition:background .15s ease}
+.rec-occ-switch input::after {content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text-muted);transition:transform .15s ease,background .15s ease}
+.rec-occ-switch input:checked {background:var(--accent);box-shadow:none}
+.rec-occ-switch input:checked::after {transform:translateX(14px);background:var(--bg-surface)}
+.rec-occ-switch input:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.rec-occ-card-acts {display:grid;border-top:1px solid var(--border-subtle,var(--border-color));padding-top:6px}
+.rec-occ-card-acts:empty {display:none}
+.rec-occ-card-act {display:flex;align-items:center;gap:8px;width:100%;padding:6px 4px;border:0;border-radius:6px;background:none;color:var(--text-main);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.rec-occ-card-act > span {flex:1}
+.rec-occ-card-act .line-ico {width:15px;height:15px;color:var(--text-muted);flex:none}
+.rec-occ-card-act:hover,.rec-occ-card-act:focus-visible {background:var(--bg-surface-hover,rgba(127,127,127,.07))}
+.rec-occ-card-foot {display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+.rec-occ-card-foot .btn {height:30px;padding:0 14px;font-size:12.5px}
 
 .rec-segment-banner {border:1px solid;border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px;line-height:1.35}
 .rec-segment-banner strong {font-weight:700;display:flex;align-items:center;gap:4px;margin-bottom:2px}
