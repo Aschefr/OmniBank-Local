@@ -9,6 +9,8 @@ Traduction française de [CHANGELOG.md](CHANGELOG.md). La version anglaise fait 
 - Sécurité (image Docker) : les justificatifs sont maintenant servis par l'application elle-même, donc le code PIN d'un profil les protège aussi. Jusqu'ici, le serveur web intégré les donnait directement, sans vérifier le code PIN, à qui connaissait l'adresse exacte d'un fichier. Les justificatifs des profils autres que le profil principal, qui ne s'ouvraient pas dans l'image Docker, s'ouvrent à nouveau.
 - Auto-Pilote : valider un prélèvement annoncé par la banque dont le montant diffère du prévu applique maintenant tout de suite le montant de la banque, au lieu d'attendre le débit. La carte à vérifier, comme la fenêtre de vérification ouverte depuis le Journal, affiche ce montant de la banque en gros, avec le montant prévu dessous
 - Synchronisation bancaire : le premier relevé d'un compte récupère maintenant tout l'historique que la banque fournit, au lieu des seuls 30 derniers jours. Un compte déjà connecté qui n'a encore reçu aucune opération de sa banque le récupère à son prochain relevé
+- Connexion bancaire : les flèches qui tournent pendant la connexion à une banque tournent maintenant dans le sens qu'elles indiquent
+- Assistant de démarrage : le terminer avec une connexion bancaire ouvre maintenant le Cockpit, comme les autres entrées, au lieu de la page Comptes
 
 ## [1.18.0] - 2026-12-16
 

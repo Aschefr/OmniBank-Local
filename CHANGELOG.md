@@ -9,6 +9,8 @@ All notable changes to this project will be documented in this file.
 - Security (Docker image): attachments are now served by the app itself, so a profile's PIN also protects them. Until now the built-in web server handed them out directly, without the PIN check, to anyone who knew a file's exact address. The attachments of profiles other than the main one, which could not be opened in the Docker image, open again.
 - Auto-Pilot: validating a bank-announced debit whose amount differs from the forecast now applies the bank amount straight away, instead of waiting for the debit. The review card, and the review window opened from the Journal, show that bank amount in large, with the forecast amount below it
 - Bank sync: an account's first statement now brings in all the history the bank provides, instead of only the last 30 days. An account already connected that never received an operation from its bank gets it at its next statement
+- Bank connection: the spinning arrows shown while connecting to a bank now turn the way they point
+- Setup wizard: finishing it with a bank connection now opens the Cockpit, like the other ways in, instead of the Accounts page
 
 ## [1.18.0] - 2026-12-16
 

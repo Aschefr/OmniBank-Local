@@ -3,7 +3,7 @@ import {controllerMethods} from '../controllerMethods';
 interface Account {id: number; type: string; is_closed?: boolean}
 interface Connection {id: number; label?: string; backend: string; is_active?: boolean; account_mapping?: Record<string,number | string> | string}
 interface WizardHost {
-    entryMode: string; overlay: boolean; createdAccounts: Account[]; _mainAccountId: number | null;
+    entryMode: string; preferredHome: string; overlay: boolean; createdAccounts: Account[]; _mainAccountId: number | null;
     _refreshAccountStep():void; _importAfterWizard():void;
     _t(key: string, fallback: string): string; dismiss(): void;
 }
@@ -88,9 +88,9 @@ export const wizardBank = controllerMethods<WizardHost>()({
         this.dismiss();
     },
 
-    // Après la fermeture : la page Comptes, puis le relevé s'il a été demandé
+    // Après la fermeture : le Cockpit, comme les autres entrées, puis le relevé s'il a été demandé
     _afterSyncDismiss() {
-        const navigation = window.app.loadView('accounts');
+        const navigation = window.app.loadView(this.preferredHome);
         if (!this._runFirstStatement) return;
         this._runFirstStatement = false;
         Promise.resolve(navigation).then(() => {

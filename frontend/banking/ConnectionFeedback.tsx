@@ -2,7 +2,7 @@ import {LineIcon} from '../layout/LineIcon';
 
 export function MappingLoading({message}:{message?:string}) {
     return <div style={{textAlign:'center',padding:'30px 20px',color:'var(--text-muted)'}}>
-        <div style={{fontSize:28,marginBottom:10,animation:'spin-reverse 1.5s linear infinite',display:'inline-block'}}><LineIcon name="arrows-clockwise"/></div>
+        <div style={{fontSize:28,marginBottom:10,animation:'spin 1.5s linear infinite',display:'inline-block'}}><LineIcon name="arrows-clockwise"/></div>
         <div id="mappingModalLoadingText" style={{fontSize:13,fontWeight:600,color:'var(--text-main)'}}>{message || window.i18n.t('bank_mapping_connecting')}</div>
         <div style={{fontSize:12,color:'var(--text-muted)',marginTop:6}}>{window.i18n.t('bank_mapping_retrieving')}</div>
     </div>;
