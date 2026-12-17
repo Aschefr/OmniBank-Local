@@ -4,6 +4,7 @@ import {LocalNotifications} from '@capacitor/local-notifications';
 import {api} from '../common/api';
 import {ServerConfig} from '../settings/serverConfig';
 import {sessionLock} from '../settings/sessionLock';
+import {openFromNotification} from './notificationTap';
 
 export const SYSTEM_NOTIFICATION_KINDS = [
     'bank_sync',
@@ -192,23 +193,29 @@ export async function forgetSystemNotificationsOnDevice() {
     }
 }
 
-export function markPendingOpenNotifications() {
+// Notification touchée avant que l'interface soit prête : sa catégorie attend avec l'heure du toucher
+export function markPendingOpenNotifications(kind?: string) {
     try {
-        localStorage.setItem(PENDING_OPEN_KEY, String(Date.now()));
+        localStorage.setItem(PENDING_OPEN_KEY, JSON.stringify({at: Date.now(), kind: kind || null}));
     } catch {}
 }
 
-export function consumePendingOpenNotifications(): boolean {
+export function consumePendingOpenNotifications(): {kind?: string} | null {
     // Derrière l'écran de verrouillage, la demande attend : le déverrouillage recharge la page et la reprend
-    if (sessionLock.snapshot().lock) return false;
+    if (sessionLock.snapshot().lock) return null;
     try {
         const raw = localStorage.getItem(PENDING_OPEN_KEY);
-        if (!raw) return false;
+        if (!raw) return null;
         localStorage.removeItem(PENDING_OPEN_KEY);
-        const ts = Number.parseInt(raw, 10);
-        return Number.isFinite(ts) && Date.now() - ts < PENDING_OPEN_TTL_MS;
+        let at = Number.parseInt(raw, 10), kind: string | undefined;
+        if (raw.startsWith('{')) {
+            const saved = JSON.parse(raw) as {at?: number; kind?: string | null};
+            at = Number(saved.at);
+            kind = saved.kind || undefined;
+        }
+        return Number.isFinite(at) && Date.now() - at < PENDING_OPEN_TTL_MS ? {kind} : null;
     } catch {
-        return false;
+        return null;
     }
 }
 
@@ -216,8 +223,9 @@ export function capturePendingOpenFromUrl() {
     try {
         const params = new URLSearchParams(window.location.search);
         if (params.get('open_notifications') === '1') {
-            markPendingOpenNotifications();
+            markPendingOpenNotifications(params.get('notification_kind') || undefined);
             params.delete('open_notifications');
+            params.delete('notification_kind');
             const qs = params.toString();
             const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
             window.history.replaceState(null, '', cleanUrl);
@@ -225,13 +233,13 @@ export function capturePendingOpenFromUrl() {
     } catch {}
 }
 
-export function openNotificationsOrDefer() {
+export function openNotificationsOrDefer(kind?: string) {
     const lockActive = Boolean(sessionLock.snapshot().lock);
     if (window.app?._uiInitialized && !lockActive && typeof window.app.openNotificationsMenu === 'function') {
-        window.app.openNotificationsMenu();
+        void openFromNotification(kind);
         return;
     }
-    markPendingOpenNotifications();
+    markPendingOpenNotifications(kind);
 }
 
 let bridgeInitialized = false;
@@ -245,7 +253,7 @@ export async function initSystemNotificationsBridge() {
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
             if (event.data && event.data.type === 'sesterix:open-notifications') {
-                openNotificationsOrDefer();
+                openNotificationsOrDefer(typeof event.data.kind === 'string' ? event.data.kind : undefined);
             }
         });
     }
@@ -261,8 +269,9 @@ export async function initSystemNotificationsBridge() {
                 importance: 4,
             }).catch(() => {});
         }
-        await LocalNotifications.addListener('localNotificationActionPerformed', () => {
-            openNotificationsOrDefer();
+        await LocalNotifications.addListener('localNotificationActionPerformed', action => {
+            const kind = action.notification?.extra?.kind;
+            openNotificationsOrDefer(typeof kind === 'string' ? kind : undefined);
         }).catch(() => {});
         await BackgroundRunner.addListener('backgroundRunnerNotificationReceived', () => {
             openNotificationsOrDefer();
@@ -558,7 +567,7 @@ export const systemNotificationService = {
                     schedule: {at: new Date(Date.now() + 1000)},
                     channelId: api.isAndroidApp() ? 'sesterix_alerts' : undefined,
                     smallIcon: 'ic_stat_omnibank',
-                    extra: {open_notifications: true},
+                    extra: {open_notifications: true, kind: 'test'},
                 }],
             });
             return;

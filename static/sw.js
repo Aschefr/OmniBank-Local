@@ -33,13 +33,15 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+    // La catégorie neutre choisit la page à ouvrir (relevé → opérations à vérifier, budget → Budgets…)
+    const kind = (event.notification.data && event.notification.data.kind) || 'other';
     event.waitUntil((async () => {
         const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         for (const client of list) {
             if ('focus' in client) {
                 try {
                     await client.focus();
-                    client.postMessage({ type: 'sesterix:open-notifications' });
+                    client.postMessage({ type: 'sesterix:open-notifications', kind });
                     return;
                 } catch (_err) {
                     // Continuer vers openWindow si le focus échoue
@@ -47,7 +49,7 @@ self.addEventListener('notificationclick', (event) => {
             }
         }
         if (self.clients.openWindow) {
-            await self.clients.openWindow('/?open_notifications=1');
+            await self.clients.openWindow('/?open_notifications=1&notification_kind=' + encodeURIComponent(kind));
         }
     })());
 });

@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 - Bank connection: the spinning arrows shown while connecting to a bank now turn the way they point
 - Setup wizard: finishing it with a bank connection now opens the Cockpit, like the other ways in, instead of the Accounts page
 - Organisation mode: the internal user (e.g. treasurer) now shows in the header right after the setup wizard, without reloading the page, and follows a rename or deactivation made in Settings
+- Phone notifications: tapping one now opens the page it is about instead of the notification list: a new statement with operations to check opens Auto-Pilot « To check » (otherwise the Cockpit), a failed statement opens Accounts, a budget alert Budgets, a new summary the Summary page
 
 ## [1.18.0] - 2026-12-16
 

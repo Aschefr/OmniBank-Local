@@ -18,6 +18,7 @@ import {
     initSystemNotificationsBridge,
     syncSystemNotificationLanguage,
 } from './notifications/systemNotifications';
+import {openFromNotification} from './notifications/notificationTap';
 import {api as API} from './common/api';
 import {ProfileStorage} from './common/browserState';
 import {isPastUnreconciled, formatHistoryLabel} from './common/format';
@@ -405,9 +406,8 @@ export class App {
         this.updateHeaderHistoryState();
         this.updateAutopilotBadge();
         void initSystemNotificationsBridge();
-        if (consumePendingOpenNotifications()) {
-            this.openNotificationsMenu();
-        }
+        const tapped = consumePendingOpenNotifications();
+        if (tapped) void openFromNotification(tapped.kind);
     }
 
     _historyErrorMessage(e:unknown, key:string) {
