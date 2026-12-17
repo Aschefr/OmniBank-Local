@@ -10,7 +10,7 @@ from app.database import get_db
 from pydantic import BaseModel
 from typing import Optional
 
-from app.app_paths import app_dir
+from app.app_paths import DB_FILE, LEGACY_DB_FILE, app_dir, default_db_file
 
 router = APIRouter(prefix="/api/config", tags=["config"])
 
@@ -69,7 +69,8 @@ def enable_shared_mode(req: SharedModeRequest, db: Session = Depends(get_db)):
     if not license_service.is_license_active(db):
         raise HTTPException(status_code=403, detail="Le mode partagé nécessite une licence valable.")
     source_dir = _current_data_dir()
-    source_db = os.path.join(source_dir, 'omnibank.db')
+    db_name = default_db_file(source_dir)  # sesterix.db, ou l'ancien nom d'une installation existante
+    source_db = os.path.join(source_dir, db_name)
     pd = _programdata_dir()
 
     if req.mode == 'custom':
@@ -85,7 +86,7 @@ def enable_shared_mode(req: SharedModeRequest, db: Session = Depends(get_db)):
     os.makedirs(pd, exist_ok=True)
 
     # Copy DB if it exists and target is different
-    target_db = os.path.join(target_dir, 'omnibank.db')
+    target_db = os.path.join(target_dir, db_name)
     if os.path.isfile(source_db) and os.path.normpath(source_dir) != os.path.normpath(target_dir):
         shutil.copy2(source_db, target_db)
 
@@ -169,7 +170,7 @@ def _try_set_permissions(target_dir: str):
                 creationflags=0x08000000  # CREATE_NO_WINDOW
             )
             # Also explicitly grant on DB files (WAL, SHM may not inherit immediately)
-            for fname in ['omnibank.db', 'omnibank.db-wal', 'omnibank.db-shm']:
+            for fname in [db + suffix for db in (DB_FILE, LEGACY_DB_FILE) for suffix in ('', '-wal', '-shm')]:
                 fpath = os.path.join(target_dir, fname)
                 if os.path.isfile(fpath):
                     subprocess.run(

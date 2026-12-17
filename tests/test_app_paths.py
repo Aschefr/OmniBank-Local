@@ -71,3 +71,30 @@ def test_new_profile_gets_the_new_database_name(tmp_path, monkeypatch):
     monkeypatch.setattr(app.init_data, "init_db", lambda *a, **k: None)
     profile = profile_manager.create_profile("Essai")
     assert profile["db_path"].endswith("/sesterix.db")
+
+
+def _enable_shared_mode(tmp_path, monkeypatch, db_name):
+    from app.routers import shared_mode
+    from app.services import license_service
+    source = tmp_path / "Roaming"
+    source.mkdir()
+    (source / db_name).write_text("base")
+    target = tmp_path / "Partage"
+    monkeypatch.setattr(license_service, "is_license_active", lambda db: True)
+    monkeypatch.setattr(shared_mode, "_current_data_dir", lambda: str(source))
+    monkeypatch.setattr(shared_mode, "_programdata_dir", lambda: str(tmp_path / "ProgramData"))
+    monkeypatch.setattr(shared_mode, "_try_set_permissions", lambda path: None)
+    shared_mode.enable_shared_mode(shared_mode.SharedModeRequest(mode="custom", custom_path=str(target)), db=None)
+    return target
+
+
+def test_shared_mode_copies_the_new_database(tmp_path, monkeypatch):
+    target = _enable_shared_mode(tmp_path, monkeypatch, "sesterix.db")
+    assert (target / "sesterix.db").read_text() == "base"
+    assert not (target / "omnibank.db").exists()
+
+
+def test_shared_mode_copies_an_old_database_under_its_name(tmp_path, monkeypatch):
+    target = _enable_shared_mode(tmp_path, monkeypatch, "omnibank.db")
+    assert (target / "omnibank.db").read_text() == "base"
+    assert not (target / "sesterix.db").exists()
