@@ -245,3 +245,7 @@ def test_deactivation_turns_org_mode_off(db, signer):
 
 def test_key_issued_to_check_the_desktop_build_stays_revoked():
     assert "OB-2026-0001" in license_service.REVOKED_LICENSE_IDS
+
+
+def test_generator_test_keys_stay_revoked():
+    assert {"OB-2026-0002", "OB-2026-0003", "OB-2026-0004"} <= license_service.REVOKED_LICENSE_IDS
