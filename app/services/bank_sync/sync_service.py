@@ -28,6 +28,7 @@ from woob.exceptions import (
 from app.models import Account, BankConnection, Transaction
 from app.schemas.bank_sync_schemas import RemoteAccountOut
 from app.services.bank_sync.backend_names import hand_over_backend_state
+from app.services.bank_sync.opening_balance import accounts_without_bank_history
 from app.services.bank_sync.twofa_manager import (
     _TWOFA_SESSIONS,
     is_2fa_session_cancelled,
@@ -98,6 +99,8 @@ def _safe_unload_backend(w: Any, instance_name: str):
 
 
 MAX_CATCH_UP_DAYS = 75
+# Premier relevé d'un compte (aucune ligne pointée) : tout l'historique que la banque veut bien donner
+FIRST_STATEMENT_DAYS = 3650
 CATCH_UP_MARGIN_DAYS = 7
 
 
@@ -616,7 +619,12 @@ class BankSyncService:
                 acc_label = _clean_str(getattr(acc, "label", None), remote_id)
                 # Les journaux finissent dans le rapport d'incident : le numéro du compte, pas son libellé bancaire
                 log_acc = f"compte n°{local_acc.id}"
-                cutoff_date = date.today() - timedelta(days=_catch_up_days(db, local_acc.id, since_days) if catch_up else since_days)
+                if local_acc.id in accounts_without_bank_history(db, [local_acc.id]):
+                    window_days = FIRST_STATEMENT_DAYS
+                    logger.info(f"[BankSync] [{log_acc}] premier relevé : tout l'historique disponible est demandé")
+                else:
+                    window_days = _catch_up_days(db, local_acc.id, since_days) if catch_up else since_days
+                cutoff_date = date.today() - timedelta(days=window_days)
 
                 raw_bal = getattr(acc, "balance", None)
                 try:

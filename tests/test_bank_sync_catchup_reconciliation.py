@@ -4,7 +4,8 @@ Rattrapage après une longue absence : ce que le relevé doit reprendre sans int
 - une ligne au montant voisin ne prend pas la prévision d'une ligne au montant exact ;
 - une prévision déjà attribuée à une ligne ne rend pas une autre ligne suspecte ;
 - les lignes non traitées du relevé précédent ne se perdent pas ;
-- le relevé remonte jusqu'à la dernière ligne traitée, dans une limite.
+- le relevé remonte jusqu'à la dernière ligne traitée, dans une limite ;
+- le premier relevé d'un compte reprend tout l'historique que la banque donne.
 """
 import json
 from datetime import date, timedelta
@@ -300,6 +301,29 @@ def test_explicit_window_ignores_catch_up(db, bank):
     run_statement(db)
 
     assert db.query(Transaction).filter(Transaction.raw_description == "PENDANT ABSENCE").count() == 0
+
+
+@pytest.mark.parametrize("catch_up", [True, False])
+def test_first_statement_takes_all_the_history_the_bank_gives(db, bank, catch_up):
+    """Compte encore sans ligne pointée : tout l'historique, en relevé automatique comme à la main."""
+    bank([(days_ago(5), -12.0, "RECENTE"), (days_ago(400), -30.0, "TRES ANCIENNE")], balance=958.0)
+
+    run_statement(db, catch_up=catch_up)
+
+    for label in ("RECENTE", "TRES ANCIENNE"):
+        assert db.query(Transaction).filter(Transaction.raw_description == label).count() == 1
+    # Le solde de départ est recalé : le solde pointé égale celui de la banque
+    assert round(calculate_balances(db, only_reconciled=True)[1], 2) == 958.0
+
+
+def test_next_statements_keep_their_window(db, bank):
+    bank([(days_ago(5), -12.0, "RECENTE")], balance=988.0)
+    run_statement(db, catch_up=True)
+    bank([(days_ago(5), -12.0, "RECENTE"), (days_ago(200), -30.0, "ANCIENNE ARRIVEE APRES")], balance=988.0)
+
+    run_statement(db, catch_up=True)
+
+    assert db.query(Transaction).filter(Transaction.raw_description == "ANCIENNE ARRIVEE APRES").count() == 0
 
 
 def test_automatic_statement_uses_catch_up(db, monkeypatch):

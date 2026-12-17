@@ -3259,6 +3259,12 @@ def test_iter_history_early_stopping():
     test_db.add(local_acc)
     test_db.commit()
     test_db.refresh(local_acc)
+    # Une ligne déjà pointée : ce n'est pas le premier relevé du compte, qui lui prend tout l'historique
+    from app.models import Transaction
+    test_db.add(Transaction(description="Ligne déjà pointée", amount=1.0, type="expense_var", category="Divers",
+                            date_operation=date.today() - timedelta(days=3), reconciliation_date=date.today() - timedelta(days=3),
+                            from_account_id=local_acc.id))
+    test_db.commit()
 
     conn = BankConnection(
         label="Test Early Stop Bank",
